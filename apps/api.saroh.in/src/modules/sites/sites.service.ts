@@ -1055,6 +1055,10 @@ interface StoredSection {
 }
 
 /** The current draft's sections for `pageId`, by key (#275). */
+function variantOf(content: unknown): unknown {
+    return (content as { variant?: unknown } | null)?.variant;
+}
+
 async function storedDraftSectionsByKey(
     ctx: OrganizationContext,
     pageId: string,
@@ -2345,25 +2349,23 @@ export class SitesService {
         await assertPageInSite(ctx, siteId, pageId);
 
         // Validate the entire list up front — reject before touching the DB.
-        const parsed = dto.sections.map((section) => {
-            const result = parseSectionContent(
+        const results = dto.sections.map((section) =>
+            parseSectionContent(
                 section.type,
                 section.contractVersion,
                 section.content,
-            );
-            /*
-             * A layout this build doesn't know is refused HERE, where a
-             * merchant or agent writes, never in the contract: read and
-             * publish paths keep drawing the block's default (KTD-4). It
-             * counts as a failure, so an unchanged stored row still passes.
-             */
-            const layout = result.success
+            ),
+        );
+        /*
+         * A layout this build doesn't know is refused HERE, where a merchant
+         * or agent writes, never in the contract: read and publish paths keep
+         * drawing the block's default (KTD-4).
+         */
+        const layoutErrors = dto.sections.map((section, index) =>
+            results[index].success
                 ? unknownVariantError(section.type, section.content)
-                : undefined;
-            return layout
-                ? ({ success: false, error: { message: layout } } as const)
-                : result;
-        });
+                : undefined,
+        );
         /*
          * A section this request does not CHANGE is not re-validated (#275,
          * review of #328). One stored before its contract tightened fails
@@ -2376,9 +2378,25 @@ export class SitesService {
          * invalid can be ADDED this way. Read only when something fails, so
          * an ordinary save costs nothing extra.
          */
-        const stored = parsed.some((r) => !r.success)
-            ? await storedDraftSectionsByKey(ctx, pageId)
-            : new Map<string, StoredSection>();
+        const stored =
+            results.some((r) => !r.success) || layoutErrors.some(Boolean)
+                ? await storedDraftSectionsByKey(ctx, pageId)
+                : new Map<string, StoredSection>();
+        const parsed = dto.sections.map((section, index) => {
+            const layout = layoutErrors[index];
+            if (!layout) return results[index];
+            /*
+             * Only a CHANGE of layout is refused. A stored section whose
+             * layout this build lacks (say, after a rollback) can still have
+             * its words edited; a new section, or one switched to an unknown
+             * layout, cannot.
+             */
+            const was = section.key ? stored.get(section.key) : undefined;
+            return was?.type === section.type &&
+                variantOf(was.content) === variantOf(section.content)
+                ? results[index]
+                : ({ success: false, error: { message: layout } } as const);
+        });
         const seenKeys = new Set<string>();
         const validated = dto.sections.map((section, index) => {
             const result = parsed[index];

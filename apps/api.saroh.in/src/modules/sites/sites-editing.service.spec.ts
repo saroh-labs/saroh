@@ -327,6 +327,36 @@ describe("SitesService.replaceDraftSections", () => {
         expect(created.map((s) => s.hidden)).toEqual([true, false]);
     });
 
+    it("stores a copied review's words and id, never a reviewer's email or phone", async () => {
+        await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+            sections: [
+                {
+                    type: "testimonials",
+                    contractVersion: 1,
+                    content: {
+                        items: [
+                            {
+                                quote: "Lovely",
+                                name: "Asha",
+                                reviewId: "r_1",
+                                email: "asha@example.com",
+                                phone: "+910000000000",
+                            },
+                        ],
+                    },
+                },
+            ],
+        });
+        const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+            content: { items: Record<string, unknown>[] };
+        }>;
+        expect(created[0].content.items[0]).toEqual({
+            quote: "Lovely",
+            name: "Asha",
+            reviewId: "r_1",
+        });
+    });
+
     // KTD-4: a layout the build lacks is refused where a merchant writes.
     describe("a section's layout", () => {
         const hero = (variant?: string, key?: string) => ({
@@ -376,6 +406,74 @@ describe("SitesService.replaceDraftSections", () => {
                 content: Record<string, unknown>;
             }>;
             expect(created[0].content.variant).toBe("fromTheFuture");
+        });
+
+        it("saves a words-only edit of a stored section whose layout this build lacks", async () => {
+            const stored = hero("fromTheFuture", "k1");
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: stored.type,
+                    contractVersion: stored.contractVersion,
+                    content: stored.content,
+                },
+            ]);
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [
+                    {
+                        ...stored,
+                        content: { ...stored.content, heading: "New words" },
+                    },
+                ],
+            });
+            const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+                content: Record<string, unknown>;
+            }>;
+            expect(created[0].content).toMatchObject({
+                heading: "New words",
+                variant: "fromTheFuture",
+            });
+        });
+
+        it("refuses changing a stored section to an unknown layout", async () => {
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: "hero",
+                    contractVersion: 2,
+                    content: { heading: "Hi", variant: "centered" },
+                },
+            ]);
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [hero("nope", "k1")],
+                }),
+            ).rejects.toMatchObject({
+                response: { details: { index: 0 } },
+            });
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("refuses a new section with an unknown layout, even beside a stored one using it", async () => {
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: "hero",
+                    contractVersion: 2,
+                    content: { heading: "Hi", variant: "fromTheFuture" },
+                },
+            ]);
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [
+                        hero("fromTheFuture", "k1"),
+                        hero("fromTheFuture"),
+                    ],
+                }),
+            ).rejects.toMatchObject({
+                response: { details: { index: 1 } },
+            });
+            expect(sectionCreateMany).not.toHaveBeenCalled();
         });
     });
 
