@@ -70,12 +70,14 @@ export function LookActionLink({
     phone?: boolean;
 }) {
     const path = useCurrentPath();
+    // Kept apart so the class sorter cannot trim the space that keeps it apart from the look's classes.
+    const phoneRule = phone ? "" : " max-[699px]:hidden";
     if (!chromeActionShows(path, action, basePath)) return null;
     return (
         <Link
             href={action.href}
             data-site-header-action=""
-            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phone ? "" : "max-[699px]:hidden"} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
+            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phoneRule} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
         >
             {action.label}
         </Link>
