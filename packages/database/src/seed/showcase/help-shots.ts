@@ -1,3 +1,10 @@
+import type { SeedAskConversation } from "../ask-ai-conversations";
+import {
+    cardWhen,
+    dayLabel,
+    endOfLocalDay,
+    writeAskConversations,
+} from "../ask-ai-conversations";
 import { OWNER_EMAIL } from "../data";
 import type { Db } from "../helpers";
 import { id } from "../helpers";
@@ -21,6 +28,11 @@ import { id } from "../helpers";
  *   key and webhook rows granted, one server key (a digest no token matches)
  *   and one address with a delivered test (a placeholder secret: nothing is
  *   sent from this database).
+ * - Ask AI at Gulmohar (`help-ask-ai-*`): switched on, and three
+ *   conversations already asked, so the capture needs no model key: this
+ *   week's bookings as a table, a booking move waiting for Move booking, and
+ *   another already moved, with Undo. Built from the salon's own upcoming
+ *   bookings; sealed with `AI_TEXT_ENC_KEY` (none written without it).
  *
  * Idempotent: every row is upserted on a `seed_sc_shots_` id; the reset
  * removes them with their businesses (and the two OAuth tables by id).
@@ -241,5 +253,153 @@ export async function seedHelpShots(prisma: Db, now: Date): Promise<void> {
         update: delivery,
         create: { id: N("delivery", "ping"), ...delivery },
     });
+    await seedGulmoharAskAi(prisma, now, owner.id);
     console.log("[showcase] help shots: AI connections and Northwind's API");
+}
+
+const GULMOHAR = "seed_sc_ns_org";
+const ZONE = "Asia/Kolkata";
+
+/** `hour`:00 on the first Saturday after today, in the salon's zone (IST, +5:30). */
+function nextSaturday(now: Date, hour: number): Date {
+    const [y, m, d] = now
+        .toLocaleDateString("en-CA", { timeZone: ZONE })
+        .split("-")
+        .map(Number);
+    const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const ahead = (6 - weekday + 7) % 7 || 7;
+    return new Date(Date.UTC(y, m - 1, d + ahead, hour, 0) - 330 * 60_000);
+}
+
+async function seedGulmoharAskAi(prisma: Db, now: Date, ownerId: string) {
+    await prisma.featureFlagOverride.upsert({
+        where: {
+            flagKey_organizationId: {
+                flagKey: "ASK_AI",
+                organizationId: GULMOHAR,
+            },
+        },
+        update: { enabled: true },
+        create: {
+            id: N("flag", "ASK_AI"),
+            flagKey: "ASK_AI",
+            organizationId: GULMOHAR,
+            enabled: true,
+        },
+    });
+
+    // This week: today and the six days after it, where the salon is.
+    const from = new Date(endOfLocalDay(now, ZONE).getTime() + 1 - DAY);
+    const to = new Date(from.getTime() + 7 * DAY);
+    const week = await prisma.booking.findMany({
+        where: {
+            organizationId: GULMOHAR,
+            status: "CONFIRMED",
+            startAt: { gte: from, lt: to },
+        },
+        orderBy: [{ startAt: "asc" }, { id: "asc" }],
+        select: {
+            id: true,
+            startAt: true,
+            timezone: true,
+            bookerName: true,
+            service: { select: { name: true } },
+        },
+    });
+    if (week.length < 2) {
+        throw new Error("[help shots] Gulmohar has under 2 bookings this week");
+    }
+    const days = new Map<string, number>();
+    for (const b of week) {
+        const day = b.startAt.toLocaleDateString("en-GB", {
+            timeZone: ZONE,
+            weekday: "long",
+        });
+        days.set(day, (days.get(day) ?? 0) + 1);
+    }
+    const [busiest, most] = Array.from(days).sort((a, b) => b[1] - a[1])[0];
+    const shown = week.slice(0, 8);
+    const bookings = {
+        kind: "table",
+        data: {
+            title: "Bookings",
+            columns: ["When", "Service", "Customer"],
+            rows: shown.map((b) => [
+                cardWhen(b.startAt, b.timezone, "h23"),
+                b.service.name,
+                b.bookerName ?? "",
+            ]),
+            hrefs: shown.map((b) => `/bookings/${b.id}`),
+            ...(week.length > 8 ? { more: week.length - 8 } : {}),
+            link: { label: "Open in Bookings", href: "/bookings" },
+        },
+    };
+
+    // Two upcoming bookings by different people, a Priya first if there is one.
+    const eleven = nextSaturday(now, 11);
+    const noon = nextSaturday(now, 12);
+    const named = week.filter(
+        (b) =>
+            b.bookerName &&
+            b.startAt > now &&
+            +b.startAt !== +eleven &&
+            +b.startAt !== +noon,
+    );
+    const priya = named.find((b) => b.bookerName?.startsWith("Priya "));
+    if (named.length === 0) {
+        throw new Error("[help shots] Gulmohar has no upcoming booker");
+    }
+    const first = priya ?? named[0];
+    const firstName = (b: (typeof week)[number]) =>
+        (b.bookerName ?? "").split(" ")[0];
+    const second = named.find((b) => firstName(b) !== firstName(first));
+    if (!second) {
+        throw new Error("[help shots] Gulmohar has no second upcoming booker");
+    }
+
+    const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    const expiresAt = endOfLocalDay(now, ZONE);
+    const checkIt =
+        "Here it is to check. Nothing is saved until you confirm it.";
+    const conversations: SeedAskConversation[] = [
+        {
+            id: N("aiconversation", "week"),
+            title: "How many bookings this week?",
+            at: ago(50),
+            question: "How many bookings this week?",
+            answer: `You have ${week.length} bookings this week, ${dayLabel(from, ZONE)} to ${dayLabel(new Date(to.getTime() - 1), ZONE)}. ${busiest} is the busiest, with ${most}.`,
+            cards: [bookings],
+        },
+        {
+            id: N("aiconversation", "move"),
+            title: `Move ${firstName(first)}'s booking to Saturday 11 am`,
+            at: ago(40),
+            question: `Move ${firstName(first)}'s booking to Saturday 11 am`,
+            answer: checkIt,
+            move: {
+                id: N("askaidraft", "move"),
+                turnId: N("aiturn", "move"),
+                bookingId: first.id,
+                startsAt: eleven,
+                status: "drafted",
+                expiresAt,
+            },
+        },
+        {
+            id: N("aiconversation", "moved"),
+            title: `Move ${firstName(second)}'s booking to Saturday 12 pm`,
+            at: ago(30),
+            question: `Move ${firstName(second)}'s booking to Saturday 12 pm`,
+            answer: checkIt,
+            move: {
+                id: N("askaidraft", "moved"),
+                turnId: N("aiturn", "moved"),
+                bookingId: second.id,
+                startsAt: noon,
+                status: "confirmed",
+                expiresAt,
+            },
+        },
+    ];
+    await writeAskConversations(prisma, GULMOHAR, ownerId, conversations);
 }

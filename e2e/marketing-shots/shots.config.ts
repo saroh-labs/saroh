@@ -1908,34 +1908,6 @@ const HELP_AI_API_SHOTS: Shot[] = [
         gap: "Connect in Claude is beside the list of connected assistants; with nothing connected the tab shows Connect beside Claude instead.",
     },
     {
-        key: "help-connect-claude-3",
-        business: "gulmohar",
-        role: "owner",
-        route: CLAUDE_SIGN_IN,
-        viewport: SIGN_IN_VIEW,
-        steps: [tick(BUSINESSES.gulmohar.name)],
-        clip: SIGN_IN_CLIP,
-        mark: 'button:has-text("Continue")',
-        supplied: BY_HAND,
-        alt: "Saroh asking which businesses Claude should work with, Gulmohar Salon & Bridal (demo salon) ticked, and Continue",
-        caption:
-            "Picking businesses for Claude, signed in as the owner of Gulmohar Salon & Bridal (a demo salon).",
-    },
-    {
-        key: "help-connect-claude-4",
-        business: "gulmohar",
-        role: "owner",
-        route: CLAUDE_SIGN_IN,
-        viewport: SIGN_IN_VIEW,
-        steps: [tick(BUSINESSES.gulmohar.name), ...TO_CONSENT],
-        clip: SIGN_IN_CLIP,
-        mark: 'button:text-is("Allow")',
-        supplied: BY_HAND,
-        alt: "Saroh's last step before Claude works with Gulmohar Salon & Bridal (demo salon): what it may and may not do, and Allow",
-        caption:
-            "The last step before Claude works with Gulmohar Salon & Bridal (a demo salon).",
-    },
-    {
         key: "help-connect-claude-6",
         business: "gulmohar",
         role: "owner",
@@ -1956,30 +1928,6 @@ const HELP_AI_API_SHOTS: Shot[] = [
         alt: "AI assistants in Settings › API and AI apps at Pulse Fitness (demo gym), with Connect in ChatGPT",
         caption:
             "AI assistants at Pulse Fitness (a demo gym), with Connect in ChatGPT.",
-    },
-    {
-        key: "help-connect-chatgpt-3",
-        business: "pulse",
-        role: "owner",
-        route: "accounts:/oauth/pick-business",
-        viewport: SIGN_IN_VIEW,
-        supplied:
-            "Saroh's pick page as ChatGPT opens it on saroh.io, shot in ChatGPT's dev sign-in walk as the owner of Pulse Fitness: no stack here has ChatGPT's client document",
-        alt: "Saroh asking which businesses ChatGPT should work with, Pulse Fitness (demo gym) ticked, and Continue",
-        caption:
-            "Picking businesses for ChatGPT, signed in as the owner of Pulse Fitness (a demo gym).",
-    },
-    {
-        key: "help-connect-chatgpt-4",
-        business: "pulse",
-        role: "owner",
-        route: "accounts:/oauth/consent",
-        viewport: SIGN_IN_VIEW,
-        supplied:
-            "Saroh's consent page as ChatGPT opens it on saroh.io, shot in ChatGPT's dev sign-in walk before Allow: no stack here has ChatGPT's client document",
-        alt: "Saroh's last step before ChatGPT works with Pulse Fitness (demo gym): what it may and may not do, and Allow",
-        caption:
-            "The last step before ChatGPT works with Pulse Fitness (a demo gym).",
     },
     {
         key: "help-connect-chatgpt-6",
@@ -2130,6 +2078,80 @@ const HELP_AI_API_SHOTS: Shot[] = [
 
 /** Home's "New" notices (AI apps, the menu): a moment, not what a step shows. */
 const HIDE_AI_MOMENT: Step = { hide: '[data-moment^="new-"]' };
+
+/* ── Help: Ask AI (release visibility, board VHAskAi) ─────────────────────
+ *
+ * On Gulmohar Salon & Bridal, as the article's header says. The shots layer
+ * (`db:seed:showcase --shots`, `seed/showcase/help-shots.ts`) switches Ask AI
+ * on there and writes three conversations already asked, so the capture
+ * never asks a model: this week's bookings, a booking move waiting for Move
+ * booking, and another already moved (Done, with Undo until the day ends:
+ * capture on the day the layer is seeded). Each is opened from the history
+ * list on the page, as the `ask-*` shots open Rye's.
+ */
+const HELP_ASK_AI_SHOTS: Shot[] = [
+    {
+        key: "help-ask-ai-1",
+        business: "gulmohar",
+        role: "owner",
+        route: "/",
+        viewport: HELP_DESK_TALL,
+        steps: [
+            HIDE_AI_MOMENT,
+            { click: 'header button:has-text("Ask AI")' },
+            { waitFor: 'aside[aria-label="Ask AI"] h3:has-text("Ask about")' },
+        ],
+        mark: 'header button:has-text("Ask AI")',
+        alt: "Ask AI opened beside Home at Gulmohar Salon & Bridal (demo salon): Ask about Gulmohar Salon & Bridal and ready questions",
+        caption:
+            "Ask AI's first open at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-2",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 1000 },
+        steps: openAsk("How many bookings this week"),
+        clip: { selector: ASK_PANE },
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon) answering how many bookings there are this week, with the bookings as a table and Open in Bookings",
+        caption:
+            "An answer with its source, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-3",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 700 },
+        steps: openAsk("Saturday 11 am"),
+        clip: { selector: ASK_PANE },
+        mark: `${ASK_PANE} button:has-text("Move booking")`,
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved to Saturday 11:00 am as a card, the old time struck through, with Move booking and Cancel",
+        caption:
+            "A booking move waiting for a yes, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-4",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 800 },
+        steps: [
+            ...openAsk("Saturday 12 pm"),
+            { waitFor: `${ASK_PANE} button:has-text("Undo")` },
+            {
+                click: `${ASK_PANE} button[aria-label="More, language and settings"]`,
+            },
+            { waitFor: '[role="menu"]' },
+        ],
+        clip: { selector: ASK_PANE },
+        mark: `${ASK_PANE} button:has-text("Undo")`,
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved, Done with Open booking and Undo, and the ⋯ menu open on Reply language: Match my question, English, Hinglish, Hindi",
+        caption:
+            "Moved, with Undo, and the language menu, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+];
 /** Home's desk layout; the phone one is in the page too, hidden. */
 const HOME_DESK = '[data-home-layout="desk"]';
 
@@ -2733,5 +2755,6 @@ export const SHOTS: Shot[] = [
     ...SHARE_SHOTS,
     ...AI_APPS_SHOTS,
     ...HELP_AI_API_SHOTS,
+    ...HELP_ASK_AI_SHOTS,
     ...ASK_AI_SHOTS,
 ];
