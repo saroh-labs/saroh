@@ -95,6 +95,7 @@ describe("the new layouts' inputs (U2)", () => {
         ["faq", FAQ, "split", "Show ways to ask"],
         ["person", { name: "Anjali" }, "statement", "A line under the heading"],
         ["projects", { items: [{ title: "Tea menu" }] }, "caseRows", "Client"],
+        ["features", FEATURES, "band", "Button under the points"],
     ])("%s shows its field under %s only", (type, c, variant, words) => {
         show(type, c);
         expect(text()).not.toContain(words);
@@ -102,14 +103,22 @@ describe("the new layouts' inputs (U2)", () => {
         expect(text()).toContain(words);
     });
 
-    it("keeps Highlights' icons and button hidden until a layout draws them", () => {
-        // FEATURE_EXTRAS_DRAWN is false until A2 (U4) renders them.
-        for (const variant of ["grid", "list", "steps", "band"]) {
+    it.each([
+        ["grid", true, false],
+        ["list", true, false],
+        ["steps", false, true],
+        ["band", false, true],
+        ["facts", false, false],
+    ])(
+        "Highlights %s shows icons: %s, the button: %s, as its layout draws them",
+        (variant, icons, button) => {
             show("features", { ...FEATURES, variant });
-            expect(host.querySelector('[aria-label="Leaf"]')).toBeNull();
-            expect(text()).not.toContain("Button under the points");
-        }
-    });
+            expect(host.querySelector('[aria-label="Leaf"]') !== null).toBe(
+                icons,
+            );
+            expect(text().includes("Button under the points")).toBe(button);
+        },
+    );
 
     it("picks a shelf's products into panel.productIds", () => {
         show("hero", { heading: "Teas" });

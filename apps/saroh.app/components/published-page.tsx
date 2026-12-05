@@ -35,6 +35,7 @@ import { getSignedInCustomer } from "@/lib/customer-session";
 import { frontDoorFor } from "@/lib/front-door";
 import type { PublicationPage, PublicationSnapshot } from "@/lib/publication";
 import { getJournalFeed } from "@/lib/publication";
+import { routeStatesFor } from "@/lib/route-states";
 import { enquiryPagePath } from "@/lib/shop-checkout-shape";
 import { getSignInOptions } from "@/lib/sign-in";
 import { getSiteContact } from "@/lib/site-contact";
@@ -77,7 +78,7 @@ export async function PublishedPage({
                 page.kind === "SHOP" || page.path === "/shop",
             ),
     ]);
-    const [prices, thread, contact, frontDoor] = await Promise.all([
+    const [prices, thread, contact, frontDoor, routes] = await Promise.all([
         pricesActions(snapshot.site.name, plans, packs),
         threadActions(snapshot.site.name, page.sections),
         // How to reach the business, for a booking block with no time to
@@ -99,6 +100,9 @@ export async function PublishedPage({
             pages: snapshot.pages,
             home: page.isHome === true,
         }),
+        // Whether the shop and bookings are on, for a hero or Big button
+        // that goes to them (KTD-9): the header's own reads, shared.
+        routeStatesFor(siteId, page.sections),
     ]);
 
     return (
@@ -126,6 +130,7 @@ export async function PublishedPage({
             siteName={snapshot.site.name}
             look={snapshot.site.look}
             frontDoor={frontDoor}
+            routes={routes}
             // Under a look, a Timetable's "1 pack class" (U7): the booking
             // page's own credit read, called from the browser with the
             // visitor's session, so this page's HTML stays the same for

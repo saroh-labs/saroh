@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 
 import type { SiteEditorProps } from "@/components/sites/editor/site-editor-props";
 import type { EditorSheet } from "@/components/sites/editor/use-editor-layout";
+import { SiteRouteModulesProvider } from "@/components/sites/section-fields/cta-action-fields";
 import { PageSwitchProvider } from "./page-switch";
+
 import { SiteEditor } from "./site-editor";
 
 /**
@@ -60,12 +62,14 @@ export function SiteEditorHost(props: SiteEditorProps) {
 
     return (
         <PageSwitchProvider siteId={props.siteId}>
-            <SiteEditor
-                key={generation}
-                {...props}
-                reloadDraft={reloadDraft}
-                initialSheet={sheet}
-            />
+            <SiteRouteModulesProvider value={props.routeModules ?? null}>
+                <SiteEditor
+                    key={generation}
+                    {...props}
+                    reloadDraft={reloadDraft}
+                    initialSheet={sheet}
+                />
+            </SiteRouteModulesProvider>
         </PageSwitchProvider>
     );
 }

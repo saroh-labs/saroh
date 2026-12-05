@@ -3,6 +3,7 @@ import { resolveVariant } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { GalleryFeature } from "./gallery-feature";
 import LookGallery from "./gallery-look";
 import type { LookbookLinked } from "./gallery-lookbook";
 import GalleryLookbook from "./gallery-lookbook";
@@ -45,6 +46,10 @@ export default function GallerySection({
                 linked={linked}
             />
         );
+    }
+    // Feature (U4) is its own arrangement too; the look sets its corners.
+    if (resolveVariant("gallery", content) === "feature") {
+        return <GalleryFeature content={content} look={look !== undefined} />;
     }
     if (look) {
         return (

@@ -17,7 +17,7 @@ import type {
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import type { SiteStyleAccess } from "@/lib/sites/style-access";
 import type { TestReleasesRead } from "@/lib/sites/test-releases";
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, RouteModuleStates } from "@saroh/block-contract";
 
 /**
  * What the editor's page (`app/(editor)/sites/[siteId]/page.tsx`) hands it.
@@ -120,6 +120,11 @@ export interface SiteEditorProps {
      * is the Class packs block offered (DEC-057).
      */
     packsOpen?: boolean;
+    /**
+     * Whether the shop and bookings are on (KTD-9): a button's hint says
+     * when it goes to one that is off, as the pre-publish check does.
+     */
+    routeModules?: RouteModuleStates | null;
     /**
      * The module pages the site can have now (G14): the page menu's "Add a
      * page" offers these, then a blank page. Empty without `site:update`.

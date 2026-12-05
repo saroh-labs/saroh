@@ -36,9 +36,6 @@ import { RepeatedItems } from "@/components/sites/section-fields/repeated-items"
  */
 const MAX_ITEMS = 12;
 
-/** Whether Highlights' layouts draw item icons and the button yet. */
-export const FEATURE_EXTRAS_DRAWN = false as boolean;
-
 export function FeaturesFields({
     section,
     pages,
@@ -49,12 +46,10 @@ export function FeaturesFields({
         onChange({ ...section, content: { ...c, ...next } });
     const look = resolveVariant("features", c);
     const listLook = look === "list" || look === "steps";
-    // The 5 Dec boards (U2): icons on Grid and List, a button under Steps
-    // and Band. shortcut: hidden until the layouts draw them (A2, U4), so a
-    // merchant never sets something the site doesn't show; flip then.
-    const icons = FEATURE_EXTRAS_DRAWN && (look === "grid" || look === "list");
-    const button =
-        FEATURE_EXTRAS_DRAWN && (look === "steps" || look === "band");
+    // The 5 Dec boards (U2, U4): icons on Grid and List, a button under
+    // Steps and Band, where the layouts draw them.
+    const icons = look === "grid" || look === "list";
+    const button = look === "steps" || look === "band";
 
     return (
         <div className="grid gap-3">

@@ -427,14 +427,14 @@ export const HERO_PANEL_KINDS = [
     "sameDayCall",
     "consultation",
     "pickup",
+    "shelf",
 ] as const;
 export type HeroPanelKind = (typeof HERO_PANEL_KINDS)[number];
 
 /**
- * The Shelf panel (U2, 5 Dec layouts): up to three picked products beside
- * the heading. Stored, but not yet one of {@link HERO_PANEL_KINDS}: until
- * the Shelf layout is built the Answer panel reads it as Today, as it reads
- * any kind it does not know.
+ * The Shelf panel (U2, U4; 5 Dec layouts): up to three picked products
+ * beside the heading, read live. One of {@link HERO_PANEL_KINDS}, and the
+ * panel the hero's `shelf` layout always draws.
  */
 export const HERO_SHELF_KIND = "shelf";
 /** How many products a hero's shelf holds, at most. */
@@ -454,7 +454,7 @@ export const SAME_DAY_CALL_WORDS = "Same-day? Call the desk";
  * "From the counter, MG Road". The live kinds ignore them.
  */
 const heroPanel = z.object({
-    kind: z.enum([...HERO_PANEL_KINDS, HERO_SHELF_KIND]),
+    kind: z.enum(HERO_PANEL_KINDS),
     words: z.string().trim().max(160).optional(),
     phone: phone.optional(),
     orderBy: z.string().trim().max(80).optional(),

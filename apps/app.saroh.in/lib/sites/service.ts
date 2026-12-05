@@ -49,6 +49,7 @@ import type {
     FirstPhoto,
     HeroPanelKind,
     LookId,
+    RouteModuleStates,
     SectionType,
 } from "@saroh/block-contract";
 import type { SiteChangeKind } from "./pending";
@@ -118,7 +119,7 @@ export interface HeroContent {
 /** What a hero's answer panel answers first (mirror of the contract). */
 export interface HeroPanel {
     /** Shelf (U2) is stored before the Shelf layout draws it. */
-    kind: HeroPanelKind | "shelf";
+    kind: HeroPanelKind;
     /** Same-day call's line; absent, the contract's default words. */
     words?: string;
     /** Same-day call's number; absent, the business's own. */
@@ -902,6 +903,12 @@ export interface SiteDetail extends SiteSummary {
      * and on (DEC-057). Absent from an older API, which reads as not.
      */
     packsBlockOffered?: boolean;
+    /**
+     * Whether the shop and bookings are on (KTD-9), the states the
+     * pre-publish check reads, for the hint under a button to `/shop`,
+     * `/checkout` or `/book`. Absent from an older API: nothing is said.
+     */
+    routeModules?: RouteModuleStates;
     /**
      * The template the site was made from and the style chosen with it
      * (industry templates, KTD-7). Null for a site made before that was

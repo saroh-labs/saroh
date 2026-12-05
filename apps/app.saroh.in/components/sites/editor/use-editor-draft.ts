@@ -185,15 +185,20 @@ export function useEditorDraft({
          * seeded with working defaults) start as they always have.
          */
         const example = blockExample(type, variant);
-        const section: Section = example
+        const seeded: Section = example
             ? ({
                   ...empty,
                   contractVersion: example.contractVersion,
                   content: structuredClone(example.content),
               } as Section)
-            : variant
-              ? withVariant(empty, variant)
-              : empty;
+            : empty;
+        // A layout with no example of its own starts from the block's
+        // first, wearing the layout picked.
+        const section =
+            variant &&
+            (seeded.content as { variant?: unknown }).variant !== variant
+                ? withVariant(seeded, variant)
+                : seeded;
         // Read at call time, not from this render: two quick adds must land
         // in the order they were clicked.
         const at = insertPosition(selectedIndexNow(), sectionCount.current);

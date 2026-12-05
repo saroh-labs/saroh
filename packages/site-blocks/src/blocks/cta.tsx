@@ -1,10 +1,20 @@
 import Link from "next/link";
 
-import type { RenderedCta, RenderedCtaSection } from "@saroh/block-contract";
+import type {
+    RenderedCta,
+    RenderedCtaSection,
+    RouteModuleStates,
+} from "@saroh/block-contract";
+import { resolveVariant } from "@saroh/block-contract";
 import { elementProps } from "../element-theme";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { CtaPhoto } from "./cta-photo";
+import { CtaQuiet } from "./cta-quiet";
+import { CtaSplit } from "./cta-split";
+import { CtaStatement } from "./cta-statement";
 import { ctaBandWords } from "./cta-words";
+import { buttonRouteOff } from "./hero-actions";
 import { PhoneText } from "./phone-text";
 
 /**
@@ -285,17 +295,57 @@ export function CtaButton({
  * margins, as every section's do. `data-site-ground` tells `SiteTheme` the
  * block paints its own ground, so the page's rhythm never tucks it up
  * against the section above.
+ *
+ * LAYOUTS (U4, board FTT-Cta): `default` is the band above, unchanged;
+ * `split`, `photo`, `statement` and `quiet` lay out the same words and
+ * button (`cta-*.tsx`). `photo` with no photo draws as `split`.
+ *
+ * A button to the shop, the checkout or the booking page whose module is
+ * off (KTD-9, `routes`) leaves the page with its band: the band is one ask,
+ * and an ask that goes nowhere is no ask.
  */
 export default function CtaSection({
     content,
     siteName,
     look,
+    routes,
 }: LookProps & {
     content: RenderedCtaSection;
     /** Whose site this is, for a band whose content gives no heading. */
     siteName?: string | null;
+    /** Which modules the site's routes need are on (KTD-9); absent, all. */
+    routes?: RouteModuleStates | null;
 }) {
+    if (buttonRouteOff(content, routes)) return null;
     const { heading, text } = ctaBandWords(content, siteName);
+    const layout = resolveVariant("cta", content);
+    if (layout !== "default") {
+        const page =
+            layout !== "split" && !(layout === "photo" && !content.image?.src);
+        const button = (
+            <CtaButton
+                content={content}
+                surface={page ? "page" : "band"}
+                primary={
+                    look !== undefined &&
+                    (content.style ?? "primary") === "primary"
+                }
+            />
+        );
+        const words = { heading, text, button };
+        if (layout === "photo" && content.image?.src) {
+            return (
+                <CtaPhoto
+                    {...words}
+                    image={content.image}
+                    look={look !== undefined}
+                />
+            );
+        }
+        if (layout === "statement") return <CtaStatement {...words} />;
+        if (layout === "quiet") return <CtaQuiet {...words} />;
+        return <CtaSplit {...words} />;
+    }
     return (
         <section
             data-site-ground="cta"

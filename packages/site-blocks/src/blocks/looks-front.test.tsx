@@ -707,3 +707,55 @@ describe("U6 layouts under each look", () => {
         }
     });
 });
+
+describe("the top and about layouts under each look (U4)", () => {
+    const cases: [string, Section][] = [
+        [
+            "hero/shelf",
+            { type: "hero", content: BLOCK_META.hero.fixtures.shelf },
+        ],
+        [
+            "richText/statement",
+            {
+                type: "richText",
+                content: BLOCK_META.richText.fixtures.statement,
+            },
+        ],
+        ...(["split", "photo", "statement", "quiet"] as const).map(
+            (id): [string, Section] => [
+                `cta/${id}`,
+                { type: "cta", content: BLOCK_META.cta.fixtures[id] },
+            ],
+        ),
+        [
+            "gallery/feature",
+            { type: "gallery", content: BLOCK_META.gallery.fixtures.feature },
+        ],
+        [
+            "person/statement",
+            { type: "person", content: BLOCK_META.person.fixtures.statement },
+        ],
+        [
+            "projects/caseRows",
+            {
+                type: "projects",
+                content: BLOCK_META.projects.fixtures.caseRows,
+            },
+        ],
+    ];
+    it.each(
+        cases.flatMap(([name, section]) =>
+            [...LOOKS, undefined].map(
+                (look) => [name, look ?? "classic", look, section] as const,
+            ),
+        ),
+    )("%s draws under %s, with no owner's words", (_n, _l, look, section) => {
+        const html = renderToStaticMarkup(
+            <PageSections sections={[section]} look={look} />,
+        );
+        expect(html).not.toBe("");
+        expect(html).not.toContain("No photo yet");
+        // Text is never set under the 12px floor.
+        expect(html).not.toMatch(/text-\[(?:[0-9]|1[01])(?:\.\d+)?px\]/);
+    });
+});

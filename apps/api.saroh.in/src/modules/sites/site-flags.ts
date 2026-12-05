@@ -29,8 +29,15 @@
  * wrong in the merchant's own terms, not the schema's.
  */
 
-import type { PageKind } from "@saroh/database";
-import { BLOCK_META, exampleTextIn, resolveVariant } from "@saroh/database";
+import type { PageKind, RouteModuleStates } from "@saroh/database";
+import {
+    BLOCK_META,
+    builtInRoute,
+    exampleTextIn,
+    offRoute,
+    resolveVariant,
+    ROUTE_MODULE_OFF,
+} from "@saroh/database";
 import {
     gallerySampleIn,
     getTemplate,
@@ -148,6 +155,12 @@ export interface FlagSiteInput {
      * (`footer.formerLines`): a footer still equal to one is the template's.
      */
     formerTemplateFooterLines?: readonly string[];
+    /**
+     * Whether the shop and bookings are on (KTD-9): a button to `/shop`,
+     * `/checkout` or `/book` goes nowhere while its module is off, and the
+     * site drops it. Absent or unknown: those routes count as there.
+     */
+    routes?: RouteModuleStates | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -303,7 +316,9 @@ function checkSection(
     index: number,
     section: { type: string; content: unknown; hidden: boolean },
     pagePaths: Set<string>,
-    pageIds = new Set<string>(),
+    /** The visible pages' paths, by id. */
+    pageIds: ReadonlyMap<string, string> = new Map(),
+    routes: RouteModuleStates | null = null,
 ): Flag[] {
     const flags: Flag[] = [];
     const c = obj(section.content);
@@ -482,8 +497,17 @@ function checkSection(
                     pagePaths,
                     pageIds,
                     false,
+                    routes,
                 );
             }
+            // The second button (KTD-9): only whether its module is on.
+            checkRouteOn(
+                str(obj(c.secondaryCta).href),
+                "secondaryCta",
+                "The second button at the top of the page",
+                at,
+                routes,
+            );
             break;
         }
 
@@ -538,6 +562,7 @@ function checkSection(
                 pagePaths,
                 pageIds,
                 true,
+                routes,
             );
             break;
         }
@@ -622,6 +647,7 @@ function checkSection(
                     pagePaths,
                     pageIds,
                     false,
+                    routes,
                 );
             }
             break;
@@ -686,8 +712,9 @@ function checkCtaTarget(
     subject: string,
     at: (type: FlagType, message: string, field: string | null) => void,
     pagePaths: Set<string>,
-    pageIds: Set<string>,
+    pageIds: ReadonlyMap<string, string>,
     required: boolean,
+    routes: RouteModuleStates | null = null,
 ): void {
     const action = obj(cta.action);
     const kind = str(action.kind);
@@ -699,6 +726,8 @@ function checkCtaTarget(
             if (required) {
                 at("emptyRequiredField", `${subject} goes nowhere.`, field);
             }
+        } else if (checkRouteOn(href.trim(), field, subject, at, routes)) {
+            return;
         } else if (isBrokenInternalLink(href, pagePaths)) {
             at(
                 "brokenLink",
@@ -718,13 +747,18 @@ function checkCtaTarget(
                     `${subject} points at a page that is not on this site.`,
                     field,
                 );
+                return;
             }
+            // A Shop or Book page, while its module is off (KTD-9).
+            checkRouteOn(pageIds.get(pageId) ?? "", field, subject, at, routes);
             return;
         }
         case "url": {
             const href = str(action.href).trim();
             if (href === "") {
                 at("emptyRequiredField", `${subject} has no address.`, field);
+            } else if (checkRouteOn(href, field, subject, at, routes)) {
+                return;
             } else if (isBrokenInternalLink(href, pagePaths)) {
                 at(
                     "brokenLink",
@@ -771,8 +805,33 @@ function checkCtaTarget(
     }
 }
 
+/**
+ * A button to one of the site's own routes whose module is off (KTD-9,
+ * `BUILT_IN_ROUTES` in block-contract, the table the editor's hint and the
+ * site's hero read too): flagged, and true so the caller says nothing more.
+ */
+function checkRouteOn(
+    href: string,
+    field: string,
+    subject: string,
+    at: (type: FlagType, message: string, field: string | null) => void,
+    routes: RouteModuleStates | null,
+): boolean {
+    const off = offRoute(href, routes);
+    if (!off) return false;
+    at(
+        "brokenLink",
+        `${subject} goes to ${off.name}, but ${ROUTE_MODULE_OFF[off.module]}, so visitors won't see it.`,
+        field,
+    );
+    return true;
+}
+
 function isBrokenInternalLink(href: string, pagePaths: Set<string>): boolean {
     if (!href.startsWith("/")) return false;
+    // A built-in route (/book, /shop, /checkout, /pay, /paid) answers
+    // without a page; whether its module is on is `checkRouteOn`'s.
+    if (builtInRoute(href)) return false;
     // Compare the path alone: /about#hours and /about are the same page.
     const path = trimTrailingSlashes(href.split(/[?#]/)[0]);
     return !pagePaths.has(path === "" ? "/" : path);
@@ -800,7 +859,7 @@ export function checkSite(site: FlagSiteInput): Flag[] {
      */
     const visible = site.pages.filter((p) => !p.hidden);
     const pagePaths = new Set(visible.map((p) => p.path));
-    const pageIds = new Set(visible.map((p) => p.id));
+    const pageIds = new Map(visible.map((p) => [p.id, p.path]));
 
     if ((site.seoDescription ?? "").trim() === "") {
         flags.push({
@@ -924,7 +983,14 @@ export function checkSite(site: FlagSiteInput): Flag[] {
         if (page.hidden) continue;
         page.sections.forEach((section, index) => {
             flags.push(
-                ...checkSection(page, index, section, pagePaths, pageIds),
+                ...checkSection(
+                    page,
+                    index,
+                    section,
+                    pagePaths,
+                    pageIds,
+                    site.routes ?? null,
+                ),
             );
         });
     }

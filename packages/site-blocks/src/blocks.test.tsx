@@ -9,6 +9,7 @@ import type {
     RenderedHero,
     RenderedJournal,
     RenderedPacks,
+    RenderedPerson,
     RenderedPlans,
     RenderedProductGrid,
     RenderedProjects,
@@ -41,6 +42,7 @@ import GallerySection from "./blocks/gallery";
 import HeroSection from "./blocks/hero";
 import JournalSection from "./blocks/journal";
 import PacksSection from "./blocks/packs";
+import PersonSection from "./blocks/person";
 import PlansSection from "./blocks/plans";
 import ProductGridSection from "./blocks/product-grid";
 import ProjectsSection from "./blocks/projects";
@@ -691,6 +693,157 @@ describe("block rendering", () => {
         const drawn = hero("fromTheFuture");
         expect(drawn).toContain("Fresh bread");
         expect(drawn).toBe(hero("centered"));
+    });
+});
+
+/**
+ * The 5 Dec layouts for the top and about blocks (U4): one snapshot each,
+ * from the block's own fixture, so a later change to one is seen.
+ */
+describe("the top and about layouts (U4)", () => {
+    it("hero/shelf", () => {
+        const { container } = render(
+            <HeroSection
+                content={BLOCK_META.hero.fixtures.shelf as RenderedHero}
+                products={SAMPLE_PRODUCTS}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
+    it("richText/statement", () => {
+        const { container } = render(
+            <RichTextSection
+                content={
+                    BLOCK_META.richText.fixtures.statement as RenderedRichText
+                }
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(container.querySelector("h2")).toHaveTextContent(
+            "About the bakery",
+        );
+    });
+
+    it.each(["split", "photo", "statement", "quiet"])("cta/%s", (look) => {
+        const { container } = render(
+            <CtaSection
+                content={blockFixture("cta", look) as RenderedCtaSection}
+                siteName="Rye Bakery"
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(
+            container.querySelector(`[data-cta-layout="${look}"]`),
+        ).not.toBeNull();
+        expect(container.querySelectorAll("h2")).toHaveLength(1);
+        expect(container.querySelectorAll("a")).toHaveLength(1);
+    });
+
+    it("cta/photo with no photo draws the split band", () => {
+        const { image: _image, ...words } = BLOCK_META.cta.fixtures
+            .photo as RenderedCtaSection;
+        const { container } = render(
+            <CtaSection content={words as RenderedCtaSection} />,
+        );
+        expect(container.querySelector("img")).toBeNull();
+        expect(
+            container.querySelector('[data-cta-layout="split"]'),
+        ).not.toBeNull();
+    });
+
+    it("cta/default is the band it always was", () => {
+        const { container } = render(
+            <CtaSection
+                content={BLOCK_META.cta.fixtures.default as RenderedCtaSection}
+            />,
+        );
+        expect(container.querySelector("[data-cta-layout]")).toBeNull();
+    });
+
+    it("gallery/feature", () => {
+        const { container } = render(
+            <GallerySection
+                content={BLOCK_META.gallery.fixtures.feature as RenderedGallery}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(container.querySelectorAll("img")).toHaveLength(
+            BLOCK_META.gallery.fixtures.feature.images.length,
+        );
+    });
+
+    it("person/statement", () => {
+        const { container } = render(
+            <PersonSection
+                content={BLOCK_META.person.fixtures.statement as RenderedPerson}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+            "Three people run the studio",
+        );
+        expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    });
+
+    it("projects/caseRows", () => {
+        const { container } = render(
+            <ProjectsSection
+                content={
+                    BLOCK_META.projects.fixtures.caseRows as RenderedProjects
+                }
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(screen.getByText("A physio clinic")).toBeInTheDocument();
+        expect(
+            screen.getByText("3 clinics, 1 booking page"),
+        ).toBeInTheDocument();
+    });
+});
+
+/**
+ * Highlights' icons and button (U2 data, drawn by U4): only where set, so a
+ * section without them draws exactly as before (KTD-2).
+ */
+describe("Highlights' icons and button", () => {
+    const grid = BLOCK_META.features.fixtures.grid as RenderedFeatures;
+    const icons = BLOCK_META.features.cases.icons as RenderedFeatures;
+
+    it("draws an icon only on the points that have one, in Grid and List", () => {
+        for (const variant of ["grid", "list"]) {
+            const { container, unmount } = render(
+                <FeaturesSection content={{ ...icons, variant }} />,
+            );
+            const points = container.querySelectorAll("li");
+            expect(points[0].querySelector("svg")).not.toBeNull();
+            expect(points[1].querySelector("svg")).not.toBeNull();
+            expect(points[2].querySelector("svg")).toBeNull();
+            unmount();
+        }
+    });
+
+    it("draws no icon in Steps", () => {
+        const { container } = render(
+            <FeaturesSection content={{ ...icons, variant: "steps" }} />,
+        );
+        expect(container.querySelector("svg")).toBeNull();
+    });
+
+    it("draws the button under Steps and Band, and not under Grid", () => {
+        const band = BLOCK_META.features.cases.bandButton as RenderedFeatures;
+        const button = band.button;
+        for (const variant of ["steps", "band"]) {
+            const { unmount } = render(
+                <FeaturesSection content={{ ...grid, variant, button }} />,
+            );
+            expect(
+                screen.getByRole("link", { name: "Shop the teas" }),
+            ).toHaveAttribute("href", "/shop");
+            unmount();
+        }
+        render(<FeaturesSection content={{ ...grid, button }} />);
+        expect(screen.queryByRole("link")).toBeNull();
     });
 });
 

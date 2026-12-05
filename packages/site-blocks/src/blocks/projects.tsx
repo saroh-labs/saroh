@@ -6,6 +6,7 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { SiteLink } from "../site-link";
 import { listCard, listPhoto } from "./list-layout";
+import { ProjectCaseRows } from "./projects-case-rows";
 import { RhythmGallery } from "./projects-rhythm";
 import { ProjectRows, projectsCount } from "./projects-rows";
 
@@ -115,6 +116,14 @@ export default function ProjectsSection({
                 ) : (
                     <ProjectRows items={items} linkWords={PROJECTS_LINK} />
                 )}
+            </section>
+        );
+    }
+    if (look === "caseRows") {
+        return (
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                {header}
+                <ProjectCaseRows items={items} linkWords={PROJECTS_LINK} />
             </section>
         );
     }

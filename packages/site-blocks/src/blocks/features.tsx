@@ -1,9 +1,11 @@
-import type { RenderedFeatures } from "@saroh/block-contract";
-import { resolveVariant } from "@saroh/block-contract";
+import type { FeatureIcon, RenderedFeatures } from "@saroh/block-contract";
+import { FEATURE_ICONS, resolveVariant } from "@saroh/block-contract";
 
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { CtaButton } from "./cta";
+import { FeatureIconMark } from "./feature-icon";
 import { FeaturesBand } from "./features-band";
 
 /**
@@ -25,6 +27,11 @@ import { FeaturesBand } from "./features-band";
  * absent by default, so a section without them draws exactly as before.
  * Round 2 adds `introStyle: "display"`, the intro as a large line.
  *
+ * The 5 Dec boards (U4) add a line icon beside a point (`icon`) in Grid and
+ * List, and one button under the points (`button`) in Steps and Band. Each
+ * is drawn only where set: a point with no icon, and a section with no
+ * button, draw exactly as before.
+ *
  * Everything is drawn from the `--site-*` layer. Merchant sites must never
  * inherit Saroh's brand, and gate G2 fails the build if this file reaches for
  * one of Saroh's tokens.
@@ -43,6 +50,8 @@ export default function FeaturesSection({
     // Two columns (template polish): the list and steps looks only.
     const twoColumns = isList && content.columns === 2;
     const note = said(content.note);
+    // Icons on Grid and List; a button under Steps (and Band's own).
+    const icons = !isSteps;
 
     return (
         <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
@@ -75,57 +84,94 @@ export default function FeaturesSection({
                         : "mt-10 grid gap-[var(--site-grid-gap)] sm:grid-cols-2 lg:grid-cols-3"
                 }
             >
-                {content.items.map((item, i) => (
-                    <li
-                        key={i}
-                        className={
-                            isSteps
-                                ? "border-site-border grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline border-t pt-5"
-                                : isList
-                                  ? "border-site-border border-t pt-5"
-                                  : "rounded-[var(--site-radius)]"
-                        }
-                    >
-                        {isSteps ? (
-                            <span
-                                aria-hidden="true"
-                                className="font-site-heading text-site-accent-text text-[15px] tabular-nums"
-                            >
-                                {String(i + 1).padStart(2, "0")}
-                            </span>
-                        ) : null}
-                        <h3 className="font-site-heading text-site-fg text-[calc(1.125rem*var(--site-heading-scale))] font-semibold">
-                            {item.title}
-                        </h3>
-                        {said(item.value) ? (
-                            <p
-                                className={cn(
-                                    "font-site-heading text-site-fg mt-1.5 text-[calc(1.4375rem*var(--site-heading-scale))] font-medium leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]",
-                                    isSteps && "col-start-2",
-                                )}
-                            >
-                                {said(item.value)}
-                            </p>
-                        ) : null}
-                        {item.body ? (
-                            <p
+                {content.items.map((item, i) => {
+                    const icon = icons ? iconOf(item.icon) : undefined;
+                    const at = icon && isList ? "col-start-2" : undefined;
+                    return (
+                        <li
+                            key={i}
+                            className={
+                                isSteps
+                                    ? "border-site-border grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline border-t pt-5"
+                                    : isList
+                                      ? icon
+                                          ? "border-site-border grid grid-cols-[2.75rem_minmax(0,1fr)] border-t pt-5"
+                                          : "border-site-border border-t pt-5"
+                                      : "rounded-[var(--site-radius)]"
+                            }
+                        >
+                            {icon ? (
+                                isList ? (
+                                    <FeatureIconMark
+                                        name={icon}
+                                        size={26}
+                                        className="text-site-fg row-span-3 mt-0.5"
+                                    />
+                                ) : (
+                                    <span className="border-site-border bg-site-surface text-site-fg mb-5 inline-flex size-12 items-center justify-center rounded-full border">
+                                        <FeatureIconMark name={icon} />
+                                    </span>
+                                )
+                            ) : null}
+                            {isSteps ? (
+                                <span
+                                    aria-hidden="true"
+                                    className="font-site-heading text-site-accent-text text-[15px] tabular-nums"
+                                >
+                                    {String(i + 1).padStart(2, "0")}
+                                </span>
+                            ) : null}
+                            <h3
                                 className={
-                                    isSteps
-                                        ? "text-site-body col-start-2 mt-2 max-w-2xl leading-relaxed"
-                                        : isList
-                                          ? "text-site-body mt-2 max-w-2xl leading-relaxed"
-                                          : "text-site-body mt-2 leading-relaxed"
+                                    at
+                                        ? "font-site-heading text-site-fg col-start-2 text-[calc(1.125rem*var(--site-heading-scale))] font-semibold"
+                                        : "font-site-heading text-site-fg text-[calc(1.125rem*var(--site-heading-scale))] font-semibold"
                                 }
                             >
-                                {item.body}
-                            </p>
-                        ) : null}
-                    </li>
-                ))}
+                                {item.title}
+                            </h3>
+                            {said(item.value) ? (
+                                <p
+                                    className={cn(
+                                        "font-site-heading text-site-fg mt-1.5 text-[calc(1.4375rem*var(--site-heading-scale))] font-medium leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]",
+                                        (isSteps || at) && "col-start-2",
+                                    )}
+                                >
+                                    {said(item.value)}
+                                </p>
+                            ) : null}
+                            {item.body ? (
+                                <p
+                                    className={
+                                        isSteps || at
+                                            ? "text-site-body col-start-2 mt-2 max-w-2xl leading-relaxed"
+                                            : isList
+                                              ? "text-site-body mt-2 max-w-2xl leading-relaxed"
+                                              : "text-site-body mt-2 leading-relaxed"
+                                    }
+                                >
+                                    {item.body}
+                                </p>
+                            ) : null}
+                        </li>
+                    );
+                })}
             </List>
+            {isSteps && content.button ? (
+                <div className="mt-10 [&>*]:w-full sm:[&>*]:w-auto">
+                    <CtaButton content={content.button} />
+                </div>
+            ) : null}
             {note ? <FeaturesNote text={note} /> : null}
         </section>
     );
+}
+
+/** A point's icon, when it is one this build draws. */
+function iconOf(name: string | undefined): FeatureIcon | undefined {
+    return (FEATURE_ICONS as readonly string[]).includes(name ?? "")
+        ? (name as FeatureIcon)
+        : undefined;
 }
 
 /** Text a merchant actually wrote, or null for blank. */

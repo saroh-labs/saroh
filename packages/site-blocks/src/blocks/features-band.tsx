@@ -2,6 +2,7 @@ import type { RenderedFeatures } from "@saroh/block-contract";
 
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
+import { CtaButton } from "./cta";
 
 /**
  * Highlights' `band` layout (BLOCK-MAP §3 block 2, board LAHighlights
@@ -11,7 +12,8 @@ import { cn } from "../lib/utils";
  * For a promise worth stopping on: house rules, pickup, delivery.
  *
  * Each point: its figure large when it has one, its title, its line. The
- * heading is optional; with no points the section is left out.
+ * heading is optional; with no points the section is left out. A button
+ * under the points (`button`, U4) closes the band only when one is set.
  */
 export function FeaturesBand({ content }: { content: RenderedFeatures }) {
     const items = content.items.filter((item) => said(item.title) !== null);
@@ -69,6 +71,11 @@ export function FeaturesBand({ content }: { content: RenderedFeatures }) {
                         </li>
                     ))}
                 </ul>
+                {content.button ? (
+                    <div className="mt-10 [&>*]:w-full sm:[&>*]:w-auto">
+                        <CtaButton content={content.button} surface="band" />
+                    </div>
+                ) : null}
                 {note ? (
                     <p className="mt-8 max-w-2xl whitespace-pre-line text-[14px] leading-relaxed">
                         {note}

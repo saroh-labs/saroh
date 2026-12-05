@@ -70,6 +70,7 @@ const PANEL_KINDS: readonly (readonly [HeroPanelKind, string])[] = [
     ["sameDayCall", "Same-day call"],
     ["consultation", "One consultation"],
     ["pickup", "Pickup"],
+    ["shelf", "A shelf of products"],
 ];
 
 export function HeroFields({

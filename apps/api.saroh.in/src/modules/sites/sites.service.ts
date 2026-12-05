@@ -8,7 +8,7 @@ import {
     ServiceUnavailableException,
 } from "@nestjs/common";
 import { firstPhotoOf, unknownVariantError } from "@saroh/block-contract";
-import type { PageKind } from "@saroh/database";
+import type { PageKind, RouteModuleStates } from "@saroh/database";
 import {
     getSectionContract,
     parseSectionContent,
@@ -83,6 +83,7 @@ import {
     addableModulePageKinds,
     packsBlockOffered,
     publicModulePageStates,
+    routeModuleStates,
 } from "./module-pages";
 import type { ModulePageKind } from "./page-kinds";
 import { isModulePageKind, MODULE_PAGE_DEFAULTS } from "./page-kinds";
@@ -656,6 +657,11 @@ export interface SiteDetailView {
      * one already on a page stays.
      */
     packsBlockOffered: boolean;
+    /**
+     * Whether the shop and bookings are on (KTD-9), for the editor's hint
+     * under a button's address: the pre-publish check reads the same.
+     */
+    routeModules: RouteModuleStates;
     /**
      * How many sections publishing would change (#190). Null before the first
      * publish. See {@link SitesService.pendingSectionChanges} — every surface
@@ -1766,6 +1772,7 @@ export class SitesService {
                   )
                 : [],
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
+            routeModules: await routeModuleStates(ctx.organizationId),
         };
     }
 
@@ -4447,6 +4454,8 @@ export class SitesService {
             footer: parseSiteFooter(site.footer),
             templateFooterLine: templateFooterLine(site),
             formerTemplateFooterLines: templateFormerFooterLines(site),
+            // A button to the shop or the booking page while it is off (KTD-9).
+            routes: await routeModuleStates(ctx.organizationId),
             pages: site.pages.map((page) => ({
                 id: page.id,
                 path: page.path,

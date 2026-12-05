@@ -6,6 +6,7 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { FRONT_WRAP } from "./look-front";
 import { DESK_ONLY, PHONE_ONLY, phoneVersion } from "./phone-text";
+import { RichTextStatement } from "./rich-text-statement";
 
 /**
  * `richText` v1 — authored rich content.
@@ -41,6 +42,10 @@ export default function RichTextSection({
      */
     align?: "column" | "cards";
 }) {
+    // The statement layout (U4) sets the words itself, photo or not.
+    if (resolveVariant("richText", content) === "statement") {
+        return <RichTextStatement content={content} />;
+    }
     const cards = align === "cards";
     // The left-aligned look (template polish): the column at the page's
     // left edge, as the module page's intro already sits.
