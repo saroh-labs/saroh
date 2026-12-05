@@ -13,6 +13,7 @@ import { listPlansForCompare } from "@/lib/sites/actions";
 
 import type { PlansContent } from "@/lib/sites/service";
 
+import { TextPhotoFields } from "@/components/sites/content-sections/text-photo";
 import { ChoiceField } from "@/components/sites/section-fields/choice-field";
 import {
     DisplayOptions,
@@ -111,6 +112,16 @@ export function PlansFields({
                 }}
             />
 
+            {/* The Club layout's photo (U2); no other layout reads it. */}
+            {c.variant === "club" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Beside the featured plan."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
             {resolveVariant("plans", c) === "compare" ? (
                 <CompareRows
                     includes={c.includes ?? []}

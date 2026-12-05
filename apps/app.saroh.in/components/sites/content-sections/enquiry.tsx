@@ -25,6 +25,8 @@ import type {
 } from "@/lib/sites/service";
 import { CheckRow } from "@saroh/ui/check-row";
 
+import { TextPhotoFields } from "./text-photo";
+
 /**
  * The `enquiry` section's editor fields.
  *
@@ -80,6 +82,29 @@ export function EnquiryFields({
                     placeholder="Thanks, we'll be in touch soon."
                 />
             </Field>
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Behind the form, full width."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
+            {/* The Reason layout's line over its choices (U2). */}
+            {c.variant === "reason" ? (
+                <Field optional label="Line over the reasons">
+                    <Input
+                        value={c.reasonLine ?? ""}
+                        onChange={(e) =>
+                            patch({ reasonLine: e.target.value || undefined })
+                        }
+                        maxLength={160}
+                        placeholder="Pick what it is about, so it reaches the right person."
+                    />
+                </Field>
+            ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>
                 <p className="text-xs text-muted-foreground">

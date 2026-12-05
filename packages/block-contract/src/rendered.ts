@@ -165,6 +165,8 @@ const renderedHero = z.object({
             phone: z.string().optional(),
             orderBy: z.string().optional(),
             where: z.string().optional(),
+            /** The Shelf's products by id (U2), read live. */
+            productIds: z.array(z.string()).optional(),
         })
         .optional(),
     answerRow: z.boolean().optional(),
@@ -208,7 +210,13 @@ const renderedRichText = z.object({
     phoneBody: z.string().optional(),
 });
 
-const renderedCta = renderedCtaSchema.extend({ variant, padding });
+const renderedCta = renderedCtaSchema.extend({
+    variant,
+    padding,
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image: renderedImageSchema.optional(),
+    imageBrief: z.string().optional(),
+});
 
 /**
  * `layout` is gone: it WAS this block's variant under another name (#254), and
@@ -267,6 +275,11 @@ const renderedEnquiry = z.object({
     submitLabel: z.string().optional(),
     successMessage: z.string().optional(),
     fields: z.array(renderedEnquiryField).min(1),
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image: renderedImageSchema.optional(),
+    imageBrief: z.string().optional(),
+    /** The line over the reason chips (U2). */
+    reasonLine: z.string().optional(),
 });
 
 const renderedBooking = z.object({
@@ -279,6 +292,9 @@ const renderedBooking = z.object({
     successMessage: z.string().optional(),
     /** The owner's "Before you book" note. */
     beforeYouBook: z.string().optional(),
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image: renderedImageSchema.optional(),
+    imageBrief: z.string().optional(),
 });
 
 /**
@@ -300,6 +316,8 @@ const renderedFeatures = z.object({
                 body: z.string().optional(),
                 /** A figure the point stands on, the merchant's own words. */
                 value: z.string().optional(),
+                // An icon this build does not know is drawn as none.
+                icon: z.string().optional(),
             }),
         )
         .min(1),
@@ -307,6 +325,8 @@ const renderedFeatures = z.object({
     note: z.string().optional(),
     // An intro style this build does not know draws as the plain intro.
     introStyle: z.string().optional(),
+    /** One button under the points (U2); its href resolved at publish. */
+    button: renderedCtaSchema.optional(),
 });
 
 /**
@@ -322,6 +342,8 @@ const renderedFaq = z.object({
     items: z
         .array(z.object({ question: z.string(), answer: z.string() }))
         .min(1),
+    /** Call, WhatsApp and Message beside the answers (U2). */
+    showAsk: z.boolean().optional(),
 });
 
 const renderedTestimonials = z.object({
@@ -338,6 +360,9 @@ const renderedTestimonials = z.object({
             }),
         )
         .min(1),
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image: renderedImageSchema.optional(),
+    imageBrief: z.string().optional(),
 });
 
 /**
@@ -446,6 +471,9 @@ const renderedPlans = z.object({
             }),
         )
         .optional(),
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image: renderedImageSchema.optional(),
+    imageBrief: z.string().optional(),
 });
 
 /**
@@ -515,6 +543,8 @@ const renderedProjects = z.object({
                 year: z.string().optional(),
                 role: z.string().optional(),
                 meta: z.string().optional(),
+                client: z.string().optional(),
+                size: z.string().optional(),
             }),
         )
         .min(1),
@@ -577,6 +607,8 @@ const renderedPerson = z.object({
     cta: renderedCtaSchema.optional(),
     asTitle: z.boolean().optional(),
     title: z.string().optional(),
+    /** A line under the heading (U2), for the statement layout. */
+    intro: z.string().optional(),
     people: z
         .array(
             z.object({

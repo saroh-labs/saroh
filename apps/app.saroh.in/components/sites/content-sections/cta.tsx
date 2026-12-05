@@ -16,7 +16,9 @@ import {
 } from "@/components/sites/section-fields/cta-action-fields";
 import { PhoneTextField } from "@/components/sites/section-fields/phone-text-field";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
-import type { CtaStyle, CtaValue } from "@/lib/sites/service";
+import type { CtaContent, CtaStyle } from "@/lib/sites/service";
+
+import { TextPhotoFields } from "./text-photo";
 
 /**
  * The `cta` section's editor fields.
@@ -35,7 +37,7 @@ export function CtaFields({
     onChange,
 }: SectionFieldsProps<"cta">) {
     const c = section.content;
-    const patch = (next: Partial<CtaValue>) =>
+    const patch = (next: Partial<CtaContent>) =>
         onChange({ ...section, content: { ...c, ...next } });
     return (
         <div className="grid gap-3">
@@ -79,6 +81,16 @@ export function CtaFields({
                     </SelectContent>
                 </Select>
             </Field>
+            {/* The Photo layout's picture (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Behind the button, full width."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
         </div>
     );
 }

@@ -4,11 +4,16 @@
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { Section } from "@/lib/sites/service";
 
 import { TestimonialsFields } from "@/components/sites/content-sections/testimonials";
+
+// The photo field's picker reads the media library; not under test here.
+vi.mock("@/components/shared/fields/media-picker", () => ({
+    MediaPicker: () => null,
+}));
 
 (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }

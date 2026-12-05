@@ -195,6 +195,59 @@ describe("assertGridRefsOwned", () => {
         });
     });
 
+    // U2: a hero's shelf names products by id, as a grid does.
+    it("refuses a shelf product from another business, naming the hero", async () => {
+        productFind.mockResolvedValue([{ id: "p_1" }]);
+        const save = assertGridRefsOwned(
+            "org_rye",
+            [
+                {
+                    type: "hero",
+                    contractVersion: 2,
+                    content: {
+                        heading: "Teas",
+                        panel: {
+                            kind: "shelf",
+                            productIds: ["p_1", "p_pulse"],
+                        },
+                    },
+                    key: "k_hero",
+                },
+            ],
+            () => Promise.resolve(new Map()),
+        );
+        await expect(save).rejects.toMatchObject({
+            response: {
+                message:
+                    "Section at index 0 names a product that isn't one of yours.",
+                details: {
+                    index: 0,
+                    field: "productIds",
+                    section: { type: "hero", contractVersion: 2 },
+                },
+            },
+        });
+    });
+
+    it("lets a shelf of the business's own products through", async () => {
+        productFind.mockResolvedValue([{ id: "p_1" }]);
+        await expect(
+            assertGridRefsOwned(
+                "org_rye",
+                [
+                    {
+                        type: "hero",
+                        content: {
+                            heading: "Teas",
+                            panel: { kind: "shelf", productIds: ["p_1"] },
+                        },
+                    },
+                ],
+                () => Promise.resolve(new Map()),
+            ),
+        ).resolves.toBeUndefined();
+    });
+
     it("lets a save through when the missing product was already there", async () => {
         productFind.mockResolvedValue([{ id: "p_1" }]);
         await expect(

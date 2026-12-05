@@ -384,14 +384,19 @@ function notShown(status: string | undefined): string | null {
     return null;
 }
 
-function PickedField({
+/** Products picked by hand, in order; the hero's shelf uses it too (U2). */
+export function PickedField({
     productIds,
     catalogue,
     onChange,
+    max = MAX_PICKED,
+    fullNote = "That is the most this grid shows.",
 }: {
     productIds: string[];
     catalogue: GridCatalogueLoad;
     onChange: (productIds: string[]) => void;
+    max?: number;
+    fullNote?: string;
 }) {
     if (catalogue.status !== "ready") {
         return (
@@ -414,7 +419,7 @@ function PickedField({
     const addable = catalogue.products.filter(
         (p) => p.status === "PUBLISHED" && !productIds.includes(p.id),
     );
-    const full = productIds.length >= MAX_PICKED;
+    const full = productIds.length >= max;
     const move = (index: number, by: -1 | 1) => {
         const ids = [...productIds];
         ids.splice(index + by, 0, ...ids.splice(index, 1));
@@ -509,9 +514,7 @@ function PickedField({
                     </ol>
                 )}
                 {full ? (
-                    <p className="text-sm text-muted-foreground">
-                        That is the most this grid shows.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{fullNote}</p>
                 ) : addable.length > 0 ? (
                     <Select
                         value=""

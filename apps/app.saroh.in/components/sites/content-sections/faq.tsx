@@ -6,6 +6,7 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { FaqContent } from "@/lib/sites/service";
 
+import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
 
@@ -36,6 +37,15 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                 />
             </Field>
 
+            {/* The Split layout's ways to ask (U2). */}
+            {c.variant === "split" ? (
+                <OptionSwitch
+                    label="Show ways to ask"
+                    checked={c.showAsk === true}
+                    onChange={(on) => patch({ showAsk: on ? true : undefined })}
+                    note="Call, WhatsApp and Message beside the answers, from your contact details."
+                />
+            ) : null}
             <RepeatedItems
                 items={c.items}
                 onChange={(items) => patch({ items })}

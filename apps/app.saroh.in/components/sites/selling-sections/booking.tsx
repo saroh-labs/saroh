@@ -14,6 +14,7 @@ import {
 } from "@saroh/ui/select";
 import { Textarea } from "@saroh/ui/textarea";
 
+import { TextPhotoFields } from "@/components/sites/content-sections/text-photo";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type { BookingContent } from "@/lib/sites/service";
 import { ServicesLoadNotice } from "./services-load-notice";
@@ -119,6 +120,16 @@ export function BookingFields({
                     placeholder="Come ten minutes early and bring any reports."
                 />
             </Field>
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Beside the next open times."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
         </div>
     );
 }

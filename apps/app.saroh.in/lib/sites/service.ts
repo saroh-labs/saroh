@@ -45,6 +45,7 @@ export type {
  * start demanding their entries instead of silently accepting six.
  */
 import type {
+    FeatureIcon,
     FirstPhoto,
     HeroPanelKind,
     LookId,
@@ -116,7 +117,8 @@ export interface HeroContent {
 
 /** What a hero's answer panel answers first (mirror of the contract). */
 export interface HeroPanel {
-    kind: HeroPanelKind;
+    /** Shelf (U2) is stored before the Shelf layout draws it. */
+    kind: HeroPanelKind | "shelf";
     /** Same-day call's line; absent, the contract's default words. */
     words?: string;
     /** Same-day call's number; absent, the business's own. */
@@ -124,6 +126,8 @@ export interface HeroPanel {
     /** Pickup's "Order by 9 pm" and where. */
     orderBy?: string;
     where?: string;
+    /** The Shelf's products by id, up to three (U2). */
+    productIds?: string[];
 }
 
 export interface RichTextContent {
@@ -143,7 +147,11 @@ export interface RichTextContent {
     phoneBody?: string;
 }
 
-export type CtaContent = CtaValue;
+/** `cta` — a button, and a photo for the photo layout (U2). */
+export type CtaContent = CtaValue & {
+    image?: ImageValue;
+    imageBrief?: string;
+};
 
 export type GalleryLayout = "grid" | "carousel" | "masonry";
 
@@ -172,6 +180,8 @@ export interface FeatureItem {
     body?: string;
     /** A figure the point stands on — a rate, a span (template polish). */
     value?: string;
+    /** A line icon from the house set (U2); absent, none. */
+    icon?: FeatureIcon;
 }
 
 /** `features` — a heading over a set of short, titled points. */
@@ -183,6 +193,8 @@ export interface FeaturesContent {
     columns?: 1 | 2;
     /** A muted line under the points. */
     note?: string;
+    /** One button under the points (U2). */
+    button?: CtaValue;
 }
 
 /** One question in an FAQ section (mirror of the section contract). */
@@ -196,6 +208,8 @@ export interface FaqContent {
     heading?: string;
     intro?: string;
     items: FaqItem[];
+    /** Call, WhatsApp and Message beside the answers (U2). */
+    showAsk?: boolean;
 }
 
 /** One quote in a testimonials section (mirror of the section contract). */
@@ -211,6 +225,9 @@ export interface TestimonialItem {
 export interface TestimonialsContent {
     heading?: string;
     items: TestimonialItem[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
 }
 
 /** One piece of work in a projects section (mirror of the section contract). */
@@ -228,6 +245,9 @@ export interface ProjectItem {
     year?: string;
     role?: string;
     meta?: string;
+    /** Who it was for and how big, for the case rows layout (U2). */
+    client?: string;
+    size?: string;
 }
 
 /** `projects` — the merchant's own work, typed in (K11). Up to 24. */
@@ -336,6 +356,9 @@ export interface PlansContent {
     show?: "plans" | "packs" | "both";
     /** The compare look's rows: per plan or pack id, the cell's words. */
     includes?: { label: string; cells?: { id: string; words?: string }[] }[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
 }
 
 /**
@@ -440,6 +463,8 @@ export interface PersonContent {
     asTitle?: boolean;
     /** The team look's heading. */
     title?: string;
+    /** A line under the heading, for the statement layout (U2). */
+    intro?: string;
     /** The team look's other people. */
     people?: PersonMember[];
 }
@@ -482,6 +507,11 @@ export interface EnquiryContent {
     submitLabel?: string;
     successMessage?: string;
     fields: EnquiryField[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The line over the reason chips, for the reason layout (U2). */
+    reasonLine?: string;
 }
 
 /**
@@ -503,6 +533,9 @@ export interface BookingContent {
     successMessage?: string;
     /** The owner's "Before you book" note. */
     beforeYouBook?: string;
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
 }
 
 /** Content shape keyed by section type. */

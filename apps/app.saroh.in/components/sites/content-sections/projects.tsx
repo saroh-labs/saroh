@@ -64,6 +64,7 @@ export function ProjectsFields({
                         item={item}
                         set={set}
                         rows={resolveVariant("projects", c) === "rows"}
+                        caseRows={c.variant === "caseRows"}
                     />
                 )}
             </RepeatedItems>
@@ -82,11 +83,14 @@ function ProjectFields({
     item,
     set,
     rows,
+    caseRows,
 }: {
     item: ProjectItem;
     set: (next: Partial<ProjectItem>) => void;
     /** The rows look draws no photos, so it asks for none. */
     rows: boolean;
+    /** The Case rows layout (U2) names the client and the size. */
+    caseRows: boolean;
 }) {
     const linkHint = useId();
     const link = item.link ?? "";
@@ -125,6 +129,30 @@ function ProjectFields({
                     placeholder="What the project was"
                 />
             </Field>
+            {caseRows ? (
+                <div className="grid grid-cols-2 gap-2">
+                    <Field optional label="Client">
+                        <Input
+                            value={item.client ?? ""}
+                            onChange={(e) =>
+                                set({ client: e.target.value || undefined })
+                            }
+                            maxLength={120}
+                            placeholder="Hotel Sonar"
+                        />
+                    </Field>
+                    <Field optional label="Size">
+                        <Input
+                            value={item.size ?? ""}
+                            onChange={(e) =>
+                                set({ size: e.target.value || undefined })
+                            }
+                            maxLength={120}
+                            placeholder="3 floors, 40 rooms"
+                        />
+                    </Field>
+                </div>
+            ) : null}
             <Field optional label="About it">
                 <Textarea
                     value={item.summary ?? ""}

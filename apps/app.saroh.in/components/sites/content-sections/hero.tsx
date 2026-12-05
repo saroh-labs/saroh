@@ -4,7 +4,11 @@ import { MediaPicker } from "@/components/shared/fields/media-picker";
 import { pickedSizes } from "@/components/shared/fields/picked-image";
 import { PhotoSheetButton } from "@/components/sites/editor/sheets/photo-sheet-opener";
 import type { HeroPanelKind } from "@saroh/block-contract";
-import { resolveVariant, SAME_DAY_CALL_WORDS } from "@saroh/block-contract";
+import {
+    HERO_SHELF_MAX,
+    resolveVariant,
+    SAME_DAY_CALL_WORDS,
+} from "@saroh/block-contract";
 import { Button } from "@saroh/ui/button";
 import { Field } from "@saroh/ui/field";
 import { Input } from "@saroh/ui/input";
@@ -30,6 +34,8 @@ import { ImageBrief } from "@/components/sites/section-fields/image-brief";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import { PhoneTextField } from "@/components/sites/section-fields/phone-text-field";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
+import { PickedField } from "@/components/sites/selling-sections/product-grid";
+import { useGridCatalogue } from "@/components/sites/selling-sections/use-grid-catalogue";
 import type { HeroContent } from "@/lib/sites/service";
 
 /**
@@ -323,6 +329,16 @@ export function HeroFields({
                     ) : null}
                 </>
             ) : null}
+            {c.variant === "shelf" || panel.kind === "shelf" ? (
+                <ShelfField
+                    productIds={panel.productIds ?? []}
+                    onChange={(productIds) =>
+                        patch({
+                            panel: { ...panel, kind: "shelf", productIds },
+                        })
+                    }
+                />
+            ) : null}
             {!titleOnly && look !== "fullBleed" ? (
                 <>
                     <OptionSwitch
@@ -407,6 +423,29 @@ export function HeroFields({
                 </Field>
             ) : null}
         </div>
+    );
+}
+
+/**
+ * The Shelf's products (U2): up to three, picked from the catalogue in the
+ * order they sit. A child of its own so only a shelf reads the catalogue.
+ */
+function ShelfField({
+    productIds,
+    onChange,
+}: {
+    productIds: string[];
+    onChange: (productIds: string[]) => void;
+}) {
+    const catalogue = useGridCatalogue();
+    return (
+        <PickedField
+            productIds={productIds}
+            catalogue={catalogue}
+            onChange={onChange}
+            max={HERO_SHELF_MAX}
+            fullNote="A shelf holds up to three products."
+        />
     );
 }
 

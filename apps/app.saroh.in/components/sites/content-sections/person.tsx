@@ -56,6 +56,20 @@ export function PersonFields({
 
     return (
         <div className="grid gap-3">
+            {/* The Statement layout's opening line (U2). */}
+            {c.variant === "statement" ? (
+                <Field optional label="A line under the heading">
+                    <Textarea
+                        value={c.intro ?? ""}
+                        onChange={(e) =>
+                            patch({ intro: e.target.value || undefined })
+                        }
+                        rows={2}
+                        maxLength={600}
+                        placeholder="Three of us run the studio."
+                    />
+                </Field>
+            ) : null}
             {team ? (
                 // Who appears, in order (round 3, EBTeamPicker).
                 <TeamPeople

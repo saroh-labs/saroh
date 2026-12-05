@@ -239,6 +239,8 @@ export const RAW_ALLOWED = {
     "components/sites/blocks/add-section-dialog.tsx": ["button"],
     // button: the site editor's own answer buttons
     "components/sites/section-fields/choice-field.tsx": ["button"],
+    // button: the Highlights icon picker's grid of answers, as choice-field's (U2)
+    "components/sites/section-fields/icon-picker.tsx": ["button"],
     // button: a row or card that is one button
     "components/sites/canvas/editor-canvas.tsx": ["button"],
     // button: a choice in a list

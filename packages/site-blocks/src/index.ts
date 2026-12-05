@@ -123,6 +123,8 @@ export {
     default as ProductGridSection,
 } from "./blocks/product-grid";
 export { PROJECTS_LINK, default as ProjectsSection } from "./blocks/projects";
+// The Highlights icons (U2): the editor's icon picker draws the same marks.
+export { FeatureIconMark } from "./blocks/feature-icon";
 export {
     plansAutopayMethods,
     plansNotTakingOrders,

@@ -39,6 +39,8 @@ jest.mock("@saroh/database", () => {
             findFirst: jest.fn(),
             create: jest.fn(),
         },
+        // A hero shelf's products (U2): the business's own.
+        product: { findMany: jest.fn().mockResolvedValue([{ id: "p_1" }]) },
         // The logo that stands in for a site's icon (DEC-124): none here.
         businessProfile: { findUnique: jest.fn().mockResolvedValue(null) },
         siteApproval: {
@@ -474,6 +476,77 @@ describe("SitesService.replaceDraftSections", () => {
                 response: { details: { index: 1 } },
             });
             expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+    });
+
+    // U2: the new layouts' optional data saves as written, and a section
+    // without it saves exactly as before (no defaults written).
+    describe("optional data for the new layouts", () => {
+        const saved = () =>
+            (
+                sectionCreateMany.mock.calls[0][0].data as Array<{
+                    content: unknown;
+                }>
+            ).map((s) => s.content);
+
+        it("saves the new fields as written", async () => {
+            const sections = [
+                {
+                    type: "hero",
+                    contractVersion: 2,
+                    content: {
+                        heading: "Teas",
+                        panel: { kind: "shelf", productIds: ["p_1"] },
+                    },
+                },
+                {
+                    type: "features",
+                    contractVersion: 1,
+                    content: {
+                        items: [{ title: "Bought by taste", icon: "leaf" }],
+                    },
+                },
+                {
+                    type: "faq",
+                    contractVersion: 1,
+                    content: {
+                        items: [{ question: "Ship?", answer: "Yes." }],
+                        showAsk: true,
+                    },
+                },
+            ];
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections,
+            });
+            expect(saved()).toEqual(sections.map((s) => s.content));
+        });
+
+        it("refuses an icon outside the set and writes nothing", async () => {
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [
+                        {
+                            type: "features",
+                            contractVersion: 1,
+                            content: {
+                                items: [{ title: "A", icon: "rocket" }],
+                            },
+                        },
+                    ],
+                }),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("saves a section without them byte for byte", async () => {
+            const content = {
+                heading: "Questions",
+                items: [{ question: "Ship?", answer: "Yes." }],
+            };
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [{ type: "faq", contractVersion: 1, content }],
+            });
+            expect(JSON.stringify(saved()[0])).toBe(JSON.stringify(content));
         });
     });
 

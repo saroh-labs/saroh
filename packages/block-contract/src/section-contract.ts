@@ -431,6 +431,16 @@ export const HERO_PANEL_KINDS = [
 export type HeroPanelKind = (typeof HERO_PANEL_KINDS)[number];
 
 /**
+ * The Shelf panel (U2, 5 Dec layouts): up to three picked products beside
+ * the heading. Stored, but not yet one of {@link HERO_PANEL_KINDS}: until
+ * the Shelf layout is built the Answer panel reads it as Today, as it reads
+ * any kind it does not know.
+ */
+export const HERO_SHELF_KIND = "shelf";
+/** How many products a hero's shelf holds, at most. */
+export const HERO_SHELF_MAX = 3;
+
+/**
  * The Same-day call panel's words when the owner writes none (DEC-228).
  * Never "emergency": a business that cannot promise one must not say it.
  */
@@ -444,11 +454,20 @@ export const SAME_DAY_CALL_WORDS = "Same-day? Call the desk";
  * "From the counter, MG Road". The live kinds ignore them.
  */
 const heroPanel = z.object({
-    kind: z.enum(HERO_PANEL_KINDS),
+    kind: z.enum([...HERO_PANEL_KINDS, HERO_SHELF_KIND]),
     words: z.string().trim().max(160).optional(),
     phone: phone.optional(),
     orderBy: z.string().trim().max(80).optional(),
     where: z.string().trim().max(160).optional(),
+    /**
+     * The Shelf's products by id, in the owner's order (U2). Read live, so
+     * one no longer on sale is skipped; ABSENT or empty, an empty shelf.
+     * Whether an id is the business's own is checked by the API at save.
+     */
+    productIds: z
+        .array(z.string().min(1))
+        .max(HERO_SHELF_MAX, "A shelf holds up to three products")
+        .optional(),
 });
 
 /** The person a hero names beside its heading: the team member's shape. */
@@ -620,7 +639,14 @@ const ctaV1 = z.object({
  * every v1 Section and Publication keeps validating, and a v1 `href` lifts to
  * `{ kind: "url", href }` the first time the editor touches it.
  */
-const ctaV2 = ctaSchemaV2.extend({ variant, padding: paddingOverride });
+const ctaV2 = ctaSchemaV2.extend({
+    variant,
+    padding: paddingOverride,
+    /** The photo behind or beside the button, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this button wants, until it has one (KTD-5). */
+    imageBrief,
+});
 const heroV2 = heroV1.extend({ cta: ctaSchemaV2.optional() });
 
 /**
@@ -741,6 +767,29 @@ const galleryV2 = z
 /** How long a point's figure ("₹42,000", "14 years") may run. */
 export const FEATURE_VALUE_MAX = 60;
 
+/**
+ * The line icons a Highlights point may carry (U2, 5 Dec layouts): the
+ * house stroke set the site blocks draw, stored by name, never as markup.
+ * No emoji. A name outside the set is refused when it is authored.
+ */
+export const FEATURE_ICONS = [
+    "leaf",
+    "box",
+    "truck",
+    "cup",
+    "gift",
+    "calendar",
+    "clock",
+    "pin",
+    "phone",
+    "chat",
+    "mail",
+    "check",
+    "bag",
+    "user",
+] as const;
+export type FeatureIcon = (typeof FEATURE_ICONS)[number];
+
 const featureItemSchema = z.object({
     title: z.string().min(1).max(120),
     body: z.string().max(600).optional(),
@@ -752,6 +801,8 @@ const featureItemSchema = z.object({
      * extends v1 in place.
      */
     value: z.string().trim().max(FEATURE_VALUE_MAX).optional(),
+    /** A line icon beside the point (U2). ABSENT, none. */
+    icon: z.enum(FEATURE_ICONS).optional(),
 });
 
 const featuresV1 = z.object({
@@ -774,6 +825,12 @@ const featuresV1 = z.object({
      * sentence. ABSENT is today's quiet paragraph.
      */
     introStyle: z.enum(["plain", "display"]).optional(),
+    /**
+     * One button under the points (U2): "Shop the teas" closing a band.
+     * A button like a hero's, so its action resolves at publish. ABSENT,
+     * none.
+     */
+    button: ctaSchemaV2.optional(),
 });
 
 /**
@@ -795,6 +852,11 @@ const faqV1 = z.object({
     heading: z.string().max(160).optional(),
     intro: z.string().max(600).optional(),
     items: z.array(faqItemSchema).min(1).max(20),
+    /**
+     * A row of ways to ask beside the answers: Call, WhatsApp and Message,
+     * read from the business's own contact details (U2). ABSENT, none.
+     */
+    showAsk: z.boolean().optional(),
 });
 
 /**
@@ -820,6 +882,10 @@ const testimonialsV1 = z.object({
     padding: paddingOverride,
     heading: z.string().max(160).optional(),
     items: z.array(testimonialItemSchema).min(1).max(12),
+    /** One photo beside the quotes, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
 });
 
 /**
@@ -1117,6 +1183,10 @@ const plansV1 = z.object({
         )
         .max(12)
         .optional(),
+    /** One photo beside the plans, for the club layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
 });
 
 /**
@@ -1191,6 +1261,12 @@ const projectItemSchema = z.object({
     year: z.string().trim().max(20).optional(),
     role: z.string().trim().max(80).optional(),
     meta: z.string().trim().max(160).optional(),
+    /**
+     * Who it was for and how big it was ("Hotel Sonar", "3 floors, 40
+     * rooms"), for the case rows layout (U2). Plain text, each optional.
+     */
+    client: z.string().trim().max(120).optional(),
+    size: z.string().trim().max(120).optional(),
 });
 
 const projectsV1 = z.object({
@@ -1516,6 +1592,11 @@ const personV1 = z
          */
         title: z.string().trim().max(160).optional(),
         /**
+         * A line under the heading, before the people (U2): the statement
+         * layout's opening sentence. ABSENT, none.
+         */
+        intro: z.string().trim().max(600).optional(),
+        /**
          * The `team` look's other people, after the block's own person, who is
          * always first. The other looks draw one person and ignore them.
          */
@@ -1576,6 +1657,15 @@ const enquiryV1 = z
         submitLabel: z.string().optional(),
         successMessage: z.string().optional(),
         fields: z.array(enquiryFieldSchema).min(1),
+        /** One photo behind or beside the form, for the photo layout (U2). */
+        image: imageSchema.optional(),
+        /** The photo this form wants, until it has one (KTD-5). */
+        imageBrief,
+        /**
+         * The line over the reason chips ("Pick what it is about, so it
+         * reaches the right person"), for the reason layout (U2).
+         */
+        reasonLine: z.string().trim().max(160).optional(),
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();
@@ -1622,6 +1712,10 @@ const bookingV1 = z.object({
      * any reports"), typed until services carry it. ABSENT, none.
      */
     beforeYouBook: z.string().trim().max(600).optional(),
+    /** One photo beside the booking, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
 });
 
 // ---------------------------------------------------------------------------
