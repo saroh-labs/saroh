@@ -327,6 +327,58 @@ describe("SitesService.replaceDraftSections", () => {
         expect(created.map((s) => s.hidden)).toEqual([true, false]);
     });
 
+    // KTD-4: a layout the build lacks is refused where a merchant writes.
+    describe("a section's layout", () => {
+        const hero = (variant?: string, key?: string) => ({
+            type: "hero",
+            contractVersion: 2,
+            content: { heading: "Hi", ...(variant ? { variant } : {}) },
+            ...(key ? { key } : {}),
+        });
+
+        it("saves a known layout, and a section that names none", async () => {
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [hero("centered"), hero()],
+            });
+            expect(sectionCreateMany).toHaveBeenCalledTimes(1);
+        });
+
+        it("refuses an unknown layout in the merchant's words and writes nothing", async () => {
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [hero("centered"), hero("nope")],
+                }),
+            ).rejects.toMatchObject({
+                response: {
+                    message:
+                        "Section at index 1 is invalid: That layout isn't available for this section.",
+                    details: { index: 1 },
+                },
+            });
+            expect(transaction).not.toHaveBeenCalled();
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("carries a stored section with an unknown layout through when the save leaves it unchanged", async () => {
+            const stored = hero("fromTheFuture", "k1");
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: stored.type,
+                    contractVersion: stored.contractVersion,
+                    content: stored.content,
+                },
+            ]);
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [stored],
+            });
+            const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+                content: Record<string, unknown>;
+            }>;
+            expect(created[0].content.variant).toBe("fromTheFuture");
+        });
+    });
+
     it("keeps a hidden section's order — hiding is not deleting", async () => {
         await service.replaceDraftSections(ctx(), "site_1", "page_1", {
             sections: [

@@ -625,6 +625,27 @@ describe("block rendering", () => {
         );
         expect(container.innerHTML).toBe("");
     });
+
+    /*
+     * KTD-4: an unknown layout is refused only where a merchant writes. A row
+     * stored by a newer build (or before a rollback) still draws, as the
+     * block's default.
+     */
+    it("draws a stored section naming an unknown layout as the block's default", async () => {
+        const { SectionRenderer } = await import("./index");
+        const hero = (variant: string) =>
+            render(
+                <SectionRenderer
+                    section={{
+                        type: "hero",
+                        content: { heading: "Fresh bread", variant },
+                    }}
+                />,
+            ).container.innerHTML;
+        const drawn = hero("fromTheFuture");
+        expect(drawn).toContain("Fresh bread");
+        expect(drawn).toBe(hero("centered"));
+    });
 });
 
 /**

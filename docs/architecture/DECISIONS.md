@@ -3711,3 +3711,17 @@ yearly offer price
 - To turn it back on: `googleSignIn: true` for `GLOBAL` in `packages/edition/src/index.ts`, with the next release.
 - Amended 2026-12-04 (owner): **Google sign-in is back on Global.** The owner added saroh.tech to the Google client. Plain sign-in asks only for name, email and profile, which shows no unverified-app warning; the Calendar scopes still wait on Google's verification.
 - Rules: `packages/edition/src/index.ts` (`googleSignIn`), `apps/api.saroh.in/src/modules/sign-in-options/sign-in-options.ts`.
+
+## DEC-287 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
+
+**Status: Accepted — 2026-12-05** · owner (5 Dec 2026: merchants see all layouts, recommended first; one template with a business switcher; the merchant chooses the customer account's look) · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` (KTD-1 to KTD-8) · builds on DEC-172, DEC-216, DEC-228, DEC-237
+
+- Context: the 5 Dec layout boards add many layouts across the blocks, a Complete template and looks for the header, footer and customer account. Live Classic sites must not move, and the editor and the API deploy at different times (API on Coolify, editors on Cloudflare).
+- Decision:
+    - **Every layout is open to every merchant, on every plan.** Each block marks one layout `recommended` in `BLOCK_META` and the editor offers it first (`orderedVariants`), then the rest as declared. A layout's `needs` (e.g. a photo) is a hint for the picker; `VARIANT_REQUIREMENTS` stays the only enforcement. Recommending never changes the default: that is still the first declared variant, the least demanding one.
+    - **A layout is a variant on an existing block, and existing variants are frozen.** A new layout is a new variant id with optional new fields; no contract version, no change to an existing variant's markup. Where a board polishes a layout that exists, the polish ships as a new id; migrating an existing one needs the owner's yes.
+    - **An unknown layout id is refused only at a write boundary.** `unknownVariantError` runs in `replaceDraftSections` (for sections the request changed; an unchanged stored row passes as before) and in the MCP `edit_page` ops, with "That layout isn't available for this section." `parseSectionContent` does not check it: publish, pending changes, version restore, instantiate, seeds and the editor's read keep accepting the row, and `resolveVariant` draws the block's default.
+    - **Deploy order:** a release that adds layout ids ships the API before the editor offers them, or a pick is refused with a 400.
+    - **Header, footer and customer-account looks are optional `SiteStyle` keys** (`chrome`, `account`), absent by default so an untouched site's style stays byte-stable (later units).
+    - **One Complete template with business profiles** (`complete@1`, profiles such as `complete:florist`) rather than one template per trade (later units).
+- Rules: `packages/block-contract/src/fixtures.ts` (`recommended`, `order`, `needs`), `packages/block-contract/src/variants.ts` (`orderedVariants`, `unknownVariantError`), `apps/api.saroh.in/src/modules/sites/sites.service.ts` (`replaceDraftSections`), `apps/api.saroh.in/src/modules/mcp/tools/site.tools.ts` (`assertKnownLayout`).

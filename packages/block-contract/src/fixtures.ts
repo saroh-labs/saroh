@@ -23,6 +23,22 @@ export interface BlockVariant {
     label: string;
     /** When to reach for this one rather than its siblings. */
     description: string;
+    /**
+     * The layout the editor offers first (KTD-3). Every layout stays open to
+     * every merchant; this only orders the picker. Not the default: the
+     * default is always the first entry, the least demanding one.
+     */
+    recommended?: boolean;
+    /**
+     * Where the picker shows this layout among its block's, lower first.
+     * Absent: recommended first, then declaration order (`orderedVariants`).
+     */
+    order?: number;
+    /**
+     * Fields or modules this layout needs to look right, for the picker's
+     * "needs a photo" hint. A hint only: `VARIANT_REQUIREMENTS` enforces.
+     */
+    needs?: readonly string[];
 }
 
 /**
@@ -99,6 +115,8 @@ const heroVariants = [
     {
         id: "split",
         label: "Split",
+        recommended: true,
+        needs: ["image"],
         description:
             "Copy on one side, image on the other, side by side from the large breakpoint up.",
     },
@@ -122,9 +140,17 @@ const heroVariants = [
     },
 ] as const;
 
-/** The single look a block has, when it honestly has one. */
-function soleVariant(description: string): readonly [BlockVariant] {
-    return [{ id: "default", label: "Default", description }] as const;
+/**
+ * The single look a block has, when it honestly has one. Recommended unless
+ * the block's other layouts carry the recommendation.
+ */
+function soleVariant(
+    description: string,
+    recommended = true,
+): readonly [BlockVariant] {
+    return [
+        { id: "default", label: "Default", description, recommended },
+    ] as const;
 }
 
 /**
@@ -317,6 +343,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Centred column",
+                recommended: true,
                 description: "A single column of prose, centred on the page.",
             },
             {
@@ -417,6 +444,7 @@ export const BLOCK_META = {
             },
             {
                 id: "lookbook",
+                recommended: true,
                 label: "Lookbook",
                 description:
                     "Large photos, each with a name, a from-price and a link to the service, product or page it shows.",
@@ -535,6 +563,7 @@ export const BLOCK_META = {
             },
             {
                 id: "band",
+                recommended: true,
                 label: "Band",
                 description:
                     "The facts row on a full-width band of colour, for a promise worth stopping on: delivery, pickup, how it works.",
@@ -644,10 +673,14 @@ export const BLOCK_META = {
         description:
             "A widget a visitor reserves a slot through, against one bookable Service.",
         variants: [
-            ...soleVariant("A date and slot picker with a confirm button."),
+            ...soleVariant(
+                "A date and slot picker with a confirm button.",
+                false,
+            ),
             {
                 id: "nextOpen",
                 label: "Next open",
+                recommended: true,
                 description:
                     "The next three open days with their times, and a month strip for the rest. Opens the booking page.",
             },
@@ -779,6 +812,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Services",
+                recommended: true,
                 description:
                     "Services in a list, each with its duration and price.",
             },
@@ -872,10 +906,12 @@ export const BLOCK_META = {
         variants: [
             ...soleVariant(
                 "A card with the address and the week's hours, a call button and a directions link.",
+                false,
             ),
             {
                 id: "map",
                 label: "With map",
+                recommended: true,
                 description:
                     "A wide band: the shop's photo or map beside the address, today's hours and Directions.",
             },
@@ -916,6 +952,7 @@ export const BLOCK_META = {
             {
                 id: "lead",
                 label: "Lead piece",
+                recommended: true,
                 description:
                     "The newest post in depth: its title set large, its opening paragraphs and Continue reading. For a site that is mostly writing.",
             },
@@ -1016,6 +1053,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Even grid",
+                recommended: true,
                 description:
                     "Cards with a photo, the options it comes in, the name, a line about it and the price, each opening its product page.",
             },
@@ -1121,6 +1159,7 @@ export const BLOCK_META = {
             {
                 id: "rows",
                 label: "Rows",
+                recommended: true,
                 description:
                     "Hairline rows with no photos, like a CV: the year, then the work and a line about it, then your role.",
             },
@@ -1233,6 +1272,7 @@ export const BLOCK_META = {
             {
                 id: "grid",
                 label: "Week grid",
+                recommended: true,
                 description:
                     "Days across, times down, each class in its cell with who takes it and the places left. Day by day on a phone.",
             },
@@ -1318,6 +1358,7 @@ export const BLOCK_META = {
             {
                 id: "team",
                 label: "Team",
+                recommended: true,
                 description:
                     "Several people side by side, each with a tall photo, their name, what they do and a line about them. Four across on a desk, two on a phone.",
             },

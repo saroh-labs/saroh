@@ -25,10 +25,12 @@ import {
 import type { SectionType } from "@saroh/block-contract";
 import {
     blockExample,
+    blockVariantIds,
     getSectionContract,
     latestContractVersion,
     liftToLatest,
     SECTION_TYPES,
+    unknownVariantError,
 } from "@saroh/block-contract";
 import type { PageKind } from "@saroh/database";
 import { Prisma, prisma } from "@saroh/database";
@@ -187,6 +189,22 @@ async function linksFor(
         preview_url,
         editor_url: await editorUrl(ctx.organizationId, siteId, pageId),
     };
+}
+
+/**
+ * An op naming a layout this build lacks, refused before the save with the
+ * layouts it has (KTD-4); `replaceDraftSections` refuses it too.
+ */
+function assertKnownLayout(at: string, type: string, content: unknown) {
+    const error = unknownVariantError(type, content);
+    if (error) {
+        // A known type: `unknownVariantError` answers only for those.
+        const ids = blockVariantIds(type as SectionType);
+        throw new ToolError(
+            `${at}: ${error}`,
+            `Use one of its variants: ${ids.join(", ")}.`,
+        );
+    }
 }
 
 function linksText(links: {
@@ -795,6 +813,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                             op.position ?? list.length,
                             list.length,
                         );
+                        assertKnownLayout(`ops[${i}]`, op.type, op.content);
                         list.splice(at, 0, {
                             type: op.type,
                             contractVersion: latestContractVersion(op.type),
@@ -827,6 +846,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                         );
                         s.contractVersion = lifted.version;
                         s.content = { ...lifted.content, ...op.content };
+                        assertKnownLayout(`ops[${i}]`, s.type, s.content);
                     }
                     if (op.hidden !== undefined) s.hidden = op.hidden;
                     return `updated section ${op.section_key}`;

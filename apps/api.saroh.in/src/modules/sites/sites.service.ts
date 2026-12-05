@@ -7,7 +7,7 @@ import {
     Optional,
     ServiceUnavailableException,
 } from "@nestjs/common";
-import { firstPhotoOf } from "@saroh/block-contract";
+import { firstPhotoOf, unknownVariantError } from "@saroh/block-contract";
 import type { PageKind } from "@saroh/database";
 import {
     getSectionContract,
@@ -2345,13 +2345,25 @@ export class SitesService {
         await assertPageInSite(ctx, siteId, pageId);
 
         // Validate the entire list up front — reject before touching the DB.
-        const parsed = dto.sections.map((section) =>
-            parseSectionContent(
+        const parsed = dto.sections.map((section) => {
+            const result = parseSectionContent(
                 section.type,
                 section.contractVersion,
                 section.content,
-            ),
-        );
+            );
+            /*
+             * A layout this build doesn't know is refused HERE, where a
+             * merchant or agent writes, never in the contract: read and
+             * publish paths keep drawing the block's default (KTD-4). It
+             * counts as a failure, so an unchanged stored row still passes.
+             */
+            const layout = result.success
+                ? unknownVariantError(section.type, section.content)
+                : undefined;
+            return layout
+                ? ({ success: false, error: { message: layout } } as const)
+                : result;
+        });
         /*
          * A section this request does not CHANGE is not re-validated (#275,
          * review of #328). One stored before its contract tightened fails
