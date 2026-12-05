@@ -7692,3 +7692,10 @@ object doesn't prove the read carries the field.
 **Cause**: every public route must be entered in three lists: `MERCHANT_API_ROUTES` or `NOT_ON_MERCHANT_API` (`common/merchant-api.ts`), `ASKS` in `organizations/demo-routes.spec.ts`, and, when it limits by the caller's address, `BROWSER_ONLY` in `common/public-limit-keys.spec.ts`. Those specs read the controllers from disk, so the quick gate's `--changedSince` run never selects them for a new controller.
 **Fix**: the route is on all three, and the quick gate runs the three specs every time (`check:route-lists`).
 **Rule**: a new `public/...` route goes on the three lists in the same commit.
+
+## Ad visitors' utm never reached the sign-up count (5 Dec 2026)
+
+**Symptom**: Meta reported 30 visits from an ad tagged `utm_source=meta`, and no `signup_page_viewed` that day carried any utm.
+**Cause**: accounts' `sourceOf` read `src` and utm from the sign-up link whenever it held any of them, and the `saroh_src` cookie only otherwise. Every Start free button on saroh.in adds its own `src`, so the cookie, the only place the ad's utm was kept, was never read. A unit test asserted that behaviour. A live check (one view through `?src=home-hero`, one without, the same cookie) showed it.
+**Fix**: `src` comes from the link, else the cookie; utm from the link only when it carries some, else the cookie. `utm_content` is kept now too, from saroh.in's cookie to the event and the business.
+**Rule**: test a tracking path the way a visitor travels it (land with tags, click a real button), not one hop at a time.

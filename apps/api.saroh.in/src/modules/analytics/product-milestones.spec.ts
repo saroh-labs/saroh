@@ -33,6 +33,7 @@ const SOURCE_KEYS = [
     "utm_source",
     "utm_medium",
     "utm_campaign",
+    "utm_content",
     "referrer_code",
     "manager_code",
 ];
@@ -128,12 +129,13 @@ describe("product milestones (DEC-125)", () => {
             utm_source: "b",
             utm_medium: "c",
             utm_campaign: "d",
+            utm_content: "e",
             plan: "grow",
             cycle: "year",
             referral_channel: "both",
         });
         expect(scrubContext(properties)).toEqual(properties);
-        expect(Object.keys(properties)).toHaveLength(7);
+        expect(Object.keys(properties)).toHaveLength(8);
     });
 
     it("grows the closed list by exactly the two prompt events, the sign-up page count (DEC-187) and the workspace events (DEC-209), none a milestone", () => {
@@ -339,6 +341,7 @@ describe("product milestones (DEC-125)", () => {
                     utmSource: "b",
                     utmMedium: "c",
                     utmCampaign: "d",
+                    utmContent: "e",
                 },
                 referrerCode: "ab2cd3ef",
                 managerCode: "AB2CD3EF",
@@ -401,12 +404,13 @@ describe("product milestones (DEC-125)", () => {
         it("sends the kept src, utm and both codes", () => {
             expect(
                 sentProperties(
-                    "theme=dark; saroh_src=src=home_hero&utm_source=google&utm_campaign=launch; saroh_ref=ab2cd3ef; saroh_am=AB2CD3EF.1790000000",
+                    "theme=dark; saroh_src=src=home_hero&utm_source=google&utm_campaign=launch&utm_content=carousel; saroh_ref=ab2cd3ef; saroh_am=AB2CD3EF.1790000000",
                 ),
             ).toMatchObject({
                 src: "home_hero",
                 utm_source: "google",
                 utm_campaign: "launch",
+                utm_content: "carousel",
                 referral_channel: "both",
                 referrer_code: "ab2cd3ef",
                 manager_code: "AB2CD3EF",

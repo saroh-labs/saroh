@@ -158,7 +158,7 @@ part and they can't be faked or blocked
 - **Id**: the organization's (the user's for `signed_up`).
   **Properties**: `plan_key`, `business_kind`, `environment`, `app`, and
   where the business came from (DEC-187): `src`, `utm_source`, `utm_medium`,
-  `utm_campaign` (from `Organization.signupSource`, each when known),
+  `utm_campaign`, `utm_content` (from `Organization.signupSource`, each when known),
   `referral_channel` (`business`, `account_manager`, `both` or `none`),
   `referrer_code` (the referring business's code, DEC-156) and
   `manager_code` (the code of the manager who brought it in, DEC-169), each
@@ -216,8 +216,10 @@ project (it can't be made from the repo) and puts its link here:
   page: accounts' server tells the API after a real render of `/signup`
   (`apps/accounts.saroh.in/lib/signup-viewed.ts` →
   `POST public/funnel/signup-viewed`). An anonymous count: a new random id
-  per view, no person, no cookie, no code. Properties: `src` and utm (the
-  link's, else the `saroh_src` cookie's), `plan`, `cycle` and
+  per view, no person, no cookie, no code. Properties: `src` (the link's,
+  else the cookie's) and utm (the link's when it has any, else the
+  `saroh_src` cookie's: every Start free button adds a `src`, so an ad's
+  utm is only in the cookie), `plan`, `cycle` and
   `referral_channel`, each shape-checked. Not counted: bots, prefetches, a
   caller past `SIGNUP_VIEWS_PER_MINUTE`. No consent is needed (nothing
   identifies the visitor; DEC-127 holds).

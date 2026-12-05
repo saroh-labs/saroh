@@ -205,6 +205,9 @@ export function sourceProperties(
         ...(signupSource?.utmCampaign
             ? { utm_campaign: signupSource.utmCampaign }
             : {}),
+        ...(signupSource?.utmContent
+            ? { utm_content: signupSource.utmContent }
+            : {}),
         referral_channel:
             referrerCode && managerCode
                 ? "both"
@@ -248,6 +251,7 @@ export function sourceFromCookies(header: string | null): MilestoneSource {
             utmSource: query.get("utm_source") ?? undefined,
             utmMedium: query.get("utm_medium") ?? undefined,
             utmCampaign: query.get("utm_campaign") ?? undefined,
+            utmContent: query.get("utm_content") ?? undefined,
         }),
         referrerCode: referralCodeOf(cookieValue(header, "saroh_ref")),
         managerCode: managerCodeOf(
@@ -303,12 +307,13 @@ export function signupViewProperties(raw: unknown): Record<string, string> {
             ? raw
             : {}
     ) as Record<string, unknown>;
-    const { src, utmSource, utmMedium, utmCampaign } =
+    const { src, utmSource, utmMedium, utmCampaign, utmContent } =
         signupSourceOf({
             src: body.src,
             utmSource: body.utm_source,
             utmMedium: body.utm_medium,
             utmCampaign: body.utm_campaign,
+            utmContent: body.utm_content,
         }) ?? {};
     const plan =
         typeof body.plan === "string" && PLAN_ID.test(body.plan)
@@ -320,6 +325,7 @@ export function signupViewProperties(raw: unknown): Record<string, string> {
         ...(utmSource ? { utm_source: utmSource } : {}),
         ...(utmMedium ? { utm_medium: utmMedium } : {}),
         ...(utmCampaign ? { utm_campaign: utmCampaign } : {}),
+        ...(utmContent ? { utm_content: utmContent } : {}),
         ...(plan ? { plan } : {}),
         ...(cycle ? { cycle } : {}),
         referral_channel:
