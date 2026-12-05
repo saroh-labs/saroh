@@ -11,7 +11,7 @@ import { formatDay } from "@/lib/format/day";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-29";
+export const UPDATED = "2026-12-06";
 
 /**
  * The changelog (plan U4, design "Saroh Resources - Changelog" 1a): its
@@ -59,6 +59,69 @@ export type WaitingEntry = Omit<ChangelogEntry, "publishOn"> & {
 export const changelogHref = (slug: string) => `/changelog/${slug}`;
 
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
+    /**
+     * AI apps and the API, released together (FEATURE_RELEASE.md): moved
+     * from WAITING_ENTRIES by the release commit. `publishOn` is the release
+     * day: move it if the release moves. Each keeps its `waitsFor`.
+     */
+    {
+        slug: "use-saroh-from-your-ai-assistant",
+        publishOn: "2026-12-06",
+        waitsFor: "ai-apps",
+        kind: "New",
+        title: "Use Saroh from your AI assistant",
+        summary:
+            "Connect Claude, ChatGPT or another AI app to your business, then ask in your own words: add a product, look up today's bookings, move one, or draft a page on your site.",
+        lead: "Saroh now works from the AI assistant you already use. Add Saroh as a connector, sign in, pick your businesses, and ask.",
+        sections: [
+            {
+                name: "Ask in your own words",
+                // MCP tools (apps/api.saroh.in/src/modules/mcp/tools/).
+                body: "Add a product, change your opening hours, find a free time, make or move a booking, move an order along, or look up a customer. It can do only what you can do in Saroh.",
+                link: { label: "See AI apps", href: "/features/ai-apps" },
+            },
+            {
+                name: "Your website stays a draft",
+                // DEC-215, publish-requests.ts.
+                body: "It can build and change pages, sections and the look, but it can't publish. It gives you a link into Saroh, and you choose whether it goes live.",
+            },
+            {
+                name: "Everything on record",
+                // AI assistants in Settings › API and AI apps (ai-apps.tsx).
+                body: "Settings › API and AI apps lists each app you connected and every change it made. Roll the website draft back, or disconnect it from a business, at any time.",
+                link: { label: "Connect Claude", href: "/integrations/claude" },
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Use Saroh from Claude, ChatGPT or another AI app: add products, move bookings and draft pages by asking. Website changes wait for you to publish.",
+    },
+    {
+        slug: "api-keys-and-webhooks",
+        publishOn: "2026-12-06",
+        waitsFor: "developers",
+        kind: "New",
+        title: "API keys and webhooks",
+        summary:
+            "Owners can make API keys for a developer or agency, and webhooks tell your own systems the moment an order is paid or a booking is made.",
+        lead: "Your business's data can now reach the tools you build or pay for, with keys you control.",
+        sections: [
+            {
+                name: "Keys you control",
+                // docs.saroh.in/api/keys.
+                body: "In Settings › API and AI apps, an owner makes a secret key for a server, choosing what it may do, or a publishable key for a website, which only reads. Roll a key and the old one keeps working for 24 hours. Revoke one to stop it at once.",
+                link: { label: "See the API", href: "/developers" },
+            },
+            {
+                name: "Webhooks",
+                // docs.saroh.in/api/webhooks.
+                body: "Pick events like order.paid or booking.created, and Saroh sends each one to your address, signed so your server can check it came from Saroh, and tried again if it doesn't answer.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Saroh API keys and webhooks: secret and publishable keys an owner controls, and signed webhooks for orders, bookings and enquiries.",
+    },
     /**
      * The production release of late Nov 2026 (release PR #1530): only what
      * is on by default for every merchant (ledger CL18–CL27). Google busy
@@ -364,37 +427,6 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
  */
 export const WAITING_ENTRIES: readonly WaitingEntry[] = [
     {
-        slug: "use-saroh-from-your-ai-assistant",
-        waitsFor: "ai-apps",
-        kind: "New",
-        title: "Use Saroh from your AI assistant",
-        summary:
-            "Connect Claude, ChatGPT or another AI app to your business, then ask in your own words: add a product, look up today's bookings, move one, or draft a page on your site.",
-        lead: "Saroh now works from the AI assistant you already use. Add Saroh as a connector, sign in, pick your businesses, and ask.",
-        sections: [
-            {
-                name: "Ask in your own words",
-                // MCP tools (apps/api.saroh.in/src/modules/mcp/tools/).
-                body: "Add a product, change your opening hours, find a free time, make or move a booking, move an order along, or look up a customer. It can do only what you can do in Saroh.",
-                link: { label: "See AI apps", href: "/features/ai-apps" },
-            },
-            {
-                name: "Your website stays a draft",
-                // DEC-215, publish-requests.ts.
-                body: "It can build and change pages, sections and the look, but it can't publish. It gives you a link into Saroh, and you choose whether it goes live.",
-            },
-            {
-                name: "Everything on record",
-                // AI assistants in Settings › API and AI apps (ai-apps.tsx).
-                body: "Settings › API and AI apps lists each app you connected and every change it made. Roll the website draft back, or disconnect it from a business, at any time.",
-                link: { label: "Connect Claude", href: "/integrations/claude" },
-            },
-        ],
-        signoff: "Team Saroh",
-        description:
-            "Use Saroh from Claude, ChatGPT or another AI app: add products, move bookings and draft pages by asking. Website changes wait for you to publish.",
-    },
-    {
         slug: "share-and-posts",
         waitsFor: "social",
         kind: "New",
@@ -423,31 +455,6 @@ export const WAITING_ENTRIES: readonly WaitingEntry[] = [
         signoff: "Team Saroh",
         description:
             "Share and posts in Saroh: turn a product, service, offer or page into a post in your website's look, and share it from your phone or computer.",
-    },
-    {
-        slug: "api-keys-and-webhooks",
-        waitsFor: "developers",
-        kind: "New",
-        title: "API keys and webhooks",
-        summary:
-            "Owners can make API keys for a developer or agency, and webhooks tell your own systems the moment an order is paid or a booking is made.",
-        lead: "Your business's data can now reach the tools you build or pay for, with keys you control.",
-        sections: [
-            {
-                name: "Keys you control",
-                // docs.saroh.in/api/keys.
-                body: "In Settings › API and AI apps, an owner makes a secret key for a server, choosing what it may do, or a publishable key for a website, which only reads. Roll a key and the old one keeps working for 24 hours. Revoke one to stop it at once.",
-                link: { label: "See the API", href: "/developers" },
-            },
-            {
-                name: "Webhooks",
-                // docs.saroh.in/api/webhooks.
-                body: "Pick events like order.paid or booking.created, and Saroh sends each one to your address, signed so your server can check it came from Saroh, and tried again if it doesn't answer.",
-            },
-        ],
-        signoff: "Team Saroh",
-        description:
-            "Saroh API keys and webhooks: secret and publishable keys an owner controls, and signed webhooks for orders, bookings and enquiries.",
     },
     {
         slug: "ask-ai",

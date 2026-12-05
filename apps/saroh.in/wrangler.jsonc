@@ -143,6 +143,11 @@
                 // "NEXT_PUBLIC_ASK_AI": "on" (/features/ask-ai),
                 // "NEXT_PUBLIC_DOCS": "on" once docs.saroh.in answers, then
                 // "NEXT_PUBLIC_DEVELOPERS": "on" (/developers).
+                // AI apps and the API, released together (owner, 5 Dec 2026);
+                // docs.saroh.in already answers:
+                "NEXT_PUBLIC_AI_APPS": "on",
+                "NEXT_PUBLIC_DOCS": "on",
+                "NEXT_PUBLIC_DEVELOPERS": "on",
                 // "NEXT_PUBLIC_WEBSITE_LIBRARY": "on" (/website-library).
                 // The WhatsApp button (#1188) is off while these are left
                 // out. Once Saroh's real number is connected, turn it on with

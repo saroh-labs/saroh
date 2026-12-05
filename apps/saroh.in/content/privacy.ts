@@ -29,7 +29,9 @@
  * deletes, 4 Dec, the owner asked for it for Google's OAuth review, NOT
  * YET in the owner's doc; Anthropic keeps Ask AI questions under its own
  * retention policy and does not train on them, 4 Dec, DEC-287, the owner chose it, NOT YET
- * in the owner's doc).
+ * in the owner's doc; AI apps you connect and the AI activity log kept 90
+ * days, 5 Dec, drafted from the owner's 13 Nov resolution (release ticket
+ * 06), wording approved by the owner 6 Dec).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -128,6 +130,12 @@ If you connected Facebook, Instagram or Threads to Saroh, you can have us delete
 - In Facebook, Instagram or Threads, open Settings › Apps and websites, remove Saroh and ask for your data to be deleted. Meta tells us, we delete it, and you get a confirmation code. The page at app.saroh.in/social/deletion/‹your code› shows what was deleted and when.
 - Write to contact@saroh.in.
 
+## AI apps you connect
+
+You can connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you.
+
+Once you allow it, the app can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them in Saroh. Other changes, like a new booking, happen at once and show in your AI activity. You can disconnect an app at any time in Settings › API and AI apps.
+
 ## Where it's stored
 
 Our servers and database are in **India**. Some providers above may process data outside India, as Indian law allows.
@@ -144,6 +152,7 @@ Our servers and database are in **India**. Some providers above may process data
 | An email given to a free tool | 12 months after you last used it |
 | An email or WhatsApp number given for a free download | 12 months after you last asked for it |
 | Security logs | 1 year |
+| AI activity (what an AI app read or changed in your business) | 90 days |
 | A suspended account under investigation | As long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested |
 | Recordings of use | 30 days |
 | A Google Calendar you disconnect | Its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up: 30 days after you disconnect it |

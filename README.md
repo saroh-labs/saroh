@@ -133,6 +133,26 @@ saroh.in also has [free tools](https://www.saroh.in/tools) for small businesses.
 have an admin app for feature flags and the audit log. The
 [roadmap](docs/architecture/PRODUCT_ROADMAP.md) tracks what is next.
 
+### From your AI assistant
+
+Connect Claude, ChatGPT or another AI app that speaks MCP to
+`https://mcp.saroh.in/mcp` (saroh.tech businesses use `https://mcp.saroh.tech/mcp`), sign in, pick your businesses, and ask in your own words: add a product,
+find a free time, move a booking or an order along, look up a customer. It
+can do only what you can do in Saroh. Website changes stay a draft until you
+publish them. Settings › API and AI apps lists each app you connected and
+everything it changed, and disconnects it at any time. Its activity is kept
+for 90 days.
+
+## Build on Saroh
+
+An owner can make API keys in Settings › API and AI apps: a secret key for a
+server, limited to what it may do, or a publishable key for a website, which
+only reads. Rolling a key keeps the old one working for 24 hours; revoking one
+stops it at once. Webhooks send events such as `order.paid` and
+`booking.created` to your own address, signed so your server can check they
+came from Saroh, and retried if it doesn't answer. The reference is at
+[docs.saroh.in](https://docs.saroh.in/api).
+
 ## Try it
 
 ```bash

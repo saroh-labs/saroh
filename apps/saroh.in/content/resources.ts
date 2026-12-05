@@ -147,7 +147,9 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // cookie (DEC-169). 20 Nov: every sub-processor, Google's Limited
         // Use and Meta's data deletion (review 04 H5, M1). 4 Dec: what Saroh
         // reads from Google Calendar, said exactly (Google's OAuth review).
-        publishOn: "2026-12-04",
+        // 6 Dec: AI apps you connect, and the AI activity log kept 90 days
+        // (AI apps release, plan 2026-11-13-002 U12).
+        publishOn: "2026-12-06",
     },
     {
         id: "terms",
@@ -163,7 +165,9 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // "Saroh is in early access.", no launch date (owner). From token
         // billing's switch day: prepaid cycles, autopay up to a limit, pay
         // by link, credit on a change (U14, `TOKEN_BILLING_TERMS_DAY`).
-        publishOn: "2026-11-06",
+        // 6 Dec: AI apps you connect, and API keys and webhooks (AI apps
+        // and API release, plan 2026-11-13-002 U12).
+        publishOn: "2026-12-06",
     },
     {
         id: "refunds",
