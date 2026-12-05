@@ -834,8 +834,24 @@ export const BLOCK_META = {
                 description:
                     "Services under headings you name, like a salon's price list: Hair, Colour, Nails. Anything not in a heading goes under More.",
             },
+            {
+                id: "nextOpen",
+                label: "Next open",
+                description:
+                    "Services in rows, each with its next open time read when the page opens, its duration, price and Book.",
+            },
         ] as const,
         fixtures: {
+            nextOpen: {
+                variant: "nextOpen",
+                heading: "Book a time",
+                intro: "The next open time for each, checked when you open this page.",
+                serviceIds: [
+                    "fixture-cut",
+                    "fixture-colour",
+                    "fixture-consult",
+                ],
+            },
             cards: {
                 variant: "cards",
                 heading: "Services",
@@ -1005,10 +1021,27 @@ export const BLOCK_META = {
                 description:
                     "A table of what each plan includes, row by row, every cell in words, with the buttons under it.",
             },
+            {
+                id: "club",
+                label: "Club",
+                needs: ["image"],
+                description:
+                    "One plan featured beside a large photo, its price set large and its button; every other plan as a line under it, each with its own button.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component sample plans.
             default: { variant: "default", title: "Memberships" },
+            club: {
+                variant: "club",
+                title: "Join the club",
+                image: {
+                    src: GALLERY_IMAGES[0].src,
+                    alt: "Loaves cooling on the counter",
+                    width: 800,
+                    height: 600,
+                },
+            },
             compare: {
                 variant: "compare",
                 title: "Which one fits",
@@ -1069,12 +1102,19 @@ export const BLOCK_META = {
                 description:
                     "Photos in fixed-height cells with hairlines between, the first twice the room; the name, a line and a small price sit on a band over each photo.",
             },
+            {
+                id: "list",
+                label: "List",
+                description:
+                    "One product a row: a small photo, its name and line, the price and its button side by side. The photo sits beside the words on a phone.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component sample products.
             default: { variant: "default", title: "From the counter" },
             lead: { variant: "lead", title: "On the counter today" },
             plates: { variant: "plates", title: "Current collection" },
+            list: { variant: "list", title: "The list" },
         },
         cases: {
             // Hand-picked, two of them, no prices.

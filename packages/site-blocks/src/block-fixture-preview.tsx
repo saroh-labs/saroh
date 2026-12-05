@@ -370,6 +370,8 @@ const LIVE_DATA_PREVIEWS: Partial<
         <ServicesListSection
             content={content as RenderedServicesList}
             services={SAMPLE_SERVICES}
+            // Next open's times (5 Dec layouts), as booking's.
+            slots={sampleSlots()}
         />
     ),
     journal: (content) => (

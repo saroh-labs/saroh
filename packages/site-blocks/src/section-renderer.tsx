@@ -330,6 +330,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     services={fixtures?.services}
                     feed={serviceList}
+                    slots={fixtures?.slots}
                 />
             );
         case "contact":

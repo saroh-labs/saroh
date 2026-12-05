@@ -13,12 +13,14 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { useQrSource } from "../qr-source";
 import { SiteLink } from "../site-link";
+import type { Slot } from "./booking";
 import { CtaButton, ctaClasses } from "./cta";
 import type { PublicService, ServicesFeed } from "./service-words";
 import { formatDuration, servicePriceWords } from "./service-words";
 import { focusRing, ServiceCards, serviceHref } from "./services-cards";
 import LookServices, { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
+import { ServicesNextOpen } from "./services-next-open";
 
 export {
     formatDuration,
@@ -83,6 +85,7 @@ export default function ServicesListSection({
     services,
     feed,
     bookHref: siteBookHref,
+    slots,
     look,
 }: LookProps & {
     content: RenderedServicesList;
@@ -92,6 +95,8 @@ export default function ServicesListSection({
     siteId?: string | null;
     /** Sample services to draw instead of fetching (catalog, tests). */
     services?: PublicService[];
+    /** Sample open times for the Next open layout (previews, tests). */
+    slots?: Slot[];
     /** What the page that serves the site read for it (a Book page). */
     feed?: ServicesFeed;
     /**
@@ -183,6 +188,8 @@ export default function ServicesListSection({
         variant === "cards" ||
         (variant === "default" && content.layout === "cards");
     const menu = variant === "menu";
+    // Each row's next open time, read in the browser (5 Dec boards).
+    const nextOpen = variant === "nextOpen";
     // One appointment, one price (template polish).
     if (variant === "priceCard") {
         return (
@@ -199,7 +206,7 @@ export default function ServicesListSection({
 
     // Under a look (U6), a list is the look's rows; cards and the price
     // card keep their own layouts, restyled by the look's tokens.
-    if (look && !cards && !menu) {
+    if (look && !cards && !menu && !nextOpen) {
         return (
             <LookServices
                 content={content}
@@ -222,7 +229,7 @@ export default function ServicesListSection({
                 // Cards sit on the page's width, level with the Plans and
                 // Product grid beside them (the design's Book and Prices
                 // pages); a list keeps its reading column.
-                cards || menu
+                cards || menu || nextOpen
                     ? "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
                     : "mx-auto w-full max-w-3xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
             }
@@ -297,6 +304,22 @@ export default function ServicesListSection({
                         bookHref={bookHref}
                         askHref={askHref}
                         look={look}
+                    />
+                    <ListFoot content={content} moreHref={moreHref} />
+                </>
+            ) : nextOpen ? (
+                <>
+                    <ServicesNextOpen
+                        services={state.services}
+                        showPrices={showPrices}
+                        showDescriptions={showDescriptions}
+                        label={label}
+                        bookHref={bookHref}
+                        askHref={askHref}
+                        look={look}
+                        apiUrl={apiUrl}
+                        siteId={siteId}
+                        slots={slots}
                     />
                     <ListFoot content={content} moreHref={moreHref} />
                 </>

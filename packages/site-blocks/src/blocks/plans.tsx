@@ -34,6 +34,7 @@ import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
 import type { PacksFeed } from "./packs";
 import PacksSection from "./packs";
+import { PlansClub } from "./plans-club";
 import { PlansCompare } from "./plans-compare";
 import {
     PriceFrame,
@@ -541,6 +542,94 @@ function PlanCards({
             ) : null}
         </>
     ) : null;
+
+    // Club (5 Dec layouts): one plan featured beside the photo, the rest
+    // as lines under it, each with its own button.
+    if (resolveVariant("plans", content) === "club") {
+        const textLink = cn(
+            "text-site-accent-text inline-flex min-h-11 items-center whitespace-nowrap text-[15px] font-semibold underline underline-offset-4",
+            !canvas && "cursor-pointer hover:no-underline",
+            !canvas && focusRing,
+        );
+        const featuredClass = look
+            ? priceButton(look, true)
+            : cn(
+                  joinButton,
+                  "coarse:h-12 h-12 w-full justify-center px-5 text-[15px]",
+                  !canvas &&
+                      "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
+                  !canvas && focusRing,
+              );
+        return (
+            <PlansClub
+                content={content}
+                title={title}
+                intro={said(content.intro)}
+                plans={feed.plans}
+                highlight={highlightFirst}
+                showDescriptions={showDescriptions}
+                eyebrow={planEvery}
+                badge={
+                    highlightFirst && feed.plans.some((p) => p.mostChosen)
+                        ? MOST_CHOSEN
+                        : null
+                }
+                price={(plan) => {
+                    if (!showPrices) return null;
+                    const gst = paying
+                        ? gstUnderWords(plan.gst, plan.currency)
+                        : null;
+                    return (
+                        <>
+                            {paying ? planPrice(plan) : planBrowsePrice(plan)}
+                            {gst ? (
+                                <span
+                                    data-price-gst=""
+                                    className="text-site-muted font-site-body block text-xs font-normal"
+                                >
+                                    {gst}
+                                </span>
+                            ) : null}
+                        </>
+                    );
+                }}
+                action={(plan, featured) => {
+                    const classes = featured ? featuredClass : textLink;
+                    if (canvas) return <span className={classes}>{label}</span>;
+                    if (joins) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => join(plan)}
+                                aria-label={`${label}: ${plan.name}`}
+                                className={classes}
+                            >
+                                {label}
+                            </button>
+                        );
+                    }
+                    return feed.joinHref && !stopped ? (
+                        <SiteLink
+                            href={joinHref(feed.joinHref, plan.name)}
+                            aria-label={`${label}: ${plan.name}`}
+                            className={classes}
+                        >
+                            {label}
+                        </SiteLink>
+                    ) : null;
+                }}
+            >
+                {done && prices ? (
+                    <PricesDone
+                        message={done}
+                        accountHref={prices.accountHref}
+                    />
+                ) : null}
+                {stopped ? <NotTakingOrders /> : null}
+                {sheets}
+            </PlansClub>
+        );
+    }
 
     // Compare (DEC-228): a table of what each plan includes, its buttons
     // under it, in the look's buttons under a look.

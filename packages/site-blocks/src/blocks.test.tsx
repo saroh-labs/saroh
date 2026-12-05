@@ -26,6 +26,7 @@ import {
     SAMPLE_PLANS,
     SAMPLE_POSTS,
     SAMPLE_PRODUCTS,
+    SAMPLE_SERVICES,
     SAMPLE_VISIT,
 } from "./block-fixture-preview";
 import BookingSection from "./blocks/booking";
@@ -485,6 +486,27 @@ describe("block rendering", () => {
         expect(container.innerHTML).toMatchSnapshot();
     });
 
+    // The 5 Dec Next open layout (U5): each row's next time, from samples.
+    it("servicesList, next open", () => {
+        const { container } = render(
+            <ServicesListSection
+                content={
+                    BLOCK_META.servicesList.fixtures
+                        .nextOpen as RenderedServicesList
+                }
+                services={SAMPLE_SERVICES}
+                slots={[
+                    {
+                        startAt: "2026-12-07T10:00:00.000Z",
+                        endAt: "2026-12-07T10:30:00.000Z",
+                    },
+                ]}
+                bookHref="/book"
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
     // A sample place rather than a fetch, and a pinned clock: "Open now"
     // depends on the moment. Friday 25 Sep 2026, 10:00 in London.
     it("visitUs", () => {
@@ -527,6 +549,16 @@ describe("block rendering", () => {
         const { container } = render(
             <PlansSection
                 content={BLOCK_META.plans.fixtures.default as RenderedPlans}
+                feed={{ plans: SAMPLE_PLANS, joinHref: "/contact#enquiry" }}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
+    it("plans, club", () => {
+        const { container } = render(
+            <PlansSection
+                content={BLOCK_META.plans.fixtures.club as RenderedPlans}
                 feed={{ plans: SAMPLE_PLANS, joinHref: "/contact#enquiry" }}
             />,
         );
@@ -593,6 +625,18 @@ describe("block rendering", () => {
             />,
         );
         expect(screen.getAllByRole("listitem")).toHaveLength(3);
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
+    it("productGrid, list", () => {
+        const { container } = render(
+            <ProductGridSection
+                content={
+                    BLOCK_META.productGrid.fixtures.list as RenderedProductGrid
+                }
+                feed={{ products: SAMPLE_PRODUCTS, basePath: "/shop" }}
+            />,
+        );
         expect(container.innerHTML).toMatchSnapshot();
     });
 
