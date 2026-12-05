@@ -643,6 +643,7 @@ export type {
 // A look's chrome (DEC-172, U5): the one fixed bar on a phone and Live's
 // dock, mounted by the site's layout under a look.
 export {
+    chromeAction,
     chromeOf,
     dockTabs,
     footerLookOf,

@@ -9,6 +9,7 @@ import type {
 } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    chromeAction,
     chromeOf,
     footerLookOf,
     headerLookOf,
@@ -581,7 +582,8 @@ export default async function SiteLayout({
                                 {barLook ? (
                                     <StickyActions
                                         look={barLook}
-                                        action={action}
+                                        // The merchant's words for it (`chrome.words`).
+                                        action={chromeAction(action, chrome)}
                                         // Next free beside Book, read in the
                                         // browser (U8, #1042): the cached
                                         // page carries no time.
@@ -598,7 +600,10 @@ export default async function SiteLayout({
                                             navigation,
                                             modules: resolved.modules,
                                             shopServes,
-                                            action,
+                                            action: chromeAction(
+                                                action,
+                                                chrome,
+                                            ),
                                             accountArea: accountAreaOn(),
                                         })}
                                     />

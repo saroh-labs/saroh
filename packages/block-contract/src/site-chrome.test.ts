@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANNOUNCEMENT_MAX, parseChrome } from "./site-chrome";
+import { ANNOUNCEMENT_MAX, CHROME_WORD_MAX, parseChrome } from "./site-chrome";
 import { defaultSiteStyle, presetSiteStyle } from "./site-style";
 
 describe("header and footer layouts (KTD-6)", () => {
@@ -91,5 +91,33 @@ describe("header and footer layouts (KTD-6)", () => {
         expect(presetSiteStyle({ chrome: { footer: "nope" } }).chrome).toBe(
             undefined,
         );
+    });
+
+    it("keeps the merchant's words one line within their length, blanks as today's (5 Dec)", () => {
+        expect(
+            parseChrome({
+                words: {
+                    action: "  Reserve\n a mat ",
+                    hours: "   ",
+                    visitUs: null,
+                    mystery: "dropped",
+                },
+            }),
+        ).toEqual({ ok: true, chrome: { words: { action: "Reserve a mat" } } });
+        expect(parseChrome({ words: { hours: " " } })).toEqual({
+            ok: true,
+            chrome: undefined,
+        });
+        expect(
+            parseChrome({ words: { talk: "x".repeat(CHROME_WORD_MAX + 1) } }),
+        ).toMatchObject({ ok: false, field: "chrome.words.talk" });
+        expect(parseChrome({ words: { call: 7 } })).toMatchObject({
+            ok: false,
+            field: "chrome.words.call",
+        });
+        expect(parseChrome({ words: ["Book"] })).toMatchObject({
+            ok: false,
+            field: "chrome.words",
+        });
     });
 });

@@ -1,6 +1,7 @@
 import type {
     ChromeAnnouncement,
     ChromeHeader,
+    ChromeWords,
     LookId,
 } from "@saroh/block-contract";
 import Link from "next/link";
@@ -192,8 +193,11 @@ export function LookHeader({
     basePath,
     layout,
     announcement,
+    words,
 }: {
     look: LookId;
+    /** The merchant's words for the chrome (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
     /**
      * The owner's header layout (KTD-6); absent is the look's own header,
      * unchanged. With one, a phone shows the name, the bag and the menu
@@ -228,7 +232,11 @@ export function LookHeader({
             : "border-site-border border-b"
         : style.header;
     // "Visit us" opens the footer's facts, on every page that has some.
-    const withVisit = withVisitUs(items, hasFooterFacts(contact));
+    const withVisit = withVisitUs(
+        items,
+        hasFooterFacts(contact),
+        words?.visitUs,
+    );
     const facts = lookMenuFacts(contact);
     const menu = (
         <LookMenu
@@ -242,6 +250,7 @@ export function LookHeader({
             basePath={basePath}
             side={centred || minimal ? "start" : "end"}
             desk={minimal}
+            words={words}
         />
     );
     const nameLink = (
@@ -315,7 +324,11 @@ export function LookHeader({
                     <>
                         <div className="flex min-w-0 items-center">
                             {menu}
-                            <LookNavRow items={withVisit} look={look} />
+                            <LookNavRow
+                                items={withVisit}
+                                look={look}
+                                start={layout === "centred"}
+                            />
                         </div>
                         {nameLink}
                         {actions}

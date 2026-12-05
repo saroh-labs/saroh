@@ -84,6 +84,24 @@ function said(value: string | null | undefined): string | null {
     return trimmed === undefined || trimmed === "" ? null : trimmed;
 }
 
+/**
+ * The section's waitlist switch and its words for the rows' buttons (5
+ * Dec), each absent unless set, so a section that set none draws as before.
+ */
+function wordsOf(content: RenderedTimetable): {
+    waitlist?: boolean;
+    bookWord?: string;
+    waitlistWord?: string;
+} {
+    const bookWord = said(content.bookLabel);
+    const waitlistWord = said(content.waitlistLabel);
+    return {
+        ...(content.showWaitlist === false ? { waitlist: false } : {}),
+        ...(bookWord ? { bookWord } : {}),
+        ...(waitlistWord ? { waitlistWord } : {}),
+    };
+}
+
 type TimetableProps = LookProps & {
     /**
      * Under a look, the signed-in customer's class credit, read in the
@@ -200,6 +218,7 @@ function LiveLookTimetable({
         places: content.showPlacesLeft !== false && counts,
         bookHref,
         placesFrom: placesFromOf(content),
+        ...wordsOf(content),
     };
     if (resolveVariant("timetable", content) === "byClass") {
         return (
@@ -221,6 +240,8 @@ function LiveLookTimetable({
                 lede={said(content.intro)}
                 week={week}
                 show={show}
+                weekWord={said(content.weekLinkLabel) ?? undefined}
+                emptyWord={said(content.emptyText) ?? undefined}
             />
         );
     }
@@ -351,6 +372,7 @@ function TimetableBlock({
         accent,
         placesFrom,
         now,
+        ...wordsOf(content),
     };
     const grid = look === "grid" || accent;
     const counts = content.showCounts
@@ -377,6 +399,8 @@ function TimetableBlock({
                 lede={siteLook ? lookLede(content, week) : intro}
                 week={week}
                 show={show}
+                weekWord={said(content.weekLinkLabel) ?? undefined}
+                emptyWord={said(content.emptyText) ?? undefined}
                 now={pinned}
                 clock={!given || pinned !== undefined}
             />
@@ -397,6 +421,7 @@ function TimetableBlock({
                     places: show.places,
                     bookHref,
                     placesFrom,
+                    ...wordsOf(content),
                 }}
                 credit={credit}
             />
@@ -438,6 +463,9 @@ interface Show {
     accent?: boolean;
     /** Places left from this many down (KD8); absent, a fifth. */
     placesFrom?: number;
+    waitlist?: boolean;
+    bookWord?: string;
+    waitlistWord?: string;
     /** The browser's clock (null before it is read): Done and the now line. */
     now?: number | null;
 }

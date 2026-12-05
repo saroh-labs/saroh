@@ -155,8 +155,11 @@ describe.each(LOOKS)("header layouts under %s", (look) => {
             // No second row of pages under it.
             expect(drawn.querySelector("[data-site-phone-row]")).toBeNull();
             // The header's Book gives way on a phone; the bar carries it.
+            // A whole class, not a run of two glued together.
             expect(
-                drawn.querySelector("[data-site-header-action]")?.className,
+                drawn
+                    .querySelector("[data-site-header-action]")
+                    ?.className.split(/\s+/),
             ).toContain("max-[699px]:hidden");
             expect(
                 within(el(drawn)).getByRole("button", {

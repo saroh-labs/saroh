@@ -57,10 +57,40 @@ export interface ChromeAnnouncement {
     link?: { label: string; href: string };
 }
 
+/**
+ * The chrome's own words (owner rule, 5 Dec: every word a site shows is
+ * the merchant's to change; a layout has defaults, never fixed words).
+ * Each ABSENT means today's word, so a style that sets none is unchanged:
+ * - `action`: the main button's words in the header, the footer, the
+ *   phone menu, the Book bar and the dock ("Book", "Order", "Contact us");
+ * - `visitUs`: the header's "Visit us" entry, the phone menu's heading over
+ *   the address, and the `address` footer's heading;
+ * - `hours`, `visit`, `talk`: the footer's column headings ("Hours",
+ *   "Visit", "Talk");
+ * - `directions`, `call`, `whatsapp`: the footer's and the phone menu's
+ *   links ("Get directions", "Call", "WhatsApp" / "Message on WhatsApp").
+ * Plain text on one line, `CHROME_WORD_MAX` at most.
+ */
+export const CHROME_WORDS = [
+    "action",
+    "visitUs",
+    "hours",
+    "visit",
+    "talk",
+    "directions",
+    "call",
+    "whatsapp",
+] as const;
+export type ChromeWord = (typeof CHROME_WORDS)[number];
+export type ChromeWords = Partial<Record<ChromeWord, string>>;
+/** A heading or a button's words. */
+export const CHROME_WORD_MAX = 40;
+
 export interface SiteChrome {
     header?: ChromeHeader;
     footer?: ChromeFooter;
     announcement?: ChromeAnnouncement;
+    words?: ChromeWords;
 }
 
 export type ParsedChrome =
@@ -152,9 +182,55 @@ export function parseChrome(input: unknown): ParsedChrome {
         }
     }
 
+    const words = parseWords(raw.words);
+    if (!words.ok) return words;
+    if (words.words) chrome.words = words.words;
+
     return {
         ok: true,
         chrome: Object.keys(chrome).length > 0 ? chrome : undefined,
+    };
+}
+
+/** The chrome's words: known keys only, each one line within its length. */
+function parseWords(
+    input: unknown,
+):
+    | { ok: true; words: ChromeWords | undefined }
+    | { ok: false; field: string; message: string } {
+    if (input === undefined || input === null) {
+        return { ok: true, words: undefined };
+    }
+    if (typeof input !== "object" || Array.isArray(input)) {
+        return {
+            ok: false,
+            field: "chrome.words",
+            message: "The header and footer words must be a set of words",
+        };
+    }
+    const raw = input as Record<string, unknown>;
+    const words: ChromeWords = {};
+    for (const key of CHROME_WORDS) {
+        const value = raw[key];
+        if (value === undefined || value === null) continue;
+        const field = `chrome.words.${key}`;
+        if (typeof value !== "string") {
+            return { ok: false, field, message: "These words must be text" };
+        }
+        const said = oneLine(value);
+        if (said.length > CHROME_WORD_MAX) {
+            return {
+                ok: false,
+                field,
+                message: `Keep these words to ${CHROME_WORD_MAX} characters`,
+            };
+        }
+        // Blank is today's word.
+        if (said !== "") words[key] = said;
+    }
+    return {
+        ok: true,
+        words: Object.keys(words).length > 0 ? words : undefined,
     };
 }
 

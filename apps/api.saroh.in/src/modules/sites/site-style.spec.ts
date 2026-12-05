@@ -557,4 +557,20 @@ describe("header and footer layouts (KTD-6, KTD-6b)", () => {
             }).chrome?.announcement?.text,
         ).toBe("<b>Open</b> late");
     });
+
+    it("keeps the chrome's words and refuses one too long, naming the field (5 Dec)", () => {
+        expect(
+            parseSiteStyle({ chrome: { words: { action: " Reserve " } } })
+                .chrome,
+        ).toEqual({ words: { action: "Reserve" } });
+        try {
+            parseSiteStyle({ chrome: { words: { hours: "x".repeat(41) } } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.words.hours" },
+            });
+        }
+    });
 });

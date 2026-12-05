@@ -314,6 +314,9 @@ export default function ServicesListSection({
                         showPrices={showPrices}
                         showDescriptions={showDescriptions}
                         label={label}
+                        showBook={content.showBook !== false}
+                        nothingOpen={said(content.nothingOpenText) ?? undefined}
+                        askLabel={said(content.askLabel) ?? undefined}
                         bookHref={bookHref}
                         askHref={askHref}
                         look={look}

@@ -350,3 +350,59 @@ describe.each(LOOKS)("%s: the shop and services layouts", (look) => {
         ).toHaveLength(3);
     });
 });
+
+describe("Services: next open, the merchant's choices (5 Dec)", () => {
+    const content = servicesFixture("nextOpen");
+    const realFetch = globalThis.fetch;
+    afterEach(() => {
+        globalThis.fetch = realFetch;
+    });
+
+    it("draws no Book on any row with Show a Book button off", () => {
+        const { container } = render(
+            <ServicesListSection
+                content={{ ...content, showBook: false }}
+                services={SAMPLE_SERVICES}
+                slots={SLOTS}
+                bookHref="/book"
+            />,
+        );
+        expect(screen.queryByRole("link", { name: /^Book/ })).toBeNull();
+        // Not even the editor's unlinked words.
+        expect(
+            container.querySelector("[data-services-next-open]")?.textContent,
+        ).not.toMatch(/\bBook\b/);
+        // Each row still says its next time.
+        expect(document.querySelectorAll("[data-next-open]")).toHaveLength(
+            SAMPLE_SERVICES.length,
+        );
+    });
+
+    it("says the merchant's words when nothing is open, and names Ask by them", async () => {
+        globalThis.fetch = vi.fn(() =>
+            Promise.resolve(new Response("", { status: 404 })),
+        );
+        render(
+            <ServicesListSection
+                content={{
+                    ...content,
+                    nothingOpenText: "Fully booked for now.",
+                    askLabel: "Message us",
+                }}
+                services={[SAMPLE_SERVICES[1]]}
+                feed={{
+                    services: [SAMPLE_SERVICES[1]],
+                    askHref: "/contact#enquiry",
+                }}
+                siteId="site_1"
+                bookHref="/book"
+            />,
+        );
+        expect(await screen.findByText(/Fully booked for now\./)).toBeTruthy();
+        expect(screen.queryByText(new RegExp(NOTHING_OPEN))).toBeNull();
+        const ask = screen.getByRole("link", {
+            name: "Message us: Full colour",
+        });
+        expect(ask).toHaveTextContent("Message us");
+    });
+});

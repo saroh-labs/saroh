@@ -1,4 +1,4 @@
-import type { LookId, SocialNetwork } from "@saroh/block-contract";
+import type { ChromeWords, LookId, SocialNetwork } from "@saroh/block-contract";
 import { mapLinkOrNull } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
@@ -204,8 +204,15 @@ export function FooterContact({
     look,
     leading = null,
     trailing = null,
+    words,
 }: {
     contact: SiteContact | null | undefined;
+    /**
+     * The merchant's words for the headings and links (`chrome.words`:
+     * `hours`, `visit`, `talk`, `directions`, `call`, `whatsapp`); absent,
+     * today's.
+     */
+    words?: ChromeWords;
     /** The moment today is marked for. Fixtures and tests pin it. */
     now?: Date;
     /**
@@ -257,7 +264,7 @@ export function FooterContact({
             rel="noopener noreferrer"
             className={`${tap} mt-1.5`}
         >
-            Get directions
+            {words?.directions ?? "Get directions"}
         </a>
     );
 
@@ -276,7 +283,7 @@ export function FooterContact({
                         hours={week}
                         timeZone={contact?.timeZone}
                         now={now}
-                        label="Hours"
+                        label={words?.hours ?? "Hours"}
                         labelAs="h2"
                         labelClassName={heading}
                         flush
@@ -285,7 +292,7 @@ export function FooterContact({
             ) : null}
             {only ? (
                 <section>
-                    <h2 className={heading}>Visit</h2>
+                    <h2 className={heading}>{words?.visit ?? "Visit"}</h2>
                     <address className="whitespace-pre-line not-italic">
                         {addressLines(only.address).join("\n")}
                     </address>
@@ -298,7 +305,7 @@ export function FooterContact({
                           key={`${place.name ?? ""}|${place.address}|${i}`}
                       >
                           <h2 className={heading}>
-                              {nonBlank(place.name) ?? "Visit"}
+                              {nonBlank(place.name) ?? words?.visit ?? "Visit"}
                           </h2>
                           <address className="whitespace-pre-line not-italic">
                               {addressLines(place.address).join("\n")}
@@ -315,13 +322,13 @@ export function FooterContact({
                 : null}
             {address ? (
                 <section>
-                    <h2 className={heading}>Visit</h2>
+                    <h2 className={heading}>{words?.visit ?? "Visit"}</h2>
                     <address className="not-italic">{address}</address>
                 </section>
             ) : null}
             {inTouch ? (
                 <section>
-                    <h2 className={heading}>Talk</h2>
+                    <h2 className={heading}>{words?.talk ?? "Talk"}</h2>
                     {direct ? (
                         <ul className="m-0 grid list-none justify-items-start gap-1 p-0">
                             {phone ? (
@@ -332,7 +339,8 @@ export function FooterContact({
                                     >
                                         {/* "+91 98450 12345", as Visit us
                                             writes it (DEC-053, #874). */}
-                                        Call {phoneText(phone)}
+                                        {`${words?.call ?? "Call"} `}
+                                        {phoneText(phone)}
                                     </a>
                                 </li>
                             ) : null}
@@ -344,7 +352,8 @@ export function FooterContact({
                                         rel="noopener noreferrer"
                                         className={tap}
                                     >
-                                        Message on WhatsApp
+                                        {words?.whatsapp ??
+                                            "Message on WhatsApp"}
                                     </a>
                                 </li>
                             ) : null}

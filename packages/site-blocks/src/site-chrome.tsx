@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { siteImage } from "./lib/site-image";
 import type { SiteSession } from "./look-chrome";
-import { headerLookOf } from "./look-chrome";
+import { chromeAction, headerLookOf } from "./look-chrome";
 import { LookHeader } from "./look-header";
 import type { SiteContact } from "./site-footer-contact";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
@@ -177,6 +177,7 @@ export function SiteHeader({
     account?: ReactNode;
 }) {
     const to = (href: string) => underBasePath(basePath, href);
+    const said = chromeAction(action, chrome);
     // The menu less the page the main button opens: one ask, said once.
     const items = withoutPrimaryAction(
         siteMenuEntries({ navigation, modules, shopServes }),
@@ -185,7 +186,7 @@ export function SiteHeader({
         label: item.label,
         href: to(item.href),
     }));
-    const main = action ? { label: action.label, href: to(action.href) } : null;
+    const main = said ? { label: said.label, href: to(said.href) } : null;
     const hasMenu = items.length > 0 || main !== null;
     const mark = logo?.url.trim() ? logo.url.trim() : null;
 
@@ -196,6 +197,7 @@ export function SiteHeader({
                 look={drawn}
                 layout={chrome?.header}
                 announcement={chrome?.announcement}
+                words={chrome?.words}
                 name={name}
                 items={items}
                 homeHref={to("/")}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { ChromeWords, LookId } from "@saroh/block-contract";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { KeyboardEvent } from "react";
@@ -103,8 +103,11 @@ export function LookMenu({
     basePath = "",
     side = "end",
     desk = false,
+    words,
 }: {
     look: LookId;
+    /** The merchant's words (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
     name: string;
     homeHref: string;
     items: SiteNavItem[];
@@ -291,7 +294,7 @@ export function LookMenu({
                                       className="grid gap-1.5 px-6 pt-6"
                                   >
                                       <p className="text-site-muted m-0 text-xs font-semibold uppercase tracking-[0.16em]">
-                                          Visit us
+                                          {words?.visitUs ?? "Visit us"}
                                       </p>
                                       <p className="text-site-body m-0 text-sm leading-relaxed">
                                           {facts.address}
@@ -325,7 +328,11 @@ export function LookMenu({
                                   {facts?.phone ? (
                                       <a
                                           href={`tel:${facts.phone.replace(/[^\d+]/g, "")}`}
-                                          aria-label={`Call ${phoneText(facts.phone)}`}
+                                          aria-label={
+                                              words?.call
+                                                  ? `${words.call}: ${phoneText(facts.phone)}`
+                                                  : `Call ${phoneText(facts.phone)}`
+                                          }
                                           className={linkClass}
                                       >
                                           <LookIcon
@@ -334,7 +341,7 @@ export function LookMenu({
                                               size={20}
                                           />
                                           <span className={underline}>
-                                              Call
+                                              {words?.call ?? "Call"}
                                           </span>
                                       </a>
                                   ) : null}
@@ -351,7 +358,8 @@ export function LookMenu({
                                               size={20}
                                           />
                                           <span className={underline}>
-                                              Message on WhatsApp
+                                              {words?.whatsapp ??
+                                                  "Message on WhatsApp"}
                                           </span>
                                       </a>
                                   ) : null}

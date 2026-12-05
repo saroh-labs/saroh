@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
-import { footerLookOf } from "./look-chrome";
+import { chromeAction, footerLookOf } from "./look-chrome";
 import { LookFooter } from "./look-footer";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -192,7 +192,7 @@ export function SiteFooter({
     const written = footer && footer.value.trim() !== "" ? footer : null;
     const left = footer?.layout === "left";
     const facts = hasFooterFacts(contact) ? (
-        <FooterContact contact={contact} now={now} />
+        <FooterContact contact={contact} now={now} words={chrome?.words} />
     ) : null;
     const owner = seller ? (
         <SoldByBlock
@@ -213,6 +213,7 @@ export function SiteFooter({
             <LookFooter
                 look={drawn}
                 layout={chrome?.footer}
+                words={chrome?.words}
                 now={now}
                 name={name}
                 line={
@@ -247,7 +248,9 @@ export function SiteFooter({
                 action={
                     action
                         ? {
-                              label: action.label,
+                              label:
+                                  chromeAction(action, chrome)?.label ??
+                                  action.label,
                               href: underBasePath(basePath, action.href),
                           }
                         : null

@@ -8,7 +8,7 @@ import { dayLabel, placesWord, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 import type { TimetableShow } from "./timetable-look";
-import { waitlistHref } from "./timetable-look";
+import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
 
 /**
  * The Timetable's `byClass` layout (5 Dec board FTB-Timetable E): each
@@ -16,8 +16,8 @@ import { waitlistHref } from "./timetable-look";
  * it. A date with a place is one link into the booking page at that
  * class, day and time ("Book"); a full one says "Full" and, for a class,
  * links to its waitlist on the booking page ("Waitlist"), which holds a
- * freed place by email. The waitlist is offered wherever booking is: the
- * booking page has no switch of its own for it, as the looks' timetable.
+ * freed place by email, unless the section's "Offer the waitlist" is off
+ * (`showWaitlist`, 5 Dec). The words are the merchant's when set.
  * Places are said in words, never by colour alone. For a business with a
  * few classes a week; the week grid stays for a busy one.
  */
@@ -127,8 +127,9 @@ function ClassDate({
 }) {
     const when = `${dayLabel(session.date, true)}, ${clockWords(session.time)}`;
     const full = session.placesLeft <= 0;
-    // Waitlists are for classes (more than one place), as on the booking page.
-    const waitlist = full && session.capacity > 1;
+    // Waitlists are for classes (more than one place), as on the booking
+    // page, and only while the merchant offers them (5 Dec).
+    const waitlist = full && offersWaitlist(session, show);
     const word = placesWord(session, show.places, show.placesFrom);
     const status = full
         ? waitlist
@@ -142,7 +143,11 @@ function ClassDate({
               ? waitlistHref(show.bookHref, session)
               : undefined
           : sessionHref(show.bookHref, session);
-    const action = full ? (waitlist ? "Waitlist" : null) : "Book";
+    const action = full
+        ? waitlist
+            ? (show.waitlistWord ?? "Waitlist")
+            : null
+        : (show.bookWord ?? "Book");
     const body = (
         <>
             <span className="grid min-w-0 gap-0.5">
@@ -178,8 +183,16 @@ function ClassDate({
             href={href}
             aria-label={
                 full
-                    ? `Join the waitlist: ${session.serviceName}, ${when}`
-                    : `Book ${session.serviceName}, ${when}`
+                    ? actionName(
+                          show.waitlistWord,
+                          "Join the waitlist: ",
+                          `${session.serviceName}, ${when}`,
+                      )
+                    : actionName(
+                          show.bookWord,
+                          "Book ",
+                          `${session.serviceName}, ${when}`,
+                      )
             }
             className={cn(
                 row,

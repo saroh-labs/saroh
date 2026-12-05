@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    resolveVariant,
     TIMETABLE_MAX_SERVICES,
     TIMETABLE_PLACES_FROM_MAX,
     TIMETABLE_PLACES_FROM_MIN,
@@ -21,6 +22,10 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { TimetableContent } from "@/lib/sites/service";
 
+import {
+    hiddenFlag,
+    wordsOrAbsent,
+} from "@/components/sites/section-fields/display-options";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { ServicesLoadNotice } from "./services-load-notice";
@@ -193,6 +198,66 @@ export function TimetableFields({
                         </SelectContent>
                     </Select>
                 </Field>
+            ) : null}
+            <OptionSwitch
+                label="Offer the waitlist"
+                checked={c.showWaitlist !== false}
+                onChange={(on) => patch({ showWaitlist: hiddenFlag(on) })}
+                note="A full class offers Join waitlist. Off, it only says Full."
+            />
+            <Field optional label="Book button">
+                <Input
+                    value={c.bookLabel ?? ""}
+                    maxLength={40}
+                    onChange={(e) =>
+                        patch({ bookLabel: wordsOrAbsent(e.target.value) })
+                    }
+                    placeholder="Book"
+                />
+            </Field>
+            {c.showWaitlist !== false ? (
+                <Field optional label="Waitlist button">
+                    <Input
+                        value={c.waitlistLabel ?? ""}
+                        maxLength={40}
+                        onChange={(e) =>
+                            patch({
+                                waitlistLabel: wordsOrAbsent(e.target.value),
+                            })
+                        }
+                        placeholder="Join waitlist"
+                    />
+                </Field>
+            ) : null}
+            {resolveVariant("timetable", c) === "today" ? (
+                <>
+                    <Field optional label="Link to the week">
+                        <Input
+                            value={c.weekLinkLabel ?? ""}
+                            maxLength={40}
+                            onChange={(e) =>
+                                patch({
+                                    weekLinkLabel: wordsOrAbsent(
+                                        e.target.value,
+                                    ),
+                                })
+                            }
+                            placeholder="The whole week"
+                        />
+                    </Field>
+                    <Field optional label="When no classes are left">
+                        <Input
+                            value={c.emptyText ?? ""}
+                            maxLength={160}
+                            onChange={(e) =>
+                                patch({
+                                    emptyText: wordsOrAbsent(e.target.value),
+                                })
+                            }
+                            placeholder="No more classes this week."
+                        />
+                    </Field>
+                </>
             ) : null}
             <OptionSwitch
                 label="Monday to Friday only"

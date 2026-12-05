@@ -1,4 +1,4 @@
-import type { ChromeFooter, LookId } from "@saroh/block-contract";
+import type { ChromeFooter, ChromeWords, LookId } from "@saroh/block-contract";
 import { mapLinkOrNull } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -106,9 +106,12 @@ export function LookFooter({
     cookieChoices,
     owner,
     layout,
+    words,
     now,
 }: {
     look: LookId;
+    /** The merchant's words for the footer (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
     /**
      * The owner's footer layout (KTD-6, the FTT boards); absent and
      * `columns` are the look's own footer, unchanged. `address` with no
@@ -222,6 +225,7 @@ export function LookFooter({
                         contact={contact}
                         account={account}
                         now={now}
+                        words={words}
                     />
                     {closingRow}
                 </div>
@@ -235,6 +239,7 @@ export function LookFooter({
             look={look}
             leading={folio ? lead : null}
             trailing={account}
+            words={words}
         />
     ) : (
         // No facts: Your account still has its column.
@@ -289,9 +294,11 @@ const OUTLINE =
 function ReachLinks({
     contact,
     className,
+    words,
 }: {
     contact: SiteContact | null;
     className: string;
+    words?: ChromeWords;
 }) {
     const shown = shownContact(contact);
     const place = shown.places.at(0) ?? null;
@@ -315,16 +322,20 @@ function ReachLinks({
                     rel="noopener noreferrer"
                     className={className}
                 >
-                    Get directions
+                    {words?.directions ?? "Get directions"}
                 </a>
             ) : null}
             {shown.phone ? (
                 <a
                     href={`tel:${shown.phone.replace(/[^\d+]/g, "")}`}
                     className={className}
-                    aria-label={`Call ${phoneText(shown.phone)}`}
+                    aria-label={
+                        words?.call
+                            ? `${words.call}: ${phoneText(shown.phone)}`
+                            : `Call ${phoneText(shown.phone)}`
+                    }
                 >
-                    Call
+                    {words?.call ?? "Call"}
                 </a>
             ) : null}
             {whatsapp ? (
@@ -334,7 +345,7 @@ function ReachLinks({
                     rel="noopener noreferrer"
                     className={className}
                 >
-                    WhatsApp
+                    {words?.whatsapp ?? "WhatsApp"}
                 </a>
             ) : null}
         </>
@@ -358,8 +369,10 @@ function ChosenFooter({
     contact,
     account,
     now,
+    words: said,
 }: {
     layout: Exclude<ChromeFooter, "columns">;
+    words?: ChromeWords;
     look: LookId;
     name: string;
     line: ReactNode;
@@ -413,6 +426,7 @@ function ChosenFooter({
                         <ReachLinks
                             contact={contact}
                             className={LOOK_FOOTER_LINK}
+                            words={said}
                         />
                         {social}
                     </div>
@@ -451,6 +465,7 @@ function ChosenFooter({
                             look={look}
                             trailing={account}
                             now={now}
+                            words={said}
                         />
                     ) : (
                         account
@@ -469,7 +484,7 @@ function ChosenFooter({
         <div className="grid gap-6 pb-10">
             <div id={VISIT_US_ID} className="grid scroll-mt-6 gap-6">
                 <p className="text-site-footer-muted m-0 text-[15px]">
-                    {VISIT_US_LABEL}
+                    {said?.visitUs ?? VISIT_US_LABEL}
                 </p>
                 <address className="font-site-heading -mt-3 whitespace-pre-line text-[40px] font-normal not-italic leading-[0.98] tracking-[-0.02em] min-[700px]:text-[96px]">
                     {place.address
@@ -483,14 +498,18 @@ function ChosenFooter({
                         hours={week}
                         timeZone={contact?.timeZone}
                         now={now}
-                        label="Hours"
+                        label={said?.hours ?? "Hours"}
                         labelAs="h2"
                         labelClassName={heading}
                         flush
                     />
                 ) : null}
                 <div className="flex flex-wrap items-center gap-3">
-                    <ReachLinks contact={contact} className={OUTLINE} />
+                    <ReachLinks
+                        contact={contact}
+                        className={OUTLINE}
+                        words={said}
+                    />
                 </div>
                 {social}
             </div>

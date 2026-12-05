@@ -65,9 +65,24 @@ function isVisitEntry(item: SiteNavItem): boolean {
 export function withVisitUs<T extends SiteNavItem>(
     items: readonly T[],
     shows: boolean,
+    /** The merchant's words for it (`chrome.words.visitUs`); absent, "Visit us". */
+    label: string = VISIT_US_LABEL,
 ): (T | SiteNavItem)[] {
     if (!shows || items.some(isVisitEntry)) return [...items];
-    return [...items, { label: VISIT_US_LABEL, href: VISIT_US_HREF }];
+    return [...items, { label, href: VISIT_US_HREF }];
+}
+
+/**
+ * The site's main action in the merchant's words (`chrome.words.action`),
+ * for the header, the footer, the phone menu, the Book bar and the dock
+ * alike. No words, or no action: as given.
+ */
+export function chromeAction<A extends { label: string }>(
+    action: A | null,
+    chrome: SiteChrome | null | undefined,
+): A | null {
+    const label = chrome?.words?.action;
+    return action && label ? { ...action, label } : action;
 }
 
 /** One tab of Live's dock. */

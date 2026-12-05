@@ -108,9 +108,15 @@ const NAV: Record<LookId, { nav: string; link: string }> = {
 export function LookNavRow({
     items: all,
     look,
+    start = false,
 }: {
     items: SiteNavItem[];
     look: LookId;
+    /**
+     * Set from the start of its column: the `centred` header layout, whose
+     * menu sits left of the name under every look (Live's pills included).
+     */
+    start?: boolean;
 }) {
     const current = useCurrentPath();
     const items = useShownInPageItems(all);
@@ -118,7 +124,7 @@ export function LookNavRow({
     const style = NAV[look];
     return (
         <div
-            className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
+            className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" || start ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
         >
             <nav
                 aria-label="Site"

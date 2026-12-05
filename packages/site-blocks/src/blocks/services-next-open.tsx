@@ -23,7 +23,9 @@ import { focusRing, serviceHref } from "./services-cards";
  * the booking block and the booking page use, so the cached page never
  * claims one; it links into the booking page at that time. A service with
  * nothing open in the two weeks says so, as the booking block does, with
- * Ask beside it, and keeps Book.
+ * Ask beside it, and keeps Book. Book follows the section's "Show a Book
+ * button" (`showBook`); its words, the nothing-open line and Ask are the
+ * merchant's when set (5 Dec).
  *
  * `slots` are sample open times (previews, tests): every service gets the
  * first, drawn in the visitor's zone, linking nowhere.
@@ -88,6 +90,9 @@ export function ServicesNextOpen({
     showPrices,
     showDescriptions,
     label,
+    showBook = true,
+    nothingOpen,
+    askLabel,
     bookHref,
     askHref,
     look,
@@ -100,6 +105,12 @@ export function ServicesNextOpen({
     showDescriptions: boolean;
     /** The merchant's button words; null keeps "Book". */
     label: string | null;
+    /** "Show a Book button": false draws no Book on any row. */
+    showBook?: boolean;
+    /** The merchant's line for nothing open; absent, `NOTHING_OPEN`. */
+    nothingOpen?: string;
+    /** The merchant's words for Ask; absent, "Ask". */
+    askLabel?: string;
     bookHref?: string;
     /** The enquiry form, for Ask beside a service with nothing open. */
     askHref?: string | null;
@@ -150,7 +161,11 @@ export function ServicesNextOpen({
                 return (
                     <li
                         key={service.id}
-                        className="border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_9.5rem] sm:gap-x-8"
+                        className={
+                            showBook
+                                ? "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_9.5rem] sm:gap-x-8"
+                                : "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:gap-x-8"
+                        }
                     >
                         <div className="col-span-full min-w-0 sm:col-span-1">
                             <h3 className="font-site-heading text-[calc(1.375rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em]">
@@ -172,9 +187,11 @@ export function ServicesNextOpen({
                                 bookHref={bookHref}
                                 askHref={askHref}
                                 source={source}
+                                nothingOpen={nothingOpen ?? NOTHING_OPEN}
+                                askLabel={askLabel}
                             />
                         </div>
-                        {bookHref ? (
+                        {!showBook ? null : bookHref ? (
                             <SiteLink
                                 href={serviceHref(bookHref, service.id, source)}
                                 aria-label={`${words}: ${service.name}`}
@@ -214,12 +231,16 @@ function NextTime({
     bookHref,
     askHref,
     source,
+    nothingOpen,
+    askLabel,
 }: {
     state: NextState | null;
     service: PublicService;
     bookHref?: string;
     askHref?: string | null;
     source: string | null;
+    nothingOpen: string;
+    askLabel?: string;
 }) {
     // Nowhere to read from (no site): nothing is claimed.
     if (state === null) return null;
@@ -240,17 +261,23 @@ function NextTime({
     if (state.slot === null) {
         return (
             <span data-booking-none="" className="text-site-muted text-[14px]">
-                {NOTHING_OPEN}.{" "}
+                {nothingOpen}
+                {/* The default's full stop, its own text as it always was. */}
+                {nothingOpen === NOTHING_OPEN ? "." : null}{" "}
                 {askHref ? (
                     <SiteLink
                         href={askHref}
-                        aria-label={`Ask about ${service.name}`}
+                        aria-label={
+                            askLabel
+                                ? `${askLabel}: ${service.name}`
+                                : `Ask about ${service.name}`
+                        }
                         className={cn(
                             "text-site-accent-text inline-flex min-h-11 items-center rounded-sm font-semibold underline underline-offset-4 hover:no-underline",
                             focusRing,
                         )}
                     >
-                        Ask
+                        {askLabel ?? "Ask"}
                     </SiteLink>
                 ) : null}
             </span>

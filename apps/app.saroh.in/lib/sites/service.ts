@@ -287,6 +287,9 @@ export interface ServicesListContent {
     buttonLabel?: string;
     /** "Show a Book button" (A5). Absent: shown. */
     showBook?: boolean;
+    /** The Next open look's words (5 Dec). Absent: its defaults. */
+    nothingOpenText?: string;
+    askLabel?: string;
     /** The price card's lines around the service's price (template polish). */
     modeLine?: string;
     followUpLine?: string;
@@ -423,6 +426,13 @@ export interface TimetableContent {
     serviceIds?: string[];
     showTrainer?: boolean;
     showPlacesLeft?: boolean;
+    /** Offer the waitlist on a full class (5 Dec). Absent: on. */
+    showWaitlist?: boolean;
+    /** The layouts' words (5 Dec). Absent: each layout's default. */
+    bookLabel?: string;
+    waitlistLabel?: string;
+    weekLinkLabel?: string;
+    emptyText?: string;
     /** Monday to Friday only (template polish). */
     weekdaysOnly?: boolean;
     /** "13 sessions across 5 days" under the title. */

@@ -1005,6 +1005,14 @@ const servicesListV1 = z.object({
      */
     showBook: z.boolean().optional(),
     /**
+     * The `nextOpen` look's own words (owner rule, 5 Dec), ABSENT meaning
+     * its default: `nothingOpenText` on a service with no open time ("No
+     * open times in the next two weeks") and `askLabel`, the link beside
+     * it ("Ask").
+     */
+    nothingOpenText: z.string().trim().max(160).optional(),
+    askLabel: buttonLabel,
+    /**
      * The `priceCard` look's own words (template polish), around a price and
      * a duration that are ALWAYS the service's: `modeLine` under the price
      * ("In person in Pune, or by video"), `followUpLine` under the button
@@ -1440,6 +1448,22 @@ const timetableV1 = z.object({
         .optional(),
     showTrainer: z.boolean().optional(),
     showPlacesLeft: z.boolean().optional(),
+    /**
+     * Offer the waitlist on a full class (owner, 5 Dec). ABSENT means on,
+     * as it always was; off, a full class says Full and links nowhere.
+     */
+    showWaitlist: z.boolean().optional(),
+    /**
+     * The layouts' own words (owner rule, 5 Dec: no fixed words), each
+     * ABSENT meaning the layout's default: `bookLabel` ("Book"),
+     * `waitlistLabel` ("Join waitlist"), `weekLinkLabel` ("The whole
+     * week", the Today layout's link) and `emptyText` ("No more classes
+     * this week.", the Today layout with nothing left).
+     */
+    bookLabel: buttonLabel,
+    waitlistLabel: buttonLabel,
+    weekLinkLabel: buttonLabel,
+    emptyText: z.string().trim().max(160).optional(),
     /**
      * Monday to Friday only (template polish), for a business whose week is
      * the working week; the weekend's sessions are left off. ABSENT, all

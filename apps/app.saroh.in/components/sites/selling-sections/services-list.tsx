@@ -315,6 +315,36 @@ export function ServicesListFields({
                 />
             ) : null}
 
+            {variant === "nextOpen" ? (
+                <>
+                    <Field optional label="When nothing is open">
+                        <Input
+                            value={c.nothingOpenText ?? ""}
+                            maxLength={160}
+                            onChange={(e) =>
+                                patch({
+                                    nothingOpenText: wordsOrAbsent(
+                                        e.target.value,
+                                    ),
+                                })
+                            }
+                            placeholder="No open times in the next two weeks."
+                        />
+                    </Field>
+                    <Field optional label="Ask link">
+                        <Input
+                            value={c.askLabel ?? ""}
+                            maxLength={40}
+                            onChange={(e) =>
+                                patch({
+                                    askLabel: wordsOrAbsent(e.target.value),
+                                })
+                            }
+                            placeholder="Ask"
+                        />
+                    </Field>
+                </>
+            ) : null}
             {variant === "priceCard" ? (
                 <PriceCardFields content={c} patch={patch} />
             ) : null}
