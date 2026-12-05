@@ -262,8 +262,10 @@ const renderedGallery = z.object({
 const renderedEnquiryField = z.object({
     name: z.string().min(1).max(64),
     label: z.string().min(1).max(128),
-    type: z.enum(["text", "email", "tel", "textarea"]),
+    type: z.enum(["text", "email", "tel", "textarea", "choice"]),
     required: z.boolean().optional(),
+    /** A choice field's options (U6). */
+    options: z.array(z.string()).optional(),
 });
 
 const renderedEnquiry = z.object({
@@ -363,6 +365,13 @@ const renderedTestimonials = z.object({
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /**
+     * The reviews layout's average and count, added by the API's live read
+     * (U3, `review-live.ts`); never stored. Absent: no published review.
+     */
+    reviewSummary: z
+        .object({ average: z.number(), count: z.number().int() })
+        .optional(),
 });
 
 /**

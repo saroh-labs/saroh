@@ -37,8 +37,8 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                 />
             </Field>
 
-            {/* The Split layout's ways to ask (U2). */}
-            {c.variant === "split" ? (
+            {/* The Split and Band layouts' ways to ask (U2, U6). */}
+            {c.variant === "split" || c.variant === "band" ? (
                 <OptionSwitch
                     label="Show ways to ask"
                     checked={c.showAsk === true}

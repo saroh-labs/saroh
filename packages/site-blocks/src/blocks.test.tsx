@@ -16,12 +16,14 @@ import type {
     RenderedServicesList,
     RenderedTestimonials,
     RenderedVisitUs,
+    SectionType,
 } from "@saroh/block-contract";
 import { BLOCK_META, blockFixture } from "@saroh/block-contract";
 import { act, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
+    BlockFixturePreview,
     SAMPLE_PACKS,
     SAMPLE_PLANS,
     SAMPLE_POSTS,
@@ -1028,5 +1030,124 @@ describe("list sections' display options (G16)", () => {
         expect(screen.getAllByText("Read").length).toBe(
             container.querySelectorAll("li").length,
         );
+    });
+});
+
+/*
+ * The 5 Dec layouts (U6): one case per new layout, each drawn from its
+ * fixture as the catalog and the editor's pictures draw it, with the
+ * SAMPLE_* data where the block reads live.
+ */
+describe("bookings, reviews and contact layouts (U6)", () => {
+    const CASES: [SectionType, string, string, RegExp][] = [
+        ["booking", "monthStrip", "data-booking-month-strip", /Morning/],
+        ["booking", "picker", "data-booking-picker", /Next: your details/],
+        ["booking", "photo", "data-booking-photo", /Next open/],
+        ["booking", "oneLine", "data-booking-one-line", /Next open:/],
+        ["timetable", "byClass", "data-timetable-by-class", /Conditioning/],
+        ["faq", "split", "data-faq-split", /Not here\? Ask us\./],
+        ["faq", "allOpen", "data-faq-all-open", /Can I collect instead\?/],
+        ["faq", "band", "data-faq-band", /Before you visit/],
+        ["testimonials", "leadQuote", "data-testimonials-lead", /Pooja G\./],
+        ["testimonials", "photo", "data-testimonials-photo", /Pooja G\./],
+        [
+            "testimonials",
+            "reviews",
+            "data-testimonials-reviews",
+            /from 126 reviews/,
+        ],
+        ["enquiry", "split", "data-enquiry-split", /Call \+44 113 496 0000/],
+        ["enquiry", "photo", "data-enquiry-photo", /Gifts for a crowd/],
+        ["enquiry", "reason", "data-enquiry-reason", /A group booking/],
+        ["visitUs", "headline", "data-visit-headline", /Riverside Trade Park/],
+        ["journal", "leadTwo", "data-journal-lead-two", /The new rye starter/],
+    ];
+
+    it.each(CASES)("%s/%s", async (type, variant, mark, words) => {
+        const { container } = render(
+            <BlockFixturePreview type={type} variant={variant} />,
+        );
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(container.querySelector(`[${mark}]`)).not.toBeNull();
+        expect(container.textContent).toMatch(words);
+    });
+
+    it("by class: a class with no place says Full, with its waitlist", async () => {
+        const { container } = render(
+            <BlockFixturePreview type="timetable" variant="byClass" />,
+        );
+        await act(async () => {
+            await Promise.resolve();
+        });
+        const full = screen.getByRole("link", {
+            name: /Join the waitlist: Conditioning, Monday 5 Oct/,
+        });
+        expect(full.getAttribute("href")).toContain("step=when");
+        expect(full.textContent).toContain("Full, join the waitlist");
+        expect(
+            screen.getAllByRole("link", { name: /^Book Strength/ })[0],
+        ).toHaveAttribute("href", expect.stringContaining("step=details"));
+        // Each class once, its next three dates at most.
+        expect(container.querySelectorAll("h3")).toHaveLength(4);
+    });
+
+    it("reviews: the average and count; none is a note to the owner, nothing to a customer", () => {
+        const items = BLOCK_META.testimonials.fixtures.reviews.items;
+        const drawn = (extra: object, owner: boolean) =>
+            render(
+                <TestimonialsSection
+                    isOwnerPreview={owner}
+                    content={{
+                        variant: "reviews",
+                        heading: "Reviews",
+                        items,
+                        ...extra,
+                    }}
+                />,
+            ).container;
+        const shown = drawn(
+            { reviewSummary: { average: 4.66, count: 3 } },
+            false,
+        );
+        expect(shown.querySelector("[data-reviews-average]")?.textContent).toBe(
+            "4.7",
+        );
+        expect(shown.textContent).toContain("from 3 reviews");
+        expect(
+            drawn({}, true).querySelector("[data-reviews-empty]"),
+        ).not.toBeNull();
+        expect(drawn({}, false).innerHTML).toBe("");
+    });
+
+    it("questions, split: Call, WhatsApp and Message only when asked to show them", () => {
+        const reach = {
+            phone: "+441134960000",
+            whatsapp: "https://wa.me/441134960000",
+            email: null,
+        };
+        const faq = (showAsk: boolean) =>
+            render(
+                <FaqSection
+                    reach={reach}
+                    askHref="/contact#enquiry"
+                    content={{
+                        ...(BLOCK_META.faq.fixtures.split as RenderedFaq),
+                        showAsk,
+                    }}
+                />,
+            ).container;
+        const on = faq(true);
+        expect(
+            Array.from(on.querySelectorAll("[data-ask-row] a"), (a) =>
+                a.getAttribute("href"),
+            ),
+        ).toEqual([
+            "tel:+441134960000",
+            "https://wa.me/441134960000",
+            "/contact#enquiry",
+        ]);
+        expect(faq(false).querySelector("[data-ask-row]")).toBeNull();
     });
 });

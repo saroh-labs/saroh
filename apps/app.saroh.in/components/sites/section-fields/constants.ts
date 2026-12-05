@@ -13,4 +13,5 @@ export const ENQUIRY_FIELD_TYPES: { value: EnquiryFieldType; label: string }[] =
         { value: "email", label: "Email" },
         { value: "tel", label: "Phone" },
         { value: "textarea", label: "Long text" },
+        { value: "choice", label: "Choice" },
     ];

@@ -1,0 +1,146 @@
+import type { LookId, RenderedTestimonials } from "@saroh/block-contract";
+
+import { withElement } from "../element-theme";
+import { phoneText } from "../lib/phone";
+import { siteImage } from "../lib/site-image";
+import { cn } from "../lib/utils";
+import type { BusinessReach } from "../reach-links";
+import { ctaClasses } from "./cta";
+import { FRONT_TYPE, frontButton } from "./look-front";
+
+/**
+ * The pieces the 5 Dec layouts (U6) share: a section's heading and its
+ * buttons in Classic or a look, a layout's photo, and the Call, WhatsApp
+ * and Message row. Drawn from `--site-*` only (G2, G7); every button is
+ * 44px tall at every width.
+ */
+
+/** The page-wide section box every layout sits in. */
+export const LAYOUT_SECTION =
+    "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]";
+
+/** A section's heading: the look's, or Classic's. */
+export function layoutH2(look?: LookId): string {
+    return look
+        ? FRONT_TYPE[look].h2
+        : "font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]";
+}
+
+/** A filled or an outline button: the look's, or Classic's primary/secondary. */
+export function layoutButton(
+    look: LookId | undefined,
+    kind: "fill" | "outline",
+    className?: string,
+): string {
+    return look
+        ? frontButton(look, kind, cn("min-h-11", className))
+        : cn(
+              ctaClasses(kind === "fill" ? "primary" : "secondary"),
+              "min-h-11 gap-2",
+              className,
+          );
+}
+
+type LayoutImage = NonNullable<RenderedTestimonials["image"]>;
+
+/** A layout's photo, filling its box; nothing without one. */
+export function LayoutPhoto({
+    image,
+    sizes,
+    className,
+}: {
+    image: LayoutImage | undefined;
+    sizes: string;
+    className?: string;
+}) {
+    if (!image?.src) return null;
+    return (
+        // Remote publication images from tenant origins: a plain <img>, as
+        // every block's, avoids next/image's per-domain allowlist.
+        <img
+            src={image.src}
+            alt={image.alt ?? ""}
+            width={image.width}
+            height={image.height}
+            {...withElement(
+                "image",
+                image,
+                siteImage("below", {
+                    src: image.src,
+                    width: image.width,
+                    placeholder: image.placeholder,
+                    widths: image.widths,
+                    focus: image.focus,
+                    sizes,
+                }),
+            )}
+            className={cn("h-full w-full object-cover", className)}
+        />
+    );
+}
+
+/** Whether there is a way to ask: a phone, WhatsApp, an email or a form. */
+export function canAsk(
+    reach: BusinessReach | null | undefined,
+    askHref: string | null | undefined,
+): boolean {
+    return [reach?.phone, reach?.whatsapp, reach?.email, askHref].some(Boolean);
+}
+
+/**
+ * Call, WhatsApp and Message, each a 44px button, from the business's
+ * public contact read (the footer's). Message opens the enquiry form when
+ * the site has one, else an email. Nothing set draws nothing.
+ */
+export function AskRow({
+    reach,
+    askHref,
+    look,
+    className,
+}: {
+    reach: BusinessReach | null | undefined;
+    askHref?: string | null;
+    look?: LookId;
+    className?: string;
+}) {
+    if (!canAsk(reach, askHref)) return null;
+    const button = layoutButton(look, "outline");
+    const message = askHref ?? (reach?.email ? `mailto:${reach.email}` : null);
+    return (
+        <p
+            data-ask-row=""
+            className={cn("flex flex-wrap items-center gap-2", className)}
+        >
+            {reach?.phone ? (
+                <a
+                    href={`tel:${reach.phone}`}
+                    aria-label={`Call ${phoneText(reach.phone)}`}
+                    className={button}
+                >
+                    Call
+                </a>
+            ) : null}
+            {reach?.whatsapp ? (
+                <a
+                    href={reach.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={button}
+                >
+                    WhatsApp
+                </a>
+            ) : null}
+            {message ? (
+                <a href={message} className={button}>
+                    Message
+                </a>
+            ) : null}
+        </p>
+    );
+}
+
+/** Words the owner typed, or null for none. */
+export function said(value: string | null | undefined): string | null {
+    const trimmed = value?.trim();
+    return trimmed === undefined || trimmed === "" ? null : trimmed;
+}

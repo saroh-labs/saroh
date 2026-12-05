@@ -484,7 +484,13 @@ export interface PersonMember {
 }
 
 /** The field types an enquiry form supports (mirror of the section contract). */
-export type EnquiryFieldType = "text" | "email" | "tel" | "textarea";
+export type EnquiryFieldType =
+    | "text"
+    | "email"
+    | "tel"
+    | "textarea"
+    // Pick one of `options` (U6).
+    | "choice";
 
 /** One authored field in an enquiry section (snapshot of the backing Form). */
 export interface EnquiryField {
@@ -492,6 +498,8 @@ export interface EnquiryField {
     label: string;
     type: EnquiryFieldType;
     required?: boolean;
+    /** A choice field's options, one a line as the editor holds them. */
+    options?: string[];
 }
 
 /**

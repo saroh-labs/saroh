@@ -204,3 +204,36 @@ describe("optional data for the new layouts (U2)", () => {
         expect(checked).toBeGreaterThan(20);
     });
 });
+
+/* U6: a choice field picks one of 2 to 12 options; no migration, Form.fields is JSON. */
+describe("enquiry choice field", () => {
+    const withChoice = (options: string[]) => ({
+        formId: "form_1",
+        fields: [
+            { name: "email", label: "Email", type: "email" },
+            { name: "about", label: "About", type: "choice", options },
+        ],
+    });
+    const parses = (options: string[]) =>
+        parseSectionContent(
+            "enquiry",
+            latestContractVersion("enquiry"),
+            withChoice(options),
+        ).success;
+
+    it("takes two options or more, blank lines ignored", () => {
+        expect(parses(["An order", "A group booking", ""])).toBe(true);
+        expect(parses(["Only one", "  "])).toBe(false);
+    });
+
+    it("keeps its options on the published form", () => {
+        const rendered = parseRenderedContent(
+            "enquiry",
+            withChoice(["A", "B"]),
+        );
+        expect(rendered.success && rendered.data.fields[1]?.options).toEqual([
+            "A",
+            "B",
+        ]);
+    });
+});

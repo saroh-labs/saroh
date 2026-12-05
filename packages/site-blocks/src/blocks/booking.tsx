@@ -22,8 +22,13 @@ import type { LookProps } from "../look-context";
 import { useQrSource, withQrSource } from "../qr-source";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
+import type { BookingLayoutProps } from "./booking-layout";
+import { BookingMonthStrip } from "./booking-month-strip";
 import type { OpenDay } from "./booking-next-open";
 import { BeforeYouBook, BookingNextOpen } from "./booking-next-open";
+import { BookingOneLine } from "./booking-one-line";
+import { BookingPhoto } from "./booking-photo";
+import { BookingPicker } from "./booking-picker";
 import { ctaClasses } from "./cta";
 
 /**
@@ -127,6 +132,7 @@ export default function BookingSection({
     reach = null,
     askHref = null,
     look,
+    isOwnerPreview,
 }: LookProps & {
     /**
      * The page with the enquiry form, for Next open's "Ask us" when nothing
@@ -203,15 +209,20 @@ export default function BookingSection({
             return {
                 kind: "ready",
                 zone: body.timezone,
-                days: body.days.map((day) => ({
-                    date: day.date,
-                    closed: day.closed === true,
-                    starts: day.open
+                days: body.days.map((day) => {
+                    const starts = day.open
                         ? day.starts
                               .filter(open)
                               .map(({ startAt, endAt }) => ({ startAt, endAt }))
-                        : [],
-                })),
+                        : [];
+                    return {
+                        date: day.date,
+                        closed: day.closed === true,
+                        starts,
+                        // Open, with every time taken (`dayCountLabel`).
+                        full: day.open && starts.length === 0,
+                    };
+                }),
                 slots: body.days
                     .flatMap((day) => day.starts)
                     .filter(open)
@@ -275,7 +286,8 @@ export default function BookingSection({
             : undefined;
     const beforeYouBook = said(content.beforeYouBook);
 
-    if (resolveVariant("booking", content) === "nextOpen") {
+    const variant = resolveVariant("booking", content);
+    if (variant !== "default") {
         const dayHref = (date: string) =>
             bookHref
                 ? withQrSource(
@@ -283,40 +295,56 @@ export default function BookingSection({
                       source,
                   )
                 : undefined;
-        return (
-            <BookingNextOpen
-                look={look}
-                title={said(content.title)}
-                description={said(content.description)}
-                beforeYouBook={beforeYouBook}
-                state={
-                    slotsState.kind === "ready" && zone
-                        ? {
-                              kind: "ready",
-                              zone,
-                              fromToday: slotsState.days !== undefined,
-                              days:
-                                  slotsState.days ??
-                                  groups.map((g) => ({
-                                      date: g.key,
-                                      closed: false,
-                                      starts: g.slots,
-                                  })),
-                          }
-                        : slotsState.kind === "ready"
-                          ? { kind: "loading" }
-                          : slotsState.kind === "error"
-                            ? { kind: "error" }
-                            : slotsState
-                }
-                onRetry={reload}
-                bookUrl={bookUrl}
-                dayHref={dayHref}
-                timeHref={(_date, slot) => timeUrl(slot)}
-                askHref={askHref}
-                reach={reach}
-            />
-        );
+        const layout: BookingLayoutProps = {
+            look,
+            title: said(content.title),
+            description: said(content.description),
+            beforeYouBook,
+            state:
+                slotsState.kind === "ready" && zone
+                    ? {
+                          kind: "ready",
+                          zone,
+                          fromToday: slotsState.days !== undefined,
+                          days:
+                              slotsState.days ??
+                              groups.map((g) => ({
+                                  date: g.key,
+                                  closed: false,
+                                  starts: g.slots,
+                              })),
+                      }
+                    : slotsState.kind === "ready"
+                      ? { kind: "loading" }
+                      : slotsState.kind === "error"
+                        ? { kind: "error" }
+                        : slotsState,
+            onRetry: reload,
+            bookUrl,
+            dayHref,
+            timeHref: (_date, slot) => timeUrl(slot),
+            askHref,
+            reach,
+        };
+        switch (variant) {
+            case "monthStrip":
+                return <BookingMonthStrip {...layout} />;
+            case "picker":
+                return <BookingPicker {...layout} />;
+            case "photo":
+                return (
+                    <BookingPhoto
+                        {...layout}
+                        image={content.image}
+                        imageBrief={said(content.imageBrief)}
+                        isOwnerPreview={isOwnerPreview}
+                    />
+                );
+            case "oneLine":
+                return <BookingOneLine {...layout} />;
+            default:
+                return <BookingNextOpen {...layout} />;
+        }
     }
 
     const chip =

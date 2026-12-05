@@ -81,10 +81,13 @@ export async function PublishedPage({
         pricesActions(snapshot.site.name, plans, packs),
         threadActions(snapshot.site.name, page.sections),
         // How to reach the business, for a booking block with no time to
-        // offer, and its town for a hero's no-photo Stamp: the layout's own
-        // read (shared through `cache`), and only on a page that draws one.
+        // offer, the questions' and enquiry layouts' ways to ask (U6), and
+        // its town for a hero's no-photo Stamp: the layout's own read
+        // (shared through `cache`), and only on a page that draws one.
         siteId &&
-        page.sections.some((s) => s.type === "booking" || s.type === "hero")
+        page.sections.some((s) =>
+            ["booking", "hero", "faq", "enquiry"].includes(s.type),
+        )
             ? getSiteContact(siteId)
             : null,
         // Under a look, the hero's way in beside its button (U6): the

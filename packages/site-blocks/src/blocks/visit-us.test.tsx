@@ -278,3 +278,25 @@ describe("isPublicVisit", () => {
         expect(isPublicVisit(null)).toBe(false);
     });
 });
+
+describe("visitUs headline (U6)", () => {
+    it("sets the address as the headline, with Open now from the clock", () => {
+        render(
+            <VisitUsSection
+                content={{ variant: "headline", title: "Visit the shop" }}
+                visit={RYE}
+                now={FRIDAY_6PM}
+            />,
+        );
+        expect(
+            document.querySelector("[data-visit-address]")?.textContent,
+        ).toBe(RYE.address);
+        expect(screen.getByText("Open now · closes 7pm")).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Directions" }),
+        ).toHaveAttribute("href", directionsHref(RYE.address ?? ""));
+        expect(
+            screen.getByRole("link", { name: /^Call/ }).getAttribute("href"),
+        ).toMatch(/^tel:/);
+    });
+});

@@ -34,6 +34,11 @@ export interface OpenDay {
     date: string;
     closed: boolean;
     starts: OpenSlot[];
+    /**
+     * The read says the day is open for this service and every time is
+     * taken (the booking page's "Full"). Absent: not known (samples).
+     */
+    full?: boolean;
 }
 
 export type NextOpenState =

@@ -200,6 +200,23 @@ export function EnquiryFields({
                                 Required
                             </CheckRow>
                         </div>
+                        {/* A choice field's options (U6), one a line. */}
+                        {field.type === "choice" ? (
+                            <Field label="Choices, one a line">
+                                <Textarea
+                                    value={(field.options ?? []).join("\n")}
+                                    onChange={(e) =>
+                                        patchField(i, {
+                                            options: e.target.value.split("\n"),
+                                        })
+                                    }
+                                    rows={3}
+                                    placeholder={
+                                        "An order\nA group booking\nSomething else"
+                                    }
+                                />
+                            </Field>
+                        ) : null}
                     </div>
                 ))}
                 <Button

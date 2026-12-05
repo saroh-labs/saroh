@@ -36,6 +36,7 @@ import type { PublicVisit } from "./blocks/visit-us";
 import VisitUsSection from "./blocks/visit-us";
 import type { PublicTimetable, TimetableSession } from "./lib/timetable-read";
 import type { ShopListingCard } from "./product/shop-listing";
+import type { BusinessReach } from "./reach-links";
 import SectionRenderer from "./section-renderer";
 
 /**
@@ -296,6 +297,20 @@ export const SAMPLE_TIMETABLE: PublicTimetable = {
 };
 
 /**
+ * How to reach a sample business, for the layouts that offer Call,
+ * WhatsApp and Message (U6): the contact fixture's reserved drama number
+ * and a reserved domain, never a real business's.
+ */
+export const SAMPLE_REACH: BusinessReach = {
+    phone: "+441134960000",
+    whatsapp: "https://wa.me/441134960000",
+    email: "hello@example.com",
+};
+
+/** The reviews layout's average and count in a picture (U6): a sample. */
+export const SAMPLE_REVIEW_SUMMARY = { average: 4.8, count: 126 };
+
+/**
  * Open times for previewing `booking`: tomorrow and the day after, mornings,
  * in the viewer's own time zone as the block itself would show them.
  */
@@ -484,13 +499,22 @@ export function BlockFixturePreview({
             : fixture;
     const live = LIVE_DATA_PREVIEWS[type];
     if (live) return mounted ? live(content) : null;
+    // The reviews layout's average is the API's live read: a sample here.
+    const drawn =
+        type === "testimonials" && variant === "reviews"
+            ? { reviewSummary: SAMPLE_REVIEW_SUMMARY, ...(content as object) }
+            : content;
     return look ? (
         <SectionRenderer
-            section={{ type, content }}
+            section={{ type, content: drawn }}
             look={look}
             isOwnerPreview
+            reach={SAMPLE_REACH}
         />
     ) : (
-        <SectionRenderer section={{ type, content }} />
+        <SectionRenderer
+            section={{ type, content: drawn }}
+            reach={SAMPLE_REACH}
+        />
     );
 }

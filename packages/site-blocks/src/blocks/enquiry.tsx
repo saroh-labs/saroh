@@ -3,7 +3,11 @@
 import { useEffect, useId, useState } from "react";
 
 import type { LookId, RenderedEnquiry } from "@saroh/block-contract";
-import { sitePagePathOf } from "@saroh/block-contract";
+import {
+    choiceOptions,
+    resolveVariant,
+    sitePagePathOf,
+} from "@saroh/block-contract";
 import { NO_CAPTURE_ATTRS, NO_CAPTURE_CLASS } from "../consent-events";
 import { cn } from "../lib/utils";
 import { SitePhoneInput } from "../phone-input";
@@ -13,10 +17,14 @@ import type { SendResult } from "../account/messages";
 import { destructiveAlertClasses } from "../alert";
 import { DEFAULT_API_URL } from "../api-url";
 import type { LookProps } from "../look-context";
+import type { BusinessReach } from "../reach-links";
 import { useTestRelease } from "../test-release/context";
 import { TestReleaseStop } from "../test-release/test-release-stop";
 import { isTestReleaseRefusal } from "../test-release/words";
 import { ctaClasses } from "./cta";
+import { EnquiryPhoto } from "./enquiry-photo";
+import { EnquiryReason } from "./enquiry-reason";
+import { EnquirySplit } from "./enquiry-split";
 import { FRONT_TYPE, frontButton } from "./look-front";
 
 /**
@@ -109,6 +117,7 @@ export function enquiryErrorMessage(
     if (details?.reason === "invalid_email") {
         return "That email doesn't look right. Check for a missing @ or a typo.";
     }
+    if (details?.reason === "invalid_choice") return "Pick one of the choices.";
     if (details?.reason === "required") {
         return label
             ? `Please fill in ${label.toLowerCase()}.`
@@ -162,30 +171,102 @@ export default function EnquirySection({
     apiUrl = DEFAULT_API_URL,
     thread = null,
     look,
+    isOwnerPreview,
+    reach = null,
 }: LookProps & {
     content: RenderedEnquiry;
     /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
     apiUrl?: string;
     /** Signed in on the live site: the form writes to their thread. */
     thread?: EnquiryThread | null;
+    /** The public contact read, for the split layout's ways to reach (U6). */
+    reach?: BusinessReach | null;
 }) {
     return thread && content.formId ? (
         <ThreadForm content={content} thread={thread} look={look} />
     ) : (
-        <EnquiryForm content={content} apiUrl={apiUrl} look={look} />
+        <EnquiryForm
+            content={content}
+            apiUrl={apiUrl}
+            look={look}
+            reach={reach}
+            isOwnerPreview={isOwnerPreview}
+        />
     );
+}
+
+/** A box's problem before sending, in words; the layouts (U6) only. */
+export function fieldProblems(
+    fields: RenderedEnquiry["fields"],
+    values: Record<string, string>,
+): Record<string, string> {
+    const problems: Record<string, string> = {};
+    for (const field of fields) {
+        const value = (values[field.name] ?? "").trim();
+        let label = (field.label.trim() || field.name).toLowerCase();
+        // "What is it about?" reads "fill in what is it about.", not "?.".
+        while (/[?:.]$/.test(label)) label = label.slice(0, -1);
+        if (value === "") {
+            if (field.required) {
+                problems[field.name] =
+                    field.type === "choice"
+                        ? "Pick one of the choices."
+                        : `Please fill in ${label}.`;
+            }
+        } else if (field.type === "email" && !emailShaped(value)) {
+            problems[field.name] =
+                "That email doesn't look right. Check for a missing @ or a typo.";
+        } else if (
+            field.type === "choice" &&
+            !choiceOptions(field).includes(value)
+        ) {
+            problems[field.name] = "Pick one of the choices.";
+        }
+    }
+    return problems;
+}
+
+/**
+ * Something@something.something with no space: a typo catch, not a check
+ * (the API checks). Linear, with no regular expression to backtrack.
+ */
+function emailShaped(value: string): boolean {
+    const at = value.indexOf("@");
+    const domain = value.slice(at + 1);
+    const dot = domain.lastIndexOf(".");
+    return (
+        at > 0 &&
+        !domain.includes("@") &&
+        dot > 0 &&
+        dot < domain.length - 1 &&
+        !/\s/.test(value)
+    );
+}
+
+/** The line over Send when boxes need a look (U6). */
+export function problemsLine(count: number): string {
+    return `${count === 1 ? "One box needs" : `${count} boxes need`} a look before this can go. Nothing was sent yet.`;
 }
 
 function EnquiryForm({
     content,
     apiUrl,
     look,
+    reach,
+    isOwnerPreview,
 }: {
     content: RenderedEnquiry;
     apiUrl: string;
     /** The site's look (DEC-172, U7); absent is Classic. */
     look?: LookId;
+    reach: BusinessReach | null;
+    isOwnerPreview?: boolean;
 }) {
+    // The 5 Dec layouts (U6) frame the same form, and say each box's
+    // problem under it; the stacked default draws exactly as before.
+    const layout = resolveVariant("enquiry", content);
+    const fielded = layout !== "default";
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     // A stable id per mount for accessible label ids.
     const baseId = useId();
     // A stable idempotency key per mount so a double-click / retry can't create
@@ -228,6 +309,15 @@ function EnquiryForm({
 
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (fielded) {
+            const problems = fieldProblems(content.fields, values);
+            setFieldErrors(problems);
+            const count = Object.keys(problems).length;
+            if (count > 0) {
+                setState({ kind: "error", message: problemsLine(count) });
+                return;
+            }
+        }
         if (testRelease) {
             setState({ kind: "test-release" });
             return;
@@ -270,9 +360,19 @@ function EnquiryForm({
                 setState({ kind: "test-release" });
                 return;
             }
+            const message = enquiryErrorMessage(body, content.fields);
+            // The box the API named, under it (U6 layouts).
+            const named = (
+                body as { error?: { details?: { field?: unknown } } } | null
+            )?.error?.details?.field;
+            if (fielded && typeof named === "string") {
+                setFieldErrors({ [named]: message });
+                setState({ kind: "error", message: problemsLine(1) });
+                return;
+            }
             setState({
                 kind: "error",
-                message: enquiryErrorMessage(body, content.fields),
+                message,
             });
         } catch {
             setState({
@@ -283,6 +383,27 @@ function EnquiryForm({
         }
     }
 
+    if (state.kind === "success" && fielded) {
+        return (
+            <EnquiryFrame
+                layout={layout}
+                content={content}
+                look={look}
+                reach={reach}
+                isOwnerPreview={isOwnerPreview}
+            >
+                <div role="status" data-enquiry-sent="" className="grid gap-3">
+                    <p className="font-site-heading text-site-fg text-[26px] leading-tight">
+                        {content.successMessage ??
+                            "Thanks, we'll be in touch soon."}
+                    </p>
+                    <p className="text-site-body text-[15px]">
+                        Your message was sent.
+                    </p>
+                </div>
+            </EnquiryFrame>
+        );
+    }
     if (state.kind === "success") {
         return (
             <section className="mx-auto w-full max-w-2xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
@@ -295,6 +416,165 @@ function EnquiryForm({
                     </p>
                 </div>
             </section>
+        );
+    }
+
+    // The reason layout leads with what it is about (U6).
+    const fields =
+        layout === "reason"
+            ? [
+                  ...content.fields.filter((f) => f.type === "choice"),
+                  ...content.fields.filter((f) => f.type !== "choice"),
+              ]
+            : content.fields;
+    const setValue = (name: string, value: string) => {
+        setValues((prev) => ({ ...prev, [name]: value }));
+        if (fieldErrors[name]) {
+            setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next[name];
+                return next;
+            });
+        }
+    };
+
+    const form = (
+        <form
+            {...NO_CAPTURE_ATTRS}
+            className={`mt-8 grid gap-[var(--site-grid-gap)] ${NO_CAPTURE_CLASS}`}
+            onSubmit={onSubmit}
+            noValidate
+        >
+            {fields.map((field, i) => {
+                const fieldId = `${baseId}-${i}`;
+                const label = field.label || field.name;
+                const problem = fieldErrors[field.name];
+                const errorId = `${fieldId}-error`;
+                const shared = {
+                    id: fieldId,
+                    name: field.name,
+                    required: field.required ?? false,
+                    value: values[field.name] ?? "",
+                    disabled: submitting,
+                    onChange: (
+                        e: React.ChangeEvent<
+                            HTMLInputElement | HTMLTextAreaElement
+                        >,
+                    ) => setValue(field.name, e.target.value),
+                    ...(problem
+                        ? {
+                              "aria-invalid": true,
+                              "aria-describedby": errorId,
+                          }
+                        : {}),
+                };
+                // `text-base`: under 16px, iOS Safari zooms the page
+                // when a field takes focus.
+                const controlClasses = `w-full max-w-full ${corners(look)} border border-site-border bg-site-surface px-3 py-2 text-base text-site-fg outline-none focus:border-site-border focus:ring-2 focus:ring-site-border `;
+                const error = problem ? (
+                    <p
+                        id={errorId}
+                        data-field-error=""
+                        className={cn(destructiveAlertClasses, "w-fit")}
+                    >
+                        {problem}
+                    </p>
+                ) : null;
+                if (field.type === "choice") {
+                    return (
+                        <ChoiceField
+                            key={i}
+                            field={field}
+                            look={look}
+                            value={values[field.name] ?? ""}
+                            disabled={submitting}
+                            onPick={(value) => setValue(field.name, value)}
+                            error={error}
+                        />
+                    );
+                }
+                return (
+                    <div key={i} className="grid gap-1.5">
+                        <label
+                            htmlFor={fieldId}
+                            className="text-site-fg text-sm font-medium"
+                        >
+                            {label}
+                            {field.required ? (
+                                // The label's own colour, not a red: the
+                                // glyph is the signal, and --site-fg is
+                                // the one colour measured against the
+                                // merchant's ground (#263). aria-hidden
+                                // because the control's `required` already
+                                // tells a screen reader.
+                                <span aria-hidden="true">{" *"}</span>
+                            ) : null}
+                        </label>
+                        {field.type === "textarea" ? (
+                            <textarea
+                                {...shared}
+                                rows={4}
+                                className={controlClasses}
+                            />
+                        ) : field.type === "tel" ? (
+                            // The country code and the number (#1036),
+                            // sent as E.164.
+                            <SitePhoneInput
+                                id={fieldId}
+                                name={field.name}
+                                required={field.required ?? false}
+                                disabled={submitting}
+                                value={values[field.name] ?? ""}
+                                onValueChange={(value) =>
+                                    setValue(field.name, value)
+                                }
+                                box={controlClasses}
+                            />
+                        ) : (
+                            <input
+                                {...shared}
+                                type={inputTypeFor(field.type)}
+                                autoComplete={autoCompleteFor(field)}
+                                className={controlClasses}
+                            />
+                        )}
+                        {error}
+                    </div>
+                );
+            })}
+
+            {state.kind === "error" ? (
+                <p role="alert" className={destructiveAlertClasses}>
+                    {state.message}
+                </p>
+            ) : null}
+            {state.kind === "test-release" ? (
+                <TestReleaseStop live={ENQUIRY_LIVE} nothing="sent" />
+            ) : null}
+
+            <button
+                type="submit"
+                disabled={submitting}
+                className={submitClasses(look)}
+                // The form's Send is the page's own action (U7).
+                {...(look ? { "data-site-primary": "" } : {})}
+            >
+                {submitting ? "Sending…" : (content.submitLabel ?? "Send")}
+            </button>
+        </form>
+    );
+
+    if (fielded) {
+        return (
+            <EnquiryFrame
+                layout={layout}
+                content={content}
+                look={look}
+                reach={reach}
+                isOwnerPreview={isOwnerPreview}
+            >
+                {form}
+            </EnquiryFrame>
         );
     }
 
@@ -319,106 +599,79 @@ function EnquiryForm({
                 <p className="text-site-body mt-3">{content.description}</p>
             ) : null}
 
-            <form
-                {...NO_CAPTURE_ATTRS}
-                className={`mt-8 grid gap-[var(--site-grid-gap)] ${NO_CAPTURE_CLASS}`}
-                onSubmit={onSubmit}
-                noValidate
-            >
-                {content.fields.map((field, i) => {
-                    const fieldId = `${baseId}-${i}`;
-                    const label = field.label || field.name;
-                    const shared = {
-                        id: fieldId,
-                        name: field.name,
-                        required: field.required ?? false,
-                        value: values[field.name] ?? "",
-                        disabled: submitting,
-                        onChange: (
-                            e: React.ChangeEvent<
-                                HTMLInputElement | HTMLTextAreaElement
-                            >,
-                        ) =>
-                            setValues((prev) => ({
-                                ...prev,
-                                [field.name]: e.target.value,
-                            })),
-                    };
-                    // `text-base`: under 16px, iOS Safari zooms the page
-                    // when a field takes focus.
-                    const controlClasses = `w-full max-w-full ${corners(look)} border border-site-border bg-site-surface px-3 py-2 text-base text-site-fg outline-none focus:border-site-border focus:ring-2 focus:ring-site-border `;
-                    return (
-                        <div key={i} className="grid gap-1.5">
-                            <label
-                                htmlFor={fieldId}
-                                className="text-site-fg text-sm font-medium"
-                            >
-                                {label}
-                                {field.required ? (
-                                    // The label's own colour, not a red: the
-                                    // glyph is the signal, and --site-fg is
-                                    // the one colour measured against the
-                                    // merchant's ground (#263). aria-hidden
-                                    // because the control's `required` already
-                                    // tells a screen reader.
-                                    <span aria-hidden="true">{" *"}</span>
-                                ) : null}
-                            </label>
-                            {field.type === "textarea" ? (
-                                <textarea
-                                    {...shared}
-                                    rows={4}
-                                    className={controlClasses}
-                                />
-                            ) : field.type === "tel" ? (
-                                // The country code and the number (#1036),
-                                // sent as E.164.
-                                <SitePhoneInput
-                                    id={fieldId}
-                                    name={field.name}
-                                    required={field.required ?? false}
-                                    disabled={submitting}
-                                    value={values[field.name] ?? ""}
-                                    onValueChange={(value) =>
-                                        setValues((prev) => ({
-                                            ...prev,
-                                            [field.name]: value,
-                                        }))
-                                    }
-                                    box={controlClasses}
-                                />
-                            ) : (
-                                <input
-                                    {...shared}
-                                    type={inputTypeFor(field.type)}
-                                    autoComplete={autoCompleteFor(field)}
-                                    className={controlClasses}
-                                />
-                            )}
-                        </div>
-                    );
-                })}
-
-                {state.kind === "error" ? (
-                    <p role="alert" className={destructiveAlertClasses}>
-                        {state.message}
-                    </p>
-                ) : null}
-                {state.kind === "test-release" ? (
-                    <TestReleaseStop live={ENQUIRY_LIVE} nothing="sent" />
-                ) : null}
-
-                <button
-                    type="submit"
-                    disabled={submitting}
-                    className={submitClasses(look)}
-                    // The form's Send is the page's own action (U7).
-                    {...(look ? { "data-site-primary": "" } : {})}
-                >
-                    {submitting ? "Sending…" : (content.submitLabel ?? "Send")}
-                </button>
-            </form>
+            {form}
         </section>
+    );
+}
+
+/** The frame a 5 Dec layout (U6) draws the form, or its thanks, in. */
+function EnquiryFrame({
+    layout,
+    ...props
+}: {
+    layout: string;
+    content: RenderedEnquiry;
+    look?: LookId;
+    reach: BusinessReach | null;
+    isOwnerPreview?: boolean;
+    children: React.ReactNode;
+}) {
+    if (layout === "photo") return <EnquiryPhoto {...props} />;
+    if (layout === "reason") return <EnquiryReason {...props} />;
+    return <EnquirySplit {...props} />;
+}
+
+/**
+ * A choice field (U6): pick one of the owner's options, drawn as chips a
+ * thumb can hit (44px), each a real radio button so a keyboard and a
+ * screen reader take it as one question. Its value is the option's words.
+ */
+function ChoiceField({
+    field,
+    look,
+    value,
+    disabled,
+    onPick,
+    error,
+}: {
+    field: RenderedEnquiry["fields"][number];
+    look?: LookId;
+    value: string;
+    disabled: boolean;
+    onPick: (value: string) => void;
+    error: React.ReactNode;
+}) {
+    return (
+        <fieldset data-choice-field="" className="grid gap-2">
+            <legend className="text-site-fg mb-2 text-sm font-medium">
+                {field.label || field.name}
+                {field.required ? <span aria-hidden="true">{" *"}</span> : null}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+                {choiceOptions(field).map((option) => (
+                    <label
+                        key={option}
+                        className={cn(
+                            "border-site-border bg-site-surface text-site-fg has-[:checked]:bg-site-accent has-[:checked]:border-site-accent has-[:checked]:text-site-accent-fg has-[:focus-visible]:ring-site-fg inline-flex min-h-11 cursor-pointer items-center border px-4 text-[15px] has-[:focus-visible]:ring-2",
+                            look ? "rounded-site-s" : "rounded-full",
+                        )}
+                    >
+                        <input
+                            type="radio"
+                            name={field.name}
+                            value={option}
+                            checked={value === option}
+                            required={field.required ?? false}
+                            disabled={disabled}
+                            onChange={() => onPick(option)}
+                            className="sr-only"
+                        />
+                        {option}
+                    </label>
+                ))}
+            </div>
+            {error}
+        </fieldset>
     );
 }
 

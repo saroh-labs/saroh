@@ -302,6 +302,7 @@ export default function SectionRenderer({
                     content={content as RenderedEnquiry}
                     apiUrl={apiUrl}
                     thread={thread}
+                    reach={reach}
                 />
             );
         case "features":
@@ -312,7 +313,14 @@ export default function SectionRenderer({
                 />
             );
         case "faq":
-            return <FaqSection {...site} content={content as RenderedFaq} />;
+            return (
+                <FaqSection
+                    {...site}
+                    content={content as RenderedFaq}
+                    reach={reach}
+                    askHref={askHref}
+                />
+            );
         case "testimonials":
             return (
                 <TestimonialsSection

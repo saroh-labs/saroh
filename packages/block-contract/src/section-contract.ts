@@ -1621,7 +1621,17 @@ const personV1 = z
     });
 
 /** The field descriptor types an enquiry form supports (mirrors the forms API). */
-const enquiryFieldTypes = ["text", "email", "tel", "textarea"] as const;
+const enquiryFieldTypes = [
+    "text",
+    "email",
+    "tel",
+    "textarea",
+    // Pick one of `options` (U6): the reason layout draws it as chips.
+    "choice",
+] as const;
+
+/** A choice field's options: 2 to 12 that say something, 80 characters each. */
+export const ENQUIRY_CHOICE_MAX = 12;
 
 /**
  * One field descriptor in an enquiry section — a snapshot of the backing Form's
@@ -1634,7 +1644,22 @@ const enquiryFieldSchema = z.object({
     label: z.string().min(1).max(128),
     type: z.enum(enquiryFieldTypes),
     required: z.boolean().optional(),
+    /**
+     * A choice field's options, as the editor holds them (one per line, so a
+     * blank one may sit there while typing). Ignored on other types.
+     */
+    options: z
+        .array(z.string().max(80))
+        .max(ENQUIRY_CHOICE_MAX + 4)
+        .optional(),
 });
+
+/** A choice field's options that say something, trimmed. */
+export function choiceOptions(field: {
+    options?: readonly string[];
+}): string[] {
+    return (field.options ?? []).map((o) => o.trim()).filter((o) => o !== "");
+}
 
 /**
  * enquiry v1 — a public enquiry form the visitor submits. `formId` points at
@@ -1678,6 +1703,17 @@ const enquiryV1 = z
                 });
             }
             seen.add(field.name);
+            const options = choiceOptions(field).length;
+            if (
+                field.type === "choice" &&
+                (options < 2 || options > ENQUIRY_CHOICE_MAX)
+            ) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["fields", index, "options"],
+                    message: `A choice field needs 2 to ${ENQUIRY_CHOICE_MAX} options`,
+                });
+            }
         });
 
         if (!value.fields.some((field) => field.type === "email")) {

@@ -30,6 +30,7 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import { TimetableByClass } from "./timetable-by-class";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
 import { dateOn, nowWords, TimetableToday } from "./timetable-today";
 
@@ -200,6 +201,17 @@ function LiveLookTimetable({
         bookHref,
         placesFrom: placesFromOf(content),
     };
+    if (resolveVariant("timetable", content) === "byClass") {
+        return (
+            <TimetableByClass
+                look={look}
+                title={title}
+                lede={lookLede(content, week)}
+                week={week}
+                show={show}
+            />
+        );
+    }
     if (resolveVariant("timetable", content) === "today") {
         return (
             <TimetableToday
@@ -345,6 +357,17 @@ function TimetableBlock({
         ? weekCounts(week.sessions, placesFrom)
         : null;
 
+    if (look === "byClass") {
+        return (
+            <TimetableByClass
+                look={siteLook}
+                title={title}
+                lede={siteLook ? lookLede(content, week) : intro}
+                week={week}
+                show={show}
+            />
+        );
+    }
     if (look === "today") {
         return (
             <TimetableToday

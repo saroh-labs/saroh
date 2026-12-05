@@ -1,6 +1,11 @@
 import type { RenderedFaq } from "@saroh/block-contract";
+import { resolveVariant } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
 import type { LookProps } from "../look-context";
+import type { BusinessReach } from "../reach-links";
+import { FaqAllOpen } from "./faq-all-open";
+import { FaqBand } from "./faq-band";
+import { FaqSplit } from "./faq-split";
 
 /**
  * `faq` v1 — questions and their answers (#255).
@@ -13,9 +18,30 @@ import type { LookProps } from "../look-context";
  */
 export default function FaqSection({
     content,
+    look,
+    reach,
+    askHref,
 }: LookProps & {
     content: RenderedFaq;
+    /** The public contact read, for the ways to ask (U6). */
+    reach?: BusinessReach | null;
+    /** The page with the enquiry form, for Message. */
+    askHref?: string | null;
 }) {
+    const variant = resolveVariant("faq", content);
+    if (variant === "split") {
+        return (
+            <FaqSplit
+                content={content}
+                look={look}
+                reach={reach}
+                askHref={askHref}
+            />
+        );
+    }
+    if (variant === "allOpen")
+        return <FaqAllOpen content={content} look={look} />;
+    if (variant === "band") return <FaqBand content={content} reach={reach} />;
     return (
         <section className="mx-auto w-full max-w-3xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
             {content.heading ? (

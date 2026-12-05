@@ -870,14 +870,17 @@ export function dayAria(day: BookingDay): string {
     return `${dateText(day.date, true)}: ${what}`;
 }
 
-export interface SlotGroup {
+export interface SlotGroup<T extends { startAt: string } = BookingStart> {
     label: "Morning" | "Afternoon" | "Evening";
-    starts: BookingStart[];
+    starts: T[];
 }
 
 /** Morning (before noon), Afternoon (to 5pm), Evening — empty ones dropped. */
-export function groupStarts(starts: BookingStart[], zone: string): SlotGroup[] {
-    const groups: [SlotGroup["label"], number, number][] = [
+export function groupStarts<T extends { startAt: string }>(
+    starts: T[],
+    zone: string,
+): SlotGroup<T>[] {
+    const groups: [SlotGroup<T>["label"], number, number][] = [
         ["Morning", 0, 12],
         ["Afternoon", 12, 17],
         ["Evening", 17, 24],
