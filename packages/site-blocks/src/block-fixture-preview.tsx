@@ -16,7 +16,7 @@ import type {
     RenderedVisitUs,
     SectionType,
 } from "@saroh/block-contract";
-import { blockFixture } from "@saroh/block-contract";
+import { blockFixture, toRendered } from "@saroh/block-contract";
 
 import type { Slot } from "./blocks/booking";
 import BookingSection from "./blocks/booking";
@@ -450,9 +450,16 @@ export function BlockFixturePreview({
     type,
     variant,
     look,
+    own,
 }: {
     type: SectionType;
     variant: string;
+    /**
+     * A section's own content, drawn in `variant` over the example: the
+     * merchant's words in each layout, the example only where they have
+     * none (the Style tab's layout pictures).
+     */
+    own?: unknown;
     /**
      * The site's look (DEC-172), for the editor's Add block pictures
      * (U16): the block in that look's tokens and treatment, the
@@ -461,8 +468,18 @@ export function BlockFixturePreview({
     look?: LookId;
 }) {
     const mounted = useMounted();
-    const content = blockFixture(type, variant);
-    if (!content) return null;
+    const fixture = blockFixture(type, variant);
+    if (!fixture) return null;
+    const content =
+        own !== null && typeof own === "object"
+            ? // Saved content carries a button's action, not its href: drawn
+              // as publish would, with no page to go to from a picture.
+              toRendered(
+                  type,
+                  { ...fixture, ...own, variant },
+                  { resolvePage: () => undefined },
+              )
+            : fixture;
     const live = LIVE_DATA_PREVIEWS[type];
     if (live) return mounted ? live(content) : null;
     return look ? (

@@ -8,6 +8,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { BlockThumbnail } from "@/components/sites/blocks/block-thumbnail";
+import { DrawOrElse } from "@/components/sites/templates/template-page";
 
 import { layoutGroups, needWords, unmetNeed } from "./layout-choices";
 
@@ -145,11 +146,25 @@ export function LayoutPicker({
                             look={look}
                             height={height}
                         >
-                            <BlockFixturePreview
-                                type={type}
-                                variant={v.id}
-                                look={look}
-                            />
+                            {/* Their words over the example; content the picture
+                                can't draw falls back to the example alone. */}
+                            <DrawOrElse
+                                key={v.id}
+                                fallback={
+                                    <BlockFixturePreview
+                                        type={type}
+                                        variant={v.id}
+                                        look={look}
+                                    />
+                                }
+                            >
+                                <BlockFixturePreview
+                                    type={type}
+                                    variant={v.id}
+                                    look={look}
+                                    own={content}
+                                />
+                            </DrawOrElse>
                         </BlockThumbnail>
                     </LazyThumb>
                     <span className="grid gap-0.5 px-1 pb-0.5">

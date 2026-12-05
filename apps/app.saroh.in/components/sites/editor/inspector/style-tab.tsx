@@ -95,50 +95,58 @@ export function StyleTab({
     const spacing: SpacingChoice = frameOf(section).spacing ?? "site";
     const changes = styleChanges(section);
 
+    const lookCard = (
+        <div className="grid gap-1 rounded-lg bg-muted p-3 text-[0.8125rem] leading-relaxed">
+            <p className="font-semibold">Uses the site look</p>
+            <p className="text-muted-foreground">
+                {lookName}, {siteSpacingWord} spacing
+            </p>
+            {onOpenBrand && !readOnly ? (
+                <TextLink onClick={onOpenBrand} className="justify-self-start">
+                    Change in Brand
+                </TextLink>
+            ) : null}
+        </div>
+    );
+    const layout = (
+        <>
+            {variants.length > 1 ? (
+                <LayoutPicker
+                    type={section.type}
+                    value={resolveVariant(
+                        section.type,
+                        section.content,
+                        style.look,
+                    )}
+                    content={section.content}
+                    onPick={(id) => onChange(withVariant(section, id))}
+                    onNeed={onNeed}
+                    variables={resolveStyleVariables(style, styleOptions)}
+                    look={style.look}
+                    strip={strip}
+                    disabled={readOnly}
+                />
+            ) : null}
+            {families && onSwitchType ? (
+                <FamilySwitch
+                    section={section}
+                    families={families}
+                    onSwitch={onSwitchType}
+                    disabled={readOnly}
+                />
+            ) : null}
+        </>
+    );
+
     return (
         <div className="grid gap-5">
-            <div className="grid gap-1 rounded-lg bg-muted p-3 text-[0.8125rem] leading-relaxed">
-                <p className="font-semibold">Uses the site look</p>
-                <p className="text-muted-foreground">
-                    {lookName}, {siteSpacingWord} spacing
-                </p>
-                {onOpenBrand && !readOnly ? (
-                    <TextLink
-                        onClick={onOpenBrand}
-                        className="justify-self-start"
-                    >
-                        Change in Brand
-                    </TextLink>
-                ) : null}
-            </div>
+            {/* The phone's sheet leads with Layout, so the strip shows above
+                Cancel/Save without a scroll; the desk keeps the look first. */}
+            {strip ? null : lookCard}
+            {layout}
+            {strip ? lookCard : null}
 
             <fieldset disabled={readOnly} className="contents">
-                {variants.length > 1 ? (
-                    <LayoutPicker
-                        type={section.type}
-                        value={resolveVariant(
-                            section.type,
-                            section.content,
-                            style.look,
-                        )}
-                        content={section.content}
-                        onPick={(id) => onChange(withVariant(section, id))}
-                        onNeed={onNeed}
-                        variables={resolveStyleVariables(style, styleOptions)}
-                        look={style.look}
-                        strip={strip}
-                        disabled={readOnly}
-                    />
-                ) : null}
-                {families && onSwitchType ? (
-                    <FamilySwitch
-                        section={section}
-                        families={families}
-                        onSwitch={onSwitchType}
-                        disabled={readOnly}
-                    />
-                ) : null}
-
                 <div className="grid gap-2">
                     <p
                         id="section-background"
