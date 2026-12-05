@@ -11,12 +11,14 @@ describe("signupSourceOf", () => {
                 utmSource: "google",
                 utmMedium: "cpc",
                 utmCampaign: "salons_oct.v2",
+                utmContent: "carousel",
             }),
         ).toEqual({
             src: "solutions-salons-hero",
             utmSource: "google",
             utmMedium: "cpc",
             utmCampaign: "salons_oct.v2",
+            utmContent: "carousel",
         });
     });
 

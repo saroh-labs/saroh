@@ -15,6 +15,7 @@ export interface SignupSource {
     utmSource?: string;
     utmMedium?: string;
     utmCampaign?: string;
+    utmContent?: string;
 }
 
 /** The longest value kept, as saroh.in caps it. */
@@ -22,7 +23,13 @@ export const SIGNUP_SOURCE_MAX = 64;
 
 const VALUE = new RegExp(`^[A-Za-z0-9._-]{1,${SIGNUP_SOURCE_MAX}}$`);
 
-const KEYS = ["src", "utmSource", "utmMedium", "utmCampaign"] as const;
+const KEYS = [
+    "src",
+    "utmSource",
+    "utmMedium",
+    "utmCampaign",
+    "utmContent",
+] as const;
 
 /** The safely shaped values sent, or null when none is. */
 export function signupSourceOf(raw: unknown): SignupSource | null {

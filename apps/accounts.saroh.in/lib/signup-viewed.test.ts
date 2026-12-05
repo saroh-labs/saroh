@@ -84,11 +84,25 @@ describe("recordSignupView", () => {
         });
     });
 
-    it("prefers the link's source to the cookie's", async () => {
-        request.cookies.set("saroh_src", "src=home_hero&utm_campaign=launch");
+    it("keeps the cookie's campaign behind a Start free button's src", async () => {
+        request.cookies.set(
+            "saroh_src",
+            "src=home_hero&utm_source=meta&utm_campaign=launch&utm_content=carousel",
+        );
         await recordSignupView({ src: "pricing" });
+        expect(await sent()).toMatchObject({
+            src: "pricing",
+            utm_source: "meta",
+            utm_campaign: "launch",
+            utm_content: "carousel",
+        });
+    });
+
+    it("prefers the link's utm to the cookie's, all of it", async () => {
+        request.cookies.set("saroh_src", "src=home_hero&utm_campaign=launch");
+        await recordSignupView({ src: "pricing", utm_source: "google" });
         const body = await sent();
-        expect(body?.src).toBe("pricing");
+        expect(body).toMatchObject({ src: "pricing", utm_source: "google" });
         expect(body).not.toHaveProperty("utm_campaign");
     });
 
