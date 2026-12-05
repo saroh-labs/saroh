@@ -7692,3 +7692,10 @@ object doesn't prove the read carries the field.
 **Cause**: every public route must be entered in three lists: `MERCHANT_API_ROUTES` or `NOT_ON_MERCHANT_API` (`common/merchant-api.ts`), `ASKS` in `organizations/demo-routes.spec.ts`, and, when it limits by the caller's address, `BROWSER_ONLY` in `common/public-limit-keys.spec.ts`. Those specs read the controllers from disk, so the quick gate's `--changedSince` run never selects them for a new controller.
 **Fix**: the route is on all three, and the quick gate runs the three specs every time (`check:route-lists`).
 **Rule**: a new `public/...` route goes on the three lists in the same commit.
+
+## A header class fix vanished on commit and the gate still passed in its worktree (5 Dec 2026)
+
+**Symptom**: a unit reported fixing a glued class (`${ACTION[look]}${phone ? "" : "max-[699px]:hidden"}`) and a passing quick gate, but its commit still had the glued class and 20 header tests failed after the merge.
+**Cause**: the Tailwind class sorter in prettier (lint-staged on commit) trims a leading space inside a class string in a `className` template, so `" max-[699px]:hidden"` became `"max-[699px]:hidden"` again. The tests had passed on the unformatted file.
+**Fix**: the conditional class sits in a plain `const` outside `className` (`look-header-parts.tsx`), which the sorter leaves alone.
+**Rule**: a conditional class that needs its own leading space goes in a variable, not inside the `className` template; rerun the tests after the commit hook has formatted the file.
