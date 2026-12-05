@@ -489,20 +489,24 @@ export function BlockFixturePreview({
     if (!fixture) return null;
     const content =
         own !== null && typeof own === "object"
-            ? // Saved content carries a button's action, not its href: drawn
-              // as publish would, with no page to go to from a picture.
-              toRendered(
-                  type,
-                  { ...fixture, ...own, variant },
-                  { resolvePage: () => undefined },
-              )
+            ? // Saved content carries a button's action, not its href: the
+              // section alone is drawn as publish would (no page to go to
+              // from a picture), then laid over the example, which is drawn
+              // already and whose actions carry only their kind.
+              {
+                  ...fixture,
+                  ...(toRendered(type, own, {
+                      resolvePage: () => undefined,
+                  }) as object),
+                  variant,
+              }
             : fixture;
     const live = LIVE_DATA_PREVIEWS[type];
     if (live) return mounted ? live(content) : null;
     // The reviews layout's average is the API's live read: a sample here.
     const drawn =
         type === "testimonials" && variant === "reviews"
-            ? { reviewSummary: SAMPLE_REVIEW_SUMMARY, ...(content as object) }
+            ? { reviewSummary: SAMPLE_REVIEW_SUMMARY, ...content }
             : content;
     return look ? (
         <SectionRenderer

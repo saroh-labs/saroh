@@ -33,6 +33,17 @@ describe("a layout's picture", () => {
         expect(container.textContent).toContain("Browse the catalogue");
     });
 
+    it("draws a saved button over an example whose button is a call", () => {
+        const { container } = render(
+            <BlockFixturePreview
+                type="cta"
+                variant="quiet"
+                own={{ label: "Open a trade account", href: "/contact" }}
+            />,
+        );
+        expect(container.textContent).toContain("Open a trade account");
+    });
+
     it("draws the example alone at add time", () => {
         const { container } = render(
             <BlockFixturePreview type="hero" variant="centered" />,
