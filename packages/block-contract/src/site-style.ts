@@ -20,6 +20,8 @@ import {
 } from "./palette";
 import type { SafeColours } from "./safe-colours";
 import { deriveSafeColours } from "./safe-colours";
+import type { SiteChrome } from "./site-chrome";
+import { parseChrome } from "./site-chrome";
 import type { SiteTypeScale } from "./type-scale";
 import { parseTypeScale, typeScaleVariables } from "./type-scale";
 
@@ -232,6 +234,12 @@ export interface SiteStyle {
      * sites, for the reason `look` is.
      */
     brandColour?: string;
+    /**
+     * Header and footer layouts (KTD-6, `site-chrome.ts`). ABSENT until
+     * the owner picks one, for the reason `look` is; absent draws today's
+     * chrome.
+     */
+    chrome?: SiteChrome;
 }
 
 /** The look a site has before anyone chooses anything: today's appearance. */
@@ -494,6 +502,7 @@ export function presetSiteStyle(input: {
     type?: unknown;
     look?: unknown;
     components?: unknown;
+    chrome?: unknown;
 }): SiteStyle {
     const style = defaultSiteStyle();
     for (const row of STYLE_ROW_KEYS) {
@@ -533,5 +542,7 @@ export function presetSiteStyle(input: {
     if (look.ok && look.look) style.look = look.look;
     const components = pickComponentStyles(input.components);
     if (components) style.components = components;
+    const chrome = parseChrome(input.chrome);
+    if (chrome.ok && chrome.chrome) style.chrome = chrome.chrome;
     return style;
 }

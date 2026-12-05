@@ -58,10 +58,16 @@ export function LookActionLink({
     action,
     look,
     basePath = "",
+    phone = true,
 }: {
     action: SiteHeaderAction;
     look: LookId;
     basePath?: string;
+    /**
+     * Drawn on a phone as the look draws it. False under a chosen header
+     * layout (KTD-6): the one sticky bar carries the main action there.
+     */
+    phone?: boolean;
 }) {
     const path = useCurrentPath();
     if (!chromeActionShows(path, action, basePath)) return null;
@@ -69,7 +75,7 @@ export function LookActionLink({
         <Link
             href={action.href}
             data-site-header-action=""
-            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
+            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phone ? "" : "max-[699px]:hidden"} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
         >
             {action.label}
         </Link>

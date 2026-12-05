@@ -9,6 +9,9 @@ import type {
 } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    chromeOf,
+    footerLookOf,
+    headerLookOf,
     lookOf,
     lookScope,
     ShopBag,
@@ -385,8 +388,13 @@ export default async function SiteLayout({
      * customer accounts.
      */
     const look = lookOf(snapshot.site.look);
+    // The owner's header and footer layouts (KTD-6); none is today's. A
+    // Classic site with one is drawn in a look's parts, with its one bar.
+    const chrome = chromeOf(snapshot.site.style?.chrome);
+    const barLook = headerLookOf(look, chrome);
+    const drawnChrome = barLook ?? footerLookOf(look, chrome);
     const session: SiteSession | null =
-        look && accountAreaOn()
+        drawnChrome && accountAreaOn()
             ? {
                   signedIn: (await readCustomer()) !== null,
                   bookings: action?.kind === "book",
@@ -515,6 +523,7 @@ export default async function SiteLayout({
                                 // and phone menu (DEC-172, U5); absent is
                                 // Classic, unchanged.
                                 look={look}
+                                chrome={chrome}
                                 contact={siteContact}
                                 session={session}
                             />
@@ -523,6 +532,7 @@ export default async function SiteLayout({
                             <>
                                 <SiteFooter
                                     look={look}
+                                    chrome={chrome}
                                     // A look's footer offers the main action
                                     // again, as an outline.
                                     action={action}
@@ -565,12 +575,12 @@ export default async function SiteLayout({
                                 {/* Under a look, "Sign in" in the menu or the
                             footer comes back to the page it was pressed on
                             (U12). */}
-                                {look && accountAreaOn() ? (
+                                {drawnChrome && accountAreaOn() ? (
                                     <SignInOpener />
                                 ) : null}
-                                {look ? (
+                                {barLook ? (
                                     <StickyActions
-                                        look={look}
+                                        look={barLook}
                                         action={action}
                                         // Next free beside Book, read in the
                                         // browser (U8, #1042): the cached
@@ -584,7 +594,7 @@ export default async function SiteLayout({
                                                 : null
                                         }
                                         dock={lookDock({
-                                            look,
+                                            look: barLook,
                                             navigation,
                                             modules: resolved.modules,
                                             shopServes,

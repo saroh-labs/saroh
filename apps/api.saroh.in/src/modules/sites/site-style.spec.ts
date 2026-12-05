@@ -483,3 +483,78 @@ describe("stored spacing after the sliders went (U24b)", () => {
         expect(vars["--site-heading-scale"]).toBe("1.2");
     });
 });
+
+describe("header and footer layouts (KTD-6, KTD-6b)", () => {
+    it("keeps chrome a client saved, instead of dropping it as an unknown key", () => {
+        const style = parseSiteStyle({
+            chrome: {
+                header: "announcement",
+                footer: "columns",
+                announcement: {
+                    text: "Second flush is in.",
+                    link: { label: "See the teas", href: "/shop" },
+                },
+            },
+        });
+        expect(style.chrome).toEqual({
+            header: "announcement",
+            footer: "columns",
+            announcement: {
+                text: "Second flush is in.",
+                link: { label: "See the teas", href: "/shop" },
+            },
+        });
+        // And again when the stored style is read back.
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("writes no chrome key for a style that chose none: the canonical byte-stability check", () => {
+        const untouched = parseSiteStyle({ colours: { accent: "teal" } });
+        expect(JSON.stringify(untouched)).toBe(
+            JSON.stringify({
+                ...defaultSiteStyle(),
+                colours: { ...defaultSiteStyle().colours, accent: "teal" },
+            }),
+        );
+        expect(parseSiteStyle({ chrome: {} })).not.toHaveProperty("chrome");
+        expect(parseSiteStyle({ chrome: null })).not.toHaveProperty("chrome");
+    });
+
+    it("REFUSES an unknown layout, naming the field", () => {
+        try {
+            parseSiteStyle({ chrome: { header: "mega-menu" } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.header" },
+            });
+        }
+        expect(() => parseSiteStyle({ chrome: { footer: "mega" } })).toThrow(
+            BadRequestException,
+        );
+    });
+
+    it("refuses an announcement too long or with a script link, and keeps its words plain", () => {
+        expect(() =>
+            parseSiteStyle({
+                chrome: { announcement: { text: "x".repeat(121) } },
+            }),
+        ).toThrow(BadRequestException);
+        expect(() =>
+            parseSiteStyle({
+                chrome: {
+                    announcement: {
+                        text: "Hi",
+                        link: { label: "Go", href: "javascript:alert(1)" },
+                    },
+                },
+            }),
+        ).toThrow(BadRequestException);
+        expect(
+            parseSiteStyle({
+                chrome: { announcement: { text: "<b>Open</b>\nlate" } },
+            }).chrome?.announcement?.text,
+        ).toBe("<b>Open</b> late");
+    });
+});

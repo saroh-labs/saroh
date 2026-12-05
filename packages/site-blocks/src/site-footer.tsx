@@ -1,9 +1,9 @@
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, SiteChrome } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
-import { lookOf } from "./look-context";
+import { footerLookOf } from "./look-chrome";
 import { LookFooter } from "./look-footer";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -146,7 +146,14 @@ export function SiteFooter({
     look,
     action = null,
     session = null,
+    chrome = null,
 }: {
+    /**
+     * The owner's footer layout (KTD-6, `SiteStyle.chrome`). Absent draws
+     * the look's footer, or Classic's, unchanged; a Classic site with a
+     * layout is drawn in a look's parts (`footerLookOf`).
+     */
+    chrome?: SiteChrome | null;
     /**
      * The site's look (DEC-172, U5): Folio, Quiet and Live draw their own
      * footer (`look-footer.tsx`) with every fact this one has. Absent is
@@ -199,12 +206,14 @@ export function SiteFooter({
             linkClassName={FOOTER_LINK}
         />
     ) : null;
-    const drawn = lookOf(look);
+    const drawn = footerLookOf(look, chrome);
     if (drawn) {
         const one = written ? footerLine(written) : null;
         return (
             <LookFooter
                 look={drawn}
+                layout={chrome?.footer}
+                now={now}
                 name={name}
                 line={
                     one && one.value !== "" ? (

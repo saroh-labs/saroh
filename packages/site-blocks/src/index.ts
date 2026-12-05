@@ -642,7 +642,13 @@ export type {
 } from "./site-chrome";
 // A look's chrome (DEC-172, U5): the one fixed bar on a phone and Live's
 // dock, mounted by the site's layout under a look.
-export { dockTabs, withVisitUs } from "./look-chrome";
+export {
+    chromeOf,
+    dockTabs,
+    footerLookOf,
+    headerLookOf,
+    withVisitUs,
+} from "./look-chrome";
 export type { DockTab } from "./look-chrome";
 export { StickyActions } from "./sticky-actions";
 // The one thing a site asks of a visitor: the header's main button, and

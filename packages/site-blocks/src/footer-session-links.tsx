@@ -34,11 +34,14 @@ export function FooterSessionLinks({
     basePath = "",
     headingClassName,
     linkClassName,
+    listClassName = "m-0 grid list-none gap-0 p-0",
 }: {
     session: SiteSession | null | undefined;
     basePath?: string;
     headingClassName: string;
     linkClassName: string;
+    /** The links' list; a one-line footer (KTD-6) lays them in a row. */
+    listClassName?: string;
 }) {
     const inBrowser = useInBrowser();
     const headingId = useId();
@@ -60,7 +63,7 @@ export function FooterSessionLinks({
             <h2 id={headingId} className={headingClassName}>
                 Your account
             </h2>
-            <ul className="m-0 grid list-none gap-0 p-0">
+            <ul className={listClassName}>
                 {links.map((link) => (
                     <li key={link.href}>
                         <Link href={to(link.href)} className={linkClassName}>

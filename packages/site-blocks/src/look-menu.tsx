@@ -102,6 +102,7 @@ export function LookMenu({
     session = null,
     basePath = "",
     side = "end",
+    desk = false,
 }: {
     look: LookId;
     name: string;
@@ -113,7 +114,13 @@ export function LookMenu({
     basePath?: string;
     /** Where the button sits in the row: Quiet puts it first. */
     side?: "start" | "end";
+    /**
+     * The button and its dialog at every width, not only below 700px: the
+     * `minimal` header (KTD-6) keeps its pages in the menu on a desk too.
+     */
+    desk?: boolean;
 }) {
+    const phoneOnly = desk ? "" : " min-[700px]:hidden";
     const pathname = usePathname();
     const current = useCurrentPath();
     const items = useShownInPageItems(all);
@@ -209,7 +216,7 @@ export function LookMenu({
                 aria-expanded={open}
                 onClick={() => setOpenedOn(pathname)}
                 data-site-menu-button={side}
-                className={`inline-flex shrink-0 cursor-pointer items-center min-[700px]:hidden ${MENU_BUTTON[look]} ${LOOK_RING} ${LOOK_EASE} active:opacity-70`}
+                className={`inline-flex shrink-0 cursor-pointer items-center${phoneOnly} ${MENU_BUTTON[look]} ${LOOK_RING} ${LOOK_EASE} active:opacity-70`}
             >
                 <LookIcon name="menu" look={look} />
             </button>
@@ -224,7 +231,7 @@ export function LookMenu({
                               onKeyDown={onKeyDown}
                               data-site-menu-panel=""
                               data-site-look-menu={look}
-                              className="bg-site-bg text-site-fg font-site-body fixed inset-0 z-[70] flex flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] min-[700px]:hidden"
+                              className={`bg-site-bg text-site-fg font-site-body fixed inset-0 z-[70] flex flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]${phoneOnly}`}
                           >
                               <div className="flex shrink-0 items-center justify-between gap-2 py-2.5 pl-3 pr-3">
                                   <button

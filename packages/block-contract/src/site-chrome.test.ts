@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+
+import { ANNOUNCEMENT_MAX, parseChrome } from "./site-chrome";
+import { defaultSiteStyle, presetSiteStyle } from "./site-style";
+
+describe("header and footer layouts (KTD-6)", () => {
+    it("is absent when nothing is chosen, so an untouched style stays byte-stable", () => {
+        for (const none of [
+            undefined,
+            null,
+            {},
+            { announcement: { text: "  " } },
+        ]) {
+            expect(parseChrome(none)).toEqual({ ok: true, chrome: undefined });
+        }
+        expect(JSON.stringify(presetSiteStyle({}))).toBe(
+            JSON.stringify(defaultSiteStyle()),
+        );
+    });
+
+    it("keeps known layouts and refuses unknown ones", () => {
+        expect(parseChrome({ header: "centred", footer: "band" })).toEqual({
+            ok: true,
+            chrome: { header: "centred", footer: "band" },
+        });
+        expect(parseChrome({ header: "mega" })).toMatchObject({
+            ok: false,
+            field: "chrome.header",
+        });
+        expect(parseChrome({ footer: 3 })).toMatchObject({
+            ok: false,
+            field: "chrome.footer",
+        });
+        expect(parseChrome("split")).toMatchObject({ ok: false });
+    });
+
+    it("keeps the announcement one line of plain text within its length", () => {
+        expect(
+            parseChrome({
+                header: "announcement",
+                announcement: { text: "  Second flush\n is in.\t", extra: 1 },
+            }),
+        ).toEqual({
+            ok: true,
+            chrome: {
+                header: "announcement",
+                announcement: { text: "Second flush is in." },
+            },
+        });
+        expect(
+            parseChrome({
+                announcement: { text: "x".repeat(ANNOUNCEMENT_MAX + 1) },
+            }),
+        ).toMatchObject({ ok: false, field: "chrome.announcement.text" });
+        expect(parseChrome({ announcement: { text: 5 } })).toMatchObject({
+            ok: false,
+        });
+    });
+
+    it("keeps a safe link and refuses a script one", () => {
+        expect(
+            parseChrome({
+                announcement: {
+                    text: "New teas",
+                    link: { label: "See the teas", href: "/shop" },
+                },
+            }),
+        ).toEqual({
+            ok: true,
+            chrome: {
+                announcement: {
+                    text: "New teas",
+                    link: { label: "See the teas", href: "/shop" },
+                },
+            },
+        });
+        expect(
+            parseChrome({
+                announcement: {
+                    text: "New teas",
+                    link: { label: "Go", href: "javascript:alert(1)" },
+                },
+            }),
+        ).toMatchObject({ ok: false, field: "chrome.announcement.link.href" });
+    });
+
+    it("rides a template preset, dropping what it would refuse", () => {
+        expect(presetSiteStyle({ chrome: { footer: "line" } }).chrome).toEqual({
+            footer: "line",
+        });
+        expect(presetSiteStyle({ chrome: { footer: "nope" } }).chrome).toBe(
+            undefined,
+        );
+    });
+});

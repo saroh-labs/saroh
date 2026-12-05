@@ -1,5 +1,7 @@
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, SiteChrome } from "@saroh/block-contract";
+import { parseChrome } from "@saroh/block-contract";
 
+import { lookOf } from "./look-context";
 import type { SiteNavItem } from "./site-header-menu";
 
 /**
@@ -164,4 +166,42 @@ export function dockTabs({
 /** Which looks draw a phone Book bar (Live has its dock instead). */
 export function lookHasBookBar(look: LookId): boolean {
     return look !== "live";
+}
+
+/**
+ * A publication's header and footer layouts (KTD-6) as the renderer takes
+ * them: the snapshot's `style.chrome` re-checked, since a snapshot is JSON.
+ * Anything this build can't read is no chrome: today's header and footer.
+ */
+export function chromeOf(value: unknown): SiteChrome | undefined {
+    const parsed = parseChrome(value);
+    return parsed.ok ? parsed.chrome : undefined;
+}
+
+/**
+ * The look a site's header is drawn in (KTD-6): the site's own look; for a
+ * Classic site that picked a header layout, the look that layout comes
+ * from (`centred` is Quiet's, every other Folio's), drawn in the site's own
+ * tokens; else none, and Classic's header is drawn unchanged. The phone's
+ * one sticky bar follows the same look (`StickyActions`).
+ */
+export function headerLookOf(
+    look: unknown,
+    chrome: SiteChrome | null | undefined,
+): LookId | null {
+    const own = lookOf(look);
+    if (own) return own;
+    if (!chrome?.header) return null;
+    return chrome.header === "centred" ? "quiet" : "folio";
+}
+
+/** The same for the footer: a Classic site's chosen footer in Folio's (or Quiet's) parts. */
+export function footerLookOf(
+    look: unknown,
+    chrome: SiteChrome | null | undefined,
+): LookId | null {
+    const own = lookOf(look);
+    if (own) return own;
+    if (!chrome?.footer) return null;
+    return chrome.header === "centred" ? "quiet" : "folio";
 }

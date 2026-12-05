@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SitePalette } from "./palette";
+import type { SiteChrome } from "./site-chrome";
 import type { StyleChoiceHeld } from "./style-access";
 import {
     colourwayOfPalette,
@@ -51,6 +52,22 @@ describe("the shared style rule", () => {
             free,
         });
         expect(parts.length > 0).toBe(c.refused);
+    });
+
+    it("never asks a plan for a header or footer layout (KTD-6b): free on every plan", () => {
+        const chrome: SiteChrome = {
+            header: "overPhoto",
+            footer: "band",
+            announcement: { text: "Open late on Friday" },
+        };
+        expect(
+            paidStyleParts(
+                { ...stored, chrome } as StyleChoiceHeld & {
+                    chrome: SiteChrome;
+                },
+                { stored, templateId: F.templateId, colourways, free },
+            ),
+        ).toEqual([]);
     });
 
     it("always allows going back to Classic from a paid look", () => {

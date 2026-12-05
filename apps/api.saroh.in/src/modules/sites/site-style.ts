@@ -5,6 +5,7 @@ import {
     COMPONENT_KINDS,
     COMPONENT_LABELS,
     isComponentOption,
+    parseChrome,
 } from "@saroh/block-contract";
 import type { SiteStyle, StyleRow, StyleScalar } from "@saroh/templates";
 import {
@@ -74,6 +75,7 @@ export function parseSiteStyle(input: unknown): SiteStyle {
         look?: unknown;
         components?: unknown;
         brandColour?: unknown;
+        chrome?: unknown;
     };
 
     if (raw.colours !== undefined) {
@@ -184,6 +186,19 @@ export function parseSiteStyle(input: unknown): SiteStyle {
 
     const components = parseComponents(raw.components);
     if (components) base.components = components;
+
+    // Header and footer layouts (KTD-6): refused, not coerced, like a look;
+    // the announcement's words are one line of plain text, its link a safe
+    // href. Free on every plan, so no plan rule reads it. Absent, null or
+    // empty is no key at all: an untouched style stays byte for byte.
+    const chrome = parseChrome(raw.chrome);
+    if (!chrome.ok) {
+        throw new BadRequestException({
+            message: chrome.message,
+            details: { field: chrome.field },
+        });
+    }
+    if (chrome.chrome) base.chrome = chrome.chrome;
 
     return base;
 }
