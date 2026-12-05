@@ -189,6 +189,33 @@ describe("table card", () => {
         expect(rows[1].querySelectorAll("a")).toHaveLength(0);
     });
 
+    it.each([
+        // get_business_summary, get_needs_attention: Home.
+        ["/", null],
+        // get_order, get_booking, get_customer, get_enquiry: the record itself.
+        ["/commerce/orders/o", "/commerce/orders/o"],
+        // get_page: the editor on that page; get_site: its pages.
+        ["/sites/w?page=pg", null],
+        ["/sites/w/pages", "/sites/w?page=pg"],
+        // get_hours, list_services, list_staff, list_enquiries.
+        ["/services/s", null],
+        ["/services", "/services/s"],
+        ["/bookings/availability", null],
+        ["/leads", "/leads/e"],
+    ])("a read's source link %s is drawn under its card (AK1)", (link, row) => {
+        render({
+            kind: "table",
+            data: {
+                title: "Source",
+                columns: ["What"],
+                rows: [["A"]],
+                ...(row ? { hrefs: [row] } : {}),
+                link: { label: "Open", href: link },
+            },
+        });
+        expect(hrefs()).toEqual(row ? [row, link] : [link]);
+    });
+
     it("never links a row off the app", () => {
         render({
             kind: "table",
