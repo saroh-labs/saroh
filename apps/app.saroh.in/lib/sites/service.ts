@@ -129,6 +129,10 @@ export interface HeroPanel {
     where?: string;
     /** The Shelf's products by id, up to three (U2). */
     productIds?: string[];
+    /** The Shelf's own words (5 Dec); absent, the defaults. */
+    viewLabel?: string;
+    shopLabel?: string;
+    shopLine?: string;
 }
 
 export interface RichTextContent {
@@ -152,6 +156,9 @@ export interface RichTextContent {
 export type CtaContent = CtaValue & {
     image?: ImageValue;
     imageBrief?: string;
+    /** The band's own heading and line (5 Dec); absent, composed words. */
+    heading?: string;
+    text?: string;
 };
 
 export type GalleryLayout = "grid" | "carousel" | "masonry";
@@ -173,6 +180,9 @@ export interface GalleryContent {
     layout?: GalleryLayout;
     /** What photographs belong here, until there are some (KTD-5). */
     imageBrief?: string;
+    /** The feature layout's heading and line (5 Dec). */
+    title?: string;
+    intro?: string;
 }
 
 /** One point in a features section (mirror of the section contract). */
@@ -211,6 +221,11 @@ export interface FaqContent {
     items: FaqItem[];
     /** Call, WhatsApp and Message beside the answers (U2). */
     showAsk?: boolean;
+    /** The ways to ask's line and buttons' words (5 Dec). */
+    askLine?: string;
+    callLabel?: string;
+    whatsappLabel?: string;
+    messageLabel?: string;
 }
 
 /** One quote in a testimonials section (mirror of the section contract). */
@@ -229,6 +244,8 @@ export interface TestimonialsContent {
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image?: ImageValue;
     imageBrief?: string;
+    /** The reviews layout's line under the average (5 Dec). */
+    reviewsNote?: string;
 }
 
 /** One piece of work in a projects section (mirror of the section contract). */
@@ -257,6 +274,12 @@ export interface ProjectsContent {
     items: ProjectItem[];
     /** "5 projects across 8 years" beside the title. */
     showCount?: boolean;
+    /** The case rows layout's line, labels and link words (5 Dec). */
+    intro?: string;
+    roleLabel?: string;
+    clientLabel?: string;
+    sizeLabel?: string;
+    linkLabel?: string;
 }
 
 /** `contact` — where to find the business and how to reach it. */
@@ -314,6 +337,9 @@ export interface VisitUsContent {
     showHours?: boolean;
     /** A line of the owner's own under the address. */
     extraLine?: string;
+    /** The headline layout's button words (5 Dec). */
+    directionsLabel?: string;
+    callLabel?: string;
 }
 
 /**
@@ -339,6 +365,8 @@ export interface JournalContent {
     archiveLimit?: number;
     /** This year's dates without the year. */
     shortDates?: boolean;
+    /** The lead-and-two layout's link to every post (5 Dec). */
+    indexLabel?: string;
 }
 
 /**
@@ -363,6 +391,8 @@ export interface PlansContent {
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image?: ImageValue;
     imageBrief?: string;
+    /** The club layout's line under the featured plan's button (5 Dec). */
+    leadNote?: string;
 }
 
 /**
@@ -402,6 +432,9 @@ export interface ProductGridContent {
     addInPlace?: boolean;
     /** The owner's Pre-order tag words. */
     preorderWords?: string;
+    /** The list layout's button on every row, and its style (5 Dec). */
+    rowButton?: boolean;
+    buttonStyle?: "primary" | "secondary" | "soft" | "link";
 }
 
 /**
@@ -531,6 +564,9 @@ export interface EnquiryContent {
     imageBrief?: string;
     /** The line over the reason chips, for the reason layout (U2). */
     reasonLine?: string;
+    /** The split layout's Call and WhatsApp words (5 Dec). */
+    callLabel?: string;
+    whatsappLabel?: string;
 }
 
 /**
@@ -555,6 +591,16 @@ export interface BookingContent {
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image?: ImageValue;
     imageBrief?: string;
+    /** The 5 Dec layouts' words; absent, each layout's default. */
+    nextOpenLabel?: string;
+    bookLabel?: string;
+    allTimesLabel?: string;
+    pickDayLabel?: string;
+    pickTimeLabel?: string;
+    nextLabel?: string;
+    callLabel?: string;
+    whatsappLabel?: string;
+    messageLabel?: string;
 }
 
 /** Content shape keyed by section type. */

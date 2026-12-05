@@ -547,6 +547,7 @@ function JournalCards({
                 look={siteLook}
                 title={title}
                 indexHref={base || "/"}
+                indexLabel={said(content.indexLabel) ?? undefined}
                 posts={posts.map((post) => {
                     const live =
                         post.live !== false && post.publishedAt !== null;

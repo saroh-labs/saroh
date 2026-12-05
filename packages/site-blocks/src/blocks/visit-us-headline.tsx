@@ -34,6 +34,8 @@ export function VisitUsHeadline({
     closedDates,
     phone,
     directions,
+    directionsLabel = null,
+    callLabel = null,
 }: {
     look?: LookId;
     title: string;
@@ -45,6 +47,9 @@ export function VisitUsHeadline({
     closedDates: readonly string[];
     phone: string | null;
     directions: string | null;
+    /** The section's own button words (5 Dec); null, the defaults. */
+    directionsLabel?: string | null;
+    callLabel?: string | null;
 }) {
     const hours = weekSummary(week);
     const big =
@@ -110,7 +115,7 @@ export function VisitUsHeadline({
                                 "max-[479px]:w-full",
                             )}
                         >
-                            Directions
+                            {directionsLabel ?? "Directions"}
                         </a>
                     ) : null}
                     {phone ? (
@@ -121,7 +126,8 @@ export function VisitUsHeadline({
                             )}
                             className={layoutButton(look, "outline")}
                         >
-                            Call {phoneText(phone)}
+                            {`${callLabel ?? "Call"} `}
+                            {phoneText(phone)}
                         </a>
                     ) : null}
                 </p>

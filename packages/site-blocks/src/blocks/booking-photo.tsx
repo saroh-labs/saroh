@@ -5,7 +5,12 @@ import type { RenderedBooking } from "@saroh/block-contract";
 import { timeWords } from "../lib/clock";
 import { cn } from "../lib/utils";
 import type { BookingLayoutProps } from "./booking-layout";
-import { BookingLayoutState, firstOpen, whenWords } from "./booking-layout";
+import {
+    BookingLayoutState,
+    firstOpen,
+    whenWords,
+    wordOr,
+} from "./booking-layout";
 import { BeforeYouBook } from "./booking-next-open";
 import { layoutButton, layoutH2, LayoutPhoto } from "./layout-kit";
 import { OwnerPhotoNote } from "./no-photo";
@@ -27,7 +32,8 @@ export function BookingPhoto({
     imageBrief: string | null;
     isOwnerPreview?: boolean;
 }) {
-    const { look, title, description, beforeYouBook, state, bookUrl } = props;
+    const { look, title, description, beforeYouBook, state, bookUrl, words } =
+        props;
     const first = state.kind === "ready" ? firstOpen(state.days) : null;
     const when =
         first && state.kind === "ready"
@@ -77,7 +83,8 @@ export function BookingPhoto({
                 {when ? (
                     <>
                         <p className="font-site-heading text-[28px] leading-tight">
-                            Next open {when}
+                            {`${wordOr(words, "nextOpenLabel", "Next open")} `}
+                            {when}
                         </p>
                         <p className="flex flex-wrap gap-3">
                             <a
@@ -89,14 +96,19 @@ export function BookingPhoto({
                                     cn(!book && "pointer-events-none"),
                                 )}
                             >
-                                Book {when}
+                                {`${wordOr(words, "bookLabel", "Book")} `}
+                                {when}
                             </a>
                             {bookUrl ? (
                                 <a
                                     href={bookUrl}
                                     className={layoutButton(look, "outline")}
                                 >
-                                    Other times
+                                    {wordOr(
+                                        words,
+                                        "allTimesLabel",
+                                        "Other times",
+                                    )}
                                 </a>
                             ) : null}
                         </p>

@@ -79,6 +79,13 @@ export function LayoutPhoto({
     );
 }
 
+/** A section's own words for Call, WhatsApp and Message. */
+export interface AskLabels {
+    callLabel?: string | null;
+    whatsappLabel?: string | null;
+    messageLabel?: string | null;
+}
+
 /** Whether there is a way to ask: a phone, WhatsApp, an email or a form. */
 export function canAsk(
     reach: BusinessReach | null | undefined,
@@ -97,11 +104,14 @@ export function AskRow({
     askHref,
     look,
     className,
+    labels,
 }: {
     reach: BusinessReach | null | undefined;
     askHref?: string | null;
     look?: LookId;
     className?: string;
+    /** The section's own words for the buttons; absent, the defaults. */
+    labels?: AskLabels;
 }) {
     if (!canAsk(reach, askHref)) return null;
     const button = layoutButton(look, "outline");
@@ -114,10 +124,10 @@ export function AskRow({
             {reach?.phone ? (
                 <a
                     href={`tel:${reach.phone}`}
-                    aria-label={`Call ${phoneText(reach.phone)}`}
+                    aria-label={`${said(labels?.callLabel) ?? "Call"} ${phoneText(reach.phone)}`}
                     className={button}
                 >
-                    Call
+                    {said(labels?.callLabel) ?? "Call"}
                 </a>
             ) : null}
             {reach?.whatsapp ? (
@@ -127,12 +137,12 @@ export function AskRow({
                     rel="noopener noreferrer"
                     className={button}
                 >
-                    WhatsApp
+                    {said(labels?.whatsappLabel) ?? "WhatsApp"}
                 </a>
             ) : null}
             {message ? (
                 <a href={message} className={button}>
-                    Message
+                    {said(labels?.messageLabel) ?? "Message"}
                 </a>
             ) : null}
         </p>

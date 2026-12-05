@@ -31,6 +31,7 @@ import {
     withCtaLabel,
 } from "@/components/sites/section-fields/cta-action-fields";
 import { ImageBrief } from "@/components/sites/section-fields/image-brief";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import { PhoneTextField } from "@/components/sites/section-fields/phone-text-field";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
@@ -331,14 +332,47 @@ export function HeroFields({
                 </>
             ) : null}
             {c.variant === "shelf" || panel.kind === "shelf" ? (
-                <ShelfField
-                    productIds={panel.productIds ?? []}
-                    onChange={(productIds) =>
-                        patch({
-                            panel: { ...panel, kind: "shelf", productIds },
-                        })
-                    }
-                />
+                <>
+                    <ShelfField
+                        productIds={panel.productIds ?? []}
+                        onChange={(productIds) =>
+                            patch({
+                                panel: { ...panel, kind: "shelf", productIds },
+                            })
+                        }
+                    />
+                    {/* The Shelf's own words (5 Dec). */}
+                    {(
+                        [
+                            ["words", "Shelf heading", "Picked for you", 160],
+                            ["viewLabel", "Button on each product", "View", 40],
+                            ["shopLabel", "Shop link", "See the shop", 40],
+                            [
+                                "shopLine",
+                                "Line while no product shows",
+                                "Everything we sell is in the shop.",
+                                160,
+                            ],
+                        ] as const
+                    ).map(([key, label, fallback, max]) => (
+                        <LayoutWordField
+                            key={key}
+                            label={label}
+                            value={panel[key]}
+                            fallback={fallback}
+                            maxLength={max}
+                            onChange={(next) =>
+                                patch({
+                                    panel: {
+                                        ...panel,
+                                        kind: "shelf",
+                                        [key]: next,
+                                    },
+                                })
+                            }
+                        />
+                    ))}
+                </>
             ) : null}
             {!titleOnly && look !== "fullBleed" ? (
                 <>

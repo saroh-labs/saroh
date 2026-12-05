@@ -67,11 +67,15 @@ export function EnquirySplit({
         reach?.phone
             ? {
                   href: `tel:${reach.phone}`,
-                  label: `Call ${phoneText(reach.phone)}`,
+                  label: `${said(content.callLabel) ?? "Call"} ${phoneText(reach.phone)}`,
               }
             : null,
         reach?.whatsapp
-            ? { href: reach.whatsapp, label: "WhatsApp", external: true }
+            ? {
+                  href: reach.whatsapp,
+                  label: said(content.whatsappLabel) ?? "WhatsApp",
+                  external: true,
+              }
             : null,
         reach?.email
             ? { href: `mailto:${reach.email}`, label: reach.email }

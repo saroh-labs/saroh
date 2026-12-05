@@ -16,6 +16,7 @@ import { pickedSizes } from "@/components/shared/fields/picked-image";
 import type { ProjectItem, ProjectsContent } from "@/lib/sites/service";
 
 import { ImageBrief } from "@/components/sites/section-fields/image-brief";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
@@ -48,6 +49,38 @@ export function ProjectsFields({
                     placeholder="Selected work"
                 />
             </Field>
+            {/* The Case rows layout's own words (5 Dec). */}
+            {c.variant === "caseRows" ? (
+                <>
+                    <LayoutWordField
+                        label="Line under the title"
+                        value={c.intro}
+                        fallback=""
+                        maxLength={600}
+                        onChange={(intro) => patch({ intro })}
+                    />
+                    {(
+                        [
+                            [
+                                "roleLabel",
+                                "Label for what you did",
+                                "What we did",
+                            ],
+                            ["clientLabel", "Label for who it was for", "For"],
+                            ["sizeLabel", "Label for how big", "Size"],
+                            ["linkLabel", "Link words", "View project"],
+                        ] as const
+                    ).map(([key, label, fallback]) => (
+                        <LayoutWordField
+                            key={key}
+                            label={label}
+                            value={c[key]}
+                            fallback={fallback}
+                            onChange={(next) => patch({ [key]: next })}
+                        />
+                    ))}
+                </>
+            ) : null}
 
             <RepeatedItems
                 items={c.items}

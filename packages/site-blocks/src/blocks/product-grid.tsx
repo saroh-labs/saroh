@@ -482,7 +482,16 @@ function ProductCards({
             {look === "list" ? (
                 <ListRows
                     products={products}
-                    show={show}
+                    show={
+                        content.rowButton === true
+                            ? {
+                                  ...show,
+                                  // A button on every row (owner, 5 Dec).
+                                  label: show.label ?? "View",
+                                  buttonStyle: content.buttonStyle,
+                              }
+                            : show
+                    }
                     base={base}
                     line={cardLine}
                     order={order}

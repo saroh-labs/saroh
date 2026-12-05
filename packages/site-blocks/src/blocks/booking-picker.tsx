@@ -11,6 +11,7 @@ import {
     dayWord,
     firstOpen,
     TIME_PILL,
+    wordOr,
 } from "./booking-layout";
 import { BeforeYouBook } from "./booking-next-open";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
@@ -22,7 +23,7 @@ import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
  * they pay. Nothing is held or paid here. Next waits for a time.
  */
 export function BookingPicker(props: BookingLayoutProps) {
-    const { look, title, description, beforeYouBook, state } = props;
+    const { look, title, description, beforeYouBook, state, words } = props;
     const all = state.kind === "ready" ? state.days : [];
     const first = firstOpen(all);
     // The week from the first open day, so an open one is always in it.
@@ -62,7 +63,7 @@ export function BookingPicker(props: BookingLayoutProps) {
                     <>
                         <div className="grid gap-3">
                             <p className="text-site-muted text-[15px] font-semibold">
-                                Pick a day
+                                {wordOr(words, "pickDayLabel", "Pick a day")}
                             </p>
                             <ul className="grid grid-cols-4 gap-1.5 min-[480px]:grid-cols-7">
                                 {days.map((d) => {
@@ -122,7 +123,8 @@ export function BookingPicker(props: BookingLayoutProps) {
                         </div>
                         <div className="grid gap-3">
                             <p className="text-site-muted text-[15px] font-semibold">
-                                Pick a time on {dayLabel(day.date, true)}
+                                {`${wordOr(words, "pickTimeLabel", "Pick a time on")} `}
+                                {dayLabel(day.date, true)}
                             </p>
                             <p className="flex flex-wrap gap-2">
                                 {day.starts.map((s) => {
@@ -163,7 +165,11 @@ export function BookingPicker(props: BookingLayoutProps) {
                                     cn(!next && "pointer-events-none"),
                                 )}
                             >
-                                Next: your details
+                                {wordOr(
+                                    words,
+                                    "nextLabel",
+                                    "Next: your details",
+                                )}
                             </a>
                         </div>
                     </>

@@ -47,11 +47,14 @@ export function JournalLeadTwo({
     title,
     posts,
     indexHref,
+    indexLabel = "All posts",
 }: {
     look?: LookId;
     title: string;
     posts: LeadTwoPost[];
     indexHref: string;
+    /** The link to every post's words; the section's own, or "All posts". */
+    indexLabel?: string;
 }) {
     if (posts.length === 0) return null;
     const [lead, ...rest] = posts;
@@ -71,7 +74,7 @@ export function JournalLeadTwo({
                         FOCUS,
                     )}
                 >
-                    All posts
+                    {indexLabel}
                 </SiteLink>
             </div>
             <div className="grid gap-10 min-[1000px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] min-[1000px]:items-start min-[1000px]:gap-14">
@@ -154,7 +157,7 @@ export function JournalLeadTwo({
                     "justify-self-start min-[700px]:hidden",
                 )}
             >
-                All posts
+                {indexLabel}
             </SiteLink>
         </section>
     );

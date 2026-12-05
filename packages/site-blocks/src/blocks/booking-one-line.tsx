@@ -3,7 +3,12 @@
 import { timeWords } from "../lib/clock";
 import { cn } from "../lib/utils";
 import type { BookingLayoutProps } from "./booking-layout";
-import { BookingLayoutState, firstOpen, whenWords } from "./booking-layout";
+import {
+    BookingLayoutState,
+    firstOpen,
+    whenWords,
+    wordOr,
+} from "./booking-layout";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 
 /**
@@ -13,7 +18,8 @@ import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
  * phone the buttons go under the words.
  */
 export function BookingOneLine(props: BookingLayoutProps) {
-    const { look, title, state, bookUrl } = props;
+    const { look, title, state, bookUrl, words } = props;
+    const bookWord = wordOr(words, "bookLabel", "Book");
     const first = state.kind === "ready" ? firstOpen(state.days) : null;
     const zone = state.kind === "ready" ? state.zone : "UTC";
     const time = first ? timeWords(first.slot.startAt, zone) : null;
@@ -31,7 +37,8 @@ export function BookingOneLine(props: BookingLayoutProps) {
                     ) : null}
                     {when && time ? (
                         <h2 data-site-title="" className={layoutH2(look)}>
-                            Next open: {when} at {time}
+                            {`${wordOr(words, "nextOpenLabel", "Next open")}: `}
+                            {when} at {time}
                         </h2>
                     ) : null}
                     <BookingLayoutState {...props} />
@@ -43,20 +50,25 @@ export function BookingOneLine(props: BookingLayoutProps) {
                                 href={bookUrl}
                                 className="text-site-fg inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
                             >
-                                See every time
+                                {wordOr(
+                                    words,
+                                    "allTimesLabel",
+                                    "See every time",
+                                )}
                             </a>
                         ) : null}
                         <a
                             href={book}
                             aria-disabled={book ? undefined : true}
-                            aria-label={`Book ${when} at ${time}`}
+                            aria-label={`${bookWord} ${when} at ${time}`}
                             className={layoutButton(
                                 look,
                                 "fill",
                                 cn(!book && "pointer-events-none"),
                             )}
                         >
-                            Book {time}
+                            {`${bookWord} `}
+                            {time}
                         </a>
                     </p>
                 ) : null}

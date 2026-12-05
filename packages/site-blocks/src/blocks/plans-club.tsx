@@ -61,6 +61,7 @@ export function PlansClub({
     const image = content.image?.src.trim() ? content.image : null;
     const leadDescription = showDescriptions ? lead.description?.trim() : null;
     const leadPrice = price(lead);
+    const leadNote = content.leadNote?.trim();
     return (
         <section
             data-plans-club=""
@@ -130,6 +131,14 @@ export function PlansClub({
                     <div className="mt-1 max-w-[20rem]">
                         {action(lead, true)}
                     </div>
+                    {leadNote ? (
+                        <p
+                            data-plans-lead-note=""
+                            className="text-site-muted -mt-1 text-[14px]"
+                        >
+                            {leadNote}
+                        </p>
+                    ) : null}
                     {rest.length > 0 ? (
                         <ul className="border-site-border mt-5 grid gap-4 border-t pt-5">
                             {rest.map((plan) => {

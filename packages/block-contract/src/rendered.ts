@@ -167,6 +167,10 @@ const renderedHero = z.object({
             where: z.string().optional(),
             /** The Shelf's products by id (U2), read live. */
             productIds: z.array(z.string()).optional(),
+            /** The Shelf's own words (5 Dec); absent, the defaults. */
+            viewLabel: z.string().optional(),
+            shopLabel: z.string().optional(),
+            shopLine: z.string().optional(),
         })
         .optional(),
     answerRow: z.boolean().optional(),
@@ -216,6 +220,9 @@ const renderedCta = renderedCtaSchema.extend({
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /** The band's own heading and line (5 Dec); absent, composed words. */
+    heading: z.string().optional(),
+    text: z.string().optional(),
 });
 
 /**
@@ -257,6 +264,9 @@ const renderedGallery = z.object({
     imageBrief: z.string().optional(),
     // Where captions sit (DEC-090); a value this build does not know is below.
     captionPlacement: z.string().optional(),
+    /** The feature layout's heading and line (5 Dec). */
+    title: z.string().optional(),
+    intro: z.string().optional(),
 });
 
 const renderedEnquiryField = z.object({
@@ -282,6 +292,9 @@ const renderedEnquiry = z.object({
     imageBrief: z.string().optional(),
     /** The line over the reason chips (U2). */
     reasonLine: z.string().optional(),
+    /** The split layout's Call and WhatsApp words (5 Dec). */
+    callLabel: z.string().optional(),
+    whatsappLabel: z.string().optional(),
 });
 
 const renderedBooking = z.object({
@@ -297,6 +310,16 @@ const renderedBooking = z.object({
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /** The 5 Dec layouts' words; absent, each layout's default. */
+    nextOpenLabel: z.string().optional(),
+    bookLabel: z.string().optional(),
+    allTimesLabel: z.string().optional(),
+    pickDayLabel: z.string().optional(),
+    pickTimeLabel: z.string().optional(),
+    nextLabel: z.string().optional(),
+    callLabel: z.string().optional(),
+    whatsappLabel: z.string().optional(),
+    messageLabel: z.string().optional(),
 });
 
 /**
@@ -346,6 +369,11 @@ const renderedFaq = z.object({
         .min(1),
     /** Call, WhatsApp and Message beside the answers (U2). */
     showAsk: z.boolean().optional(),
+    /** The ways to ask's line and buttons' words (5 Dec). */
+    askLine: z.string().optional(),
+    callLabel: z.string().optional(),
+    whatsappLabel: z.string().optional(),
+    messageLabel: z.string().optional(),
 });
 
 const renderedTestimonials = z.object({
@@ -372,6 +400,8 @@ const renderedTestimonials = z.object({
     reviewSummary: z
         .object({ average: z.number(), count: z.number().int() })
         .optional(),
+    /** The reviews layout's line under the average (5 Dec). */
+    reviewsNote: z.string().optional(),
 });
 
 /**
@@ -428,6 +458,9 @@ const renderedVisitUs = z.object({
     showMap: z.boolean().optional(),
     showHours: z.boolean().optional(),
     extraLine: z.string().optional(),
+    /** The headline layout's button words (5 Dec). */
+    directionsLabel: z.string().optional(),
+    callLabel: z.string().optional(),
 });
 
 /**
@@ -448,6 +481,8 @@ const renderedJournal = z.object({
     showTotal: z.boolean().optional(),
     archiveLimit: z.number().int().optional(),
     shortDates: z.boolean().optional(),
+    /** The lead-and-two layout's link to every post (5 Dec). */
+    indexLabel: z.string().optional(),
 });
 
 /**
@@ -485,6 +520,8 @@ const renderedPlans = z.object({
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /** The club layout's line under the featured plan's button (5 Dec). */
+    leadNote: z.string().optional(),
 });
 
 /**
@@ -518,6 +555,10 @@ const renderedProductGrid = z.object({
     addInPlace: z.boolean().optional(),
     /** The owner's Pre-order tag words; absent, no tag. */
     preorderWords: z.string().optional(),
+    /** The list layout's button on every row, and its style (5 Dec). */
+    rowButton: z.boolean().optional(),
+    // A style this build does not know draws as the row's own.
+    buttonStyle: z.string().optional(),
 });
 
 /**
@@ -561,6 +602,12 @@ const renderedProjects = z.object({
         .min(1),
     captionPlacement: z.string().optional(),
     showCount: z.boolean().optional(),
+    /** The case rows layout's line, labels and link words (5 Dec). */
+    intro: z.string().optional(),
+    roleLabel: z.string().optional(),
+    clientLabel: z.string().optional(),
+    sizeLabel: z.string().optional(),
+    linkLabel: z.string().optional(),
 });
 
 /**

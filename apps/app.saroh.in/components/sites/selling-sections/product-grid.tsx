@@ -36,6 +36,16 @@ import { TextLink } from "@saroh/ui/text-link";
 const MAX_PICKED = 12;
 const COUNTS = [4, 8, 12] as const;
 
+type RowButtonStyle = NonNullable<ProductGridContent["buttonStyle"]>;
+
+/** The row button's styles: the row's own, then a section button's (DEC-254). */
+const ROW_BUTTON_STYLES: { value: RowButtonStyle | "row"; label: string }[] = [
+    { value: "row", label: "Outline" },
+    { value: "primary", label: "Filled" },
+    { value: "soft", label: "Soft" },
+    { value: "link", label: "Link" },
+];
+
 type Source = NonNullable<ProductGridContent["source"]>;
 
 /**
@@ -179,6 +189,34 @@ export function ProductGridFieldsView({
                     note: "Words at the foot of each card, like “View”. Leave empty for none: the whole card opens the product.",
                 }}
             />
+            {/* The List layout's button on every row (owner, 5 Dec). */}
+            {variant === "list" ? (
+                <>
+                    <OptionSwitch
+                        label="A button on every row"
+                        checked={c.rowButton === true}
+                        onChange={(on) =>
+                            patch({ rowButton: on ? true : undefined })
+                        }
+                        note="Opens the product, in the button words above (empty: “View”)."
+                    />
+                    {c.rowButton === true ? (
+                        <Field label="Button style">
+                            <Segmented
+                                label="Row button style"
+                                value={c.buttonStyle ?? "row"}
+                                onValueChange={(v) =>
+                                    patch({
+                                        buttonStyle:
+                                            v === "row" ? undefined : v,
+                                    })
+                                }
+                                options={ROW_BUTTON_STYLES}
+                            />
+                        </Field>
+                    ) : null}
+                </>
+            ) : null}
             {variant === "default" && (c.layout ?? "cards") === "cards" ? (
                 <OptionSwitch
                     label="Without a card"

@@ -120,10 +120,20 @@ export default function ProjectsSection({
         );
     }
     if (look === "caseRows") {
+        const intro = said(content.intro);
         return (
             <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
                 {header}
-                <ProjectCaseRows items={items} linkWords={PROJECTS_LINK} />
+                {intro ? (
+                    <p className="text-site-body -mt-1.5 mb-6 max-w-[60ch] text-[17px] leading-relaxed">
+                        {intro}
+                    </p>
+                ) : null}
+                <ProjectCaseRows
+                    items={items}
+                    linkWords={said(content.linkLabel) ?? PROJECTS_LINK}
+                    labels={content}
+                />
             </section>
         );
     }

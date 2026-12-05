@@ -1,0 +1,539 @@
+import type {
+    RenderedBooking,
+    RenderedCtaSection,
+    RenderedEnquiry,
+    RenderedFaq,
+    RenderedGallery,
+    RenderedHero,
+    RenderedPlans,
+    RenderedProductGrid,
+    RenderedProjects,
+    RenderedTestimonials,
+} from "@saroh/block-contract";
+import { BLOCK_META } from "@saroh/block-contract";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { SAMPLE_PRODUCTS } from "../block-fixture-preview";
+import type { PublicPlan } from "../lib/plans-read";
+import type { ShopListingCard } from "../product/shop-listing";
+import type { BookingLayoutProps } from "./booking-layout";
+import { BookingMonthStrip } from "./booking-month-strip";
+import { BookingOneLine } from "./booking-one-line";
+import { BookingPhoto } from "./booking-photo";
+import { BookingPicker } from "./booking-picker";
+import CtaSection from "./cta";
+import { EnquirySplit } from "./enquiry-split";
+import { FaqBand } from "./faq-band";
+import { FaqSplit } from "./faq-split";
+import { GalleryFeature } from "./gallery-feature";
+import { ShelfPanel } from "./hero-shelf";
+import { JournalLeadTwo } from "./journal-lead-two";
+import { PlansClub } from "./plans-club";
+import ProductGridSection from "./product-grid";
+import { ProjectCaseRows } from "./projects-case-rows";
+import { TestimonialsReviews } from "./testimonials-reviews";
+import { VisitUsHeadline } from "./visit-us-headline";
+
+/*
+ * Owner, 5 Dec: every word a merchant's site shows is the merchant's to
+ * change. Each 5 Dec layout's own words: absent, the layout's default;
+ * set, the merchant's word in its place.
+ */
+
+const reach = {
+    phone: "+441134960000",
+    whatsapp: "https://wa.me/441134960000",
+    email: "hello@example.com",
+};
+const text = (el: { container: HTMLElement }) => el.container.textContent;
+
+describe("questions' ways to ask", () => {
+    const faq = (over: Partial<RenderedFaq> = {}): RenderedFaq => ({
+        items: [{ question: "Do you ship?", answer: "Yes." }],
+        showAsk: true,
+        ...over,
+    });
+
+    it("split: the defaults, then the merchant's words", () => {
+        const before = text(
+            render(<FaqSplit content={faq()} reach={reach} askHref="/ask" />),
+        );
+        expect(before).toContain("Not here? Ask us.");
+        expect(before).toContain("CallWhatsAppMessage");
+        const after = render(
+            <FaqSplit
+                content={faq({
+                    askLine: "Still stuck?",
+                    callLabel: "Ring us",
+                    whatsappLabel: "Chat",
+                    messageLabel: "Write",
+                })}
+                reach={reach}
+                askHref="/ask"
+            />,
+        );
+        expect(text(after)).toContain("Still stuck?");
+        expect(text(after)).toContain("Ring usChatWrite");
+        expect(text(after)).not.toContain("Not here");
+        expect(
+            after.container.querySelector('a[href^="tel:"]')?.ariaLabel,
+        ).toMatch(/^Ring us /);
+    });
+
+    it("band: Ask on WhatsApp, or the merchant's word", () => {
+        expect(
+            text(render(<FaqBand content={faq()} reach={reach} />)),
+        ).toContain("Ask on WhatsApp");
+        expect(
+            text(
+                render(
+                    <FaqBand
+                        content={faq({ whatsappLabel: "Message us" })}
+                        reach={reach}
+                    />,
+                ),
+            ),
+        ).toContain("Message us");
+    });
+});
+
+describe("booking layouts' words", () => {
+    const ready: BookingLayoutProps["state"] = {
+        kind: "ready",
+        zone: "UTC",
+        fromToday: false,
+        days: [
+            {
+                date: "2026-12-05",
+                closed: false,
+                starts: [
+                    {
+                        startAt: "2026-12-05T10:00:00Z",
+                        endAt: "2026-12-05T10:45:00Z",
+                    },
+                ],
+            },
+        ],
+    };
+    const props = (
+        words?: Partial<RenderedBooking>,
+        state = ready,
+    ): BookingLayoutProps => ({
+        title: "Book",
+        description: null,
+        beforeYouBook: null,
+        state,
+        onRetry: () => undefined,
+        bookUrl: "/book",
+        dayHref: () => "/book?day",
+        timeHref: () => "/book?at=1",
+        reach,
+        askHref: "/ask",
+        words: words,
+    });
+    const mine = {
+        nextOpenLabel: "Soonest",
+        bookLabel: "Take",
+        allTimesLabel: "More times",
+        pickDayLabel: "Choose a day",
+        pickTimeLabel: "Choose a time on",
+        nextLabel: "Go on",
+    };
+
+    it("photo", () => {
+        const before = text(
+            render(
+                <BookingPhoto
+                    {...props()}
+                    image={undefined}
+                    imageBrief={null}
+                />,
+            ),
+        );
+        expect(before).toMatch(/Next open Sat 5 Dec at/);
+        expect(before).toMatch(/Book Sat 5 Dec at/);
+        expect(before).toContain("Other times");
+        const after = text(
+            render(
+                <BookingPhoto
+                    {...props(mine)}
+                    image={undefined}
+                    imageBrief={null}
+                />,
+            ),
+        );
+        expect(after).toMatch(/Soonest Sat 5 Dec at/);
+        expect(after).toMatch(/Take Sat 5 Dec at/);
+        expect(after).toContain("More times");
+    });
+
+    it("one line", () => {
+        const before = text(render(<BookingOneLine {...props()} />));
+        expect(before).toMatch(/Next open: Sat 5 Dec at/);
+        expect(before).toContain("See every time");
+        const after = render(<BookingOneLine {...props(mine)} />);
+        expect(text(after)).toMatch(/Soonest: Sat 5 Dec at/);
+        expect(text(after)).toContain("More times");
+        expect(text(after)).toMatch(/Take \d/);
+    });
+
+    it("picker", () => {
+        const before = text(render(<BookingPicker {...props()} />));
+        expect(before).toContain("Pick a day");
+        expect(before).toContain("Pick a time on Saturday 5 Dec");
+        expect(before).toContain("Next: your details");
+        const after = text(render(<BookingPicker {...props(mine)} />));
+        expect(after).toContain("Choose a day");
+        expect(after).toContain("Choose a time on Saturday 5 Dec");
+        expect(after).toContain("Go on");
+    });
+
+    it("month strip", () => {
+        const before = render(<BookingMonthStrip {...props()} />);
+        expect(text(before)).toContain("See every time");
+        expect(before.getByRole("list", { name: "Pick a day" })).toBeTruthy();
+        const after = render(<BookingMonthStrip {...props(mine)} />);
+        expect(text(after)).toContain("More times");
+        expect(after.getByRole("list", { name: "Choose a day" })).toBeTruthy();
+    });
+
+    it("the ways to ask when nothing is open", () => {
+        const none = { ...ready, days: [] };
+        expect(text(render(<BookingOneLine {...props({}, none)} />))).toContain(
+            "CallWhatsAppMessage",
+        );
+        expect(
+            text(
+                render(
+                    <BookingOneLine
+                        {...props(
+                            { callLabel: "Phone", messageLabel: "Ask" },
+                            none,
+                        )}
+                    />,
+                ),
+            ),
+        ).toContain("PhoneWhatsAppAsk");
+    });
+});
+
+describe("the closing band's heading and line", () => {
+    const band = (over: Partial<RenderedCtaSection> = {}) =>
+        ({
+            label: "Book now",
+            href: "/book",
+            variant: "split",
+            ...over,
+        }) as RenderedCtaSection;
+
+    it("composes words when none are set, and draws the merchant's", () => {
+        const before = text(
+            render(<CtaSection content={band()} siteName="P" />),
+        );
+        expect(before).toContain("Book a time with P");
+        const after = text(
+            render(
+                <CtaSection
+                    content={band({ heading: "Come in", text: "Any day." })}
+                    siteName="P"
+                />,
+            ),
+        );
+        expect(after).toContain("Come in");
+        expect(after).toContain("Any day.");
+        expect(after).not.toContain("Book a time with P");
+    });
+});
+
+describe("enquiry split's ways to reach", () => {
+    const content = (over: Partial<RenderedEnquiry> = {}): RenderedEnquiry => ({
+        variant: "split",
+        fields: [{ name: "email", label: "Email", type: "email" }],
+        ...over,
+    });
+    it("Call and WhatsApp, or the merchant's words", () => {
+        const before = text(
+            render(
+                <EnquirySplit content={content()} reach={reach}>
+                    form
+                </EnquirySplit>,
+            ),
+        );
+        expect(before).toMatch(/Call \+44/);
+        expect(before).toContain("WhatsApp");
+        const after = text(
+            render(
+                <EnquirySplit
+                    content={content({
+                        callLabel: "Ring",
+                        whatsappLabel: "Chat",
+                    })}
+                    reach={reach}
+                >
+                    form
+                </EnquirySplit>,
+            ),
+        );
+        expect(after).toMatch(/Ring \+44/);
+        expect(after).toContain("Chat");
+        expect(after).not.toContain("WhatsApp");
+    });
+});
+
+describe("visit us headline's buttons", () => {
+    const draw = (directionsLabel?: string, callLabel?: string) =>
+        text(
+            render(
+                <VisitUsHeadline
+                    title="Visit"
+                    address="1 High St"
+                    extraLine={null}
+                    week={null}
+                    timeZone="UTC"
+                    closedDates={[]}
+                    phone="+441134960000"
+                    directions="https://maps.example.com"
+                    directionsLabel={directionsLabel}
+                    callLabel={callLabel}
+                />,
+            ),
+        );
+    it("Directions and Call, or the merchant's words", () => {
+        expect(draw()).toMatch(/DirectionsCall \+44/);
+        expect(draw("Find us", "Ring")).toMatch(/Find usRing \+44/);
+    });
+});
+
+describe("journal lead and two's link", () => {
+    const posts = [
+        {
+            key: "a",
+            href: "/journal/a",
+            title: "A",
+            date: "2 Apr 2026",
+            dateTime: "2026-04-02",
+            excerpt: null,
+            image: null,
+            minutes: null,
+        },
+    ];
+    it("All posts, or the merchant's words", () => {
+        expect(
+            text(
+                render(
+                    <JournalLeadTwo title="J" posts={posts} indexHref="/j" />,
+                ),
+            ),
+        ).toContain("All posts");
+        const after = text(
+            render(
+                <JournalLeadTwo
+                    title="J"
+                    posts={posts}
+                    indexHref="/j"
+                    indexLabel="Every story"
+                />,
+            ),
+        );
+        expect(after).toContain("Every story");
+        expect(after).not.toContain("All posts");
+    });
+});
+
+describe("reviews' line under the average", () => {
+    const content = (
+        over: Partial<RenderedTestimonials> = {},
+    ): RenderedTestimonials => ({
+        items: [{ quote: "Good.", name: "Sam", rating: 5 }],
+        reviewSummary: { average: 4.8, count: 12 },
+        ...over,
+    });
+    it("the default, or the merchant's words", () => {
+        expect(
+            text(render(<TestimonialsReviews content={content()} />)),
+        ).toContain("Only customers who bought can review.");
+        const after = text(
+            render(
+                <TestimonialsReviews
+                    content={content({ reviewsNote: "Verified buyers only." })}
+                />,
+            ),
+        );
+        expect(after).toContain("Verified buyers only.");
+        expect(after).not.toContain("Only customers");
+    });
+});
+
+describe("plans club's line under the featured plan", () => {
+    const plan: PublicPlan = {
+        id: "p1",
+        name: "Monthly",
+        description: null,
+        price: "1200.00",
+        currency: "INR",
+        interval: "MONTH",
+        mostChosen: false,
+    };
+    const draw = (content: RenderedPlans) =>
+        render(
+            <PlansClub
+                content={content}
+                title="Plans"
+                intro={null}
+                plans={[plan]}
+                highlight={false}
+                showDescriptions={false}
+                eyebrow={() => null}
+                badge={null}
+                price={() => null}
+                action={() => <span>Join</span>}
+            />,
+        );
+    it("draws nothing until set, then the merchant's line", () => {
+        expect(
+            draw({}).container.querySelector("[data-plans-lead-note]"),
+        ).toBeNull();
+        expect(
+            draw({
+                leadNote: "Pause or stop any month",
+            }).container.querySelector("[data-plans-lead-note]")?.textContent,
+        ).toBe("Pause or stop any month");
+    });
+});
+
+describe("projects case rows' labels and link", () => {
+    const items: RenderedProjects["items"] = [
+        {
+            title: "Hotel menu",
+            role: "Design",
+            client: "A hotel",
+            size: "40 rooms",
+            link: "/work/hotel",
+        },
+    ];
+    it("the defaults, or the merchant's words", () => {
+        const before = text(
+            render(<ProjectCaseRows items={items} linkWords="View project" />),
+        );
+        expect(before).toContain("What we didDesignForA hotelSize40 rooms");
+        const after = text(
+            render(
+                <ProjectCaseRows
+                    items={items}
+                    linkWords="Read the case"
+                    labels={{
+                        roleLabel: "Our part",
+                        clientLabel: "Client",
+                        sizeLabel: "Scale",
+                    }}
+                />,
+            ),
+        );
+        expect(after).toContain("Our partDesignClientA hotelScale40 rooms");
+        expect(after).toContain("Read the case");
+    });
+});
+
+describe("gallery feature's heading and line", () => {
+    const content = (over: Partial<RenderedGallery> = {}): RenderedGallery => ({
+        variant: "feature",
+        images: [{ src: "/a.jpg", alt: "" }],
+        ...over,
+    });
+    it("draws none until set, then the merchant's", () => {
+        expect(
+            render(
+                <GalleryFeature content={content()} />,
+            ).container.querySelector("h2"),
+        ).toBeNull();
+        const after = render(
+            <GalleryFeature
+                content={content({
+                    title: "The room",
+                    intro: "Light all day.",
+                })}
+            />,
+        );
+        expect(after.container.querySelector("h2")?.textContent).toBe(
+            "The room",
+        );
+        expect(text(after)).toContain("Light all day.");
+    });
+});
+
+describe("the hero shelf's words", () => {
+    const card = {
+        slug: "loaf",
+        name: "Loaf",
+        currency: "INR",
+        price: "100.00",
+        mrp: null,
+        priceFrom: false,
+        image: null,
+        blurb: null,
+        soldOut: false,
+    } as unknown as ShopListingCard;
+    const hero = (panel: Partial<NonNullable<RenderedHero["panel"]>>) =>
+        ({ heading: "Hi", panel: { kind: "shelf", ...panel } }) as RenderedHero;
+    const draw = (content: RenderedHero, products: ShopListingCard[]) =>
+        text(
+            render(
+                <ShelfPanel
+                    content={content}
+                    load={{ kind: "ready", products }}
+                    canvas={false}
+                />,
+            ),
+        );
+    it("the defaults, or the merchant's words", () => {
+        expect(draw(hero({}), [card])).toMatch(/View Loaf/);
+        expect(draw(hero({}), [])).toContain(
+            "Everything we sell is in the shop.See the shop",
+        );
+        const mine = hero({
+            viewLabel: "Open",
+            shopLabel: "Whole shop",
+            shopLine: "All of it is here.",
+        });
+        expect(draw(mine, [card])).toMatch(/Open Loaf/);
+        expect(draw(mine, [])).toContain("All of it is here.Whole shop");
+    });
+});
+
+describe("product list's button on every row", () => {
+    const list = BLOCK_META.productGrid.fixtures.list as RenderedProductGrid;
+    const draw = (over: Partial<RenderedProductGrid> = {}) =>
+        render(
+            <ProductGridSection
+                content={{ ...list, ...over }}
+                feed={{ products: SAMPLE_PRODUCTS, basePath: "/shop" }}
+            />,
+        ).container;
+    const buttons = (root: HTMLElement) =>
+        Array.from(
+            root.querySelectorAll<HTMLElement>("[data-product-list] > li"),
+        ).map((row) => row.querySelector("a[aria-label]")?.textContent ?? null);
+
+    it("off: only the rows that had one before", () => {
+        const before = draw();
+        expect(draw({ rowButton: undefined }).innerHTML).toBe(before.innerHTML);
+        expect(buttons(before)).toContain(null);
+    });
+
+    it("on: every row, in the merchant's words and style", () => {
+        const on = buttons(draw({ rowButton: true }));
+        expect(on.every((words) => words !== null)).toBe(true);
+        expect(on).toContain("View");
+        const mine = draw({
+            rowButton: true,
+            buttonLabel: "See it",
+            buttonStyle: "primary",
+        });
+        const words = buttons(mine);
+        expect(words).toContain("See it");
+        expect(words).not.toContain("View");
+        const styled = mine.querySelector('a[aria-label^="See it:"]');
+        expect(styled?.className).not.toContain("border-site-rule");
+    });
+});

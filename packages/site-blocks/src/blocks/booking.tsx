@@ -328,20 +328,21 @@ export default function BookingSection({
         };
         switch (variant) {
             case "monthStrip":
-                return <BookingMonthStrip {...layout} />;
+                return <BookingMonthStrip {...layout} words={content} />;
             case "picker":
-                return <BookingPicker {...layout} />;
+                return <BookingPicker {...layout} words={content} />;
             case "photo":
                 return (
                     <BookingPhoto
                         {...layout}
+                        words={content}
                         image={content.image}
                         imageBrief={said(content.imageBrief)}
                         isOwnerPreview={isOwnerPreview}
                     />
                 );
             case "oneLine":
-                return <BookingOneLine {...layout} />;
+                return <BookingOneLine {...layout} words={content} />;
             default:
                 return <BookingNextOpen {...layout} />;
         }

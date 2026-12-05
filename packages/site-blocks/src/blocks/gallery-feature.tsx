@@ -1,7 +1,8 @@
-import type { RenderedGallery } from "@saroh/block-contract";
+import type { LookId, RenderedGallery } from "@saroh/block-contract";
 
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
+import { layoutH2, said } from "./layout-kit";
 
 /**
  * The gallery's `feature` layout (U4, board FTT-Gallery E, the editorial
@@ -18,7 +19,7 @@ export function GalleryFeature({
     look,
 }: {
     content: RenderedGallery;
-    look: boolean;
+    look?: LookId;
 }) {
     const images = Array.isArray(content.images)
         ? content.images.filter((img) => Boolean(img.src.trim()))
@@ -28,6 +29,8 @@ export function GalleryFeature({
     const beside = others.slice(0, 2);
     const rest = others.slice(2);
     const corner = look ? "rounded-site-photo" : "rounded-[var(--site-radius)]";
+    const title = said(content.title);
+    const intro = said(content.intro);
     const photo = (img: Image, sizes: string, className: string) => (
         <img
             src={img.src}
@@ -53,6 +56,20 @@ export function GalleryFeature({
             data-gallery-layout="feature"
             className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
         >
+            {title || intro ? (
+                <div className="mb-8 grid max-w-[60ch] gap-3">
+                    {title ? (
+                        <h2 data-site-title="" className={layoutH2(look)}>
+                            {title}
+                        </h2>
+                    ) : null}
+                    {intro ? (
+                        <p className="text-site-body text-[17px] leading-relaxed">
+                            {intro}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
             <div
                 className={cn(
                     "grid gap-[var(--site-grid-gap)]",

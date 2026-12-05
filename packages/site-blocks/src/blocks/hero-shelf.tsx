@@ -145,7 +145,8 @@ export function ShelfPanel({
                         <p className="text-site-body mb-4 mt-3 text-[15px] leading-[1.5]">
                             {canvas
                                 ? "The products you pick show here on your live site, with their photo and price."
-                                : "Everything we sell is in the shop."}
+                                : (said(content.panel?.shopLine) ??
+                                  "Everything we sell is in the shop.")}
                         </p>
                         <SiteLink
                             href={SHOP_HREF}
@@ -158,7 +159,7 @@ export function ShelfPanel({
                                       )
                             }
                         >
-                            See the shop
+                            {said(content.panel?.shopLabel) ?? "See the shop"}
                         </SiteLink>
                     </>
                 ) : (
@@ -169,6 +170,9 @@ export function ShelfPanel({
                                 product={p}
                                 photos={photos}
                                 look={look}
+                                viewLabel={
+                                    said(content.panel?.viewLabel) ?? "View"
+                                }
                             />
                         ))}
                     </ul>
@@ -182,10 +186,12 @@ function ShelfRow({
     product: p,
     photos,
     look,
+    viewLabel,
 }: {
     product: ShopListingCard;
     photos: boolean;
     look?: LookId;
+    viewLabel: string;
 }) {
     const href = `${SHOP_HREF}/${encodeURIComponent(p.slug)}`;
     const line = said(p.blurb);
@@ -262,7 +268,7 @@ function ShelfRow({
                             : cn(ctaClasses("secondary"), "min-h-11 px-4")
                     }
                 >
-                    View
+                    {viewLabel}
                     <span className="sr-only"> {p.name}</span>
                 </SiteLink>
             </div>

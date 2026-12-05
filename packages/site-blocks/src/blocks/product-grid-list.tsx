@@ -6,6 +6,7 @@ import { NamePlate } from "../product/name-plate";
 import { chooseLabel, optionSummary } from "../product/option-summary";
 import type { ShopListingCard } from "../product/shop-listing";
 import { SiteLink } from "../site-link";
+import { ctaClasses } from "./cta";
 
 /**
  * The Product grid's `list` layout (5 Dec boards, Product grid D): one
@@ -26,6 +27,8 @@ export interface ListShow {
     line: boolean;
     label: string | null;
     preorder: string | null;
+    /** The row button's style (5 Dec); absent, the row's own outline. */
+    buttonStyle?: string | null;
 }
 
 const focusRing =
@@ -33,6 +36,16 @@ const focusRing =
 
 const button =
     "border-site-rule text-site-fg inline-flex min-h-11 w-full items-center justify-center rounded-[var(--site-radius)] border px-3.5 text-[14px] font-semibold";
+
+/** The row button's classes: a section button's style, or the row's own. */
+function rowButton(style: string | null | undefined): string {
+    return style === "primary" ||
+        style === "secondary" ||
+        style === "soft" ||
+        style === "link"
+        ? cn(ctaClasses(style), "min-h-11 w-full")
+        : button;
+}
 
 export function ListRows({
     products,
@@ -147,8 +160,9 @@ export function ListRows({
                                         href={href}
                                         aria-label={`${opens}: ${p.name}`}
                                         className={cn(
-                                            button,
-                                            "hover:bg-site-surface cursor-pointer transition-[background-color,transform] active:scale-[0.98]",
+                                            rowButton(show.buttonStyle),
+                                            !show.buttonStyle &&
+                                                "hover:bg-site-surface cursor-pointer transition-[background-color,transform] active:scale-[0.98]",
                                             focusRing,
                                         )}
                                     >
@@ -157,7 +171,11 @@ export function ListRows({
                                 ) : (
                                     // The editor's canvas: the words, going
                                     // nowhere.
-                                    <span className={button}>{opens}</span>
+                                    <span
+                                        className={rowButton(show.buttonStyle)}
+                                    >
+                                        {opens}
+                                    </span>
                                 ))}
                         </div>
                     </li>

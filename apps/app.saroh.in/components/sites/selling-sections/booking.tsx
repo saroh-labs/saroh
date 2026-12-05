@@ -15,9 +15,72 @@ import {
 import { Textarea } from "@saroh/ui/textarea";
 
 import { TextPhotoFields } from "@/components/sites/content-sections/text-photo";
+import {
+    AskWordFields,
+    LayoutWordField,
+} from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type { BookingContent } from "@/lib/sites/service";
 import { ServicesLoadNotice } from "./services-load-notice";
+
+/** Each 5 Dec layout's own words: [field, label, default]. */
+const LAYOUT_WORDS: Partial<
+    Record<string, readonly (readonly [BookingWordKey, string, string])[]>
+> = {
+    monthStrip: [["allTimesLabel", "Link to every time", "See every time"]],
+    picker: [
+        ["pickDayLabel", "Over the days", "Pick a day"],
+        ["pickTimeLabel", "Over the times, before the day", "Pick a time on"],
+        ["nextLabel", "Button to go on", "Next: your details"],
+    ],
+    photo: [
+        ["nextOpenLabel", "Before the soonest time", "Next open"],
+        ["bookLabel", "Book button, before the time", "Book"],
+        ["allTimesLabel", "Link to every time", "Other times"],
+    ],
+    oneLine: [
+        ["nextOpenLabel", "Before the soonest time", "Next open"],
+        ["bookLabel", "Book button, before the time", "Book"],
+        ["allTimesLabel", "Link to every time", "See every time"],
+    ],
+};
+
+type BookingWordKey =
+    | "nextOpenLabel"
+    | "bookLabel"
+    | "allTimesLabel"
+    | "pickDayLabel"
+    | "pickTimeLabel"
+    | "nextLabel";
+
+/**
+ * The words the 5 Dec layouts draw (owner, 5 Dec: every word is the
+ * merchant's), and the ways to ask they offer when nothing is open.
+ */
+function BookingWordFields({
+    content: c,
+    patch,
+}: {
+    content: BookingContent & { variant?: string };
+    patch: (next: Partial<BookingContent>) => void;
+}) {
+    const words = c.variant ? LAYOUT_WORDS[c.variant] : undefined;
+    if (!words) return null;
+    return (
+        <>
+            {words.map(([key, label, fallback]) => (
+                <LayoutWordField
+                    key={key}
+                    label={label}
+                    value={c[key]}
+                    fallback={fallback}
+                    onChange={(next) => patch({ [key]: next })}
+                />
+            ))}
+            <AskWordFields value={c} onChange={patch} />
+        </>
+    );
+}
 
 /**
  * The `booking` section's editor fields.
@@ -130,6 +193,7 @@ export function BookingFields({
                     onChange={({ image }) => patch({ image })}
                 />
             ) : null}
+            <BookingWordFields content={c} patch={patch} />
         </div>
     );
 }

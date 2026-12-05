@@ -13,6 +13,7 @@ import {
     firstOpen,
     TIME_PILL,
     whenWords,
+    wordOr,
 } from "./booking-layout";
 import { BeforeYouBook } from "./booking-next-open";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
@@ -26,7 +27,8 @@ import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
  * a phone. For a business with many times a day.
  */
 export function BookingMonthStrip(props: BookingLayoutProps) {
-    const { look, title, description, beforeYouBook, state, bookUrl } = props;
+    const { look, title, description, beforeYouBook, state, bookUrl, words } =
+        props;
     const days = state.kind === "ready" ? state.days : [];
     const first = firstOpen(days);
     const [picked, setPicked] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function BookingMonthStrip(props: BookingLayoutProps) {
             {chosen ? (
                 <>
                     <ul
-                        aria-label="Pick a day"
+                        aria-label={wordOr(words, "pickDayLabel", "Pick a day")}
                         className="-mx-0.5 flex gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]"
                     >
                         {days.map((day) => {
@@ -160,7 +162,7 @@ export function BookingMonthStrip(props: BookingLayoutProps) {
                                                 <a
                                                     key={slot.startAt}
                                                     href={href}
-                                                    aria-label={`Book ${label}`}
+                                                    aria-label={`${wordOr(words, "bookLabel", "Book")} ${label}`}
                                                     className={TIME_PILL}
                                                 >
                                                     {time}
@@ -186,7 +188,11 @@ export function BookingMonthStrip(props: BookingLayoutProps) {
                                 href={bookUrl}
                                 className={layoutButton(look, "outline")}
                             >
-                                See every time
+                                {wordOr(
+                                    words,
+                                    "allTimesLabel",
+                                    "See every time",
+                                )}
                             </a>
                         </p>
                     ) : null}

@@ -190,6 +190,8 @@ export default function VisitUsSection({
                 closedDates={place.closedDates ?? []}
                 phone={phone}
                 directions={directions}
+                directionsLabel={said(content.directionsLabel)}
+                callLabel={said(content.callLabel)}
             />
         );
     }

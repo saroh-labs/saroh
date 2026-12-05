@@ -191,6 +191,25 @@ const linkHref = z
 const phoneLabel = z.string().trim().max(40).optional();
 
 /**
+ * A layout's own words, the merchant's to change (owner, 5 Dec: every word
+ * a site shows is editable). ABSENT or empty, the layout's default words, so
+ * a section that never set one draws exactly as before. A button's or a
+ * label's words run to 40 characters, a line to 160.
+ */
+const layoutLabel = z.string().trim().max(40).optional();
+const layoutLine = z.string().trim().max(160).optional();
+
+/**
+ * The Call, WhatsApp and Message buttons' words where a layout draws the
+ * ways to ask or reach (questions, booking, enquiry, visit us).
+ */
+const askLabels = {
+    callLabel: layoutLabel,
+    whatsappLabel: layoutLabel,
+    messageLabel: layoutLabel,
+};
+
+/**
  * Filled, Outline, Soft or Link (DEC-254): Soft is new, a tint of the
  * button's colour with the page's words.
  */
@@ -468,6 +487,14 @@ const heroPanel = z.object({
         .array(z.string().min(1))
         .max(HERO_SHELF_MAX, "A shelf holds up to three products")
         .optional(),
+    /**
+     * The Shelf's own words (5 Dec): each row's button ("View"), the way
+     * to the shop ("See the shop") and the line over it while no product
+     * shows ("Everything we sell is in the shop."). ABSENT, those.
+     */
+    viewLabel: layoutLabel,
+    shopLabel: layoutLabel,
+    shopLine: layoutLine,
 });
 
 /** The person a hero names beside its heading: the team member's shape. */
@@ -646,6 +673,12 @@ const ctaV2 = ctaSchemaV2.extend({
     image: imageSchema.optional(),
     /** The photo this button wants, until it has one (KTD-5). */
     imageBrief,
+    /**
+     * The band's heading and the line under it (5 Dec). ABSENT, words that
+     * say what the button does (`cta-words.ts` in site-blocks).
+     */
+    heading: layoutLine,
+    text: z.string().trim().max(300).optional(),
 });
 const heroV2 = heroV1.extend({ cta: ctaSchemaV2.optional() });
 
@@ -736,6 +769,12 @@ const galleryV2 = z
          * nothing, the editor shows the brief in the empty slot.
          */
         imageBrief,
+        /**
+         * A heading and a line over the photos, for the feature layout
+         * (5 Dec). ABSENT, none.
+         */
+        title: z.string().trim().max(160).optional(),
+        intro: z.string().trim().max(600).optional(),
     })
     .refine((g) => g.images.length > 0 || Boolean(g.imageBrief), {
         // Loosened from `.min(1)` only for a slot that says what it wants:
@@ -857,6 +896,10 @@ const faqV1 = z.object({
      * read from the business's own contact details (U2). ABSENT, none.
      */
     showAsk: z.boolean().optional(),
+    /** The line over the ways to ask (split; ABSENT, "Not here? Ask us."). */
+    askLine: layoutLine,
+    /** Their buttons' words; Band's WhatsApp is "Ask on WhatsApp". */
+    ...askLabels,
 });
 
 /**
@@ -886,6 +929,11 @@ const testimonialsV1 = z.object({
     image: imageSchema.optional(),
     /** The photo this block wants, until it has one (KTD-5). */
     imageBrief,
+    /**
+     * The reviews layout's line under the average. ABSENT, "Only
+     * customers who bought can review."
+     */
+    reviewsNote: layoutLine,
 });
 
 /**
@@ -1072,6 +1120,9 @@ const visitUsV1 = z.object({
     showHours: z.boolean().optional(),
     /** A line of the owner's own under the address, "Parking at the back". */
     extraLine: z.string().trim().max(160).optional(),
+    /** The headline layout's buttons: "Directions" and "Call" (5 Dec). */
+    directionsLabel: layoutLabel,
+    callLabel: layoutLabel,
 });
 
 /**
@@ -1132,6 +1183,8 @@ const journalV1 = z.object({
     archiveLimit: z.number().int().min(1).max(24).optional(),
     /** Dates in this year without the year: "2 Apr" (template polish). */
     shortDates: z.boolean().optional(),
+    /** The lead-and-two layout's link to every post. ABSENT, "All posts". */
+    indexLabel: layoutLabel,
 });
 
 /**
@@ -1195,6 +1248,11 @@ const plansV1 = z.object({
     image: imageSchema.optional(),
     /** The photo this block wants, until it has one (KTD-5). */
     imageBrief,
+    /**
+     * The club layout's line under the featured plan's button, "Pause or
+     * stop any month" (5 Dec). ABSENT, none.
+     */
+    leadNote: layoutLine,
 });
 
 /**
@@ -1293,6 +1351,16 @@ const projectsV1 = z.object({
      * bounded band over its photo (DEC-090). Absent is below, as before.
      */
     captionPlacement,
+    /** A line under the title, for the case rows layout (5 Dec). */
+    intro: z.string().trim().max(600).optional(),
+    /**
+     * The case rows' labels ("What we did", "For", "Size") and link words
+     * ("View project"). ABSENT, those.
+     */
+    roleLabel: layoutLabel,
+    clientLabel: layoutLabel,
+    sizeLabel: layoutLabel,
+    linkLabel: layoutLabel,
 });
 
 /** How many products a Product grid shows, at most, and when it isn't set. */
@@ -1402,6 +1470,14 @@ const productGridV1 = z.object({
      * cut-off line is `cutOff` above.
      */
     preorderWords: z.string().trim().max(60).optional(),
+    /**
+     * The list layout's button on every row, opening the product (owner,
+     * 5 Dec), in `buttonLabel`'s words (ABSENT, "View"). ABSENT, a row has
+     * a button only when `buttonLabel` is set or it adds to the bag.
+     */
+    rowButton: z.boolean().optional(),
+    /** That button's style, as a section button's. ABSENT, the row's own. */
+    buttonStyle: z.enum(["primary", "secondary", "soft", "link"]).optional(),
 });
 
 /** How many classes a Timetable may be limited to (U2). */
@@ -1715,6 +1791,9 @@ const enquiryV1 = z
          * reaches the right person"), for the reason layout (U2).
          */
         reasonLine: z.string().trim().max(160).optional(),
+        /** The split layout's Call and WhatsApp words (5 Dec). */
+        callLabel: layoutLabel,
+        whatsappLabel: layoutLabel,
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();
@@ -1776,6 +1855,20 @@ const bookingV1 = z.object({
     image: imageSchema.optional(),
     /** The photo this block wants, until it has one (KTD-5). */
     imageBrief,
+    /**
+     * The 5 Dec layouts' words, each ABSENT its default: "Next open" before
+     * the soonest time, "Book" before a time, the way to every time ("See
+     * every time"; Photo, "Other times"), the picker's "Pick a day", "Pick
+     * a time on" and "Next: your details", and the ways to ask when nothing
+     * is open.
+     */
+    nextOpenLabel: layoutLabel,
+    bookLabel: layoutLabel,
+    allTimesLabel: layoutLabel,
+    pickDayLabel: layoutLabel,
+    pickTimeLabel: layoutLabel,
+    nextLabel: layoutLabel,
+    ...askLabels,
 });
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ import {
     ENQUIRY_FIELD_TYPES,
     FIELD_LABEL,
 } from "@/components/sites/section-fields/constants";
+import { AskWordFields } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type {
     EnquiryContent,
@@ -104,6 +105,14 @@ export function EnquiryFields({
                         placeholder="Pick what it is about, so it reaches the right person."
                     />
                 </Field>
+            ) : null}
+            {/* The Split layout's ways to reach (5 Dec). */}
+            {c.variant === "split" ? (
+                <AskWordFields
+                    value={c}
+                    onChange={patch}
+                    only={["callLabel", "whatsappLabel"]}
+                />
             ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>

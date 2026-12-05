@@ -49,7 +49,7 @@ export default function GallerySection({
     }
     // Feature (U4) is its own arrangement too; the look sets its corners.
     if (resolveVariant("gallery", content) === "feature") {
-        return <GalleryFeature content={content} look={look !== undefined} />;
+        return <GalleryFeature content={content} look={look} />;
     }
     if (look) {
         return (

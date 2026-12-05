@@ -9,6 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@saroh/ui/select";
+import { Textarea } from "@saroh/ui/textarea";
 
 import {
     CtaActionFields,
@@ -41,6 +42,32 @@ export function CtaFields({
         onChange({ ...section, content: { ...c, ...next } });
     return (
         <div className="grid gap-3">
+            {/* The band's words over the button (5 Dec): empty, words that
+                say where the button goes. */}
+            <Field
+                optional
+                label="Heading"
+                hint="Leave empty for words that say what the button does."
+            >
+                <Input
+                    value={c.heading ?? ""}
+                    onChange={(e) =>
+                        patch({ heading: e.target.value || undefined })
+                    }
+                    maxLength={160}
+                    placeholder="Book a time with us"
+                />
+            </Field>
+            <Field optional label="Line under the heading">
+                <Textarea
+                    value={c.text ?? ""}
+                    onChange={(e) =>
+                        patch({ text: e.target.value || undefined })
+                    }
+                    maxLength={300}
+                    rows={2}
+                />
+            </Field>
             <Field label="Label">
                 <Input
                     value={c.label}

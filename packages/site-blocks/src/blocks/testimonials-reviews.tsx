@@ -72,7 +72,8 @@ export function TestimonialsReviews({
                     </span>
                 </p>
                 <p className="text-site-muted text-[14px]">
-                    Only customers who bought can review.
+                    {said(content.reviewsNote) ??
+                        "Only customers who bought can review."}
                 </p>
             </div>
             <ul className="grid">

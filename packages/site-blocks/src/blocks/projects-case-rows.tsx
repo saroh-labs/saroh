@@ -16,31 +16,51 @@ import { said } from "./look-front";
  */
 type Project = RenderedProjects["items"][number];
 
+/** The section's own words for the rows' labels; absent, the defaults. */
+type CaseLabels = Pick<
+    RenderedProjects,
+    "roleLabel" | "clientLabel" | "sizeLabel"
+>;
+
 export function ProjectCaseRows({
     items,
     linkWords,
+    labels,
 }: {
     items: readonly Project[];
     linkWords: string;
+    labels?: CaseLabels;
 }) {
     return (
         <ul data-projects-layout="caseRows" className="grid gap-6">
             {items.map((item, i) => (
                 <li key={i} className="min-w-0">
-                    <CaseRow item={item} linkWords={linkWords} />
+                    <CaseRow
+                        item={item}
+                        linkWords={linkWords}
+                        labels={labels}
+                    />
                 </li>
             ))}
         </ul>
     );
 }
 
-function CaseRow({ item, linkWords }: { item: Project; linkWords: string }) {
+function CaseRow({
+    item,
+    linkWords,
+    labels,
+}: {
+    item: Project;
+    linkWords: string;
+    labels?: CaseLabels;
+}) {
     const src = said(item.image?.src);
     const title = said(item.title) ?? "";
     const facts = [
-        ["What we did", said(item.role)],
-        ["For", said(item.client)],
-        ["Size", said(item.size)],
+        [said(labels?.roleLabel) ?? "What we did", said(item.role)],
+        [said(labels?.clientLabel) ?? "For", said(item.client)],
+        [said(labels?.sizeLabel) ?? "Size", said(item.size)],
     ].filter((f): f is [string, string] => f[1] !== null);
     const link = said(item.link);
     const href = link && isSafeHref(link) ? link : null;

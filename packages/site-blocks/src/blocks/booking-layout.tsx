@@ -2,11 +2,13 @@
 
 import type { ComponentProps } from "react";
 
+import type { RenderedBooking } from "@saroh/block-contract";
+
 import { dateText } from "../booking-flow/model";
 import { cn } from "../lib/utils";
 import type { BookingNextOpen, OpenDay, OpenSlot } from "./booking-next-open";
 import { nextOpenDays } from "./booking-next-open";
-import { AskRow, layoutButton } from "./layout-kit";
+import { AskRow, layoutButton, said } from "./layout-kit";
 
 /**
  * What the 5 Dec booking layouts (U6: Month strip, Picker, Photo, One
@@ -15,7 +17,10 @@ import { AskRow, layoutButton } from "./layout-kit";
  * service, and the day and time where it picks them; none books or takes
  * payment itself.
  */
-export type BookingLayoutProps = ComponentProps<typeof BookingNextOpen>;
+export type BookingLayoutProps = ComponentProps<typeof BookingNextOpen> & {
+    /** The section's own words (5 Dec); each absent, the layout's default. */
+    words?: RenderedBooking;
+};
 
 /**
  * A day's word under its date: "3 times", or Closed (the business is),
@@ -51,6 +56,21 @@ export function firstOpen(
     return { day: open[0], slot: open[0].starts[0] };
 }
 
+/** The section's word for a part, or the layout's own. */
+export function wordOr(
+    words: RenderedBooking | undefined,
+    key:
+        | "nextOpenLabel"
+        | "bookLabel"
+        | "allTimesLabel"
+        | "pickDayLabel"
+        | "pickTimeLabel"
+        | "nextLabel",
+    fallback: string,
+): string {
+    return said(words?.[key]) ?? fallback;
+}
+
 /** A time as a 44px pill. */
 export const TIME_PILL =
     "border-site-border text-site-fg bg-site-bg hover:border-site-fg inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-full border px-4 text-[15px] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-fg focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
@@ -67,10 +87,11 @@ export function BookingLayoutState({
     reach,
     askHref,
     look,
+    words,
     className,
 }: Pick<
     BookingLayoutProps,
-    "state" | "onRetry" | "bookUrl" | "reach" | "askHref" | "look"
+    "state" | "onRetry" | "bookUrl" | "reach" | "askHref" | "look" | "words"
 > & { className?: string }) {
     const box = cn("grid content-start gap-3 text-[15px]", className);
     const big = "font-site-heading text-site-fg text-[22px] leading-tight";
@@ -128,7 +149,7 @@ export function BookingLayoutState({
             <div data-booking-off="" className={box}>
                 <p className={big}>Online booking is closed right now</p>
                 <p className="text-site-body">Call or message us to book.</p>
-                <AskRow reach={reach} look={look} />
+                <AskRow reach={reach} look={look} labels={words} />
             </div>
         );
     }
@@ -139,7 +160,12 @@ export function BookingLayoutState({
             <p className="text-site-body">
                 Ask us and we&apos;ll find you a time.
             </p>
-            <AskRow reach={reach} askHref={askHref} look={look} />
+            <AskRow
+                reach={reach}
+                askHref={askHref}
+                look={look}
+                labels={words}
+            />
         </div>
     );
 }

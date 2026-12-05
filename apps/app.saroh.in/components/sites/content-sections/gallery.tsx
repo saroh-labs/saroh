@@ -10,6 +10,7 @@ import { liftToLatest, resolveVariant } from "@saroh/block-contract";
 
 import { FIELD_LABEL } from "@/components/sites/section-fields/constants";
 import { ImageBrief } from "@/components/sites/section-fields/image-brief";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { useGridCatalogue } from "@/components/sites/selling-sections/use-grid-catalogue";
 import type { GalleryContent, GalleryImage } from "@/lib/sites/service";
@@ -78,6 +79,29 @@ function GalleryFieldsView({
                 fields now, from the same list the catalog browses — one place a
                 look is chosen, not two.
             */}
+            {/* The Feature layout's heading and line (5 Dec). */}
+            {resolveVariant("gallery", c) === "feature" ? (
+                <>
+                    <LayoutWordField
+                        label="Heading"
+                        value={c.title}
+                        fallback=""
+                        maxLength={160}
+                        onChange={(title) =>
+                            onChange({ ...section, content: { ...c, title } })
+                        }
+                    />
+                    <LayoutWordField
+                        label="Line under the heading"
+                        value={c.intro}
+                        fallback=""
+                        maxLength={600}
+                        onChange={(intro) =>
+                            onChange({ ...section, content: { ...c, intro } })
+                        }
+                    />
+                </>
+            ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Images</Label>
                 <ImageBrief

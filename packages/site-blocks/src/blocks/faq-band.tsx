@@ -53,7 +53,7 @@ export function FaqBand({
                             rel="noopener noreferrer"
                             className={`${ctaClasses("secondary", "band")} min-h-11 justify-self-start`}
                         >
-                            Ask on WhatsApp
+                            {said(content.whatsappLabel) ?? "Ask on WhatsApp"}
                         </a>
                     ) : null}
                 </div>

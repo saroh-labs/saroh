@@ -28,8 +28,15 @@ export function FaqSplit({
         content.showAsk === true && canAsk(reach, askHref) ? (
             // Under the heading on a desk, after the questions on a phone.
             <div className="grid gap-3 min-[1000px]:col-start-1 min-[1000px]:row-start-2">
-                <p className="text-site-body text-[15px]">Not here? Ask us.</p>
-                <AskRow reach={reach} askHref={askHref} look={look} />
+                <p className="text-site-body text-[15px]">
+                    {said(content.askLine) ?? "Not here? Ask us."}
+                </p>
+                <AskRow
+                    reach={reach}
+                    askHref={askHref}
+                    look={look}
+                    labels={content}
+                />
             </div>
         ) : null;
     return (
