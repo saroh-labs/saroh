@@ -68,6 +68,7 @@ const SOURCE_KEYS = {
     utm_source: "utmSource",
     utm_medium: "utmMedium",
     utm_campaign: "utmCampaign",
+    utm_content: "utmContent",
 } as const;
 
 /** The safely shaped values in the cookie, or nothing when there are none. */

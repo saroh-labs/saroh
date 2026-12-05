@@ -132,13 +132,14 @@ describe("where a business came from (#1190)", () => {
     it("is read from the cookie's query, in the API's names", () => {
         expect(
             carriedSource(
-                "src=solutions-salons-hero&utm_source=google&utm_medium=cpc&utm_campaign=salons_oct",
+                "src=solutions-salons-hero&utm_source=google&utm_medium=cpc&utm_campaign=salons_oct&utm_content=carousel",
             ),
         ).toEqual({
             src: "solutions-salons-hero",
             utmSource: "google",
             utmMedium: "cpc",
             utmCampaign: "salons_oct",
+            utmContent: "carousel",
         });
     });
 

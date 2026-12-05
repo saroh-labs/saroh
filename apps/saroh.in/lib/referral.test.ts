@@ -322,7 +322,7 @@ describe("where a visitor came from (#1190)", () => {
 
     it("keeps it from the page they land on, the waitlist too", () => {
         open(
-            "/waitlist?src=solutions-salons-hero&utm_source=google&utm_medium=cpc&utm_campaign=salons_oct&ref=abcd2345",
+            "/waitlist?src=solutions-salons-hero&utm_source=google&utm_medium=cpc&utm_campaign=salons_oct&utm_content=carousel&ref=abcd2345",
         );
         keepReferral(ACCOUNTS);
         expect(keptSource(document.cookie)).toEqual({
@@ -330,6 +330,7 @@ describe("where a visitor came from (#1190)", () => {
             utm_source: "google",
             utm_medium: "cpc",
             utm_campaign: "salons_oct",
+            utm_content: "carousel",
         });
         expect(keptReferral(document.cookie)).toBeNull();
     });
