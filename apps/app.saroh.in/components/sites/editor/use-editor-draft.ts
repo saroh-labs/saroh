@@ -6,6 +6,7 @@ import { emptySection } from "@/components/sites/blocks/empty-section";
 import type { HeldBackSection } from "@/components/sites/blocks/saveable-sections";
 import { saveableSections } from "@/components/sites/blocks/saveable-sections";
 import { syncEnquiryForms } from "@/components/sites/blocks/sync-enquiry-forms";
+import { switchSectionType } from "@/components/sites/editor/family-fields";
 import {
     newFormIds,
     stampFormIds,
@@ -203,6 +204,21 @@ export function useEditorDraft({
             ...prev.slice(at),
         ]);
         return at;
+    }
+
+    /**
+     * Show the section at `index` as another layout of its family (KTD-5):
+     * same key and place, shared fields kept, the rest as the new type
+     * starts. One change to the list, so Undo puts the old one back.
+     */
+    function replaceSectionType(index: number, type: SectionType) {
+        setSections((prev) =>
+            prev.map((s, i) =>
+                i === index && s.type !== type
+                    ? switchSectionType(s, type).section
+                    : s,
+            ),
+        );
     }
 
     function removeAt(index: number) {
@@ -488,6 +504,7 @@ export function useEditorDraft({
         /** Put a previous list back: Undo (G3, `use-undo.ts`). */
         restoreSections: setSections,
         insertSection,
+        replaceSectionType,
         removeAt,
         move,
         moveTo,

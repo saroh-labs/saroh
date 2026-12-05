@@ -286,6 +286,8 @@ export const RAW_ALLOWED = {
     "components/sites/editor/shell/pages-tree.tsx": ["button"],
     // button: the one phone editor's bar cells, icon over word (U49)
     "components/sites/editor/phone/phone-bar.tsx": ["button"],
+    // button: a layout's card, its picture over its name, one button (U8)
+    "components/sites/editor/layout-picker.tsx": ["button"],
     // button: a section sheet's action tiles, icon over word, and its More row (U49)
     "components/sites/editor/phone/section-sheet.tsx": ["button"],
     // button: a row of the phone's Sections sheet, one button (U49)

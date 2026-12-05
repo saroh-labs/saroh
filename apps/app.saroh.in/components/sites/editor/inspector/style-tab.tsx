@@ -1,6 +1,10 @@
 "use client";
 
-import type { SectionTone } from "@saroh/block-contract";
+import type {
+    BlockFamily,
+    SectionTone,
+    SectionType,
+} from "@saroh/block-contract";
 import {
     BLOCK_META,
     CLASSIC_COMPONENTS,
@@ -19,6 +23,10 @@ import { withVariant } from "@/components/sites/section-fields/variant-field";
 import { count } from "@/lib/format/plural";
 import type { Section } from "@/lib/sites/service";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
+import { resolveStyleVariables } from "@/lib/sites/style";
+
+import { FamilySwitch } from "../family-switch";
+import { LayoutPicker } from "../layout-picker";
 
 import { useEditorReadOnly } from "../read-only";
 import { withSectionStyles } from "./element-style-tab";
@@ -49,13 +57,20 @@ export interface StyleTabProps {
     onChange: (next: Section) => void;
     /** "Change in Brand": open the Brand panel. */
     onOpenBrand?: () => void;
+    /** A picked layout needs an empty field: open it (U8). */
+    onNeed?: (need: string) => void;
+    /** The phone's sheet: the layouts in one row that scrolls sideways. */
+    strip?: boolean;
+    /** The families this site can add, and the switch to another (KTD-5). */
+    families?: readonly BlockFamily[];
+    onSwitchType?: (type: SectionType) => void;
 }
 
 /**
  * Inspector › Style (U47, `fix/WXKStyle`): what this section changes from
- * the site look. Ways to show it is the block's own variants (none drawn for
- * a block with one); Background and Spacing are its frame (KTD-E5); its own
- * padding (#189) stays under Spacing. "n changes from the site look · Reset
+ * the site look. Layout is the block's own variants, as pictures (U8; none
+ * drawn for a block with one), then its family's other layouts (KTD-5);
+ * Background and Spacing are its frame (KTD-E5); its own padding (#189) stays under Spacing. "n changes from the site look · Reset
  * to <look>" takes them all back. The phone's section sheet (U49) reuses it.
  */
 export function StyleTab({
@@ -64,6 +79,10 @@ export function StyleTab({
     styleOptions,
     onChange,
     onOpenBrand,
+    onNeed,
+    strip = false,
+    families,
+    onSwitchType,
 }: StyleTabProps) {
     const readOnly = useEditorReadOnly();
     const look = style.look ? LOOKS[style.look] : null;
@@ -95,27 +114,29 @@ export function StyleTab({
 
             <fieldset disabled={readOnly} className="contents">
                 {variants.length > 1 ? (
-                    <div className="grid gap-2">
-                        <p id="ways-to-show" className="text-sm font-semibold">
-                            Ways to show it
-                        </p>
-                        <ChipGroup
-                            labelledBy="ways-to-show"
-                            value={resolveVariant(
-                                section.type,
-                                section.content,
-                            )}
-                            choices={variants.map((v) => ({
-                                value: v.id,
-                                label: v.label,
-                                tip: v.description,
-                            }))}
-                            onChange={(id) =>
-                                onChange(withVariant(section, id))
-                            }
-                            disabled={readOnly}
-                        />
-                    </div>
+                    <LayoutPicker
+                        type={section.type}
+                        value={resolveVariant(
+                            section.type,
+                            section.content,
+                            style.look,
+                        )}
+                        content={section.content}
+                        onPick={(id) => onChange(withVariant(section, id))}
+                        onNeed={onNeed}
+                        variables={resolveStyleVariables(style, styleOptions)}
+                        look={style.look}
+                        strip={strip}
+                        disabled={readOnly}
+                    />
+                ) : null}
+                {families && onSwitchType ? (
+                    <FamilySwitch
+                        section={section}
+                        families={families}
+                        onSwitch={onSwitchType}
+                        disabled={readOnly}
+                    />
                 ) : null}
 
                 <div className="grid gap-2">
