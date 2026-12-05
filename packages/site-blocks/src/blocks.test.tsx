@@ -838,7 +838,7 @@ describe("Highlights' icons and button", () => {
                 <FeaturesSection content={{ ...grid, variant, button }} />,
             );
             expect(
-                screen.getByRole("link", { name: "Shop the teas" }),
+                screen.getByRole("link", { name: "Shop the studio" }),
             ).toHaveAttribute("href", "/shop");
             unmount();
         }

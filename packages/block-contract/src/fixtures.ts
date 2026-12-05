@@ -350,18 +350,18 @@ export const BLOCK_META = {
             },
             shelf: {
                 variant: "shelf",
-                heading: "Single-estate tea from the hills",
+                heading: "Out of the oven by eight",
                 subheading:
-                    "Teas posted across India, and a tea room in the town.",
+                    "Sourdough, pastry and our own coffee, picked up or delivered across town.",
                 cta: {
-                    label: "Shop all the teas",
+                    label: "Shop the bakery",
                     href: "/shop",
                     style: "primary",
                     action: { kind: "page" },
                 },
                 panel: {
                     kind: "shelf",
-                    productIds: ["sample-assam", "sample-darjeeling"],
+                    productIds: ["sample-sourdough", "sample-almond-croissant"],
                 },
             },
         },
@@ -891,13 +891,13 @@ export const BLOCK_META = {
             // A button closing the band (U2, U4).
             bandButton: {
                 variant: "band",
-                heading: "Fresh, posted across India",
+                heading: "Made here, posted across India",
                 items: [
-                    { title: "Teas in the shop", value: "6" },
+                    { title: "Pieces in the shop", value: "40" },
                     { title: "Days to reach you", value: "3 to 5" },
                 ],
                 button: {
-                    label: "Shop the teas",
+                    label: "Shop the studio",
                     href: "/shop",
                     style: "primary",
                     action: { kind: "page" },
@@ -970,26 +970,26 @@ export const BLOCK_META = {
             monthStrip: {
                 variant: "monthStrip",
                 serviceId: "fixture-service",
-                title: "Book a tasting",
-                description: "Five teas for two, about 45 minutes.",
+                title: "Book a first visit",
+                description: "An assessment and a plan, about 45 minutes.",
             },
             picker: {
                 variant: "picker",
                 serviceId: "fixture-service",
-                title: "Book a tasting",
-                description: "Five teas for two, about 45 minutes.",
+                title: "Book a first visit",
+                description: "An assessment and a plan, about 45 minutes.",
             },
             photo: {
                 variant: "photo",
                 serviceId: "fixture-service",
-                title: "Tasting for two",
-                description: "Five teas, about 45 minutes.",
-                imageBrief: "the tasting set on the table, from above",
+                title: "First physio visit",
+                description: "An assessment and a plan, about 45 minutes.",
+                imageBrief: "the treatment room, daylight from the window",
             },
             oneLine: {
                 variant: "oneLine",
                 serviceId: "fixture-service",
-                title: "Tasting for two, about 45 minutes",
+                title: "First physio visit, about 45 minutes",
             },
             nextOpen: {
                 variant: "nextOpen",
