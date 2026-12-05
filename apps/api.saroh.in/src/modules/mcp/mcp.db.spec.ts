@@ -666,6 +666,36 @@ describe("AiConnectionsSweepJob (U9)", () => {
         });
         expect(ended[0]?.metadata).toMatchObject({ reason: "idle" });
     });
+    it("deletes AI activity older than 90 days and keeps the rest (AA8)", async () => {
+        const org = await business();
+        const row = (createdAt: Date) =>
+            prisma.mcpActivity.create({
+                data: {
+                    organizationId: org.id,
+                    clientName: "Claude",
+                    tool: "list_orders",
+                    summary: "Read orders",
+                    createdAt,
+                },
+            });
+        const old = [
+            await row(new Date(Date.now() - 91 * DAY)),
+            await row(new Date(Date.now() - 120 * DAY)),
+        ];
+        const recent = await row(new Date(Date.now() - 89 * DAY));
+        const job = new AiConnectionsSweepJob(connections);
+        job.batch = 1;
+        const r = await job.sweep(new Date());
+        expect(r.pruned).toBeGreaterThanOrEqual(2);
+        expect(
+            await prisma.mcpActivity.count({
+                where: { id: { in: old.map((o) => o.id) } },
+            }),
+        ).toBe(0);
+        expect(
+            await prisma.mcpActivity.findUnique({ where: { id: recent.id } }),
+        ).not.toBeNull();
+    });
 });
 
 describe("OAuthFlowService (U9)", () => {
