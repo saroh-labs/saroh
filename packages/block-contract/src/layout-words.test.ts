@@ -53,13 +53,6 @@ const WORDS: [SectionType, Record<string, unknown>][] = [
             messageLabel: "Write",
         },
     ],
-    [
-        "testimonials",
-        {
-            items: [{ quote: "Good.", name: "Sam" }],
-            reviewsNote: "Verified buyers only.",
-        },
-    ],
     ["visitUs", { directionsLabel: "Find us", callLabel: "Ring" }],
     ["journal", { indexLabel: "Every story" }],
     ["plans", { leadNote: "Pause or stop any month" }],

@@ -245,7 +245,6 @@ export interface TestimonialsContent {
     image?: ImageValue;
     imageBrief?: string;
     /** The reviews layout's line under the average (5 Dec). */
-    reviewsNote?: string;
 }
 
 /** One piece of work in a projects section (mirror of the section contract). */

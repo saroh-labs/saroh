@@ -1,5 +1,8 @@
 "use client";
 
+import type { RenderedCta } from "@saroh/block-contract";
+import { pagePathResolver, toRendered } from "@saroh/block-contract";
+import { ctaBandWords } from "@saroh/site-blocks";
 import { Field } from "@saroh/ui/field";
 import { Input } from "@saroh/ui/input";
 import {
@@ -17,7 +20,9 @@ import {
 } from "@/components/sites/section-fields/cta-action-fields";
 import { PhoneTextField } from "@/components/sites/section-fields/phone-text-field";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
-import type { CtaContent, CtaStyle } from "@/lib/sites/service";
+import type { CtaContent, CtaStyle, SitePage } from "@/lib/sites/service";
+
+import { useEditorSiteName } from "@/components/sites/editor/site-name";
 
 import { TextPhotoFields } from "./text-photo";
 
@@ -40,6 +45,8 @@ export function CtaFields({
     const c = section.content;
     const patch = (next: Partial<CtaContent>) =>
         onChange({ ...section, content: { ...c, ...next } });
+    // The words the page draws while the heading is empty, as the hint.
+    const drawn = useDrawnWords(c, pages);
     return (
         <div className="grid gap-3">
             {/* The band's words over the button (5 Dec): empty, words that
@@ -55,7 +62,7 @@ export function CtaFields({
                         patch({ heading: e.target.value || undefined })
                     }
                     maxLength={160}
-                    placeholder="Book a time with us"
+                    placeholder={drawn.heading}
                 />
             </Field>
             <Field optional label="Line under the heading">
@@ -66,6 +73,7 @@ export function CtaFields({
                     }
                     maxLength={300}
                     rows={2}
+                    placeholder={drawn.text}
                 />
             </Field>
             <Field label="Label">
@@ -120,4 +128,26 @@ export function CtaFields({
             ) : null}
         </div>
     );
+}
+
+/**
+ * What the band says with no heading of its own. A half-set button (a call
+ * with no number yet) cannot be rendered; it gets no hint.
+ */
+function useDrawnWords(
+    c: CtaContent,
+    pages: SitePage[],
+): { heading?: string; text?: string } {
+    const name = useEditorSiteName();
+    try {
+        const rendered = toRendered(
+            "cta",
+            { ...c, heading: undefined, text: undefined },
+            { resolvePage: pagePathResolver(pages) },
+        ) as RenderedCta;
+        const words = ctaBandWords(rendered, name);
+        return { heading: words.heading, text: words.text ?? undefined };
+    } catch {
+        return {};
+    }
 }

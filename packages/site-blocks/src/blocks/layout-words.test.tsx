@@ -13,6 +13,7 @@ import type {
 import { BLOCK_META } from "@saroh/block-contract";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import ProjectsSection from "./projects";
 
 import { SAMPLE_PRODUCTS } from "../block-fixture-preview";
 import type { PublicPlan } from "../lib/plans-read";
@@ -349,19 +350,11 @@ describe("reviews' line under the average", () => {
         reviewSummary: { average: 4.8, count: 12 },
         ...over,
     });
-    it("the default, or the merchant's words", () => {
+    // Fixed words: the line states the platform's rule (owner, 5 Dec).
+    it("always states the rule", () => {
         expect(
             text(render(<TestimonialsReviews content={content()} />)),
         ).toContain("Only customers who bought can review.");
-        const after = text(
-            render(
-                <TestimonialsReviews
-                    content={content({ reviewsNote: "Verified buyers only." })}
-                />,
-            ),
-        );
-        expect(after).toContain("Verified buyers only.");
-        expect(after).not.toContain("Only customers");
     });
 });
 
@@ -433,6 +426,37 @@ describe("projects case rows' labels and link", () => {
         expect(after).toContain("Our partDesignClientA hotelScale40 rooms");
         expect(after).toContain("Read the case");
     });
+});
+
+describe("projects' link words on every layout", () => {
+    it.each(["cards", "list", "rows", "caseRows"] as const)(
+        "%s: the default, or the merchant's words",
+        (variant) => {
+            const project = { title: "Hotel menu", link: "/work/hotel" };
+            const before = text(
+                render(
+                    <ProjectsSection
+                        content={{ variant, title: "Work", items: [project] }}
+                    />,
+                ),
+            );
+            expect(before).toContain("View project");
+            const after = text(
+                render(
+                    <ProjectsSection
+                        content={{
+                            variant,
+                            title: "Work",
+                            items: [project],
+                            linkLabel: "Read the case",
+                        }}
+                    />,
+                ),
+            );
+            expect(after).toContain("Read the case");
+            expect(after).not.toContain("View project");
+        },
+    );
 });
 
 describe("gallery feature's heading and line", () => {

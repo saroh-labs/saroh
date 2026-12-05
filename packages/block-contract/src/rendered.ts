@@ -401,7 +401,6 @@ const renderedTestimonials = z.object({
         .object({ average: z.number(), count: z.number().int() })
         .optional(),
     /** The reviews layout's line under the average (5 Dec). */
-    reviewsNote: z.string().optional(),
 });
 
 /**

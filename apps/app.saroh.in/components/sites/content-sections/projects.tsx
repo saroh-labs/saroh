@@ -49,6 +49,12 @@ export function ProjectsFields({
                     placeholder="Selected work"
                 />
             </Field>
+            <LayoutWordField
+                label="Link words"
+                value={c.linkLabel}
+                fallback="View project"
+                onChange={(linkLabel) => patch({ linkLabel })}
+            />
             {/* The Case rows layout's own words (5 Dec). */}
             {c.variant === "caseRows" ? (
                 <>
@@ -68,7 +74,6 @@ export function ProjectsFields({
                             ],
                             ["clientLabel", "Label for who it was for", "For"],
                             ["sizeLabel", "Label for how big", "Size"],
-                            ["linkLabel", "Link words", "View project"],
                         ] as const
                     ).map(([key, label, fallback]) => (
                         <LayoutWordField

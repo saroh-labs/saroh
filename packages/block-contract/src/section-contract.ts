@@ -933,7 +933,6 @@ const testimonialsV1 = z.object({
      * The reviews layout's line under the average. ABSENT, "Only
      * customers who bought can review."
      */
-    reviewsNote: layoutLine,
 });
 
 /**
