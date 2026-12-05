@@ -1831,6 +1831,303 @@ const AI_APPS_SHOTS: Shot[] = [
     },
 ];
 
+/* ── Help: AI apps and the API (release visibility, plan 2026-11-13-002) ──
+ *
+ * `connect-claude` on Gulmohar Salon & Bridal, `connect-chatgpt` on Pulse
+ * Fitness, `connect-other-ai-apps` on Kavi Dental and `api-keys-and-webhooks`
+ * on Northwind, as each article's header says. Their data is the shots
+ * layer (`db:seed:showcase --shots`, `seed/showcase/help-shots.ts`): Claude,
+ * ChatGPT and n8n each connected to its business with a few changes, and
+ * Northwind's API switched on with a key and an address with a delivered
+ * test.
+ *
+ * Saroh's sign-in for an AI app, and the MCP address, live only on an
+ * `api.` host: the release run's bare-port stack has neither, so those are
+ * `supplied`, taken by hand on the local portless stack (lift `supplied`,
+ * run `pnpm --filter @saroh/e2e shots <key>` on a shots database, put it
+ * back), as `ai-consent` is. ChatGPT's sign-in needs ChatGPT's own client
+ * document, which is only reached from ChatGPT: its two are shot in its dev
+ * sign-in walk. A key's "Copy your key now" appears only after Create key
+ * saves, so it is never taken here.
+ */
+const AI_TAB = "/settings/developers";
+/** The connected list: "Connected to <business>". */
+const AI_CONNECTED = 'main section:has(h2:has-text("Connected to"))';
+/** Beside the list: Connect in Claude, in ChatGPT, and the MCP address. */
+const AI_ANOTHER = 'aside:has(h3:text-is("Connect another"))';
+/** An AI app's sign-in, from its first step (shot before Allow: no code is issued). */
+const aiSignIn = (clientId: string, redirect: string) =>
+    `api:/api/auth/oauth2/authorize?${new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        redirect_uri: redirect,
+        scope: "saroh:read saroh:write offline_access",
+        code_challenge: "p7ZuqXBBQMmAPxlhacRYlz9GkdSucYGHKSxCZ05PETA",
+        code_challenge_method: "S256",
+        state: "shots",
+    }).toString()}&resource={mcp}`;
+const CLAUDE_SIGN_IN = aiSignIn(
+    "https://claude.ai/oauth/mcp-oauth-client-metadata",
+    "https://claude.ai/api/mcp/auth_callback",
+);
+/** n8n as the shots layer registered it (an unverified app). */
+const N8N_SIGN_IN = aiSignIn(
+    "seed_sc_shots_n8n",
+    "https://n8n.example.com/rest/oauth2-credential/callback",
+);
+const tick = (business: string): Step => ({
+    click: `role=checkbox[name="${business}"]`,
+});
+const TO_CONSENT: Step[] = [
+    { click: 'button:has-text("Continue")' },
+    { waitFor: 'button:has-text("Don\'t allow")' },
+];
+/** The sign-in's column alone, as `ai-consent`. */
+const SIGN_IN_CLIP: Clip = { selector: "h1 >> xpath=..", pad: 32 };
+const SIGN_IN_VIEW: Viewport = { width: 1024, height: 1200 };
+const BY_HAND =
+    "Taken by hand on the local portless stack (the release run's API has no api. host, so no MCP sign-in or address); retake when the page changes";
+
+const NW_KEYS = "/settings/developers/keys";
+const NW_HOOKS = "/settings/developers/webhooks";
+const SHEET = '[role="dialog"]';
+const SHEET_VIEW: Viewport = { width: 1024, height: 1000 };
+
+const HELP_AI_API_SHOTS: Shot[] = [
+    {
+        key: "help-connect-claude-1",
+        business: "gulmohar",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK_TALL,
+        steps: [{ waitFor: AI_ANOTHER }],
+        mark: `${AI_ANOTHER} a:has-text("Connect in Claude")`,
+        alt: "AI assistants in Settings › API and AI apps at Gulmohar Salon & Bridal (demo salon), with Connect in Claude",
+        caption:
+            "AI assistants at Gulmohar Salon & Bridal (a demo salon), with Connect in Claude.",
+        gap: "Connect in Claude is beside the list of connected assistants; with nothing connected the tab shows Connect beside Claude instead.",
+    },
+    {
+        key: "help-connect-claude-3",
+        business: "gulmohar",
+        role: "owner",
+        route: CLAUDE_SIGN_IN,
+        viewport: SIGN_IN_VIEW,
+        steps: [tick(BUSINESSES.gulmohar.name)],
+        clip: SIGN_IN_CLIP,
+        mark: 'button:has-text("Continue")',
+        supplied: BY_HAND,
+        alt: "Saroh asking which businesses Claude should work with, Gulmohar Salon & Bridal (demo salon) ticked, and Continue",
+        caption:
+            "Picking businesses for Claude, signed in as the owner of Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-connect-claude-4",
+        business: "gulmohar",
+        role: "owner",
+        route: CLAUDE_SIGN_IN,
+        viewport: SIGN_IN_VIEW,
+        steps: [tick(BUSINESSES.gulmohar.name), ...TO_CONSENT],
+        clip: SIGN_IN_CLIP,
+        mark: 'button:text-is("Allow")',
+        supplied: BY_HAND,
+        alt: "Saroh's last step before Claude works with Gulmohar Salon & Bridal (demo salon): what it may and may not do, and Allow",
+        caption:
+            "The last step before Claude works with Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-connect-claude-6",
+        business: "gulmohar",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "Claude listed under Connected to Gulmohar Salon & Bridal (demo salon), with who connected it and when it was last used",
+        caption: "Claude connected to Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-connect-chatgpt-1",
+        business: "pulse",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK_TALL,
+        steps: [{ waitFor: AI_ANOTHER }],
+        mark: `${AI_ANOTHER} a:has-text("Connect in ChatGPT")`,
+        alt: "AI assistants in Settings › API and AI apps at Pulse Fitness (demo gym), with Connect in ChatGPT",
+        caption:
+            "AI assistants at Pulse Fitness (a demo gym), with Connect in ChatGPT.",
+    },
+    {
+        key: "help-connect-chatgpt-3",
+        business: "pulse",
+        role: "owner",
+        route: "accounts:/oauth/pick-business",
+        viewport: SIGN_IN_VIEW,
+        supplied:
+            "Saroh's pick page as ChatGPT opens it on saroh.io, shot in ChatGPT's dev sign-in walk as the owner of Pulse Fitness: no stack here has ChatGPT's client document",
+        alt: "Saroh asking which businesses ChatGPT should work with, Pulse Fitness (demo gym) ticked, and Continue",
+        caption:
+            "Picking businesses for ChatGPT, signed in as the owner of Pulse Fitness (a demo gym).",
+    },
+    {
+        key: "help-connect-chatgpt-4",
+        business: "pulse",
+        role: "owner",
+        route: "accounts:/oauth/consent",
+        viewport: SIGN_IN_VIEW,
+        supplied:
+            "Saroh's consent page as ChatGPT opens it on saroh.io, shot in ChatGPT's dev sign-in walk before Allow: no stack here has ChatGPT's client document",
+        alt: "Saroh's last step before ChatGPT works with Pulse Fitness (demo gym): what it may and may not do, and Allow",
+        caption:
+            "The last step before ChatGPT works with Pulse Fitness (a demo gym).",
+    },
+    {
+        key: "help-connect-chatgpt-6",
+        business: "pulse",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "ChatGPT listed under Connected to Pulse Fitness (demo gym), with who connected it and when it was last used",
+        caption: "ChatGPT connected to Pulse Fitness (a demo gym).",
+    },
+    {
+        key: "help-connect-other-ai-apps-1",
+        business: "kavi",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK_TALL,
+        steps: [{ waitFor: AI_ANOTHER }],
+        clip: { selector: AI_ANOTHER, pad: 12 },
+        mark: `${AI_ANOTHER} button:has-text("Copy")`,
+        supplied: BY_HAND,
+        alt: "Using another AI app? Paste this address into it: Saroh's MCP server address at Kavi Dental (demo clinic), with Copy",
+        caption:
+            "The MCP server address at Kavi Dental (a demo clinic), with Copy.",
+    },
+    {
+        key: "help-connect-other-ai-apps-5",
+        business: "kavi",
+        role: "owner",
+        route: N8N_SIGN_IN,
+        viewport: SIGN_IN_VIEW,
+        steps: [tick(BUSINESSES.kavi.name), ...TO_CONSENT],
+        clip: SIGN_IN_CLIP,
+        mark: 'button:text-is("Allow")',
+        supplied: BY_HAND,
+        alt: "Saroh's last step before n8n works with Kavi Dental (demo clinic), marked Unverified app, with Allow",
+        caption:
+            "Allowing n8n at Kavi Dental (a demo clinic), marked Unverified app.",
+    },
+    {
+        key: "help-connect-other-ai-apps-6",
+        business: "kavi",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "n8n listed under Connected to Kavi Dental (demo clinic), with who connected it and when it was last used",
+        caption: "n8n connected to Kavi Dental (a demo clinic).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-1",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: HELP_DESK,
+        steps: [{ waitFor: 'button[aria-label="Open Accounts sync"]' }],
+        mark: 'main button:has-text("New key")',
+        alt: "Connections (API keys) in Settings › API and AI apps at Northwind Supply (demo shop), with one key and New key",
+        caption: "Connections at Northwind Supply (a demo shop), with New key.",
+        gap: "The shots data has a key already (step 4 opens it), so the list isn't empty.",
+    },
+    {
+        key: "help-api-keys-and-webhooks-2",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'main button:has-text("New key")' },
+            { waitFor: SHEET },
+            { fill: `${SHEET} input[maxlength="80"]`, value: "Stock sync" },
+            // Out of the field, so no focus ring is in the picture.
+            { click: `${SHEET} h2` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Create key")`,
+        alt: "A new server key named Stock sync at Northwind Supply (demo shop): the kind of key, what it can do, when it stops working, and Create key",
+        caption:
+            "A server key for stock sync at Northwind Supply (a demo shop).",
+    },
+    {
+        // "Copy your key now" opens only once Create key has saved a key,
+        // and nothing here saves.
+        key: "help-api-keys-and-webhooks-3",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: SHEET_VIEW,
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Copy key")`,
+        supplied:
+            "Taken by hand on a throwaway shots database: New key, Stock sync, Create key, then the Copy your key now sheet (a sample key); revoke it after",
+        alt: "Copy your key now at Northwind Supply (demo shop): a sample server key shown once, Copy key and I've saved it",
+        caption:
+            "The key, shown once, at Northwind Supply (a demo shop, sample key).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-4",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'button[aria-label="Open Accounts sync"]' },
+            { waitFor: SHEET },
+        ],
+        clip: { selector: SHEET },
+        alt: "The Accounts sync key's sheet at Northwind Supply (demo shop): how it starts, what it can do, Replace key, Revoke and Edit what it can do",
+        caption: "A key's sheet at Northwind Supply (a demo shop).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-5",
+        business: "northwind",
+        role: "owner",
+        route: NW_HOOKS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'main button:has-text("Add an address")' },
+            { waitFor: SHEET },
+            { fill: `${SHEET} input[maxlength="80"]`, value: "Order sync" },
+            {
+                fill: `${SHEET} input[inputmode="url"]`,
+                value: "https://hooks.example.com/saroh",
+            },
+            { click: `${SHEET} h2` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Add address")`,
+        alt: "Add an address at Northwind Supply (demo shop): the name Order sync, an https address, what to tell it about, and Add address",
+        caption: "A webhook for order sync at Northwind Supply (a demo shop).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-6",
+        business: "northwind",
+        role: "owner",
+        route: NW_HOOKS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'button[aria-label="Open Order sync"]' },
+            { waitFor: `${SHEET} [data-delivery-log] li` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Send a test")`,
+        alt: "The Order sync address at Northwind Supply (demo shop): its signing secret, Send a test, and a test message Delivered under Latest messages",
+        caption: "A delivered test at Northwind Supply (a demo shop).",
+    },
+];
+
 /** Home's "New" notices (AI apps, the menu): a moment, not what a step shows. */
 const HIDE_AI_MOMENT: Step = { hide: '[data-moment^="new-"]' };
 /** Home's desk layout; the phone one is in the page too, hidden. */
@@ -2435,5 +2732,6 @@ export const SHOTS: Shot[] = [
     ...STOCK_SHOTS,
     ...SHARE_SHOTS,
     ...AI_APPS_SHOTS,
+    ...HELP_AI_API_SHOTS,
     ...ASK_AI_SHOTS,
 ];

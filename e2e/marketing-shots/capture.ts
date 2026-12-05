@@ -254,25 +254,31 @@ function nameOwner(business: Business) {
  * machine-only address (owner, 16 Nov 2026). Nothing is saved.
  */
 async function productionHosts(page: Page) {
-    await page.evaluate(() => {
-        const local = /\.saroh\.app\.localhost(:\d+)?/g;
-        const walker = document.createTreeWalker(
-            document.body,
-            NodeFilter.SHOW_TEXT,
-        );
-        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            if (n.nodeValue?.includes(".saroh.app.localhost"))
-                n.nodeValue = n.nodeValue.replace(local, ".saroh.app");
-        }
-        for (const el of Array.from(
-            document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-                "input, textarea",
-            ),
-        )) {
-            if (el.value.includes(".saroh.app.localhost"))
-                el.value = el.value.replace(local, ".saroh.app");
-        }
-    });
+    await page.evaluate(
+        (mcpHost) => {
+            // Sites, and the MCP address (`help-connect-other-ai-apps-1`).
+            const swap = (s: string) =>
+                s
+                    .replace(/\.saroh\.app\.localhost(:\d+)?/g, ".saroh.app")
+                    .replace(/mcp\.saroh\.localhost(:\d+)?/g, mcpHost);
+            const walker = document.createTreeWalker(
+                document.body,
+                NodeFilter.SHOW_TEXT,
+            );
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                if (n.nodeValue?.includes(".localhost"))
+                    n.nodeValue = swap(n.nodeValue);
+            }
+            for (const el of Array.from(
+                document.querySelectorAll<
+                    HTMLInputElement | HTMLTextAreaElement
+                >("input, textarea"),
+            )) {
+                if (el.value.includes(".localhost")) el.value = swap(el.value);
+            }
+        },
+        `mcp.${GLOBAL ? "saroh.tech" : "saroh.in"}`,
+    );
 }
 
 /** The marked control's box within the area `clip` (CSS px), as fractions. */
