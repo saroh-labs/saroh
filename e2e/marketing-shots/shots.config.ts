@@ -2024,7 +2024,7 @@ const HELP_ASK_AI_SHOTS: Shot[] = [
             { click: 'header button:has-text("Ask AI")' },
             { waitFor: '[data-ask-ai-panel] h3:has-text("Ask about")' },
         ],
-        mark: 'header button:has-text("Ask AI")',
+        // No mark: the open sheet covers the header's Ask AI button.
         alt: "Ask AI opened beside Home at Gulmohar Salon & Bridal (demo salon): Ask about Gulmohar Salon & Bridal and ready questions",
         caption:
             "Ask AI's first open at Gulmohar Salon & Bridal (a demo salon).",

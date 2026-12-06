@@ -374,8 +374,8 @@ export const CAPTURED: Record<
     "ask-start": {
         src: "/shots/v2/ask-start.webp",
         alt: "Ask AI at Thistlewick Bakery (demo bakery) before a question, with ready questions",
-        width: 880,
-        height: 1678,
+        width: 960,
+        height: 1800,
     },
     "ask-answer": {
         src: "/shots/v2/ask-answer.webp",
