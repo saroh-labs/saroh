@@ -36,8 +36,9 @@ const CHAIN_LOCK = `job-chain:${CALENDAR_SWEEP_TYPE}`;
  *   checked, tells the person once (`calendar.behind`): slots are on
  *   Saroh's own times. Once per stale spell: not again until a read lands.
  *
- * - a disconnected account kept past `GOOGLE_CALENDAR_DISCONNECTED_KEEP_DAYS`
- *   is deleted, with the record of its events.
+ * - a disconnected account kept past `GOOGLE_CALENDAR_DISCONNECTED_KEEP_DAYS`,
+ *   or one Google cut off (LAPSED) that long ago, is deleted, with the
+ *   record of its events.
  *
  * No Google call: it only queues, tells and deletes. A connection that fails is
  * logged and the rest go on; it throws only when the next run can't be
@@ -179,7 +180,7 @@ export class CalendarSweepJob {
     }
 
     /**
-     * Delete disconnected accounts kept past their time (L1): the address
+     * Delete disconnected or lapsed accounts kept past their time (L1): the address
      * and the record of the events left in Google go with the row. A held
      * business's are kept until the hold lifts (DEC-122): which account a
      * member linked, and which events Saroh put in it, can be evidence.
@@ -188,12 +189,13 @@ export class CalendarSweepJob {
         // Read raw under SKIP_ENV_VALIDATION, where the schema's default never applies.
         const keepDays =
             Number(env.GOOGLE_CALENDAR_DISCONNECTED_KEEP_DAYS) || 30;
+        const before = new Date(now.getTime() - keepDays * 86_400_000);
         const { count } = await prisma.googleCalendarConnection.deleteMany({
             where: {
-                status: "DISCONNECTED",
-                updatedAt: {
-                    lt: new Date(now.getTime() - keepDays * 86_400_000),
-                },
+                OR: [
+                    { status: "DISCONNECTED", updatedAt: { lt: before } },
+                    { status: "LAPSED", lapsedAt: { lt: before } },
+                ],
                 organization: NOT_ON_LEGAL_HOLD,
             },
         });

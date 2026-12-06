@@ -7699,3 +7699,10 @@ object doesn't prove the read carries the field.
 **Cause**: accounts' `sourceOf` read `src` and utm from the sign-up link whenever it held any of them, and the `saroh_src` cookie only otherwise. Every Start free button on saroh.in adds its own `src`, so the cookie, the only place the ad's utm was kept, was never read. A unit test asserted that behaviour. A live check (one view through `?src=home-hero`, one without, the same cookie) showed it.
 **Fix**: `src` comes from the link, else the cookie; utm from the link only when it carries some, else the cookie. `utm_content` is kept now too, from saroh.in's cookie to the event and the business.
 **Rule**: test a tracking path the way a visitor travels it (land with tags, click a real button), not one hop at a time.
+
+## The privacy policy promised a deletion one calendar path didn't do (6 Dec 2026)
+
+- **Symptom:** the policy (rewritten for Google's OAuth review) said removing Saroh in your Google account deletes your calendar choices and busy times; a reviewing agent found the lapse path (`markLapsed`) kept both, with no end date.
+- **Cause:** the policy was checked against the Disconnect path only; Google cutting access is a second way a connection ends, and it was written to keep choices for a reconnect (U7) before the policy said otherwise.
+- **Fix:** `markLapsed` drops busy times and choices too; the sweep deletes LAPSED rows 30 days after `lapsedAt`, as it does DISCONNECTED ones. Both policies say what stays and for how long.
+- **Rule:** before a privacy sentence says "deletes", find every path that ends the thing (button, admin, leaving, account closed, provider revoking, expiry) and check each one. DEC-233's 6 Dec amendment.
