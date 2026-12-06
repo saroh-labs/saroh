@@ -29,9 +29,12 @@
  * deletes, 4 Dec, the owner asked for it for Google's OAuth review, NOT
  * YET in the owner's doc; Anthropic keeps Ask AI questions under its own
  * retention policy and does not train on them, 4 Dec, DEC-287, the owner chose it, NOT YET
- * in the owner's doc; AI apps you connect and the AI activity log kept 90
- * days, 5 Dec, drafted from the owner's 13 Nov resolution (release ticket
- * 06), wording approved by the owner 6 Dec).
+ * in the owner's doc; data protection spelled out (encryption in transit
+ * and at rest, keys, passwords, staff access), 6 Dec, the owner asked for
+ * it for Google's OAuth review, NOT YET in the owner's doc; AI apps you
+ * connect and the AI activity log kept 90 days, 5 Dec, drafted from the
+ * owner's 13 Nov resolution (release ticket 06), wording approved by the
+ * owner 6 Dec).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -118,7 +121,7 @@ When you connect Google Calendar, Saroh asks for the list of your calendars, so 
 
 To keep your busy times free, Saroh reads when your other events on the calendars you chose start and end, and whether you made or accepted them. It does not ask Google for their titles, descriptions, locations or guests. It keeps only the start and end of each busy time, and shows it to your team as “Busy”. If Google tells Saroh that a calendar changed, the notice says only that it changed.
 
-The access Google gives Saroh is stored encrypted. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.
+Saroh never stores Google's short-lived access token: it asks Google for a fresh one each time it needs one. The longer-lived token Google gives Saroh is encrypted with AES-256-GCM before it is stored, with a key kept apart from the database and used only for Google Calendar, and it is tied to your business and that connection, so it can't be used for anyone else. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.
 
 Saroh's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We don't use it for advertising, don't sell it, don't let people read it unless you ask us to for support or the law requires it, and don't use it to train AI models.
 
@@ -182,7 +185,12 @@ If you reach saroh.in from a Saroh team member's link, saroh.in keeps their code
 
 ## How we protect it
 
-Everything travels encrypted. Each business's data is kept apart from every other's: every read and write is limited to the business it belongs to. Payment keys you connect are stored encrypted, and only people who need access have it.
+- **In transit.** Everything between you, Saroh and the outside services Saroh uses travels encrypted over HTTPS (TLS).
+- **Sensitive data at rest.** Google Calendar access, payment keys you connect, social accounts you connect and other access keys are encrypted with AES-256-GCM before they are stored. The encryption keys are kept apart from the database, and each kind of data has its own key.
+- **Passwords.** We store only a one-way hash of your password, never the password itself.
+- **Each business kept apart.** Every read and write is limited to the business it belongs to, and to the people that business has given access.
+- **Who at Saroh can see it.** Only the people who need access have it. Our support team can open a business's data only with a recorded reason, for 30 minutes at a time, and every opening is logged.
+- **Kept no longer than needed.** We delete data on the schedule in "How long we keep it", and Google data as soon as you disconnect.
 
 ## Age
 

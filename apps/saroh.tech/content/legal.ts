@@ -386,8 +386,19 @@ export const PRIVACY: readonly LegalSection[] = [
         paragraphs: [
             "When you connect Google Calendar, Saroh asks for the list of your calendars, so you can choose the calendar your bookings go on and the calendars to check for busy times. It adds, changes and removes only the calendar events it makes for your bookings, and uses Meet settings only for the links it adds.",
             "To keep your busy times free, Saroh reads when your other events on the calendars you chose start and end, and whether you made or accepted them. It does not ask Google for their titles, descriptions, locations or guests. It keeps only the start and end of each busy time, and shows it to your team as “Busy”. If Google tells Saroh that a calendar changed, the notice says only that it changed.",
-            "The access Google gives Saroh is stored encrypted. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.",
+            "Saroh never stores Google's short-lived access token: it asks Google for a fresh one each time it needs one. The longer-lived token Google gives Saroh is encrypted with AES-256-GCM before it is stored, with a key kept apart from the database and used only for Google Calendar, and it is tied to your business and that connection, so it can't be used for anyone else. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.",
             "Saroh's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We don't use it for advertising, don't sell it, don't let people read it unless you ask us to for support or the law requires it, and don't use it to train AI models.",
+        ],
+    },
+    {
+        title: "How we protect it",
+        items: [
+            "In transit: everything between you, Saroh and the outside services Saroh uses travels encrypted over HTTPS (TLS).",
+            "Sensitive data at rest: Google Calendar access, payment keys you connect, social accounts you connect and other access keys are encrypted with AES-256-GCM before they are stored. The encryption keys are kept apart from the database, and each kind of data has its own key.",
+            "Passwords: we store only a one-way hash of your password, never the password itself.",
+            "Each business kept apart: every read and write is limited to the business it belongs to, and to the people that business has given access.",
+            "Who at Saroh can see it: only the people who need access have it. Our support team can open a business's data only with a recorded reason, for 30 minutes at a time, and every opening is logged.",
+            "Kept no longer than needed: we delete data we no longer need, and Google data as soon as you disconnect.",
         ],
     },
     {
