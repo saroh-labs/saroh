@@ -105,7 +105,7 @@ export const HELP_ARTICLES = [
         slug: "connect-other-ai-apps",
         title: "Connect other AI apps",
     },
-    { slug: "ask-ai", title: "Ask AI about your business", waitsFor: "ask-ai" },
+    { slug: "ask-ai", title: "Ask AI about your business" },
     { slug: "share-a-post", title: "Share a post", waitsFor: "social" },
     {
         slug: "api-keys-and-webhooks",

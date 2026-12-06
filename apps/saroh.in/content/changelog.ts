@@ -122,6 +122,30 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         description:
             "Saroh API keys and webhooks: secret and publishable keys an owner controls, and signed webhooks for orders, bookings and enquiries.",
     },
+    {
+        slug: "ask-ai",
+        publishOn: "2026-12-06",
+        waitsFor: "ask-ai",
+        kind: "New",
+        title: "Ask AI: ask about your business",
+        summary:
+            "Ask in English, Hinglish or Hindi how the week went, what's selling or who hasn't come back, and get the answer from your own records.",
+        lead: "Ask AI sits at the top of Saroh. Ask a question about your business and it answers from your own bookings, orders, customers and products.",
+        sections: [
+            {
+                name: "Answers from your own records",
+                body: "It answers from the same records Home and Insights use, says where each answer came from and links to that screen. It answers only from what your role lets you see.",
+                link: { label: "See Ask AI", href: "/features/ask-ai" },
+            },
+            {
+                name: "Nothing saved without you",
+                body: "Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm. It never deletes, cancels or refunds.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Ask AI in Saroh: ask about your bookings, orders and customers in English, Hinglish or Hindi, answered from your own records.",
+    },
     /**
      * The production release of late Nov 2026 (release PR #1530): only what
      * is on by default for every merchant (ledger CL18–CL27). Google busy
@@ -455,29 +479,6 @@ export const WAITING_ENTRIES: readonly WaitingEntry[] = [
         signoff: "Team Saroh",
         description:
             "Share and posts in Saroh: turn a product, service, offer or page into a post in your website's look, and share it from your phone or computer.",
-    },
-    {
-        slug: "ask-ai",
-        waitsFor: "ask-ai",
-        kind: "New",
-        title: "Ask AI: ask about your business",
-        summary:
-            "Ask in English, Hinglish or Hindi how the week went, what's selling or who hasn't come back, and get the answer from your own records.",
-        lead: "Ask AI sits at the top of Saroh. Ask a question about your business and it answers from your own bookings, orders, customers and products.",
-        sections: [
-            {
-                name: "Answers from your own records",
-                body: "It answers from the same records Home and Insights use, says where each answer came from and links to that screen. It answers only from what your role lets you see.",
-                link: { label: "See Ask AI", href: "/features/ask-ai" },
-            },
-            {
-                name: "Nothing saved without you",
-                body: "Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm. It never deletes, cancels or refunds.",
-            },
-        ],
-        signoff: "Team Saroh",
-        description:
-            "Ask AI in Saroh: ask about your bookings, orders and customers in English, Hinglish or Hindi, answered from your own records.",
     },
 ];
 
