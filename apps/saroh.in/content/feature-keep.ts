@@ -14,7 +14,7 @@ import type { KeepSlug } from "@saroh/marketing/content-types";
 import type { ClaimSwitch } from "@saroh/marketing/feature-switches";
 
 /** The day these words last changed (`pnpm check:content-dates`). */
-export const UPDATED = "2026-11-15";
+export const UPDATED = "2026-12-06";
 
 /** The Keep pages: every record feature. Website, Share, Ask AI and AI apps have their own. */
 export { KEEP_SLUGS, type KeepSlug } from "@saroh/marketing/content-types";
@@ -85,7 +85,7 @@ export const KEEP_WORDS: Record<KeepSlug, KeepWords> = {
             title: "Ask about your orders.",
             body: "Type a question the way you'd ask Ravi at the counter. The answer shows the rows behind it and which parts of the business it read.",
             link: {
-                label: "Ask AI, on Grow and Pro",
+                label: "Ask AI, on paid plans",
                 claim: "ask-ai-plans",
                 fallback: "Ask AI",
             },

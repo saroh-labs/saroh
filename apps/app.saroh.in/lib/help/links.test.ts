@@ -65,7 +65,7 @@ describe("the articles the app links to", () => {
     it("leave out of the app's links an article waiting on a switch", () => {
         const linked = LINKED_HELP_ARTICLES.map((a) => a.slug);
         expect(linked).toContain("add-your-first-product");
-        expect(linked).not.toContain("ask-ai");
+        expect(linked).not.toContain("share-a-post");
         expect(linked).toHaveLength(
             HELP_ARTICLES.filter((a) => !("waitsFor" in a)).length,
         );

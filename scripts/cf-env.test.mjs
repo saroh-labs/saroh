@@ -159,9 +159,10 @@ test("the scheduled run deploys nothing when this isn't the launch", () => {
 });
 
 test("saroh.in's release switches: on in dev; in production only the released ones", () => {
-    // Released 6 Dec 2026 (AI apps and the API, FEATURE_RELEASE.md).
+    // Released 6 Dec 2026 (AI apps, the API and Ask AI, FEATURE_RELEASE.md).
     const RELEASED = new Set([
         "NEXT_PUBLIC_AI_APPS",
+        "NEXT_PUBLIC_ASK_AI",
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
     ]);

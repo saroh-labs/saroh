@@ -34,7 +34,8 @@
  * it for Google's OAuth review, NOT YET in the owner's doc; AI apps you
  * connect and the AI activity log kept 90 days, 5 Dec, drafted from the
  * owner's 13 Nov resolution (release ticket 06), wording approved by the
- * owner 6 Dec).
+ * owner 6 Dec; Ask AI conversations kept 90 days, 6 Dec, the owner said
+ * yes, as the code deletes them).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -156,6 +157,7 @@ Our servers and database are in **India**. Some providers above may process data
 | An email or WhatsApp number given for a free download | 12 months after you last asked for it |
 | Security logs | 1 year |
 | AI activity (what an AI app read or changed in your business) | 90 days |
+| Ask AI conversations (your questions and its answers) | 90 days |
 | A suspended account under investigation | As long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested |
 | Recordings of use | 30 days |
 | A Google Calendar you disconnect, or remove Saroh from in your Google account | Its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up: 30 days after you disconnect it or remove Saroh |
