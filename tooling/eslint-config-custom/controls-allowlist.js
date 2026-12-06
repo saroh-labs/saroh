@@ -259,6 +259,8 @@ export const RAW_ALLOWED = {
     "components/sites/looks/site-colours-card.tsx": ["button"],
     // button: Brand's "Customise components" row, two lines that open the list (DEC-237)
     "components/sites/looks/component-styles.tsx": ["button"],
+    // button: Brand's header, footer and account choices, a picture over its name; and the row that opens them (U9)
+    "components/sites/looks/brand-choice-cards.tsx": ["button"],
     // button, input: today's Brand panel, parked behind the Website area switch (owner, 20 Nov)
     "components/sites/looks/legacy/component-styles.tsx": ["button"],
     "components/sites/looks/legacy/style-panel.tsx": ["input"],

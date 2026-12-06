@@ -1,6 +1,12 @@
 "use client";
 
-import type { ComponentKind } from "@saroh/block-contract";
+import type {
+    AccountLayout,
+    ChromeFooter,
+    ChromeHeader,
+    ComponentKind,
+    SignInLayout,
+} from "@saroh/block-contract";
 import {
     COMPONENT_LABELS,
     COMPONENT_OPTION_LABELS,
@@ -13,7 +19,9 @@ import { useEffect, useRef, useState } from "react";
 import { colourName } from "@/lib/share-item/share";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { activeColourway } from "@/lib/sites/style";
+import { ACCOUNT_LAYOUT_NAMES, SIGN_IN_NAMES } from "./account-look-picker";
 import { resetBody, ResetStyle } from "./brand-sheet-parts";
+import { FOOTER_NAMES, HEADER_NAMES } from "./chrome-picker";
 import { lookName } from "./look-picker";
 
 /** The colour rows in the Brand panel's words (RULES §1), by row key. */
@@ -133,6 +141,41 @@ export function describeChange(
             words: `${name(a.fontPair)} to ${name(b.fontPair)}`,
         };
     }
+    if (has("chrome")) {
+        const ch = (st: SiteStyle) => st.chrome ?? {};
+        const own = `${lookName(b.look)}’s own`;
+        if (ch(a).header !== ch(b).header) {
+            const name = (h?: ChromeHeader) => (h ? HEADER_NAMES[h] : own);
+            return {
+                part: "Header",
+                words: `${name(ch(a).header)} to ${name(ch(b).header)}`,
+            };
+        }
+        if (ch(a).footer !== ch(b).footer) {
+            const name = (f?: ChromeFooter) => (f ? FOOTER_NAMES[f] : own);
+            return {
+                part: "Footer",
+                words: `${name(ch(a).footer)} to ${name(ch(b).footer)}`,
+            };
+        }
+        return { part: "Header and footer", words: "Words changed" };
+    }
+    if (has("account")) {
+        const ac = (st: SiteStyle) => st.account ?? {};
+        if (ac(a).layout !== ac(b).layout) {
+            const name = (l?: AccountLayout) =>
+                l ? ACCOUNT_LAYOUT_NAMES[l] : "As it is now";
+            return {
+                part: "Customer account",
+                words: `${name(ac(a).layout)} to ${name(ac(b).layout)}`,
+            };
+        }
+        const name = (l?: SignInLayout) => SIGN_IN_NAMES[l ?? "plain"];
+        return {
+            part: "Sign-in page",
+            words: `${name(ac(a).signIn)} to ${name(ac(b).signIn)}`,
+        };
+    }
     const colour = leaves.find(([k]) => k === "colours");
     if (colour?.[1]) {
         const row = colour[1];
@@ -170,6 +213,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 let nextId = 1;
 
+/** Keystrokes closer than this are one change of words. */
+const TYPING_MS = 3000;
+
 /**
  * This visit's changes to the look, newest first, each with an Undo that
  * puts back only the fields it changed (U24b). Lives beside the style in
@@ -197,18 +243,34 @@ export function useLookChanges(
             named.current ?? describeChange(before, style, options, leaves);
         named.current = null;
         if (leaves.length === 0) return;
-        setList((now) => [
-            {
-                id: nextId++,
-                ...label,
-                at: Date.now(),
-                before: leaves.map((leaf) => ({
-                    leaf,
-                    value: valueAt(before, leaf),
-                })),
-            },
-            ...now,
-        ]);
+        const at = Date.now();
+        setList((now) => {
+            /*
+             * Typing the header and footer's words is one change, not one
+             * a letter: the newest stays, keeping what came before it.
+             */
+            const last = now.at(0);
+            if (
+                last &&
+                label.words === "Words changed" &&
+                last.words === label.words &&
+                at - last.at < TYPING_MS
+            ) {
+                return [{ ...last, at }, ...now.slice(1)];
+            }
+            return [
+                {
+                    id: nextId++,
+                    ...label,
+                    at,
+                    before: leaves.map((leaf) => ({
+                        leaf,
+                        value: valueAt(before, leaf),
+                    })),
+                },
+                ...now,
+            ];
+        });
     }, [style, options]);
 
     return {

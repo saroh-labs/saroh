@@ -13,6 +13,7 @@ import { FALLBACK_TIME_ZONE, weekdayIn } from "./lib/opening-hours";
 import { phoneText } from "./lib/phone";
 import { useScrollLock } from "./lib/sheet-shell";
 import type { SiteSession } from "./look-chrome";
+import { CHROME_WORD_DEFAULTS } from "./look-chrome";
 import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
 import { LookIcon } from "./look-icons";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
@@ -294,7 +295,8 @@ export function LookMenu({
                                       className="grid gap-1.5 px-6 pt-6"
                                   >
                                       <p className="text-site-muted m-0 text-xs font-semibold uppercase tracking-[0.16em]">
-                                          {words?.visitUs ?? "Visit us"}
+                                          {words?.visitUs ??
+                                              CHROME_WORD_DEFAULTS.visitUs}
                                       </p>
                                       <p className="text-site-body m-0 text-sm leading-relaxed">
                                           {facts.address}
@@ -341,7 +343,8 @@ export function LookMenu({
                                               size={20}
                                           />
                                           <span className={underline}>
-                                              {words?.call ?? "Call"}
+                                              {words?.call ??
+                                                  CHROME_WORD_DEFAULTS.call}
                                           </span>
                                       </a>
                                   ) : null}
