@@ -355,9 +355,11 @@ describe("saroh.tech's words", () => {
         for (const p of [...featureList, ...solutionList, ...TRADE_PAGES]) {
             expect(p.seoTitle.length, p.slug).toBeLessThanOrEqual(52);
             expect(p.seoDescription.length, p.slug).toBeLessThanOrEqual(150);
-            expect(p.sub.toLowerCase(), p.slug).toContain(p.phrase);
+            expect(p.sub.toLowerCase(), p.slug).toContain(
+                p.phrase.toLowerCase(),
+            );
             expect(p.seoTitle.toLowerCase(), p.slug).toContain(
-                p.phrase.split(" ")[0],
+                p.phrase.split(" ")[0].toLowerCase(),
             );
         }
         expect(`${home.seoTitle} | Saroh`.length).toBeLessThanOrEqual(60);

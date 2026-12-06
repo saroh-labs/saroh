@@ -37,6 +37,8 @@
             // edition by host, so that would give India's catalogue.
             "vars": {
                 "GLOBAL_PRODUCTION_HOSTS": "on",
+                // Ask AI (owner, 7 Dec 2026): Global's paid plans carry it.
+                "NEXT_PUBLIC_ASK_AI": "on",
                 "API_URL": "https://api.saroh.tech",
             },
             "assets": {

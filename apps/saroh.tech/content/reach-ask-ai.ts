@@ -411,7 +411,7 @@ export function askAiWords({
         faq: [
             {
                 q: "Where do the answers come from?",
-                a: "From your own records in Saroh, in the same figures Home and Insights show. Each answer says which parts of the business it read and links to that screen.",
+                a: "From your own records in Saroh, the same records Home and Insights use. Each answer says which parts of the business it read and links to that screen.",
             },
             {
                 q: "Does opening it do anything?",
