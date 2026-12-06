@@ -322,6 +322,12 @@ export interface SiteStyleOptions {
      * template's look is the business's starting look. Null without one.
      */
     startColourway: string | null;
+    /**
+     * The customer account area is on (`SITE_ACCOUNT_AREA`): Brand offers
+     * the account's layouts (KTD-8) only then. Set by the site read
+     * (`sites.service.ts`), which reads the environment; absent is off.
+     */
+    accountArea?: boolean;
 }
 
 /**

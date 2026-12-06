@@ -7,7 +7,7 @@ import { CookieChoicesButton } from "./consent-banner";
 import { FooterSessionLinks } from "./footer-session-links";
 import { phoneText } from "./lib/phone";
 import type { SiteSession } from "./look-chrome";
-import { VISIT_US_ID, VISIT_US_LABEL } from "./look-chrome";
+import { CHROME_WORD_DEFAULTS, VISIT_US_ID } from "./look-chrome";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -322,7 +322,7 @@ function ReachLinks({
                     rel="noopener noreferrer"
                     className={className}
                 >
-                    {words?.directions ?? "Get directions"}
+                    {words?.directions ?? CHROME_WORD_DEFAULTS.directions}
                 </a>
             ) : null}
             {shown.phone ? (
@@ -335,7 +335,7 @@ function ReachLinks({
                             : `Call ${phoneText(shown.phone)}`
                     }
                 >
-                    {words?.call ?? "Call"}
+                    {words?.call ?? CHROME_WORD_DEFAULTS.call}
                 </a>
             ) : null}
             {whatsapp ? (
@@ -345,7 +345,7 @@ function ReachLinks({
                     rel="noopener noreferrer"
                     className={className}
                 >
-                    {words?.whatsapp ?? "WhatsApp"}
+                    {words?.whatsapp ?? CHROME_WORD_DEFAULTS.whatsapp}
                 </a>
             ) : null}
         </>
@@ -484,7 +484,7 @@ function ChosenFooter({
         <div className="grid gap-6 pb-10">
             <div id={VISIT_US_ID} className="grid scroll-mt-6 gap-6">
                 <p className="text-site-footer-muted m-0 text-[15px]">
-                    {said?.visitUs ?? VISIT_US_LABEL}
+                    {said?.visitUs ?? CHROME_WORD_DEFAULTS.visitUs}
                 </p>
                 <address className="font-site-heading -mt-3 whitespace-pre-line text-[40px] font-normal not-italic leading-[0.98] tracking-[-0.02em] min-[700px]:text-[96px]">
                     {place.address
@@ -498,7 +498,7 @@ function ChosenFooter({
                         hours={week}
                         timeZone={contact?.timeZone}
                         now={now}
-                        label={said?.hours ?? "Hours"}
+                        label={said?.hours ?? CHROME_WORD_DEFAULTS.hours}
                         labelAs="h2"
                         labelClassName={heading}
                         flush

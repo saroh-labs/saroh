@@ -413,6 +413,8 @@ export function DraftPreview({
             name={chrome.name}
             navigation={chrome.navigation}
             look={look}
+            // The owner's header layout (U9), as the live site draws it.
+            chrome={style?.chrome}
         />
     ) : null;
     // Always drawn, as on the live site: with nothing written its line is
@@ -424,6 +426,7 @@ export function DraftPreview({
             name={chrome.name}
             // The menu again at the foot, as the live site lists it.
             look={look}
+            chrome={style?.chrome}
         />
     ) : null;
 

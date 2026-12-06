@@ -1,4 +1,4 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { ChromeWord, LookId, SiteChrome } from "@saroh/block-contract";
 import { parseChrome } from "@saroh/block-contract";
 
 import { lookOf } from "./look-context";
@@ -46,6 +46,22 @@ export interface SiteSession {
 export const VISIT_US_ID = "site-visit";
 export const VISIT_US_HREF = `#${VISIT_US_ID}`;
 export const VISIT_US_LABEL = "Visit us";
+
+/**
+ * The chrome's own words when the owner wrote none (`chrome.words`, 5 Dec):
+ * what the header, the footer and the phone menu draw, and what the Brand
+ * panel shows as each box's placeholder. The main action's words are the
+ * action's own (`SITE_PRIMARY_ACTIONS`).
+ */
+export const CHROME_WORD_DEFAULTS = {
+    visitUs: VISIT_US_LABEL,
+    hours: "Hours",
+    visit: "Visit",
+    talk: "Talk",
+    directions: "Get directions",
+    call: "Call",
+    whatsapp: "WhatsApp",
+} as const satisfies Record<Exclude<ChromeWord, "action">, string>;
 
 /** An entry that already opens where to find the business. */
 function isVisitEntry(item: SiteNavItem): boolean {

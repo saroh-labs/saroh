@@ -37,6 +37,7 @@ import {
     authorize,
     ROLE_DENIED,
 } from "../organizations/organization-policy";
+import { accountAreaOn } from "../site-accounts/account-area";
 import type { ChangeVerdict, UnitApproval } from "./change-approvals";
 import {
     APPROVAL_OFF_MESSAGE,
@@ -1743,12 +1744,16 @@ export class SitesService {
             }),
             style: parseSiteStyle(style),
             // The template's colourways join the choices (DEC-090).
-            styleOptions: siteStyleOptions(
-                templateColourways(
-                    recordedTemplate({ templateId, templateVersion }),
+            styleOptions: {
+                ...siteStyleOptions(
+                    templateColourways(
+                        recordedTemplate({ templateId, templateVersion }),
+                    ),
+                    templateStyleId,
                 ),
-                templateStyleId,
-            ),
+                // Brand offers the account's layouts only while it is on.
+                accountArea: accountAreaOn(),
+            },
             footer: parseSiteFooter(footer),
             footerPreview: sanitizedFooter(parseSiteFooter(footer)),
             navigation: parseSiteNavigation(navigation),

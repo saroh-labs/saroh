@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { OpeningHoursDay } from "./lib/opening-hours";
 import { phoneText } from "./lib/phone";
 import { isSocialLink } from "./lib/public-contact";
+import { CHROME_WORD_DEFAULTS } from "./look-chrome";
 import { reachOf } from "./reach-links";
 import { FooterHours } from "./site-footer-hours";
 import { SocialLinkRow } from "./social-icons";
@@ -264,7 +265,7 @@ export function FooterContact({
             rel="noopener noreferrer"
             className={`${tap} mt-1.5`}
         >
-            {words?.directions ?? "Get directions"}
+            {words?.directions ?? CHROME_WORD_DEFAULTS.directions}
         </a>
     );
 
@@ -283,7 +284,7 @@ export function FooterContact({
                         hours={week}
                         timeZone={contact?.timeZone}
                         now={now}
-                        label={words?.hours ?? "Hours"}
+                        label={words?.hours ?? CHROME_WORD_DEFAULTS.hours}
                         labelAs="h2"
                         labelClassName={heading}
                         flush
@@ -292,7 +293,9 @@ export function FooterContact({
             ) : null}
             {only ? (
                 <section>
-                    <h2 className={heading}>{words?.visit ?? "Visit"}</h2>
+                    <h2 className={heading}>
+                        {words?.visit ?? CHROME_WORD_DEFAULTS.visit}
+                    </h2>
                     <address className="whitespace-pre-line not-italic">
                         {addressLines(only.address).join("\n")}
                     </address>
@@ -305,7 +308,9 @@ export function FooterContact({
                           key={`${place.name ?? ""}|${place.address}|${i}`}
                       >
                           <h2 className={heading}>
-                              {nonBlank(place.name) ?? words?.visit ?? "Visit"}
+                              {nonBlank(place.name) ??
+                                  words?.visit ??
+                                  CHROME_WORD_DEFAULTS.visit}
                           </h2>
                           <address className="whitespace-pre-line not-italic">
                               {addressLines(place.address).join("\n")}
@@ -322,13 +327,17 @@ export function FooterContact({
                 : null}
             {address ? (
                 <section>
-                    <h2 className={heading}>{words?.visit ?? "Visit"}</h2>
+                    <h2 className={heading}>
+                        {words?.visit ?? CHROME_WORD_DEFAULTS.visit}
+                    </h2>
                     <address className="not-italic">{address}</address>
                 </section>
             ) : null}
             {inTouch ? (
                 <section>
-                    <h2 className={heading}>{words?.talk ?? "Talk"}</h2>
+                    <h2 className={heading}>
+                        {words?.talk ?? CHROME_WORD_DEFAULTS.talk}
+                    </h2>
                     {direct ? (
                         <ul className="m-0 grid list-none justify-items-start gap-1 p-0">
                             {phone ? (
@@ -339,7 +348,7 @@ export function FooterContact({
                                     >
                                         {/* "+91 98450 12345", as Visit us
                                             writes it (DEC-053, #874). */}
-                                        {`${words?.call ?? "Call"} `}
+                                        {`${words?.call ?? CHROME_WORD_DEFAULTS.call} `}
                                         {phoneText(phone)}
                                     </a>
                                 </li>

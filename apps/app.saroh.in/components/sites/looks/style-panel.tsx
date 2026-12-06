@@ -11,9 +11,15 @@ import { SAVE_LINES } from "@/components/sites/shell/save-footer";
 import { mediaSrc } from "@/lib/media/media-src";
 import { colourName } from "@/lib/share-item/share";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
-import { activeColourway, contrastOk, inColourway } from "@/lib/sites/style";
+import {
+    activeColourway,
+    contrastOk,
+    inColourway,
+    resolveStyleVariables,
+} from "@/lib/sites/style";
 import type { PaidKind, StyleChoiceRules } from "@/lib/sites/style-access";
 import { ALL_FREE } from "@/lib/sites/style-access";
+import { AccountLookPicker, AccountLookRow } from "./account-look-picker";
 import type { SiteIconSource } from "./brand-groups";
 import {
     BrandColourButton,
@@ -24,6 +30,7 @@ import {
 import { BrandInline } from "./brand-picker";
 import type { ColourPart } from "./brand-sheet-parts";
 import { PhoneColours } from "./brand-sheet-parts";
+import { ChromePicker, ChromeRow } from "./chrome-picker";
 import { Chip, ColourRow, SwatchGrid, unreadableWords } from "./colour-picker";
 import { ComponentStyleList, ComponentStylesRow } from "./component-styles";
 import { DraftTools } from "./draft-tools";
@@ -385,6 +392,12 @@ export function StylePanel({
             hideTitle={phoneTabs}
         />
     ) : null;
+    // Header, footer and the customer account (U9): pictured in the
+    // site's own colours. The account only while its area is on.
+    const variables = resolveStyleVariables(style, options);
+    const chromeProps = { style, onChange, variables };
+    const accountOn = options.accountArea === true;
+
     const versions = looks?.preview?.starter ? (
         <DraftTools starter={looks.preview.starter} lookName={lookName} />
     ) : null;
@@ -419,6 +432,10 @@ export function StylePanel({
                     shapes: (
                         <ComponentStyleList style={style} onChange={onChange} />
                     ),
+                    chrome: <ChromePicker {...chromeProps} />,
+                    account: accountOn ? (
+                        <AccountLookPicker {...chromeProps} />
+                    ) : null,
                 }}
                 saveLine={saveLine}
                 changes={changes}
@@ -508,6 +525,8 @@ export function StylePanel({
                 {fontsGroup}
                 {logoGroup}
                 <ComponentStylesRow style={style} onChange={onChange} />
+                <ChromeRow {...chromeProps} />
+                {accountOn ? <AccountLookRow {...chromeProps} /> : null}
                 {aside}
             </div>
 
@@ -559,13 +578,16 @@ export function BrandAside({
     );
 }
 
-type PhoneGroup = "look" | "colours" | "fonts" | "logo" | "shapes";
+type PhoneGroup =
+    "look" | "colours" | "fonts" | "logo" | "shapes" | "chrome" | "account";
 const PHONE_TABS: { key: PhoneGroup; label: string }[] = [
     { key: "look", label: "Look" },
     { key: "colours", label: "Colours" },
     { key: "fonts", label: "Fonts" },
     { key: "logo", label: "Logo" },
     { key: "shapes", label: "Buttons and shapes" },
+    { key: "chrome", label: "Header and footer" },
+    { key: "account", label: "Customer account" },
 ];
 
 /**

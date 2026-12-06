@@ -75,6 +75,10 @@ export {
     TIMETABLE_TITLE,
     default as TimetableSection,
 } from "./blocks/timetable";
+export {
+    AccountFixturePreview,
+    ChromeFixturePreview,
+} from "./brand-fixture-preview";
 // Server-safe: the Timetable read's shape, check and words.
 export {
     default as JournalSection,
@@ -481,6 +485,7 @@ export type {
 // G20: joining a plan and buying a pack from the site's Prices page.
 export { AccountTabBar } from "./account/tab-bar";
 // The account in a look (DEC-172, plan U12).
+export { AccountLayoutFrame } from "./account/account-layout";
 export { AccountLookFrame, AccountsOffNote } from "./account/look-account";
 export {
     ACCOUNTS_OFF_TEXT,
@@ -488,7 +493,6 @@ export {
     lookTabLabel,
 } from "./account/look-account-words";
 export { LookSignIn } from "./account/look-sign-in";
-export { AccountLayoutFrame } from "./account/account-layout";
 export { SignInBeside } from "./account/sign-in-beside";
 export { SignInOpener } from "./account/sign-in-return";
 export { orderStatusWords } from "./account/status-words";
@@ -645,6 +649,7 @@ export type {
 // A look's chrome (DEC-172, U5): the one fixed bar on a phone and Live's
 // dock, mounted by the site's layout under a look.
 export {
+    CHROME_WORD_DEFAULTS,
     chromeAction,
     chromeOf,
     dockTabs,

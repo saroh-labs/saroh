@@ -268,7 +268,7 @@ export function LayoutPicker({
  * block, and a block with five layouts would otherwise draw five at once.
  * Where the browser has no IntersectionObserver it draws straight away.
  */
-function LazyThumb({
+export function LazyThumb({
     height,
     children,
 }: {
