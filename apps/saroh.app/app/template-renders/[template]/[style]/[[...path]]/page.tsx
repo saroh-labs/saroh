@@ -15,6 +15,7 @@ import {
 import { env } from "@/env";
 import { SITE_FACES } from "@/lib/site-fonts";
 import { templateRendersAllowed } from "@/lib/template-renders/guard";
+import { templateProfileOf } from "@/lib/template-renders/profile";
 import { rootDomain } from "@/lib/test-release";
 import { templateRender } from "@saroh/site-blocks/showcase";
 
@@ -32,6 +33,9 @@ import { templateRender } from "@saroh/site-blocks/showcase";
  * 404. Never indexed. `_` for the colourway is the template's first.
  * `?look=quiet` (or `folio`, `live`) draws it in that look (DEC-172, U16),
  * for the editor's Look row pictures; anything else is Classic.
+ * `?profile=clinic` draws a dressed template (Complete) as that business,
+ * in its colours, look and words (layout library U11); an unknown one is
+ * the template's first, never an error.
  */
 
 export const metadata: Metadata = {
@@ -44,7 +48,10 @@ export default async function TemplateRenderPage({
     searchParams,
 }: {
     params: Promise<{ template: string; style: string; path?: string[] }>;
-    searchParams: Promise<{ look?: string | string[] }>;
+    searchParams: Promise<{
+        look?: string | string[];
+        profile?: string | string[];
+    }>;
 }) {
     const host = (await headers()).get("host");
     if (
@@ -59,14 +66,18 @@ export default async function TemplateRenderPage({
     }
 
     const { template, style, path } = await params;
-    const look = lookOf((await searchParams).look);
+    const query = await searchParams;
     const render = templateRender(
         decodeURIComponent(template),
         style === "_" ? undefined : decodeURIComponent(style),
         `/${(path ?? []).map(decodeURIComponent).join("/")}`,
-        look,
+        lookOf(query.look),
+        undefined,
+        templateProfileOf(query.profile),
     );
     if (!render) notFound();
+    // The look asked for, else a profile's own; Classic for the rest.
+    const look = render.look ?? undefined;
 
     return (
         <div

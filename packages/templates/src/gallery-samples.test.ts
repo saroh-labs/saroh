@@ -5,10 +5,12 @@ import { instantiateTemplate } from "./instantiate";
 import { SHOWCASE_ONLY_TEMPLATES } from "./look-showcase";
 import type { TemplateContext, TemplateManifest } from "./manifest";
 import { listTemplates } from "./registry";
+import { gallerySampleIn } from "./sample-words";
 import { completeTemplate } from "./templates/complete";
 import {
     COMPLETE_PROFILES,
     completeProfileContext,
+    withCompleteProfileSample,
 } from "./templates/complete-profiles";
 
 /**
@@ -164,6 +166,46 @@ describe("Complete's profile samples (KTD-6)", () => {
                     completeTemplate.footer?.line ?? "",
                 ];
                 expect(leaked(words, texts), profile.id).toEqual([]);
+            }
+        },
+    );
+});
+
+/*
+ * The pre-publish check's matcher (`sample-words.ts`) knows every
+ * profile's words, as it knows the gallery's: a preview's page held in a
+ * draft would be named block by block, and a site made from Complete is
+ * named for none.
+ */
+describe("Complete's profile samples and the pre-publish matcher", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "names %s's sample words, and none on a site made from Complete",
+        (_id, profile) => {
+            const built = instantiateTemplate(
+                completeTemplate,
+                completeProfileContext(profile),
+            );
+            const named = withCompleteProfileSample(profile, built)
+                .pages.flatMap((p) => p.sections)
+                .flatMap((s) => {
+                    const found = gallerySampleIn(strings(s.content));
+                    return found ? [found] : [];
+                });
+            expect(named.length).toBeGreaterThan(2);
+            expect(named.every((f) => f.templateId === "complete")).toBe(true);
+            const made = instantiateTemplate(completeTemplate, {
+                ...completeProfileContext(profile),
+                organizationName: "Asha's Corner",
+                tagline: "A line the owner wrote",
+                contactEmail: "owner@example.com",
+            });
+            for (const p of made.pages) {
+                for (const s of p.sections) {
+                    expect(
+                        gallerySampleIn(strings(s.content)),
+                        `${profile.id}${p.path} ${s.type}`,
+                    ).toBeNull();
+                }
             }
         },
     );

@@ -24,6 +24,7 @@ import type {
     TemplateGroup,
 } from "@/lib/sites/template-picker";
 import { templateGroups } from "@/lib/sites/template-picker";
+import { ownProfileOf } from "@/lib/sites/template-preview";
 import { templateThumbnail } from "@/lib/sites/template-thumbnails";
 
 import { TemplateThumbnail } from "./template-picker";
@@ -181,6 +182,7 @@ export function TemplateRow({
                     modules={source.basis.modules}
                     details={details}
                     look={look ?? undefined}
+                    trade={source.basis.trade}
                     suggested={
                         suggested?.templates.some((t) => t.id === shown)
                             ? suggested.title
@@ -208,7 +210,14 @@ export function TemplateRow({
                             <TemplateConfirm
                                 key={`${template.id}:${shownStyle}`}
                                 template={template}
-                                styleId={shownStyle}
+                                // A dressed template's colours are the
+                                // business's own trade's (layout library U11).
+                                styleId={
+                                    ownProfileOf(
+                                        template.id,
+                                        source.basis.trade,
+                                    )?.styleId ?? shownStyle
+                                }
                                 pages={pages}
                                 starter={starter}
                                 look={look}

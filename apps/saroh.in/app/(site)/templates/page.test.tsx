@@ -100,10 +100,13 @@ describe("/templates", () => {
         expect(
             screen.getByText(/Every business shown is a sample/),
         ).toBeTruthy();
-        expect(screen.getByText(/^Nine templates/)).toBeTruthy();
+        expect(screen.getByText(/^Ten templates/)).toBeTruthy();
         // The pre-launch line is gone on the day.
         expect(screen.queryByText(/ready for you on 17 Oct/)).toBeNull();
-        expect(screen.queryByText(/Plan/)).toBeNull();
+        // No Saroh plan or its fact (a sample's own "Plans" block is not one).
+        expect(
+            screen.queryByText(/^Plan$|\b(Free|Grow|Pro) plan\b/),
+        ).toBeNull();
     });
 
     it("filters by kind, with chips only for kinds that have a template", () => {
@@ -131,9 +134,15 @@ describe("/templates", () => {
         const shown = Array.from(
             document.querySelectorAll("[data-template]"),
         ).map((a) => a.getAttribute("data-template"));
-        expect(shown).toEqual(["store", "blogs", "studio", "developer"]);
+        expect(shown).toEqual([
+            "store",
+            "blogs",
+            "studio",
+            "developer",
+            "complete",
+        ]);
         expect(screen.getByRole("status").textContent).toBe(
-            "4 templates for Creators",
+            "5 templates for Creators",
         );
         fireEvent.click(screen.getByRole("button", { name: "All" }));
         expect(document.querySelectorAll("[data-template]")).toHaveLength(

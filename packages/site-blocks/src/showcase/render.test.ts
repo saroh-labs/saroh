@@ -1,6 +1,7 @@
 import { hexToHslTriple, LOOK_IDS } from "@saroh/block-contract";
 import {
     CLINIC_GALLERY_SAMPLE,
+    COMPLETE_PROFILE_IDS,
     DEVELOPER_GALLERY_SAMPLE,
     DIETICIAN_GALLERY_SAMPLE,
     GALLERY_SAMPLES,
@@ -742,4 +743,106 @@ describe("a look's Preview draws on its board's ground (DEC-172, 22 Oct)", () =>
             hexToHslTriple(LOOK_SHOWCASE_PALETTE[look].accent),
         );
     });
+});
+
+describe("Complete, shown as each business (layout library U11)", () => {
+    const sections = (profile?: string) =>
+        templateRender(
+            "complete",
+            undefined,
+            "/",
+            undefined,
+            undefined,
+            profile,
+        )?.sections.map((s) => s.type) ?? [];
+
+    it("switching from Florist to Clinic changes the colours and drops the shop", () => {
+        const florist = templateRender(
+            "complete",
+            undefined,
+            "/",
+            undefined,
+            undefined,
+            "florist",
+        );
+        const clinic = templateRender(
+            "complete",
+            undefined,
+            "/",
+            undefined,
+            undefined,
+            "clinic",
+        );
+        expect(florist?.styleId).toBe("florist");
+        expect(clinic?.styleId).toBe("clinic");
+        expect(clinic?.styleVariables["--site-accent"]).not.toBe(
+            florist?.styleVariables["--site-accent"],
+        );
+        expect(sections("florist")).toContain("productGrid");
+        expect(sections("clinic")).not.toContain("productGrid");
+        expect(clinic?.name).not.toBe(florist?.name);
+    });
+
+    it("draws each profile in its own look and words", () => {
+        const cafe = templateRender(
+            "complete",
+            undefined,
+            "/",
+            undefined,
+            undefined,
+            "cafe",
+        );
+        expect(cafe?.look).toBe("live");
+        expect(JSON.stringify(cafe?.sections)).not.toContain("A placeholder");
+        // A look asked for wins over the profile's.
+        expect(
+            templateRender(
+                "complete",
+                undefined,
+                "/",
+                "quiet",
+                undefined,
+                "cafe",
+            )?.look,
+        ).toBe("quiet");
+    });
+
+    it("draws an unknown or absent profile as the first, never failing", () => {
+        expect(sections("no-such")).toEqual(sections("florist"));
+        expect(sections()).toEqual(sections("florist"));
+    });
+
+    it.each(COMPLETE_PROFILE_IDS)(
+        "draws %s's home, as the sample and for a business",
+        (id) => {
+            const sample = templateRender(
+                "complete",
+                undefined,
+                "/",
+                undefined,
+                undefined,
+                id,
+            );
+            expect(sample?.styleId).toBe(id);
+            expect(sample?.sections.length).toBeGreaterThan(0);
+            const business = templateRender(
+                "complete",
+                undefined,
+                "/",
+                undefined,
+                {
+                    context: { organizationName: "Asha's Corner" },
+                    services: [],
+                    visit: null,
+                    facts: { team: [] },
+                },
+                id,
+            );
+            expect(business?.name).toBe("Asha's Corner");
+            // The business's preview keeps the placeholders, not the sample's words.
+            expect(JSON.stringify(business?.sections)).toContain(
+                "A placeholder",
+            );
+        },
+    );
 });

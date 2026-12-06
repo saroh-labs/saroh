@@ -1,4 +1,6 @@
 import type { TemplateBusiness } from "@saroh/site-blocks/showcase";
+import type { TemplateKind, TemplateProfile } from "@saroh/templates";
+import { getTemplate, templateProfileFor } from "@saroh/templates";
 
 import { plural } from "@/lib/format/plural";
 import { listWords } from "@/lib/modules/switch-plan";
@@ -148,4 +150,38 @@ export function chosenLine(
         parts.push(`your details go in: ${goes.join(", ")}`);
     }
     return parts.join(" · ");
+}
+
+/**
+ * The business a dressed template (Complete, KTD-7) starts as for this
+ * business: the profile for its trade, else the template's first. The
+ * same rule the API's site-create uses, so what the preview says is what
+ * is made. Undefined for a template without profiles.
+ */
+export function ownProfileOf(
+    templateId: string,
+    trade: TemplateKind | null,
+): TemplateProfile | undefined {
+    return templateProfileFor(getTemplate(templateId) ?? {}, trade);
+}
+
+/**
+ * Said beside "Use" while a dressed template is shown (layout library
+ * U11): which business the site starts as, whichever one is being looked
+ * at, in plain words.
+ */
+export function profileStartWords(
+    viewed: Pick<TemplateProfile, "id" | "name">,
+    own: Pick<TemplateProfile, "id" | "name" | "kinds">,
+    trade: TemplateKind | null,
+): string {
+    const seeing =
+        viewed.id === own.id ? "" : `You're seeing it as ${viewed.name}. `;
+    const starts =
+        trade === null
+            ? `Your site starts as ${own.name}, the first one, until your business has a trade set.`
+            : own.kinds.includes(trade)
+              ? `Your site starts as ${own.name}, the one for your trade.`
+              : `Your site starts as ${own.name}, the first one: none is made for your trade yet.`;
+    return `${seeing}${starts} The sample's words stay in the preview.`;
 }

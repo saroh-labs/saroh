@@ -253,4 +253,66 @@ describe("the Template row (DEC-216)", () => {
         expect(dialog()?.textContent).toContain("Your site's template.");
         expect(dialog()?.textContent).not.toContain("Use Salon");
     });
+
+    it("uses Complete as the business's own trade, whichever business it was seen as (U11)", async () => {
+        Element.prototype.scrollIntoView = () => undefined;
+        Element.prototype.hasPointerCapture = () => false;
+        const s = starter();
+        await render({
+            starter: s,
+            source: {
+                ...SOURCE,
+                templates: [
+                    ...TEMPLATES,
+                    t("complete", "Complete", {
+                        kinds: ["salon", "clinic"],
+                        uses: ["APPOINTMENTS"],
+                        colourways: [
+                            { id: "florist", name: "Florist", chips: [] },
+                            { id: "salon", name: "Salon", chips: [] },
+                            { id: "clinic", name: "Clinic", chips: [] },
+                        ],
+                    }),
+                ],
+            },
+        });
+        await click(button("See templates"));
+        const pick = document.querySelector<HTMLButtonElement>(
+            '[data-template-preview-pick="complete"]',
+        );
+        if (!pick) throw new Error("Complete is not in the list");
+        await click(pick);
+        const trigger = document.querySelector<HTMLElement>(
+            "[data-template-profile]",
+        );
+        expect(trigger?.getAttribute("data-template-profile")).toBe("salon");
+        act(() => {
+            trigger?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        const clinic = Array.from(
+            document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ).find((o) => o.textContent.trim().startsWith("Clinic"));
+        act(() => {
+            clinic?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        await settle();
+        expect(trigger?.getAttribute("data-template-profile")).toBe("clinic");
+        expect(dialog()?.textContent).toContain("Your site starts as Salon");
+        // Its colours too: the business's own trade's, not the clinic's.
+        const colours = Array.from(document.querySelectorAll("label")).find(
+            (l) => l.textContent.startsWith("Use Complete's colours too"),
+        );
+        expect(colours?.textContent).toContain("(Salon)");
+        await click(button("Use Complete and its pages"));
+        expect(s.copyTemplate).toHaveBeenCalledWith(
+            "complete",
+            null,
+            null,
+            true,
+        );
+    });
 });
