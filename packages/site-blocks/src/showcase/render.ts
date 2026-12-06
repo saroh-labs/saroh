@@ -52,6 +52,7 @@ import type { BriefColours } from "./brief-image";
 import { briefImage, hslOf } from "./brief-image";
 import type { TemplateFixture } from "./fixtures";
 import {
+    completeFixture,
     FIXTURE_NOW,
     FIXTURE_TIME_ZONE,
     STARTER_SAMPLES,
@@ -191,7 +192,10 @@ interface RenderSample {
     context: TemplateContext;
     fixture: TemplateFixture | undefined;
     /** The page entries of the site's menu, after its section entries. */
-    menu: (built: InstantiatedTemplate) => SiteNavItem[];
+    menu: (
+        built: InstantiatedTemplate,
+        context: TemplateContext,
+    ) => SiteNavItem[];
     /**
      * Whether each empty photo slot is drawn as its brief. The gallery
      * does, to show what the design is for. The starter does not: its
@@ -259,11 +263,11 @@ function renderSample(
             template: completeTemplate,
             name: profile.sample.name,
             context: completeProfileContext(profile),
-            // shortcut: no products, timetable or posts of its own yet, so
-            // those blocks draw as a new site's do; add fixtures per profile
-            // when the owner wants them shown.
-            fixture: { footer: profile.sample.footer },
-            menu: () => [],
+            fixture: completeFixture(profile),
+            // The menu a site made from it starts with, for the business
+            // it is drawn for (its module pages follow what it has on).
+            menu: (built, context) =>
+                starterMenu(completeTemplate, context, built),
             briefsAsPhotos: true,
             profile,
         };
@@ -427,9 +431,12 @@ export function templateRender(
         look: look ?? null,
         // A gallery template's site has no menu of its own yet: what it
         // publishes with is its home page's labelled sections
-        // (`withInPageNavigation`). The starter starts with a real menu of
+        // (`withInPageNavigation`). The starter and Complete start with a real menu of
         // its pages (`sample.menu`), which those sections lead.
-        navigation: [...inPageNavigation(home.sections), ...sample.menu(built)],
+        navigation: [
+            ...inPageNavigation(home.sections),
+            ...sample.menu(built, context),
+        ],
         action,
         shopServes: sells,
         footer: footerOf(template, business ? undefined : fixture, context),

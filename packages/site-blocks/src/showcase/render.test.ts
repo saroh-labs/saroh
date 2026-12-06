@@ -813,6 +813,78 @@ describe("Complete, shown as each business (layout library U11)", () => {
     });
 
     it.each(COMPLETE_PROFILE_IDS)(
+        "gives %s's preview a menu, a main button and its own data",
+        (id) => {
+            const r = templateRender(
+                "complete",
+                undefined,
+                "/",
+                undefined,
+                undefined,
+                id,
+            );
+            const labels = r?.navigation.map((n) => n.label) ?? [];
+            expect(labels[0]).toBe("Home");
+            expect(labels).toContain("Contact");
+            expect(r?.action).toEqual({ label: "Book", href: "/book" });
+            // Every bound block it lays down draws the sample's data.
+            r?.sections.forEach((s, i) => {
+                if (s.type === "productGrid") {
+                    expect(r.productGrids[i]?.products.length).toBeGreaterThan(
+                        0,
+                    );
+                }
+            });
+            const types = r?.sections.map((s) => s.type) ?? [];
+            if (types.includes("timetable")) {
+                expect(r?.fixtures.timetable?.sessions.length).toBeGreaterThan(
+                    0,
+                );
+            }
+            if (types.includes("plans")) {
+                expect(r?.plans?.plans.length).toBeGreaterThan(0);
+            }
+            if (types.includes("packs")) {
+                expect(r?.packs?.packs.length).toBeGreaterThan(0);
+            }
+            expect(r?.journal?.posts.length).toBeGreaterThan(0);
+            expect(r?.fixtures.visit?.hours?.length).toBe(7);
+            expect(r?.fixtures.slots?.length).toBeGreaterThan(0);
+            expect(r?.fixtures.services?.map((s) => s.id)).toEqual([
+                "sample-service-1",
+                "sample-service-2",
+            ]);
+        },
+    );
+
+    it("draws the shop, a timetable and plans for Florist, none for Clinic", () => {
+        const render = (id: string) =>
+            templateRender(
+                "complete",
+                undefined,
+                "/",
+                undefined,
+                undefined,
+                id,
+            );
+        const florist = render("florist");
+        expect(florist?.sections.map((s) => s.type)).toEqual(
+            expect.arrayContaining(["productGrid", "timetable", "plans"]),
+        );
+        expect(florist?.productGrids.some((g) => g !== undefined)).toBe(true);
+        expect(florist?.navigation.map((n) => n.label)).toContain("Shop");
+        const clinic = render("clinic");
+        const types = clinic?.sections.map((s) => s.type) ?? [];
+        for (const shopOnly of ["productGrid", "timetable", "plans", "packs"]) {
+            expect(types).not.toContain(shopOnly);
+        }
+        expect(clinic?.productGrids.every((g) => g === undefined)).toBe(true);
+        expect(clinic?.shopServes).toBe(false);
+        expect(clinic?.navigation.map((n) => n.label)).not.toContain("Shop");
+        expect(clinic?.navigation.map((n) => n.label)).not.toContain("Classes");
+    });
+
+    it.each(COMPLETE_PROFILE_IDS)(
         "draws %s's home, as the sample and for a business",
         (id) => {
             const sample = templateRender(

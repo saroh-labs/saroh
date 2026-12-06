@@ -5,7 +5,7 @@ import { instantiateTemplate } from "./instantiate";
 import { SHOWCASE_ONLY_TEMPLATES } from "./look-showcase";
 import type { TemplateContext, TemplateManifest } from "./manifest";
 import { listTemplates } from "./registry";
-import { gallerySampleIn } from "./sample-words";
+import { gallerySampleIn, isGallerySample } from "./sample-words";
 import { completeTemplate } from "./templates/complete";
 import {
     COMPLETE_PROFILES,
@@ -206,6 +206,33 @@ describe("Complete's profile samples and the pre-publish matcher", () => {
                         `${profile.id}${p.path} ${s.type}`,
                     ).toBeNull();
                 }
+            }
+        },
+    );
+});
+
+/**
+ * What a profile's preview draws in its bound blocks (`sample.bound`: the
+ * shop, classes, plans, packs, posts and place) is a sample business's
+ * too: the matcher knows each name, line and title.
+ */
+describe("Complete's bound sample data and the pre-publish matcher", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "knows %s's services, products, classes, plans, packs and posts",
+        (_id, profile) => {
+            const { bound } = profile.sample;
+            const words = [
+                bound.address,
+                ...bound.services.flatMap((s) => [s.name, s.description]),
+                ...bound.products.flatMap((p) => [p.name, p.blurb, p.brief]),
+                ...bound.classes.map((c) => c.name),
+                ...bound.plans.flatMap((p) => [p.name, p.description]),
+                ...bound.packs.flatMap((p) => [p.name, p.description]),
+                ...bound.posts.flatMap((p) => [p.title, p.excerpt]),
+            ];
+            expect(words.length).toBeGreaterThan(5);
+            for (const w of words) {
+                expect(isGallerySample(w), w).toBe(true);
             }
         },
     );
