@@ -1672,7 +1672,7 @@ const ASK_AI_SHOTS: Shot[] = [
         viewport: { width: 390, height: 844 },
         // A phone opens the list from the page's header.
         steps: [
-            { click: 'button[aria-label="Your conversations"]' },
+            { click: 'button[aria-label="Your conversations"]:visible' },
             ...openAsk("How did this week go"),
             // It opens at the answer's end; show the question and the words.
             { scrollTop: "#ask-ai-page .overflow-y-auto" },
@@ -1691,13 +1691,13 @@ const ASK_AI_SHOTS: Shot[] = [
             { click: 'header button:has-text("Ask AI")' },
             {
                 waitFor:
-                    'aside[aria-label="Ask AI"] button:has-text("Who hasn\'t paid")',
+                    '[data-ask-ai-panel] button:has-text("Best sellers this month")',
             },
         ],
-        clip: { selector: 'aside[aria-label="Ask AI"]' },
+        clip: { selector: "[data-ask-ai-panel]" },
         alt: "Ask AI at Rye & Co. (demo bakery) before a question, with ready questions",
         caption:
-            "The Ask AI panel opened over Home: Ask about Rye & Co., and ready questions such as Who hasn't paid and Top products this month",
+            "The Ask AI panel opened over Home: Ask about Rye & Co., and ready questions such as Regulars who haven't been back and Best sellers this month",
     },
     {
         key: "ask-answer",
@@ -2022,7 +2022,7 @@ const HELP_ASK_AI_SHOTS: Shot[] = [
         steps: [
             HIDE_AI_MOMENT,
             { click: 'header button:has-text("Ask AI")' },
-            { waitFor: 'aside[aria-label="Ask AI"] h3:has-text("Ask about")' },
+            { waitFor: '[data-ask-ai-panel] h3:has-text("Ask about")' },
         ],
         mark: 'header button:has-text("Ask AI")',
         alt: "Ask AI opened beside Home at Gulmohar Salon & Bridal (demo salon): Ask about Gulmohar Salon & Bridal and ready questions",
@@ -2064,7 +2064,7 @@ const HELP_ASK_AI_SHOTS: Shot[] = [
             ...openAsk("Saturday 12 pm"),
             { waitFor: `${ASK_PANE} button:has-text("Undo")` },
             {
-                click: `${ASK_PANE} button[aria-label="More, language and settings"]`,
+                click: `${ASK_PANE} button[aria-label="More, language and settings"]:visible`,
             },
             { waitFor: '[role="menu"]' },
         ],
