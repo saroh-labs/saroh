@@ -295,7 +295,7 @@ describe("connecting Google Calendar", () => {
         ).rejects.toMatchObject({ status: 404 });
     });
 
-    it("reconnecting after a lapse reuses the row and keeps the choices", async () => {
+    it("reconnecting after a lapse reuses the row and chooses afresh", async () => {
         const { ctx, membershipId } = await person();
         await connectFlow(ctx);
         const row = await prisma.googleCalendarConnection.findFirstOrThrow({
@@ -316,9 +316,59 @@ describe("connecting Google Calendar", () => {
         expect(again.id).toBe(row.id);
         expect(again.status).toBe("CONNECTED");
         expect(again.lapsedAt).toBeNull();
+        // The lapse dropped the choices: back on the primary calendar.
         expect(again.calendars.map((c) => c.calendarId)).toEqual([
-            "family-cal",
+            "primary-cal",
         ]);
+    });
+
+    it("a lapse drops busy times and choices at once, and the sweep deletes the rest after 30 days", async () => {
+        const { ctx, membershipId } = await person();
+        await connectFlow(ctx);
+        const { bookingId } = await mapped(ctx, membershipId, 24);
+        const row = await prisma.googleCalendarConnection.findFirstOrThrow({
+            where: { organizationId: ctx.organizationId, membershipId },
+        });
+        const staff = await prisma.staffMember.findFirstOrThrow({
+            where: { membershipId },
+        });
+        await prisma.googleCalendarBusy.create({
+            data: {
+                organizationId: ctx.organizationId,
+                connectionId: row.id,
+                staffId: staff.id,
+                startAt: new Date(Date.now() + 3_600_000),
+                endAt: new Date(Date.now() + 7_200_000),
+            },
+        });
+
+        await markLapsed(row.id);
+        const lapsed = await prisma.googleCalendarConnection.findUniqueOrThrow({
+            where: { id: row.id },
+            include: { calendars: true, events: true },
+        });
+        expect(lapsed).toMatchObject({
+            status: "LAPSED",
+            tokenCiphertext: null,
+        });
+        expect(lapsed.calendars).toEqual([]);
+        expect(lapsed.events.map((e) => e.bookingId)).toEqual([bookingId]);
+        expect(
+            await prisma.googleCalendarBusy.count({
+                where: { connectionId: row.id },
+            }),
+        ).toBe(0);
+
+        const sweep = new CalendarSweepJob();
+        await expect(sweep.purgeDisconnected(new Date())).resolves.toBe(0);
+        await prisma.googleCalendarConnection.update({
+            where: { id: row.id },
+            data: { lapsedAt: new Date(Date.now() - 31 * 86_400_000) },
+        });
+        await expect(sweep.purgeDisconnected(new Date())).resolves.toBe(1);
+        expect(
+            await prisma.googleCalendarEvent.count({ where: { bookingId } }),
+        ).toBe(0);
     });
 
     it("disconnecting revokes, drops the token and busy times, keeps the row and Google's events", async () => {
