@@ -24,12 +24,15 @@ import {
 } from "@saroh/api-contract";
 import type { SectionType } from "@saroh/block-contract";
 import {
+    ACCOUNT_LAYOUTS,
     blockExample,
-    blockVariantIds,
+    CHROME_FOOTERS,
+    CHROME_HEADERS,
     getSectionContract,
     latestContractVersion,
     liftToLatest,
     SECTION_TYPES,
+    SIGN_IN_LAYOUTS,
     unknownVariantError,
 } from "@saroh/block-contract";
 import type { PageKind } from "@saroh/database";
@@ -103,7 +106,7 @@ import {
     ToolError,
 } from "../tool-registry";
 import { quoteUntrusted, untrusted } from "../untrusted";
-import { sectionTypeListing } from "./section-types";
+import { layoutsText, sectionTypeListing } from "./section-types";
 import type { SectionWordField } from "./section-words";
 import { SECTION_WORD_FIELDS, withWords } from "./section-words";
 import type { SiteFromTemplatePayload } from "./site-from-template.job";
@@ -199,10 +202,9 @@ function assertKnownLayout(at: string, type: string, content: unknown) {
     const error = unknownVariantError(type, content);
     if (error) {
         // A known type: `unknownVariantError` answers only for those.
-        const ids = blockVariantIds(type as SectionType);
         throw new ToolError(
             `${at}: ${error}`,
-            `Use one of its variants: ${ids.join(", ")}.`,
+            `Use one of its variants: ${layoutsText(type as SectionType)}.`,
         );
     }
 }
@@ -537,6 +539,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
             return Promise.resolve({
                 text: [
                     `${one[0].type} (${one[0].label}): ${one[0].description}`,
+                    `Variants (content.variant; none is the default): ${layoutsText(type as SectionType)}.`,
                     `Fields (JSON schema): ${JSON.stringify(schema)}`,
                     example ? `Example: ${JSON.stringify(example)}` : null,
                     "An image field takes an image_url from upload_image.",
@@ -1229,7 +1232,9 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         name: "update_site_settings",
         title: "Change a website's style, menu or footer",
         description:
-            'Use this when the person wants their website\'s look (style), menu (navigation) or footer changed. Pass only what changes; navigation is the whole menu. Don\'t use it for page content: use edit_page. Example: navigation [{"page_id":"p1"},{"page_id":"p2","label":"Book"}].',
+            "Use this when the person wants their website's look (style), menu (navigation) or footer changed. Pass only what changes; navigation is the whole menu. " +
+            `style.chrome sets the header and footer layouts for every page (header ${CHROME_HEADERS.join(", ")}; footer ${CHROME_FOOTERS.join(", ")}; announcement {text, link}); style.account sets the customer account's (layout ${ACCOUNT_LAYOUTS.join(", ")}; signIn ${SIGN_IN_LAYOUTS.join(", ")}). Each is set whole; null puts back today's. Free on every plan. ` +
+            'Don\'t use it for page content: use edit_page. Example: navigation [{"page_id":"p1"},{"page_id":"p2","label":"Book"}].',
         contract: updateSiteSettingsTool,
         capability: "site:update",
         module: "WEBSITE",
