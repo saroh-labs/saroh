@@ -83,6 +83,10 @@
             "in": "/features/website"
         },
         {
+            "tech": "/features/ask-ai",
+            "in": "/features/ask-ai"
+        },
+        {
             "tech": "/features/insights",
             "in": "/features/insights"
         },

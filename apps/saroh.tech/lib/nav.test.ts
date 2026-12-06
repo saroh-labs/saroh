@@ -10,6 +10,7 @@ import {
     TEMPLATES,
 } from "./nav";
 
+import { featuresOff } from "./feature-switches";
 import { sectionOf } from "./nav-section";
 import { PAGES } from "./site-map";
 
@@ -32,7 +33,12 @@ const allLinks = [
 
 describe("the nav", () => {
     it("has saroh.in's nine features and four solutions, in its order", () => {
-        expect(FEATURES.map((f) => f.href.split("/").pop())).toEqual([
+        const shown = FEATURES.map((f) => f.href.split("/").pop());
+        // Ask AI joins while its switch is on (production, 7 Dec 2026).
+        expect(shown.includes("ask-ai")).toBe(
+            !featuresOff().includes("ask-ai"),
+        );
+        expect(shown.filter((s) => s !== "ask-ai")).toEqual([
             "dashboard",
             "products",
             "orders",

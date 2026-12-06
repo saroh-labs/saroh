@@ -102,7 +102,11 @@ One commit on the batch branch, for one feature, after the owner's go:
    the docs). The README is public the day it merges, so it never names a
    feature before its switch is on. At the Global launch, the headline and
    the opening paragraph name both editions, saroh.in and saroh.tech.
-8. Run `pnpm prepush`, then the check with `--feature <key>`.
+8. **saroh.tech**, when the feature goes live there too: its switch in
+   `apps/saroh.tech/wrangler.jsonc` production vars, a help article and a
+   changelog entry in `apps/saroh.tech/content/` each tagged
+   `feature: "<key>"`; the check holds it (`checkTech`).
+9. Run `pnpm prepush`, then the check with `--feature <key>`.
 
 ## 2. Release, per feature (owner)
 

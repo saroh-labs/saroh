@@ -1,3 +1,7 @@
+import type { ReleaseSwitch } from "@saroh/marketing/feature-switches";
+
+import { featuresOff } from "@/lib/feature-switches";
+
 export interface ChangelogSection {
     name: string;
     body: string;
@@ -14,6 +18,8 @@ export interface ChangelogEntry {
     /** The entry's own page, under the summary. */
     sections?: readonly ChangelogSection[];
     try?: { label: string; href: string };
+    /** Shown only while this release switch is on, as Help's articles are. */
+    feature?: ReleaseSwitch;
 }
 
 /**
@@ -21,7 +27,28 @@ export interface ChangelogEntry {
  * private claims ledger, DEC-203), with no price, plan limit or development
  * address. An entry's title leaves its page title 60 characters or fewer.
  */
-export const CHANGELOG: ChangelogEntry[] = [
+/** Every entry, shown or not: content checks only. */
+export const ALL_CHANGELOG: ChangelogEntry[] = [
+    {
+        slug: "ask-ai",
+        date: "2026-12-07",
+        title: "Ask AI about your business",
+        summary:
+            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Answers from your own records",
+                body: "It answers from the same records Home and Insights use, says where each answer came from and links to that screen.",
+            },
+            {
+                name: "Nothing saved without you",
+                body: "A change comes as a card you confirm, with Undo the same day. It never deletes, cancels or refunds.",
+            },
+        ],
+        try: { label: "See Ask AI", href: "/features/ask-ai" },
+        feature: "ask-ai",
+    },
     {
         slug: "fewer-false-alarms",
         date: "2026-11-04",
@@ -110,6 +137,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         try: { label: "Try the tools", href: "/tools" },
     },
 ];
+
+/** The entries this build shows. */
+export const CHANGELOG: readonly ChangelogEntry[] = ALL_CHANGELOG.filter(
+    (e) => !e.feature || !featuresOff().includes(e.feature),
+);
 
 export const changelogPath = (e: Pick<ChangelogEntry, "date" | "slug">) =>
     `/changelog/${e.date}-${e.slug}`;

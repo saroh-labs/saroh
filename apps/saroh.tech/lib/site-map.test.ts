@@ -9,6 +9,7 @@ import { home } from "@/content/home";
 import { GLOBAL_SHOTS } from "@/content/shots";
 import { solutionHref, solutionList } from "@/content/solutions";
 import { TRADE_PAGES } from "@/content/trades";
+import { featuresOff } from "@/lib/feature-switches";
 
 import { pageSchema } from "./schema";
 import { canonicalOf, pageMetadata } from "./seo";
@@ -46,8 +47,12 @@ describe("the site map", () => {
 
     it("every hreflang pair is a page on the site", () => {
         const paths = new Set(PAGES.map((p) => p.path));
+        // A feature page behind a switch that's off has no page to pair.
+        const off = new Set(featuresOff().map((k) => `/features/${k}`));
         for (const pair of hreflang.pairs) {
-            expect(paths.has(pair.tech), pair.tech).toBe(true);
+            expect(paths.has(pair.tech) || off.has(pair.tech), pair.tech).toBe(
+                true,
+            );
         }
     });
 

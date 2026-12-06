@@ -485,6 +485,46 @@ export const ALL_HELP: readonly HelpArticle[] = [
         ],
     },
     /*
+     * Ask AI, after saroh.in's ask-ai help (board VHAskAi), for one person
+     * outside India: English examples, no Indian names, no plan named
+     * (DEC-078). Read against app.saroh.in components/ask-ai (panel,
+     * draft-card, more-menu, thread) and the API's ai/ module, 7 Dec 2026.
+     */
+    {
+        slug: "ask-ai",
+        task: "Ask AI about your business",
+        group: "AI apps",
+        minutes: 3,
+        line: "Ask about your business in your own words, and confirm any change before it's saved.",
+        intro: "Ask AI sits at the top of Saroh. Ask how the week went, what's selling or who hasn't been back, and it answers from your own records. Ask it to add or change something and it shows a card to check first.",
+        steps: [
+            {
+                title: "Open Ask AI",
+                text: "Press Ask AI at the top of any screen, next to Search. The panel opens beside the screen you're on. Tap one of the ready questions to ask it, or type your own.",
+            },
+            {
+                title: "Ask in your own words",
+                text: "Type a question and press Enter, like \u201cHow many bookings this week?\u201d or \u201cWhat sold best this month?\u201d. Each answer shows where it came from, with a link like Open in Bookings to the same list.",
+            },
+            {
+                title: "Ask it to add or change something",
+                text: "Ask, like \u201cMove Sam's booking to Saturday 11 am\u201d. Ask AI never saves by itself: it shows a card with what will change, the old value struck through. Press the card's button, like Move booking, or Cancel. It never deletes, cancels or refunds.",
+            },
+            {
+                title: "Undo, or look back",
+                text: "Once confirmed, the card says what happened, with Undo until the end of the day if nothing changed since. Your conversations are in the panel's history, the clock icon.",
+            },
+        ],
+        note: "Your question and the business details needed to answer it go to Anthropic, our AI provider, under its own data policy. Only you can read your conversations, and they're deleted after 90 days. Ask AI has a lock on it? It isn't part of your plan, and the lock shows the way to move up.",
+        next: doInSaroh("/ask"),
+        related: [
+            "take-your-first-order",
+            "add-your-first-product",
+            "set-your-hours",
+        ],
+        feature: "ask-ai",
+    },
+    /*
      * AI apps and Share (plan 2026-11-13-002, U16): after saroh.in's
      * connect-claude, connect-chatgpt, connect-other-ai-apps and share-a-post
      * (boards VHClaude, VHChatgpt, VHOtherApps, VHShare), for one person on
