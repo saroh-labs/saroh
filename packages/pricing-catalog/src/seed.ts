@@ -417,6 +417,20 @@ const input: CatalogInput = {
         // a seeded business makes keys only by an operator's grant (the
         // browser specs' `grantNorthwindApi`). Admin can only grant a row
         // the catalogue has.
+        // AI apps (MCP): open on every plan, as a missing row reads, so a
+        // catalogue without it can add it in admin (owner, 7 Dec 2026).
+        {
+            id: "api-mcp",
+            name: "AI apps",
+            group: "usage",
+            pricing: "hidden",
+            what: "Claude, ChatGPT and other AI apps work in your business, as you.",
+            cells: {
+                free: C("Included"),
+                grow: C("Included"),
+                pro: C("Included"),
+            },
+        },
         {
             id: "api-storefront",
             name: "Storefront API",

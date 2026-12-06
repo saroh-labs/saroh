@@ -99,6 +99,12 @@ export interface EditionProfile {
     defaultZone: string;
     /** Whether a share caption offers Hinglish (Hindi in Latin letters) beside English, for customers who write that way. */
     hinglishCaptions: boolean;
+    /**
+     * The `deploy-frontends` app that builds the edition's marketing site, and
+     * whether it has Workers only in production (saroh.tech is a static build
+     * with no dev Worker there), so a pricing publish rebuilds the right one.
+     */
+    siteDeploy: { app: "web" | "tech"; productionOnly: boolean };
 }
 
 export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
@@ -129,6 +135,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         },
         defaultZone: "Asia/Kolkata",
         hinglishCaptions: true,
+        siteDeploy: { app: "web", productionOnly: false },
     },
     GLOBAL: {
         taxSystem: "named-line",
@@ -157,6 +164,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         },
         defaultZone: "UTC",
         hinglishCaptions: false,
+        siteDeploy: { app: "tech", productionOnly: true },
     },
 };
 
