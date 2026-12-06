@@ -143,6 +143,17 @@ publish them. Settings › API and AI apps lists each app you connected and
 everything it changed, and disconnects it at any time. Its activity is kept
 for 90 days.
 
+### Ask AI
+
+Ask AI sits at the top of every screen. Ask about the business in English,
+Hinglish or Hindi, such as how the week went, what's selling or who hasn't
+come back, and it answers from the business's own records, saying where each
+answer came from with a link to that screen. Ask it to add or change something
+and it fills in a card to check: nothing is saved until you confirm, Undo works
+the same day, and it never deletes, cancels or refunds. It sees only what your
+role lets you see. Owners and admins have it to start, on paid plans, and each
+person's conversations are kept for 90 days.
+
 ## Build on Saroh
 
 An owner can make API keys in Settings › API and AI apps: a secret key for a

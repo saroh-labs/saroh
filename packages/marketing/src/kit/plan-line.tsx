@@ -5,7 +5,7 @@ import { TextLink } from "../links/text-link";
 
 /**
  * Plans in one sentence (KIT.md), in place of a three-card plan strip
- * everywhere but /pricing: "Free to start. Ask AI on Grow and Pro." then
+ * everywhere but /pricing: "Free to start. Ask AI on paid plans." then
  * "Compare plans →". The sentence is the page's; a line that names a plan
  * only shows where its claim switch is on.
  */

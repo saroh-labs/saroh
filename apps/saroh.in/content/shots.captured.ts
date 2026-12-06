@@ -902,8 +902,8 @@ export const CAPTURED: Record<
     "ask-start": {
         src: "/shots/v2/ask-start.webp",
         alt: "Ask AI at Rye & Co. (demo bakery) before a question, with ready questions",
-        width: 880,
-        height: 1678,
+        width: 960,
+        height: 1800,
     },
     "ask-answer": {
         src: "/shots/v2/ask-answer.webp",
@@ -988,5 +988,31 @@ export const CAPTURED: Record<
         width: 896,
         height: 2000,
         mark: { x: 0.7031, y: 0.5953, w: 0.2567, h: 0.044 },
+    },
+    "help-ask-ai-1": {
+        src: "/shots/help/help-ask-ai-1.webp",
+        alt: "Ask AI opened beside Home at Gulmohar Salon & Bridal (demo salon): Ask about Gulmohar Salon & Bridal and ready questions",
+        width: 2048,
+        height: 1800,
+    },
+    "help-ask-ai-2": {
+        src: "/shots/help/help-ask-ai-2.webp",
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon) answering how many bookings there are this week, with the bookings as a table and Open in Bookings",
+        width: 1388,
+        height: 1878,
+    },
+    "help-ask-ai-3": {
+        src: "/shots/help/help-ask-ai-3.webp",
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved to Saturday 11:00 am as a card, the old time struck through, with Move booking and Cancel",
+        width: 1388,
+        height: 1278,
+        mark: { x: 0.0476, y: 0.4825, w: 0.2046, h: 0.0782 },
+    },
+    "help-ask-ai-4": {
+        src: "/shots/help/help-ask-ai-4.webp",
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved, Done with Open booking and Undo, and the ⋯ menu open on Reply language: Match my question, English, Hinglish, Hindi",
+        width: 1388,
+        height: 1478,
+        mark: { x: 0.2248, y: 0.3069, w: 0.1369, h: 0.0595 },
     },
 };

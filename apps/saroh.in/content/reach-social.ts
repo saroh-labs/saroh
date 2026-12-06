@@ -151,7 +151,7 @@ export function socialWords({
             askMore: "See what Ask AI says",
             title: "Share tells you what's worth posting.",
             lead: askPlans
-                ? "Every morning it looks at what sold, your offers and your classes, and puts three ideas at the top. On Grow and Pro, Ask AI answers in your words and ends with the post worth making."
+                ? "Every morning it looks at what sold, your offers and your classes, and puts three ideas at the top. On paid plans, Ask AI answers in your words and ends with the post worth making."
                 : "Every morning it looks at what sold, your offers and your classes, and puts three ideas at the top. Ask AI can tell you too, and ends with the post worth making.",
             label: `Saroh's Social page for ${rye.name} with Worth posting today`,
             small: "Share and posts",
@@ -192,7 +192,7 @@ export function socialWords({
                 from: "Read from",
                 sources: ["Orders", "Products"],
                 follow: `Make a post about the ${said(bun.name)}`,
-                plans: askPlans ? "Ask AI is on Grow and Pro." : "",
+                plans: askPlans ? "Ask AI is on paid plans." : "",
             },
             phoneMore: "See the whole list",
             phoneMoreMeta: "Ask AI too",

@@ -7,7 +7,7 @@
  * Claims wait for their switch, and the words come in both forms:
  * - `ask-ai-languages`: Hinglish or Hindi questions. Off, Asha asks in English;
  * - `ask-ai-stock`: reading Stock. Off, the answer reads Orders and Customers;
- * - `ask-ai-plans`: "Grow and Pro" beside Ask AI.
+ * - `ask-ai-plans`: "paid plans" beside Ask AI.
  */
 import type { AskAiWords } from "@saroh/marketing/feature-pages/ask-ai/words";
 import { ASK_US } from "./reach-ask-us";
@@ -60,7 +60,7 @@ export function askAiWords({
         name: "Ask AI",
         title: { before: "Ask across your whole ", mark: "business." },
         lede: `One Ask button sits over every screen in Saroh. ${languages ? "Ask in English, Hinglish or Hindi" : "Ask in your own words"} and the answer comes from your own records, with the rows behind it and the parts of the business it read. Then it offers the next step, and waits for your OK.`,
-        plan: plans ? "Included on Grow and Pro." : "",
+        plan: plans ? "Included on paid plans." : "",
         secondary: "Compare plans",
         note: "Free to start. No card needed.",
 
@@ -428,7 +428,7 @@ export function askAiWords({
         plans: {
             id: "plans",
             line: plans
-                ? "Free to start. Ask AI comes with Grow and Pro."
+                ? "Free to start. Ask AI comes with paid plans."
                 : "Free to start.",
             compare: "Compare plans",
         },
@@ -455,7 +455,7 @@ export function askAiWords({
         faq: [
             {
                 q: "Where do the answers come from?",
-                a: "From your own records in Saroh, in the same figures Home and Insights show. Each answer says which parts of the business it read and links to that screen.",
+                a: "From your own records in Saroh, the same records Home and Insights use. Each answer says which parts of the business it read and links to that screen.",
             },
             {
                 q: "Does opening it do anything?",

@@ -420,6 +420,7 @@ export const PRIVACY: readonly LegalSection[] = [
             "A message you send us through this site: 12 months.",
             "Security logs: 1 year.",
             "AI activity (what an AI app read or changed in your business): 90 days.",
+            "Ask AI conversations (your questions and its answers): 90 days.",
             "Recordings of use: 30 days.",
             "A Google Calendar you disconnect, or remove Saroh from in your Google account: its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up, for 30 days after you disconnect it or remove Saroh.",
             "A suspended account under investigation: as long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested.",
