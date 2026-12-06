@@ -186,8 +186,9 @@ function ImpactBody({
             )}
             {impact.items.length > 0 && (
                 <p className="text-[12px] leading-normal text-muted-foreground">
-                    Counts assume businesses move to this version. If they keep
-                    their terms, only new businesses and plan changes get it.
+                    What a version adds reaches every business the day it goes
+                    live, whatever you choose below; the rest counts businesses
+                    as if they move to this version.
                 </p>
             )}
         </>

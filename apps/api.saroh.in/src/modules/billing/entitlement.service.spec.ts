@@ -348,7 +348,7 @@ describe("EntitlementService on the catalogue (U12)", () => {
         });
     });
 
-    it("gives an older version's plan a row the live version adds, but not a new limit (DEC-186)", async () => {
+    it("gives an older version's plan a row the live version adds, and a higher limit (DEC-186, amended 7 Dec 2026)", async () => {
         subFindUnique.mockResolvedValue(onPlan("catalog.free", { version: 7 }));
         versionFindUnique.mockResolvedValue(
             versionRow(7, fakeLegacyMappedCatalog()),
@@ -370,7 +370,7 @@ describe("EntitlementService on the catalogue (U12)", () => {
         );
 
         await expect(service().getEntitlements("org_1")).resolves.toMatchObject(
-            { invoicing: true, bookings: false, products: 11 },
+            { invoicing: true, bookings: false, products: 22 },
         );
     });
 
