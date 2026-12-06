@@ -30,7 +30,7 @@ import type { Feature, FeatureSlug } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-16";
+export const UPDATED = "2026-12-06";
 
 export const features: Record<FeatureSlug, Feature> = {
     dashboard: {
@@ -790,7 +790,7 @@ export const features: Record<FeatureSlug, Feature> = {
         homeBody:
             "Ask about your business inside Saroh, answered from your own bookings, orders and customers.",
         headline: "Ask about your business. Get a straight answer.",
-        sub: "An AI business assistant inside Saroh. Ask in English, Hinglish or Hindi how the week went, what's selling or who hasn't come back, and get the answer from your own records, in the same figures Home and Insights show. Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm.",
+        sub: "An AI business assistant inside Saroh. Ask in English, Hinglish or Hindi how the week went, what's selling or who hasn't come back, and get the answer from the same records Home and Insights use. Ask it to add or change something and it fills in a card for you to check. Nothing is saved until you confirm.",
         hero: { shot: "ask-hero", phone: "ask-hero-phone" },
         howTitle: "Ask in your own words.",
         steps: [

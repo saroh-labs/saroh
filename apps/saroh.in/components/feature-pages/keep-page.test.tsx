@@ -34,16 +34,14 @@ describe("the Keep template (boards FODesk, FOPhone2)", () => {
     it("keeps the Hinglish answer and the plan names behind their claims", async () => {
         env.NEXT_PUBLIC_ASK_AI = "on";
         const off = render(await KeepPage({ slug: "orders" }));
-        expect(off.container.textContent).not.toMatch(
-            /Aaj ke liye|Grow and Pro/,
-        );
+        expect(off.container.textContent).not.toMatch(/Aaj ke liye|paid plans/);
         off.unmount();
         env.NEXT_PUBLIC_CLAIM_ASK_AI_LANGUAGES = "on";
         env.NEXT_PUBLIC_CLAIM_ASK_AI_STOCK = "on";
         env.NEXT_PUBLIC_CLAIM_ASK_AI_PLANS = "on";
         const on = render(await KeepPage({ slug: "orders" }));
         expect(on.container.textContent).toMatch(/Aaj ke liye/);
-        expect(on.container.textContent).toMatch(/Ask AI, on Grow and Pro/);
+        expect(on.container.textContent).toMatch(/Ask AI, on paid plans/);
     });
 
     it("puts every question and answer in the HTML", async () => {

@@ -208,5 +208,4 @@ work: they need pre-issued client IDs and a client secret at registration.
 - **The "Add a connector" step needs a drawn panel.** `ai-connect` on the
   AI apps page is another company's form and can't be captured: draw it as
   a panel (as help's drawn panels do), so the step needs no shot.
-- **Ask AI** is refused until its screens and API land (plan
-  2026-11-13-001) and §17.2's rows are read against them.
+- **Ask AI** released 6 Dec 2026 (§17.2 read against the built code).

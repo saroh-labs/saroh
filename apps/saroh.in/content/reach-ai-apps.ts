@@ -222,8 +222,8 @@ export function aiAppsWords({
                     ? [
                           [
                               "Plans",
-                              "Grow and Pro",
-                              "Grow and Pro. Some apps need one of their own paid plans",
+                              "Paid plans",
+                              "Every plan, Free included. Some apps need one of their own paid plans",
                           ] as const,
                       ]
                     : [

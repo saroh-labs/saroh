@@ -93,7 +93,7 @@ export const NEW_ALSO: Record<
             feature: "ask-ai",
             icon: "ask",
             title: "Ask AI",
-            line: "Ask inside Saroh how the month went, from your own records. On Grow and Pro.",
+            line: "Ask inside Saroh how the month went, from your own records. On paid plans.",
         },
         {
             feature: "social",
@@ -113,7 +113,7 @@ export const NEW_ALSO: Record<
             feature: "ask-ai",
             icon: "ask",
             title: "Ask AI",
-            line: "Ask inside Saroh how the month went, from your own records. On Grow and Pro.",
+            line: "Ask inside Saroh how the month went, from your own records. On paid plans.",
         },
         {
             feature: "social",
@@ -133,7 +133,7 @@ export const NEW_ALSO: Record<
             feature: "ask-ai",
             icon: "ask",
             title: "Ask AI",
-            line: "Ask inside Saroh how the month went, from your own records. On Grow and Pro.",
+            line: "Ask inside Saroh how the month went, from your own records. On paid plans.",
         },
         {
             feature: "social",
