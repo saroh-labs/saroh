@@ -167,3 +167,51 @@ describe("/templates/[slug]", () => {
         expect(screen.getByRole("group", { name: "Show it on" })).toBeTruthy();
     });
 });
+
+describe("/templates/complete (layout library U11)", () => {
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("is a 404 while the gallery's switch is off, as every template", async () => {
+        mocked.env = {};
+        await expect(renderAt("complete", AFTER)).rejects.toThrow(
+            "NEXT_NOT_FOUND",
+        );
+    });
+
+    it("switches business in place, and carries it in the address", async () => {
+        await renderAt("complete", AFTER);
+        const seeAs = screen.getByRole("group", { name: "See it as" });
+        const florist = screen.getByRole("button", {
+            name: "Florist and workshops",
+        });
+        expect(florist.getAttribute("aria-pressed")).toBe("true");
+        expect(document.body.textContent).toContain("marigoldlane.saroh.app");
+        fireEvent.click(
+            Array.from(seeAs.querySelectorAll("button")).find((b) =>
+                b.textContent.startsWith("Clinic"),
+            ) as HTMLElement,
+        );
+        expect(window.location.search).toBe("?profile=clinic");
+        expect(document.body.textContent).not.toContain(
+            "marigoldlane.saroh.app",
+        );
+    });
+
+    it("opens on the business a link names, and the first for anything else", async () => {
+        window.history.replaceState(
+            null,
+            "",
+            "/templates/complete?profile=cafe",
+        );
+        await renderAt("complete", AFTER);
+        const pressed = () =>
+            screen
+                .getByRole("group", { name: "See it as" })
+                .querySelector('[aria-pressed="true"]')?.textContent;
+        expect(pressed()).toMatch(/^Caf/);
+        cleanup();
+        window.history.replaceState(null, "", "/templates/complete?profile=x");
+        await renderAt("complete", AFTER);
+        expect(pressed()).toBe("Florist and workshops");
+    });
+});

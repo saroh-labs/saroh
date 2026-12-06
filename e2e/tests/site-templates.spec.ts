@@ -15,6 +15,9 @@ import { useSession } from "../fixtures/sessions";
  *   (DEC-216): picture cards, the suggested first, the kind's chosen, and a
  *   card's preview with its own Choose. Read only, on the three first-run businesses (`FIRST_RUNS`), which
  *   `first-run-kind.spec.ts` reads too: the sheet is opened, never saved.
+ * - Complete's preview has "See it as" (layout library U11): it switches
+ *   business in place and says the site starts as the business's own.
+ *   Read only, on the BUSINESS first run.
  * - A site for my work turns Website on and opens on the portfolio, with
  *   its Projects block. On `SITE_STARTS`, one business per browser, since a
  *   business has one website and nothing else reads them.
@@ -134,5 +137,34 @@ test.describe("a new site starts from the kind's template (DEC-070, K15)", () =>
         // Its pages are the portfolio's.
         await page.goto(`/sites/${id}/pages`);
         await expect(page.getByRole("main")).toContainText("/work");
+    });
+
+    test("Complete's preview switches business, and starts as the business's own", async ({
+        page,
+    }) => {
+        await openHome(page, FIRST_RUN.BUSINESS);
+        const sheet = await openWebsiteSheet(page);
+        await sheet
+            .locator("[data-template-card]")
+            .first()
+            .getByRole("button", { name: /^Preview / })
+            .click();
+        const preview = page.getByRole("dialog", { name: /^Your site in / });
+        await preview
+            .locator('[data-template-preview-pick="complete"]')
+            .click();
+        await expect(preview).toHaveAccessibleName("Your site in Complete");
+        await expect(
+            preview.locator('[data-template-preview="complete"]'),
+        ).toBeVisible();
+        const seeAs = preview.getByRole("combobox", { name: "See it as" });
+        await seeAs.click();
+        await page.getByRole("option", { name: /^Clinic/ }).click();
+        await expect(seeAs).toHaveAttribute("data-template-profile", "clinic");
+        await expect(
+            preview.locator("[data-template-profile-start]"),
+        ).toContainText("Your site starts as");
+        await preview.getByRole("button", { name: "Back" }).click();
+        await expect(preview).toHaveCount(0);
     });
 });

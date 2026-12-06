@@ -1,13 +1,23 @@
 import type { LookId } from "@saroh/block-contract";
-import { inPageNavigation, siteStyleVariables } from "@saroh/block-contract";
+import {
+    defaultLookForTemplate,
+    inPageNavigation,
+    siteStyleVariables,
+} from "@saroh/block-contract";
 import type {
     BusinessFacts,
+    CompleteProfile,
     InstantiatedTemplate,
     TemplateContext,
     TemplateManifest,
     TemplateModulePageKind,
 } from "@saroh/templates";
 import {
+    COMPLETE_PROFILES,
+    COMPLETE_TEMPLATE_ID,
+    completeProfile,
+    completeProfileContext,
+    completeTemplate,
     fillBusinessDetails,
     getTemplate,
     instantiateTemplate,
@@ -19,7 +29,9 @@ import {
     STARTER_TEMPLATE_ID,
     templateFooterLineFor,
     templateModulePageKinds,
+    templateProfileKey,
     templateStylePreset,
+    withCompleteProfileSample,
     withGallerySample,
     withLookShowcase,
 } from "@saroh/templates";
@@ -187,6 +199,8 @@ interface RenderSample {
      * slot draws nothing and a product has no picture, as on the live site.
      */
     briefsAsPhotos: boolean;
+    /** The business a dressed template is shown as (Complete, KTD-7). */
+    profile?: CompleteProfile;
 }
 
 /** The titles the module pages start with (`page-kinds.ts` in the API). */
@@ -233,7 +247,27 @@ function starterMenu(
  * business with nothing switched on, `starter-shop`, `starter-salon`), which
  * are drawn from the starter new sites start from. Null for anything else.
  */
-function renderSample(templateId: string): RenderSample | null {
+function renderSample(
+    templateId: string,
+    profileId: string | undefined,
+): RenderSample | null {
+    if (templateId === COMPLETE_TEMPLATE_ID) {
+        // Any id it doesn't know is its first (Florist), never an error.
+        const profile =
+            completeProfile(profileId ?? "") ?? COMPLETE_PROFILES[0];
+        return {
+            template: completeTemplate,
+            name: profile.sample.name,
+            context: completeProfileContext(profile),
+            // shortcut: no products, timetable or posts of its own yet, so
+            // those blocks draw as a new site's do; add fixtures per profile
+            // when the owner wants them shown.
+            fixture: { footer: profile.sample.footer },
+            menu: () => [],
+            briefsAsPhotos: true,
+            profile,
+        };
+    }
     const starter = STARTER_SAMPLES[templateId];
     if (starter) {
         const template = getTemplate(STARTER_TEMPLATE_ID);
@@ -270,7 +304,8 @@ function renderSample(templateId: string): RenderSample | null {
  * Build one page. `null` when the id names neither a gallery template nor a
  * starter sample, the template has no such colourway, or it lays down no
  * page at `path` for its sample business. `styleId` absent: the first
- * colourway (or none, for a template without). `look` absent: Classic;
+ * colourway (or none, for a template without; a profile's own for
+ * Complete). `asked` (the look) absent: Classic, or a profile's own look;
  * otherwise the colourway in that look, its colours made safe as
  * publishing makes them (DEC-172, U16).
  */
@@ -278,23 +313,43 @@ export function templateRender(
     templateId: string,
     styleId: string | undefined,
     path: string,
-    look?: LookId,
+    asked?: LookId,
     /** Drawn for this business instead of the sample (DEC-216). */
     business?: TemplateBusiness,
+    /**
+     * A dressed template's business (Complete's profiles, KTD-7): its
+     * colourway when none is asked for, its look when none is given, its
+     * modules and its sample words. Unknown or absent: the first.
+     */
+    profileId?: string,
 ): TemplateRender | null {
-    const sample = renderSample(templateId);
+    const sample = renderSample(templateId, profileId);
     if (!sample) return null;
-    const { template, fixture } = sample;
+    const { template, fixture, profile } = sample;
     const context = business?.context ?? sample.context;
     const name = business?.context.organizationName ?? sample.name;
-    const preset = templateStylePreset(template, styleId);
+    const preset = templateStylePreset(template, styleId ?? profile?.styleId);
     if (preset === null) return null;
+    const look =
+        asked ??
+        (profile
+            ? defaultLookForTemplate(
+                  templateProfileKey(template.id, profile.id),
+              )
+            : undefined);
 
     // A look's Preview draws its board's pages and colours (DEC-182, the
     // DEC-172 amendment of 22 Oct), its showcase template's only.
     const showcase =
         look !== undefined && LOOK_SHOWCASE_TEMPLATE[look] === template.id;
-    const made = instantiateTemplate(template, context);
+    const instantiated = instantiateTemplate(template, context);
+    // A profile's sample words over the placeholders: a preview's only,
+    // and only for the sample. Drawn for a business, the placeholders stay,
+    // as a site made from it starts (KTD-6).
+    const made =
+        profile && !business
+            ? withCompleteProfileSample(profile, instantiated)
+            : instantiated;
     const built = showcase ? withLookShowcase(look, made) : made;
     const page = built.pages.find((p) => p.path === path);
     if (!page) return null;
@@ -344,9 +399,10 @@ export function templateRender(
     // What the sample business has on: the template's own list, or, for the
     // starter, the modules of the business it is drawn for. A business's
     // own: what it has on, and its services (the sample's while it has none).
-    const uses = business
-        ? (context.modules ?? [])
-        : (template.uses ?? context.modules ?? []);
+    const uses =
+        business || profile
+            ? (context.modules ?? [])
+            : (template.uses ?? context.modules ?? []);
     const ownServices = business?.services ?? [];
     const services =
         ownServices.length > 0 ? ownServices : (fixture?.services ?? []);

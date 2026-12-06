@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import type { Template } from "@/lib/sites/service";
 import type { SuggestionBasis } from "@/lib/sites/template-picker";
 import { SET_TRADE_HREF, templateGroups } from "@/lib/sites/template-picker";
-import { chosenLine } from "@/lib/sites/template-preview";
+import { chosenLine, ownProfileOf } from "@/lib/sites/template-preview";
 import { templateThumbnail } from "@/lib/sites/template-thumbnails";
 
 import { TemplatePicker, TemplateThumbnail } from "./template-picker";
@@ -68,7 +68,12 @@ export function TemplateChoice({
     }
 
     function choose(template: Template) {
-        onChange(template.id, shownStyle);
+        // A dressed template starts as the business's own trade's, in its
+        // colours, whichever business it was seen as (layout library U11).
+        onChange(
+            template.id,
+            ownProfileOf(template.id, basis.trade)?.styleId ?? shownStyle,
+        );
         setShown(null);
         setCollapsed(true);
     }
@@ -175,6 +180,7 @@ export function TemplateChoice({
                     onStyle={setShownStyle}
                     modules={basis.modules}
                     details={details}
+                    trade={basis.trade}
                     suggested={suggestedFor(shown)}
                     onClose={() => setShown(null)}
                     returnFocus={() => opener.current}
