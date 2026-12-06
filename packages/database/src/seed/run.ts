@@ -1733,6 +1733,9 @@ export async function deleteSeeded(
                 where: { organizationId: { startsWith: prefix } },
             }),
         () => prisma.organization.deleteMany({ where }),
+        // Help shots' AI connections (`showcase/help-shots.ts`): no business column.
+        () => prisma.oauthConsent.deleteMany({ where }),
+        () => prisma.oauthClient.deleteMany({ where }),
         // The seed's sample catalogue (a database with no live one): after
         // the businesses, whose Saroh bills, checkouts and subscriptions on
         // it go with them (`Restrict`).

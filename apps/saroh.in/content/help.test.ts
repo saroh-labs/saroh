@@ -154,8 +154,12 @@ describe("a step's picture: a captured shot, a drawn panel, or app cards", () =>
         expect(parse({ panel: form }).success).toBe(true);
     });
 
-    it("a step with neither fails, and one with both fails", () => {
-        expect(parse({}).success).toBe(false);
+    it("a text-only step validates, and one with two pictures fails", () => {
+        const textOnly = helpFrontmatter.safeParse({
+            ...first,
+            steps: [{ title: "S", body: "B" }],
+        });
+        expect(textOnly.success).toBe(true);
         expect(parse({ shot: "help-add-product-1", panel: form }).success).toBe(
             false,
         );
@@ -335,12 +339,14 @@ describe("an article file", () => {
         ).toThrow(/group/);
     });
 
-    it("needs a screenshot key on every step", () => {
-        const parsed = helpFrontmatter.safeParse({
-            ...first,
-            steps: [{ title: "S", body: "B", caption: "C" }],
-        });
-        expect(parsed.success).toBe(false);
+    it("a caption needs a picture to sit under, and a marker a shot", () => {
+        const parsed = (step: Record<string, unknown>) =>
+            helpFrontmatter.safeParse({
+                ...first,
+                steps: [{ title: "S", body: "B", ...step }],
+            }).success;
+        expect(parsed({ shot: "help-add-product-1" })).toBe(false);
+        expect(parsed({ marker: "Continue" })).toBe(false);
     });
 
     it("the real folder loads as a set", () => {

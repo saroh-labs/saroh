@@ -26,10 +26,9 @@ describe("entries waiting for their release", () => {
 
     it("each wait for a known switch", () => {
         const keys = Object.keys(RELEASE_SWITCHES);
+        // ai-apps and developers were released on 6 Dec 2026.
         expect(WAITING_ENTRIES.map((e) => e.waitsFor)).toEqual([
-            "ai-apps",
             "social",
-            "developers",
             "ask-ai",
         ]);
         for (const e of WAITING_ENTRIES) expect(keys).toContain(e.waitsFor);

@@ -23,6 +23,7 @@
  *   pnpm --filter @saroh/database db:seed:showcase   # + five businesses for the film
  *   pnpm --filter @saroh/database db:seed:showcase -- --now=2027-01-01T09:00:00+05:30
  *                                                    # the showcase as seeded at another time
+ *   pnpm --filter @saroh/database db:seed:showcase --shots  # + Help's AI apps and API shots' data
  *   pnpm --filter @saroh/database db:seed:reset      # removes both
  *   pnpm --filter @saroh/database db:seed:global     # + the Global edition's demo businesses
  *
@@ -61,6 +62,13 @@ async function main() {
             .find((arg) => arg.startsWith("--now="))
             ?.slice("--now=".length);
         await seedShowcase(at ? new Date(at) : undefined);
+        // Help's AI apps and API shots only (the Marketing shots workflow).
+        if (process.argv.includes("--shots")) {
+            const { seedHelpShots } =
+                await import("./seed/showcase/help-shots");
+            const { prisma } = await import("./client");
+            await seedHelpShots(prisma, at ? new Date(at) : new Date());
+        }
     }
 }
 

@@ -89,8 +89,9 @@ const step = z
         /**
          * The captured screenshot's key in `shots.captured.ts`, `help-…`
          * (`e2e/marketing-shots/shots.config.ts`), for a Saroh screen. A
-         * step has exactly one picture: `shot`, a drawn `panel` for another
-         * company's screen, or `apps` cards in place of a picture.
+         * step has at most one picture: `shot`, a drawn `panel` for another
+         * company's screen, or `apps` cards in place of a picture. None is
+         * a text-only step (owner, 6 Dec: AI apps' sign-in steps).
          */
         shot: text.optional(),
         panel: panel.optional(),
@@ -113,13 +114,16 @@ const step = z
         const pictures = [s.shot, s.panel, s.apps].filter(
             (p) => p !== undefined,
         ).length;
-        if (pictures !== 1) {
+        if (pictures > 1) {
             ctx.addIssue({
                 code: "custom",
-                message: "needs exactly one of shot, panel or apps",
+                message: "needs at most one of shot, panel or apps",
             });
         }
-        if (s.apps === undefined && s.caption === undefined) {
+        if (
+            (s.shot !== undefined || s.panel !== undefined) &&
+            s.caption === undefined
+        ) {
             ctx.addIssue({
                 code: "custom",
                 path: ["caption"],

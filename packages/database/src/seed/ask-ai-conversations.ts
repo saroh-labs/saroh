@@ -20,6 +20,20 @@ export interface SeedAskDraft {
     expiresAt: Date;
 }
 
+/**
+ * A booking moved by `move_booking`: drafted (its card's Move booking,
+ * Cancel), or confirmed (Done with Undo). A confirmed one is a picture of the
+ * card only: the booking itself isn't moved.
+ */
+export interface SeedAskBookingMove {
+    id: string;
+    turnId: string;
+    bookingId: string;
+    startsAt: Date;
+    status: "drafted" | "confirmed";
+    expiresAt: Date;
+}
+
 export interface SeedAskConversation {
     id: string;
     title: string;
@@ -30,7 +44,21 @@ export interface SeedAskConversation {
     /** The read tools' cards under the answer. */
     cards?: { kind: string; data: Record<string, unknown> }[];
     draft?: SeedAskDraft;
+    move?: SeedAskBookingMove;
 }
+
+/** `when(…, "h12")` in the API's MCP bridge: "Sat 13 Dec, 11:00 am". */
+export const cardWhen = (at: Date, zone: string, clock: "h12" | "h23") =>
+    new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        minute: "2-digit",
+        timeZone: zone,
+        ...(clock === "h12"
+            ? { hour: "numeric", hour12: true }
+            : { hour: "2-digit", hourCycle: "h23" }),
+    }).format(at);
 
 interface Ring {
     id: string;
@@ -214,6 +242,86 @@ export async function writeAskConversations(
                     bodyIv: body.iv,
                     bodyAuthTag: body.authTag,
                     expiresAt: d.expiresAt,
+                    createdAt: answeredAt,
+                },
+            });
+        }
+        if (c.move) {
+            const m = c.move;
+            const b = await prisma.booking.findUniqueOrThrow({
+                where: { id: m.bookingId },
+                select: {
+                    startAt: true,
+                    timezone: true,
+                    status: true,
+                    bookerName: true,
+                    updatedAt: true,
+                    service: { select: { name: true } },
+                },
+            });
+            // As the API's `readBooking` and `move_booking` spec draw it.
+            const name = b.bookerName
+                ? `${b.service.name}, ${b.bookerName}`
+                : b.service.name;
+            card = {
+                draftId: m.id,
+                tool: "move_booking",
+                kind: "booking",
+                action: "edit",
+                status: m.status,
+                targetId: m.bookingId,
+                targetName: name,
+                fields: [
+                    {
+                        field: "when",
+                        label: "When",
+                        old: cardWhen(b.startAt, b.timezone, "h12"),
+                        new: cardWhen(m.startsAt, b.timezone, "h12"),
+                    },
+                ],
+                missing: [],
+                refusal: null,
+                note: "The customer is told when you confirm.",
+                expiresAt: m.expiresAt.toISOString(),
+            };
+            const body = seal(
+                m.id,
+                "draft",
+                JSON.stringify({
+                    input: {
+                        booking_id: m.bookingId,
+                        starts_at: m.startsAt.toISOString(),
+                    },
+                    previous: {
+                        name,
+                        updatedAt: b.updatedAt.toISOString(),
+                        fields: {
+                            service: b.service.name,
+                            when: cardWhen(b.startAt, b.timezone, "h12"),
+                            customer: b.bookerName,
+                            status: b.status.toLowerCase(),
+                        },
+                        restore: { starts_at: b.startAt.toISOString() },
+                    },
+                    card,
+                }),
+            );
+            await prisma.askAiDraft.create({
+                data: {
+                    id: m.id,
+                    organizationId,
+                    userId,
+                    conversationId: c.id,
+                    turnId: m.turnId,
+                    tool: "move_booking",
+                    status: m.status === "confirmed" ? "CONFIRMED" : "DRAFTED",
+                    targetId: m.bookingId,
+                    targetUpdatedAt: b.updatedAt,
+                    bodyCiphertext: body.ciphertext,
+                    bodyIv: body.iv,
+                    bodyAuthTag: body.authTag,
+                    expiresAt: m.expiresAt,
+                    confirmedAt: m.status === "confirmed" ? answeredAt : null,
                     createdAt: answeredAt,
                 },
             });

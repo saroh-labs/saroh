@@ -9,7 +9,7 @@ import { planWords } from "./plan-words";
  * lib/tools/draft-store.ts. Who handles data is the code's: the billing provider
  * isn't here, because a Global business has no billing profile (DEC-203).
  */
-export const LEGAL_UPDATED = "2026-12-04";
+export const LEGAL_UPDATED = "2026-12-06";
 
 const COMPANY = `Virashi Softwares LLP, ${REGISTERED_OFFICE.join(", ")}`;
 
@@ -177,6 +177,18 @@ export const termsFor = (on: boolean): readonly LegalSection[] => [
         ],
     },
     ...(on ? PAID_TERMS : FREE_ONLY_TERMS),
+    {
+        title: "AI apps you connect",
+        paragraphs: [
+            "You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen at once. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.",
+        ],
+    },
+    {
+        title: "API keys and webhooks",
+        paragraphs: [
+            "You can create API keys and webhooks for your business. Keep keys secret: anything done with your key counts as done by your business. You're responsible for the addresses you send webhooks to and for what happens to data once it leaves Saroh. We may limit, pause or revoke a key or webhook that's misused, leaks or overloads Saroh, and we'll tell you when we do.",
+        ],
+    },
     {
         title: "What you can't do",
         items: [
@@ -366,6 +378,7 @@ export const PRIVACY: readonly LegalSection[] = [
         title: "Services you connect with your own account",
         paragraphs: [
             "Some services you connect yourself, with your own account: Stripe for your customers' payments, your own email provider (Resend) and your own WhatsApp Business number on Meta. What they receive is your customers' data, sent for your business, under that company's terms with you.",
+            "You can also connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you. Once you allow it, it can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them; other changes, like a new booking, happen at once and show in your AI activity. You can disconnect it at any time in Settings › API and AI apps.",
         ],
     },
     {
@@ -406,6 +419,7 @@ export const PRIVACY: readonly LegalSection[] = [
             "After you close your account: access ends at once. We keep the account's data for 180 days, as Indian law requires, then remove it from live systems. Backups roll off within 30 days more.",
             "A message you send us through this site: 12 months.",
             "Security logs: 1 year.",
+            "AI activity (what an AI app read or changed in your business): 90 days.",
             "Recordings of use: 30 days.",
             "A Google Calendar you disconnect: its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up, for 30 days after you disconnect it.",
             "A suspended account under investigation: as long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested.",
