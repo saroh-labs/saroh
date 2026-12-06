@@ -62,6 +62,7 @@ export function AccountHome({
     api,
     now,
     look,
+    arrangement,
 }: {
     account: AccountView;
     home: Home;
@@ -84,7 +85,14 @@ export function AccountHome({
      * words. The blocks and their order are the same in every look.
      */
     look?: LookId;
+    /**
+     * The `overview` account layout (KTD-8; the 5 Dec recommended home):
+     * what changed on top, one alert at a time under it, then the cards
+     * two by two, all the same size. Absent: today's Home.
+     */
+    arrangement?: "overview";
 }) {
+    const overview = arrangement === "overview";
     const clinic = account.bookingsLabel === "Appointments";
     const business = account.businessName;
     const has = (key: string) => account.tabs.some((t) => t.key === key);
@@ -116,9 +124,15 @@ export function AccountHome({
     // row: the thing that matters most gets the room, and no card is left
     // alone beside a gap.
     const halves = blocks.filter((b) => !FULL_WIDTH.has(b));
-    const lead = halves.length % 2 === 1 ? halves[0] : null;
+    const lead = !overview && halves.length % 2 === 1 ? halves[0] : null;
+    // Under `overview` the one alert takes the row; the cards stay equal.
+    const alert = overview
+        ? blocks.find((b) => WAITING_ON_YOU.has(b))
+        : undefined;
     const span = (key: HomeBlock) =>
-        FULL_WIDTH.has(key) || key === lead ? "md:col-span-2" : undefined;
+        FULL_WIDTH.has(key) || key === lead || key === alert
+            ? "md:col-span-2"
+            : undefined;
 
     const bookLabel = clinic ? "Make a booking" : "Book a class or session";
     const unread = account.unreadMessages ?? 0;
@@ -385,6 +399,25 @@ export function AccountHome({
     }
 
     const waiting = blocks.filter((b) => WAITING_ON_YOU.has(b));
+    if (overview) {
+        // One alert at a time (owner, 13 Oct): the first thing waiting on
+        // them; anything else waiting stays, as a card in its place.
+        const changes = blocks.includes("changes");
+        return (
+            <div
+                data-account-home="overview"
+                className="grid gap-3.5 md:grid-cols-2 md:items-start md:gap-4"
+            >
+                {changes ? draw("changes") : null}
+                {alert ? <WaitingOnYou>{draw(alert)}</WaitingOnYou> : null}
+                {blocks
+                    .filter((b) => b !== "changes" && b !== alert)
+                    .map((key) => (
+                        <Fragment key={key}>{draw(key)}</Fragment>
+                    ))}
+            </div>
+        );
+    }
     return (
         <div className="grid gap-3.5 md:grid-cols-2 md:items-start md:gap-4">
             {waiting.length > 0 ? (

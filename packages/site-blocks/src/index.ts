@@ -488,6 +488,8 @@ export {
     lookTabLabel,
 } from "./account/look-account-words";
 export { LookSignIn } from "./account/look-sign-in";
+export { AccountLayoutFrame } from "./account/account-layout";
+export { SignInBeside } from "./account/sign-in-beside";
 export { SignInOpener } from "./account/sign-in-return";
 export { orderStatusWords } from "./account/status-words";
 // The account's compact header, and the site's chrome stepping aside for it

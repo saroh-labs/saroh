@@ -574,3 +574,36 @@ describe("header and footer layouts (KTD-6, KTD-6b)", () => {
         }
     });
 });
+
+describe("customer account layouts (KTD-8, KTD-6b)", () => {
+    it("keeps account a client saved, and again when read back", () => {
+        const style = parseSiteStyle({
+            account: { layout: "overview", signIn: "beside" },
+        });
+        expect(style.account).toEqual({ layout: "overview", signIn: "beside" });
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("writes no account key for a style that chose none", () => {
+        expect(parseSiteStyle({ account: {} })).not.toHaveProperty("account");
+        expect(parseSiteStyle({ account: null })).not.toHaveProperty("account");
+        expect(parseSiteStyle({})).not.toHaveProperty("account");
+    });
+
+    it("REFUSES an unknown layout, naming the field", () => {
+        for (const [account, field] of [
+            [{ layout: "grid" }, "account.layout"],
+            [{ signIn: "popup" }, "account.signIn"],
+        ] as const) {
+            try {
+                parseSiteStyle({ account });
+                throw new Error("expected a refusal");
+            } catch (err) {
+                expect(err).toBeInstanceOf(BadRequestException);
+                expect(
+                    (err as BadRequestException).getResponse(),
+                ).toMatchObject({ details: { field } });
+            }
+        }
+    });
+});

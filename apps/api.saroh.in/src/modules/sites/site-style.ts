@@ -5,6 +5,7 @@ import {
     COMPONENT_KINDS,
     COMPONENT_LABELS,
     isComponentOption,
+    parseAccount,
     parseChrome,
 } from "@saroh/block-contract";
 import type { SiteStyle, StyleRow, StyleScalar } from "@saroh/templates";
@@ -76,6 +77,7 @@ export function parseSiteStyle(input: unknown): SiteStyle {
         components?: unknown;
         brandColour?: unknown;
         chrome?: unknown;
+        account?: unknown;
     };
 
     if (raw.colours !== undefined) {
@@ -199,6 +201,16 @@ export function parseSiteStyle(input: unknown): SiteStyle {
         });
     }
     if (chrome.chrome) base.chrome = chrome.chrome;
+
+    // The customer account's layouts (KTD-8): the same rule as `chrome`.
+    const account = parseAccount(raw.account);
+    if (!account.ok) {
+        throw new BadRequestException({
+            message: account.message,
+            details: { field: account.field },
+        });
+    }
+    if (account.account) base.account = account.account;
 
     return base;
 }

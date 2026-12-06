@@ -45,7 +45,7 @@ import { ICON } from "./tab-bar";
  */
 
 /** The page's title per look, on the site's own scale. */
-const TITLE: Record<LookId, string> = {
+export const LOOK_ACCOUNT_TITLE: Record<LookId, string> = {
     folio: "font-site-heading text-site-fg text-[calc(2.75rem*var(--site-heading-scale,1))] font-light leading-[1.04] tracking-[-0.02em] min-[700px]:text-[calc(4rem*var(--site-heading-scale,1))]",
     quiet: "font-site-heading text-site-fg text-[calc(3rem*var(--site-heading-scale,1))] font-light leading-[1.02] tracking-[-0.015em] min-[700px]:text-[calc(4.5rem*var(--site-heading-scale,1))]",
     live: "font-site-heading text-site-fg text-[calc(2.25rem*var(--site-heading-scale,1))] font-extrabold leading-[1.04] tracking-[-0.03em] min-[700px]:text-[calc(3rem*var(--site-heading-scale,1))]",
@@ -358,7 +358,7 @@ export function AccountLookTitle({
         ? { text: title, name: null }
         : lookAccountTitle({ pathname, tabs, name, look, greeting });
     return (
-        <h1 className={cn("m-0 [text-wrap:balance]", TITLE[look])}>
+        <h1 className={cn("m-0 [text-wrap:balance]", LOOK_ACCOUNT_TITLE[look])}>
             {words.text}
             {words.name ? (
                 <>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { accountOf } from "@saroh/block-contract";
 import type {
     SignInOptions,
     SiteContact,
@@ -392,6 +393,8 @@ export default async function SiteLayout({
     // The owner's header and footer layouts (KTD-6); none is today's. A
     // Classic site with one is drawn in a look's parts, with its one bar.
     const chrome = chromeOf(snapshot.site.style?.chrome);
+    // The customer account's layouts (KTD-8); none is today's account.
+    const accountLayout = accountOf(snapshot.site.style?.account) !== undefined;
     const barLook = headerLookOf(look, chrome);
     const drawnChrome = barLook ?? footerLookOf(look, chrome);
     const session: SiteSession | null =
@@ -503,6 +506,7 @@ export default async function SiteLayout({
                         // Under a look the account is a page of the site, in
                         // its header and footer (DEC-172, U12).
                         look={look}
+                        accountLayout={accountLayout}
                         header={
                             <SiteHeader
                                 name={snapshot.site.name}
@@ -576,7 +580,8 @@ export default async function SiteLayout({
                                 {/* Under a look, "Sign in" in the menu or the
                             footer comes back to the page it was pressed on
                             (U12). */}
-                                {drawnChrome && accountAreaOn() ? (
+                                {(drawnChrome || accountLayout) &&
+                                accountAreaOn() ? (
                                     <SignInOpener />
                                 ) : null}
                                 {barLook ? (

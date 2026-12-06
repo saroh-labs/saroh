@@ -18,6 +18,7 @@ export * from "./rendered";
 export * from "./safe-colours";
 export * from "./section-contract";
 export * from "./section-frame";
+export * from "./site-account";
 export * from "./site-chrome";
 export * from "./site-routes";
 export * from "./site-style";
