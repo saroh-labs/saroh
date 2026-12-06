@@ -805,3 +805,22 @@ describe.each(LOOKS)("%s's footer", (look) => {
         }
     });
 });
+
+describe("Quiet's phone header with a long name", () => {
+    it("gives the name the room between the menu and Book, cut with …", () => {
+        const { container } = header("quiet", {
+            name: "Marigold Lane Flowers and Garden Workshops",
+        });
+        const name = container.querySelector(
+            'a[aria-label="Marigold Lane Flowers and Garden Workshops, home"]',
+        );
+        const row = name?.parentElement;
+        // Phone: menu | name (shrinks) | actions; desk: centred as before.
+        expect(row?.className).toContain("grid-cols-[auto_minmax(0,1fr)_auto]");
+        expect(row?.className).toContain(
+            "min-[700px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        );
+        expect(name?.className).toContain("min-w-0");
+        expect(name?.querySelector("span")?.className).toContain("truncate");
+    });
+});

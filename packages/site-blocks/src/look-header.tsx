@@ -61,8 +61,10 @@ const HEADER: Record<
         actions: "gap-1 min-[700px]:gap-[18px]",
     },
     quiet: {
+        // On a phone the name takes the room between the menu and the
+        // button and cuts with "…", so a long name never runs under Book.
         header: "",
-        row: "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1 py-2.5 pl-3 pr-4 min-[700px]:gap-8 min-[700px]:px-[var(--site-page-margin)] min-[700px]:py-[22px]",
+        row: "grid-cols-[auto_minmax(0,1fr)_auto] gap-1 py-2.5 pl-3 pr-4 min-[700px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[700px]:gap-8 min-[700px]:px-[var(--site-page-margin)] min-[700px]:py-[22px]",
         name: "justify-center text-2xl font-medium tracking-[0.01em] min-[700px]:text-[30px]",
         actions: "gap-0.5 min-[700px]:gap-[22px]",
     },
