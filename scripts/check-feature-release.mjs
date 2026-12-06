@@ -41,6 +41,10 @@ export const FILES = {
     appHelp: "apps/app.saroh.in/lib/help/links.ts",
     appAiApps: "apps/app.saroh.in/lib/ai-connections/mcp-address.ts",
     readme: "README.md",
+    techWrangler: "apps/saroh.tech/wrangler.jsonc",
+    techFeatures: "apps/saroh.tech/content/features.ts",
+    techHelp: "apps/saroh.tech/content/help.ts",
+    techChangelog: "apps/saroh.tech/content/changelog.ts",
 };
 
 /** Pages besides a feature page that a switch builds. */
@@ -376,6 +380,31 @@ export function checkRelease(src, on, today) {
     return errors;
 }
 
+/**
+ * saroh.tech (7 Dec 2026, after Ask AI shipped there without its help and
+ * changelog): each announced switch its production turns on needs its
+ * feature page, a help article and a changelog entry carrying
+ * `feature: "<key>"`, so they show and hide with it.
+ */
+export function checkTech({ techFeatures, techHelp, techChangelog }, on) {
+    const errors = [];
+    const tagged = (source, key) =>
+        new RegExp(`^\\s*feature: "${key}",$`, "m").test(source);
+    for (const key of on.filter((k) => ANNOUNCED.includes(k))) {
+        const at = `saroh.tech ${key}:`;
+        if (!new RegExp(`^\\s*slug: "${key}",$`, "m").test(techFeatures)) {
+            errors.push(`${at} no feature page in ${FILES.techFeatures}`);
+        }
+        if (!tagged(techHelp, key)) {
+            errors.push(`${at} no help article with feature: "${key}"`);
+        }
+        if (!tagged(techChangelog, key)) {
+            errors.push(`${at} no changelog entry with feature: "${key}"`);
+        }
+    }
+    return errors;
+}
+
 /** The sources `checkRelease` reads, from a checkout at `root`. */
 export function readSources(root) {
     const read = (p) => readFileSync(join(root, p), "utf8");
@@ -392,6 +421,10 @@ export function readSources(root) {
         appHelp: read(FILES.appHelp),
         appAiApps: read(FILES.appAiApps),
         readme: read(FILES.readme),
+        techWrangler: parseJsonc(read(FILES.techWrangler)),
+        techFeatures: read(FILES.techFeatures),
+        techHelp: read(FILES.techHelp),
+        techChangelog: read(FILES.techChangelog),
         help: readdirSync(helpDir)
             .filter((f) => f.endsWith(".mdx"))
             .map((f) => readFileSync(join(helpDir, f), "utf8")),
@@ -432,6 +465,13 @@ function main(argv) {
         timeZone: "Asia/Kolkata",
     });
     const errors = checkRelease(src, on, today);
+    if (envName === "production") {
+        const techOn = switchesOn(
+            src.techWrangler.env?.production?.vars,
+            src.switches,
+        );
+        errors.push(...checkTech(src, techOn));
+    }
     const what = `${envName}${feature ? ` + ${feature}` : ""} (on: ${on.join(", ") || "none"})`;
     if (errors.length > 0) {
         console.error(

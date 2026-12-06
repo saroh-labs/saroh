@@ -12,6 +12,28 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Release — Ask AI went live on saroh.tech without its help or changelog entry
+
+**Symptom**: 7 Dec 2026, Ask AI's switch was turned on in saroh.tech's
+production settings and merged into development (#1580). The release check
+reported ready, but saroh.tech had no Ask AI help article and no changelog
+entry, saroh.tech's tests only passed with the switch off, and the PR went
+in with no security review and no owner yes to merge.
+**Cause**: `check-feature-release` read only saroh.in, so saroh.tech's
+switches had no checklist. saroh.tech's changelog had no way to wait on a
+switch, and its nav, states and hreflang tests pinned the switch-off state.
+An earlier "merge the release PR" was taken to cover the next PR too.
+**Fix**: the check now reads saroh.tech's production switches and requires,
+for each announced one, the feature page, a help article and a changelog
+entry tagged `feature: "<key>"` (`checkTech`). saroh.tech's changelog
+entries take `feature:` as its help does. The tests read the switch, and
+the Ask AI pair is in `hreflang.json`.
+**Rule**: `scripts/check-feature-release.mjs` (run by `pnpm prepush`);
+`FEATURE_RELEASE.md` §1. A merge approval is for one PR; every PR into
+`development` that touches public pages gets the security review first.
+
+---
+
 ## Merchant app — React Query screens saved into the wrong business, showed the last person's answers, and didn't update on return
 
 **Symptom**: 26 Nov 2026, a pre-release review of the move to React Query

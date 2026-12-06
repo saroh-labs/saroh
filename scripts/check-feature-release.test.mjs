@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+    checkTech,
     checkRelease,
     featureShots,
     parseJsonc,
@@ -376,5 +377,25 @@ test("an on switch needs its README section; templates and docs need none", () =
     assert.deepEqual(
         checkRelease(ready({ readme: "# Saroh\n" }), [], TODAY),
         [],
+    );
+});
+
+test("saroh.tech: an announced switch on there needs its page, help and changelog entry", () => {
+    const page = '    {\n        slug: "ask-ai",\n';
+    const tag = '        feature: "ask-ai",\n';
+    assert.deepEqual(
+        checkTech({ techFeatures: page, techHelp: tag, techChangelog: tag }, [
+            "ask-ai",
+            "docs",
+        ]),
+        [],
+    );
+    assert.deepEqual(
+        checkTech({ techFeatures: "", techHelp: "", techChangelog: "" }, ["ask-ai"]),
+        [
+            "saroh.tech ask-ai: no feature page in apps/saroh.tech/content/features.ts",
+            'saroh.tech ask-ai: no help article with feature: "ask-ai"',
+            'saroh.tech ask-ai: no changelog entry with feature: "ask-ai"',
+        ],
     );
 });

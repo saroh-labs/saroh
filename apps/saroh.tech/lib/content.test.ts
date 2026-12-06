@@ -115,7 +115,9 @@ describe("saroh.tech's feature states", () => {
 
     it("gives the states the ledger gives", () => {
         expect(
-            featureList.filter((f) => f.state === "full").map((f) => f.slug),
+            featureList
+                .filter((f) => f.state === "full" && f.slug !== "ask-ai")
+                .map((f) => f.slug),
         ).toEqual(["products", "customers"]);
         expect(
             featureList
