@@ -119,9 +119,10 @@ export const SAMPLE_ACCOUNT_HOME: AccountHomeData = {
         value: {
             ref: "bk_sample",
             service: "Morning class",
-            startAt: "2026-10-21T01:30:00.000Z",
-            endAt: "2026-10-21T02:30:00.000Z",
-            timezone: "Asia/Kolkata",
+            startAt: "2026-10-21T07:00:00.000Z",
+            endAt: "2026-10-21T08:00:00.000Z",
+            // A sample, so no edition's zone: 7 in the morning anywhere.
+            timezone: "UTC",
             staff: null,
             online: false,
         },
