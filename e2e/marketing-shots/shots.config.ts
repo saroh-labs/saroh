@@ -1855,39 +1855,6 @@ const AI_TAB = "/settings/developers";
 const AI_CONNECTED = 'main section:has(h2:has-text("Connected to"))';
 /** Beside the list: Connect in Claude, in ChatGPT, and the MCP address. */
 const AI_ANOTHER = 'aside:has(h3:text-is("Connect another"))';
-/** An AI app's sign-in, from its first step (shot before Allow: no code is issued). */
-const aiSignIn = (clientId: string, redirect: string) =>
-    `api:/api/auth/oauth2/authorize?${new URLSearchParams({
-        response_type: "code",
-        client_id: clientId,
-        redirect_uri: redirect,
-        scope: "saroh:read saroh:write offline_access",
-        code_challenge: "p7ZuqXBBQMmAPxlhacRYlz9GkdSucYGHKSxCZ05PETA",
-        code_challenge_method: "S256",
-        state: "shots",
-    }).toString()}&resource={mcp}`;
-const CLAUDE_SIGN_IN = aiSignIn(
-    "https://claude.ai/oauth/mcp-oauth-client-metadata",
-    "https://claude.ai/api/mcp/auth_callback",
-);
-/** n8n as the shots layer registered it (an unverified app). */
-const N8N_SIGN_IN = aiSignIn(
-    "seed_sc_shots_n8n",
-    "https://n8n.example.com/rest/oauth2-credential/callback",
-);
-const tick = (business: string): Step => ({
-    click: `role=checkbox[name="${business}"]`,
-});
-const TO_CONSENT: Step[] = [
-    { click: 'button:has-text("Continue")' },
-    { waitFor: 'button:has-text("Don\'t allow")' },
-];
-/** The sign-in's column alone, as `ai-consent`. */
-const SIGN_IN_CLIP: Clip = { selector: "h1 >> xpath=..", pad: 32 };
-const SIGN_IN_VIEW: Viewport = { width: 1024, height: 1200 };
-const BY_HAND =
-    "Taken by hand on the local portless stack (the release run's API has no api. host, so no MCP sign-in or address); retake when the page changes";
-
 const NW_KEYS = "/settings/developers/keys";
 const NW_HOOKS = "/settings/developers/webhooks";
 const SHEET = '[role="dialog"]';
@@ -1940,34 +1907,6 @@ const HELP_AI_API_SHOTS: Shot[] = [
         caption: "ChatGPT connected to Pulse Fitness (a demo gym).",
     },
     {
-        key: "help-connect-other-ai-apps-1",
-        business: "kavi",
-        role: "owner",
-        route: AI_TAB,
-        viewport: HELP_DESK_TALL,
-        steps: [{ waitFor: AI_ANOTHER }],
-        clip: { selector: AI_ANOTHER, pad: 12 },
-        mark: `${AI_ANOTHER} button:has-text("Copy")`,
-        supplied: BY_HAND,
-        alt: "Using another AI app? Paste this address into it: Saroh's MCP server address at Kavi Dental (demo clinic), with Copy",
-        caption:
-            "The MCP server address at Kavi Dental (a demo clinic), with Copy.",
-    },
-    {
-        key: "help-connect-other-ai-apps-5",
-        business: "kavi",
-        role: "owner",
-        route: N8N_SIGN_IN,
-        viewport: SIGN_IN_VIEW,
-        steps: [tick(BUSINESSES.kavi.name), ...TO_CONSENT],
-        clip: SIGN_IN_CLIP,
-        mark: 'button:text-is("Allow")',
-        supplied: BY_HAND,
-        alt: "Saroh's last step before n8n works with Kavi Dental (demo clinic), marked Unverified app, with Allow",
-        caption:
-            "Allowing n8n at Kavi Dental (a demo clinic), marked Unverified app.",
-    },
-    {
         key: "help-connect-other-ai-apps-6",
         business: "kavi",
         role: "owner",
@@ -2007,22 +1946,6 @@ const HELP_AI_API_SHOTS: Shot[] = [
         alt: "A new server key named Stock sync at Northwind Supply (demo shop): the kind of key, what it can do, when it stops working, and Create key",
         caption:
             "A server key for stock sync at Northwind Supply (a demo shop).",
-    },
-    {
-        // "Copy your key now" opens only once Create key has saved a key,
-        // and nothing here saves.
-        key: "help-api-keys-and-webhooks-3",
-        business: "northwind",
-        role: "owner",
-        route: NW_KEYS,
-        viewport: SHEET_VIEW,
-        clip: { selector: SHEET },
-        mark: `${SHEET} button:has-text("Copy key")`,
-        supplied:
-            "Taken by hand on a throwaway shots database: New key, Stock sync, Create key, then the Copy your key now sheet (a sample key); revoke it after",
-        alt: "Copy your key now at Northwind Supply (demo shop): a sample server key shown once, Copy key and I've saved it",
-        caption:
-            "The key, shown once, at Northwind Supply (a demo shop, sample key).",
     },
     {
         key: "help-api-keys-and-webhooks-4",
