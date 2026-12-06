@@ -166,6 +166,8 @@ test("saroh.in's release switches: on in dev; in production only the released on
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
     ]);
+    // saroh.tech: Ask AI only (owner, 7 Dec 2026).
+    const TECH_RELEASED = new Set(["NEXT_PUBLIC_ASK_AI"]);
     const SWITCHES = [
         "NEXT_PUBLIC_TEMPLATES",
         "NEXT_PUBLIC_AI_APPS",
@@ -185,7 +187,11 @@ test("saroh.in's release switches: on in dev; in production only the released on
             RELEASED.has(name) ? "on" : undefined,
             `${name} in saroh.in's production`,
         );
-        assert.equal(tech[name], undefined, `${name} in saroh.tech's production`);
+        assert.equal(
+            tech[name],
+            TECH_RELEASED.has(name) ? "on" : undefined,
+            `${name} in saroh.tech's production`,
+        );
     }
 });
 

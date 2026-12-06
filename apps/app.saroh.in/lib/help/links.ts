@@ -138,6 +138,7 @@ export const EDITION_HELP_SLUGS: Record<Edition, ReadonlySet<string>> = {
         "make-your-link-look-right-when-shared",
         "connect-claude",
         "connect-chatgpt",
+        "ask-ai",
         "share-a-post",
     ]),
 };
