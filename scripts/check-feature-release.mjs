@@ -386,13 +386,20 @@ export function checkRelease(src, on, today) {
  * feature page, a help article and a changelog entry carrying
  * `feature: "<key>"`, so they show and hide with it.
  */
-export function checkTech({ techFeatures, techHelp, techChangelog }, on) {
+export function checkTech(
+    { techFeatures, techHelp, techChangelog, techDevelopersPage },
+    on,
+) {
     const errors = [];
     const tagged = (source, key) =>
         new RegExp(`^\\s*feature: "${key}",$`, "m").test(source);
     for (const key of on.filter((k) => ANNOUNCED.includes(k))) {
         const at = `saroh.tech ${key}:`;
-        if (!new RegExp(`^\\s*slug: "${key}",$`, "m").test(techFeatures)) {
+        const page =
+            key === "developers"
+                ? Boolean(techDevelopersPage)
+                : new RegExp(`^\\s*slug: "${key}",$`, "m").test(techFeatures);
+        if (!page) {
             errors.push(`${at} no feature page in ${FILES.techFeatures}`);
         }
         if (!tagged(techHelp, key)) {
@@ -425,6 +432,9 @@ export function readSources(root) {
         techFeatures: read(FILES.techFeatures),
         techHelp: read(FILES.techHelp),
         techChangelog: read(FILES.techChangelog),
+        techDevelopersPage: existsSync(
+            join(root, "apps/saroh.tech/app/developers/page.tsx"),
+        ),
         help: readdirSync(helpDir)
             .filter((f) => f.endsWith(".mdx"))
             .map((f) => readFileSync(join(helpDir, f), "utf8")),

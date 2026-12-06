@@ -48,7 +48,11 @@ describe("the site map", () => {
     it("every hreflang pair is a page on the site", () => {
         const paths = new Set(PAGES.map((p) => p.path));
         // A feature page behind a switch that's off has no page to pair.
-        const off = new Set(featuresOff().map((k) => `/features/${k}`));
+        const off = new Set(
+            featuresOff().flatMap((k) =>
+                k === "developers" ? ["/developers"] : [`/features/${k}`],
+            ),
+        );
         for (const pair of hreflang.pairs) {
             expect(paths.has(pair.tech) || off.has(pair.tech), pair.tech).toBe(
                 true,

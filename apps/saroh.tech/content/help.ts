@@ -525,6 +525,51 @@ export const ALL_HELP: readonly HelpArticle[] = [
         feature: "ask-ai",
     },
     /*
+     * API keys and webhooks, after saroh.in's api-keys-and-webhooks help
+     * (board VHApi), for one person outside India: text steps, the Global
+     * docs. Read against app.saroh.in components/settings/developers
+     * (keys, secret-once, webhooks) and docs.saroh.in api/keys, webhooks,
+     * 7 Dec 2026. Plans come from the catalogue (DEC-078): none named.
+     */
+    {
+        slug: "api-keys-and-webhooks",
+        task: "Make an API key or a webhook",
+        group: "AI apps",
+        minutes: 5,
+        line: "Give a developer or your website a key, and tell your own systems when something happens.",
+        intro: "A key lets your developer's server, a tool like n8n, or your own website work with your business. A webhook tells your systems the moment something happens, like a new order. You only need these if a developer asks for them.",
+        steps: [
+            {
+                title: "Open Connections and make a key",
+                text: "In Saroh, open Settings \u203a API and AI apps, then the Connections tab (API keys). Press New key.",
+            },
+            {
+                title: "Choose the kind and what it can do",
+                text: "Under Kind of key, pick Website key (read-only) for your own website, or Server key for your developer's server or a tool like n8n. Give it a Name. For a server key, tick See or Change for each area under What it can do, then press Create key.",
+            },
+            {
+                title: "Copy it once",
+                text: "Copy your key now shows the whole key, once. Press Copy key, give it only to your developer, then press I've saved it. Saroh keeps only a fingerprint, so nobody can show it to you again.",
+            },
+            {
+                title: "Replace or revoke a key",
+                text: "Open a key from the list. Replace key gives you a new one, and the old one keeps working for 24 hours while you switch. Revoke stops it at once, and it can't be undone.",
+            },
+            {
+                title: "Add a webhook address",
+                text: "Open the Notifications to your systems tab (webhooks) and press Add an address. Paste an https address on your own server, give it a Name, tick what it should hear about under Tell it when, and press Add address. Its signing secret shows once: give it to your developer.",
+            },
+            {
+                title: "Send a test",
+                text: "Open the address and press Send a test. Latest messages shows it as Delivered, or Failed with the reason. Your developer checks the X-Saroh-Signature header on every message, as the developer docs show.",
+            },
+        ],
+        note: "No Connections tab? Keys and webhooks don't come with every plan: the lock shows the way to move up. Live keys act on your real business: there's no test mode yet.",
+        next: doInSaroh("/settings/developers"),
+        related: ["connect-claude", "ask-ai", "take-your-first-order"],
+        feature: "developers",
+    },
+    /*
      * AI apps and Share (plan 2026-11-13-002, U16): after saroh.in's
      * connect-claude, connect-chatgpt, connect-other-ai-apps and share-a-post
      * (boards VHClaude, VHChatgpt, VHOtherApps, VHShare), for one person on

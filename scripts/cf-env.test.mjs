@@ -166,8 +166,13 @@ test("saroh.in's release switches: on in dev; in production only the released on
         "NEXT_PUBLIC_DEVELOPERS",
         "NEXT_PUBLIC_DOCS",
     ]);
-    // saroh.tech: Ask AI only (owner, 7 Dec 2026).
-    const TECH_RELEASED = new Set(["NEXT_PUBLIC_ASK_AI"]);
+    // saroh.tech: Ask AI, AI apps and the API (owner, 7 Dec 2026).
+    const TECH_RELEASED = new Set([
+        "NEXT_PUBLIC_AI_APPS",
+        "NEXT_PUBLIC_ASK_AI",
+        "NEXT_PUBLIC_DEVELOPERS",
+        "NEXT_PUBLIC_DOCS",
+    ]);
     const SWITCHES = [
         "NEXT_PUBLIC_TEMPLATES",
         "NEXT_PUBLIC_AI_APPS",
@@ -198,6 +203,12 @@ test("saroh.in's release switches: on in dev; in production only the released on
 // A deploy's build fails without its catalogue (lib/plans.ts, CF_DEPLOY=1), and
 // each site must read its own edition's API (the API picks it by host).
 test("production builds of saroh.in and saroh.tech get their own edition's API", () => {
-    assert.equal(appVars("apps/saroh.in", "production").API_URL, "https://api.saroh.in");
-    assert.equal(appVars("apps/saroh.tech", "production").API_URL, "https://api.saroh.tech");
+    assert.equal(
+        appVars("apps/saroh.in", "production").API_URL,
+        "https://api.saroh.in",
+    );
+    assert.equal(
+        appVars("apps/saroh.tech", "production").API_URL,
+        "https://api.saroh.tech",
+    );
 });
