@@ -221,6 +221,9 @@ const TEMPLATE_TEXT_FIELDS: Record<string, string[]> = {
     features: ["heading", "intro", "items", "note"],
     richText: ["value", "callout"],
     projects: ["title", "items"],
+    // The Complete template's quote and questions (U10).
+    testimonials: ["heading", "items"],
+    faq: ["heading", "intro", "items"],
 };
 
 /** Keys inside those fields that are not text a visitor reads. */

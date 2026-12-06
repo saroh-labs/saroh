@@ -5,6 +5,11 @@ import { instantiateTemplate } from "./instantiate";
 import { SHOWCASE_ONLY_TEMPLATES } from "./look-showcase";
 import type { TemplateContext, TemplateManifest } from "./manifest";
 import { listTemplates } from "./registry";
+import { completeTemplate } from "./templates/complete";
+import {
+    COMPLETE_PROFILES,
+    completeProfileContext,
+} from "./templates/complete-profiles";
 
 /**
  * The gallery's sample words (KTD-6) never reach a site through its
@@ -66,6 +71,15 @@ function runsOf(text: string): string[] {
         .filter(Boolean);
 }
 
+/** Whether any of the words reach a site's text: the test below's rule. */
+function leaked(words: string[], texts: string[]): string[] {
+    const site = texts.join("\n");
+    const runs = new Set(texts.flatMap(runsOf));
+    return words.filter((word) =>
+        word.length >= 40 ? site.includes(word) : runs.has(word),
+    );
+}
+
 describe("gallery samples (KTD-6)", () => {
     it("gives every gallery template its design's words, footer line and all", () => {
         expect(gallery.length).toBe(9);
@@ -116,6 +130,40 @@ describe("gallery samples (KTD-6)", () => {
                         );
                     }
                 }
+            }
+        },
+    );
+});
+
+/*
+ * The Complete template's profiles (layout library U10): each profile's
+ * sample words dress a preview only. A site made from the template, for a
+ * business of any trade with everything on, or with nothing on, carries
+ * none of any profile's words.
+ */
+describe("Complete's profile samples (KTD-6)", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "lays none of %s's sample words on a site made from it",
+        (_id, profile) => {
+            const words = sampleWords(profile.sample);
+            expect(words.length).toBeGreaterThan(10);
+            for (const ctx of [
+                {
+                    ...completeProfileContext(profile),
+                    organizationName: "Asha's Corner",
+                    tagline: "A line the owner wrote",
+                    contactEmail: "owner@example.com",
+                },
+                { organizationName: "Asha's Corner", trade: profile.kinds[0] },
+            ]) {
+                const built = instantiateTemplate(completeTemplate, ctx);
+                const texts = [
+                    ...built.pages.flatMap((p) =>
+                        p.sections.flatMap((s) => strings(s.content)),
+                    ),
+                    completeTemplate.footer?.line ?? "",
+                ];
+                expect(leaked(words, texts), profile.id).toEqual([]);
             }
         },
     );
