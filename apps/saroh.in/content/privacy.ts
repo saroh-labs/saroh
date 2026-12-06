@@ -121,7 +121,7 @@ When you connect Google Calendar, Saroh asks for the list of your calendars, so 
 
 To keep your busy times free, Saroh reads when your other events on the calendars you chose start and end, and whether you made or accepted them. It does not ask Google for their titles, descriptions, locations or guests. It keeps only the start and end of each busy time, and shows it to your team as “Busy”. If Google tells Saroh that a calendar changed, the notice says only that it changed.
 
-Saroh never stores Google's short-lived access token: it asks Google for a fresh one each time it needs one. The longer-lived token Google gives Saroh is encrypted with AES-256-GCM before it is stored, with a key kept apart from the database and used only for Google Calendar, and it is tied to your business and that connection, so it can't be used for anyone else. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.
+Saroh never stores Google's short-lived access token: it asks Google for a fresh one each time it needs one. The longer-lived token Google gives Saroh is encrypted with AES-256-GCM before it is stored, with a key kept apart from the database and used only for Google Calendar, and it is tied to your business and that connection, so it can't be used for anyone else. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept at once. It keeps only the Google address and which of your bookings are in that calendar, so connecting it again picks them back up, and deletes those 30 days later. The events already in your calendar stay there.
 
 Saroh's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We don't use it for advertising, don't sell it, don't let people read it unless you ask us to for support or the law requires it, and don't use it to train AI models.
 
@@ -158,7 +158,7 @@ Our servers and database are in **India**. Some providers above may process data
 | AI activity (what an AI app read or changed in your business) | 90 days |
 | A suspended account under investigation | As long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested |
 | Recordings of use | 30 days |
-| A Google Calendar you disconnect | Its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up: 30 days after you disconnect it |
+| A Google Calendar you disconnect, or remove Saroh from in your Google account | Its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up: 30 days after you disconnect it or remove Saroh |
 
 ## Your rights
 
@@ -190,7 +190,7 @@ If you reach saroh.in from a Saroh team member's link, saroh.in keeps their code
 - **Passwords.** We store only a one-way hash of your password, never the password itself.
 - **Each business kept apart.** Every read and write is limited to the business it belongs to, and to the people that business has given access.
 - **Who at Saroh can see it.** Only the people who need access have it. Our support team can open a business's data only with a recorded reason, for 30 minutes at a time, and every opening is logged.
-- **Kept no longer than needed.** We delete data on the schedule in "How long we keep it", and Google data as soon as you disconnect.
+- **Kept no longer than needed.** We delete data on the schedule in "How long we keep it", including Google Calendar data after you disconnect it.
 
 ## Age
 

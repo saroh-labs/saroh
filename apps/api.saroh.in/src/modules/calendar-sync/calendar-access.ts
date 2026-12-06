@@ -90,9 +90,11 @@ export async function accessTokenFor(
 }
 
 /**
- * CONNECTED → LAPSED, once: the token is dropped (it is no use now) and the
- * person's choices stay for the reconnect. True only for the write that
- * made the change, so whoever wins tells the person, once (U7).
+ * CONNECTED → LAPSED, once: the token, the busy times and the calendar
+ * choices go at once, as on Disconnect (the privacy policy says so); the
+ * address and the record of its events stay for a reconnect, and the sweep
+ * deletes them after the same 30 days. True only for the write that made
+ * the change, so whoever wins tells the person, once (U7).
  */
 export async function markLapsed(
     connectionId: string,
@@ -112,9 +114,14 @@ export async function markLapsed(
     if (count === 1) {
         // Its push channels can't be stopped at Google without a token:
         // they end by themselves, and their notifications find no row.
-        await prisma.googleCalendarChannel.deleteMany({
-            where: { connectionId },
-        });
+        await prisma.$transaction([
+            prisma.googleCalendarChannel.deleteMany({
+                where: { connectionId },
+            }),
+            prisma.googleCalendarBusy.deleteMany({ where: { connectionId } }),
+            // A reconnect starts on the primary calendar and chooses afresh.
+            prisma.googleCalendarLink.deleteMany({ where: { connectionId } }),
+        ]);
     }
     return count === 1;
 }
