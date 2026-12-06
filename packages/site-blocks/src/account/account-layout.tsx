@@ -62,7 +62,13 @@ const CLASSIC_TITLE =
 const BAR =
     "bg-site-bg border-site-border font-site-body fixed inset-x-0 bottom-0 z-40 grid border-t pb-[env(safe-area-inset-bottom)] min-[700px]:hidden [html[data-site-bar=none]_&]:hidden";
 
-function Icon({ tab, className }: { tab: AccountTab["key"]; className?: string }) {
+function Icon({
+    tab,
+    className,
+}: {
+    tab: AccountTab["key"];
+    className?: string;
+}) {
     return (
         <svg
             width="20"
@@ -202,7 +208,9 @@ function LayoutTabs({
                             {name}
                         </b>
                     ) : null}
-                    {email ? <span className="block truncate">{email}</span> : null}
+                    {email ? (
+                        <span className="block truncate">{email}</span>
+                    ) : null}
                 </p>
             ) : (
                 <p
@@ -232,7 +240,7 @@ function LayoutTabs({
                             className={cn(
                                 "text-site-body hover:text-site-fg aria-[current=page]:text-site-fg relative inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-[15px] aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_0_-2px_0_hsl(var(--site-accent))]",
                                 side &&
-                                    "min-[1000px]:rounded-site-s min-[1000px]:gap-3 min-[1000px]:px-3 min-[1000px]:aria-[current=page]:bg-site-surface min-[1000px]:aria-[current=page]:shadow-none",
+                                    "min-[1000px]:rounded-site-s min-[1000px]:aria-[current=page]:bg-site-surface min-[1000px]:gap-3 min-[1000px]:px-3 min-[1000px]:aria-[current=page]:shadow-none",
                                 LOOK_RING,
                                 LOOK_EASE,
                             )}
@@ -351,7 +359,7 @@ function LayoutTitle({
                         }
                         data-account-avatar=""
                         className={cn(
-                            "bg-site-surface text-site-fg aria-[current=page]:ring-site-accent grid size-11 shrink-0 place-items-center rounded-full text-[14px] font-semibold aria-[current=page]:ring-2 min-[700px]:hidden",
+                            "bg-site-surface border-site-rule text-site-fg aria-[current=page]:ring-site-accent grid size-11 shrink-0 place-items-center rounded-full border text-[14px] font-semibold aria-[current=page]:ring-2 min-[700px]:hidden",
                             LOOK_RING,
                         )}
                     >
