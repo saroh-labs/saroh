@@ -467,7 +467,7 @@ export const WAITING_ENTRIES: readonly WaitingEntry[] = [
         sections: [
             {
                 name: "Answers from your own records",
-                body: "It says where each answer came from and links to that screen, in the same figures Home and Insights show. It answers only from what your role lets you see.",
+                body: "It answers from the same records Home and Insights use, says where each answer came from and links to that screen. It answers only from what your role lets you see.",
                 link: { label: "See Ask AI", href: "/features/ask-ai" },
             },
             {

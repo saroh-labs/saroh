@@ -17,7 +17,7 @@
  *   templates test bans lossless switching);
  * - the Stripe chip and the Staff index row are not drawn: neither has a
  *   page to link to yet;
- * - Hinglish and Hindi questions, "On Grow and Pro" and Saroh Social posting
+ * - Hinglish and Hindi questions, "On paid plans" and Saroh Social posting
  *   for you sit behind their claim switches.
  */
 import type { ClaimSwitch } from "@saroh/marketing/feature-switches";
@@ -30,7 +30,7 @@ import type {
 } from "@saroh/marketing/how-it-works/words";
 
 /** The day these words last changed (`pnpm check:content-dates`). */
-export const UPDATED = "2026-11-15";
+export const UPDATED = "2026-12-06";
 
 // The shapes live with the shared page (`@saroh/marketing/how-it-works`).
 export type {
@@ -301,7 +301,7 @@ export const HOW_IT_WORKS = {
                         tails: [
                             {
                                 claim: "ask-ai-plans",
-                                text: " On Grow and Pro.",
+                                text: " On paid plans.",
                             },
                         ],
                     },

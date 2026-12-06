@@ -138,7 +138,7 @@ const RYE_ASK: Record<"hinglish" | "english", MomentData> = {
 };
 /** Under 9 pm's answer: the plan part only while its claim is on. */
 const RYE_ASK_FOOT: Words = [
-    { text: "Ask AI is on Grow and Pro.", claim: "ask-ai-plans" },
+    { text: "Ask AI is on paid plans.", claim: "ask-ai-plans" },
     "Example figures.",
 ];
 
@@ -886,7 +886,7 @@ const PETAL_DAY: TradeDay = {
             lead: [
                 `Saroh connects to ChatGPT, Claude and other AI apps. ${petal.owner} asks in her own words; it reads her orders, counts the stems and adds the bridal bouquet to her Weddings page as a draft, which waits for her to publish.`,
                 {
-                    text: "Inside Saroh, Ask AI answers the same question on Grow and Pro.",
+                    text: "Inside Saroh, Ask AI answers the same question on paid plans.",
                     claim: "ask-ai-plans",
                 },
             ],
