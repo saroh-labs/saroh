@@ -257,24 +257,29 @@ async function productionHosts(page: Page) {
     await page.evaluate(
         (mcpHost) => {
             // Sites, and the MCP address (`help-connect-other-ai-apps-1`).
-            const swap = (s: string) =>
-                s
-                    .replace(/\.saroh\.app\.localhost(:\d+)?/g, ".saroh.app")
-                    .replace(/mcp\.saroh\.localhost(:\d+)?/g, mcpHost);
+            // No named function in here: the bundler wraps one in a
+            // `__name` helper the page doesn't have, and every shot fails.
+            const site = /\.saroh\.app\.localhost(:\d+)?/g;
+            const mcp = /mcp\.saroh\.localhost(:\d+)?/g;
             const walker = document.createTreeWalker(
                 document.body,
                 NodeFilter.SHOW_TEXT,
             );
             for (let n = walker.nextNode(); n; n = walker.nextNode()) {
                 if (n.nodeValue?.includes(".localhost"))
-                    n.nodeValue = swap(n.nodeValue);
+                    n.nodeValue = n.nodeValue
+                        .replace(site, ".saroh.app")
+                        .replace(mcp, mcpHost);
             }
             for (const el of Array.from(
                 document.querySelectorAll<
                     HTMLInputElement | HTMLTextAreaElement
                 >("input, textarea"),
             )) {
-                if (el.value.includes(".localhost")) el.value = swap(el.value);
+                if (el.value.includes(".localhost"))
+                    el.value = el.value
+                        .replace(site, ".saroh.app")
+                        .replace(mcp, mcpHost);
             }
         },
         `mcp.${GLOBAL ? "saroh.tech" : "saroh.in"}`,
