@@ -39,8 +39,8 @@ export const SAROH_OLD_HELP_URL = "https://help.saroh.in";
 
 /** Each page's `publishOn` on the marketing site. */
 export const PUBLISHED_ON = {
-    privacy: "2026-12-04",
-    terms: "2026-11-06",
+    privacy: "2026-12-06",
+    terms: "2026-12-06",
     help: "2026-10-17",
 } as const;
 

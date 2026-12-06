@@ -14,6 +14,9 @@ export const AI_CONNECTIONS_SWEEP_TYPE = "mcp.ai-connections-sweep";
 
 export const AI_CONNECTIONS_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
 
+/** AI activity rows older than this are deleted (the 90 days the feature page, help and legal draft promise). */
+export const ACTIVITY_KEPT_MS = 90 * 24 * 60 * 60 * 1000;
+
 /** A registered app nobody connected within this long is forgotten. */
 export const UNUSED_CLIENT_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -27,7 +30,9 @@ const BATCH = 500;
  *   says so. `McpAuthGuard` already refuses it from day 90; this tidies;
  * - an app registered (dynamically or by CIMD) more than a week ago that
  *   holds no connection and no refresh token is deleted, so open
- *   registration can't pile up clients.
+ *   registration can't pile up clients;
+ * - AI activity (`McpActivity`) older than 90 days is deleted, as the
+ *   feature page, help and legal pages say (claim AA8).
  *
  * It reschedules itself (ADR-007), one waiting run at a time under the
  * advisory lock `job-chain:mcp.ai-connections-sweep`, as the inactivity
@@ -46,9 +51,9 @@ export class AiConnectionsSweepJob {
         const now = new Date();
         try {
             const r = await this.sweep(now);
-            if (r.ended + r.forgotten > 0) {
+            if (r.ended + r.forgotten + r.pruned > 0) {
                 this.logger.log(
-                    `ai_connections_sweep ended=${r.ended} forgotten=${r.forgotten}`,
+                    `ai_connections_sweep ended=${r.ended} forgotten=${r.forgotten} pruned=${r.pruned}`,
                 );
             }
         } catch (error) {
@@ -64,7 +69,9 @@ export class AiConnectionsSweepJob {
         }
     };
 
-    async sweep(now: Date): Promise<{ ended: number; forgotten: number }> {
+    async sweep(
+        now: Date,
+    ): Promise<{ ended: number; forgotten: number; pruned: number }> {
         const idleBefore = new Date(now.getTime() - MCP_IDLE_SECONDS * 1000);
         const idle = await prisma.oauthConsent.findMany({
             where: {
@@ -119,7 +126,27 @@ export class AiConnectionsSweepJob {
             );
             if (page.length < this.batch) break;
         }
-        return { ended, forgotten };
+        return { ended, forgotten, pruned: await this.pruneActivity(now) };
+    }
+
+    /** Deletes AI activity older than {@link ACTIVITY_KEPT_MS}, a batch at a time. */
+    private async pruneActivity(now: Date): Promise<number> {
+        const before = new Date(now.getTime() - ACTIVITY_KEPT_MS);
+        let pruned = 0;
+        for (;;) {
+            const old = await prisma.mcpActivity.findMany({
+                where: { createdAt: { lt: before } },
+                select: { id: true },
+                take: this.batch,
+            });
+            if (old.length === 0) break;
+            const { count } = await prisma.mcpActivity.deleteMany({
+                where: { id: { in: old.map((r) => r.id) } },
+            });
+            pruned += count;
+            if (old.length < this.batch) break;
+        }
+        return pruned;
     }
 
     /** Deletes those of `ids` with no connection and no live refresh token. */

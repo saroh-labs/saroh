@@ -5,14 +5,26 @@ import type {
     AskAiTableCard,
     findFreeSlotsTool,
     findLapsedCustomersTool,
+    getBookingTool,
+    getBusinessSummaryTool,
     getClassFillTool,
+    getCustomerTool,
+    getEnquiryTool,
+    getHoursTool,
+    getNeedsAttentionTool,
+    getOrderTool,
+    getPageTool,
     getProductTool,
+    getSiteTool,
     getWhatsSellingTool,
     listBookingsTool,
     listClassPacksTool,
     listCustomersTool,
+    listEnquiriesTool,
     listOrdersTool,
     listProductsTool,
+    listServicesTool,
+    listStaffTool,
     listUnpaidBillsTool,
     listWaitlistTool,
     summariseBookingsTool,
@@ -674,6 +686,235 @@ export function answerCard(
                 ]),
                 d.total,
                 d.packs.map((p) => contactHref(p.customer_id)),
+            );
+        }
+        // AK1: every read answers with where it came from, a link to that screen.
+        case "get_business_summary": {
+            const d = data as Out<typeof getBusinessSummaryTool>;
+            const count = (n: number | null) => (n === null ? null : String(n));
+            const figures: [string, string | null][] = [
+                ["Bookings", count(d.bookings)],
+                ["Came", count(d.came)],
+                ["No-shows", count(d.no_show)],
+                ["Orders", count(d.orders)],
+                ["Money in", d.money_in?.length ? d.money_in.join(", ") : null],
+                ["Unpaid bills", count(d.owed?.bills ?? null)],
+            ];
+            return table(
+                {
+                    title: `Business, ${day(d.from)} to ${day(d.to)}`,
+                    columns: ["What", "Total"],
+                    numeric: [1],
+                    link: { label: "Open Home", href: pageLink("home") },
+                },
+                figures.flatMap(([what, n]) => (n === null ? [] : [[what, n]])),
+            );
+        }
+        case "get_needs_attention": {
+            const d = data as Out<typeof getNeedsAttentionTool>;
+            return table(
+                {
+                    title: "Needs you",
+                    columns: ["What", "How many", "Late"],
+                    numeric: [1, 2],
+                    link: { label: "Open Home", href: pageLink("home") },
+                },
+                d.groups.map((g) => [
+                    g.what,
+                    String(g.count),
+                    g.late ? String(g.late) : "",
+                ]),
+            );
+        }
+        case "get_booking": {
+            const b = (data as Out<typeof getBookingTool>).booking;
+            const href = bookingHref(b.booking_id);
+            return table(
+                {
+                    title: "Booking",
+                    columns: ["When", "Service", "Customer", "Status"],
+                    link: href ? { label: "Open booking", href } : undefined,
+                },
+                [
+                    [
+                        b.when,
+                        b.service,
+                        b.customer_name?.text ?? "",
+                        words(b.status),
+                    ],
+                ],
+                1,
+                [href],
+            );
+        }
+        case "get_order": {
+            const o = (data as Out<typeof getOrderTool>).order;
+            const href = orderHref(o.order_id);
+            return table(
+                {
+                    title: `Order ${o.number}`,
+                    columns: ["Order", "Placed", "Step", "Payment", "Total"],
+                    numeric: [4],
+                    link: href ? { label: "Open order", href } : undefined,
+                },
+                [
+                    [
+                        o.number,
+                        day(o.created_at),
+                        words(o.stage),
+                        words(o.payment_status),
+                        o.total,
+                    ],
+                ],
+                1,
+                [href],
+            );
+        }
+        case "get_customer": {
+            const c = (data as Out<typeof getCustomerTool>).customer;
+            const href = contactHref(c.customer_id);
+            const t = present(
+                [
+                    { name: "Customer", cell: (x) => x.name?.text ?? "" },
+                    { name: "Company", cell: (x) => x.company?.text ?? null },
+                    { name: "Email", cell: (x) => x.email },
+                    { name: "Phone", cell: (x) => x.phone },
+                ] satisfies {
+                    name: string;
+                    cell: (x: typeof c) => string | null;
+                }[],
+                [c],
+            );
+            return table(
+                {
+                    title: "Customer",
+                    columns: t.columns,
+                    link: href ? { label: "Open customer", href } : undefined,
+                },
+                t.rows,
+                1,
+                [href],
+            );
+        }
+        case "get_hours": {
+            const d = data as Out<typeof getHoursTool>;
+            const href = appLink("service", {}, d.service_id);
+            return table(
+                {
+                    title: "Opening hours",
+                    columns: ["Day", "Hours"],
+                    link: href ? { label: "Open service", href } : undefined,
+                },
+                d.hours.map((h) => [words(h.day), `${h.opens} to ${h.closes}`]),
+            );
+        }
+        case "list_services": {
+            const d = data as Out<typeof listServicesTool>;
+            return table(
+                {
+                    title: "Services",
+                    columns: ["Service", "Length", "Price"],
+                    link: {
+                        label: "Open in Services",
+                        href: pageLink("services"),
+                    },
+                },
+                d.services.map((s) => [
+                    s.name,
+                    `${s.duration_minutes} min`,
+                    s.price ?? "",
+                ]),
+                d.services.length,
+                d.services.map((s) => appLink("service", {}, s.service_id)),
+            );
+        }
+        case "list_staff": {
+            const d = data as Out<typeof listStaffTool>;
+            const t = present(
+                [
+                    { name: "Name", cell: (s) => s.name },
+                    { name: "Title", cell: (s) => s.title },
+                    { name: "Role", cell: (s) => s.role && words(s.role) },
+                    {
+                        name: "Takes bookings",
+                        cell: (s) => (s.bookable ? "Yes" : "No"),
+                    },
+                ] satisfies {
+                    name: string;
+                    cell: (s: (typeof d.staff)[number]) => string | null;
+                }[],
+                d.staff,
+            );
+            return table(
+                {
+                    title: "Team",
+                    columns: t.columns,
+                    link: {
+                        label: "Open in Hours and time off",
+                        href: pageLink("staff"),
+                    },
+                },
+                t.rows,
+            );
+        }
+        case "list_enquiries":
+        case "get_enquiry": {
+            const list =
+                tool === "get_enquiry"
+                    ? [(data as Out<typeof getEnquiryTool>).enquiry]
+                    : (data as Out<typeof listEnquiriesTool>).enquiries;
+            const hrefs = list.map((e) => appLink("enquiry", {}, e.enquiry_id));
+            const href = tool === "get_enquiry" ? hrefs[0] : null;
+            return table(
+                {
+                    title: href ? "Enquiry" : "Enquiries",
+                    columns: ["Enquiry", "Stage", "Received"],
+                    link: href
+                        ? { label: "Open enquiry", href }
+                        : {
+                              label: "Open in Enquiries",
+                              href: pageLink("enquiries"),
+                          },
+                },
+                list.map((e) => [e.title.text, e.stage, day(e.received_at)]),
+                list.length,
+                hrefs,
+            );
+        }
+        case "get_site": {
+            const d = data as Out<typeof getSiteTool>;
+            const href = appLink("sitePages", {}, d.site_id);
+            return table(
+                {
+                    title: d.name.text,
+                    columns: ["Page", "Address", "Shown"],
+                    link: href ? { label: "Open in Website", href } : undefined,
+                },
+                d.pages.map((p) => [
+                    p.title.text,
+                    p.path,
+                    p.hidden ? "Hidden" : p.in_menu ? "In menu" : "Not in menu",
+                ]),
+                d.pages.length,
+                d.pages.map((p) =>
+                    appLink("siteEditor", { page: p.page_id }, d.site_id),
+                ),
+            );
+        }
+        case "get_page": {
+            const d = data as Out<typeof getPageTool>;
+            const site = (input as { site_id?: string } | undefined)?.site_id;
+            const href = appLink("siteEditor", { page: d.page_id }, site);
+            return table(
+                {
+                    title: d.title.text,
+                    columns: ["Section", "Shown"],
+                    link: href ? { label: "Open in editor", href } : undefined,
+                },
+                d.sections.map((s) => [
+                    words(s.type),
+                    s.hidden ? "Hidden" : "Shown",
+                ]),
             );
         }
         default:

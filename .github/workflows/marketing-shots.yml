@@ -132,7 +132,7 @@ jobs:
             - name: Seed India's showcase and Global's demo businesses
               run: |
                   set -euo pipefail
-                  pnpm --filter @saroh/database db:seed:showcase
+                  pnpm --filter @saroh/database db:seed:showcase --shots
                   pnpm --filter @saroh/database db:seed:global | tee /tmp/seed-global.log
                   zone=$(sed -n 's/.*SHOTS_ZONE for the capture): //p' /tmp/seed-global.log)
                   test -n "$zone"

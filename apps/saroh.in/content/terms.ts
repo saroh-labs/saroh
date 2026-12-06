@@ -101,6 +101,14 @@ You're responsible for what your website says. A domain you connect stays regist
 
 You can connect analytics and advertising tools to your website from the list Saroh offers. You're responsible for having a lawful reason and a privacy notice for what they collect, and for how you use it. You must not use them to deceive or harm visitors. Saroh may switch them off on your site, and tell you why, if they put visitors or Saroh at risk.
 
+## AI apps you connect
+
+You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen at once. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.
+
+## API keys and webhooks
+
+You can create API keys and webhooks for your business. Keep keys secret: anything done with your key counts as done by your business. You're responsible for the addresses you send webhooks to and for what happens to data once it leaves Saroh. We may limit, pause or revoke a key or webhook that's misused, leaks or overloads Saroh, and we'll tell you when we do.
+
 ## The source code
 
 Saroh's code is public under the Elastic License 2.0. That licence covers the code; these terms cover the service we run at saroh.in.

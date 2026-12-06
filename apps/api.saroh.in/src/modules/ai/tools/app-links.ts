@@ -33,6 +33,15 @@ export const APP_LINKS = {
     insights: { route: "/analytics", params: ["tab", "period"] },
     calendar: { route: "/calendar", params: ["view", "day"] },
     classPacks: { route: "/class-packs/purchases", params: [] },
+    home: { route: "/", params: [] },
+    services: { route: "/services", params: [] },
+    service: { route: "/services/:id", params: [] },
+    // Hours and time off: everyone who takes bookings, the team's own list.
+    staff: { route: "/bookings/availability", params: [] },
+    enquiries: { route: "/leads", params: [] },
+    enquiry: { route: "/leads/:id", params: [] },
+    sitePages: { route: "/sites/:id/pages", params: [] },
+    siteEditor: { route: "/sites/:id", params: ["page"] },
 } as const satisfies Record<
     string,
     { route: `/${string}`; params: readonly string[] }

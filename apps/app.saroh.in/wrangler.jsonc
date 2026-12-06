@@ -128,6 +128,9 @@
                 "NEXT_PUBLIC_ROOT_DOMAIN": "saroh.app",
                 // The template picker is off while this is left out
                 // (DEC-135). To bring it back: "NEXT_PUBLIC_TEMPLATES": "on".
+                // Settings › API and AI apps: AI apps and the API, released
+                // together (owner, 5 Dec 2026; FEATURE_RELEASE.md).
+                "NEXT_PUBLIC_API_AREA": "on",
             },
             "services": [
                 {
