@@ -10,7 +10,7 @@ describe("templateProfileOf", () => {
 
     it("drops anything else, so the render draws the first", () => {
         expect(templateProfileOf(undefined)).toBeUndefined();
-        expect(templateProfileOf("tea")).toBeUndefined();
+        expect(templateProfileOf("unknown")).toBeUndefined();
         expect(templateProfileOf(["clinic", "cafe"])).toBeUndefined();
         expect(templateProfileOf("")).toBeUndefined();
     });
