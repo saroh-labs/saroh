@@ -1299,6 +1299,13 @@ model Product {
   stockTracked   Boolean   @default(false)
   stockTrackedAt DateTime?
 
+  // Pre-order (plan 2026-12-07-001 KTD-6): an option with nothing left can
+  // still be ordered and paid; its hold may promise past what is on hand
+  // (`stock/reserve.ts`). preOrderShipsFrom: the day it ships from, said to
+  // the customer and kept on the order line; null when not set.
+  preOrder          Boolean   @default(false)
+  preOrderShipsFrom DateTime? @db.Date
+
   // The one store option its variants are chosen by ("Customers choose by").
   optionId String?
   option   ProductOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
@@ -2265,6 +2272,10 @@ model OrderItem {
   // (#511): a kitchen undo holds them again, and a return puts back at most
   // this many less what was already put back.
   soldQuantity Int         @default(0)
+
+  // Placed while its product took pre-orders with a ships-from day (KTD-6):
+  // that day, as the customer was told it. Null for every other line.
+  shipsFrom DateTime? @db.Date
 
   review ProductReview?
 

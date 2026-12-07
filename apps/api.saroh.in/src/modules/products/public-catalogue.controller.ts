@@ -21,7 +21,10 @@ import type {
     PublicProduct,
     PublicShopStock,
 } from "./public-catalogue.serialize";
-import { PublicCatalogueService } from "./public-catalogue.service";
+import {
+    parseShopSort,
+    PublicCatalogueService,
+} from "./public-catalogue.service";
 
 /**
  * The public shop's reads (round-2 G11), under
@@ -49,14 +52,14 @@ export class PublicCatalogueController {
     constructor(private readonly catalogue: PublicCatalogueService) {}
 
     /**
-     * `/shop`'s list, or with `?source=newest|collection|picked` (and
+     * `/shop`'s list (in `?sort` order), or with `?source=newest|collection|picked` (and
      * `collection`, `ids`, `count`) a Product grid's (G12).
      */
     @Get(":siteId/shop/products")
     @Header("Cache-Control", "no-store")
     list(
         @Param("siteId") siteId: string,
-        @Query() query: RawGridQuery,
+        @Query() query: RawGridQuery & { sort?: unknown },
         @ClientAddress() ip: string,
         @Headers(SITE_RELAY_HEADER) relay: string | undefined,
     ): Promise<PublicCatalogue> {
@@ -64,6 +67,9 @@ export class PublicCatalogueController {
             siteId,
             visitorKey(ip, relay),
             parseGridQuery(query),
+            // `?sort=newest|price-asc|price-desc` (KTD-8); anything else is
+            // today's order, never a 400.
+            parseShopSort(query.sort),
         );
     }
 

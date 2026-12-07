@@ -175,6 +175,8 @@ const CARD_SELECT = {
             gstRate: true,
             gstPriceMode: true,
             stockTracked: true,
+            preOrder: true,
+            preOrderShipsFrom: true,
             // The product's own category, for the shop's chips.
             category: { select: { name: true } },
             option: { select: { name: true } },
@@ -205,6 +207,7 @@ const STOCK_SELECT = {
             id: true,
             slug: true,
             stockTracked: true,
+            preOrder: true,
             variants: {
                 orderBy: [{ position: "asc" }, { id: "asc" }],
                 select: { id: true },
@@ -218,7 +221,41 @@ interface StockListing {
     id: string;
     soldOutAt: Date | null;
     variants: { variantId: string }[];
-    product: { id: string; stockTracked: boolean; variants: { id: string }[] };
+    product: {
+        id: string;
+        stockTracked: boolean;
+        /** Takes pre-orders (KTD-6): never sold out on a card. */
+        preOrder: boolean;
+        variants: { id: string }[];
+    };
+}
+
+/** A card shows its options to add from the grid when it has 2 to 6. */
+export const QUICK_ADD_MOST = 6;
+
+/**
+ * The shop's order (KTD-8): newest first, or by the lowest price offered.
+ * Anything else, or none, is today's order (by name): a public page never
+ * answers a stray `?sort` with a 400.
+ */
+export type ShopSort = "newest" | "price-asc" | "price-desc";
+const SHOP_SORTS: readonly ShopSort[] = ["newest", "price-asc", "price-desc"];
+
+export function parseShopSort(raw: unknown): ShopSort | null {
+    return SHOP_SORTS.includes(raw as ShopSort) ? (raw as ShopSort) : null;
+}
+
+/** A pre-order's words for the site (KTD-6); null when it takes none. */
+function preOrderOf(p: {
+    preOrder: boolean;
+    preOrderShipsFrom: Date | null;
+}): { shipsFrom: string | null } | null {
+    return p.preOrder
+        ? {
+              shipsFrom:
+                  p.preOrderShipsFrom?.toISOString().slice(0, 10) ?? null,
+          }
+        : null;
 }
 
 /** A listing with the variants it offers here. */
@@ -262,14 +299,18 @@ function cardStock(
                   }),
               ];
     const words = stocks.map((s) => s.word);
-    const bagAt = words.findIndex((w) => w !== "SOLD_OUT");
+    const sells = words.findIndex((w) => w !== "SOLD_OUT");
+    // A pre-order sells with nothing left: its first option goes in the bag.
+    const bagAt = sells < 0 && p.preOrder ? 0 : sells;
     return {
-        soldOut: words.every((w) => w === "SOLD_OUT"),
+        soldOut: !p.preOrder && words.every((w) => w === "SOLD_OUT"),
         bagVariantId:
             bagAt >= 0 && offered.length > 0
                 ? (offered[bagAt]?.id ?? null)
                 : null,
-        bagLeft: bagAt >= 0 ? (stocks[bagAt]?.left ?? null) : null,
+        // A pre-order isn't counted out: no "Only N left" cap on its card.
+        bagLeft:
+            bagAt >= 0 && !p.preOrder ? (stocks[bagAt]?.left ?? null) : null,
     };
 }
 
@@ -329,6 +370,7 @@ export class PublicCatalogueService {
         siteId: string,
         callerHash: string | undefined,
         grid: GridQuery | null = null,
+        sort: ShopSort | null = null,
     ): Promise<PublicCatalogue> {
         return this.inShop(siteId, callerHash, async (scope) => {
             if (grid) {
@@ -344,13 +386,28 @@ export class PublicCatalogueService {
                         storeId: scope.storefront.id,
                         product: { status: "PUBLISHED", ...scope.kept },
                     },
-                    orderBy: [{ product: { name: "asc" } }, { id: "asc" }],
+                    orderBy:
+                        sort === "newest"
+                            ? [
+                                  { product: { createdAt: "desc" } },
+                                  { id: "asc" },
+                              ]
+                            : [{ product: { name: "asc" } }, { id: "asc" }],
                     take: MAX_PRODUCTS,
                     select: CARD_SELECT,
                 }),
             );
             const products = await this.cards(scope, listings);
             if (products.length === 0) notFound();
+            if (sort === "price-asc" || sort === "price-desc") {
+                // By the lowest price offered here; a tie keeps name order
+                // (the sort is stable).
+                const way = sort === "price-asc" ? 1 : -1;
+                products.sort(
+                    (a, b) =>
+                        way * (moneyToCents(a.price) - moneyToCents(b.price)),
+                );
+            }
             return { storefront: { name: scope.storefront.name }, products };
         });
     }
@@ -536,6 +593,23 @@ export class PublicCatalogueService {
                 listingId: listing.id,
                 bagVariantId: stock.bagVariantId,
                 bagLeft: stock.bagLeft,
+                preOrder: preOrderOf(p),
+                quickAdd:
+                    offered.length >= 2 && offered.length <= QUICK_ADD_MOST
+                        ? offered.map((v) => ({
+                              id: v.id,
+                              name: v.title,
+                              price: money(v.price) ?? base.price,
+                              // Honest for a pre-order too: `preOrder` says
+                              // it can still be added.
+                              inStock:
+                                  publicStock({
+                                      tracked: p.stockTracked && businessTracks,
+                                      markedSoldOut: listing.soldOutAt !== null,
+                                      row: shelfFor(rows, p.id, v.id),
+                                  }).word !== "SOLD_OUT",
+                          }))
+                        : null,
             };
         });
     }
@@ -566,6 +640,8 @@ export class PublicCatalogueService {
                     gstRate: true,
                     gstPriceMode: true,
                     stockTracked: true,
+                    preOrder: true,
+                    preOrderShipsFrom: true,
                     shopFields: true,
                     howToUse: true,
                     materials: true,
@@ -712,6 +788,7 @@ export class PublicCatalogueService {
                               markedSoldOut,
                               row: shelfFor(rows, p.id, null),
                           }),
+                preOrder: preOrderOf(p),
                 ...reviews,
                 seoTitle: p.seoTitle,
                 seoDescription: p.seoDescription,

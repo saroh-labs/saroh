@@ -151,6 +151,8 @@ export async function priceBag(
                               gstPriceMode: true,
                               categoryId: true,
                               stockTracked: true,
+                              preOrder: true,
+                              preOrderShipsFrom: true,
                               fulfilmentTypes: true,
                               shopFields: true,
                               returnsMode: true,

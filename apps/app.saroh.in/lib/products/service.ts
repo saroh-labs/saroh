@@ -224,6 +224,13 @@ export interface ProductDetail extends Product {
      * its storefronts offer. Absent from an API before B12.
      */
     fulfilmentTypes?: ProductFulfilmentType[];
+    /**
+     * Takes pre-orders: customers can order and pay with none left. Absent
+     * from an older API.
+     */
+    preOrder?: boolean;
+    /** The day pre-orders ship from, YYYY-MM-DD; null when not set. */
+    preOrderShipsFrom?: string | null;
     /** Track stock, the product's own switch (#515); it counts only while the business tracks stock too. */
     stockTracked: boolean;
     /** Marked sold out by hand at the storefront read from (#515). */
@@ -695,6 +702,9 @@ export interface ProductPatch {
     mayContain?: string[];
     /** How it can be fulfilled (B12); replaces the list, empty clears it. */
     fulfilmentTypes?: ProductFulfilmentType[];
+    preOrder?: boolean;
+    /** YYYY-MM-DD; null clears it. */
+    preOrderShipsFrom?: string | null;
 }
 
 /** One section's save; returns the product as `storeId` sees it. */

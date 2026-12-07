@@ -126,6 +126,25 @@ export interface PublicCatalogueCard {
      * there (UX-058).
      */
     bagLeft: number | null;
+    /**
+     * Takes pre-orders (KTD-6), with the day it ships from (YYYY-MM-DD)
+     * when set; null for every other product. A pre-order is never
+     * `soldOut`.
+     */
+    preOrder: PublicPreOrder | null;
+    /**
+     * The options to add straight from the card, when it has 2 to 6 offered
+     * here; null otherwise (7 or more: the card links to the page). `price`
+     * is the typed price before any GST added; `inStock` is honest for a
+     * pre-order too.
+     */
+    quickAdd:
+        { id: string; name: string; price: string; inStock: boolean }[] | null;
+}
+
+/** A pre-order's words: the day it ships from, or null when not set. */
+export interface PublicPreOrder {
+    shipsFrom: string | null;
 }
 
 export interface PublicCatalogue {
@@ -191,6 +210,11 @@ export interface PublicProduct {
     optionName: string | null;
     variants: PublicVariant[];
     stock: PublicStock | null;
+    /**
+     * Takes pre-orders (KTD-6): a Sold out option can still be added.
+     * Null for every other product.
+     */
+    preOrder: PublicPreOrder | null;
     rating: { average: number; count: number } | null;
     reviews: {
         id: string;

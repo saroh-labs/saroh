@@ -1,6 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { DateInput } from "@saroh/ui/date-picker";
+import { Label } from "@saroh/ui/label";
+import { Switch } from "@saroh/ui/switch";
 import { Textarea } from "@saroh/ui/textarea";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -38,6 +41,8 @@ const EMPTY: DetailsValues = {
     showHowToUse: true,
     showMaterials: true,
     fulfilmentTypes: [],
+    preOrder: false,
+    preOrderShipsFrom: "",
 };
 
 /**
@@ -257,6 +262,21 @@ export function DetailsSection({
                     })
                 }
             />
+            <PreOrder
+                on={v.preOrder}
+                day={v.preOrderShipsFrom}
+                disabled={ro}
+                error={errors.preOrderShipsFrom?.message}
+                onToggle={(on) =>
+                    form.setValue("preOrder", on, { shouldDirty: true })
+                }
+                onDay={(day) =>
+                    form.setValue("preOrderShipsFrom", day, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    })
+                }
+            />
         </SectionCard>
     );
 }
@@ -315,6 +335,72 @@ function FulfilmentChips({
                     ? "An order with it offers only these ways."
                     : "Pick none and it goes every way its locations offer."}
             </FieldHelp>
+        </>
+    );
+}
+
+/**
+ * Pre-order (KTD-6): with it on, customers can still order and pay when
+ * none are left, and the stock goes short. The ships-from day is optional.
+ */
+function PreOrder({
+    on,
+    day,
+    disabled,
+    error,
+    onToggle,
+    onDay,
+}: {
+    on: boolean;
+    day: string;
+    disabled: boolean;
+    error: string | undefined;
+    onToggle: (on: boolean) => void;
+    onDay: (day: string) => void;
+}) {
+    return (
+        <>
+            <div className="mb-[7px] mt-3.5 flex items-center gap-2.5">
+                <Label
+                    data-ph-unmask=""
+                    htmlFor="pe-pre-order"
+                    className="flex-1 text-[12.5px] font-medium"
+                >
+                    Take pre-orders
+                </Label>
+                <Switch
+                    id="pe-pre-order"
+                    size="sm"
+                    checked={on}
+                    disabled={disabled}
+                    onCheckedChange={onToggle}
+                />
+            </div>
+            <FieldHelp>
+                {on
+                    ? "Customers can order and pay when none are left. Your stock shows how many you owe."
+                    : "Off: when it sells out, customers can't order it."}
+            </FieldHelp>
+            {on ? (
+                <>
+                    <FieldLabel htmlFor="pe-ships-from">
+                        Ships from (optional)
+                    </FieldLabel>
+                    <DateInput
+                        id="pe-ships-from"
+                        value={day}
+                        disabled={disabled}
+                        clearable
+                        onValueChange={onDay}
+                        aria-invalid={!!error}
+                    />
+                    {error ? (
+                        <FieldHelp className="mt-1.5" tone="bad">
+                            {error}
+                        </FieldHelp>
+                    ) : null}
+                </>
+            ) : null}
         </>
     );
 }

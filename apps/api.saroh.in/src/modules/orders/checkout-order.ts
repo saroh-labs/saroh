@@ -114,6 +114,8 @@ export async function createCheckoutOrder(
                       priceCents: l.unitCents,
                       listCents: l.listCents,
                       gstPriceMode: l.gstPriceMode,
+                      // A pre-order's day, as the customer was told it.
+                      shipsFrom: l.preOrder?.shipsFrom ?? null,
                   },
               ]
             : [],
@@ -334,6 +336,9 @@ export async function createCheckoutOrder(
                                     variantId: l.variantId,
                                     quantity: l.quantity,
                                     price: fromCents(l.priceCents),
+                                    shipsFrom: l.shipsFrom
+                                        ? new Date(l.shipsFrom)
+                                        : null,
                                     ...soldColumns({
                                         listCents: l.listCents,
                                         mode: l.gstPriceMode,

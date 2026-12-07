@@ -124,6 +124,20 @@ export const updateProductTool = {
             description: z.string().max(5000).optional(),
             status: z.enum(PRODUCT_STATUSES).optional(),
             stock: z.number().int().min(0).max(1_000_000_000).optional(),
+            pre_order: z
+                .boolean()
+                .optional()
+                .describe(
+                    "True: customers can still order and pay when it has none left; it ships later. False: sold out stops orders again.",
+                ),
+            pre_order_ships_from: z
+                .string()
+                .regex(/^\d{4}-\d{2}-\d{2}$/, "a day as YYYY-MM-DD")
+                .nullable()
+                .optional()
+                .describe(
+                    "The day pre-orders ship from, YYYY-MM-DD, told to customers; null clears it.",
+                ),
         })
         .strict(),
     output: oneProduct,
