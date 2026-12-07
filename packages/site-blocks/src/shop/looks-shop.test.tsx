@@ -977,7 +977,7 @@ describe.each(LOOKS)("Order placed under %s", (look) => {
             />,
         );
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-            "Order placed.",
+            "Thank you",
         );
         expect(document.body.textContent).not.toMatch(/on its way/);
         expect(screen.getByText(/ready for pick-up/)).toBeInTheDocument();
