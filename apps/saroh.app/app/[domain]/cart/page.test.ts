@@ -6,8 +6,8 @@ import { dontCachePage } from "@/lib/page-cache/site-rules";
 import ShopPage from "../shop/(listing)/page";
 import CartPage, { metadata } from "./page";
 
-const site = vi.hoisted(() => ({
-    resolved: null as unknown,
+const site = vi.hoisted((): { resolved: unknown; draw: string } => ({
+    resolved: null,
     draw: "builtin",
 }));
 
@@ -46,12 +46,10 @@ describe("/cart, the shop with the bag open (KTD-3)", () => {
 
     it("draws the shop as /shop does, with the bag opened over it, and is never kept", async () => {
         const drawn = (await CartPage({ params })) as unknown as Drawn;
-        const [opener, shop] = drawn.props.children ?? [];
-        expect(opener?.type).toBe(CartOpener);
-        expect(shop?.type).toBe(ShopPage);
-        expect(await (shop?.props.searchParams as Promise<unknown>)).toEqual(
-            {},
-        );
+        const [opener, shop] = drawn.props.children as [Drawn, Drawn];
+        expect(opener.type).toBe(CartOpener);
+        expect(shop.type).toBe(ShopPage);
+        expect(await (shop.props.searchParams as Promise<unknown>)).toEqual({});
         expect(dontCachePage).toHaveBeenCalledWith("cart");
     });
 
