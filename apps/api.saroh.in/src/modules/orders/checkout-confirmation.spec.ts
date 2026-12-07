@@ -15,6 +15,10 @@ function row(over: Partial<ConfirmationRow> = {}): ConfirmationRow {
         total: "500",
         paymentStatus: "PAID",
         fulfilment: "PICKUP",
+        stage: "NEW",
+        status: "PENDING",
+        courierName: null,
+        trackingNumber: null,
         deliveryName: null,
         deliveryLine1: null,
         deliveryLine2: null,
@@ -74,7 +78,53 @@ describe("confirmationView (P4)", () => {
             paidOnline: true,
             // A row from before U1 has no GSTIN: none, never a crash.
             gstin: null,
+            steps: [
+                {
+                    label: "New",
+                    state: "now",
+                    line: "Now · We have your order",
+                    at: "2026-09-29T08:02:00.000Z",
+                },
+                {
+                    label: "Preparing",
+                    state: "next",
+                    line: "Being made",
+                    at: null,
+                },
+                {
+                    label: "Ready",
+                    state: "next",
+                    line: "Pick-up from 12 Hill Road, Bandra. Show #ORD-019",
+                    at: null,
+                },
+                {
+                    label: "Collected",
+                    state: "next",
+                    line: "Picked up",
+                    at: null,
+                },
+            ],
         });
+    });
+
+    it("its steps follow the order's stage, as the account's Track does (U2)", () => {
+        const shipped = confirmationView(
+            row({
+                fulfilment: "SHIPPING",
+                stage: "HANDED_TO_COURIER",
+                status: "PROCESSING",
+                courierName: "Bluedart",
+                trackingNumber: "BD123",
+            }),
+        );
+        expect(shipped.steps.find((s) => s.state === "now")).toMatchObject({
+            line: "Now · Bluedart has it · BD123",
+        });
+        expect(shipped.steps.at(-1)?.state).toBe("next");
+
+        // Refunded: only the steps it reached, then the refund.
+        const refunded = confirmationView(row({ paymentStatus: "REFUNDED" }));
+        expect(refunded.steps.map((s) => s.label)).toEqual(["New", "Refunded"]);
     });
 
     it("carries the GSTIN they gave for this order, and none when blank (U1)", () => {

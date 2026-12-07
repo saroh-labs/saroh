@@ -120,7 +120,7 @@ export interface AccountOrder {
     status: string;
     /** How it leaves: "Pick-up", "Shipping"… (A7). */
     fulfilment: string;
-    items: { name: string; quantity: number }[];
+    items: { name: string; quantity: number; photo: AccountLinePhoto | null }[];
     /** Lines beyond the ones listed. */
     moreItems: number;
 }
@@ -134,6 +134,12 @@ export interface AccountOrderVisit {
     state: "done" | "booked" | "missed" | "to-book";
 }
 
+/** A line's product photo: its first, never a video (U2). */
+export interface AccountLinePhoto {
+    url: string;
+    alt: string | null;
+}
+
 export interface AccountOrderLine {
     /** The product's name, or the service's for a treatment (E9). */
     name: string;
@@ -141,6 +147,19 @@ export interface AccountOrderLine {
     kind: "product" | "service";
     /** A treatment's visits, in order; null on a product's line. */
     visits: AccountOrderVisit[] | null;
+    /** The product's first photo; null without one, or on a service. */
+    photo: AccountLinePhoto | null;
+    /** The catalogue's product and option ids, as the public shop shows them. */
+    productId: string | null;
+    variantId: string | null;
+    /**
+     * Order again (U2): the listing to put back in the bag on this site, when
+     * it is still offered at the order's own storefront; else null. Never a
+     * price: the bag re-quotes.
+     */
+    listingId: string | null;
+    /** Still offered here, so Order again re-adds it. */
+    offered: boolean;
 }
 
 /** One order with its Track (A7). */
@@ -458,6 +477,20 @@ export function bookingView(row: {
     };
 }
 
+/** What a line's product photo is read from. */
+export interface PhotoRow {
+    images?: { url: string; alt: string }[];
+}
+
+/** The product's first photo, or null (U2). */
+export function linePhoto(
+    product: PhotoRow | null | undefined,
+): AccountLinePhoto | null {
+    const first = product?.images?.[0];
+    if (!first?.url) return null;
+    return { url: first.url, alt: first.alt.trim() || null };
+}
+
 /** How many lines an order row lists by name. */
 export const ORDER_ROW_ITEMS = 3;
 
@@ -478,7 +511,7 @@ export function orderView(row: {
     fulfilment: string;
     items: {
         quantity: number;
-        product: { name: string } | null;
+        product: ({ name: string } & PhotoRow) | null;
         service?: { name: string } | null;
     }[];
     _count: { items: number };
@@ -507,6 +540,7 @@ export function orderView(row: {
             // A treatment's line bills a service, not a product (E9).
             name: lineName(i) ?? "",
             quantity: i.quantity,
+            photo: linePhoto(i.product),
         })),
         moreItems: Math.max(0, row._count.items - listed.length),
     };
@@ -576,39 +610,46 @@ export function visitsView(
     return visits;
 }
 
-/** One order and its Track (A7). */
-export function orderDetailView(row: {
-    id: string;
-    orderId: string;
-    createdAt: Date;
-    total: { toString(): string };
-    currency: string;
-    status: string;
-    paymentStatus: string;
-    stage: string;
-    fulfilment: string;
-    courierName: string | null;
-    trackingNumber: string | null;
-    trackingUrl: string | null;
-    items: {
-        quantity: number;
-        productId: string | null;
-        serviceId: string | null;
-        product: { name: string } | null;
-        service: { name: string; visits: number } | null;
-    }[];
-    bookings: VisitRow[];
-    /** Its paid invoice, newest first; at most the first is read. */
-    invoices: { id: string }[];
-    /** The storefront's settings, for a pick-up's place (UX-025). */
-    store?: {
-        settings: {
-            kind: string | null;
-            address: string | null;
-            openingHours?: unknown;
+/**
+ * One order and its Track (A7). `offered` is each line's listing for Order
+ * again, in line order (`account-reorder.ts`); absent, none is offered.
+ */
+export function orderDetailView(
+    row: {
+        id: string;
+        orderId: string;
+        createdAt: Date;
+        total: { toString(): string };
+        currency: string;
+        status: string;
+        paymentStatus: string;
+        stage: string;
+        fulfilment: string;
+        courierName: string | null;
+        trackingNumber: string | null;
+        trackingUrl: string | null;
+        items: {
+            quantity: number;
+            productId: string | null;
+            serviceId: string | null;
+            variantId?: string | null;
+            product: ({ name: string } & PhotoRow) | null;
+            service: { name: string; visits: number } | null;
+        }[];
+        bookings: VisitRow[];
+        /** Its paid invoice, newest first; at most the first is read. */
+        invoices: { id: string }[];
+        /** The storefront's settings, for a pick-up's place (UX-025). */
+        store?: {
+            settings: {
+                kind: string | null;
+                address: string | null;
+                openingHours?: unknown;
+            } | null;
         } | null;
-    } | null;
-}): AccountOrderDetail {
+    },
+    offered: readonly (string | null)[] = [],
+): AccountOrderDetail {
     const collectFrom =
         typeOf(row.fulfilment) === "PICKUP"
             ? pickupPlaceOf(row.store?.settings)
@@ -637,8 +678,9 @@ export function orderDetailView(row: {
         fulfilment: track.fulfilment,
         state: track.state,
         status: track.status,
-        lines: row.items.map((i): AccountOrderLine => {
+        lines: row.items.map((i, at): AccountOrderLine => {
             const service = isServiceLine(i);
+            const listingId = service ? null : (offered[at] ?? null);
             return {
                 name: lineName(i) ?? "",
                 quantity: i.quantity,
@@ -647,6 +689,11 @@ export function orderDetailView(row: {
                     service && i.service
                         ? visitsView(i.service.visits, row.bookings)
                         : null,
+                photo: service ? null : linePhoto(i.product),
+                productId: service ? null : i.productId,
+                variantId: service ? null : (i.variantId ?? null),
+                listingId,
+                offered: listingId !== null,
             };
         }),
         steps: track.steps,

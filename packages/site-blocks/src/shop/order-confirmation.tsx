@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import type { AccountTrackStep } from "../account/model";
 import { focusRing } from "../booking-flow/styles";
 import type { GstOnPrice } from "../lib/gst-price";
 import { gstLineWords, gstOnPriceOf } from "../lib/gst-price";
@@ -80,6 +81,11 @@ export interface OrderConfirmationData {
     reach?: NoticeReach | null;
     /** The address an email goes to: the account's own. */
     email?: string | null;
+    /**
+     * Where it stands (U2): the order's steps, as the account's Track words
+     * them. Absent from an older API, and then no progress line is drawn.
+     */
+    steps?: AccountTrackStep[];
 }
 
 /**

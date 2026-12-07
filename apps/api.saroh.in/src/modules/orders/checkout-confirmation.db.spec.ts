@@ -156,6 +156,13 @@ describe("CheckoutConfirmationService (P4)", () => {
             },
             refunded: false,
         });
+        // Where it stands (U2): a new pick-up is at its first step.
+        expect(view.steps.map((s) => [s.label, s.state])).toEqual([
+            ["New", "now"],
+            ["Preparing", "next"],
+            ["Ready", "next"],
+            ["Collected", "next"],
+        ]);
         // What happens next: no email provider here, so none is promised;
         // the address is the account's own.
         const account = await prisma.customerAccount.findUniqueOrThrow({
