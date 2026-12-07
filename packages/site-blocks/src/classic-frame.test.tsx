@@ -88,7 +88,7 @@ function noLook(root: ParentNode = document) {
     expect(root.querySelector("[data-site-look]")).toBeNull();
     expect(root.querySelector("[data-sheet-look]")).toBeNull();
     expect(root.querySelector("[data-shop-look]")).toBeNull();
-    for (const el of root.querySelectorAll("button, a, input")) {
+    for (const el of Array.from(root.querySelectorAll("button, a, input"))) {
         // `rounded-site` is a look's button; Classic's corners are its own.
         expect(el.classList.contains("rounded-site")).toBe(false);
     }
@@ -161,7 +161,7 @@ function makeApi(): ShopCheckoutApi {
         ),
         start: vi.fn(),
         standing: vi.fn(),
-    } as unknown as ShopCheckoutApi;
+    };
 }
 
 const OPTIONS: SignInOptions = {
@@ -385,7 +385,7 @@ describe("booking with no look", () => {
         signIn: SIGN_IN,
         book: vi.fn(),
         signOut: vi.fn(),
-    } as unknown as BookingAccount;
+    };
 
     it("draws the page frame in Classic's shapes, its corners left alone", () => {
         window.history.replaceState(null, "", "/book");
