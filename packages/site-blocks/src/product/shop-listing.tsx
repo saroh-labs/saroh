@@ -127,6 +127,24 @@ export interface ShopListingCard {
      * Add another stops there (UX-058), as the product page's does.
      */
     bagLeft?: number | null;
+    /**
+     * The options to add straight from the card (plan U6, R5), when the
+     * product has 2 to 6 offered; null otherwise, absent from an older API.
+     */
+    quickAdd?: QuickAddOption[] | null;
+    /**
+     * Takes pre-orders (KTD-6), with the day it ships from (YYYY-MM-DD) when
+     * set; null for every other product, absent from an older API.
+     */
+    preOrder?: { shipsFrom: string | null } | null;
+}
+
+/** One option a card adds straight to the bag (U3's `quickAdd`). */
+export interface QuickAddOption {
+    id: string;
+    name: string;
+    price: string;
+    inStock: boolean;
 }
 
 /*

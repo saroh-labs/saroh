@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import {
     lookOf,
@@ -11,6 +11,7 @@ import {
     shopFactsLine,
     shopLeadLine,
     ShopListing,
+    shopSortOf,
     ShopUnavailable,
 } from "@saroh/site-blocks";
 
@@ -46,7 +47,7 @@ import { canonical, shopDescription } from "@/lib/site-meta";
 import { getProductGridFeeds } from "@/lib/site-product-grids";
 import { shareable } from "@/lib/test-metadata";
 
-import SlugPage, { generateMetadata as slugMetadata } from "../[slug]/page";
+import SlugPage, { generateMetadata as slugMetadata } from "../../[slug]/page";
 
 /**
  * The shop on a merchant's site (round-2 G11): `/shop`, every product its
@@ -80,8 +81,10 @@ import SlugPage, { generateMetadata as slugMetadata } from "../[slug]/page";
 
 export async function generateMetadata({
     params,
+    searchParams,
 }: {
     params: Promise<{ domain: string }>;
+    searchParams?: Promise<{ sort?: string | string[] }>;
 }): Promise<Metadata | null> {
     const { domain } = await params;
     const resolved = await getSiteForHost(domain);
@@ -93,9 +96,11 @@ export async function generateMetadata({
         });
     }
     const name = snapshot.site.name;
+    // The page's own sorted read, shared through `cache`: no second read.
+    const sort = shopSortOf((await searchParams)?.sort);
     // A shop that 404s (below) says so in the tab, not "Shop". The page
     // asks the same cached lookup, so this costs no second request.
-    if (await shopIsMissing(resolved)) {
+    if (await shopIsMissing(resolved, sort)) {
         return { title: `Page not found · ${name}` };
     }
     // The Shop page's own title (G15), which is also its menu name.
@@ -103,7 +108,7 @@ export async function generateMetadata({
     // What the shop is, for search: the Shop page's own lead, else what
     // is sold there (the page's own cached read). Nothing when neither.
     const catalogue = resolved.siteId
-        ? await getCatalogue(resolved.siteId)
+        ? await getCatalogue(resolved.siteId, sort)
         : null;
     const description = shopDescription({
         lead: modulePageTopOf(findModulePage(snapshot.pages, "SHOP") ?? {})
@@ -130,6 +135,7 @@ export async function generateMetadata({
 /** Whether the built-in shop has nothing to serve, so the page 404s. */
 async function shopIsMissing(
     resolved: NonNullable<Awaited<ReturnType<typeof getSiteForHost>>>,
+    sort: string | null,
 ): Promise<boolean> {
     const route = moduleRoute(
         resolved.snapshot.pages,
@@ -138,7 +144,7 @@ async function shopIsMissing(
     );
     if (route.draw !== "builtin") return false;
     if (!resolved.siteId) return true;
-    const lookup = await getCatalogue(resolved.siteId);
+    const lookup = await getCatalogue(resolved.siteId, sort);
     return !lookup.ok && lookup.reason === "missing";
 }
 
@@ -172,10 +178,20 @@ export default async function ShopPage({
     searchParams,
 }: {
     params: Promise<{ domain: string }>;
-    searchParams: Promise<{ all?: string | string[] }>;
+    searchParams: Promise<{
+        all?: string | string[];
+        sort?: string | string[];
+    }>;
 }) {
     const { domain } = await params;
-    const { all } = await searchParams;
+    const { all, sort: asked } = await searchParams;
+    // The visitor's sort (KTD-8). An unknown one leaves the address with a
+    // 307, which the page cache never keeps, so only a valid sort (or none)
+    // is ever kept as a page of its own.
+    const sort = shopSortOf(asked);
+    if (asked !== undefined && !sort) {
+        redirect(all !== undefined ? ALL_PRODUCTS_HREF : "/shop");
+    }
     const resolved = await getSiteForPage(domain);
     if (!resolved) notFound();
     const { snapshot, siteId } = resolved;
@@ -212,7 +228,7 @@ export default async function ShopPage({
     }
     const page = route.draw === "page" ? withShopGrid(route.page) : null;
     const [lookup, checkout, feeds] = await Promise.all([
-        getCatalogue(siteId),
+        getCatalogue(siteId, sort),
         getCheckoutOptions(siteId),
         page ? getProductGridFeeds(page.sections, siteId, true) : undefined,
     ]);
@@ -261,9 +277,10 @@ export default async function ShopPage({
     // offers "Ask about ordering".
     const reach =
         products.length === 0 ? reachOf(await getSiteContact(siteId)) : null;
-    // Folio, Quiet or Live (DEC-172, U11): the look's shop, with the
-    // owner's own cut-off line and what an order costs to receive, said
-    // once. Absent: Classic's shop, exactly as before.
+    // Folio, Quiet or Live (DEC-172, U11): the shop page of plan U6, with
+    // the owner's own cut-off line and what an order costs to receive, said
+    // once. Absent: Classic's shop, exactly as before, until the owner has
+    // seen it drawn in Classic (`LookShopListing` with no look, U16).
     const look = lookOf(snapshot.site.look);
     if (look) {
         return (
@@ -280,9 +297,14 @@ export default async function ShopPage({
                     facts={checkout?.canOrder ? shopFactsLine(checkout) : null}
                     cutOff={checkout?.canOrder ? shopCutOff(snapshot) : null}
                     askHref={enquiryPagePath(snapshot)}
+                    // No online order now, yet the site can be asked (G13):
+                    // each card says "Ask about ordering". Stopped taking
+                    // orders (#800) has nothing to ask about.
+                    askAbout={!checkout?.canOrder && !checkout?.notTakingOrders}
                     apiUrl={publicApiUrl()}
                     business={snapshot.site.name}
                     reach={reach}
+                    sort={sort}
                 />
             </main>
         );

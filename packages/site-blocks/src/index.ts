@@ -229,11 +229,18 @@ export { ProductPageSkeleton } from "./product/product-page-skeleton";
 
 // The shop on a merchant's site (G11), `/shop`: every product its
 // sells-from storefront sells, each card opening the product page.
+export { hasValidCardExtras } from "./lib/product-grid-read";
 export {
     default as ShopListing,
     ShopUnavailable,
 } from "./product/shop-listing";
-export type { ShopListingCard } from "./product/shop-listing";
+export type { QuickAddOption, ShopListingCard } from "./product/shop-listing";
+export {
+    SHOP_SORTS,
+    ShopListingSkeleton,
+    shopSortOf,
+} from "./product/shop-sort";
+export type { ShopSort } from "./product/shop-sort";
 
 // The bag and checkout on a merchant's site (G13): Add to bag or "Ask about
 // ordering" in the product page's action slot, and the header's bag with

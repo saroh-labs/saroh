@@ -1037,6 +1037,8 @@ describe("the shop's words under a look", () => {
                 .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
                 .join("\n");
             expect(words, file).not.toMatch(
+                // A pre-order is the product's own setting now (KTD-6), with
+                // its own day, so the grid may say it.
                 /["'`>][^"'`<]*\b(today|tomorrow|tonight|back in stock|notify me|tell me when)\b/i,
             );
         }
