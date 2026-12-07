@@ -385,7 +385,7 @@ export function LookOrderPlaced({
                         {pickup || deliverTo ? (
                             <>
                                 <dt className={shape.label}>
-                                    {pickup ? "Pick up" : "Deliver to"}
+                                    {pickup ? "Pick-up from" : "Deliver to"}
                                 </dt>
                                 <dd className="text-site-fg m-0 [overflow-wrap:anywhere]">
                                     {pickup ? (
