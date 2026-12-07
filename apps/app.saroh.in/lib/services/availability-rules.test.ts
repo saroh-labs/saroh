@@ -183,7 +183,7 @@ describe("ruleRows: each rule as a sentence in a row", () => {
 
     it("says where people pay in person in the merchant's words (U4)", () => {
         const paying = (rules: BookingRules) =>
-            ruleRows(rules).find((r) => r.key === "bookingPayment")!.sentence;
+            ruleRows(rules).find((r) => r.key === "bookingPayment")?.sentence;
         expect(
             paying({
                 ...RULES,
@@ -198,9 +198,8 @@ describe("ruleRows: each rule as a sentence in a row", () => {
                 payInPersonPlace: "at reception",
             }),
         ).toBe("Pay online or at reception");
-        expect(payPlaceOf({ ...RULES, payInPersonPlace: "" })).toBe(
-            "at the desk",
-        );
+        // An API older than the setting sends none.
+        expect(payPlaceOf(RULES)).toBe("at the desk");
     });
 
     it("offers the same choices as before, with the help they had", () => {

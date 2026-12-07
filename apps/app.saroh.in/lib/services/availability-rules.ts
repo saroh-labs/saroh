@@ -269,7 +269,7 @@ export const PAY_PLACE_MAX = 40;
 
 /** Where people pay in person: "at the desk" unless the merchant said. */
 export function payPlaceOf(rules: BookingRules): string {
-    return rules.payInPersonPlace || "at the desk";
+    return rules.payInPersonPlace ?? "at the desk";
 }
 
 function paySentence(way: BookingPayment, place: string): string {
