@@ -78,7 +78,7 @@ export function QuickAdd({
                 <span
                     id={id}
                     role="group"
-                    aria-label={`${p.optionName?.trim() || "Options"} for ${p.name}`}
+                    aria-label={`${p.optionName?.trim() ? p.optionName.trim() : "Options"} for ${p.name}`}
                     className="flex flex-wrap gap-2"
                 >
                     {options.map((o) => {
