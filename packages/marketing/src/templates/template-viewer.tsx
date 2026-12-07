@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import { cn } from "../cn";
 import { ring } from "../ring";
+import { useBrowserValue } from "../use-browser-value";
 import type { GalleryTemplate } from "./gallery";
 
 import { ChoiceChip } from "../fields/choice-chip";
@@ -45,8 +46,6 @@ function Toggle({
         </div>
     );
 }
-
-const noSubscribe = () => () => undefined;
 
 /** The `?profile=` a link carries, when it names one of the template's. */
 export function linkedProfile(
@@ -91,11 +90,7 @@ export function TemplateViewer({
 }) {
     // The address's `?profile=`, read once on the client: the page is
     // built ahead, so the server draws the first business.
-    const search = useSyncExternalStore(
-        noSubscribe,
-        () => window.location.search,
-        () => "",
-    );
+    const search = useBrowserValue(() => window.location.search, "");
     const [chosen, setChosen] = useState<string | null>(null);
     const profile =
         chosen ??
