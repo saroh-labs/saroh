@@ -253,6 +253,28 @@ export async function seedHelpShots(prisma: Db, now: Date): Promise<void> {
         update: delivery,
         create: { id: N("delivery", "ping"), ...delivery },
     });
+    // help-monthly-plan-3: a draft plan at Northwind, opened from its row's
+    // menu and never published. Sample words and price.
+    const draftPlan = {
+        name: "Packing supplies, monthly",
+        description: "Tape, boxes and mailers, delivered each month.",
+        price: 1200,
+        currency: "INR",
+        interval: "MONTH",
+        status: "DRAFT",
+        classesPerMonth: null,
+    };
+    await prisma.subscriptionPlan.upsert({
+        where: { id: N("plan", "packing") },
+        update: draftPlan,
+        create: {
+            id: N("plan", "packing"),
+            organizationId: NORTHWIND,
+            createdAt: ago(2 * DAY),
+            updatedAt: ago(2 * DAY),
+            ...draftPlan,
+        },
+    });
     await seedGulmoharAskAi(prisma, now, owner.id);
     console.log("[showcase] help shots: AI connections and Northwind's API");
 }

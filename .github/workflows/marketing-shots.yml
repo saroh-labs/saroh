@@ -79,6 +79,8 @@ jobs:
             MEMBER_REQUESTS_PER_MINUTE: "0"
             STRIPE_FAKE: "1"
             BETTER_AUTH_URL: http://localhost:3333
+            # Webhook and connect addresses the help shots show (payment connect sheets).
+            API_PUBLIC_URL: https://api.saroh.in
             BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:3000,http://localhost:3003,http://localhost:3007,http://localhost:3008,http://localhost:3333
             APP_URL: http://localhost:3003
             ACCOUNTS_URL: http://localhost:3000
