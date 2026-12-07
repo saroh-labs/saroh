@@ -93,8 +93,13 @@ describe("the new layouts' inputs (U2)", () => {
         ["booking", {}, "photo", "Beside the next open times"],
         ["plans", {}, "club", "Beside the featured plan"],
         ["faq", FAQ, "split", "Show ways to ask"],
-        ["person", { name: "Anjali" }, "statement", "A line under the heading"],
-        ["projects", { items: [{ title: "Tea menu" }] }, "caseRows", "Client"],
+        ["person", { name: "Meera" }, "statement", "A line under the heading"],
+        [
+            "projects",
+            { items: [{ title: "Lobby flowers" }] },
+            "caseRows",
+            "Client",
+        ],
         ["features", FEATURES, "band", "Button under the points"],
     ])("%s shows its field under %s only", (type, c, variant, words) => {
         show(type, c);
@@ -121,9 +126,9 @@ describe("the new layouts' inputs (U2)", () => {
     );
 
     it("picks a shelf's products into panel.productIds", () => {
-        show("hero", { heading: "Teas" });
+        show("hero", { heading: "Bouquets" });
         expect(text()).not.toContain("Pick the products");
-        show("hero", { heading: "Teas", panel: { kind: "shelf" } });
+        show("hero", { heading: "Bouquets", panel: { kind: "shelf" } });
         expect(text()).toContain("Pick the products");
     });
 

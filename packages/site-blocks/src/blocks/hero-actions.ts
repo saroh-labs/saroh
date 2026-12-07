@@ -3,9 +3,9 @@ import { offRoute } from "@saroh/block-contract";
 
 /**
  * A hero's buttons with the ones that go to a module that is off taken out
- * (KTD-9, audit finding 2; board FTT-Hero B2): "Shop the teas" goes with the
+ * (KTD-9, audit finding 2; board FTT-Hero B2): "Shop the bouquets" goes with the
  * shop. The main button gone, the second one takes its place as the main
- * one ("Book a tasting" leads); with no second, the hero has no button. A
+ * one ("Book a workshop" leads); with no second, the hero has no button. A
  * second button that is off is dropped on its own.
  *
  * `routes` absent (the editor's canvas, a template render, a site whose

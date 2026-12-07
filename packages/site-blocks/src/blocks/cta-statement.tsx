@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
  * The Big button's `statement` layout (U4, board FTT-Cta D, the overdrive
  * take): the heading set huge between two hairlines on the page, the line
  * and a larger button under it, the button at the right on a desk. For a
- * closing ask of a few words ("Never run out of tea.").
+ * closing ask of a few words ("Fresh flowers every Friday.").
  */
 export function CtaStatement({
     heading,

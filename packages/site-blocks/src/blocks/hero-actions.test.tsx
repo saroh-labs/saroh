@@ -17,9 +17,9 @@ import { heroWithLiveActions } from "./hero-actions";
 
 const hero = (over: Partial<RenderedHero> = {}): RenderedHero => ({
     variant: "centered",
-    heading: "Single-estate tea from the hills",
-    cta: { label: "Shop the teas", href: "/shop", style: "primary" },
-    secondaryCta: { label: "Book a tasting", href: "/book?service=tasting" },
+    heading: "Flowers cut this morning",
+    cta: { label: "Shop the bouquets", href: "/shop", style: "primary" },
+    secondaryCta: { label: "Book a workshop", href: "/book?service=tasting" },
     ...over,
 });
 
@@ -29,9 +29,9 @@ const links = () =>
 describe("a hero's buttons follow the modules", () => {
     it("with the shop off: Book leads, and nothing goes to the shop", () => {
         render(<HeroSection content={hero()} routes={{ SHOP: "off" }} />);
-        expect(links()).toEqual(["Book a tasting"]);
+        expect(links()).toEqual(["Book a workshop"]);
         expect(
-            screen.getByRole("link", { name: "Book a tasting" }),
+            screen.getByRole("link", { name: "Book a workshop" }),
         ).toHaveAttribute("href", "/book?service=tasting");
     });
 
@@ -63,7 +63,11 @@ describe("a hero's buttons follow the modules", () => {
 
     it("leaves a button to a page of the site's own alone", () => {
         const content = hero({
-            cta: { label: "See the teas", href: "/products", style: "primary" },
+            cta: {
+                label: "See the bouquets",
+                href: "/products",
+                style: "primary",
+            },
         });
         expect(
             heroWithLiveActions(content, { SHOP: "off", BOOK: "off" }).cta,
@@ -78,7 +82,7 @@ describe("a hero's buttons follow the modules", () => {
             { SHOP: "off" },
         );
         expect(next.cta).toEqual({
-            label: "Book a tasting",
+            label: "Book a workshop",
             href: "/book?service=tasting",
             style: "secondary",
         });
@@ -92,7 +96,7 @@ describe("a hero's buttons follow the modules", () => {
                 routes={{ SHOP: "off" }}
             />,
         );
-        expect(links()).toEqual(["Book a tasting"]);
+        expect(links()).toEqual(["Book a workshop"]);
     });
 });
 

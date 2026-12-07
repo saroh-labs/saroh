@@ -27,7 +27,7 @@ const MENU = [
     { label: "Home", href: "/" },
     { label: "Shop", href: "/shop", kind: "SHOP" },
     { label: "About", href: "/about" },
-    { label: "Book a tasting", href: "/book", kind: "BOOK" },
+    { label: "Book a workshop", href: "/book", kind: "BOOK" },
 ];
 const BOOK: SiteHeaderAction = { kind: "book", label: "Book", href: "/book" };
 const CONTACT: SiteContact = {
@@ -37,7 +37,7 @@ const CONTACT: SiteContact = {
     places: [
         {
             name: null,
-            address: "Hill Cart Road\nSiliguri 734001",
+            address: "Lake Road\nPune 411001",
             hours: [
                 { day: "MON", open: "00:00", close: "00:00", closed: true },
                 { day: "TUE", open: "10:00", close: "20:00", closed: false },
@@ -56,7 +56,7 @@ const NOW = new Date("2026-12-08T06:00:00Z");
 function header(look: LookId | undefined, chrome?: SiteChrome | null) {
     return render(
         <SiteHeader
-            name="Pahadi Patta"
+            name="Marigold Lane"
             navigation={MENU}
             action={BOOK}
             look={look}
@@ -73,8 +73,8 @@ function header(look: LookId | undefined, chrome?: SiteChrome | null) {
 function footer(look: LookId | undefined, chrome?: SiteChrome | null) {
     return render(
         <SiteFooter
-            footer={{ format: "markdown", value: "Single-estate tea." }}
-            name="Pahadi Patta"
+            footer={{ format: "markdown", value: "Flowers cut this morning." }}
+            name="Marigold Lane"
             look={look}
             action={BOOK}
             contact={CONTACT}
@@ -146,7 +146,7 @@ describe.each(LOOKS)("header layouts under %s", (look) => {
             ).toHaveAttribute("href", "/account");
             expect(
                 within(el(drawn)).getByRole("link", {
-                    name: "Pahadi Patta, home",
+                    name: "Marigold Lane, home",
                 }),
             ).toBeInTheDocument();
         },
@@ -217,7 +217,7 @@ describe("the header's special cases", () => {
             header: "announcement",
             announcement: {
                 text: "<b>Second flush</b> is in.",
-                link: { label: "See the teas", href: "/shop" },
+                link: { label: "See the bouquets", href: "/shop" },
             },
         });
         const strip = el(container.querySelector("[data-site-announcement]"));
@@ -225,7 +225,7 @@ describe("the header's special cases", () => {
         expect(strip.querySelector("b")).toBeNull();
         expect(
             within(el(strip)).getByRole("link", {
-                name: "See the teas",
+                name: "See the bouquets",
             }),
         ).toHaveAttribute("href", "/shop");
         // The strip comes before the header, and is not fixed with it.
@@ -267,7 +267,9 @@ describe.each(LOOKS)("footer layouts under %s", (look) => {
             expect(
                 box.getByRole("link", { name: "Orders" }),
             ).toBeInTheDocument();
-            expect(box.getByText("Single-estate tea.")).toBeInTheDocument();
+            expect(
+                box.getByText("Flowers cut this morning."),
+            ).toBeInTheDocument();
             expect(
                 box.getByRole("link", { name: "Made with Saroh" }),
             ).toBeInTheDocument();
@@ -281,7 +283,7 @@ describe.each(LOOKS)("footer layouts under %s", (look) => {
         const { container } = render(
             <SiteFooter
                 footer={null}
-                name="Pahadi Patta"
+                name="Marigold Lane"
                 look={look}
                 contact={{ ...CONTACT, places: [] }}
                 chrome={{ footer: "address" }}
@@ -315,7 +317,7 @@ describe("one sticky bar on a phone", () => {
                 <>
                     {/* No page action on screen: the bar shows. */}
                     <SiteHeader
-                        name="Pahadi Patta"
+                        name="Marigold Lane"
                         navigation={MENU}
                         action={BOOK}
                         chrome={chrome}

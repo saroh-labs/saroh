@@ -1700,9 +1700,9 @@ describe("buttons to a module that is off (KTD-9)", () => {
                 {
                     type: "hero",
                     content: {
-                        heading: "Teas",
+                        heading: "Bouquets",
                         cta: {
-                            label: "Shop the teas",
+                            label: "Shop the bouquets",
                             action: { kind: "url", href: "/shop" },
                         },
                         secondaryCta: { label: "Book", href: "/book" },
@@ -1725,7 +1725,7 @@ describe("buttons to a module that is off (KTD-9)", () => {
                 {
                     type: "hero",
                     content: {
-                        heading: "Teas",
+                        heading: "Bouquets",
                         cta: { label: "Shop", href: "/shop" },
                     },
                 },
@@ -1741,7 +1741,7 @@ describe("buttons to a module that is off (KTD-9)", () => {
                 {
                     type: "hero",
                     content: {
-                        heading: "Teas",
+                        heading: "Bouquets",
                         secondaryCta: { label: "Book", href: "/book" },
                     },
                 },

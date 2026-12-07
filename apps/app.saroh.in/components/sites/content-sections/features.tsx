@@ -137,7 +137,7 @@ export function FeaturesFields({
                                 button: withCtaLabel(c.button, e.target.value),
                             })
                         }
-                        placeholder="Shop the teas"
+                        placeholder="Shop the bouquets"
                     />
                 </Field>
             ) : null}

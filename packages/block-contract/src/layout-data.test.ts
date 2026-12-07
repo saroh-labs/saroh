@@ -15,22 +15,25 @@ import { toRendered } from "./to-rendered";
  * Each field is optional, writes no default, and round-trips as written.
  */
 
-const photo = { src: "https://cdn.example.com/a.jpg", alt: "A cup of tea" };
-const brief = "Morning light on the tea room counter";
+const photo = {
+    src: "https://cdn.example.com/a.jpg",
+    alt: "A bunch of marigolds",
+};
+const brief = "Morning light on the shop counter";
 
 /** Content for each block that takes a new field, with the field set. */
 const WITH_NEW_FIELDS: [SectionType, Record<string, unknown>][] = [
     [
         "hero",
         {
-            heading: "Teas from Darjeeling",
+            heading: "Flowers from our own beds",
             panel: { kind: "shelf", productIds: ["p_1", "p_2", "p_3"] },
         },
     ],
     [
         "cta",
         {
-            label: "Visit the tea room",
+            label: "Visit the shop",
             action: { kind: "page", pageId: "page_1" },
             style: "primary",
             image: photo,
@@ -45,19 +48,19 @@ const WITH_NEW_FIELDS: [SectionType, Record<string, unknown>][] = [
                 { title: "Ships across India" },
             ],
             button: {
-                label: "Shop the teas",
+                label: "Shop the bouquets",
                 action: { kind: "url", href: "/shop" },
                 style: "primary",
             },
         },
     ],
-    ["person", { name: "Anjali", intro: "Three of us run the tea room." }],
+    ["person", { name: "Meera", intro: "Three of us run the shop." }],
     [
         "projects",
         {
             items: [
                 {
-                    title: "The hotel's tea menu",
+                    title: "The hotel's lobby flowers",
                     client: "Hotel Sonar",
                     size: "40 rooms",
                 },

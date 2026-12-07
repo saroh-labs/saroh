@@ -495,7 +495,7 @@ describe("SitesService.replaceDraftSections", () => {
                     type: "hero",
                     contractVersion: 2,
                     content: {
-                        heading: "Teas",
+                        heading: "Bouquets",
                         panel: { kind: "shelf", productIds: ["p_1"] },
                     },
                 },

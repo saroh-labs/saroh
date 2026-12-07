@@ -61,23 +61,23 @@ describe("header and footer layouts (KTD-6)", () => {
         expect(
             parseChrome({
                 announcement: {
-                    text: "New teas",
-                    link: { label: "See the teas", href: "/shop" },
+                    text: "New bouquets",
+                    link: { label: "See the bouquets", href: "/shop" },
                 },
             }),
         ).toEqual({
             ok: true,
             chrome: {
                 announcement: {
-                    text: "New teas",
-                    link: { label: "See the teas", href: "/shop" },
+                    text: "New bouquets",
+                    link: { label: "See the bouquets", href: "/shop" },
                 },
             },
         });
         expect(
             parseChrome({
                 announcement: {
-                    text: "New teas",
+                    text: "New bouquets",
                     link: { label: "Go", href: "javascript:alert(1)" },
                 },
             }),

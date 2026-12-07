@@ -865,7 +865,7 @@ const featuresV1 = z.object({
      */
     introStyle: z.enum(["plain", "display"]).optional(),
     /**
-     * One button under the points (U2): "Shop the teas" closing a band.
+     * One button under the points (U2): "Shop the bouquets" closing a band.
      * A button like a hero's, so its action resolves at publish. ABSENT,
      * none.
      */

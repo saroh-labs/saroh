@@ -492,7 +492,7 @@ describe("header and footer layouts (KTD-6, KTD-6b)", () => {
                 footer: "columns",
                 announcement: {
                     text: "Second flush is in.",
-                    link: { label: "See the teas", href: "/shop" },
+                    link: { label: "See the bouquets", href: "/shop" },
                 },
             },
         });
@@ -501,7 +501,7 @@ describe("header and footer layouts (KTD-6, KTD-6b)", () => {
             footer: "columns",
             announcement: {
                 text: "Second flush is in.",
-                link: { label: "See the teas", href: "/shop" },
+                link: { label: "See the bouquets", href: "/shop" },
             },
         });
         // And again when the stored style is read back.
