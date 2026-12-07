@@ -98,6 +98,7 @@ function start(payment?: "ONLINE" | "ON_HANDOVER", fulfilment = "PICKUP") {
         lines: [{ listingId: "listing_1", quantity: 2 }],
         fulfilment,
         key: "key-12345678",
+        phone: "9811122233", // a pick-up needs a number to ring (KTD-5)
         ...(payment ? { payment } : {}),
     } as CheckoutStartDto);
 }
@@ -262,6 +263,7 @@ describe("Free takes money offline", () => {
             lines: [{ listingId: "listing_1", quantity: 2 }],
             fulfilment: "LOCAL_DELIVERY",
             key: "key-12345678", // gitleaks:allow (a checkout's idempotency key)
+            phone: "9811122233", // a pick-up needs a number to ring (KTD-5)
             payment: "ON_HANDOVER",
             address: {
                 phone: "98450 12345",
@@ -317,6 +319,7 @@ describe("the QR code an order came from", () => {
             lines: [{ listingId: "listing_1", quantity: 2 }],
             fulfilment: "PICKUP",
             key: "key-12345678", // gitleaks:allow (a checkout's idempotency key)
+            phone: "9811122233", // a pick-up needs a number to ring (KTD-5)
             payment: "ON_HANDOVER",
             source,
         } as CheckoutStartDto);
@@ -474,6 +477,7 @@ describe("a discount code at the checkout (DEC-104)", () => {
             lines: [{ listingId: "listing_1", quantity: 2 }],
             fulfilment: "PICKUP",
             key: "key-12345678",
+            phone: "9811122233", // a pick-up needs a number to ring (KTD-5)
             payment,
             discountCode: "SAVE10",
         } as CheckoutStartDto);

@@ -1,12 +1,13 @@
-// @covers site:/shop api:products api:orders api:payments api:site-accounts api:sites pkg:site-blocks
+// @covers site:/shop site:/checkout api:products api:orders api:payments api:site-accounts api:sites pkg:site-blocks
 import { expect, test } from "@playwright/test";
 
+import { pressUntil } from "../fixtures/press";
 import { urls } from "../playwright.config";
-import { asNewVisitor, signInOnSheet } from "./site-codes";
+import { asNewVisitor, signInOnCheckout } from "./site-codes";
 
 /**
  * The bag and checkout on a merchant's site (round-2 G13), against the
- * running stack, on Northwind Supply.
+ * running stack, on Northwind Supply in Classic (no look).
  *
  * The shop sits behind the `SITE_SHOP` rollout flag (off by default), so
  * this runs only where the stack was prepared for it and says so with
@@ -14,13 +15,13 @@ import { asNewVisitor, signInOnSheet } from "./site-codes";
  * its site selling from a storefront with a product in stock, and a
  * Razorpay test connection with its public key id.
  *
- * It goes from the shop to the pay sheet: add to bag, the bag priced by
- * the server, sign in at the last step, and the checkout started with an
- * order number and the provider's window asked for. Paying itself (the
- * provider's window, then its success webhook holding the stock and making
- * the order show in Orders) needs a Razorpay test-mode payment; the API's
- * `public-checkout.db.spec.ts` covers it against the fake provider. It
- * leaves one unpaid checkout on Northwind, which closes itself after a day.
+ * Classic walks the one checkout every look has (DEC-289, the Classic
+ * switch): add to bag on the product's page, the bag drawer, Check out to
+ * `/checkout`, pick-up, the email's code inside the page, a phone, and the
+ * checkout started with the provider's window asked for. Paying itself
+ * needs a Razorpay test-mode payment; the API's `public-checkout.db.spec.ts`
+ * covers it against the fake provider. It leaves one unpaid checkout on
+ * Northwind, which closes itself after a day.
  */
 
 const renderer = new URL(urls.RENDERER_URL);
@@ -34,46 +35,69 @@ test.describe("site shop: bag and checkout", () => {
     );
     test.beforeEach(({ page }) => asNewVisitor(page));
 
-    test("add to bag, sign in at the last step, and start paying", async ({
+    test("add to bag, check out, sign in inside the page, and start paying", async ({
         page,
     }) => {
         await page.goto(`${SITE}/shop`);
+        // Classic draws the shared listing in its own styles (U16): with
+        // its sort.
+        await expect(
+            page.getByRole("combobox", { name: "Sort" }),
+        ).toBeVisible();
         await page.locator('a[href^="/shop/"]').first().click();
-        await page.getByRole("button", { name: "Add to bag" }).click();
-        await expect(page.getByRole("status")).toContainText(
-            "added to your bag",
+        await pressUntil(
+            page
+                .getByRole("button", { name: /Add to bag/ })
+                .filter({ visible: true })
+                .first(),
+            page
+                .getByRole("button", { name: "Added · View bag" })
+                .filter({ visible: true })
+                .first(),
         );
 
-        await page.getByRole("button", { name: /^Your bag, / }).click();
-        const sheet = page.getByRole("dialog");
-        await expect(
-            sheet.getByRole("heading", { name: "Your bag" }),
-        ).toBeVisible();
-        const pickUp = sheet.getByRole("radio", { name: /Pick-up/ });
-        if (await pickUp.isVisible()) await pickUp.click();
+        // The header's bag is the drawer: lines only, then Check out.
+        await page
+            .getByRole("button", { name: /^Your bag, / })
+            .filter({ visible: true })
+            .first()
+            .click();
+        const bag = page.getByRole("dialog");
+        await expect(bag.getByRole("radio")).toHaveCount(0);
+        const out = bag
+            .getByRole("link", { name: /Check out/ })
+            .filter({ visible: true })
+            .first();
+        await expect(out).toHaveAttribute("href", "/checkout");
+        await out.click();
+
+        // Checkout asks pick-up or delivery once.
+        await expect(page).toHaveURL(/\/checkout$/);
+        const ways = page.getByRole("radiogroup", {
+            name: "Pick-up or delivery",
+        });
+        await expect(ways).toHaveCount(1, { timeout: 15_000 });
+        await ways.getByRole("radio", { name: /Pick-up/ }).click();
+
+        await signInOnCheckout(page, `shop-${Date.now()}@example.in`);
+        // A pick-up asks for a phone to ring (KTD-5).
+        await page.getByLabel("Phone", { exact: true }).fill("98765 43210");
 
         // The provider's window isn't opened in this run.
         await page.route("https://checkout.razorpay.com/**", (route) =>
             route.abort(),
         );
-        // Signed out, the button says what it does: the code is the last
-        // step, then paying. Never a bare "Continue".
+        const place = page
+            .locator("[data-place-order]")
+            .filter({ visible: true })
+            .first();
+        await expect(place).toHaveText(/^Pay /);
+        await place.click();
+        // The checkout started; the window couldn't open here.
         await expect(
-            sheet.getByRole("button", { name: /^Continue/ }),
-        ).toHaveCount(0);
-        await sheet
-            .getByRole("button", { name: /^Sign in and pay · / })
-            .click();
-        await signInOnSheet(page, `shop-${Date.now()}@example.in`);
-
-        const pay = page.getByRole("dialog");
-        await expect(
-            pay.getByRole("heading", { name: "Pay for your order" }),
+            page.getByText(
+                /We couldn't open the payment window|Finish paying in the payment window/,
+            ),
         ).toBeVisible({ timeout: 15_000 });
-        await expect(pay).toContainText(/Order ORD-\d+/);
-        // The window couldn't open here: the sheet offers another go.
-        await expect(pay.getByRole("button", { name: /^Pay · / })).toBeVisible({
-            timeout: 15_000,
-        });
     });
 });

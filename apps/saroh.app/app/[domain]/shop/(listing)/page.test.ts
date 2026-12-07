@@ -7,11 +7,7 @@ import { getCatalogue } from "@/lib/catalogue";
 import { dontCachePage } from "@/lib/page-cache/site-rules";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
 import { getProductGridFeeds } from "@/lib/site-product-grids";
-import {
-    LookShopListing,
-    ShopListing,
-    ShopUnavailable,
-} from "@saroh/site-blocks";
+import { LookShopListing, ShopUnavailable } from "@saroh/site-blocks";
 import { redirect } from "next/navigation";
 
 import ShopPage, { generateMetadata } from "./page";
@@ -88,7 +84,6 @@ vi.mock("@saroh/site-blocks", () => ({
     LookShopListing: vi.fn(),
     ModulePageUnavailable: vi.fn(),
     NotTakingOrders: vi.fn(),
-    ShopListing: vi.fn(),
     ShopUnavailable: vi.fn(),
     lookOf: () => site.look,
     modulePageTopOf: () => null,
@@ -260,7 +255,7 @@ describe("what /shop draws for a site with a published Shop page", () => {
 
     it("draws the built-in listing on ?all=1, reading no grid", async () => {
         const element = inside(await open({ all: "1" }));
-        expect(element.type).toBe(ShopListing);
+        expect(element.type).toBe(LookShopListing);
         expect(element.props.products).toEqual(sold);
         expect(getProductGridFeeds).not.toHaveBeenCalled();
     });
@@ -364,9 +359,11 @@ describe("the shop's sort in the address (KTD-8)", () => {
         expect(listing(await open()).props.askAbout).toBe(false);
     });
 
-    it("keeps Classic on its own listing", async () => {
+    it("draws Classic's shop in the same listing, with no look (the Classic switch)", async () => {
         site.look = undefined;
         const element = listing(await open({ sort: "newest" }));
-        expect(element.type).toBe(ShopListing);
+        expect(element.type).toBe(LookShopListing);
+        expect(element.props.look).toBeUndefined();
+        expect(element.props.sort).toBe("newest");
     });
 });

@@ -41,7 +41,10 @@ import { LookBagSheet } from "./look-bag";
 import { readPendingCheckout, writePendingCheckout } from "./pending-checkout";
 
 /**
- * The bag in the site's header (round-2 G13), and the sheets it opens: the
+ * The bag in the site's header (round-2 G13). Every look, Classic included,
+ * opens the drawer (`look-bag.tsx`), whose Check out leads to `/checkout`
+ * (DEC-289). What follows describes Classic's old in-sheet bag, kept behind
+ * `classicSheet` until plan U17 removes it: the sheets it opens are the
  * bag, signing in at the last step, and paying.
  *
  * The header draws it only on a site that takes online orders (the site's
@@ -97,14 +100,21 @@ export interface ShopBagProps {
      */
     apiUrl?: string;
     /**
-     * Folio, Quiet or Live (DEC-172, U11): the bag is a look's drawer that
-     * holds the lines only, and its Check out leads to the checkout page,
-     * where pick-up or delivery is asked once. Absent: Classic's bag, which
-     * asks it here and pays from the sheet, exactly as before.
+     * Folio, Quiet or Live (DEC-172, U11); absent, Classic. Every look's bag
+     * is the drawer that holds the lines only, and its Check out leads to
+     * the checkout page, where pick-up or delivery is asked once (DEC-289,
+     * the Classic switch). With no look the drawer draws in Classic's
+     * styles (U16).
      */
     look?: LookId;
-    /** Where a look's Check out leads. */
+    /** Where Check out leads. */
     checkoutHref?: string;
+    /**
+     * Classic's old bag, which asked the way here and paid from its own
+     * sheet. No site draws it since the Classic switch (DEC-289); it is
+     * kept, with its tests, until plan U17 removes it.
+     */
+    classicSheet?: boolean;
 }
 
 export function ShopBag({
@@ -117,7 +127,9 @@ export function ShopBag({
     apiUrl,
     look,
     checkoutHref = "/checkout",
+    classicSheet = false,
 }: ShopBagProps) {
+    const drawer = !classicSheet;
     const items = useBag(site);
     const count = bagCount(items);
     const testRelease = useTestRelease() !== null;
@@ -160,22 +172,22 @@ export function ShopBag({
     useEffect(
         () =>
             onOpenBag((then) => {
-                // A look's checkout page keeps the way and the address in
-                // the visit's draft: the bag opens on what it holds now.
-                if (look) setDraft(readBagDraft(site, addressBy));
+                // The checkout page keeps the way and the address in the
+                // visit's draft: the bag opens on what it holds now.
+                if (drawer) setDraft(readBagDraft(site, addressBy));
                 setLeave(() => then ?? null);
                 setStep({ kind: "bag" });
             }),
-        [look, site, addressBy],
+        [drawer, site, addressBy],
     );
     // Whoever said "added to your bag" takes it down once the bag is open.
     const open = step.kind !== "closed";
     useEffect(() => {
         if (open) bagShown();
     }, [open]);
-    // The classic bag is its own checkout: opening it starts one (U15),
-    // once per visit. A look's bag leads to `/checkout`, which says so.
-    const atCheckout = step.kind === "bag" && !look;
+    // The old classic bag is its own checkout: opening it starts one (U15),
+    // once per visit. The drawer leads to `/checkout`, which says so.
+    const atCheckout = step.kind === "bag" && !drawer;
     useEffect(() => {
         if (atCheckout) markVisitStep("started");
     }, [atCheckout]);
@@ -327,7 +339,7 @@ export function ShopBag({
                 <button
                     type="button"
                     onClick={() => {
-                        if (look) setDraft(readBagDraft(site, addressBy));
+                        if (drawer) setDraft(readBagDraft(site, addressBy));
                         setLeave(null);
                         setStep({ kind: "bag" });
                     }}
@@ -361,7 +373,7 @@ export function ShopBag({
                 </button>
             ) : null}
 
-            {step.kind === "bag" && look ? (
+            {step.kind === "bag" && drawer ? (
                 <LookBagSheet
                     look={look}
                     site={site}

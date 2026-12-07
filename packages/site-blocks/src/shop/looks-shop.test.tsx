@@ -1161,7 +1161,7 @@ describe("Classic", () => {
         expect(sheet.className).toContain("max-w-[560px]");
     });
 
-    it("keeps asking pick-up or delivery in its bag", async () => {
+    it("opens the drawer, which checks out to /checkout, since the Classic switch (DEC-289)", async () => {
         viewport("desk");
         addToBag(SITE, {
             listingId: "l-sourdough",
@@ -1181,9 +1181,86 @@ describe("Classic", () => {
             screen.getByRole("button", { name: "Your bag, 1 item" }),
         );
         const sheet = await screen.findByRole("dialog");
-        expect(
-            await within(sheet).findByRole("radiogroup", { name: "How" }),
-        ).toBeInTheDocument();
+        const out = await within(sheet).findByRole("link", {
+            name: /Check out/,
+        });
+        expect(out).toHaveAttribute("href", "/checkout");
+        expect(within(sheet).queryByRole("radiogroup")).toBeNull();
+        expect(sheet).not.toHaveAttribute("data-sheet-look");
+    });
+
+    it("carries a QR visit's tag to /checkout", async () => {
+        window.history.replaceState(null, "", "/shop?src=qr-ab12cd");
+        try {
+            addToBag(SITE, {
+                listingId: "l-sourdough",
+                variantId: null,
+                quantity: 1,
+            });
+            render(
+                <ShopBag
+                    site={SITE}
+                    businessName="Rye & Co."
+                    api={makeApi().api}
+                    account={{
+                        customer: null,
+                        options: OPTIONS,
+                        signIn: SIGN_IN,
+                    }}
+                />,
+            );
+            fireEvent.click(
+                screen.getByRole("button", { name: "Your bag, 1 item" }),
+            );
+            const sheet = await screen.findByRole("dialog");
+            expect(
+                await within(sheet).findByRole("link", { name: /Check out/ }),
+            ).toHaveAttribute("href", "/checkout?src=qr-ab12cd");
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
+    });
+
+    it("opens on an old in-sheet draft, and settles a payment it left being confirmed", async () => {
+        addToBag(SITE, {
+            listingId: "l-sourdough",
+            variantId: null,
+            quantity: 1,
+        });
+        // What Classic's own sheet kept before the switch: the same keys.
+        window.sessionStorage.setItem(
+            `saroh.bag-draft.${SITE}`,
+            JSON.stringify({
+                way: "LOCAL_DELIVERY",
+                pay: "ONLINE",
+                address: { name: "Asha", phone: "98450 12345" },
+                saved: "typing",
+                code: "SAVE10",
+                checkout: { print: "{}", key: "old_key_1" },
+            }),
+        );
+        window.localStorage.setItem(`saroh.checkout.${SITE}`, "ord_old_1");
+        const { api, standing } = makeApi();
+        render(
+            <ShopBag
+                site={SITE}
+                businessName="Rye & Co."
+                api={api}
+                account={{
+                    customer: { email: "asha@example.in", name: "Asha" },
+                    options: OPTIONS,
+                    signIn: SIGN_IN,
+                }}
+            />,
+        );
+        // Placed meanwhile: the bag empties and the wait ends.
+        await waitFor(() => expect(standing).toHaveBeenCalledWith("ord_old_1"));
+        await waitFor(() =>
+            expect(window.localStorage.getItem(`saroh.checkout.${SITE}`)).toBe(
+                null,
+            ),
+        );
+        expect(readBag(SITE)).toEqual([]);
     });
 });
 

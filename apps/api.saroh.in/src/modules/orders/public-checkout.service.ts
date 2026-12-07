@@ -477,8 +477,8 @@ export class PublicCheckoutService {
             }
 
             // Pick-up: a number to ring when it is ready, the one typed or
-            // else the account's own. Not required yet: U9 turns that on
-            // once every checkout sends it (plan 2026-12-07-001, KTD-5).
+            // else the account's own. Required since every site's checkout
+            // sends it (plan 2026-12-07-001 KTD-5, the Classic switch).
             let pickupPhone: string | null = null;
             if (!shipsToAddress(type)) {
                 if (dto.phone && !isCustomerPhone(dto.phone)) {
@@ -487,7 +487,15 @@ export class PublicCheckoutService {
                         details: { reason: "phone", field: "phone" },
                     });
                 }
-                pickupPhone = dto.phone ?? account.phone ?? null;
+                // An empty one typed falls back to the account's.
+                pickupPhone = account.phone ?? null;
+                if (dto.phone) pickupPhone = dto.phone;
+                if (!pickupPhone) {
+                    throw new BadRequestException({
+                        message: "Add a phone number for the pick-up.",
+                        details: { reason: "phone", field: "phone" },
+                    });
+                }
             }
             const gstin = await checkoutGstin(scope.organizationId, dto.gstin);
 

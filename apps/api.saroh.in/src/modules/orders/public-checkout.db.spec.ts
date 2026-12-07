@@ -330,6 +330,9 @@ function start(
             lines: [{ listingId: s.listingId, quantity: 2 }],
             fulfilment: "PICKUP",
             key: `key-${next()}`.replace(/[^A-Za-z0-9_-]/g, "_"),
+            // A pick-up needs a number to ring (KTD-5); `phone: undefined`
+            // sends none.
+            phone: "9811122233",
             ...over,
         },
     });
@@ -2351,7 +2354,7 @@ describe("a GSTIN and a pick-up phone at the site's checkout (plan 2026-12-07-00
         expect(await checkoutGstin(s.organizationId, "  ")).toBeNull();
     });
 
-    it("keeps a pick-up's phone, else the account's own, and still places one with none (U9 requires it)", async () => {
+    it("keeps a pick-up's phone, else the account's own, and refuses one with neither, naming the field", async () => {
         const s = await shop();
         const { email, token } = await signIn(s.host);
 
@@ -2361,18 +2364,27 @@ describe("a GSTIN and a pick-up phone at the site's checkout (plan 2026-12-07-00
             "98111 22233",
         );
 
-        // No phone at all: placed all the same, for now.
+        // No phone typed and none on the account: refused, nothing made.
         const { token: other } = await signIn(s.host);
-        const none = await start(s, other);
-        expect(none.status).toBe(201);
-        expect((await orderOf(none.body.orderId)).deliveryPhone).toBeNull();
+        const before = await prisma.order.count({
+            where: { storeId: s.storeId },
+        });
+        const none = await start(s, other, { phone: undefined });
+        expect(none.status).toBe(400);
+        expect(errorOf(none.body)).toMatchObject({
+            message: "Add a phone number for the pick-up.",
+            details: { reason: "phone", field: "phone" },
+        });
+        expect(
+            await prisma.order.count({ where: { storeId: s.storeId } }),
+        ).toBe(before);
 
         // Signed in with a phone on the account: that one.
         await prisma.customerAccount.update({
             where: { id: (await accountOf(s, email)).id },
             data: { phoneE164: "+919800000001", phoneVerifiedAt: new Date() },
         });
-        const fromAccount = await start(s, token);
+        const fromAccount = await start(s, token, { phone: undefined });
         expect(fromAccount.status).toBe(201);
         expect((await orderOf(fromAccount.body.orderId)).deliveryPhone).toBe(
             "+919800000001",

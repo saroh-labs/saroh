@@ -234,6 +234,8 @@ function start(
         key: uniq("key")
             .replace(/[^A-Za-z0-9_-]/g, "_")
             .slice(0, 64),
+        // A pick-up needs a number to ring (KTD-5).
+        phone: "9811122233",
         ...over,
     } as CheckoutStartDto);
 }

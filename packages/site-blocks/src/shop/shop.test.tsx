@@ -431,6 +431,7 @@ function setup(
             }}
             openCheckout={openCheckout}
             apiUrl="https://api.test"
+            classicSheet
         />
     );
     render(

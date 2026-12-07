@@ -120,6 +120,29 @@ export async function signInOnSheet(page: Page, email: string): Promise<void> {
 }
 
 /**
+ * On `/checkout` (DEC-289), signed out: type `email` in Your details, then
+ * the code sent to it, inside the page, until it says who is ordering.
+ */
+export async function signInOnCheckout(
+    page: Page,
+    email: string,
+): Promise<void> {
+    const before = lastCode(email);
+    const emailField = page.getByLabel("Email");
+    await expectNoZoomOnFocus(emailField);
+    await emailField.fill(email);
+    await emailField.press("Tab");
+    const code = await readSiteCode(email, before);
+    // Exactly: a phone's "Country code" is a label too.
+    const codeField = page.getByLabel("Code", { exact: true });
+    await expect(codeField).toHaveAttribute("autocomplete", "one-time-code");
+    await codeField.fill(code);
+    await expect(page.getByText(/^Ordering as/)).toBeVisible({
+        timeout: 15_000,
+    });
+}
+
+/**
  * After signing in at the booking page's last step with a new account: it
  * has no name yet, so the page asks for one now (and only now; a signed-out
  * visitor is never asked), keeps everything chosen, and books on the next

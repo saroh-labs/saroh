@@ -37,8 +37,8 @@ import { SHOP_GRID, SHOP_SORTS } from "./shop-sort";
  * words ("Only 2 left", "Sold out"), the pre-order day, and one control at
  * the card's foot: Add to bag, quick-add for 2 to 6 options (R5), Choose
  * for more, or "Ask about ordering" where orders are taken by asking.
- * With no look (Classic, plan U16) it draws in Classic's shapes; Classic's
- * own `/shop` keeps `ShopListing` until the owner moves it.
+ * With no look (Classic, plan U16) it draws in Classic's shapes, and is
+ * Classic's own `/shop` since the Classic switch (DEC-289).
  *
  * WHAT THE PAGE PROMISES. One line, said once: the owner's own cut-off line
  * when they wrote one ("Order by 9 pm"), then how an order reaches the
