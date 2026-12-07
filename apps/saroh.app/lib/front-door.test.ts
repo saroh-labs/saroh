@@ -77,7 +77,7 @@ describe("a look's front door", () => {
                 siteId: "site_1",
                 look: "quiet",
                 sections: HERO,
-                chosen: "shop",
+                chrome: { action: "shop" },
             }),
         ).resolves.toEqual({ kind: "shop", href: "/shop" });
     });
