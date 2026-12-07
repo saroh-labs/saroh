@@ -190,7 +190,7 @@ export function productSaving(
 export function shipsFromWords(shipsFrom: string | null): string {
     const day = shipsFrom ? new Date(`${shipsFrom}T00:00:00Z`) : null;
     if (!day || Number.isNaN(day.getTime())) return "Ships when it's in";
-    return `Ships from ${day.toLocaleDateString("en-IN", {
+    return `Ships from ${day.toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
         timeZone: "UTC",
