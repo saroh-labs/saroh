@@ -86,12 +86,15 @@ export function LookAddToBag({
         watch.observe(document.body, { childList: true, subtree: true });
         return () => watch.disconnect();
     }, []);
-    // Another option starts again from one, not yet added.
-    useEffect(() => {
+    // Another option starts again from one, not yet added (set while
+    // drawing, React's way to reset state when a prop changes).
+    const [shownFor, setShownFor] = useState(variantId);
+    if (shownFor !== variantId) {
+        setShownFor(variantId);
         setQuantity(1);
         setAdded(false);
         setFull(false);
-    }, [variantId]);
+    }
 
     if (!selection) return null;
 
@@ -193,7 +196,10 @@ export function LookAddToBag({
                         disabled={off}
                         // The page's one filled button; the bar's is chrome.
                         data-site-primary=""
-                        className={cn(shape.primary(off), "min-w-0 flex-1")}
+                        className={cn(
+                            shape.primary(off),
+                            "min-w-0 flex-1 px-4 sm:px-6",
+                        )}
                     >
                         {label}
                     </button>
@@ -234,7 +240,7 @@ export function LookAddToBag({
                             : "border-site-border border-t",
                     )}
                 >
-                    <p className="min-w-0 flex-1">
+                    <p className="min-w-0 flex-1 px-4 sm:px-6">
                         <span className="text-site-fg block truncate text-[15px] font-semibold">
                             {selection.name}
                         </span>

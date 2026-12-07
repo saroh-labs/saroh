@@ -162,10 +162,18 @@ function page(
     );
 }
 
+/** One element, or the test fails here. */
+function one<T>(found: T | null | undefined): T {
+    if (found == null) throw new Error("not found");
+    return found;
+}
+
 const mainAdd = () =>
-    screen
-        .getAllByRole("button", { name: /^(Add to bag|Pre-order|Added)/ })
-        .find((b) => b.hasAttribute("data-site-primary")) as HTMLElement;
+    one(
+        screen
+            .getAllByRole("button", { name: /^(Add to bag|Pre-order|Added)/ })
+            .find((b) => b.hasAttribute("data-site-primary")),
+    );
 
 beforeEach(() => {
     push.mockReset();
@@ -276,7 +284,7 @@ describe("the phone's one fixed bar", () => {
 
     it("shows only while the page's own button is off screen, and never with a sheet open", async () => {
         page("quiet");
-        const own = mainAdd().closest("[class*='grid']") as Element;
+        const own = one(mainAdd().closest("[class*='grid']"));
         expect(bars()).toHaveLength(0);
         act(() => FakeObserver.see(own, false));
         expect(bars()).toHaveLength(1);
@@ -284,14 +292,10 @@ describe("the phone's one fixed bar", () => {
         const sheet = document.createElement("div");
         sheet.setAttribute("role", "dialog");
         sheet.setAttribute("aria-modal", "true");
-        await act(async () => {
-            document.body.appendChild(sheet);
-        });
+        await act(() => Promise.resolve(document.body.appendChild(sheet)));
         expect(bars()).toHaveLength(0);
         // It closes: the bar is back.
-        await act(async () => {
-            sheet.remove();
-        });
+        await act(() => Promise.resolve(sheet.remove()));
         expect(bars()).toHaveLength(1);
         act(() => FakeObserver.see(own, true));
         expect(bars()).toHaveLength(0);
@@ -310,7 +314,7 @@ describe("the phone's one fixed bar", () => {
                 ]}
             />,
         );
-        const own = mainAdd().closest("[class*='grid']") as Element;
+        const own = one(mainAdd().closest("[class*='grid']"));
         // The page's button in view: at most the dock.
         act(() => FakeObserver.see(own, true));
         expect(bars().length).toBeLessThanOrEqual(1);
