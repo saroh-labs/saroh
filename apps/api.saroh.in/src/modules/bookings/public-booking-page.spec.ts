@@ -91,6 +91,7 @@ import { planMeter } from "../billing/metering.service";
 import { hashPayToken } from "../invoices/pay-token";
 import { OPENS_CHECKOUT } from "../payments/public-key";
 import { BookServiceDto } from "./dto";
+import { noStartsReason } from "./public-booking-page";
 import { daysSkipOf } from "./public-bookings.controller";
 import { PublicBookingsService } from "./public-bookings.service";
 import { FixedWindowRateLimiter } from "./rate-limiter";
@@ -982,7 +983,11 @@ describe("the next two weeks (U19)", () => {
             staffId: "staff_karan",
             staffName: "Karan Mehta",
         });
-        expect(JSON.stringify(out)).not.toMatch(/timeOff|reason|off/i);
+        // "not-offered" (KTD-10) is the service's, never a person's: the
+        // word "off" on its own is what must not appear.
+        expect(JSON.stringify(out)).not.toMatch(/timeOff|reason|\boff\b/i);
+        // The Monday he is off reads Full, never why (KTD-10).
+        expect(out.days[3]).toMatchObject({ starts: [], whyNone: "full" });
     });
 });
 
@@ -1376,5 +1381,39 @@ describe("the hold limits (#508)", () => {
         await expect(
             svc.publicHold("greedy", "office", at(61_000)),
         ).resolves.toMatchObject({ state: "HELD" });
+    });
+});
+
+describe("why a day has nothing to book (plan 2026-12-07-001 U4, KTD-10)", () => {
+    const base = {
+        closed: false,
+        beyondAhead: false,
+        hoursLeft: false,
+        starts: [],
+    };
+
+    it("says nothing while a start has a place", () => {
+        expect(
+            noStartsReason({ ...base, starts: [{ placesLeft: null }] }),
+        ).toBeUndefined();
+        expect(
+            noStartsReason({ ...base, starts: [{ placesLeft: 2 }] }),
+        ).toBeUndefined();
+    });
+
+    it("closed first, then past book-ahead, then full, else not offered", () => {
+        expect(
+            noStartsReason({ ...base, closed: true, beyondAhead: true }),
+        ).toBe("closed");
+        expect(
+            noStartsReason({ ...base, beyondAhead: true, hoursLeft: true }),
+        ).toBe("beyond-book-ahead");
+        // Hours with every time taken, or everyone away: full, never why.
+        expect(noStartsReason({ ...base, hoursLeft: true })).toBe("full");
+        // A class whose sessions are all taken.
+        expect(noStartsReason({ ...base, starts: [{ placesLeft: 0 }] })).toBe(
+            "full",
+        );
+        expect(noStartsReason(base)).toBe("not-offered");
     });
 });

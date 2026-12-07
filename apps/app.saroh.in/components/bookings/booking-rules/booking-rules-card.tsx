@@ -1,6 +1,9 @@
 "use client";
 
 import { Badge } from "@saroh/ui/badge";
+import { Button } from "@saroh/ui/button";
+import { Input } from "@saroh/ui/input";
+import { Label } from "@saroh/ui/label";
 import { cn } from "@saroh/ui/lib/utils";
 import { TextLink } from "@saroh/ui/text-link";
 import { showError, showUndo } from "@saroh/ui/toast";
@@ -13,6 +16,8 @@ import { runAction } from "@/lib/api/run-action";
 import { useBookingSave } from "@/lib/bookings/use-bookings";
 import type { RuleKey, RuleRow } from "@/lib/services/availability-rules";
 import {
+    PAY_PLACE_MAX,
+    payPlaceOf,
     payWayBlocked,
     payWayOf,
     ruleBefore,
@@ -103,7 +108,75 @@ export function useBookingRules(rules: BookingRules | null) {
         );
     }
 
-    return { shown, pick, needApproval };
+    /** Where people pay in person (plan 2026-12-07-001 U4), with Undo. */
+    async function payPlace(place: string): Promise<boolean> {
+        if (!shown) return false;
+        const before = payPlaceOf(shown);
+        const next = place.trim();
+        if (next === before) return true;
+        return change(
+            { payInPersonPlace: next },
+            { payInPersonPlace: before },
+            `Where they pay in person: ${next || "at the desk"}. Saved.`,
+            "Couldn't save where they pay. Nothing has changed.",
+        );
+    }
+
+    return { shown, pick, needApproval, payPlace };
+}
+
+/**
+ * Where people pay in person (plan 2026-12-07-001 U4): the merchant's own
+ * words for the booking page's "Pay …", one line, under the paying
+ * choices. Empty goes back to "at the desk".
+ */
+export function PayPlaceField({
+    place,
+    onSave,
+}: {
+    place: string;
+    onSave: (place: string) => Promise<boolean>;
+}) {
+    const [value, setValue] = useState(place);
+    const [saving, setSaving] = useState(false);
+    return (
+        <form
+            className="mt-4 grid gap-2"
+            onSubmit={(event) => {
+                event.preventDefault();
+                setSaving(true);
+                void onSave(value).finally(() => setSaving(false));
+            }}
+        >
+            <Label htmlFor="pay-in-person-place">
+                Where they pay in person
+            </Label>
+            <Input
+                id="pay-in-person-place"
+                value={value}
+                maxLength={PAY_PLACE_MAX}
+                placeholder="at the desk"
+                onChange={(event) => setValue(event.target.value)}
+                aria-describedby="pay-in-person-place-hint"
+            />
+            <p
+                id="pay-in-person-place-hint"
+                data-ph-unmask=""
+                className="text-pretty text-[12.5px] leading-normal text-muted-foreground"
+            >
+                Your booking page says &ldquo;Pay{" "}
+                {value.trim() || "at the desk"}
+                &rdquo;. For example, at reception.
+            </p>
+            <Button
+                type="submit"
+                disabled={saving}
+                className="min-h-11 justify-self-start"
+            >
+                Save
+            </Button>
+        </form>
+    );
 }
 
 const ROW =

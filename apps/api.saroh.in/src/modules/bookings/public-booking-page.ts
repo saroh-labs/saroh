@@ -128,6 +128,37 @@ export interface PublicDay {
      */
     closed: boolean;
     starts: PublicStart[];
+    /**
+     * Why there is nothing to book, on a day with no start that has a
+     * place (plan 2026-12-07-001 U4, KTD-10); absent when there is one.
+     * See {@link noStartsReason}.
+     */
+    whyNone?: NoStartsReason;
+}
+
+/**
+ * Why a day has nothing to book: the business is `closed`; it is past
+ * book-ahead (`beyond-book-ahead`); its hours offered times and every one
+ * is taken (`full`, which also covers everyone being away: the page never
+ * says why someone is); or this service has no times that day
+ * (`not-offered`).
+ */
+export type NoStartsReason =
+    "closed" | "full" | "not-offered" | "beyond-book-ahead";
+
+/** {@link PublicDay.whyNone}, in that order of precedence. Pure. */
+export function noStartsReason(day: {
+    closed: boolean;
+    beyondAhead: boolean;
+    hoursLeft: boolean;
+    starts: Pick<PublicStart, "placesLeft">[];
+}): NoStartsReason | undefined {
+    if (day.starts.some((s) => s.placesLeft === null || s.placesLeft > 0)) {
+        return undefined;
+    }
+    if (day.closed) return "closed";
+    if (day.beyondAhead) return "beyond-book-ahead";
+    return day.hoursLeft || day.starts.length > 0 ? "full" : "not-offered";
 }
 
 /** One service's next two weeks on the booking page (U19). */
@@ -422,20 +453,32 @@ export async function publicDays(
             const t = new Date(iso).getTime();
             return t >= dayFrom && t < dayTo;
         };
+        const beyondAhead = aheadEnd !== null && dayFrom > aheadEnd;
+        const isClosed = businessClosedOn(
+            {
+                startAt: new Date(dayFrom),
+                endAt: new Date(dayTo),
+            },
+            opening,
+            closed,
+        );
+        const dayStarts = starts.filter((start) => inDay(start.startAt));
+        const reason = noStartsReason({
+            closed: isClosed,
+            beyondAhead,
+            // Hours still to come that day: today after its last time is
+            // "not offered", not "full".
+            hoursLeft: hours.some(
+                (slot) => inDay(slot.startAt) && slot.startAt > now,
+            ),
+            starts: dayStarts,
+        });
         days.push({
             date: day.toISODate() ?? "",
-            open:
-                hours.some((slot) => inDay(slot.startAt)) &&
-                (aheadEnd === null || dayFrom <= aheadEnd),
-            closed: businessClosedOn(
-                {
-                    startAt: new Date(dayFrom),
-                    endAt: new Date(dayTo),
-                },
-                opening,
-                closed,
-            ),
-            starts: starts.filter((start) => inDay(start.startAt)),
+            open: hours.some((slot) => inDay(slot.startAt)) && !beyondAhead,
+            closed: isClosed,
+            starts: dayStarts,
+            ...(reason ? { whyNone: reason } : {}),
         });
     }
     return {

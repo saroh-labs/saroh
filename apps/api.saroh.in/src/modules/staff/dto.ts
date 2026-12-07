@@ -329,6 +329,18 @@ export class UpdateBookingRulesDto {
     @IsOptional()
     @IsBoolean()
     memberRuleChangesNeedApproval?: boolean;
+
+    /**
+     * Where people pay in person, the words the booking page finishes
+     * "Pay …" with (plan 2026-12-07-001 U4). The service trims it, refuses
+     * a line break or more than 40 characters with the field named, and
+     * keeps "at the desk" for an empty one. The length here only stops a
+     * huge body.
+     */
+    @IsOptional()
+    @IsString()
+    @MaxLength(500)
+    payInPersonPlace?: string;
 }
 
 /**

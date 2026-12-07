@@ -264,11 +264,18 @@ export interface RuleRow {
     hint?: string;
 }
 
-const PAY_SENTENCE: Record<BookingPayment, string> = {
-    BOTH: "Pay online or at the desk",
-    ONLINE: "Pay online when they book",
-    DESK: "Pay at the desk",
-};
+/** The longest place the API keeps (plan 2026-12-07-001 U4). */
+export const PAY_PLACE_MAX = 40;
+
+/** Where people pay in person: "at the desk" unless the merchant said. */
+export function payPlaceOf(rules: BookingRules): string {
+    return rules.payInPersonPlace ?? "at the desk";
+}
+
+function paySentence(way: BookingPayment, place: string): string {
+    if (way === "ONLINE") return "Pay online when they book";
+    return way === "BOTH" ? `Pay online or ${place}` : `Pay ${place}`;
+}
 
 const lowerFirst = (words: string) =>
     words.charAt(0).toLowerCase() + words.slice(1);
@@ -327,7 +334,7 @@ export function ruleRows(
             key: "bookingPayment",
             label: "Paying",
             title: PAY_WAY.label,
-            sentence: PAY_SENTENCE[way],
+            sentence: paySentence(way, payPlaceOf(rules)),
             value: way,
             options: PAY_WAY.options.map((o) => ({
                 ...o,
