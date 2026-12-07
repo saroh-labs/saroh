@@ -252,7 +252,7 @@ export function bookingRulesOf(
         ...row,
         bookingPayment: bookingPaymentOf(row.bookingPayment),
         payInPersonPlace:
-            row.payInPersonPlace || NO_BOOKING_RULES.payInPersonPlace,
+            row.payInPersonPlace ?? NO_BOOKING_RULES.payInPersonPlace,
     };
 }
 
