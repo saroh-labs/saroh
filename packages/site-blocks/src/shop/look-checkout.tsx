@@ -23,6 +23,7 @@ import { InlineCode } from "../booking-flow/inline-code";
 import { bookStyles } from "../booking-flow/look-styles";
 import { formatAmount } from "../lib/money";
 import { pickupReadyWords } from "../lib/shop-facts";
+import { siteImage } from "../lib/site-image";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
 import { LookIcon } from "../look-icons";
@@ -813,12 +814,15 @@ export function LookCheckout({
                             className="border-site-border flex items-center gap-3 border-b border-dotted py-3"
                         >
                             {l.image ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- the site's own photo host
                                 <img
                                     src={l.image.url}
                                     alt=""
                                     width={48}
                                     height={48}
+                                    {...siteImage("below", {
+                                        src: l.image.url,
+                                        sizes: "48px",
+                                    })}
                                     className="rounded-site-photo size-12 shrink-0 object-cover"
                                 />
                             ) : null}

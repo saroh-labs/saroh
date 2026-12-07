@@ -87,7 +87,7 @@ function quoting(body: { fulfilment?: string }): CheckoutQuote {
             { type: "PICKUP", label: "Pick-up", fee: null },
             { type: "LOCAL_DELIVERY", label: "Local delivery", fee: "40.00" },
         ],
-        fulfilment: (body.fulfilment as "PICKUP") ?? null,
+        fulfilment: body.fulfilment ? (body.fulfilment as "PICKUP") : null,
         subtotal: "560.00",
         delivery: pickup || !body.fulfilment ? "0.00" : "40.00",
         total: pickup || !body.fulfilment ? "560.00" : "600.00",
@@ -214,6 +214,13 @@ function draw({
 const button = () =>
     document.querySelector<HTMLButtonElement>("[data-place-order]");
 
+/** The place button, which must be there. */
+function placeIt(): HTMLButtonElement {
+    const found = button();
+    if (!found) throw new Error("no place button");
+    return found;
+}
+
 async function press(el: Element) {
     await act(async () => {
         fireEvent.click(el);
@@ -284,7 +291,7 @@ describe.each<LookId | undefined>(["folio", "quiet", "live", undefined])(
             });
             await waitFor(() => expect(button()).toBeEnabled());
             expect(button()).toHaveTextContent(/^Pay ₹560$/);
-            await press(button() as HTMLButtonElement);
+            await press(placeIt());
             expect(start).toHaveBeenCalledWith(
                 expect.objectContaining({
                     fulfilment: "PICKUP",
@@ -318,7 +325,7 @@ describe("your details", () => {
         });
         await screen.findByRole("radiogroup", { name: "How you'll pay" });
         expect(button()).toHaveTextContent(/^Pay ₹560$/);
-        await press(button() as HTMLButtonElement);
+        await press(placeIt());
         expect(start).not.toHaveBeenCalled();
         expect(
             screen.getByText("Enter the code we sent to place your order."),
@@ -376,15 +383,14 @@ describe("your details", () => {
         expect(button()).toHaveTextContent(
             "Place order · pay ₹600 on delivery",
         );
-        await press(button() as HTMLButtonElement);
-        expect(start).toHaveBeenCalledWith(
-            expect.objectContaining({
-                fulfilment: "LOCAL_DELIVERY",
-                gstin: "29ABCDE1234F1Z5",
-                address: expect.objectContaining({ postalCode: "700029" }),
-            }),
-        );
-        expect(start.mock.calls[0]?.[0]).not.toHaveProperty("phone");
+        await press(placeIt());
+        const sent = start.mock.calls.at(0) as unknown[] | undefined;
+        const body = sent?.[0] as Record<string, unknown> | undefined;
+        expect(body?.fulfilment).toBe("LOCAL_DELIVERY");
+        expect(body?.gstin).toBe("29ABCDE1234F1Z5");
+        expect(body?.address).toMatchObject({ postalCode: "700029" });
+        // A delivery's phone rides on its address, never top-level.
+        expect(body).not.toHaveProperty("phone");
     });
 
     it("asks no GSTIN of a business that isn't under GST", async () => {
@@ -415,7 +421,7 @@ describe("paying", () => {
         const pay = fakeWindow();
         draw({ look: "folio", api, openCheckout: pay.openCheckout });
         await screen.findByRole("radiogroup", { name: "How you'll pay" });
-        await press(button() as HTMLButtonElement);
+        await press(placeIt());
         await act(async () => {
             pay.finish(outcome);
             await Promise.resolve();
@@ -540,7 +546,7 @@ describe("a QR visit", () => {
         const { api, start } = makeApi();
         draw({ look: "folio", api, openCheckout: fakeWindow().openCheckout });
         await screen.findByRole("radiogroup", { name: "How you'll pay" });
-        await press(button() as HTMLButtonElement);
+        await press(placeIt());
         expect(start).toHaveBeenCalledWith(
             expect.objectContaining({ source: "qr-abc12" }),
         );
