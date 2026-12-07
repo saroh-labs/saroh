@@ -1,6 +1,6 @@
 "use client";
 
-import { FRAME_PILL, FRAME_RADII } from "../look-styles";
+import { bookStyles } from "../look-styles";
 import type { FrameProps } from "./frame-parts";
 import {
     BackButton,
@@ -42,11 +42,12 @@ export function SheetsFrame(props: FrameProps) {
         earlier,
     } = props;
     useFrameEscape(onClose);
+    const shape = bookStyles(look);
     const where = [countText, stepName].filter(Boolean).join(" · ");
     return (
         <div
             data-booking-frame="sheets"
-            style={FRAME_PILL}
+            style={shape.pill}
             className="bg-site-bg text-site-fg max-[699px]:min-h-[100dvh]"
         >
             {/* The phone's sheet head. */}
@@ -92,7 +93,7 @@ export function SheetsFrame(props: FrameProps) {
             </div>
 
             <div
-                style={FRAME_RADII}
+                style={shape.radii}
                 className="mx-auto grid max-w-[1180px] gap-8 px-4 pb-40 pt-5 min-[700px]:grid-cols-[minmax(0,1fr)_420px] min-[700px]:gap-12 min-[700px]:px-10 min-[700px]:pb-16 min-[700px]:pt-7"
             >
                 <div data-site-fade="" className="min-w-0">

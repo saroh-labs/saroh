@@ -44,16 +44,20 @@ const STROKE: Record<LookId, { width: number; cap: "square" | "round" }> = {
     live: { width: 1.75, cap: "round" },
 };
 
+/** With no look: the booking frames' own back and close strokes. */
+const CLASSIC_STROKE = { width: 1.75, cap: "round" } as const;
+
 export function LookIcon({
     name,
     look,
     size = 22,
 }: {
     name: LookIconName;
-    look: LookId;
+    /** Absent: Classic's stroke (plan U16). */
+    look?: LookId;
     size?: number;
 }) {
-    const stroke = STROKE[look];
+    const stroke = look ? STROKE[look] : CLASSIC_STROKE;
     const d = name === "menu" && look === "quiet" ? QUIET_MENU : PATHS[name];
     return (
         <svg

@@ -39,7 +39,8 @@ export function InitialsPlate({
     className,
 }: {
     name: string;
-    look: LookId;
+    /** Absent: Classic's plate, a circle in the accent's tint (plan U16). */
+    look?: LookId;
     className?: string;
 }) {
     return (
@@ -48,7 +49,9 @@ export function InitialsPlate({
             data-initials-plate=""
             className={cn(
                 "text-site-fg inline-flex shrink-0 select-none items-center justify-center leading-none",
-                PLATE[look],
+                look
+                    ? PLATE[look]
+                    : "font-site-heading rounded-full bg-[color-mix(in_srgb,hsl(var(--site-accent))_10%,hsl(var(--site-surface)))] font-semibold",
                 className,
             )}
         >

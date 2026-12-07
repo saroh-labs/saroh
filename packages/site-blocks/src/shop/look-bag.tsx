@@ -26,7 +26,7 @@ import { BagStepper } from "./bag-stepper";
 import type { BagItem } from "./bag-store";
 import { addToBag, MAX_ITEM_QUANTITY, setQuantity } from "./bag-store";
 import { cleanCode, CodeField, codeSettled } from "./code-field";
-import { shopLink, shopPrimary } from "./look-shop";
+import { shopStyles } from "./look-shop";
 import { SheetFrame } from "./sheet-frame";
 
 /**
@@ -108,7 +108,7 @@ export function LookBagSheet({
     checkoutHref,
     onClose,
 }: {
-    look: LookId;
+    look?: LookId;
     site: string;
     items: readonly BagItem[];
     api: ShopCheckoutApi;
@@ -119,6 +119,7 @@ export function LookBagSheet({
     onClose: () => void;
 }) {
     const seller = useSiteBusiness();
+    const shape = shopStyles(look);
     const [load, setLoad] = useState<Load>({ kind: "loading" });
     const [round, setRound] = useState(0);
     const [caps, setCaps] = useState<Readonly<Record<string, number>>>({});
@@ -274,7 +275,7 @@ export function LookBagSheet({
                     onClick={onClose}
                     data-bag-checkout=""
                     className={cn(
-                        shopPrimary(),
+                        shape.primary(),
                         "mt-3 flex w-full justify-between",
                     )}
                 >
@@ -287,7 +288,7 @@ export function LookBagSheet({
                     disabled
                     aria-describedby={held ? `${site}-bag-held` : undefined}
                     className={cn(
-                        shopPrimary(true),
+                        shape.primary(true),
                         "mt-3 w-full justify-between",
                     )}
                 >
@@ -311,7 +312,7 @@ export function LookBagSheet({
                             setLoad({ kind: "loading" });
                             setRound((r) => r + 1);
                         }}
-                        className={cn(shopLink, "mt-1")}
+                        className={cn(shape.link, "mt-1")}
                     >
                         Try again
                     </button>
@@ -337,6 +338,7 @@ export function LookBagSheet({
                             cap={caps[lineKey(line)]}
                             anyPhoto={quote.lines.some((l) => l.image)}
                             onRemoved={setRemoved}
+                            look={look}
                         />
                     ))}
                 </ul>
@@ -363,7 +365,7 @@ export function LookBagSheet({
                             setCodeError(null);
                         }}
                         aria-label={`Remove code ${discount.code}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Remove
                     </button>
@@ -406,6 +408,7 @@ export function LookBagSheet({
 
 /** One line, set like a receipt: a dotted rule under each. */
 function LookBagLine({
+    look,
     site,
     line,
     currency,
@@ -413,6 +416,7 @@ function LookBagLine({
     anyPhoto,
     onRemoved,
 }: {
+    look?: LookId;
     site: string;
     line: QuoteLine;
     currency: string;
@@ -420,6 +424,7 @@ function LookBagLine({
     anyPhoto: boolean;
     onRemoved: (line: RemovedLine) => void;
 }) {
+    const shape = shopStyles(look);
     const name = lineName(line);
     const note = lineNote(line);
     const gst = lineGstWords(line, currency);
@@ -496,7 +501,7 @@ function LookBagLine({
                             onRemoved({ ...at, quantity: line.quantity, name });
                         }}
                         aria-label={`Remove ${name}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Remove
                     </button>

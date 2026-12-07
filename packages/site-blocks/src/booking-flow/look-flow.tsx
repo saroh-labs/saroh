@@ -1,7 +1,6 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
-import { LOOKS } from "@saroh/block-contract";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { DEFAULT_API_URL } from "../api-url";
@@ -27,7 +26,7 @@ import { LookBooked } from "./look-booked";
 import { ChosenSoFar, LiveAnswered } from "./look-chosen";
 import { LookClosedCard } from "./look-closed";
 import { LookPaying } from "./look-paying";
-import { FRAME_PILL, FRAME_RADII, STEP_HEADING } from "./look-styles";
+import { bookStyles } from "./look-styles";
 import type { LookStep } from "./look-words";
 import {
     lookGstText,
@@ -49,7 +48,8 @@ import { useBookingFlow } from "./use-booking-flow";
  * The booking route in a look (DEC-172, KD7–KD9, plan U10): the same
  * steps, API calls and words as Classic, one question at a time, framed as
  * the look frames them — Folio's panel, Quiet's page, Live's sheets
- * (`LOOKS[look].booking`). The engine is `useBookingFlow`, unchanged in
+ * (`bookStyles(look).frame`; Classic, no look, draws the page frame in
+ * its own shapes, plan U16). The engine is `useBookingFlow`, unchanged in
  * what it books, holds and charges; this file only draws it.
  *
  * - The step is in the address (U9): each step's button moves on, Back
@@ -67,7 +67,7 @@ import { useBookingFlow } from "./use-booking-flow";
  * - One filled button per view: the step's own. On a phone it sits in the
  *   one bar fixed at the foot.
  */
-export function LookBookingFlow(props: BookingFlowProps & { look: LookId }) {
+export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
     const {
         page,
         account,
@@ -109,7 +109,8 @@ export function LookBookingFlow(props: BookingFlowProps & { look: LookId }) {
     };
     const { service, zone } = times;
     const { phase, customer } = s;
-    const frame = LOOKS[look].booking;
+    const shape = bookStyles(look);
+    const frame = shape.frame;
 
     const facts = headerFacts(visit);
     const callReach: BusinessReach = {
@@ -256,7 +257,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look: LookId }) {
             <h2
                 data-look-step={view}
                 tabIndex={-1}
-                className={cn(STEP_HEADING[look], "text-site-fg outline-none")}
+                className={cn(shape.heading, "text-site-fg outline-none")}
             >
                 {stepTitle(view, service)}
             </h2>
@@ -294,9 +295,9 @@ export function LookBookingFlow(props: BookingFlowProps & { look: LookId }) {
               : SheetsFrame;
 
     const plain = (children: React.ReactNode) => (
-        <div style={FRAME_PILL} className="bg-site-bg text-site-fg">
+        <div style={shape.pill} className="bg-site-bg text-site-fg">
             <div
-                style={FRAME_RADII}
+                style={shape.radii}
                 className="mx-auto max-w-[720px] px-5 pb-16 pt-10 min-[700px]:pt-16"
             >
                 {children}

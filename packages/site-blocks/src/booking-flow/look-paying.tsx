@@ -8,12 +8,7 @@ import { useSiteBusiness } from "../site-business";
 import type { CheckoutRequest } from "./checkout";
 import type { Phase } from "./flow-state";
 import { leavesForProvider, TO_PAYMENT_PAGE_WORDS } from "./hosted-checkout";
-import {
-    lookLink,
-    lookOutline,
-    lookPrimary,
-    STEP_HEADING,
-} from "./look-styles";
+import { bookStyles } from "./look-styles";
 import type { CheckoutStatus } from "./use-checkout";
 import { useCheckout } from "./use-checkout";
 
@@ -135,7 +130,7 @@ export function LookPaying({
     onPaid,
     apiUrl,
 }: {
-    look: LookId;
+    look?: LookId;
     phase: Extract<Phase, { kind: "paying" }>;
     now: number | null;
     zone: string;
@@ -160,6 +155,7 @@ export function LookPaying({
                   apiUrl,
               }
             : null;
+    const shape = bookStyles(look);
     const checkout = useCheckout(request, onPaid);
     const { upi } = useSiteBusiness();
     const words = payingWords({
@@ -189,7 +185,7 @@ export function LookPaying({
             <h2
                 ref={headingRef}
                 tabIndex={-1}
-                className={cn(STEP_HEADING[look], "text-site-fg outline-none")}
+                className={cn(shape.heading, "text-site-fg outline-none")}
             >
                 {words.title}
             </h2>
@@ -218,7 +214,7 @@ export function LookPaying({
                         type="button"
                         onClick={payAgain}
                         aria-disabled={busy}
-                        className={lookPrimary(busy)}
+                        className={shape.primary(busy)}
                     >
                         {checkout.status === "failed"
                             ? `Try again · Pay ${phase.price}`
@@ -230,7 +226,7 @@ export function LookPaying({
                         type="button"
                         onClick={onDesk}
                         aria-disabled={busy}
-                        className={cn(lookOutline, busy && "opacity-60")}
+                        className={cn(shape.outline, busy && "opacity-60")}
                     >
                         {busy
                             ? "Booking…"
@@ -244,7 +240,7 @@ export function LookPaying({
                         type="button"
                         onClick={onBack}
                         aria-disabled={busy}
-                        className={cn(lookLink, busy && "opacity-60")}
+                        className={cn(shape.link, busy && "opacity-60")}
                     >
                         Pick another time
                     </button>

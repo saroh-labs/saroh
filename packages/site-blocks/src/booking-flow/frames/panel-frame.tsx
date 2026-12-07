@@ -3,7 +3,7 @@
 import { useId, useRef } from "react";
 
 import { useScrollLock } from "../../lib/sheet-shell";
-import { FRAME_PILL, FRAME_RADII } from "../look-styles";
+import { bookStyles } from "../look-styles";
 import type { FrameProps } from "./frame-parts";
 import {
     BackButton,
@@ -37,6 +37,7 @@ export function PanelFrame(props: FrameProps) {
     const labelId = useId();
     const box = useRef<HTMLDivElement>(null);
     useFrameEscape(onClose);
+    const shape = bookStyles(look);
     useScrollLock(true);
     return (
         <>
@@ -54,7 +55,7 @@ export function PanelFrame(props: FrameProps) {
                 data-booking-frame="panel"
                 data-site-rise=""
                 onKeyDown={(e) => holdTab(e, box.current)}
-                style={FRAME_PILL}
+                style={shape.pill}
                 className="bg-site-surface text-site-fg border-site-border fixed inset-y-0 right-0 z-[56] flex w-full max-w-[600px] flex-col min-[700px]:border-l"
             >
                 <div className="border-site-border flex items-center gap-2 border-b px-3 py-2 min-[700px]:pb-[18px] min-[700px]:pl-9 min-[700px]:pr-7 min-[700px]:pt-[22px]">
@@ -77,7 +78,7 @@ export function PanelFrame(props: FrameProps) {
                     <CloseButton onClose={onClose} />
                 </div>
                 <div
-                    style={FRAME_RADII}
+                    style={shape.radii}
                     className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-6 min-[700px]:px-9 min-[700px]:pb-7 min-[700px]:pt-7"
                 >
                     {top ? <div className="mb-6">{top}</div> : null}

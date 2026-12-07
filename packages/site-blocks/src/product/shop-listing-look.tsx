@@ -14,12 +14,7 @@ import { ReachLinks } from "../reach-links";
 import { roomInBag } from "../shop/add-to-bag";
 import { BagStepper } from "../shop/bag-stepper";
 import { addToBag, setQuantity, useBag } from "../shop/bag-store";
-import {
-    SHOP_LABEL,
-    SHOP_TITLE,
-    shopLink,
-    shopOutline,
-} from "../shop/look-shop";
+import { shopStyles } from "../shop/look-shop";
 import { struckWordOf, taxWordOf, useSiteBusiness } from "../site-business";
 import { NamePlate } from "./name-plate";
 import { chooseLabel } from "./option-summary";
@@ -159,7 +154,7 @@ export function LookShopListing({
     askHref = null,
     apiUrl = null,
 }: {
-    look: LookId;
+    look?: LookId;
     title?: string;
     /** The shop's line under its title (`shopLeadLine`); null draws none. */
     lead?: string | null;
@@ -179,6 +174,7 @@ export function LookShopListing({
     /** The public API, for Live's "N left" in the browser; null: none. */
     apiUrl?: string | null;
 }) {
+    const shape = shopStyles(look);
     const site = useSiteBusiness();
     const categories = categoriesOf(products);
     const [category, setCategory] = useState<string | null>(null);
@@ -247,8 +243,8 @@ export function LookShopListing({
                 )}
             >
                 <div className="min-w-0">
-                    <p className={SHOP_LABEL}>Shop</p>
-                    <h1 className={cn(SHOP_TITLE[look], "mt-3")}>{title}</h1>
+                    <p className={shape.label}>Shop</p>
+                    <h1 className={cn(shape.title, "mt-3")}>{title}</h1>
                 </div>
                 {lead ? (
                     <p
@@ -350,6 +346,9 @@ export function LookShopListing({
                             "mt-8 grid grid-cols-2 gap-x-4 gap-y-10 min-[700px]:gap-x-12 min-[1000px]:grid-cols-3 min-[1000px]:gap-y-14",
                         look === "live" &&
                             "rounded-site-photo bg-site-surface max-[699px]:divide-site-border mt-5 px-4 max-[699px]:divide-y min-[700px]:grid min-[700px]:grid-cols-2 min-[700px]:gap-4 min-[700px]:bg-transparent min-[700px]:px-0 min-[1000px]:grid-cols-3",
+                        // No look: Classic's own grid (`shop-listing.tsx`).
+                        !look &&
+                            "mt-8 grid grid-cols-1 gap-x-4 gap-y-10 min-[380px]:grid-cols-2 sm:[grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]",
                     )}
                 >
                     {shown.map((p, index) => {
@@ -384,7 +383,7 @@ export function LookShopListing({
                                     <a
                                         href={askHref}
                                         aria-label={`Ask about ${p.name}`}
-                                        className={shopLink}
+                                        className={shape.link}
                                     >
                                         Ask about it
                                     </a>
@@ -394,7 +393,7 @@ export function LookShopListing({
                             <a
                                 href={href}
                                 aria-label={`${choose} for ${p.name}`}
-                                className={shopOutline}
+                                className={shape.outline}
                             >
                                 {choose}
                             </a>
@@ -410,7 +409,7 @@ export function LookShopListing({
                                 type="button"
                                 onClick={() => change(p, 1)}
                                 aria-label={`Add ${p.name} to your bag`}
-                                className={shopOutline}
+                                className={shape.outline}
                             >
                                 {look === "live" ? (
                                     <>

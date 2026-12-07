@@ -10,12 +10,7 @@ import { payInstructionsOf, payWaysText } from "../pay-instructions/model";
 import { PayInstructionsCard } from "../pay-instructions/pay-instructions";
 import { SoldByLine } from "../sold-by";
 import type { Phase } from "./flow-state";
-import {
-    lookLink,
-    lookOutline,
-    lookPrimary,
-    STEP_HEADING,
-} from "./look-styles";
+import { bookStyles } from "./look-styles";
 import { cancelText } from "./look-words";
 import type { BookingPageData } from "./model";
 import {
@@ -60,7 +55,7 @@ export function LookBooked({
     gst = null,
     onAgain,
 }: {
-    look: LookId;
+    look?: LookId;
     phase: Extract<Phase, { kind: "done" }>;
     headingRef: React.RefObject<HTMLHeadingElement | null>;
     business: string;
@@ -158,13 +153,14 @@ export function LookBooked({
 
     // VD08f: centred, a ringed tick, the service and the date in the
     // display face (the date in italic), then the details as a list.
+    const shape = bookStyles(look);
     const quiet = look === "quiet";
     const calendar = (
         <a
             href={googleCalendarHref({ ...entry, location: where })}
             target="_blank"
             rel="noopener noreferrer"
-            className={quiet ? lookLink : lookOutline}
+            className={quiet ? shape.link : shape.outline}
         >
             Add to Google Calendar
         </a>
@@ -174,7 +170,7 @@ export function LookBooked({
             href={directions}
             target="_blank"
             rel="noopener noreferrer"
-            className={quiet ? lookLink : lookOutline}
+            className={quiet ? shape.link : shape.outline}
         >
             Directions
         </a>
@@ -209,7 +205,7 @@ export function LookBooked({
                 ref={headingRef}
                 tabIndex={-1}
                 className={cn(
-                    STEP_HEADING[look],
+                    shape.heading,
                     "text-site-fg outline-none [text-wrap:balance]",
                     quiet &&
                         "min-[700px]:text-[calc(4rem*var(--site-heading-scale,1))]",
@@ -298,7 +294,7 @@ export function LookBooked({
                     <button
                         type="button"
                         onClick={addToCalendar}
-                        className={lookPrimary(false)}
+                        className={shape.primary(false)}
                     >
                         Add to calendar
                     </button>
@@ -312,7 +308,7 @@ export function LookBooked({
                     <button
                         type="button"
                         onClick={addToCalendar}
-                        className={lookPrimary(false)}
+                        className={shape.primary(false)}
                     >
                         Add to calendar
                     </button>
@@ -342,10 +338,10 @@ export function LookBooked({
                     quiet && "justify-center",
                 )}
             >
-                <a href={BOOKINGS_HREF} className={lookLink}>
+                <a href={BOOKINGS_HREF} className={shape.link}>
                     {MOVE_OR_CANCEL}
                 </a>
-                <button type="button" onClick={onAgain} className={lookLink}>
+                <button type="button" onClick={onAgain} className={shape.link}>
                     Book another time
                 </button>
             </div>

@@ -36,7 +36,7 @@ export function LookStepBody({
     choose,
 }: {
     step: LookStep;
-    look: LookId;
+    look?: LookId;
     ids: string;
     flow: BookingFlowEngine;
     page: BookingPageData;
@@ -154,6 +154,7 @@ export function LookStepBody({
                 <>
                     {message}
                     <LookDetails
+                        look={look}
                         ids={ids}
                         business={page.businessName}
                         customer={customer}

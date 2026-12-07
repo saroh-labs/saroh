@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { InitialsPlate } from "../blocks/no-photo";
 import { LookIcon } from "../look-icons";
 import { taxWordOf, useSiteBusiness } from "../site-business";
-import { LOOK_CHOICE, lookLink } from "./look-styles";
+import { bookStyles } from "./look-styles";
 import { holdBeforeText, lookGstText } from "./look-words";
 import type {
     BookingPerson,
@@ -40,7 +40,7 @@ function Choice({
     children,
     end,
 }: {
-    look: LookId;
+    look?: LookId;
     on: boolean;
     onPick: () => void;
     /** Drawn before the words: a person's initials. */
@@ -49,7 +49,7 @@ function Choice({
     /** The price or a tag, before an end mark. */
     end?: ReactNode;
 }) {
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
     const dot = <span aria-hidden="true" className={style.dot(on)} />;
     return (
         <button
@@ -87,7 +87,7 @@ export function LookWhat({
     serviceId,
     onPick,
 }: {
-    look: LookId;
+    look?: LookId;
     services: BookingService[];
     serviceId: string | null;
     onPick: (id: string) => void;
@@ -103,7 +103,7 @@ export function LookWhat({
         },
     ].filter((g) => g.list.length > 0);
     const titled = groups.length > 1;
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
     return (
         <div
             role="radiogroup"
@@ -165,7 +165,7 @@ export function LookWho({
     onPick,
     onRetry,
 }: {
-    look: LookId;
+    look?: LookId;
     times: Times;
     person: string | null;
     /** "Earliest: Wed 21 Oct, 7 am" for Anyone free, once times are read. */
@@ -173,6 +173,7 @@ export function LookWho({
     onPick: (id: string | null) => void;
     onRetry: () => void;
 }) {
+    const shape = bookStyles(look);
     const { daysState } = times;
     const people: BookingPerson[] = times.days?.staff ?? [];
     if (daysState.kind === "loading" && people.length === 0) {
@@ -198,13 +199,13 @@ export function LookWho({
                 <p role="alert" className="text-site-fg text-[15px]">
                     We couldn&apos;t load who&apos;s free. Please try again.
                 </p>
-                <button type="button" onClick={onRetry} className={lookLink}>
+                <button type="button" onClick={onRetry} className={shape.link}>
                     Try again
                 </button>
             </div>
         );
     }
-    const style = LOOK_CHOICE[look];
+    const style = shape.choice;
     return (
         <div
             role="radiogroup"
@@ -253,7 +254,7 @@ export function LookPay({
     time,
     rules,
 }: {
-    look: LookId;
+    look?: LookId;
     choices: PayChoice[];
     pay: BookPay;
     onPick: (pay: BookPay) => void;
@@ -268,7 +269,7 @@ export function LookPay({
         ? lookGstText(service, taxName)
         : null;
     const holds = choices.some((c) => c.pay === "NOW" || c.pay === "DEPOSIT");
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
     return (
         <div>
             <div

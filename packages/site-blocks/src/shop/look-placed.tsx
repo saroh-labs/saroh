@@ -6,7 +6,7 @@ import { formatAmount } from "../lib/money";
 import { emailed, toldText } from "../lib/told";
 import { cn } from "../lib/utils";
 import { SoldByLine } from "../sold-by";
-import { SHOP_LABEL, SHOP_TITLE, shopOutline, shopPrimary } from "./look-shop";
+import { shopStyles } from "./look-shop";
 import type {
     OrderConfirmationData,
     OrderConfirmationLookup,
@@ -45,7 +45,9 @@ export function placedNext(
         order.fulfilment.type === "PICKUP" || order.fulfilment.pickup !== null;
     if (order.refunded) return "Your money has been sent back.";
     const pay = order.toPay ? `${toPayLead(order.toPay)} ` : "";
-    const who = emailed(order.reach) ? "We'll email you" : `${businessName} will be in touch`;
+    const who = emailed(order.reach)
+        ? "We'll email you"
+        : `${businessName} will be in touch`;
     return pickup
         ? `${pay}${who} when it's ready for pick-up.`
         : `${pay}${who} when it's on its way.`;
@@ -61,7 +63,7 @@ export function LookOrderPlaced({
     signIn = null,
     retryHref = null,
 }: {
-    look: LookId;
+    look?: LookId;
     lookup: OrderConfirmationLookup;
     businessName: string;
     soldBy?: string | null;
@@ -83,6 +85,7 @@ export function LookOrderPlaced({
             />
         );
     }
+    const shape = shopStyles(look);
     const { order } = lookup;
     const money = (amount: string) => formatAmount(amount, order.currency);
     const { pickup, deliverTo, label } = order.fulfilment;
@@ -94,7 +97,7 @@ export function LookOrderPlaced({
         >
             <div className="grid gap-10 min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[1000px]:items-start">
                 <div className="min-w-0">
-                    <h1 className={SHOP_TITLE[look]}>
+                    <h1 className={shape.title}>
                         {order.refunded
                             ? "This order was refunded"
                             : "Order placed."}
@@ -107,13 +110,15 @@ export function LookOrderPlaced({
                     </p>
                     <div className="mt-7 flex flex-wrap gap-3">
                         {ordersHref ? (
-                            <Link href={ordersHref} className={shopPrimary()}>
+                            <Link href={ordersHref} className={shape.primary()}>
                                 See it in your orders
                             </Link>
                         ) : null}
                         <Link
                             href={shopHref}
-                            className={ordersHref ? shopOutline : shopPrimary()}
+                            className={
+                                ordersHref ? shape.outline : shape.primary()
+                            }
                         >
                             Back to the shop
                         </Link>
@@ -134,7 +139,7 @@ export function LookOrderPlaced({
                 >
                     <p
                         className={cn(
-                            SHOP_LABEL,
+                            shape.label,
                             look === "live" && "text-site-bg opacity-80",
                         )}
                     >
@@ -196,7 +201,7 @@ export function LookOrderPlaced({
                         <dl className="mt-6 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-[14.5px] leading-relaxed">
                             <dt
                                 className={cn(
-                                    SHOP_LABEL,
+                                    shape.label,
                                     look === "live" &&
                                         "text-site-bg opacity-80",
                                 )}

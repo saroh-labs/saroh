@@ -5,7 +5,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
 import { cn } from "../../lib/utils";
-import { lookIcon, lookPrimary } from "../look-styles";
+import { bookStyles, lookIcon } from "../look-styles";
 
 /**
  * What every look's booking frame shares (DEC-172, KD8, plan U10). A frame
@@ -33,7 +33,8 @@ export interface FrameBarProps {
 }
 
 export interface FrameProps {
-    look: LookId;
+    /** Absent: Classic, drawn in its own shapes (plan U16). */
+    look?: LookId;
     business: string;
     /** The frame's name, its dialog label: "Book a time". */
     label: string;
@@ -113,13 +114,20 @@ export function holdTab(
     }
 }
 
-export function BackButton({ onBack }: { onBack: () => void }) {
+export function BackButton({
+    onBack,
+    icon = lookIcon,
+}: {
+    onBack: () => void;
+    /** The button's shape: the look's, or Classic's (`bookStyles`). */
+    icon?: string;
+}) {
     return (
         <button
             type="button"
             onClick={onBack}
             aria-label="Back a step"
-            className={lookIcon}
+            className={icon}
         >
             <svg
                 aria-hidden="true"
@@ -143,8 +151,11 @@ export function BackButton({ onBack }: { onBack: () => void }) {
 export function CloseButton({
     onClose,
     withWord = false,
+    icon = lookIcon,
 }: {
     onClose: () => void;
+    /** The button's shape: the look's, or Classic's (`bookStyles`). */
+    icon?: string;
     /** "Close" beside the cross (Live's desk). */
     withWord?: boolean;
 }) {
@@ -153,7 +164,7 @@ export function CloseButton({
             type="button"
             onClick={onClose}
             aria-label={withWord ? undefined : "Close booking"}
-            className={cn(lookIcon, withWord && "w-auto gap-1.5 px-3")}
+            className={cn(icon, withWord && "w-auto gap-1.5 px-3")}
         >
             <svg
                 aria-hidden="true"
@@ -232,13 +243,13 @@ export function BarContent({
     stack = false,
 }: {
     bar: FrameBarProps;
-    look: LookId;
+    look?: LookId;
     className?: string;
     /** The button under the words, full width (Live's desk card). */
     stack?: boolean;
 }) {
     const { action } = bar;
-    const style = BAR_STYLE[look];
+    const style = look ? BAR_STYLE[look] : {};
     return (
         <div
             className={cn(
@@ -288,7 +299,7 @@ export function BarContent({
                             : undefined
                     }
                     className={cn(
-                        lookPrimary(action.blocked),
+                        bookStyles(look).primary(action.blocked),
                         style.action,
                         stack ? "w-full" : "shrink-0",
                     )}

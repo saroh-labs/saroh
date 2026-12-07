@@ -19,6 +19,7 @@ import {
 } from "../booking-flow/hosted-checkout";
 import type { InlineCodeHandle } from "../booking-flow/inline-code";
 import { InlineCode } from "../booking-flow/inline-code";
+import { bookStyles } from "../booking-flow/look-styles";
 import { formatAmount } from "../lib/money";
 import { pickupReadyWords } from "../lib/shop-facts";
 import { usePublicVisit } from "../lib/use-public-visit";
@@ -61,16 +62,7 @@ import {
 } from "./bag-sheet";
 import { bagCount, clearBag, openBag, useBag } from "./bag-store";
 import { STANDING_POLL_MS, STANDING_POLL_TRIES } from "./checkout-sheet";
-import {
-    SHOP_LABEL,
-    SHOP_TITLE,
-    shopChoice,
-    shopDot,
-    shopField,
-    shopLink,
-    shopPanel,
-    shopPrimary,
-} from "./look-shop";
+import { shopStyles } from "./look-shop";
 import { orderConfirmationHref } from "./order-confirmation";
 import { writePendingCheckout } from "./pending-checkout";
 
@@ -130,7 +122,10 @@ export function sameAddress(a: string | null, b: string | null): boolean {
 }
 
 /** The page's title, per look's board. */
-export function checkoutTitle(look: LookId, way: ShopWay | null): string {
+export function checkoutTitle(
+    look: LookId | undefined,
+    way: ShopWay | null,
+): string {
     if (look === "quiet") return "Your order";
     if (look === "live") return "Place your order";
     return way && way !== "PICKUP" ? "Delivery and pay" : "Pick-up and pay";
@@ -249,7 +244,7 @@ export function LookCheckout({
     openCheckout = openProviderCheckout,
     shopHref = "/shop",
 }: {
-    look: LookId;
+    look?: LookId;
     site: string;
     businessName: string;
     soldBy?: string | null;
@@ -265,6 +260,7 @@ export function LookCheckout({
     shopHref?: string;
 }) {
     const ids = useId();
+    const shape = shopStyles(look);
     const router = useRouter();
     const items = useBag(site);
     const testRelease = useTestRelease() !== null;
@@ -608,11 +604,11 @@ export function LookCheckout({
     if (drafted && items.length === 0 && paying.kind === "idle") {
         return (
             <section className="max-w-site-content mx-auto w-full px-[var(--site-page-margin,20px)] py-[var(--site-section-padding,64px)]">
-                <h1 className={SHOP_TITLE[look]}>Your bag is empty</h1>
+                <h1 className={shape.title}>Your bag is empty</h1>
                 <p className="text-site-body mt-4 text-[16px]">
                     Add something from the shop, then check out here.
                 </p>
-                <a href={shopHref} className={cn(shopPrimary(), "mt-6")}>
+                <a href={shopHref} className={cn(shape.primary(), "mt-6")}>
                     Back to the shop
                 </a>
             </section>
@@ -630,7 +626,7 @@ export function LookCheckout({
             data-site-primary=""
             data-place-order={where}
             className={cn(
-                shopPrimary(!canPlace && !!customer),
+                shape.primary(!canPlace && !!customer),
                 "w-full",
                 where === "aside" ? "max-[699px]:hidden" : "min-[700px]:hidden",
             )}
@@ -662,7 +658,7 @@ export function LookCheckout({
         >
             <h1
                 className={cn(
-                    SHOP_TITLE[look],
+                    shape.title,
                     look === "quiet" && "min-[700px]:text-center",
                 )}
             >
@@ -675,12 +671,10 @@ export function LookCheckout({
                     <section
                         aria-labelledby={`${ids}-way`}
                         className={
-                            look === "live"
-                                ? cn(shopPanel(look), "p-5")
-                                : undefined
+                            look === "live" ? cn(shape.panel, "p-5") : undefined
                         }
                     >
-                        <h2 id={`${ids}-way`} className={SHOP_LABEL}>
+                        <h2 id={`${ids}-way`} className={shape.label}>
                             1 · Pick-up or delivery
                         </h2>
                         {load.kind === "error" ? (
@@ -697,7 +691,7 @@ export function LookCheckout({
                                         setLoad({ kind: "loading" });
                                         setRound((r) => r + 1);
                                     }}
-                                    className={shopLink}
+                                    className={shape.link}
                                 >
                                     Try again
                                 </button>
@@ -734,11 +728,11 @@ export function LookCheckout({
                                                     way: w.type,
                                                 }))
                                             }
-                                            className={shopChoice(on)}
+                                            className={shape.choice(on)}
                                         >
                                             <span
                                                 aria-hidden="true"
-                                                className={shopDot(on)}
+                                                className={shape.dot(on)}
                                             >
                                                 {on ? (
                                                     <span className="bg-site-fg size-2.5 rounded-full" />
@@ -795,7 +789,7 @@ export function LookCheckout({
                         ) : null}
                         {quote && needsAddress(way) ? (
                             <fieldset className="mt-5">
-                                <legend className={SHOP_LABEL}>
+                                <legend className={shape.label}>
                                     Deliver to
                                 </legend>
                                 {askSaved ? (
@@ -842,12 +836,10 @@ export function LookCheckout({
                     <section
                         aria-labelledby={`${ids}-you`}
                         className={
-                            look === "live"
-                                ? cn(shopPanel(look), "p-5")
-                                : undefined
+                            look === "live" ? cn(shape.panel, "p-5") : undefined
                         }
                     >
-                        <h2 id={`${ids}-you`} className={SHOP_LABEL}>
+                        <h2 id={`${ids}-you`} className={shape.label}>
                             2 · Your details
                         </h2>
                         {customer ? (
@@ -872,7 +864,7 @@ export function LookCheckout({
                                 <button
                                     type="button"
                                     onClick={() => setCustomer(null)}
-                                    className={shopLink}
+                                    className={shape.link}
                                 >
                                     Not you?
                                 </button>
@@ -884,6 +876,7 @@ export function LookCheckout({
                                     options={account.options}
                                     api={account.signIn}
                                     handle={code}
+                                    shape={bookStyles(look)}
                                     onSignedIn={(who) => {
                                         setCustomer(who);
                                         setAskCode(false);
@@ -918,7 +911,7 @@ export function LookCheckout({
                                 }
                                 placeholder="A gift message, or anything they should know"
                                 className={cn(
-                                    shopField,
+                                    shape.field,
                                     "mt-1.5 h-auto min-h-20 resize-y py-3 font-normal",
                                 )}
                             />
@@ -931,11 +924,11 @@ export function LookCheckout({
                             aria-labelledby={`${ids}-pay`}
                             className={
                                 look === "live"
-                                    ? cn(shopPanel(look), "p-5")
+                                    ? cn(shape.panel, "p-5")
                                     : undefined
                             }
                         >
-                            <h2 id={`${ids}-pay`} className={SHOP_LABEL}>
+                            <h2 id={`${ids}-pay`} className={shape.label}>
                                 3 · How you'll pay
                             </h2>
                             {pays.length > 1 ? (
@@ -958,11 +951,11 @@ export function LookCheckout({
                                                         pay: p.type,
                                                     }))
                                                 }
-                                                className={shopChoice(on)}
+                                                className={shape.choice(on)}
                                             >
                                                 <span
                                                     aria-hidden="true"
-                                                    className={shopDot(on)}
+                                                    className={shape.dot(on)}
                                                 >
                                                     {on ? (
                                                         <span className="bg-site-fg size-2.5 rounded-full" />
@@ -1000,10 +993,10 @@ export function LookCheckout({
                         "min-w-0 p-6 min-[1000px]:sticky min-[1000px]:top-24",
                         look === "quiet"
                             ? "border-site-fg border-t px-0"
-                            : shopPanel(look),
+                            : shape.panel,
                     )}
                 >
-                    <h2 id={`${ids}-order`} className={SHOP_LABEL}>
+                    <h2 id={`${ids}-order`} className={shape.label}>
                         Your order
                     </h2>
                     {quote ? (
@@ -1083,7 +1076,7 @@ export function LookCheckout({
                         <button
                             type="button"
                             onClick={openBag}
-                            className={cn(shopLink, "min-h-11 text-[13.5px]")}
+                            className={cn(shape.link, "min-h-11 text-[13.5px]")}
                         >
                             Edit bag
                         </button>
@@ -1123,7 +1116,10 @@ export function LookCheckout({
                                 <button
                                     type="button"
                                     onClick={() => launch(paying.started)}
-                                    className={cn(shopPrimary(), "mt-3 w-full")}
+                                    className={cn(
+                                        shape.primary(),
+                                        "mt-3 w-full",
+                                    )}
                                 >
                                     Pay{" "}
                                     {formatAmount(

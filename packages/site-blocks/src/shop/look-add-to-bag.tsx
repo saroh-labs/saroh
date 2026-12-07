@@ -17,7 +17,7 @@ import {
     setQuantity,
     useBag,
 } from "./bag-store";
-import { SHOP_LABEL, shopLink, shopOutline, shopPrimary } from "./look-shop";
+import { shopStyles } from "./look-shop";
 
 /**
  * A product page's action under a look (DEC-172, plan U11, #1102): the
@@ -46,7 +46,7 @@ export function LookAddToBag({
     askHref = null,
     shopHref = "/shop",
 }: {
-    look: LookId;
+    look?: LookId;
     site: string;
     listingId: string;
     /** Where "Ask about it" leads; null: none. */
@@ -54,6 +54,7 @@ export function LookAddToBag({
     shopHref?: string;
 }) {
     const selection = useProductSelection();
+    const shape = shopStyles(look);
     const bag = useBag(site);
     const main = useRef<HTMLDivElement>(null);
     const [mainShown, setMainShown] = useState(true);
@@ -139,12 +140,12 @@ export function LookAddToBag({
                     <a
                         href={askHref}
                         aria-label={`Ask about ${selection.name}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Ask about it
                     </a>
                 ) : null}
-                <a href={shopHref} className={shopLink}>
+                <a href={shopHref} className={shape.link}>
                     Back to the shop
                 </a>
             </div>
@@ -160,7 +161,7 @@ export function LookAddToBag({
             // The page's one filled button; the bar's copy is chrome.
             {...(bar ? {} : { "data-site-primary": "" })}
             className={cn(
-                shopPrimary(!room),
+                shape.primary(!room),
                 "w-full justify-between min-[700px]:min-w-[18rem]",
             )}
         >
@@ -213,7 +214,7 @@ export function LookAddToBag({
                         data-added-slip=""
                         className="rounded-site-s border-site-border bg-site-surface text-site-fg pointer-events-auto w-full max-w-[360px] border p-4 shadow-[0_12px_32px_hsl(var(--site-fg)/0.14)]"
                     >
-                        <p className={SHOP_LABEL}>Added to your bag</p>
+                        <p className={shape.label}>Added to your bag</p>
                         <p className="mt-2 flex gap-3 text-[15px]">
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                                 1 × {slip}
@@ -229,7 +230,7 @@ export function LookAddToBag({
                             <button
                                 type="button"
                                 onClick={() => setSlip(null)}
-                                className={shopOutline}
+                                className={shape.outline}
                             >
                                 Keep shopping
                             </button>
@@ -239,7 +240,7 @@ export function LookAddToBag({
                                     setSlip(null);
                                     openBag();
                                 }}
-                                className={shopPrimary()}
+                                className={shape.primary()}
                             >
                                 View bag
                             </button>

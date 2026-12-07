@@ -25,6 +25,7 @@ import {
 } from "../account/sign-in-sheet";
 import { cn } from "../lib/utils";
 import { useTestRelease } from "../test-release/context";
+import type { BookStyles } from "./look-styles";
 import { lookField, lookFieldBad, lookLink } from "./look-styles";
 
 /**
@@ -72,6 +73,12 @@ export function waitClock(seconds: number): string {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+const LOOK_FIELDS = {
+    field: lookField,
+    fieldBad: lookFieldBad,
+    link: lookLink,
+};
+
 export function InlineCode({
     ids,
     options,
@@ -79,6 +86,7 @@ export function InlineCode({
     onSignedIn,
     onSent,
     handle,
+    shape = LOOK_FIELDS,
 }: {
     /** The flow's `useId()`, so each field's id is its own. */
     ids: string;
@@ -91,6 +99,8 @@ export function InlineCode({
      */
     onSent?: (sent: boolean) => void;
     handle?: Ref<InlineCodeHandle>;
+    /** Its fields and links: the looks' unless given (Classic's, plan U16). */
+    shape?: Pick<BookStyles, "field" | "fieldBad" | "link">;
 }) {
     const testRelease = useTestRelease() !== null;
     const emailField = useRef<HTMLInputElement>(null);
@@ -295,7 +305,7 @@ export function InlineCode({
                         void send();
                     }}
                     className={cn(
-                        lookField,
+                        shape.field,
                         "min-w-0 flex-1",
                         sent && "text-site-body",
                     )}
@@ -305,7 +315,7 @@ export function InlineCode({
                         type="button"
                         onClick={change}
                         aria-label={`Change email, ${sentTo}`}
-                        className={cn(lookLink, "shrink-0")}
+                        className={cn(shape.link, "shrink-0")}
                     >
                         Change
                     </button>
@@ -350,9 +360,9 @@ export function InlineCode({
                         aria-invalid={wrong ? true : undefined}
                         aria-describedby={codeHint}
                         className={cn(
-                            lookField,
+                            shape.field,
                             "mt-1.5 w-full tracking-[0.4em]",
-                            wrong && lookFieldBad,
+                            wrong && shape.fieldBad,
                         )}
                     />
                     <p
@@ -377,7 +387,7 @@ export function InlineCode({
                             onClick={resend}
                             aria-disabled={waiting > 0 || busy !== null}
                             className={cn(
-                                lookLink,
+                                shape.link,
                                 (waiting > 0 || busy !== null) &&
                                     "text-site-muted cursor-default no-underline",
                             )}
