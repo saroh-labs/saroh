@@ -141,7 +141,8 @@ test.describe("a new site starts from the kind's template (DEC-070, K15)", () =>
 
     test("Complete's preview switches business, and starts as the business's own", async ({
         page,
-    }) => {
+    }, testInfo) => {
+        const phone = testInfo.project.name.startsWith("phone");
         await openHome(page, FIRST_RUN.BUSINESS);
         const sheet = await openWebsiteSheet(page);
         await sheet
@@ -154,8 +155,12 @@ test.describe("a new site starts from the kind's template (DEC-070, K15)", () =>
             .locator('[data-template-preview-pick="complete"]')
             .click();
         await expect(preview).toHaveAccessibleName("Your site in Complete");
+        // A phone draws the page in a phone-width frame.
         await expect(
-            preview.locator('[data-template-preview="complete"]'),
+            (phone
+                ? preview.frameLocator("iframe[data-device-frame]")
+                : preview
+            ).locator('[data-template-preview="complete"]'),
         ).toBeVisible();
         const seeAs = preview.getByRole("combobox", { name: "See it as" });
         await seeAs.click();

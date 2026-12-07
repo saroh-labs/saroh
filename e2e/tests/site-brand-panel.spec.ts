@@ -202,9 +202,10 @@ test.describe("one Brand panel", { tag: "@serial" }, () => {
             await expect(
                 page.locator('[data-chrome-word="hours"]'),
             ).toHaveAttribute("placeholder", "Hours");
-            await expect(page.locator("[data-style-save-line]")).not.toHaveText(
-                "Saving…",
-            );
+            // A phone has two save lines (the sheet's head and the panel's foot).
+            await expect(
+                page.locator("[data-style-save-line]", { hasText: "Saving…" }),
+            ).toHaveCount(0);
             expect((await style()).chrome).toBeUndefined();
 
             await header.locator('[data-brand-choice="centred"]').click();
