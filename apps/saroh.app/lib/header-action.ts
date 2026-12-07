@@ -3,6 +3,7 @@ import type {
     DockTab,
     ModulePageStates,
     SiteHeaderAction,
+    SitePrimaryKind,
 } from "@saroh/site-blocks";
 import {
     contactPageHref,
@@ -37,20 +38,25 @@ import type { BookingPageLookup } from "./booking-page";
  *   API couldn't vouch for.
  *
  * `pages` are the published pages (the snapshot's); `modules` says which
- * module pages show now.
+ * module pages show now. `chosen` is the owner's pick
+ * (`SiteChrome.action`, KTD-12): it leads while the site offers it, else
+ * the rule above.
  */
 export function headerAction({
     booking,
     shopServes,
     pages = [],
     modules,
+    chosen,
 }: {
     booking: BookingPageLookup | null;
     shopServes: boolean;
     pages?: readonly { path: string; kind?: string | null }[];
     modules?: ModulePageStates | null;
+    chosen?: SitePrimaryKind | null;
 }): SiteHeaderAction | null {
     return sitePrimaryAction({
+        chosen,
         books: Boolean(
             booking?.ok &&
             booking.page.open &&

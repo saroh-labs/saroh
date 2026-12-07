@@ -1,4 +1,5 @@
 import type { FrontDoor, Section } from "@saroh/site-blocks";
+import { chromeOf } from "@saroh/site-blocks";
 
 import { getBookingPage } from "./booking-page";
 import { getCatalogue } from "./catalogue";
@@ -10,7 +11,8 @@ import { headerAction } from "./header-action";
  * shows there once live facts are read, U8), else the shop while it
  * serves, else none. The same rule, on the same reads, as the header's
  * main button (`headerAction`): both are `cache`d, so a page the layout
- * has already asked about costs no second read.
+ * has already asked about costs no second read. The owner's main action
+ * (`SiteChrome.action`, KTD-12) leads here as it does in the header.
  *
  * Only the home page under a look, with a hero, asks: the boards draw the
  * slot on the home's first screen alone (an About page opens on its own
@@ -23,6 +25,7 @@ export async function frontDoorFor({
     sections,
     pages,
     home = true,
+    chrome,
 }: {
     siteId: string | null;
     look: string | null | undefined;
@@ -30,6 +33,8 @@ export async function frontDoorFor({
     home?: boolean;
     sections: readonly Section[];
     pages?: readonly { path: string; kind?: string | null }[];
+    /** The snapshot's `style.chrome`, as stored. */
+    chrome?: unknown;
 }): Promise<FrontDoor | null> {
     if (!siteId || !look || !home) return null;
     if (!sections.some((section) => section.type === "hero")) return null;
@@ -41,6 +46,7 @@ export async function frontDoorFor({
         booking,
         shopServes: catalogue.ok,
         pages,
+        chosen: chromeOf(chrome)?.action,
     });
     if (action?.kind === "book") return { kind: "book", href: action.href };
     if (action?.kind === "shop") return { kind: "shop", href: action.href };

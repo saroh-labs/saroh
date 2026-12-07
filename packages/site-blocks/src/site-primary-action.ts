@@ -60,16 +60,20 @@ const PAGE_KIND: Readonly<Record<SitePrimaryKind, string>> = {
  * - `books`: the booking page would take a booking now;
  * - `sells`: `/shop` serves now;
  * - `contactHref`: the site's contact page, when it has one that shows
- *   (`contactPageHref`).
+ *   (`contactPageHref`);
+ * - `chosen`: the owner's pick (`SiteChrome.action`, KTD-12). It leads
+ *   while the site offers it; else, or with none, the rule above.
  */
 export function sitePrimaryAction({
     books,
     sells,
     contactHref = null,
+    chosen = null,
 }: {
     books: boolean;
     sells: boolean;
     contactHref?: string | null;
+    chosen?: SitePrimaryKind | null;
 }): SitePrimaryAction | null {
     const contact = contactHref?.trim() ?? "";
     const has: Record<SitePrimaryKind, boolean> = {
@@ -77,7 +81,8 @@ export function sitePrimaryAction({
         shop: sells,
         contact: contact !== "",
     };
-    const kind = SITE_PRIMARY_ORDER.find((k) => has[k]);
+    const kind =
+        chosen && has[chosen] ? chosen : SITE_PRIMARY_ORDER.find((k) => has[k]);
     if (!kind) return null;
     return {
         kind,

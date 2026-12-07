@@ -299,12 +299,14 @@ export default async function SiteLayout({
             booking?.ok === false && booking.reason === "unavailable",
     });
     // The site's one primary action: Book, else Order, else its contact
-    // page (`sitePrimaryAction`). The menu beside it leaves that page out.
+    // page (`sitePrimaryAction`), or the owner's pick while the site offers
+    // it (KTD-12). The menu beside it leaves that page out.
     const action = headerAction({
         booking,
         shopServes,
         pages: snapshot.pages,
         modules: resolved.modules,
+        chosen: chromeOf(snapshot.site.style?.chrome)?.action,
     });
 
     /*
