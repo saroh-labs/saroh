@@ -306,8 +306,9 @@ describe("the shop's sort in the address (KTD-8)", () => {
             searchParams: Promise.resolve(query),
         })) as unknown as Drawn;
     const listing = (element: Drawn): Drawn => {
-        const children = element.props.children as Drawn[];
-        return children.at(-1)!;
+        // `<main>`: the not-taking-orders band (or null), then the listing.
+        const [, drawn] = element.props.children as [unknown, Drawn];
+        return drawn;
     };
 
     beforeEach(() => {
