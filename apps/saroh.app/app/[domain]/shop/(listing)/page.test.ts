@@ -307,7 +307,7 @@ describe("the shop's sort in the address (KTD-8)", () => {
         })) as unknown as Drawn;
     const listing = (element: Drawn): Drawn => {
         const children = element.props.children as Drawn[];
-        return children.at(-1) as Drawn;
+        return children.at(-1)!;
     };
 
     beforeEach(() => {

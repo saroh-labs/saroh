@@ -270,11 +270,11 @@ describe("the sort in the address", () => {
 
 describe("a pre-order's words", () => {
     it("name the day, or just Pre-order without a good one", () => {
-        expect(preOrderWords({ shipsFrom: "2027-03-05" })).toBe(
+        expect(preOrderWords({ shipsFrom: "2027-03-05" }, "INR")).toBe(
             "Pre-order, ships from 5 Mar",
         );
-        expect(preOrderWords({ shipsFrom: null })).toBe("Pre-order");
-        expect(preOrderWords({ shipsFrom: "soon" })).toBe("Pre-order");
+        expect(preOrderWords({ shipsFrom: null }, "INR")).toBe("Pre-order");
+        expect(preOrderWords({ shipsFrom: "soon" }, "INR")).toBe("Pre-order");
     });
 });
 
@@ -293,7 +293,7 @@ describe("the product grid block's quick-add", () => {
     it("adds a size from a card when Add from the card is on", () => {
         render(
             <ProductGridSection
-                content={{ heading: "New in", addInPlace: true }}
+                content={{ title: "New in", addInPlace: true }}
                 feed={{ products: [SIZED], bagSite: SITE, basePath: "/shop" }}
             />,
         );

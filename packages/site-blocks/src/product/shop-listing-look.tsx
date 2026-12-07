@@ -4,6 +4,7 @@ import type { LookId } from "@saroh/block-contract";
 import { useState } from "react";
 
 import { browsePriceWords } from "../lib/gst-price";
+import { moneyLocaleOf } from "../lib/money";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { showsCount } from "../live/live-state";
@@ -146,13 +147,14 @@ function ClockMark() {
 /** "Ships from 24 Dec": a pre-order's day, read as the calendar date it is. */
 export function preOrderWords(
     preOrder: { shipsFrom: string | null },
+    currency: string,
     locale?: string,
 ): string {
     const day = preOrder.shipsFrom;
     if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return "Pre-order";
     const date = new Date(`${day}T00:00:00Z`);
     if (Number.isNaN(date.getTime())) return "Pre-order";
-    const words = date.toLocaleDateString(locale ?? "en-IN", {
+    const words = date.toLocaleDateString(locale ?? moneyLocaleOf(currency), {
         day: "numeric",
         month: "short",
         timeZone: "UTC",
@@ -598,7 +600,11 @@ export function LookShopListing({
                                             data-pre-order=""
                                             className="text-site-accent-text text-[14px] font-semibold"
                                         >
-                                            {preOrderWords(p.preOrder, locale)}
+                                            {preOrderWords(
+                                                p.preOrder,
+                                                p.currency,
+                                                locale,
+                                            )}
                                         </span>
                                     ) : null}
                                     {action ? (
