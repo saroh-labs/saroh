@@ -9,7 +9,7 @@ import { planWords } from "./plan-words";
  * lib/tools/draft-store.ts. Who handles data is the code's: the billing provider
  * isn't here, because a Global business has no billing profile (DEC-203).
  */
-export const LEGAL_UPDATED = "2026-12-04";
+export const LEGAL_UPDATED = "2026-12-06";
 
 const COMPANY = `Virashi Softwares LLP, ${REGISTERED_OFFICE.join(", ")}`;
 
@@ -177,6 +177,18 @@ export const termsFor = (on: boolean): readonly LegalSection[] => [
         ],
     },
     ...(on ? PAID_TERMS : FREE_ONLY_TERMS),
+    {
+        title: "AI apps you connect",
+        paragraphs: [
+            "You can connect an AI app, such as Claude or ChatGPT, to your business. What it does there counts as done by the person who connected it, and you're responsible for what you ask it to do. Website changes it makes stay a draft until someone on your team publishes them in Saroh; other changes, like a new booking, happen at once. What the app receives is handled by its provider under its own terms. You can disconnect it at any time in Settings › API and AI apps.",
+        ],
+    },
+    {
+        title: "API keys and webhooks",
+        paragraphs: [
+            "You can create API keys and webhooks for your business. Keep keys secret: anything done with your key counts as done by your business. You're responsible for the addresses you send webhooks to and for what happens to data once it leaves Saroh. We may limit, pause or revoke a key or webhook that's misused, leaks or overloads Saroh, and we'll tell you when we do.",
+        ],
+    },
     {
         title: "What you can't do",
         items: [
@@ -357,7 +369,7 @@ export const PRIVACY: readonly LegalSection[] = [
             "PostHog: counting visits to this site, finding and fixing errors in Saroh, seeing which setup steps businesses complete, and keeping the recordings of use. Stored in the EU.",
             "Google or GitHub: your name, email and account ID, only if you choose to sign in with them.",
             "Cloudflare Turnstile: your IP address and browser details, to check a form is filled in by a person and not a bot.",
-            "Anthropic: the question you type in Ask AI and the business records needed to answer it, when your business turns Ask AI on. Processed outside India.",
+            "Anthropic: the question you type in Ask AI and the business records needed to answer it, when your business turns Ask AI on. Processed outside India. Anthropic keeps it under its own data retention policy and does not use it to train its models (privacy.anthropic.com).",
             "Google (Calendar and Meet): the bookings Saroh adds to your calendar, your calendars' busy times and Meet link settings, when you connect Google Calendar.",
             "Meta (Facebook, Instagram) and Threads: the posts you schedule, and your Page's or profile's name and access, when you turn on Saroh Social and connect those accounts.",
         ],
@@ -366,6 +378,7 @@ export const PRIVACY: readonly LegalSection[] = [
         title: "Services you connect with your own account",
         paragraphs: [
             "Some services you connect yourself, with your own account: Stripe for your customers' payments, your own email provider (Resend) and your own WhatsApp Business number on Meta. What they receive is your customers' data, sent for your business, under that company's terms with you.",
+            "You can also connect an AI app, such as Claude or ChatGPT, to your business. That's your choice, and the app isn't one of our sub-processors: what it receives is handled by its provider under its own terms with you. Once you allow it, it can read your business's data and make changes, but only what the person who connected it can see and do in Saroh. Website changes stay a draft until someone on your team publishes them; other changes, like a new booking, happen at once and show in your AI activity. You can disconnect it at any time in Settings › API and AI apps.",
         ],
     },
     {
@@ -373,8 +386,19 @@ export const PRIVACY: readonly LegalSection[] = [
         paragraphs: [
             "When you connect Google Calendar, Saroh asks for the list of your calendars, so you can choose the calendar your bookings go on and the calendars to check for busy times. It adds, changes and removes only the calendar events it makes for your bookings, and uses Meet settings only for the links it adds.",
             "To keep your busy times free, Saroh reads when your other events on the calendars you chose start and end, and whether you made or accepted them. It does not ask Google for their titles, descriptions, locations or guests. It keeps only the start and end of each busy time, and shows it to your team as “Busy”. If Google tells Saroh that a calendar changed, the notice says only that it changed.",
-            "The access Google gives Saroh is stored encrypted. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept.",
+            "Saroh never stores Google's short-lived access token: it asks Google for a fresh one each time it needs one. The longer-lived token Google gives Saroh is encrypted with AES-256-GCM before it is stored, with a key kept apart from the database and used only for Google Calendar, and it is tied to your business and that connection, so it can't be used for anyone else. Disconnect Google Calendar at any time, or remove Saroh in your Google account's settings, and we stop using it: Saroh deletes that access, your calendar choices and the busy times it kept at once. It keeps only the Google address and which of your bookings are in that calendar, so connecting it again picks them back up, and deletes those 30 days later. The events already in your calendar stay there.",
             "Saroh's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy (developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We don't use it for advertising, don't sell it, don't let people read it unless you ask us to for support or the law requires it, and don't use it to train AI models.",
+        ],
+    },
+    {
+        title: "How we protect it",
+        items: [
+            "In transit: everything between you, Saroh and the outside services Saroh uses travels encrypted over HTTPS (TLS).",
+            "Sensitive data at rest: Google Calendar access, payment keys you connect, social accounts you connect and other access keys are encrypted with AES-256-GCM before they are stored. The encryption keys are kept apart from the database, and each kind of data has its own key.",
+            "Passwords: we store only a one-way hash of your password, never the password itself.",
+            "Each business kept apart: every read and write is limited to the business it belongs to, and to the people that business has given access.",
+            "Who at Saroh can see it: only the people who need access have it. Our support team can open a business's data only with a recorded reason, for 30 minutes at a time, and every opening is logged.",
+            'Kept no longer than needed: we delete data we no longer need, including Google Calendar data after you disconnect it, as set out in "How long we keep it".',
         ],
     },
     {
@@ -395,8 +419,10 @@ export const PRIVACY: readonly LegalSection[] = [
             "After you close your account: access ends at once. We keep the account's data for 180 days, as Indian law requires, then remove it from live systems. Backups roll off within 30 days more.",
             "A message you send us through this site: 12 months.",
             "Security logs: 1 year.",
+            "AI activity (what an AI app read or changed in your business): 90 days.",
+            "Ask AI conversations (your questions and its answers): 90 days.",
             "Recordings of use: 30 days.",
-            "A Google Calendar you disconnect: its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up, for 30 days after you disconnect it.",
+            "A Google Calendar you disconnect, or remove Saroh from in your Google account: its Google address and the record of the bookings left in that calendar, so connecting it again picks them back up, for 30 days after you disconnect it or remove Saroh.",
             "A suspended account under investigation: as long as the law requires, or while it's needed to prevent, detect or investigate an offence, even if deletion was requested.",
         ],
     },

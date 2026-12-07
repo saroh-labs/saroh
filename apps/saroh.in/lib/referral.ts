@@ -43,15 +43,15 @@ import { readAddress } from "@/lib/page-address";
  *   tag loads, and the cookie is never passed to one.
  *
  * Where a visitor came from (#1190), `src` and `utm_source`,
- * `utm_medium` and `utm_campaign` from the address they landed on, is kept
+ * `utm_medium`, `utm_campaign` and `utm_content` from the address they landed on, is kept
  * the same way in a third cookie, {@link SOURCE_COOKIE}, and written once on
  * the business they set up. Its differences:
  *
- * - **It holds the four values as a query** (`src=…&utm_source=…`), each
+ * - **It holds the five values as a query** (`src=…&utm_source=…`), each
  *   only letters, digits, `.`, `_` or `-`, at most {@link SOURCE_MAX}
  *   characters. A value of any other shape is dropped; the rest are kept.
  * - **The last link wins, part by part**: a new `src` replaces the kept one,
- *   and a link with any utm replaces all three, so a later page opened from
+ *   and a link with any utm replaces all four, so a later page opened from
  *   a call to action (`/waitlist?src=…`) keeps the campaign it came by.
  * - `src` and utm stay in the address for tags (`lib/page-address.ts`), as
  *   before; the cookie itself is never given to a tag.
@@ -79,12 +79,13 @@ export const SOURCE_COOKIE = "saroh_src";
 /** The longest value kept; the workspace and the API cap it the same. */
 export const SOURCE_MAX = 64;
 
-/** The query names kept, `src` first, then the campaign's three. */
+/** The query names kept, `src` first, then the campaign's four. */
 const SOURCE_KEYS = [
     "src",
     "utm_source",
     "utm_medium",
     "utm_campaign",
+    "utm_content",
 ] as const;
 
 const SOURCE_VALUE = new RegExp(`^[A-Za-z0-9._-]{1,${SOURCE_MAX}}$`);
@@ -238,7 +239,10 @@ export function keepReferral(
     const manager = managerFromSearch(search);
     const source = sourceFromSearch(search);
     const hasUtm = Boolean(
-        source.utm_source ?? source.utm_medium ?? source.utm_campaign,
+        source.utm_source ??
+        source.utm_medium ??
+        source.utm_campaign ??
+        source.utm_content,
     );
     if (!code && !manager && source.src === undefined && !hasUtm) return;
     try {

@@ -44,7 +44,7 @@ describe("parseLegal", () => {
 describe("the Privacy Policy", () => {
     const blocks = parseLegal(PRIVACY.body);
 
-    it("has the owner's sixteen sections, in order", () => {
+    it("has the owner's seventeen sections, in order", () => {
         expect(
             blocks.flatMap((b) => (b.kind === "heading" ? [b.text] : [])),
         ).toEqual([
@@ -56,6 +56,7 @@ describe("the Privacy Policy", () => {
             "Sub-processors",
             "Google user data",
             "Deleting data a Meta app connected",
+            "AI apps you connect",
             "Where it's stored",
             "How long we keep it",
             "Your rights",
@@ -111,6 +112,8 @@ describe("the Terms and the Refund and Cancellation Policy", () => {
             "What you can't do",
             "Fair use",
             "Your website and domain",
+            "AI apps you connect",
+            "API keys and webhooks",
             "The source code",
             "Availability and changes",
             "Closing an account",
@@ -222,6 +225,10 @@ describe("the accepted billing text, drawn with the token-billing switch (U14)",
         const terms = LEGAL_PAGES.find((p) => p.id === "terms");
         if (!terms) throw new Error("no Terms page");
         expect(legalUpdatedOn(terms, false)).toBe(terms.publishOn);
-        expect(legalUpdatedOn(terms, true)).toBe(TOKEN_BILLING_TERMS_DAY);
+        // The later of the page's own day and the token text's day.
+        const older = { publishOn: "2026-11-06" } as const;
+        const newer = { publishOn: "2026-12-06" } as const;
+        expect(legalUpdatedOn(older, true)).toBe(TOKEN_BILLING_TERMS_DAY);
+        expect(legalUpdatedOn(newer, true)).toBe("2026-12-06");
     });
 });

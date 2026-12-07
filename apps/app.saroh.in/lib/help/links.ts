@@ -99,19 +99,17 @@ export const HELP_ARTICLES = [
     // Each waits on its saroh.in release switch (plan 2026-11-13-002, U9):
     // a 404 there until then, so the command menu leaves out any entry
     // with `waitsFor`. The release commit drops it as the switch turns on.
-    { slug: "connect-claude", title: "Connect Claude", waitsFor: "ai-apps" },
-    { slug: "connect-chatgpt", title: "Connect ChatGPT", waitsFor: "ai-apps" },
+    { slug: "connect-claude", title: "Connect Claude" },
+    { slug: "connect-chatgpt", title: "Connect ChatGPT" },
     {
         slug: "connect-other-ai-apps",
         title: "Connect other AI apps",
-        waitsFor: "ai-apps",
     },
-    { slug: "ask-ai", title: "Ask AI about your business", waitsFor: "ask-ai" },
+    { slug: "ask-ai", title: "Ask AI about your business" },
     { slug: "share-a-post", title: "Share a post", waitsFor: "social" },
     {
         slug: "api-keys-and-webhooks",
         title: "API keys and webhooks",
-        waitsFor: "developers",
     },
 ] as const;
 
@@ -140,6 +138,8 @@ export const EDITION_HELP_SLUGS: Record<Edition, ReadonlySet<string>> = {
         "make-your-link-look-right-when-shared",
         "connect-claude",
         "connect-chatgpt",
+        "ask-ai",
+        "api-keys-and-webhooks",
         "share-a-post",
     ]),
 };

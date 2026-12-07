@@ -37,6 +37,14 @@
             // edition by host, so that would give India's catalogue.
             "vars": {
                 "GLOBAL_PRODUCTION_HOSTS": "on",
+                // Ask AI (owner, 7 Dec 2026): Global's paid plans carry it.
+                "NEXT_PUBLIC_ASK_AI": "on",
+                // AI apps and the API (owner, 7 Dec 2026): MCP on every plan,
+                // the API on paid plans (India v11, Global v12); the Global
+                // docs answer at docs.saroh.tech.
+                "NEXT_PUBLIC_AI_APPS": "on",
+                "NEXT_PUBLIC_DOCS": "on",
+                "NEXT_PUBLIC_DEVELOPERS": "on",
                 "API_URL": "https://api.saroh.tech",
             },
             "assets": {

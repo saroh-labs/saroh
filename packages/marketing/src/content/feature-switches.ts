@@ -66,7 +66,7 @@ export const CLAIM_SWITCHES = {
     "ask-ai-social": "NEXT_PUBLIC_CLAIM_ASK_AI_SOCIAL",
     /** Questions in Hinglish or Hindi (DEC-075 keeps them off until on). */
     "ask-ai-languages": "NEXT_PUBLIC_CLAIM_ASK_AI_LANGUAGES",
-    /** A plan named beside Ask AI: "Ask AI on Grow and Pro". */
+    /** A plan named beside Ask AI: "Ask AI on paid plans". */
     "ask-ai-plans": "NEXT_PUBLIC_CLAIM_ASK_AI_PLANS",
     /** A plan named beside AI apps. */
     "ai-apps-plans": "NEXT_PUBLIC_CLAIM_AI_APPS_PLANS",

@@ -56,17 +56,17 @@ describe("/features, How it works (boards HWDesk, HWPhone2)", () => {
         );
     });
 
-    it("asks in Hinglish or Hindi, and names Grow and Pro, only behind their claims", () => {
+    it("asks in Hinglish or Hindi, and names paid plans, only behind their claims", () => {
         env.NEXT_PUBLIC_ASK_AI = "on";
         const { container, unmount } = page();
         expect(container.textContent).not.toMatch(/Hinglish|Is hafte|शनिवार/);
-        expect(container.textContent).not.toMatch(/Grow and Pro/);
+        expect(container.textContent).not.toMatch(/paid plans/);
         unmount();
         env.NEXT_PUBLIC_CLAIM_ASK_AI_LANGUAGES = "on";
         env.NEXT_PUBLIC_CLAIM_ASK_AI_PLANS = "on";
         const on = page();
         expect(on.container.textContent).toMatch(/Is hafte/);
-        expect(on.container.textContent).toMatch(/On Grow and Pro\./);
+        expect(on.container.textContent).toMatch(/On paid plans\./);
     });
 
     it("groups the index the owner's way, in that order", () => {

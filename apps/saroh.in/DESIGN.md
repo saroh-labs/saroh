@@ -560,7 +560,7 @@ registry.ts` (stubs drawing the old page until agent reach lands).
       that uses them.
     - **Claims in words** (`components/solution/words.ts`): a sentence's
       part with a claim is drawn only while it's on (Hinglish at 9 pm,
-      "Ask AI on Grow and Pro", "Sharing is free", Saroh Social posting).
+      "Ask AI on paid plans", "Sharing is free", Saroh Social posting).
     - **Hub** (`components/solution/for-hub.tsx`, `hub-finder.tsx`): "A day
       in your trade." Each trade at one moment of its day
       (`content/solutions-hub.ts`), grouped by what it does, search and

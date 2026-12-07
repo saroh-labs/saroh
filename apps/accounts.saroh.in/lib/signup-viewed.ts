@@ -5,26 +5,29 @@ import { apiBase } from "@/lib/api";
 
 type Params = Record<string, string | string[] | undefined>;
 
-const SOURCE_KEYS = ["src", "utm_source", "utm_medium", "utm_campaign"];
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"];
 
 function first(value: string | string[] | undefined): string | undefined {
     return Array.isArray(value) ? value[0] : value;
 }
 
 /**
- * Where the visitor came from: the sign-up link's own `src` and utm when it
- * carries any, else the `saroh_src` cookie saroh.in keeps on the shared
- * domain (`apps/saroh.in/lib/referral.ts`). Sent as is; the API checks each
- * value's shape and drops the rest.
+ * Where the visitor came from, against the `saroh_src` cookie saroh.in keeps
+ * on the shared domain (`apps/saroh.in/lib/referral.ts`): `src` from the
+ * sign-up link when it has one, and utm from the link only when it carries
+ * any. Every Start free button adds its own `src`, so the campaign an ad
+ * visitor landed by is in the cookie, not the link. Sent as is; the API
+ * checks each value's shape and drops the rest.
  */
 function sourceOf(params: Params, cookie: string | undefined) {
-    const fromQuery = SOURCE_KEYS.some((key) => first(params[key]));
-    const read = fromQuery
-        ? (key: string) => first(params[key])
-        : (key: string) => new URLSearchParams(cookie ?? "").get(key);
-    return Object.fromEntries(
-        SOURCE_KEYS.map((key) => [key, read(key) ?? undefined]),
-    );
+    const kept = new URLSearchParams(cookie ?? "");
+    const utmInLink = UTM_KEYS.some((key) => first(params[key]));
+    const utm = (key: string) =>
+        (utmInLink ? first(params[key]) : kept.get(key)) ?? undefined;
+    return {
+        src: first(params.src) ?? kept.get("src") ?? undefined,
+        ...Object.fromEntries(UTM_KEYS.map((key) => [key, utm(key)])),
+    };
 }
 
 /** Which referral code was carried, never the code itself (DEC-187). */

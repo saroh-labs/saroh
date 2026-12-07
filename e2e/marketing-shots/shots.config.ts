@@ -1672,7 +1672,7 @@ const ASK_AI_SHOTS: Shot[] = [
         viewport: { width: 390, height: 844 },
         // A phone opens the list from the page's header.
         steps: [
-            { click: 'button[aria-label="Your conversations"]' },
+            { click: 'button[aria-label="Your conversations"]:visible' },
             ...openAsk("How did this week go"),
             // It opens at the answer's end; show the question and the words.
             { scrollTop: "#ask-ai-page .overflow-y-auto" },
@@ -1691,13 +1691,13 @@ const ASK_AI_SHOTS: Shot[] = [
             { click: 'header button:has-text("Ask AI")' },
             {
                 waitFor:
-                    'aside[aria-label="Ask AI"] button:has-text("Who hasn\'t paid")',
+                    '[data-ask-ai-panel] button:has-text("Best sellers this month")',
             },
         ],
-        clip: { selector: 'aside[aria-label="Ask AI"]' },
+        clip: { selector: "[data-ask-ai-panel]" },
         alt: "Ask AI at Rye & Co. (demo bakery) before a question, with ready questions",
         caption:
-            "The Ask AI panel opened over Home: Ask about Rye & Co., and ready questions such as Who hasn't paid and Top products this month",
+            "The Ask AI panel opened over Home: Ask about Rye & Co., and ready questions such as Regulars who haven't been back and Best sellers this month",
     },
     {
         key: "ask-answer",
@@ -1831,8 +1831,250 @@ const AI_APPS_SHOTS: Shot[] = [
     },
 ];
 
+/* ── Help: AI apps and the API (release visibility, plan 2026-11-13-002) ──
+ *
+ * `connect-claude` on Gulmohar Salon & Bridal, `connect-chatgpt` on Pulse
+ * Fitness, `connect-other-ai-apps` on Kavi Dental and `api-keys-and-webhooks`
+ * on Northwind, as each article's header says. Their data is the shots
+ * layer (`db:seed:showcase --shots`, `seed/showcase/help-shots.ts`): Claude,
+ * ChatGPT and n8n each connected to its business with a few changes, and
+ * Northwind's API switched on with a key and an address with a delivered
+ * test.
+ *
+ * Saroh's sign-in for an AI app, and the MCP address, live only on an
+ * `api.` host: the release run's bare-port stack has neither, so those are
+ * `supplied`, taken by hand on the local portless stack (lift `supplied`,
+ * run `pnpm --filter @saroh/e2e shots <key>` on a shots database, put it
+ * back), as `ai-consent` is. ChatGPT's sign-in needs ChatGPT's own client
+ * document, which is only reached from ChatGPT: its two are shot in its dev
+ * sign-in walk. A key's "Copy your key now" appears only after Create key
+ * saves, so it is never taken here.
+ */
+const AI_TAB = "/settings/developers";
+/** The connected list: "Connected to <business>". */
+const AI_CONNECTED = 'main section:has(h2:has-text("Connected to"))';
+/** Beside the list: Connect in Claude, in ChatGPT, and the MCP address. */
+const AI_ANOTHER = 'aside:has(h3:text-is("Connect another"))';
+const NW_KEYS = "/settings/developers/keys";
+const NW_HOOKS = "/settings/developers/webhooks";
+const SHEET = '[role="dialog"]';
+const SHEET_VIEW: Viewport = { width: 1024, height: 1000 };
+
+const HELP_AI_API_SHOTS: Shot[] = [
+    {
+        key: "help-connect-claude-1",
+        business: "gulmohar",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK_TALL,
+        steps: [{ waitFor: AI_ANOTHER }],
+        mark: `${AI_ANOTHER} a:has-text("Connect in Claude")`,
+        alt: "AI assistants in Settings › API and AI apps at Gulmohar Salon & Bridal (demo salon), with Connect in Claude",
+        caption:
+            "AI assistants at Gulmohar Salon & Bridal (a demo salon), with Connect in Claude.",
+        gap: "Connect in Claude is beside the list of connected assistants; with nothing connected the tab shows Connect beside Claude instead.",
+    },
+    {
+        key: "help-connect-claude-6",
+        business: "gulmohar",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "Claude listed under Connected to Gulmohar Salon & Bridal (demo salon), with who connected it and when it was last used",
+        caption: "Claude connected to Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-connect-chatgpt-1",
+        business: "pulse",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK_TALL,
+        steps: [{ waitFor: AI_ANOTHER }],
+        mark: `${AI_ANOTHER} a:has-text("Connect in ChatGPT")`,
+        alt: "AI assistants in Settings › API and AI apps at Pulse Fitness (demo gym), with Connect in ChatGPT",
+        caption:
+            "AI assistants at Pulse Fitness (a demo gym), with Connect in ChatGPT.",
+    },
+    {
+        key: "help-connect-chatgpt-6",
+        business: "pulse",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "ChatGPT listed under Connected to Pulse Fitness (demo gym), with who connected it and when it was last used",
+        caption: "ChatGPT connected to Pulse Fitness (a demo gym).",
+    },
+    {
+        key: "help-connect-other-ai-apps-6",
+        business: "kavi",
+        role: "owner",
+        route: AI_TAB,
+        viewport: HELP_DESK,
+        clip: { selector: AI_CONNECTED, pad: 12 },
+        alt: "n8n listed under Connected to Kavi Dental (demo clinic), with who connected it and when it was last used",
+        caption: "n8n connected to Kavi Dental (a demo clinic).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-1",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: HELP_DESK,
+        steps: [{ waitFor: 'button[aria-label="Open Accounts sync"]' }],
+        mark: 'main button:has-text("New key")',
+        alt: "Connections (API keys) in Settings › API and AI apps at Northwind Supply (demo shop), with one key and New key",
+        caption: "Connections at Northwind Supply (a demo shop), with New key.",
+        gap: "The shots data has a key already (step 4 opens it), so the list isn't empty.",
+    },
+    {
+        key: "help-api-keys-and-webhooks-2",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'main button:has-text("New key")' },
+            { waitFor: SHEET },
+            { fill: `${SHEET} input[maxlength="80"]`, value: "Stock sync" },
+            // Out of the field, so no focus ring is in the picture.
+            { click: `${SHEET} h2` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Create key")`,
+        alt: "A new server key named Stock sync at Northwind Supply (demo shop): the kind of key, what it can do, when it stops working, and Create key",
+        caption:
+            "A server key for stock sync at Northwind Supply (a demo shop).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-4",
+        business: "northwind",
+        role: "owner",
+        route: NW_KEYS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'button[aria-label="Open Accounts sync"]' },
+            { waitFor: SHEET },
+        ],
+        clip: { selector: SHEET },
+        alt: "The Accounts sync key's sheet at Northwind Supply (demo shop): how it starts, what it can do, Replace key, Revoke and Edit what it can do",
+        caption: "A key's sheet at Northwind Supply (a demo shop).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-5",
+        business: "northwind",
+        role: "owner",
+        route: NW_HOOKS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'main button:has-text("Add an address")' },
+            { waitFor: SHEET },
+            { fill: `${SHEET} input[maxlength="80"]`, value: "Order sync" },
+            {
+                fill: `${SHEET} input[inputmode="url"]`,
+                value: "https://hooks.example.com/saroh",
+            },
+            { click: `${SHEET} h2` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Add address")`,
+        alt: "Add an address at Northwind Supply (demo shop): the name Order sync, an https address, what to tell it about, and Add address",
+        caption: "A webhook for order sync at Northwind Supply (a demo shop).",
+    },
+    {
+        key: "help-api-keys-and-webhooks-6",
+        business: "northwind",
+        role: "owner",
+        route: NW_HOOKS,
+        viewport: SHEET_VIEW,
+        steps: [
+            { click: 'button[aria-label="Open Order sync"]' },
+            { waitFor: `${SHEET} [data-delivery-log] li` },
+        ],
+        clip: { selector: SHEET },
+        mark: `${SHEET} button:has-text("Send a test")`,
+        alt: "The Order sync address at Northwind Supply (demo shop): its signing secret, Send a test, and a test message Delivered under Latest messages",
+        caption: "A delivered test at Northwind Supply (a demo shop).",
+    },
+];
+
 /** Home's "New" notices (AI apps, the menu): a moment, not what a step shows. */
 const HIDE_AI_MOMENT: Step = { hide: '[data-moment^="new-"]' };
+
+/* ── Help: Ask AI (release visibility, board VHAskAi) ─────────────────────
+ *
+ * On Gulmohar Salon & Bridal, as the article's header says. The shots layer
+ * (`db:seed:showcase --shots`, `seed/showcase/help-shots.ts`) switches Ask AI
+ * on there and writes three conversations already asked, so the capture
+ * never asks a model: this week's bookings, a booking move waiting for Move
+ * booking, and another already moved (Done, with Undo until the day ends:
+ * capture on the day the layer is seeded). Each is opened from the history
+ * list on the page, as the `ask-*` shots open Rye's.
+ */
+const HELP_ASK_AI_SHOTS: Shot[] = [
+    {
+        key: "help-ask-ai-1",
+        business: "gulmohar",
+        role: "owner",
+        route: "/",
+        viewport: HELP_DESK_TALL,
+        steps: [
+            HIDE_AI_MOMENT,
+            { click: 'header button:has-text("Ask AI")' },
+            { waitFor: '[data-ask-ai-panel] h3:has-text("Ask about")' },
+        ],
+        // No mark: the open sheet covers the header's Ask AI button.
+        alt: "Ask AI opened beside Home at Gulmohar Salon & Bridal (demo salon): Ask about Gulmohar Salon & Bridal and ready questions",
+        caption:
+            "Ask AI's first open at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-2",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 1000 },
+        steps: openAsk("How many bookings this week"),
+        clip: { selector: ASK_PANE },
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon) answering how many bookings there are this week, with the bookings as a table and Open in Bookings",
+        caption:
+            "An answer with its source, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-3",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 700 },
+        steps: openAsk("Saturday 11 am"),
+        clip: { selector: ASK_PANE },
+        mark: `${ASK_PANE} button:has-text("Move booking")`,
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved to Saturday 11:00 am as a card, the old time struck through, with Move booking and Cancel",
+        caption:
+            "A booking move waiting for a yes, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+    {
+        key: "help-ask-ai-4",
+        business: "gulmohar",
+        role: "owner",
+        route: "/ask",
+        viewport: { width: 1100, height: 800 },
+        steps: [
+            ...openAsk("Saturday 12 pm"),
+            { waitFor: `${ASK_PANE} button:has-text("Undo")` },
+            {
+                click: `${ASK_PANE} button[aria-label="More, language and settings"]:visible`,
+            },
+            { waitFor: '[role="menu"]' },
+        ],
+        clip: { selector: ASK_PANE },
+        mark: `${ASK_PANE} button:has-text("Undo")`,
+        alt: "Ask AI at Gulmohar Salon & Bridal (demo salon): a booking moved, Done with Open booking and Undo, and the ⋯ menu open on Reply language: Match my question, English, Hinglish, Hindi",
+        caption:
+            "Moved, with Undo, and the language menu, at Gulmohar Salon & Bridal (a demo salon).",
+    },
+];
 /** Home's desk layout; the phone one is in the page too, hidden. */
 const HOME_DESK = '[data-home-layout="desk"]';
 
@@ -2435,5 +2677,7 @@ export const SHOTS: Shot[] = [
     ...STOCK_SHOTS,
     ...SHARE_SHOTS,
     ...AI_APPS_SHOTS,
+    ...HELP_AI_API_SHOTS,
+    ...HELP_ASK_AI_SHOTS,
     ...ASK_AI_SHOTS,
 ];

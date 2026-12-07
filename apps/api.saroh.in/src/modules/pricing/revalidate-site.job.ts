@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import type { Edition } from "@saroh/edition";
+import { editionProfile, parseEdition } from "@saroh/edition";
 
 import { env } from "../../env";
 
@@ -55,10 +56,19 @@ export type SiteRefresh =
     | { kind: "deploy"; url: string; token: string; body: string }
     | { kind: "revalidate"; url: string; secret: string };
 
-/** Where to call and with what, or null when neither way is configured. */
-export function revalidateHook(): SiteRefresh | null {
+/**
+ * Where to call and with what, or null when neither way is configured.
+ * Global's site (saroh.tech) is a static build with production Workers
+ * only, so a Global publish starts its `tech` deploy there and nothing
+ * elsewhere (owner, 7 Dec 2026: its pricing had stayed a deploy behind).
+ */
+export function revalidateHook(edition: Edition = "INDIA"): SiteRefresh | null {
     const token = env.SITE_DEPLOY_GITHUB_TOKEN;
     const environment = env.SITE_DEPLOY_ENVIRONMENT;
+    const site = editionProfile(edition).siteDeploy;
+    if (site.productionOnly && (!token || environment !== "production")) {
+        return null;
+    }
     if (token && environment) {
         const repo = env.SITE_DEPLOY_GITHUB_REPO ?? SITE_DEPLOY_REPO;
         return {
@@ -67,7 +77,7 @@ export function revalidateHook(): SiteRefresh | null {
             token,
             body: JSON.stringify({
                 ref: environment === "production" ? "main" : "development",
-                inputs: { app: "web", environment },
+                inputs: { app: site.app, environment },
             }),
         };
     }
@@ -103,13 +113,6 @@ export function requestFor(hook: SiteRefresh): RequestInit {
 }
 
 /**
- * Which edition's marketing site this hook refreshes (stage 9): saroh.in's.
- * saroh.tech is a static build that reads Global's catalogue when it is
- * built, so a Global version reaches it at its next deploy.
- */
-const SITE_HOOKED: Record<Edition, boolean> = { INDIA: true, GLOBAL: false };
-
-/**
  * Queue a revalidation on the caller's transaction. Writes nothing when the
  * hook isn't configured: a job that could only no-op is never queued
  * (backend-jobs.md), and saroh.in then shows the change at its next deploy.
@@ -119,8 +122,7 @@ export async function enqueueSiteRevalidation(
     payload: RevalidatePayload,
     runAt: Date,
 ): Promise<boolean> {
-    if (!SITE_HOOKED[payload.edition ?? "INDIA"]) return false;
-    if (!revalidateHook()) return false;
+    if (!revalidateHook(payload.edition)) return false;
     await tx.job.create({
         data: {
             type: PRICING_REVALIDATE_TYPE,
@@ -139,7 +141,7 @@ export class RevalidateSiteHandler {
     fetchFn: typeof fetch = (input, init) => fetch(input, init);
 
     readonly handle = async (job: Job): Promise<void> => {
-        const hook = revalidateHook();
+        const hook = revalidateHook(readEdition(job.payload));
         const version = readVersion(job.payload);
         if (!hook) {
             // Configured when queued, unset since: nothing to call.
@@ -171,6 +173,14 @@ export class RevalidateSiteHandler {
             `pricing_revalidated job=${job.id} version=${version ?? "?"} via=${hook.kind}`,
         );
     };
+}
+
+function readEdition(payload: unknown): Edition {
+    const value =
+        payload && typeof payload === "object" && "edition" in payload
+            ? payload.edition
+            : undefined;
+    return parseEdition(typeof value === "string" ? value : undefined);
 }
 
 function readVersion(payload: unknown): number | null {

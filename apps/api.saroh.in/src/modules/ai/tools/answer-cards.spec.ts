@@ -276,7 +276,7 @@ describe("table card", () => {
     });
 
     it("a tool with no card, or an empty list, draws none", () => {
-        expect(answerCard("get_hours", {}, new Map(), MEDIA)).toBeNull();
+        expect(answerCard("get_job", {}, new Map(), MEDIA)).toBeNull();
         expect(
             answerCard(
                 "list_orders",
@@ -954,6 +954,244 @@ describe("every link a card can carry", () => {
         for (const href of links)
             expect([href, ok(href)]).toEqual([href, true]);
     });
+
+    // AK1: each answer says where it came from, with a link to that screen.
+    const booking = {
+        booking_id: "b",
+        service_id: "s",
+        service: "Haircut",
+        starts_at: "x",
+        when: "Tue 17 Nov, 10:00 am",
+        status: "confirmed",
+        customer_id: "c",
+        customer_name: who("Asha"),
+        customer_email: null,
+        customer_phone: null,
+        staff_id: null,
+    };
+    const enquiry = {
+        enquiry_id: "e",
+        title: who("Cake order"),
+        status: "open",
+        stage: "New",
+        customer_id: "c",
+        received_at: "2026-11-02T10:00:00Z",
+        message: null,
+    };
+    it.each([
+        [
+            "get_business_summary",
+            {
+                period: "today",
+                timezone: "Asia/Kolkata",
+                from: "2026-11-14",
+                to: "2026-11-14",
+                bookings: 3,
+                came: 2,
+                no_show: null,
+                orders: 1,
+                money_in: null,
+                owed: null,
+                not_shown: ["payments"],
+            },
+            undefined,
+            "/",
+            [
+                ["Bookings", "3"],
+                ["Came", "2"],
+                ["Orders", "1"],
+            ],
+        ],
+        [
+            "get_needs_attention",
+            {
+                total: 2,
+                groups: [
+                    {
+                        kind: "ORDERS",
+                        what: "Orders to pack or hand over",
+                        count: 2,
+                        late: 1,
+                        totals: null,
+                        oldest: null,
+                    },
+                ],
+                owed: null,
+                stock: null,
+                not_shown: [],
+                unavailable: [],
+            },
+            undefined,
+            "/",
+            [["Orders to pack or hand over", "2", "1"]],
+        ],
+        [
+            "get_booking",
+            { booking },
+            undefined,
+            "/bookings/b",
+            [["Tue 17 Nov, 10:00 am", "Haircut", "Asha", "Confirmed"]],
+        ],
+        [
+            "get_order",
+            {
+                order: {
+                    order_id: "o",
+                    number: "ORD-1",
+                    status: "open",
+                    stage: "ready_for_pickup",
+                    payment_status: "paid",
+                    total: "₹180",
+                    customer_id: null,
+                    created_at: "2026-11-13T10:00:00Z",
+                    items: [],
+                    notes: null,
+                },
+            },
+            undefined,
+            "/commerce/orders/o",
+            [["ORD-1", "13 Nov", "Ready for pickup", "Paid", "₹180"]],
+        ],
+        [
+            "get_customer",
+            {
+                customer: {
+                    customer_id: "c",
+                    name: who("Asha"),
+                    email: null,
+                    phone: null,
+                    company: null,
+                    address: null,
+                },
+            },
+            undefined,
+            "/contacts/c",
+            [["Asha"]],
+        ],
+        [
+            "get_hours",
+            {
+                service_id: "s",
+                timezone: "Asia/Kolkata",
+                hours: [{ day: "monday", opens: "09:00", closes: "17:00" }],
+            },
+            { service_id: "s" },
+            "/services/s",
+            [["Monday", "09:00 to 17:00"]],
+        ],
+        [
+            "list_services",
+            {
+                services: [
+                    {
+                        service_id: "s",
+                        name: "Haircut",
+                        duration_minutes: 30,
+                        price: "₹300",
+                        capacity: 1,
+                        status: "active",
+                        timezone: "Asia/Kolkata",
+                    },
+                ],
+                next_cursor: null,
+            },
+            undefined,
+            "/services",
+            [["Haircut", "30 min", "₹300"]],
+        ],
+        [
+            "list_staff",
+            {
+                staff: [
+                    {
+                        staff_id: "t",
+                        name: "Arjun",
+                        title: null,
+                        role: null,
+                        bookable: true,
+                        locations: [],
+                    },
+                ],
+            },
+            undefined,
+            "/bookings/availability",
+            [["Arjun", "Yes"]],
+        ],
+        [
+            "list_enquiries",
+            { enquiries: [enquiry], next_cursor: null },
+            undefined,
+            "/leads",
+            [["Cake order", "New", "2 Nov"]],
+        ],
+        [
+            "get_enquiry",
+            { enquiry },
+            undefined,
+            "/leads/e",
+            [["Cake order", "New", "2 Nov"]],
+        ],
+        [
+            "get_site",
+            {
+                site_id: "w",
+                name: who("Rye Bakery"),
+                published: true,
+                live_url: null,
+                editor_url: "x",
+                publish_needs_approval: false,
+                unpublished_changes: { sections: 0, settings: [] },
+                pages: [
+                    {
+                        page_id: "pg",
+                        title: who("Home"),
+                        path: "/",
+                        is_home: true,
+                        hidden: false,
+                        in_menu: true,
+                        kind: "page",
+                    },
+                ],
+                style: {},
+                navigation: [],
+                footer: null,
+            },
+            undefined,
+            "/sites/w/pages",
+            [["Home", "/", "In menu"]],
+        ],
+        [
+            "get_page",
+            {
+                page_id: "pg",
+                title: who("Home"),
+                path: "/",
+                sections: [
+                    {
+                        section_key: "k",
+                        type: "hero",
+                        hidden: false,
+                        content: null,
+                    },
+                ],
+                cut_for_size: false,
+            },
+            { site_id: "w", page_id: "pg" },
+            "/sites/w?page=pg",
+            [["Hero", "Shown"]],
+        ],
+    ] as const)(
+        "%s says where it came from: a link to its screen",
+        (tool, data, input, href, rows) => {
+            const card = answerCard(tool, data, new Map(), MEDIA, input);
+            expect(askAiInfoCard.safeParse(card).success).toBe(true);
+            if (card?.kind !== "table") throw new Error("a table card");
+            expect(card.data.link?.href).toBe(href);
+            expect(card.data.rows).toEqual(rows);
+            for (const h of [card.data.link?.href, ...(card.data.hrefs ?? [])])
+                expect([h, ok(h)]).toEqual([h, true]);
+        },
+    );
 
     it("list tools with dates, and the presets for today and this month", () => {
         expect(

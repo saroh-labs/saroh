@@ -168,7 +168,7 @@
   buttons (`ctaClasses`) take a surface (`page`, `hero`, `band`, `photo`)
   and carry hover, focus-visible, pressed and disabled states on each.
 
-## Four ways a merchant's site changes shape — **Current** (DEC-287)
+## Four ways a merchant's site changes shape — **Current** (DEC-288)
 
 Keep them apart; each lives in one place and one stored key.
 

@@ -19,7 +19,7 @@ import type { PlanTeaser } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-01";
+export const UPDATED = "2026-12-06";
 
 export const home = {
     /**
@@ -136,7 +136,7 @@ export const home = {
         row: "New in Saroh",
         askAi: {
             title: "Ask AI",
-            plans: "Grow and Pro",
+            plans: "Paid plans",
             languages: "Ask about your business in English, Hinglish or Hindi.",
             plain: "Ask about your business in your own words.",
             rows: "Every answer shows the rows behind it.",
@@ -211,7 +211,7 @@ export const home = {
         lede: "Set up free. Move up when you need more.",
         /** The plan line; the Ask AI half names plans behind its claim. */
         start: "Start on Free.",
-        askAi: "Ask AI comes with Grow and Pro.",
+        askAi: "Ask AI comes with paid plans.",
         compare: "Compare plans",
     },
     faqTitle: "Questions",

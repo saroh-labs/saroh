@@ -78,7 +78,7 @@ describe("the written days (DEC-221)", () => {
             ),
         );
         expect(social).not.toMatch(
-            /posts? and schedules?|Sharing is free|Grow and Pro/,
+            /posts? and schedules?|Sharing is free|Grow and Pro|paid plans/,
         );
     });
 });

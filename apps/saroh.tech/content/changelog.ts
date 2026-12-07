@@ -1,3 +1,7 @@
+import type { ReleaseSwitch } from "@saroh/marketing/feature-switches";
+
+import { featuresOff } from "@/lib/feature-switches";
+
 export interface ChangelogSection {
     name: string;
     body: string;
@@ -14,6 +18,8 @@ export interface ChangelogEntry {
     /** The entry's own page, under the summary. */
     sections?: readonly ChangelogSection[];
     try?: { label: string; href: string };
+    /** Shown only while this release switch is on, as Help's articles are. */
+    feature?: ReleaseSwitch;
 }
 
 /**
@@ -21,7 +27,58 @@ export interface ChangelogEntry {
  * private claims ledger, DEC-203), with no price, plan limit or development
  * address. An entry's title leaves its page title 60 characters or fewer.
  */
-export const CHANGELOG: ChangelogEntry[] = [
+/** Every entry, shown or not: content checks only. */
+export const ALL_CHANGELOG: ChangelogEntry[] = [
+    {
+        slug: "use-saroh-from-your-ai-assistant",
+        date: "2026-12-07",
+        title: "Use Saroh from your AI app",
+        summary:
+            "Connect Claude, ChatGPT or another AI app to your business, then ask in your own words: add a product, look up today's bookings, move one, or draft a page on your site.",
+        tag: "Both",
+        sections: [
+            {
+                name: "It can do only what you can",
+                body: "Add a product, change your hours, find a free time, make or move a booking, or look up a customer. Website changes stay a draft until you publish them in Saroh.",
+            },
+            {
+                name: "Everything on record",
+                body: "Settings \u203a API and AI apps lists each app you connected and every change it made. Disconnect it at any time.",
+            },
+        ],
+        try: { label: "See AI apps", href: "/features/ai-apps" },
+        feature: "ai-apps",
+    },
+    {
+        slug: "api-keys-and-webhooks",
+        date: "2026-12-07",
+        title: "API keys and webhooks",
+        summary:
+            "Make API keys for a developer or your own website, and webhooks that tell your systems the moment an order is paid or a booking is made.",
+        tag: "Both",
+        try: { label: "See the API", href: "/developers" },
+        feature: "developers",
+    },
+    {
+        slug: "ask-ai",
+        date: "2026-12-07",
+        title: "Ask AI about your business",
+        summary:
+            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Answers from your own records",
+                body: "It answers from the same records Home and Insights use, says where each answer came from and links to that screen.",
+            },
+            {
+                name: "Nothing saved without you",
+                body: "A change comes as a card you confirm, with Undo the same day. It never deletes, cancels or refunds.",
+            },
+        ],
+        try: { label: "See Ask AI", href: "/features/ask-ai" },
+        feature: "ask-ai",
+    },
     {
         slug: "fewer-false-alarms",
         date: "2026-11-04",
@@ -110,6 +167,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         try: { label: "Try the tools", href: "/tools" },
     },
 ];
+
+/** The entries this build shows. */
+export const CHANGELOG: readonly ChangelogEntry[] = ALL_CHANGELOG.filter(
+    (e) => !e.feature || !featuresOff().includes(e.feature),
+);
 
 export const changelogPath = (e: Pick<ChangelogEntry, "date" | "slug">) =>
     `/changelog/${e.date}-${e.slug}`;

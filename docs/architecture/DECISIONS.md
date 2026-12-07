@@ -2424,7 +2424,8 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
 - Decision:
     - **Additions apply at once.** On an older version, a row its plan includes on the live version but not on its own reads as the live cell, from the moment the version goes live.
     - **Nothing else does.** A row taken away, a lower or higher limit and a new price still wait for a move and its notice, as KTD-4 and DEC-161 say.
-- Rules: `withLiveAdditions` in `packages/pricing-catalog/src/moves.ts`, applied by `CatalogueAccessService.resolve`.
+    - **Amended 7 Dec 2026 (owner): a higher limit is an addition too.** "When we add something new, it should be added on that day of update, not something that should be waiting." An included cell whose limit is larger on the live version, or has none there, counted over the same period, reads as the live cell at once (Max's Ask AI from 500 to 3,000 a month reached every Max business the day it was published). A row taken away, a lower limit and a new price still wait. The publish screen says so under both choices.
+- Rules: `withLiveAdditions` in `packages/pricing-catalog/src/moves.ts`, applied by `CatalogueAccessService.resolve`; the publish words in `apps/admin.saroh.in/components/plans/publish/publish-panel.tsx` and `impact-list.tsx`.
 
 ## DEC-187 Milestones say where a business came from, and the list grows by two prompt events
 
@@ -3068,6 +3069,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     4. **Reassigning makes a new event and Meet link on the new person's calendar** and deletes the old person's event with no email: the customer gets Google's invite and Saroh's one "reassigned" notice, not a cancellation as well. A new person with no connected calendar leaves the booking with no Google event, and the answer says so. Google emails a cancellation only when the booking itself is cancelled.
     5. **Who can join the Meet** is a business-wide default, overridden per service, overridden per booking: Only invited people (RESTRICTED), Anyone in the host's organisation (TRUSTED) or Anyone with the link (OPEN), Meet's `accessType`. Applied when the link is made and whenever the choice changes; what Google actually applied is kept and shown (a personal Gmail host may stay TRUSTED).
     6. **"Google Meet" is a booking's own choice:** on New booking and as "Add Meet link" on an existing booking (or a pasted link of the business's own). A move keeps the same event and the same Meet link.
+- Amended 6 Dec 2026 (owner, for the privacy policy Google reviews): **when Google cuts access** (the person removes Saroh in their Google account, or the grant lapses), the token, busy times and calendar choices go at once, as on Disconnect; the address and the record of each event stay for the same 30 days (`purgeDisconnected` takes LAPSED rows by `lapsedAt`), and a reconnect starts on the primary calendar.
 - Consequences: owners and admins see which team members have connected and can disconnect someone (audited). Everything stays behind `GOOGLE_CALENDAR` and the plan's `integrations` row. The catalogue gains the `google-accounts` row; until a published version has it, everyone has one account.
 
 ## DEC-234 Settings › Providers is Integrations, and holds the person's own Google Calendar
@@ -3712,7 +3714,16 @@ yearly offer price
 - Amended 2026-12-04 (owner): **Google sign-in is back on Global.** The owner added saroh.tech to the Google client. Plain sign-in asks only for name, email and profile, which shows no unverified-app warning; the Calendar scopes still wait on Google's verification.
 - Rules: `packages/edition/src/index.ts` (`googleSignIn`), `apps/api.saroh.in/src/modules/sign-in-options/sign-in-options.ts`.
 
-## DEC-287 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
+## DEC-287 Ask AI runs on Anthropic's standard API terms: no training, up to 30 days' retention, said in the privacy policy
+
+**Status: Accepted — 2026-12-04** · owner (4 Dec 2026: "go with B")
+
+- Context: the `ASK_AI` switch said merchants get Ask AI only once Anthropic confirms zero data retention in writing. Anthropic's commercial terms do not train on API content by default, and keep it for 30 days; zero data retention is a separate agreement for qualifying accounts, and may not cover the newest models.
+- Decision: **Ask AI may reach merchants on the standard terms.** The privacy policy (both editions) says Anthropic keeps Ask AI content under its own data retention policy, with a pointer to privacy.anthropic.com, and does not use it to train its models. Amended the same day (owner): point to Anthropic's policy rather than name its 30 days, so the page stays right if Anthropic changes it. Zero data retention can still be asked for and tightened later.
+- Unchanged: Ask AI is for paying plans (DEC-220); it receives no Google Calendar data.
+- Rules: `apps/api.saroh.in/src/modules/feature-flags/flags.ts` (`ASK_AI` purpose), `apps/saroh.in/content/privacy.ts` and `apps/saroh.tech/content/legal.ts` (the Anthropic row).
+
+## DEC-288 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
 
 **Status: Accepted — 2026-12-05** · owner (5 Dec 2026: merchants see all layouts, recommended first; one template with a business switcher; the merchant chooses the customer account's look) · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` (KTD-1 to KTD-8) · builds on DEC-172, DEC-216, DEC-228, DEC-237
 
@@ -3726,9 +3737,9 @@ yearly offer price
     - **One Complete template with business profiles** (`complete@1`, profiles such as `complete:florist`) rather than one template per trade (later units).
 - Rules: `packages/block-contract/src/fixtures.ts` (`recommended`, `order`, `needs`), `packages/block-contract/src/variants.ts` (`orderedVariants`, `unknownVariantError`), `apps/api.saroh.in/src/modules/sites/sites.service.ts` (`replaceDraftSections`), `apps/api.saroh.in/src/modules/mcp/tools/site.tools.ts` (`assertKnownLayout`).
 
-## DEC-288 One checkout for every look; Classic's in-sheet checkout is retired
+## DEC-289 One checkout for every look; Classic's in-sheet checkout is retired
 
-**Status: Accepted — 2026-12-07** · owner (7 Dec 2026, asked about retiring Classic's in-sheet checkout for the 5 Dec shop pages: "yes you can replace these") · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` → Deferred to Follow-Up Work · builds on DEC-287
+**Status: Accepted — 2026-12-07** · owner (7 Dec 2026, asked about retiring Classic's in-sheet checkout for the 5 Dec shop pages: "yes you can replace these") · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` → Deferred to Follow-Up Work · builds on DEC-288
 
 - Context: the 5 Dec boards (`ft-shop`) design one shop page, product page, bag, checkout and order-placed page for every look. Today Classic checks out in a sheet over the page while the other looks use their own pages.
 - Decision: **the next plan builds one checkout, from the `ft-shop` boards, for every look, and Classic's in-sheet checkout goes.** The same yes covers replacing today's shop, product, bag and order-placed pages and the booking flow with the `ft-shop` and `ft-book` designs.

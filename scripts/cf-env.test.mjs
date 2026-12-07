@@ -158,7 +158,21 @@ test("the scheduled run deploys nothing when this isn't the launch", () => {
     assert.equal(launchWait([LAUNCH_AT], at(-7 * 86_400_000)), "none");
 });
 
-test("saroh.in's release switches: on in dev, left out (off) in production", () => {
+test("saroh.in's release switches: on in dev; in production only the released ones", () => {
+    // Released 6 Dec 2026 (AI apps, the API and Ask AI, FEATURE_RELEASE.md).
+    const RELEASED = new Set([
+        "NEXT_PUBLIC_AI_APPS",
+        "NEXT_PUBLIC_ASK_AI",
+        "NEXT_PUBLIC_DEVELOPERS",
+        "NEXT_PUBLIC_DOCS",
+    ]);
+    // saroh.tech: Ask AI, AI apps and the API (owner, 7 Dec 2026).
+    const TECH_RELEASED = new Set([
+        "NEXT_PUBLIC_AI_APPS",
+        "NEXT_PUBLIC_ASK_AI",
+        "NEXT_PUBLIC_DEVELOPERS",
+        "NEXT_PUBLIC_DOCS",
+    ]);
     const SWITCHES = [
         "NEXT_PUBLIC_TEMPLATES",
         "NEXT_PUBLIC_AI_APPS",
@@ -173,14 +187,28 @@ test("saroh.in's release switches: on in dev, left out (off) in production", () 
     const tech = buildVars("apps/saroh.tech", "production", new Date(8.64e15));
     for (const name of SWITCHES) {
         assert.equal(dev[name], "on", `${name} in saroh.in's dev vars`);
-        assert.equal(prod[name], undefined, `${name} in saroh.in's production`);
-        assert.equal(tech[name], undefined, `${name} in saroh.tech's production`);
+        assert.equal(
+            prod[name],
+            RELEASED.has(name) ? "on" : undefined,
+            `${name} in saroh.in's production`,
+        );
+        assert.equal(
+            tech[name],
+            TECH_RELEASED.has(name) ? "on" : undefined,
+            `${name} in saroh.tech's production`,
+        );
     }
 });
 
 // A deploy's build fails without its catalogue (lib/plans.ts, CF_DEPLOY=1), and
 // each site must read its own edition's API (the API picks it by host).
 test("production builds of saroh.in and saroh.tech get their own edition's API", () => {
-    assert.equal(appVars("apps/saroh.in", "production").API_URL, "https://api.saroh.in");
-    assert.equal(appVars("apps/saroh.tech", "production").API_URL, "https://api.saroh.tech");
+    assert.equal(
+        appVars("apps/saroh.in", "production").API_URL,
+        "https://api.saroh.in",
+    );
+    assert.equal(
+        appVars("apps/saroh.tech", "production").API_URL,
+        "https://api.saroh.tech",
+    );
 });

@@ -485,6 +485,91 @@ export const ALL_HELP: readonly HelpArticle[] = [
         ],
     },
     /*
+     * Ask AI, after saroh.in's ask-ai help (board VHAskAi), for one person
+     * outside India: English examples, no Indian names, no plan named
+     * (DEC-078). Read against app.saroh.in components/ask-ai (panel,
+     * draft-card, more-menu, thread) and the API's ai/ module, 7 Dec 2026.
+     */
+    {
+        slug: "ask-ai",
+        task: "Ask AI about your business",
+        group: "AI apps",
+        minutes: 3,
+        line: "Ask about your business in your own words, and confirm any change before it's saved.",
+        intro: "Ask AI sits at the top of Saroh. Ask how the week went, what's selling or who hasn't been back, and it answers from your own records. Ask it to add or change something and it shows a card to check first.",
+        steps: [
+            {
+                title: "Open Ask AI",
+                text: "Press Ask AI at the top of any screen, next to Search. The panel opens beside the screen you're on. Tap one of the ready questions to ask it, or type your own.",
+            },
+            {
+                title: "Ask in your own words",
+                text: "Type a question and press Enter, like \u201cHow many bookings this week?\u201d or \u201cWhat sold best this month?\u201d. Each answer shows where it came from, with a link like Open in Bookings to the same list.",
+            },
+            {
+                title: "Ask it to add or change something",
+                text: "Ask, like \u201cMove Sam's booking to Saturday 11 am\u201d. Ask AI never saves by itself: it shows a card with what will change, the old value struck through. Press the card's button, like Move booking, or Cancel. It never deletes, cancels or refunds.",
+            },
+            {
+                title: "Undo, or look back",
+                text: "Once confirmed, the card says what happened, with Undo until the end of the day if nothing changed since. Your conversations are in the panel's history, the clock icon.",
+            },
+        ],
+        note: "Your question and the business details needed to answer it go to Anthropic, our AI provider, under its own data policy. Only you can read your conversations, and they're deleted after 90 days. Ask AI has a lock on it? It isn't part of your plan, and the lock shows the way to move up.",
+        next: doInSaroh("/ask"),
+        related: [
+            "take-your-first-order",
+            "add-your-first-product",
+            "set-your-hours",
+        ],
+        feature: "ask-ai",
+    },
+    /*
+     * API keys and webhooks, after saroh.in's api-keys-and-webhooks help
+     * (board VHApi), for one person outside India: text steps, the Global
+     * docs. Read against app.saroh.in components/settings/developers
+     * (keys, secret-once, webhooks) and docs.saroh.in api/keys, webhooks,
+     * 7 Dec 2026. Plans come from the catalogue (DEC-078): none named.
+     */
+    {
+        slug: "api-keys-and-webhooks",
+        task: "Make an API key or a webhook",
+        group: "AI apps",
+        minutes: 5,
+        line: "Give a developer or your website a key, and tell your own systems when something happens.",
+        intro: "A key lets your developer's server, a tool like n8n, or your own website work with your business. A webhook tells your systems the moment something happens, like a new order. You only need these if a developer asks for them.",
+        steps: [
+            {
+                title: "Open Connections and make a key",
+                text: "In Saroh, open Settings \u203a API and AI apps, then the Connections tab (API keys). Press New key.",
+            },
+            {
+                title: "Choose the kind and what it can do",
+                text: "Under Kind of key, pick Website key (read-only) for your own website, or Server key for your developer's server or a tool like n8n. Give it a Name. For a server key, tick See or Change for each area under What it can do, then press Create key.",
+            },
+            {
+                title: "Copy it once",
+                text: "Copy your key now shows the whole key, once. Press Copy key, give it only to your developer, then press I've saved it. Saroh keeps only a fingerprint, so nobody can show it to you again.",
+            },
+            {
+                title: "Replace or revoke a key",
+                text: "Open a key from the list. Replace key gives you a new one, and the old one keeps working for 24 hours while you switch. Revoke stops it at once, and it can't be undone.",
+            },
+            {
+                title: "Add a webhook address",
+                text: "Open the Notifications to your systems tab (webhooks) and press Add an address. Paste an https address on your own server, give it a Name, tick what it should hear about under Tell it when, and press Add address. Its signing secret shows once: give it to your developer.",
+            },
+            {
+                title: "Send a test",
+                text: "Open the address and press Send a test. Latest messages shows it as Delivered, or Failed with the reason. Your developer checks the X-Saroh-Signature header on every message, as the developer docs show.",
+            },
+        ],
+        note: "No Connections tab? Keys and webhooks don't come with every plan: the lock shows the way to move up. Live keys act on your real business: there's no test mode yet.",
+        next: doInSaroh("/settings/developers"),
+        related: ["connect-claude", "ask-ai", "take-your-first-order"],
+        feature: "developers",
+    },
+    /*
      * AI apps and Share (plan 2026-11-13-002, U16): after saroh.in's
      * connect-claude, connect-chatgpt, connect-other-ai-apps and share-a-post
      * (boards VHClaude, VHChatgpt, VHOtherApps, VHShare), for one person on

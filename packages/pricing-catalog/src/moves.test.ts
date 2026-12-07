@@ -105,6 +105,25 @@ describe("withLiveAdditions (DEC-186)", () => {
         expect(cell(own, "roles", "b").inc).toBe(false);
     });
 
+    it("gives a larger limit, or no limit, at once; never a lower one (owner, 7 Dec 2026)", () => {
+        const own = fixture();
+        const before = cell(own, "members", "b");
+        if (!before.inc || before.limit === null) throw new Error("fixture");
+        const live = edit(own, (c) => {
+            const m = mod(c, "members");
+            const b = m.cells.b;
+            if (b.inc) m.cells.b = { ...b, limit: (b.limit ?? 0) + 5 };
+            const a = m.cells.a;
+            if (a.inc && a.limit !== null)
+                m.cells.a = { ...a, limit: a.limit - 1 };
+        });
+
+        const out = withLiveAdditions(own, live);
+
+        expect(cell(out, "members", "b")).toEqual(cell(live, "members", "b"));
+        expect(cell(out, "members", "a")).toEqual(cell(own, "members", "a"));
+    });
+
     it("gives an older version a row that is new since, as the live one has it", () => {
         const own = edit(fixture(), (c) => {
             c.modules = c.modules.filter((m) => m.id !== "roles");

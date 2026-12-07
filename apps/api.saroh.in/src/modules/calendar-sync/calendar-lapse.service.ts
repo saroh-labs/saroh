@@ -18,7 +18,7 @@ export const SYNC_FAILED_QUIET_MS = 24 * 60 * 60_000;
  * Google refused a connection's token (`invalid_grant`: access revoked,
  * six months unused, testing mode's 7 days, a Workspace limit). Every path
  * that meets the refusal comes here (#1047, U7):
- * - the connection goes LAPSED, its token dropped, its choices kept, so
+ * - the connection goes LAPSED, its token, busy times and choices dropped, so
  *   syncing stops for it and slots go on Saroh's own times;
  * - the person is told once, in their own alerts: "Reconnect Google
  *   Calendar". Only the write that made the change tells them, so ten jobs

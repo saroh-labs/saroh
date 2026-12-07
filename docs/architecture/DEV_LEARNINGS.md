@@ -12,6 +12,49 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Release — the API shipped with every plan locked
+
+**Symptom**: 7 Dec 2026, a day after the API and webhooks were released
+(#1574/#1575), no business in production could make an API key, call the
+server or storefront API, or add a webhook. saroh.in's /developers said
+owners could.
+**Cause**: the API rows were off on every plan in every catalogue version,
+dev included, since the first. The runbook's §4 (owner, admin) said to put
+them on paid plans; nobody did, and nothing checked. The release check reads
+only the repo, and on dev the walk-through used a business with per-business
+overrides, so every test passed.
+**Fix**: India v11 and Global v12 put the API on Grow, Pro and Max, tiered
+(owner). `pnpm check:catalogue-live` reads each edition's published pricing
+and fails when a switch that sells something has no plan including it, or
+its row isn't shown. The production check now makes an API key and sends a
+webhook test on a paid business.
+**Rule**: `scripts/check-catalogue-live.mjs`; `FEATURE_RELEASE.md` §2 steps
+5 and 6. Test a release on a business without overrides.
+
+---
+
+## Release — Ask AI went live on saroh.tech without its help or changelog entry
+
+**Symptom**: 7 Dec 2026, Ask AI's switch was turned on in saroh.tech's
+production settings and merged into development (#1580). The release check
+reported ready, but saroh.tech had no Ask AI help article and no changelog
+entry, saroh.tech's tests only passed with the switch off, and the PR went
+in with no security review and no owner yes to merge.
+**Cause**: `check-feature-release` read only saroh.in, so saroh.tech's
+switches had no checklist. saroh.tech's changelog had no way to wait on a
+switch, and its nav, states and hreflang tests pinned the switch-off state.
+An earlier "merge the release PR" was taken to cover the next PR too.
+**Fix**: the check now reads saroh.tech's production switches and requires,
+for each announced one, the feature page, a help article and a changelog
+entry tagged `feature: "<key>"` (`checkTech`). saroh.tech's changelog
+entries take `feature:` as its help does. The tests read the switch, and
+the Ask AI pair is in `hreflang.json`.
+**Rule**: `scripts/check-feature-release.mjs` (run by `pnpm prepush`);
+`FEATURE_RELEASE.md` §1. A merge approval is for one PR; every PR into
+`development` that touches public pages gets the security review first.
+
+---
+
 ## Merchant app — React Query screens saved into the wrong business, showed the last person's answers, and didn't update on return
 
 **Symptom**: 26 Nov 2026, a pre-release review of the move to React Query
@@ -7699,3 +7742,17 @@ object doesn't prove the read carries the field.
 **Cause**: the Tailwind class sorter in prettier (lint-staged on commit) trims a leading space inside a class string in a `className` template, so `" max-[699px]:hidden"` became `"max-[699px]:hidden"` again. The tests had passed on the unformatted file.
 **Fix**: the conditional class sits in a plain `const` outside `className` (`look-header-parts.tsx`), which the sorter leaves alone.
 **Rule**: a conditional class that needs its own leading space goes in a variable, not inside the `className` template; rerun the tests after the commit hook has formatted the file.
+
+## Ad visitors' utm never reached the sign-up count (5 Dec 2026)
+
+**Symptom**: Meta reported 30 visits from an ad tagged `utm_source=meta`, and no `signup_page_viewed` that day carried any utm.
+**Cause**: accounts' `sourceOf` read `src` and utm from the sign-up link whenever it held any of them, and the `saroh_src` cookie only otherwise. Every Start free button on saroh.in adds its own `src`, so the cookie, the only place the ad's utm was kept, was never read. A unit test asserted that behaviour. A live check (one view through `?src=home-hero`, one without, the same cookie) showed it.
+**Fix**: `src` comes from the link, else the cookie; utm from the link only when it carries some, else the cookie. `utm_content` is kept now too, from saroh.in's cookie to the event and the business.
+**Rule**: test a tracking path the way a visitor travels it (land with tags, click a real button), not one hop at a time.
+
+## The privacy policy promised a deletion one calendar path didn't do (6 Dec 2026)
+
+- **Symptom:** the policy (rewritten for Google's OAuth review) said removing Saroh in your Google account deletes your calendar choices and busy times; a reviewing agent found the lapse path (`markLapsed`) kept both, with no end date.
+- **Cause:** the policy was checked against the Disconnect path only; Google cutting access is a second way a connection ends, and it was written to keep choices for a reconnect (U7) before the policy said otherwise.
+- **Fix:** `markLapsed` drops busy times and choices too; the sweep deletes LAPSED rows 30 days after `lapsedAt`, as it does DISCONNECTED ones. Both policies say what stays and for how long.
+- **Rule:** before a privacy sentence says "deletes", find every path that ends the thing (button, admin, leaving, account closed, provider revoking, expiry) and check each one. DEC-233's 6 Dec amendment.

@@ -114,7 +114,9 @@ drawing (KTD-6); only another company's screen is drawn (`panel`). Add one entry
 
 Then, against a local stack on a fresh throwaway database seeded with the
 showcase (`docs/architecture/LOCAL_DEV.md`;
-`DATABASE_TARGET_CONFIRM=<db> pnpm --filter @saroh/database db:seed:showcase`):
+`DATABASE_TARGET_CONFIRM=<db> pnpm --filter @saroh/database db:seed:showcase`;
+add `--shots` for the AI apps and API articles, whose connections, key and
+webhook address live only on the shots database, `seed/showcase/help-shots.ts`):
 
 ```bash
 pnpm --filter @saroh/e2e shots help-connect-razorpay-1 help-connect-razorpay-2

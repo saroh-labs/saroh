@@ -102,7 +102,11 @@ One commit on the batch branch, for one feature, after the owner's go:
    the docs). The README is public the day it merges, so it never names a
    feature before its switch is on. At the Global launch, the headline and
    the opening paragraph name both editions, saroh.in and saroh.tech.
-8. Run `pnpm prepush`, then the check with `--feature <key>`.
+8. **saroh.tech**, when the feature goes live there too: its switch in
+   `apps/saroh.tech/wrangler.jsonc` production vars, a help article and a
+   changelog entry in `apps/saroh.tech/content/` each tagged
+   `feature: "<key>"`; the check holds it (`checkTech`).
+9. Run `pnpm prepush`, then the check with `--feature <key>`.
 
 ## 2. Release, per feature (owner)
 
@@ -116,11 +120,16 @@ One commit on the batch branch, for one feature, after the owner's go:
 4. **Deploy.** The owner runs `deploy-frontends` with app `web`,
    environment `production` (and `application` when the app's switch
    changed). Nothing deploys on a schedule.
-5. **Production check.** The feature page, its help articles, its
+5. **The catalogue.** `pnpm check:catalogue-live` passes: every switch
+   that sells something (Ask AI, the API) is shown on each edition's
+   published pricing page with at least one plan including it. A feature
+   can be switched on with every plan locked; only this sees it.
+6. **Production check.** The feature page, its help articles, its
    Integrations entries, the changelog entry, the home grid and nav count,
    the pricing row and the /for/ pages' new lines show; with the switch off
-   they did not. Sign in from each offered AI app once against production.
-6. **Day 1.** The email to businesses, the social posts and the demo film.
+   they did not. Sign in from each offered AI app once against production,
+   and on a paid business make one API key and send one webhook test.
+7. **Day 1.** The email to businesses, the social posts and the demo film.
 
 Roll back by removing the switch from production vars and redeploying
 `web`; the API flag goes off in the admin console.
@@ -208,5 +217,4 @@ work: they need pre-issued client IDs and a client secret at registration.
 - **The "Add a connector" step needs a drawn panel.** `ai-connect` on the
   AI apps page is another company's form and can't be captured: draw it as
   a panel (as help's drawn panels do), so the step needs no shot.
-- **Ask AI** is refused until its screens and API land (plan
-  2026-11-13-001) and §17.2's rows are read against them.
+- **Ask AI** released 6 Dec 2026 (§17.2 read against the built code).

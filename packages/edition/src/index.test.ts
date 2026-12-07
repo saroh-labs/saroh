@@ -225,6 +225,10 @@ describe("the edition profiles (DEC-204 item 7)", () => {
         },
         defaultZone: { INDIA: "Asia/Kolkata", GLOBAL: "UTC" },
         hinglishCaptions: { INDIA: true, GLOBAL: false },
+        siteDeploy: {
+            INDIA: { app: "web", productionOnly: false },
+            GLOBAL: { app: "tech", productionOnly: true },
+        },
         supportEmail: {
             INDIA: "contact@saroh.in",
             GLOBAL: "support@saroh.tech",

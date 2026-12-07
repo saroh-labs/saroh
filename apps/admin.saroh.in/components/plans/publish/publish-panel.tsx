@@ -135,8 +135,9 @@ export function PublishPanel({
                             They keep their current terms
                         </span>
                         <span className="text-[12px] text-muted-foreground">
-                            Only businesses that join or change plan get this
-                            version.
+                            What it adds (a module, more room) reaches them the
+                            day it goes live. Nothing is taken away and their
+                            price stays.
                         </span>
                     </span>
                 </Choice>
@@ -146,7 +147,8 @@ export function PublishPanel({
                             Move them at their next renewal
                         </span>
                         <span className="text-[12px] leading-[1.45] text-muted-foreground">
-                            Each business moves on its first billing date at
+                            What it adds reaches them the day it goes live. The
+                            rest moves on each business's first billing date at
                             least 7 days after this goes live (30 when its price
                             changes), and is told that far ahead. A new price
                             waits for the business to approve it; until then it
@@ -192,8 +194,8 @@ export function PublishPanel({
                                 ? `It goes live on ${formatDate(goLive)}, and the pricing page changes then.`
                                 : "It goes live now, and the pricing page changes with it."}{" "}
                             {policy === "move"
-                                ? "Businesses already on a plan move at their next renewal at least 7 days after it goes live, or 30 when their price changes, and are told that far ahead. A new price waits for each business to approve it; until then it keeps paying what it pays."
-                                : "Businesses already on a plan keep their current terms."}
+                                ? "What it adds reaches every business the day it goes live. The rest moves at each business's next renewal at least 7 days after it goes live, or 30 when its price changes, told that far ahead. A new price waits for each business to approve it; until then it keeps paying what it pays."
+                                : "What it adds reaches every business the day it goes live. Nothing is taken away, and prices stay as they are."}
                         </p>
                         {changes.length > 0 && (
                             <>
