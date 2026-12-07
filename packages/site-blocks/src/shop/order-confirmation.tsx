@@ -86,6 +86,11 @@ export interface OrderConfirmationData {
      * them. Absent from an older API, and then no progress line is drawn.
      */
     steps?: AccountTrackStep[];
+    /**
+     * The GSTIN they gave at checkout for this order's invoice (U1); null
+     * or absent without one.
+     */
+    gstin?: string | null;
 }
 
 /**

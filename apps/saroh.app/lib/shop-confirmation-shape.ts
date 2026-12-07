@@ -148,6 +148,10 @@ export function confirmationOf(body: unknown): OrderConfirmationData | null {
                 ? body.email
                 : null,
         ...(steps ? { steps } : {}),
+        // The GSTIN for the invoice (U1): only a well-formed one is shown.
+        ...(isString(body.gstin) && /^[0-9A-Z]{15}$/.test(body.gstin)
+            ? { gstin: body.gstin }
+            : {}),
     };
 }
 

@@ -6,6 +6,7 @@ import {
     lookOf,
     LookOrderPlaced,
     OrderConfirmation,
+    reachOf,
 } from "@saroh/site-blocks";
 
 import {
@@ -20,6 +21,7 @@ import { VisitStep } from "@/components/visit-step";
 import { accountAreaOn } from "@/lib/account-area";
 import { getSiteForPage } from "@/lib/publication";
 import { getOrderConfirmation } from "@/lib/shop-confirmation";
+import { getSiteContact } from "@/lib/site-contact";
 import { getFooterFacts, soldByFor } from "@/lib/site-footer";
 
 /**
@@ -53,11 +55,13 @@ export default async function ShopOrderPage({
     const resolved = await getSiteForPage(domain);
     if (!resolved?.siteId) notFound();
 
-    const [lookup, facts] = await Promise.all([
+    const [lookup, facts, contact] = await Promise.all([
         getOrderConfirmation(resolved.siteId, orderId),
         // "Sold by ‹legal name›" (DEC-121): the footer's own read, shared
         // with the layout's through `cache`.
         getFooterFacts(resolved.siteId),
+        // The phone and WhatsApp offered when the order can't be found.
+        getSiteContact(resolved.siteId).catch(() => null),
     ]);
     const ordersHref =
         lookup.ok && accountAreaOn()
@@ -101,7 +105,7 @@ export default async function ShopOrderPage({
     return look ? (
         <>
             {paid}
-            <LookOrderPlaced look={look} {...props} />
+            <LookOrderPlaced look={look} reach={reachOf(contact)} {...props} />
         </>
     ) : (
         <>

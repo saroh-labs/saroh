@@ -73,6 +73,18 @@ describe("confirmationOf", () => {
         expect(odd).not.toHaveProperty("steps");
     });
 
+    it("keeps a well-formed GSTIN for the invoice, and nothing else (U1)", () => {
+        expect(
+            confirmationOf({ ...BODY, gstin: "29AAAAA0000A1ZY" })?.gstin,
+        ).toBe("29AAAAA0000A1ZY");
+        expect(confirmationOf({ ...BODY, gstin: null })).not.toHaveProperty(
+            "gstin",
+        );
+        expect(
+            confirmationOf({ ...BODY, gstin: "<b>bad</b>" }),
+        ).not.toHaveProperty("gstin");
+    });
+
     it("keeps when the pick-up place is open (UX-025)", () => {
         const open = {
             ...BODY,

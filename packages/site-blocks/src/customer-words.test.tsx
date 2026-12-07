@@ -86,8 +86,9 @@ describe("the customer's words, across every block", () => {
                     text,
                 ) &&
                 // A product collection is the merchant's own word for a
-                // group of products, and a cookie notice is about data.
-                !/collection|cookie|PICKUP|pickup[.A-Z?]|collectFrom|\bpickup\b\s*[:=?&)|]/.test(
+                // group of products, a cookie notice is about data, and
+                // `-pickup-` is a DOM id, never shown.
+                !/collection|cookie|PICKUP|pickup[.A-Z?]|-pickup-|collectFrom|\bpickup\b\s*[:=?&)|]/.test(
                     text,
                 ) &&
                 !at.startsWith("cookie-notice.tsx") &&
