@@ -12,6 +12,27 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Release — the API shipped with every plan locked
+
+**Symptom**: 7 Dec 2026, a day after the API and webhooks were released
+(#1574/#1575), no business in production could make an API key, call the
+server or storefront API, or add a webhook. saroh.in's /developers said
+owners could.
+**Cause**: the API rows were off on every plan in every catalogue version,
+dev included, since the first. The runbook's §4 (owner, admin) said to put
+them on paid plans; nobody did, and nothing checked. The release check reads
+only the repo, and on dev the walk-through used a business with per-business
+overrides, so every test passed.
+**Fix**: India v11 and Global v12 put the API on Grow, Pro and Max, tiered
+(owner). `pnpm check:catalogue-live` reads each edition's published pricing
+and fails when a switch that sells something has no plan including it, or
+its row isn't shown. The production check now makes an API key and sends a
+webhook test on a paid business.
+**Rule**: `scripts/check-catalogue-live.mjs`; `FEATURE_RELEASE.md` §2 steps
+5 and 6. Test a release on a business without overrides.
+
+---
+
 ## Release — Ask AI went live on saroh.tech without its help or changelog entry
 
 **Symptom**: 7 Dec 2026, Ask AI's switch was turned on in saroh.tech's

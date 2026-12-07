@@ -34,11 +34,12 @@ const allLinks = [
 describe("the nav", () => {
     it("has saroh.in's nine features and four solutions, in its order", () => {
         const shown = FEATURES.map((f) => f.href.split("/").pop());
-        // Ask AI joins while its switch is on (production, 7 Dec 2026).
-        expect(shown.includes("ask-ai")).toBe(
-            !featuresOff().includes("ask-ai"),
-        );
-        expect(shown.filter((s) => s !== "ask-ai")).toEqual([
+        // Ask AI and AI apps join while their switches are on (production, 7 Dec 2026).
+        const joins = ["ask-ai", "ai-apps"] as const;
+        for (const k of joins) {
+            expect(shown.includes(k), k).toBe(!featuresOff().includes(k));
+        }
+        expect(shown.filter((s) => !joins.some((k) => k === s))).toEqual([
             "dashboard",
             "products",
             "orders",

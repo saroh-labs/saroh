@@ -87,6 +87,14 @@
             "in": "/features/ask-ai"
         },
         {
+            "tech": "/features/ai-apps",
+            "in": "/features/ai-apps"
+        },
+        {
+            "tech": "/developers",
+            "in": "/developers"
+        },
+        {
             "tech": "/features/insights",
             "in": "/features/insights"
         },

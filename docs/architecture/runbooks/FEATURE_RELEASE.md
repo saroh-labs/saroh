@@ -120,11 +120,16 @@ One commit on the batch branch, for one feature, after the owner's go:
 4. **Deploy.** The owner runs `deploy-frontends` with app `web`,
    environment `production` (and `application` when the app's switch
    changed). Nothing deploys on a schedule.
-5. **Production check.** The feature page, its help articles, its
+5. **The catalogue.** `pnpm check:catalogue-live` passes: every switch
+   that sells something (Ask AI, the API) is shown on each edition's
+   published pricing page with at least one plan including it. A feature
+   can be switched on with every plan locked; only this sees it.
+6. **Production check.** The feature page, its help articles, its
    Integrations entries, the changelog entry, the home grid and nav count,
    the pricing row and the /for/ pages' new lines show; with the switch off
-   they did not. Sign in from each offered AI app once against production.
-6. **Day 1.** The email to businesses, the social posts and the demo film.
+   they did not. Sign in from each offered AI app once against production,
+   and on a paid business make one API key and send one webhook test.
+7. **Day 1.** The email to businesses, the social posts and the demo film.
 
 Roll back by removing the switch from production vars and redeploying
 `web`; the API flag goes off in the admin console.
