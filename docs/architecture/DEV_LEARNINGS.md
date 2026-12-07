@@ -7763,3 +7763,10 @@ object doesn't prove the read carries the field.
 - **Cause:** the footer marks today's opening hours from the real clock, and the snapshot was written on a day the fixture's "Wednesday to Sunday" row covered.
 - **Fix:** the test pins the clock (Wednesday 2 Dec 2026, 10:00 in Mumbai) with `vi.setSystemTime`, as `bakery-template.test.tsx` does.
 - **Rule:** a snapshot or text check of anything that draws opening hours, "open now" or "today" pins the date first.
+
+## A trailing-slash regex CodeQL marked high, again (7 Dec 2026)
+
+- **Symptom:** CodeQL failed PR #1585 with js/polynomial-redos on `builtInRoute` (`packages/block-contract/src/site-routes.ts`).
+- **Cause:** the new code trimmed trailing slashes with `.replace(/\/+$/, "")`, which is quadratic on a long run of slashes; the API already had `trimTrailingSlashes` (`apps/api.saroh.in/src/common/paths.ts`) for this reason, but block-contract can't import it.
+- **Fix:** the same loop in `site-routes.ts`, with a test of 50,000 slashes.
+- **Rule:** trim slashes with a loop wherever the input comes from a merchant or visitor; never `/\/+$/`.
