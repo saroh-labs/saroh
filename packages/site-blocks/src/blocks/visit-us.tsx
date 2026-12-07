@@ -14,6 +14,7 @@ import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
 import { hoursRows } from "./hours";
 import { FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
+import { VisitUsHeadline } from "./visit-us-headline";
 import { OpenLine, useBrowserWeekday, VisitUsMap } from "./visit-us-map";
 
 /**
@@ -176,6 +177,24 @@ export default function VisitUsSection({
     if (!address && !hours && !phone) return null;
     const extraLine = said(content.extraLine);
 
+    if (resolveVariant("visitUs", content) === "headline") {
+        return (
+            <VisitUsHeadline
+                look={look}
+                title={title}
+                address={address}
+                extraLine={extraLine}
+                week={showHours ? place.hours : null}
+                timeZone={place.timezone}
+                now={now}
+                closedDates={place.closedDates ?? []}
+                phone={phone}
+                directions={directions}
+                directionsLabel={said(content.directionsLabel)}
+                callLabel={said(content.callLabel)}
+            />
+        );
+    }
     if (resolveVariant("visitUs", content) === "map") {
         return (
             <VisitUsMap

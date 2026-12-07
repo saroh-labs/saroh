@@ -1,5 +1,11 @@
 "use client";
 
+import type { RouteModuleStates } from "@saroh/block-contract";
+import {
+    builtInRoute,
+    offRoute,
+    ROUTE_MODULE_OFF,
+} from "@saroh/block-contract";
 import { Field } from "@saroh/ui/field";
 import { Input } from "@saroh/ui/input";
 import {
@@ -9,6 +15,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@saroh/ui/select";
+
+import type { ReactNode } from "react";
+import { createContext, useContext } from "react";
 
 import { BusinessPhoneInput } from "@/components/shared/fields/business-phone-input";
 import { EXAMPLES } from "@/lib/edition";
@@ -113,26 +122,61 @@ export function shownAction(action: CtaAction, pages: SitePage[]): CtaAction {
     return page ? { kind: "page", pageId: page.id } : action;
 }
 
-/** A link inside the site to a page it doesn't have. */
+/**
+ * A link inside the site to a page it doesn't have. The site's own routes
+ * (`/book`, `/shop`, `/checkout`, `/pay`, `/paid`: `BUILT_IN_ROUTES`, the
+ * table the pre-publish check reads) answer without a page; whether their
+ * module is on is {@link routeOffHint}'s.
+ */
 export function isMissingPage(
     action: Extract<CtaAction, { kind: "url" }>,
     pages: SitePage[],
 ): boolean {
     const href = action.href.trim();
+    return href.startsWith("/") && !builtInRoute(href) && !pageAt(href, pages);
+}
+
+/**
+ * Whether the shop and bookings are on (KTD-9), from the API's site read:
+ * the same states its pre-publish check reads, so the hint and the check
+ * agree. Null (an older API, or outside the editor): nothing is said.
+ */
+const SiteRouteModules = createContext<RouteModuleStates | null>(null);
+
+export function SiteRouteModulesProvider({
+    value,
+    children,
+}: {
+    value: RouteModuleStates | null;
+    children: ReactNode;
+}) {
     return (
-        href.startsWith("/") && !isBuiltInRoute(href) && !pageAt(href, pages)
+        <SiteRouteModules.Provider value={value}>
+            {children}
+        </SiteRouteModules.Provider>
     );
 }
 
 /**
- * The site's own routes, which answer without a page: the API's
- * RESERVED_PAGE_PATHS (sites/page-kinds.ts), which its link check skips too.
+ * The hint for a button that goes to the shop, the checkout or the booking
+ * page while its module is off (KTD-9): the site drops that button, and
+ * the pre-publish check lists it. Null for any other button.
  */
-const BUILT_IN_ROUTES = ["/book", "/shop", "/checkout", "/pay", "/paid"];
-
-function isBuiltInRoute(href: string): boolean {
-    const path = href.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
-    return BUILT_IN_ROUTES.some((r) => path === r || path.startsWith(`${r}/`));
+export function routeOffHint(
+    action: CtaAction,
+    pages: SitePage[],
+    modules: RouteModuleStates | null,
+): string | null {
+    const href =
+        action.kind === "url"
+            ? action.href.trim()
+            : action.kind === "page"
+              ? (pages.find((p) => p.id === action.pageId)?.path ?? "")
+              : "";
+    const off = offRoute(href, modules);
+    if (!off) return null;
+    const why = ROUTE_MODULE_OFF[off.module];
+    return `This goes to ${off.name}, but ${why}, so the button won't show on your site.`;
 }
 
 /** A blank action of the given kind, for when the merchant switches kinds. */
@@ -177,6 +221,7 @@ export function CtaActionFields({
     // saved as a page only when the merchant changes it.
     const action = shownAction(saved, pages);
     const missingPage = action.kind === "url" && isMissingPage(action, pages);
+    const offHint = routeOffHint(action, pages, useContext(SiteRouteModules));
     return (
         <>
             <Field label="When pressed">
@@ -199,7 +244,7 @@ export function CtaActionFields({
                 </Select>
             </Field>
             {action.kind === "page" ? (
-                <Field label="Page">
+                <Field label="Page" hint={offHint ?? undefined}>
                     <Select
                         value={action.pageId}
                         onValueChange={(v) =>
@@ -230,7 +275,7 @@ export function CtaActionFields({
                     hint={
                         missingPage
                             ? "This goes to a page that doesn't exist. Pick a page under When pressed."
-                            : undefined
+                            : (offHint ?? undefined)
                     }
                 >
                     <Input

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { accountOf } from "@saroh/block-contract";
 import { AccountCard, AccountHome, lookOf } from "@saroh/site-blocks";
 
 import { getAccount, getAccountHome } from "@/lib/account-area";
@@ -70,6 +71,13 @@ export default async function AccountHomePage({
             api={{ payInvoice: payInvoiceNow, leaveLine }}
             now={new Date().toISOString()}
             look={lookOf(site?.snapshot.site.look)}
+            // The `overview` account layout's Home (KTD-8); else today's.
+            arrangement={
+                accountOf(site?.snapshot.site.style?.account)?.layout ===
+                "overview"
+                    ? "overview"
+                    : undefined
+            }
         />
     );
 }

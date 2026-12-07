@@ -30,17 +30,26 @@ type Photo = Pick<RichTextContent, "image" | "imageSide">;
  * required before publishing: the pre-publish check names a photo without
  * one. It is not refused on save, because the photo is chosen first and the
  * draft saves in between.
+ *
+ * The other blocks' photo layouts (U2) use it without a side: `sides`
+ * false, and `note` says where their photo goes.
  */
 export function TextPhotoFields({
     value,
     brief,
     onChange,
+    sides = true,
+    note,
 }: {
     value: Photo;
     /** A template's brief for the photo (KTD-5), shown until there is one. */
     brief?: string;
     /** The block's photo fields as they should now be; `{}` removes them. */
     onChange: (next: Photo) => void;
+    /** Offer Left, Right and Above; false for a block with no side. */
+    sides?: boolean;
+    /** Where the photo goes, in place of the text block's own line. */
+    note?: string;
 }) {
     const image = value.image?.src ? value.image : undefined;
     const side = value.imageSide ?? "right";
@@ -87,9 +96,10 @@ export function TextPhotoFields({
                 <ImageBrief brief={brief} hasImage={image !== undefined} />
                 <div className="flex items-center justify-between gap-2">
                     <p className="text-xs text-muted-foreground">
-                        {side === "above"
-                            ? "Above the text, wide."
-                            : "Beside the text. On a phone it sits above it."}
+                        {note ??
+                            (side === "above"
+                                ? "Above the text, wide."
+                                : "Beside the text. On a phone it sits above it.")}
                     </p>
                     {image ? (
                         <Button
@@ -132,20 +142,22 @@ export function TextPhotoFields({
                                 : "Read aloud to visitors who can't see it."}
                         </p>
                     </div>
-                    <Field label="Photo side">
-                        <Segmented
-                            label="Photo side"
-                            value={side}
-                            onValueChange={(v) =>
-                                onChange({ image, imageSide: v })
-                            }
-                            options={[
-                                { value: "left", label: "Left" },
-                                { value: "right", label: "Right" },
-                                { value: "above", label: "Above" },
-                            ]}
-                        />
-                    </Field>
+                    {sides ? (
+                        <Field label="Photo side">
+                            <Segmented
+                                label="Photo side"
+                                value={side}
+                                onValueChange={(v) =>
+                                    onChange({ image, imageSide: v })
+                                }
+                                options={[
+                                    { value: "left", label: "Left" },
+                                    { value: "right", label: "Right" },
+                                    { value: "above", label: "Above" },
+                                ]}
+                            />
+                        </Field>
+                    ) : null}
                 </>
             ) : null}
         </>

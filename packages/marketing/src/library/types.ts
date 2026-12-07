@@ -9,6 +9,8 @@
 export interface LibraryOption {
     value: string;
     label: string;
+    /** A short word after the label, as a small tag ("Recommended"). */
+    mark?: string;
 }
 
 /** A toolbar group: one address key, its options, the first the default. */
@@ -23,6 +25,8 @@ export interface LibraryLayout {
     type: string;
     variant: string;
     label: string;
+    /** The registry's recommended layout for its block (KTD-3). */
+    recommended?: boolean;
 }
 
 export interface LibraryBlock {
@@ -51,6 +55,8 @@ export interface LibraryWords {
     };
     card: {
         layouts: string;
+        /** The tag on a recommended layout's choice. */
+        recommended: string;
         coming: string;
         loading: string;
         failed: string;

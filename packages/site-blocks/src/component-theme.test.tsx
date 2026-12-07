@@ -27,7 +27,8 @@ const css = (variables: Record<string, string>, look?: LookId) =>
     renderToStaticMarkup(<SiteTheme variables={variables} look={look} />);
 
 describe("a look's theme with no component styles is pinned", () => {
-    for (const t of listTemplates()) {
+    // `complete@1` (5 Dec) is not pinned here: `complete-template.test.tsx`.
+    for (const t of listTemplates().filter((t) => t.id !== "complete")) {
         for (const s of t.styles ?? []) {
             for (const look of LOOK_IDS) {
                 it(`${t.id} in ${s.id} under ${look}`, () => {

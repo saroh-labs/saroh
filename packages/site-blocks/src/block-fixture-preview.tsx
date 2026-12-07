@@ -16,7 +16,7 @@ import type {
     RenderedVisitUs,
     SectionType,
 } from "@saroh/block-contract";
-import { blockFixture } from "@saroh/block-contract";
+import { blockFixture, toRendered } from "@saroh/block-contract";
 
 import type { Slot } from "./blocks/booking";
 import BookingSection from "./blocks/booking";
@@ -36,6 +36,7 @@ import type { PublicVisit } from "./blocks/visit-us";
 import VisitUsSection from "./blocks/visit-us";
 import type { PublicTimetable, TimetableSession } from "./lib/timetable-read";
 import type { ShopListingCard } from "./product/shop-listing";
+import type { BusinessReach } from "./reach-links";
 import SectionRenderer from "./section-renderer";
 
 /**
@@ -296,6 +297,20 @@ export const SAMPLE_TIMETABLE: PublicTimetable = {
 };
 
 /**
+ * How to reach a sample business, for the layouts that offer Call,
+ * WhatsApp and Message (U6): the contact fixture's reserved drama number
+ * and a reserved domain, never a real business's.
+ */
+export const SAMPLE_REACH: BusinessReach = {
+    phone: "+441134960000",
+    whatsapp: "https://wa.me/441134960000",
+    email: "hello@example.com",
+};
+
+/** The reviews layout's average and count in a picture (U6): a sample. */
+export const SAMPLE_REVIEW_SUMMARY = { average: 4.8, count: 126 };
+
+/**
  * Open times for previewing `booking`: tomorrow and the day after, mornings,
  * in the viewer's own time zone as the block itself would show them.
  */
@@ -370,6 +385,8 @@ const LIVE_DATA_PREVIEWS: Partial<
         <ServicesListSection
             content={content as RenderedServicesList}
             services={SAMPLE_SERVICES}
+            // Next open's times (5 Dec layouts), as booking's.
+            slots={sampleSlots()}
         />
     ),
     journal: (content) => (
@@ -450,9 +467,16 @@ export function BlockFixturePreview({
     type,
     variant,
     look,
+    own,
 }: {
     type: SectionType;
     variant: string;
+    /**
+     * A section's own content, drawn in `variant` over the example: the
+     * merchant's words in each layout, the example only where they have
+     * none (the Style tab's layout pictures).
+     */
+    own?: unknown;
     /**
      * The site's look (DEC-172), for the editor's Add block pictures
      * (U16): the block in that look's tokens and treatment, the
@@ -461,17 +485,40 @@ export function BlockFixturePreview({
     look?: LookId;
 }) {
     const mounted = useMounted();
-    const content = blockFixture(type, variant);
-    if (!content) return null;
+    const fixture = blockFixture(type, variant);
+    if (!fixture) return null;
+    const content =
+        own !== null && typeof own === "object"
+            ? // Saved content carries a button's action, not its href: the
+              // section alone is drawn as publish would (no page to go to
+              // from a picture), then laid over the example, which is drawn
+              // already and whose actions carry only their kind.
+              {
+                  ...fixture,
+                  ...(toRendered(type, own, {
+                      resolvePage: () => undefined,
+                  }) as object),
+                  variant,
+              }
+            : fixture;
     const live = LIVE_DATA_PREVIEWS[type];
     if (live) return mounted ? live(content) : null;
+    // The reviews layout's average is the API's live read: a sample here.
+    const drawn =
+        type === "testimonials" && variant === "reviews"
+            ? { reviewSummary: SAMPLE_REVIEW_SUMMARY, ...content }
+            : content;
     return look ? (
         <SectionRenderer
-            section={{ type, content }}
+            section={{ type, content: drawn }}
             look={look}
             isOwnerPreview
+            reach={SAMPLE_REACH}
         />
     ) : (
-        <SectionRenderer section={{ type, content }} />
+        <SectionRenderer
+            section={{ type, content: drawn }}
+            reach={SAMPLE_REACH}
+        />
     );
 }

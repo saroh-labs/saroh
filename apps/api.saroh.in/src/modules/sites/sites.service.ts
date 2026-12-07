@@ -7,8 +7,8 @@ import {
     Optional,
     ServiceUnavailableException,
 } from "@nestjs/common";
-import { firstPhotoOf } from "@saroh/block-contract";
-import type { PageKind } from "@saroh/database";
+import { firstPhotoOf, unknownVariantError } from "@saroh/block-contract";
+import type { PageKind, RouteModuleStates } from "@saroh/database";
 import {
     getSectionContract,
     parseSectionContent,
@@ -37,6 +37,7 @@ import {
     authorize,
     ROLE_DENIED,
 } from "../organizations/organization-policy";
+import { accountAreaOn } from "../site-accounts/account-area";
 import type { ChangeVerdict, UnitApproval } from "./change-approvals";
 import {
     APPROVAL_OFF_MESSAGE,
@@ -83,6 +84,7 @@ import {
     addableModulePageKinds,
     packsBlockOffered,
     publicModulePageStates,
+    routeModuleStates,
 } from "./module-pages";
 import type { ModulePageKind } from "./page-kinds";
 import { isModulePageKind, MODULE_PAGE_DEFAULTS } from "./page-kinds";
@@ -657,6 +659,11 @@ export interface SiteDetailView {
      */
     packsBlockOffered: boolean;
     /**
+     * Whether the shop and bookings are on (KTD-9), for the editor's hint
+     * under a button's address: the pre-publish check reads the same.
+     */
+    routeModules: RouteModuleStates;
+    /**
      * How many sections publishing would change (#190). Null before the first
      * publish. See {@link SitesService.pendingSectionChanges} — every surface
      * that shows this number reads this one computation.
@@ -1055,6 +1062,10 @@ interface StoredSection {
 }
 
 /** The current draft's sections for `pageId`, by key (#275). */
+function variantOf(content: unknown): unknown {
+    return (content as { variant?: unknown } | null)?.variant;
+}
+
 async function storedDraftSectionsByKey(
     ctx: OrganizationContext,
     pageId: string,
@@ -1733,12 +1744,16 @@ export class SitesService {
             }),
             style: parseSiteStyle(style),
             // The template's colourways join the choices (DEC-090).
-            styleOptions: siteStyleOptions(
-                templateColourways(
-                    recordedTemplate({ templateId, templateVersion }),
+            styleOptions: {
+                ...siteStyleOptions(
+                    templateColourways(
+                        recordedTemplate({ templateId, templateVersion }),
+                    ),
+                    templateStyleId,
                 ),
-                templateStyleId,
-            ),
+                // Brand offers the account's layouts only while it is on.
+                accountArea: accountAreaOn(),
+            },
             footer: parseSiteFooter(footer),
             footerPreview: sanitizedFooter(parseSiteFooter(footer)),
             navigation: parseSiteNavigation(navigation),
@@ -1762,6 +1777,7 @@ export class SitesService {
                   )
                 : [],
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
+            routeModules: await routeModuleStates(ctx.organizationId),
         };
     }
 
@@ -2345,12 +2361,22 @@ export class SitesService {
         await assertPageInSite(ctx, siteId, pageId);
 
         // Validate the entire list up front — reject before touching the DB.
-        const parsed = dto.sections.map((section) =>
+        const results = dto.sections.map((section) =>
             parseSectionContent(
                 section.type,
                 section.contractVersion,
                 section.content,
             ),
+        );
+        /*
+         * A layout this build doesn't know is refused HERE, where a merchant
+         * or agent writes, never in the contract: read and publish paths keep
+         * drawing the block's default (KTD-4).
+         */
+        const layoutErrors = dto.sections.map((section, index) =>
+            results[index].success
+                ? unknownVariantError(section.type, section.content)
+                : undefined,
         );
         /*
          * A section this request does not CHANGE is not re-validated (#275,
@@ -2364,9 +2390,25 @@ export class SitesService {
          * invalid can be ADDED this way. Read only when something fails, so
          * an ordinary save costs nothing extra.
          */
-        const stored = parsed.some((r) => !r.success)
-            ? await storedDraftSectionsByKey(ctx, pageId)
-            : new Map<string, StoredSection>();
+        const stored =
+            results.some((r) => !r.success) || layoutErrors.some(Boolean)
+                ? await storedDraftSectionsByKey(ctx, pageId)
+                : new Map<string, StoredSection>();
+        const parsed = dto.sections.map((section, index) => {
+            const layout = layoutErrors[index];
+            if (!layout) return results[index];
+            /*
+             * Only a CHANGE of layout is refused. A stored section whose
+             * layout this build lacks (say, after a rollback) can still have
+             * its words edited; a new section, or one switched to an unknown
+             * layout, cannot.
+             */
+            const was = section.key ? stored.get(section.key) : undefined;
+            return was?.type === section.type &&
+                variantOf(was.content) === variantOf(section.content)
+                ? results[index]
+                : ({ success: false, error: { message: layout } } as const);
+        });
         const seenKeys = new Set<string>();
         const validated = dto.sections.map((section, index) => {
             const result = parsed[index];
@@ -4417,6 +4459,8 @@ export class SitesService {
             footer: parseSiteFooter(site.footer),
             templateFooterLine: templateFooterLine(site),
             formerTemplateFooterLines: templateFormerFooterLines(site),
+            // A button to the shop or the booking page while it is off (KTD-9).
+            routes: await routeModuleStates(ctx.organizationId),
             pages: site.pages.map((page) => ({
                 id: page.id,
                 path: page.path,

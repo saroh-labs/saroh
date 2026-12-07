@@ -116,7 +116,9 @@ export function BlockThumbnail({
                 ? createPortal(
                       <div
                           inert
-                          className="min-h-screen bg-site-bg text-site-fg"
+                          // A block shorter than the card sits in its middle,
+                          // not over an empty strip; a taller one shows its top.
+                          className="flex min-h-screen flex-col justify-center bg-site-bg text-site-fg"
                           {...lookScope(look)}
                       >
                           <SiteTheme

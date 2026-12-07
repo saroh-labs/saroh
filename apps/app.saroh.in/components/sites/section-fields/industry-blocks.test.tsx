@@ -29,6 +29,8 @@ vi.mock("@/lib/staff/team-picker-read", () => ({
     readTeamForPicker: () => Promise.resolve({ team: [], canChoose: false }),
 }));
 vi.mock("@/lib/staff/actions", () => ({ setTeamPage: vi.fn() }));
+// The hero's shelf (U2) reads the catalogue through an action.
+vi.mock("@/lib/sites/actions", () => ({ listGridCatalogue: vi.fn() }));
 vi.mock("@/components/shared/fields/media-picker", () => ({
     MediaPicker: ({
         label,

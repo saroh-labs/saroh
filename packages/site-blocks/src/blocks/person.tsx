@@ -8,6 +8,7 @@ import { CtaButton } from "./cta";
 import { FrontCta, initialsOf } from "./look-front";
 import { InitialsPlate } from "./no-photo";
 import LookTeam from "./person-look";
+import { PersonStatement } from "./person-statement";
 
 /**
  * `person` v1 — one practitioner (industry templates U2): a photo, their
@@ -77,6 +78,11 @@ export default function PersonSection({
             <LookTeam content={content} look={siteLook} />
         ) : (
             <TeamGrid content={content} />
+        );
+    }
+    if (look === "statement") {
+        return (
+            <PersonStatement content={content} look={siteLook !== undefined} />
         );
     }
     if (look === "portrait") {

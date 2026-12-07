@@ -24,6 +24,7 @@ import { usePickerRead } from "@/lib/sites/use-picker";
 import { visitPlaceChoice } from "@/lib/sites/visit-place";
 import type { VisitPlacesRead } from "@/lib/stores/storefronts";
 
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { TextLink } from "@saroh/ui/text-link";
 
@@ -202,6 +203,25 @@ export function VisitUsFields({
                     placeholder="Parking at the back"
                 />
             </Field>
+            {/* The Headline layout's button words (5 Dec). */}
+            {c.variant === "headline" ? (
+                <>
+                    <LayoutWordField
+                        label="Directions button"
+                        value={c.directionsLabel}
+                        fallback="Directions"
+                        onChange={(directionsLabel) =>
+                            patch({ directionsLabel })
+                        }
+                    />
+                    <LayoutWordField
+                        label="Call button"
+                        value={c.callLabel}
+                        fallback="Call"
+                        onChange={(callLabel) => patch({ callLabel })}
+                    />
+                </>
+            ) : null}
 
             <p className="text-sm text-muted-foreground">
                 The location address is set on the location (

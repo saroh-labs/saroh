@@ -1,5 +1,7 @@
-import type { LookId } from "@saroh/block-contract";
+import type { ChromeWord, LookId, SiteChrome } from "@saroh/block-contract";
+import { parseChrome } from "@saroh/block-contract";
 
+import { lookOf } from "./look-context";
 import type { SiteNavItem } from "./site-header-menu";
 
 /**
@@ -45,6 +47,22 @@ export const VISIT_US_ID = "site-visit";
 export const VISIT_US_HREF = `#${VISIT_US_ID}`;
 export const VISIT_US_LABEL = "Visit us";
 
+/**
+ * The chrome's own words when the owner wrote none (`chrome.words`, 5 Dec):
+ * what the header, the footer and the phone menu draw, and what the Brand
+ * panel shows as each box's placeholder. The main action's words are the
+ * action's own (`SITE_PRIMARY_ACTIONS`).
+ */
+export const CHROME_WORD_DEFAULTS = {
+    visitUs: VISIT_US_LABEL,
+    hours: "Hours",
+    visit: "Visit",
+    talk: "Talk",
+    directions: "Get directions",
+    call: "Call",
+    whatsapp: "WhatsApp",
+} as const satisfies Record<Exclude<ChromeWord, "action">, string>;
+
 /** An entry that already opens where to find the business. */
 function isVisitEntry(item: SiteNavItem): boolean {
     if (item.kind === "VISIT") return true;
@@ -63,9 +81,24 @@ function isVisitEntry(item: SiteNavItem): boolean {
 export function withVisitUs<T extends SiteNavItem>(
     items: readonly T[],
     shows: boolean,
+    /** The merchant's words for it (`chrome.words.visitUs`); absent, "Visit us". */
+    label: string = VISIT_US_LABEL,
 ): (T | SiteNavItem)[] {
     if (!shows || items.some(isVisitEntry)) return [...items];
-    return [...items, { label: VISIT_US_LABEL, href: VISIT_US_HREF }];
+    return [...items, { label, href: VISIT_US_HREF }];
+}
+
+/**
+ * The site's main action in the merchant's words (`chrome.words.action`),
+ * for the header, the footer, the phone menu, the Book bar and the dock
+ * alike. No words, or no action: as given.
+ */
+export function chromeAction<A extends { label: string }>(
+    action: A | null,
+    chrome: SiteChrome | null | undefined,
+): A | null {
+    const label = chrome?.words?.action;
+    return action && label ? { ...action, label } : action;
 }
 
 /** One tab of Live's dock. */
@@ -164,4 +197,42 @@ export function dockTabs({
 /** Which looks draw a phone Book bar (Live has its dock instead). */
 export function lookHasBookBar(look: LookId): boolean {
     return look !== "live";
+}
+
+/**
+ * A publication's header and footer layouts (KTD-6) as the renderer takes
+ * them: the snapshot's `style.chrome` re-checked, since a snapshot is JSON.
+ * Anything this build can't read is no chrome: today's header and footer.
+ */
+export function chromeOf(value: unknown): SiteChrome | undefined {
+    const parsed = parseChrome(value);
+    return parsed.ok ? parsed.chrome : undefined;
+}
+
+/**
+ * The look a site's header is drawn in (KTD-6): the site's own look; for a
+ * Classic site that picked a header layout, the look that layout comes
+ * from (`centred` is Quiet's, every other Folio's), drawn in the site's own
+ * tokens; else none, and Classic's header is drawn unchanged. The phone's
+ * one sticky bar follows the same look (`StickyActions`).
+ */
+export function headerLookOf(
+    look: unknown,
+    chrome: SiteChrome | null | undefined,
+): LookId | null {
+    const own = lookOf(look);
+    if (own) return own;
+    if (!chrome?.header) return null;
+    return chrome.header === "centred" ? "quiet" : "folio";
+}
+
+/** The same for the footer: a Classic site's chosen footer in Folio's (or Quiet's) parts. */
+export function footerLookOf(
+    look: unknown,
+    chrome: SiteChrome | null | undefined,
+): LookId | null {
+    const own = lookOf(look);
+    if (own) return own;
+    if (!chrome?.footer) return null;
+    return chrome.header === "centred" ? "quiet" : "folio";
 }

@@ -18,6 +18,8 @@ import {
     templateFooterLineFor,
     TemplateInstantiationError,
     templateModulePageKinds,
+    templateProfileFor,
+    templateProfileKey,
     templateStylePreset,
 } from "@saroh/templates";
 import { randomUUID } from "node:crypto";
@@ -272,10 +274,7 @@ export async function planSiteFromTemplate(
     }
 
     // Before any read: a colourway the template lacks is the caller's error.
-    const style = planTemplateStyle(template, dto.styleId);
-    // Its industry's look (DEC-172, R10) while `SITE_LOOKS` is on: the
-    // template is the industry signal. Off, the site starts Classic.
-    const look = await newSiteLook(ctx.organizationId, template.id);
+    const asked = planTemplateStyle(template, dto.styleId);
 
     const slug = slugify(dto.slug ?? dto.name);
     if (!slug) {
@@ -285,6 +284,20 @@ export async function planSiteFromTemplate(
     }
 
     const context = await buildTemplateContext(ctx.organizationId);
+    // A template dressed per business (complete@1, KTD-7): the profile of
+    // the colourway asked for, else of the business's trade, else its
+    // first. Its colourway when none was asked for, and its look.
+    const profile = templateProfileFor(template, context.trade, dto.styleId);
+    const style =
+        profile && dto.styleId === undefined
+            ? planTemplateStyle(template, profile.styleId)
+            : asked;
+    // Its industry's look (DEC-172, R10) while `SITE_LOOKS` is on: the
+    // template (or its profile) is the industry signal. Off, Classic.
+    const look = await newSiteLook(
+        ctx.organizationId,
+        profile ? templateProfileKey(template.id, profile.id) : template.id,
+    );
     // After the context: a template's footer line may be the business's
     // own (`footer.lineFrom`).
     const footer = planTemplateFooter(template, context);

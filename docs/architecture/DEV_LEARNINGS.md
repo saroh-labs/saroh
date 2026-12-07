@@ -7736,6 +7736,13 @@ object doesn't prove the read carries the field.
 **Fix**: the route is on all three, and the quick gate runs the three specs every time (`check:route-lists`).
 **Rule**: a new `public/...` route goes on the three lists in the same commit.
 
+## A header class fix vanished on commit and the gate still passed in its worktree (5 Dec 2026)
+
+**Symptom**: a unit reported fixing a glued class (`${ACTION[look]}${phone ? "" : "max-[699px]:hidden"}`) and a passing quick gate, but its commit still had the glued class and 20 header tests failed after the merge.
+**Cause**: the Tailwind class sorter in prettier (lint-staged on commit) trims a leading space inside a class string in a `className` template, so `" max-[699px]:hidden"` became `"max-[699px]:hidden"` again. The tests had passed on the unformatted file.
+**Fix**: the conditional class sits in a plain `const` outside `className` (`look-header-parts.tsx`), which the sorter leaves alone.
+**Rule**: a conditional class that needs its own leading space goes in a variable, not inside the `className` template; rerun the tests after the commit hook has formatted the file.
+
 ## Ad visitors' utm never reached the sign-up count (5 Dec 2026)
 
 **Symptom**: Meta reported 30 visits from an ad tagged `utm_source=meta`, and no `signup_page_viewed` that day carried any utm.
@@ -7749,3 +7756,10 @@ object doesn't prove the read carries the field.
 - **Cause:** the policy was checked against the Disconnect path only; Google cutting access is a second way a connection ends, and it was written to keep choices for a reconnect (U7) before the policy said otherwise.
 - **Fix:** `markLapsed` drops busy times and choices too; the sweep deletes LAPSED rows 30 days after `lapsedAt`, as it does DISCONNECTED ones. Both policies say what stays and for how long.
 - **Rule:** before a privacy sentence says "deletes", find every path that ends the thing (button, admin, leaving, account closed, provider revoking, expiry) and check each one. DEC-233's 6 Dec amendment.
+
+## A header and footer snapshot that only matched Wednesday to Sunday (7 Dec 2026)
+
+- **Symptom:** `site-chrome-layouts.test.tsx` passed for days, then failed on a Monday: the footer's hours put "Today" on another row.
+- **Cause:** the footer marks today's opening hours from the real clock, and the snapshot was written on a day the fixture's "Wednesday to Sunday" row covered.
+- **Fix:** the test pins the clock (Wednesday 2 Dec 2026, 10:00 in Mumbai) with `vi.setSystemTime`, as `bakery-template.test.tsx` does.
+- **Rule:** a snapshot or text check of anything that draws opening hours, "open now" or "today" pins the date first.

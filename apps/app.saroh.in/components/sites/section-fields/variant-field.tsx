@@ -1,23 +1,15 @@
 "use client";
 
+import { LayoutPicker } from "@/components/sites/editor/layout-picker";
+import type { Section } from "@/lib/sites/service";
 import {
     BLOCK_META,
     liftToLatest,
     resolveVariant,
 } from "@saroh/block-contract";
-import { Field } from "@saroh/ui/field";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@saroh/ui/select";
-
-import type { Section } from "@/lib/sites/service";
 
 /**
- * Which look this block wears (#254).
+ * Which layout this block wears (#254), as the Style tab's picker (U8).
  *
  * Rendered by the dispatcher above every block's own fields, so a block author
  * adds a look by declaring it in `BLOCK_META` and never by editing an editor
@@ -69,39 +61,20 @@ export function VariantField({
     section: Section;
     onChange: (next: Section) => void;
 }) {
-    const meta = BLOCK_META[section.type];
-    if (meta.variants.length < 2) return null;
+    if (BLOCK_META[section.type].variants.length < 2) return null;
 
     /*
-     * The CURRENT look, not the stored field. A section written before #254
-     * stores nothing, and showing the picker empty would invite a merchant to
-     * "fix" it — silently restyling a page that was already correct.
+     * The CURRENT layout, not the stored field. A section written before
+     * #254 stores nothing, and showing the picker empty would invite a
+     * merchant to "fix" it — silently restyling a page that was already
+     * correct. The same picker as the Style tab (U8).
      */
-    const current = resolveVariant(section.type, section.content);
-    const chosen = meta.variants.find((v) => v.id === current);
-
     return (
-        <Field label="Look">
-            <Select
-                value={current}
-                onValueChange={(id) => onChange(withVariant(section, id))}
-            >
-                <SelectTrigger>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    {meta.variants.map((v) => (
-                        <SelectItem key={v.id} value={v.id}>
-                            {v.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            {chosen ? (
-                <p className="text-[12px] leading-relaxed text-muted-foreground">
-                    {chosen.description}
-                </p>
-            ) : null}
-        </Field>
+        <LayoutPicker
+            type={section.type}
+            value={resolveVariant(section.type, section.content)}
+            content={section.content}
+            onPick={(id) => onChange(withVariant(section, id))}
+        />
     );
 }

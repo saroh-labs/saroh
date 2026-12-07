@@ -202,3 +202,35 @@ describe("the menu look's headings (DEC-237)", () => {
         ]);
     });
 });
+
+describe("the Next open look's words (5 Dec)", () => {
+    const field = (placeholder: string) => {
+        const found = Array.from(host.querySelectorAll("input")).find(
+            (i) => i.placeholder === placeholder,
+        );
+        if (!found) throw new Error(`No "${placeholder}" field`);
+        return found;
+    };
+
+    it("writes the nothing-open line and Ask's words, empty keeping today's", () => {
+        const onChange = render({
+            variant: "nextOpen",
+        } as Partial<ServicesListContent>);
+        type(field("No open times in the next two weeks."), "Fully booked.");
+        expect(lastContent(onChange).nothingOpenText).toBe("Fully booked.");
+        type(field("Ask"), "Message us");
+        expect(lastContent(onChange).askLabel).toBe("Message us");
+
+        const cleared = render({
+            variant: "nextOpen",
+            askLabel: "Message us",
+        } as Partial<ServicesListContent>);
+        type(field("Ask"), " ");
+        expect(lastContent(cleared).askLabel).toBeUndefined();
+    });
+
+    it("offers them only under Next open", () => {
+        render({});
+        expect(host.textContent).not.toContain("When nothing is open");
+    });
+});

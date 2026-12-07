@@ -382,6 +382,55 @@ describe("EnquiryService.submit — validation (nothing created on failure)", ()
         });
     });
 
+    it("refuses a choice answered with anything but one of its options (U6)", async () => {
+        const service = new EnquiryService();
+        formFindUnique.mockResolvedValue({
+            ...FORM,
+            fields: [
+                ...FORM.fields,
+                {
+                    name: "about",
+                    label: "About",
+                    type: "choice",
+                    options: ["An order", " A group booking ", ""],
+                },
+            ],
+        });
+        const data = { email: "a@b.com", name: "Jane" };
+        await expect(
+            service.submit(
+                "form_1",
+                { ...data, about: "Free text" },
+                undefined,
+                "iphash",
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { field: "about", reason: "invalid_choice" } },
+        });
+        // A list is not an answer either, on an optional choice too.
+        await expect(
+            service.submit(
+                "form_1",
+                { ...data, about: ["An order", { x: 1 }] },
+                undefined,
+                "iphash",
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { field: "about", reason: "invalid_choice" } },
+        });
+        expect(transaction).not.toHaveBeenCalled();
+        // One of its options (trimmed) passes validation on to the write.
+        await service
+            .submit(
+                "form_1",
+                { ...data, about: "A group booking" },
+                undefined,
+                "iphash",
+            )
+            .catch(() => undefined);
+        expect(transaction).toHaveBeenCalled();
+    });
+
     it("400s when the email field is not a valid email", async () => {
         const service = new EnquiryService();
         formFindUnique.mockResolvedValue(FORM);

@@ -12,7 +12,7 @@ import { placesLeftWords } from "../live/live-words";
 import { ctaClasses } from "./cta";
 import { FRONT_TYPE, FRONT_WRAP, frontButton, LookEyebrow } from "./look-front";
 import type { TimetableShow } from "./timetable-look";
-import { waitlistHref } from "./timetable-look";
+import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
 
 /**
  * The Timetable's `today` layout (BLOCK-MAP §3 block 9, board LCTimetable
@@ -130,6 +130,8 @@ export function TimetableToday({
     lede,
     week,
     show,
+    weekWord,
+    emptyWord,
     now: pinned,
     clock = true,
 }: {
@@ -143,6 +145,10 @@ export function TimetableToday({
     lede: string | null;
     week: PublicTimetable;
     show: TimetableShow;
+    /** The merchant's words for "The whole week" link; absent, those. */
+    weekWord?: string;
+    /** The merchant's words with nothing left this week; absent, the default. */
+    emptyWord?: string;
     /** The moment "now" is, for fixtures and tests. */
     now?: Date;
 }) {
@@ -159,7 +165,7 @@ export function TimetableToday({
             href={show.bookHref}
             className="text-site-accent-text focus-visible:ring-site-accent focus-visible:ring-offset-site-bg inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-            The whole week
+            {weekWord ?? "The whole week"}
             <span aria-hidden="true">→</span>
         </a>
     ) : null;
@@ -214,7 +220,7 @@ export function TimetableToday({
                 </p>
                 {next.length === 0 ? (
                     <p className="text-site-body text-[15px]">
-                        No more classes this week.
+                        {emptyWord ?? "No more classes this week."}
                     </p>
                 ) : (
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -266,16 +272,21 @@ export function TimetableToday({
                                             {tag?.text ?? ""}
                                         </span>
                                         {!show.bookHref ? null : full ? (
-                                            s.capacity > 1 ? (
+                                            offersWaitlist(s, show) ? (
                                                 <a
                                                     href={waitlistHref(
                                                         show.bookHref,
                                                         s,
                                                     )}
-                                                    aria-label={`Join the waitlist: ${label}`}
+                                                    aria-label={actionName(
+                                                        show.waitlistWord,
+                                                        "Join the waitlist: ",
+                                                        label,
+                                                    )}
                                                     className={button("quiet")}
                                                 >
-                                                    Join waitlist
+                                                    {show.waitlistWord ??
+                                                        "Join waitlist"}
                                                 </a>
                                             ) : null
                                         ) : (
@@ -284,10 +295,14 @@ export function TimetableToday({
                                                     show.bookHref,
                                                     s,
                                                 )}
-                                                aria-label={`Book ${label}`}
+                                                aria-label={actionName(
+                                                    show.bookWord,
+                                                    "Book ",
+                                                    label,
+                                                )}
                                                 className={button("outline")}
                                             >
-                                                Book
+                                                {show.bookWord ?? "Book"}
                                             </a>
                                         )}
                                     </span>

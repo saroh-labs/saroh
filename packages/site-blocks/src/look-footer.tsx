@@ -1,17 +1,25 @@
-import type { LookId } from "@saroh/block-contract";
+import type { ChromeFooter, ChromeWords, LookId } from "@saroh/block-contract";
+import { mapLinkOrNull } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import { FooterSessionLinks } from "./footer-session-links";
+import { phoneText } from "./lib/phone";
 import type { SiteSession } from "./look-chrome";
-import { VISIT_US_ID } from "./look-chrome";
+import { CHROME_WORD_DEFAULTS, VISIT_US_ID } from "./look-chrome";
+import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import {
+    addressDirectionsHref,
     FooterContact,
     hasFooterFacts,
+    LOOK_FOOTER_LINK,
     lookFooterClasses,
+    shownContact,
 } from "./site-footer-contact";
+import { FooterHours } from "./site-footer-hours";
+import { SocialLinkRow } from "./social-icons";
 
 /**
  * The foot of every page under a look (DEC-172, plan U5, #1092), as the
@@ -97,8 +105,21 @@ export function LookFooter({
     closing,
     cookieChoices,
     owner,
+    layout,
+    words,
+    now,
 }: {
     look: LookId;
+    /** The merchant's words for the footer (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
+    /**
+     * The owner's footer layout (KTD-6, the FTT boards); absent and
+     * `columns` are the look's own footer, unchanged. `address` with no
+     * place to set large is `columns`.
+     */
+    layout?: ChromeFooter;
+    /** The moment today is marked for. Fixtures and tests pin it. */
+    now?: Date;
     name: string;
     /** The merchant's own line under the name, already as markup or text. */
     line: ReactNode;
@@ -123,6 +144,11 @@ export function LookFooter({
             basePath={basePath}
             headingClassName={classes.heading}
             linkClassName={classes.link}
+            {...(layout === "line" || layout === "address"
+                ? {
+                      listClassName: "m-0 flex list-none flex-wrap gap-x-5 p-0",
+                  }
+                : {})}
         />
     );
     const lead = (
@@ -151,6 +177,61 @@ export function LookFooter({
             ) : null}
         </div>
     );
+    const closingRow = (
+        <>
+            <div
+                className={`${style.rule} text-site-footer-muted flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-5 text-[13px] ${style.closing} ${CLOSING_TARGETS}`}
+            >
+                <span className="flex flex-wrap items-center gap-x-5">
+                    {closing}
+                </span>
+                {cookieChoices ? (
+                    <CookieChoicesButton className="text-site-footer-fg" />
+                ) : null}
+            </div>
+            {owner ? (
+                <div
+                    className={`text-site-footer-fg text-[13px] ${look === "quiet" ? "text-center" : ""} ${CLOSING_TARGETS}`}
+                >
+                    {owner}
+                </div>
+            ) : null}
+        </>
+    );
+    const shown = shownContact(contact);
+    const place = shown.places.at(0) ?? null;
+    const chosen =
+        layout === "address" && !place
+            ? null
+            : layout === "columns"
+              ? null
+              : (layout ?? null);
+    if (chosen) {
+        return (
+            <footer
+                data-site-footer=""
+                data-site-look-footer={look}
+                data-site-footer-layout={chosen}
+                className={`bg-site-footer-bg text-site-footer-fg font-site-body w-full ${chosen === "line" ? "pb-8 pt-8 min-[700px]:pt-10" : style.footer}`}
+            >
+                <div className="max-w-site-content mx-auto px-5 min-[700px]:px-[var(--site-page-margin)]">
+                    <ChosenFooter
+                        layout={chosen}
+                        look={look}
+                        name={name}
+                        line={line}
+                        block={block}
+                        action={action}
+                        contact={contact}
+                        account={account}
+                        now={now}
+                        words={words}
+                    />
+                    {closingRow}
+                </div>
+            </footer>
+        );
+    }
     const folio = look === "folio";
     const facts = hasFooterFacts(contact) ? (
         <FooterContact
@@ -158,6 +239,7 @@ export function LookFooter({
             look={look}
             leading={folio ? lead : null}
             trailing={account}
+            words={words}
         />
     ) : (
         // No facts: Your account still has its column.
@@ -194,24 +276,253 @@ export function LookFooter({
                         </div>
                     </>
                 )}
-                <div
-                    className={`${style.rule} text-site-footer-muted flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-5 text-[13px] ${style.closing} ${CLOSING_TARGETS}`}
-                >
-                    <span className="flex flex-wrap items-center gap-x-5">
-                        {closing}
-                    </span>
-                    {cookieChoices ? (
-                        <CookieChoicesButton className="text-site-footer-fg" />
-                    ) : null}
-                </div>
-                {owner ? (
-                    <div
-                        className={`text-site-footer-fg text-[13px] ${look === "quiet" ? "text-center" : ""} ${CLOSING_TARGETS}`}
-                    >
-                        {owner}
-                    </div>
-                ) : null}
+                {closingRow}
             </div>
         </footer>
+    );
+}
+
+/** An outline button in the footer's own colours: never a second filled one. */
+const OUTLINE =
+    "border-site-footer-fg text-site-footer-fg rounded-site focus-visible:ring-site-footer-fg focus-visible:ring-offset-site-footer-bg inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap border bg-transparent px-5 text-[15px] font-medium transition-opacity duration-[var(--site-motion-base,140ms)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:opacity-70";
+
+/**
+ * Directions to the first place, Call and the business's own WhatsApp
+ * chat: what each chosen footer offers, each only when the business has
+ * it. Every link is a 44px target.
+ */
+function ReachLinks({
+    contact,
+    className,
+    words,
+}: {
+    contact: SiteContact | null;
+    className: string;
+    words?: ChromeWords;
+}) {
+    const shown = shownContact(contact);
+    const place = shown.places.at(0) ?? null;
+    const whatsapp = reachOf({
+        phone: shown.phone,
+        email: shown.email,
+        social: shown.social,
+    }).whatsapp;
+    const directions = place
+        ? (mapLinkOrNull(place.mapUrl) ?? addressDirectionsHref(place.address))
+        : shown.address
+          ? addressDirectionsHref(shown.address)
+          : null;
+    if (!directions && !shown.phone && !whatsapp) return null;
+    return (
+        <>
+            {directions ? (
+                <a
+                    href={directions}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={className}
+                >
+                    {words?.directions ?? CHROME_WORD_DEFAULTS.directions}
+                </a>
+            ) : null}
+            {shown.phone ? (
+                <a
+                    href={`tel:${shown.phone.replace(/[^\d+]/g, "")}`}
+                    className={className}
+                    aria-label={
+                        words?.call
+                            ? `${words.call}: ${phoneText(shown.phone)}`
+                            : `Call ${phoneText(shown.phone)}`
+                    }
+                >
+                    {words?.call ?? CHROME_WORD_DEFAULTS.call}
+                </a>
+            ) : null}
+            {whatsapp ? (
+                <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={className}
+                >
+                    {words?.whatsapp ?? CHROME_WORD_DEFAULTS.whatsapp}
+                </a>
+            ) : null}
+        </>
+    );
+}
+
+/**
+ * The footer layouts an owner picks (KTD-6, FTT boards G, H and I). Each
+ * keeps what every footer has: the merchant's own words, the ways to
+ * reach the business, Your account, and (in `LookFooter`) the closing row
+ * with the credit, Cookie choices and Sold by. The facts carry
+ * `id="site-visit"`, where the header's "Visit us" lands.
+ */
+function ChosenFooter({
+    layout,
+    look,
+    name,
+    line,
+    block,
+    action,
+    contact,
+    account,
+    now,
+    words: said,
+}: {
+    layout: Exclude<ChromeFooter, "columns">;
+    words?: ChromeWords;
+    look: LookId;
+    name: string;
+    line: ReactNode;
+    block: ReactNode;
+    action: { label: string; href: string } | null;
+    contact: SiteContact | null;
+    account: ReactNode;
+    now?: Date;
+}) {
+    const shown = shownContact(contact);
+    const whatsappSaid = reachOf({
+        phone: shown.phone,
+        email: shown.email,
+        social: shown.social,
+    }).whatsapp;
+    const icons = whatsappSaid
+        ? shown.social.filter((link) => link.network !== "whatsapp")
+        : shown.social;
+    const social = (
+        <SocialLinkRow
+            links={icons}
+            ring="focus-visible:ring-site-footer-fg"
+            className="m-0 -ml-3 justify-start"
+        />
+    );
+    const words = (
+        <>
+            {line ? (
+                <p className="text-site-footer-muted m-0 max-w-[40ch] text-[15px] leading-relaxed">
+                    {line}
+                </p>
+            ) : null}
+            {block}
+        </>
+    );
+
+    if (layout === "line") {
+        return (
+            <div className="grid gap-4 pb-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                    <p
+                        data-site-footer-name=""
+                        className="font-site-heading m-0 text-[22px] font-semibold leading-tight tracking-[-0.02em]"
+                    >
+                        {name.trim()}
+                    </p>
+                    <div
+                        id={VISIT_US_ID}
+                        className="flex scroll-mt-6 flex-wrap items-center gap-x-5"
+                    >
+                        <ReachLinks
+                            contact={contact}
+                            className={LOOK_FOOTER_LINK}
+                            words={said}
+                        />
+                        {social}
+                    </div>
+                </div>
+                {words}
+                {account}
+            </div>
+        );
+    }
+
+    if (layout === "band") {
+        return (
+            <div className="grid gap-4">
+                <p
+                    data-site-footer-name=""
+                    className="font-site-heading m-0 text-balance text-[56px] font-normal leading-[0.95] tracking-[-0.02em] [font-variant-numeric:lining-nums] min-[700px]:text-[120px]"
+                >
+                    {name.trim()}
+                </p>
+                {words}
+                {action ? (
+                    <Link
+                        href={action.href}
+                        className={`${OUTLINE} justify-self-start`}
+                    >
+                        {action.label}
+                    </Link>
+                ) : null}
+                <div
+                    id={VISIT_US_ID}
+                    className="border-site-footer-fg/25 mt-10 scroll-mt-6 border-t pb-10 pt-8 min-[700px]:mt-14 min-[700px]:[&_[data-site-contact]]:grid-cols-none"
+                >
+                    {hasFooterFacts(contact) ? (
+                        <FooterContact
+                            contact={contact}
+                            look={look}
+                            trailing={account}
+                            now={now}
+                            words={said}
+                        />
+                    ) : (
+                        account
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    // `address`: the first place set large, its week, and the ways there.
+    const place = shown.places.at(0);
+    if (!place) return null;
+    const week = place.hours?.some((day) => !day.closed) ? place.hours : null;
+    const heading = lookFooterClasses(look).heading;
+    return (
+        <div className="grid gap-6 pb-10">
+            <div id={VISIT_US_ID} className="grid scroll-mt-6 gap-6">
+                <p className="text-site-footer-muted m-0 text-[15px]">
+                    {said?.visitUs ?? CHROME_WORD_DEFAULTS.visitUs}
+                </p>
+                <address className="font-site-heading -mt-3 whitespace-pre-line text-[40px] font-normal not-italic leading-[0.98] tracking-[-0.02em] min-[700px]:text-[96px]">
+                    {place.address
+                        .split("\n")
+                        .map((part) => part.trim())
+                        .filter(Boolean)
+                        .join("\n")}
+                </address>
+                {week ? (
+                    <FooterHours
+                        hours={week}
+                        timeZone={contact?.timeZone}
+                        now={now}
+                        label={said?.hours ?? CHROME_WORD_DEFAULTS.hours}
+                        labelAs="h2"
+                        labelClassName={heading}
+                        flush
+                    />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-3">
+                    <ReachLinks
+                        contact={contact}
+                        className={OUTLINE}
+                        words={said}
+                    />
+                </div>
+                {social}
+            </div>
+            <div className="grid gap-3 pt-6">
+                <p
+                    data-site-footer-name=""
+                    className="font-site-heading m-0 text-[22px] font-semibold leading-tight tracking-[-0.02em]"
+                >
+                    {name.trim()}
+                </p>
+                {words}
+            </div>
+            {account}
+        </div>
     );
 }

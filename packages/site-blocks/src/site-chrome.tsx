@@ -1,10 +1,10 @@
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, SiteChrome } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { siteImage } from "./lib/site-image";
 import type { SiteSession } from "./look-chrome";
-import { lookOf } from "./look-context";
+import { chromeAction, headerLookOf } from "./look-chrome";
 import { LookHeader } from "./look-header";
 import type { SiteContact } from "./site-footer-contact";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
@@ -120,7 +120,15 @@ export function SiteHeader({
     look,
     contact = null,
     session = null,
+    chrome = null,
 }: {
+    /**
+     * The owner's header layout (KTD-6, `SiteStyle.chrome`). Absent draws
+     * the look's header, or Classic's, unchanged; a Classic site with a
+     * layout is drawn in the parts of the look it comes from
+     * (`headerLookOf`).
+     */
+    chrome?: SiteChrome | null;
     /**
      * The site's look (DEC-172, U5): Folio, Quiet or Live draw their own
      * header, phone menu and main button (`look-header.tsx`). Absent, or
@@ -169,6 +177,7 @@ export function SiteHeader({
     account?: ReactNode;
 }) {
     const to = (href: string) => underBasePath(basePath, href);
+    const said = chromeAction(action, chrome);
     // The menu less the page the main button opens: one ask, said once.
     const items = withoutPrimaryAction(
         siteMenuEntries({ navigation, modules, shopServes }),
@@ -177,15 +186,18 @@ export function SiteHeader({
         label: item.label,
         href: to(item.href),
     }));
-    const main = action ? { label: action.label, href: to(action.href) } : null;
+    const main = said ? { label: said.label, href: to(said.href) } : null;
     const hasMenu = items.length > 0 || main !== null;
     const mark = logo?.url.trim() ? logo.url.trim() : null;
 
-    const drawn = lookOf(look);
+    const drawn = headerLookOf(look, chrome);
     if (drawn) {
         return (
             <LookHeader
                 look={drawn}
+                layout={chrome?.header}
+                announcement={chrome?.announcement}
+                words={chrome?.words}
                 name={name}
                 items={items}
                 homeHref={to("/")}

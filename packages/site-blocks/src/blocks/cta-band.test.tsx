@@ -165,8 +165,10 @@ describe("the band's composed words", () => {
         ).toEqual({ heading: "Book a time with P", text: "We open at six." });
         // Anything that isn't words is no words.
         expect(
-            ctaBandWords(band({ href: "/book", heading: 3, text: {} }), "P")
-                .heading,
+            ctaBandWords(
+                { ...band({ href: "/book" }), heading: 3, text: {} },
+                "P",
+            ).heading,
         ).toBe("Book a time with P");
     });
 });

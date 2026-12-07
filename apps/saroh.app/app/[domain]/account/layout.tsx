@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, SiteAccountStyle } from "@saroh/block-contract";
+import { accountOf } from "@saroh/block-contract";
 import type { SignInOptions } from "@saroh/site-blocks";
 import {
     AccountCard,
     AccountEntry,
     AccountHeader,
+    AccountLayoutFrame,
     AccountLookFrame,
     AccountsOffNote,
     AccountTabBar,
     greetingWords,
     lookOf,
     LookSignIn,
+    SignInBeside,
 } from "@saroh/site-blocks";
 
 import { accountAreaOn, getAccount } from "@/lib/account-area";
@@ -107,6 +110,26 @@ export default async function AccountLayout({
     ]);
     if (!site) notFound();
     const businessName = site.snapshot.site.name;
+
+    // The owner's account layout (KTD-8): the shell they picked, in Classic
+    // or the look. None: today's account, below, exactly as before.
+    const accountStyle = accountOf(site.snapshot.site.style?.account);
+    if (accountStyle) {
+        const shared = site.snapshot.site.socialImage?.url ??
+            site.snapshot.site.socialImageUrl;
+        return (
+            <LayoutAccount
+                style={accountStyle}
+                look={lookOf(site.snapshot.site.look)}
+                siteId={site.siteId}
+                businessName={businessName}
+                photo={shared?.trim() ? shared.trim() : null}
+                lookup={lookup}
+            >
+                {children}
+            </LayoutAccount>
+        );
+    }
 
     // Folio, Quiet or Live (DEC-172, plan U12): the account inside the
     // site's own header and footer, in the look. Absent: Classic, below,
@@ -228,13 +251,7 @@ async function LookAccount({
 }) {
     if (!lookup.ok) {
         if (lookup.reason === "signed-out") {
-            const options: SignInOptions = (await getSignInOptions().catch(
-                () => null,
-            )) ?? {
-                businessName,
-                phone: null,
-                challenge: { required: false, siteKey: null },
-            };
+            const options = await signInOptionsFor(businessName);
             return (
                 <AccountLookFrame
                     look={look}
@@ -246,13 +263,8 @@ async function LookAccount({
                     <LookSignIn
                         look={look}
                         options={options}
-                        api={{
-                            requestCode: requestSignInCode,
-                            verifyCode: verifySignInCode,
-                            requestPhoneCode: requestPhoneSignInCode,
-                            verifyPhoneCode: verifyPhoneSignInCode,
-                        }}
-                        lead={`Sign in to see your bookings, orders, messages and receipts with ${businessName}.`}
+                        api={SIGN_IN_API}
+                        lead={signInLead(businessName)}
                     />
                 </AccountLookFrame>
             );
@@ -278,15 +290,7 @@ async function LookAccount({
             </AccountLookFrame>
         );
     }
-    // Home's greeting on the business's own clock (the booking page's
-    // zone, read once per request with the site's layout); India without.
-    const booking = siteId
-        ? await getBookingPage(siteId).catch(() => null)
-        : null;
-    const greeting = greetingWords(
-        new Date(),
-        booking?.ok ? booking.page.timezone : null,
-    );
+    const greeting = await greetingFor(siteId);
     return (
         <AccountLookFrame
             look={look}
@@ -299,5 +303,140 @@ async function LookAccount({
         >
             {children}
         </AccountLookFrame>
+    );
+}
+
+const SIGN_IN_API = {
+    requestCode: requestSignInCode,
+    verifyCode: verifySignInCode,
+    requestPhoneCode: requestPhoneSignInCode,
+    verifyPhoneCode: verifyPhoneSignInCode,
+};
+
+/** What signing in is for, in this business's words. */
+function signInLead(businessName: string): string {
+    return `Sign in to see your bookings, orders, messages and receipts with ${businessName}.`;
+}
+
+async function signInOptionsFor(businessName: string): Promise<SignInOptions> {
+    return (
+        (await getSignInOptions().catch(() => null)) ?? {
+            businessName,
+            phone: null,
+            challenge: { required: false, siteKey: null },
+        }
+    );
+}
+
+/**
+ * Home's greeting on the business's own clock (the booking page's zone,
+ * read once per request with the site's layout); India without.
+ */
+async function greetingFor(siteId: string | null | undefined): Promise<string> {
+    const booking = siteId
+        ? await getBookingPage(siteId).catch(() => null)
+        : null;
+    return greetingWords(
+        new Date(),
+        booking?.ok ? booking.page.timezone : null,
+    );
+}
+
+/**
+ * The account in the layout the owner picked (KTD-8, plan U12), Classic or
+ * a look: `menu` when they picked only a sign-in layout. Signed out, the
+ * sign-in page in its layout (`plain`, today's form; `beside`, the form
+ * beside the site's photograph); unreadable, said so; signed in, the
+ * layout's tabs and the page. The site's header and footer stay around it
+ * (`SiteChromeFrame`'s `accountLayout`).
+ */
+async function LayoutAccount({
+    style,
+    look,
+    siteId,
+    businessName,
+    photo,
+    lookup,
+    children,
+}: {
+    style: SiteAccountStyle;
+    look: LookId | undefined;
+    siteId: string | null | undefined;
+    businessName: string;
+    photo: string | null;
+    lookup: Awaited<ReturnType<typeof getAccount>>;
+    children: React.ReactNode;
+}) {
+    const layout = style.layout ?? "menu";
+    if (!lookup.ok) {
+        if (lookup.reason === "signed-out") {
+            const options = await signInOptionsFor(businessName);
+            const beside = style.signIn === "beside";
+            return (
+                <AccountLayoutFrame
+                    layout={layout}
+                    look={look}
+                    businessName={businessName}
+                    tabs={[]}
+                    greeting=""
+                    // `beside` draws its own heading, the business by name.
+                    title={beside ? false : "Sign in"}
+                >
+                    {beside ? (
+                        <SignInBeside
+                            look={look}
+                            businessName={businessName}
+                            photo={photo}
+                            options={options}
+                            api={SIGN_IN_API}
+                            lead={signInLead(businessName)}
+                        />
+                    ) : (
+                        <LookSignIn
+                            look={look}
+                            options={options}
+                            api={SIGN_IN_API}
+                            lead={signInLead(businessName)}
+                        />
+                    )}
+                </AccountLayoutFrame>
+            );
+        }
+        return (
+            <AccountLayoutFrame
+                layout={layout}
+                look={look}
+                businessName={businessName}
+                tabs={[]}
+                greeting=""
+                title="Your account"
+            >
+                <AccountCard
+                    labelledBy="account-unavailable"
+                    title="Couldn't load your account"
+                    lead={
+                        <span role="status">
+                            Refresh the page to try again. You're still signed
+                            in.
+                        </span>
+                    }
+                />
+            </AccountLayoutFrame>
+        );
+    }
+    return (
+        <AccountLayoutFrame
+            layout={layout}
+            look={look}
+            businessName={businessName}
+            tabs={lookup.account.tabs}
+            name={lookup.account.name}
+            email={lookup.account.email}
+            unreadMessages={lookup.account.unreadMessages ?? 0}
+            greeting={await greetingFor(siteId)}
+            signOut={signOut}
+        >
+            {children}
+        </AccountLayoutFrame>
     );
 }

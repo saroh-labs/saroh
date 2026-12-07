@@ -28,6 +28,7 @@ export type {
     TemplateModulePage,
     TemplateModulePageKind,
     TemplatePage,
+    TemplateProfile,
     TemplateSection,
     TemplateShape,
     TemplateStyle,
@@ -40,6 +41,8 @@ export {
     gatingModules,
     isSuggested,
     templateFit,
+    templateProfileFor,
+    templateProfileKey,
     templatesByFit,
     tradeOf,
 } from "./suggest";
@@ -284,6 +287,24 @@ export {
     salonTemplate,
     salonTemplateV1,
 } from "./templates/salon";
+
+// The Complete template and its six business profiles (KTD-7): a new
+// site's profile by trade, and a preview's colours, look and sample words.
+export { COMPLETE_TEMPLATE_ID, completeTemplate } from "./templates/complete";
+export {
+    COMPLETE_PROFILES,
+    COMPLETE_PROFILE_IDS,
+    completeProfile,
+    completeProfileContext,
+    completeProfileFor,
+    withCompleteProfileSample,
+} from "./templates/complete-profiles";
+export type {
+    CompleteBriefs,
+    CompleteProfile,
+    CompleteProfileId,
+    CompleteSample,
+} from "./templates/complete-profiles";
 
 // Every gallery template's sample words, by id (KTD-6): the gallery's
 // renders, a look's Preview, and the starter content an owner copies into

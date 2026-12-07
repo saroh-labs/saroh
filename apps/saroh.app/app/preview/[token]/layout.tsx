@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import {
+    chromeOf,
+    headerLookOf,
     lookOf,
     lookScope,
     SiteTheme,
@@ -86,6 +88,9 @@ export default async function PreviewLayout({
     const navigation = await previewMenu(snapshot, preview.siteId, token);
     // The draft's look (DEC-172): its own header, footer and bars (U5).
     const look = lookOf(snapshot.site.look);
+    // The draft's header and footer layouts (KTD-6), as publishing draws them.
+    const chrome = chromeOf(snapshot.site.style?.chrome);
+    const barLook = headerLookOf(look, chrome);
 
     return (
         <div
@@ -101,6 +106,7 @@ export default async function PreviewLayout({
             />
             <SiteHeader
                 look={look}
+                chrome={chrome}
                 name={snapshot.site.name}
                 navigation={navigation}
                 // The menu the live site would draw now (G19): a module
@@ -113,6 +119,7 @@ export default async function PreviewLayout({
 
             <SiteFooter
                 look={look}
+                chrome={chrome}
                 footer={snapshot.site.footer}
                 name={snapshot.site.name}
                 // The header's menu again at the foot, as the live site
@@ -121,8 +128,8 @@ export default async function PreviewLayout({
             />
             {/* A preview has no main action, so no Book bar: this keeps the
                 header's and the page's buttons in step (DEC-172, U5). */}
-            {look ? (
-                <StickyActions look={look} action={null} basePath={base} />
+            {barLook ? (
+                <StickyActions look={barLook} action={null} basePath={base} />
             ) : null}
             <KeepLinksInside
                 base={base}

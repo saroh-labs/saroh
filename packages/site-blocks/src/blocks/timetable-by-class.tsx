@@ -1,0 +1,207 @@
+"use client";
+
+import type { LookId } from "@saroh/block-contract";
+
+import { clockWords } from "../lib/clock";
+import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
+import { dayLabel, placesWord, sessionHref } from "../lib/timetable-read";
+import { cn } from "../lib/utils";
+import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
+import type { TimetableShow } from "./timetable-look";
+import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
+
+/**
+ * The Timetable's `byClass` layout (5 Dec board FTB-Timetable E): each
+ * class once, as a card with who takes it and its next three dates under
+ * it. A date with a place is one link into the booking page at that
+ * class, day and time ("Book"); a full one says "Full" and, for a class,
+ * links to its waitlist on the booking page ("Waitlist"), which holds a
+ * freed place by email, unless the section's "Offer the waitlist" is off
+ * (`showWaitlist`, 5 Dec). The words are the merchant's when set.
+ * Places are said in words, never by colour alone. For a business with a
+ * few classes a week; the week grid stays for a busy one.
+ */
+
+/** Each class once, in the order its first session comes. */
+export function classesOf(
+    sessions: readonly TimetableSession[],
+): { id: string; name: string; staff: string[]; next: TimetableSession[] }[] {
+    const byId = new Map<
+        string,
+        { id: string; name: string; staff: string[]; next: TimetableSession[] }
+    >();
+    const sorted = [...sessions].sort((a, b) =>
+        a.startAt.localeCompare(b.startAt),
+    );
+    for (const s of sorted) {
+        const entry = byId.get(s.serviceId) ?? {
+            id: s.serviceId,
+            name: s.serviceName,
+            staff: [],
+            next: [],
+        };
+        if (s.staffName && !entry.staff.includes(s.staffName)) {
+            entry.staff.push(s.staffName);
+        }
+        if (entry.next.length < 3) entry.next.push(s);
+        byId.set(s.serviceId, entry);
+    }
+    return Array.from(byId.values());
+}
+
+export function TimetableByClass({
+    look,
+    title,
+    lede,
+    week,
+    show,
+}: {
+    look?: LookId;
+    title: string;
+    lede: string | null;
+    week: PublicTimetable;
+    show: TimetableShow;
+}) {
+    const classes = classesOf(week.sessions);
+    return (
+        <section
+            data-timetable-by-class=""
+            className={cn(LAYOUT_SECTION, "text-site-fg grid gap-8")}
+        >
+            <div className="grid max-w-[60ch] gap-3">
+                <h2 data-site-title="" className={layoutH2(look)}>
+                    {title}
+                </h2>
+                {lede ? (
+                    <p className="text-site-body text-[17px] leading-relaxed">
+                        {lede}
+                    </p>
+                ) : null}
+            </div>
+            <ul className="grid gap-6 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3">
+                {classes.map((c) => (
+                    <li
+                        key={c.id}
+                        className="border-site-border bg-site-surface grid content-start gap-5 rounded-[calc(var(--site-radius)*1.4)] border p-5 min-[700px]:p-8"
+                    >
+                        <div className="grid gap-1.5">
+                            <h3 className="font-site-heading text-[22px] font-semibold leading-snug [overflow-wrap:anywhere]">
+                                {c.name}
+                            </h3>
+                            {show.trainer && c.staff.length > 0 ? (
+                                <p className="text-site-muted text-[15px]">
+                                    with {c.staff.join(" and ")}
+                                </p>
+                            ) : null}
+                        </div>
+                        <ul className="grid">
+                            {c.next.map((s) => (
+                                <li
+                                    key={s.startAt}
+                                    className="border-site-border border-t"
+                                >
+                                    <ClassDate
+                                        session={s}
+                                        show={show}
+                                        look={look}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** One date of a class: when, its places in words, and Book or Waitlist. */
+function ClassDate({
+    session,
+    show,
+    look,
+}: {
+    session: TimetableSession;
+    show: TimetableShow;
+    look?: LookId;
+}) {
+    const when = `${dayLabel(session.date, true)}, ${clockWords(session.time)}`;
+    const full = session.placesLeft <= 0;
+    // Waitlists are for classes (more than one place), as on the booking
+    // page, and only while the merchant offers them (5 Dec).
+    const waitlist = full && offersWaitlist(session, show);
+    const word = placesWord(session, show.places, show.placesFrom);
+    const status = full
+        ? waitlist
+            ? "Full, join the waitlist"
+            : "Full"
+        : (word?.text ?? "Open");
+    const href = !show.bookHref
+        ? undefined
+        : full
+          ? waitlist
+              ? waitlistHref(show.bookHref, session)
+              : undefined
+          : sessionHref(show.bookHref, session);
+    const action = full
+        ? waitlist
+            ? (show.waitlistWord ?? "Waitlist")
+            : null
+        : (show.bookWord ?? "Book");
+    const body = (
+        <>
+            <span className="grid min-w-0 gap-0.5">
+                <b className="text-[16px] font-semibold">{when}</b>
+                <small
+                    data-places={full ? "full" : (word?.tone ?? "open")}
+                    className={cn(
+                        "text-[14px]",
+                        full ? "text-site-fg" : "text-site-muted",
+                    )}
+                >
+                    {status}
+                </small>
+            </span>
+            {href && action ? (
+                <span
+                    aria-hidden="true"
+                    className={layoutButton(
+                        look,
+                        full ? "outline" : "fill",
+                        "pointer-events-none px-4",
+                    )}
+                >
+                    {action}
+                </span>
+            ) : null}
+        </>
+    );
+    const row =
+        "grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5";
+    return href ? (
+        <a
+            href={href}
+            aria-label={
+                full
+                    ? actionName(
+                          show.waitlistWord,
+                          "Join the waitlist: ",
+                          `${session.serviceName}, ${when}`,
+                      )
+                    : actionName(
+                          show.bookWord,
+                          "Book ",
+                          `${session.serviceName}, ${when}`,
+                      )
+            }
+            className={cn(
+                row,
+                "hover:bg-site-bg/60 focus-visible:ring-site-fg focus-visible:ring-offset-site-bg -mx-2 rounded-[var(--site-radius)] px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+            )}
+        >
+            {body}
+        </a>
+    ) : (
+        <div className={row}>{body}</div>
+    );
+}

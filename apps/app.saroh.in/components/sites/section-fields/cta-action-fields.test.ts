@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import type { SitePage } from "@/lib/sites/service";
 
-import { isMissingPage, shownAction, withCtaLabel } from "./cta-action-fields";
+import { BUILT_IN_ROUTES } from "@saroh/block-contract";
+
+import {
+    isMissingPage,
+    routeOffHint,
+    shownAction,
+    withCtaLabel,
+} from "./cta-action-fields";
 
 /**
  * A button emptied back to nothing disappears; a button whose label is being
@@ -71,14 +78,73 @@ describe("a typed link to the site's own page", () => {
         );
         expect(
             isMissingPage({ kind: "url", href: "https://example.com" }, pages),
-        ).toBe(false); // The site's own routes answer without a page.
+        ).toBe(false);
+        // The site's own routes answer without a page.
         for (const href of [
             "/book",
             "/book?service=x",
             "/shop/mats",
             "/checkout",
+            "/pay/abc",
         ]) {
             expect(isMissingPage({ kind: "url", href }, pages)).toBe(false);
         }
+    });
+});
+
+/**
+ * KTD-9: the hint and the API's pre-publish check read one table
+ * (`BUILT_IN_ROUTES`) and one set of states (the site read's
+ * `routeModules`), so a button the check lists is the one the hint names.
+ * `site-flags.spec.ts` walks the same table on the API's side.
+ */
+describe("a button to a module that is off", () => {
+    const pages = [
+        { id: "p1", path: "/", isHome: true },
+        { id: "p_book", path: "/book", kind: "BOOK" },
+    ] as unknown as SitePage[];
+
+    it("is named exactly when the route's module is off", () => {
+        for (const route of BUILT_IN_ROUTES) {
+            for (const state of ["on", "off"] as const) {
+                const hint = routeOffHint(
+                    { kind: "url", href: route.root },
+                    pages,
+                    { SHOP: state, BOOK: state },
+                );
+                expect([route.root, state, hint !== null]).toEqual([
+                    route.root,
+                    state,
+                    route.module !== null && state === "off",
+                ]);
+            }
+            expect(
+                routeOffHint({ kind: "url", href: route.root }, pages, null),
+            ).toBeNull();
+        }
+    });
+
+    it("says why, in the owner's words", () => {
+        expect(
+            routeOffHint({ kind: "url", href: "/shop" }, pages, {
+                SHOP: "off",
+            }),
+        ).toBe(
+            "This goes to your online shop, but the shop is off, so the button won't show on your site.",
+        );
+    });
+
+    it("covers a picked Book page too", () => {
+        expect(
+            routeOffHint({ kind: "page", pageId: "p_book" }, pages, {
+                BOOK: "off",
+            }),
+        ).toContain("bookings are off");
+        expect(
+            routeOffHint({ kind: "page", pageId: "p1" }, pages, {
+                BOOK: "off",
+                SHOP: "off",
+            }),
+        ).toBeNull();
     });
 });

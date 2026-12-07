@@ -7,6 +7,13 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { FeaturesContent } from "@/lib/sites/service";
 
+import {
+    actionOf,
+    CtaActionFields,
+    withCtaAction,
+    withCtaLabel,
+} from "@/components/sites/section-fields/cta-action-fields";
+import { IconPicker } from "@/components/sites/section-fields/icon-picker";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
@@ -31,6 +38,7 @@ const MAX_ITEMS = 12;
 
 export function FeaturesFields({
     section,
+    pages,
     onChange,
 }: SectionFieldsProps<"features">) {
     const c = section.content;
@@ -38,6 +46,10 @@ export function FeaturesFields({
         onChange({ ...section, content: { ...c, ...next } });
     const look = resolveVariant("features", c);
     const listLook = look === "list" || look === "steps";
+    // The 5 Dec boards (U2, U4): icons on Grid and List, a button under
+    // Steps and Band, where the layouts draw them.
+    const icons = look === "grid" || look === "list";
+    const button = look === "steps" || look === "band";
 
     return (
         <div className="grid gap-3">
@@ -68,6 +80,12 @@ export function FeaturesFields({
             >
                 {(item, set) => (
                     <>
+                        {icons ? (
+                            <IconPicker
+                                value={item.icon}
+                                onChange={(icon) => set({ icon })}
+                            />
+                        ) : null}
                         <Field label="Title">
                             <Input
                                 value={item.title}
@@ -108,6 +126,28 @@ export function FeaturesFields({
                     checked={c.columns === 2}
                     onChange={(on) => patch({ columns: on ? 2 : undefined })}
                     note="On a desk the points sit in two columns, and on a phone, one."
+                />
+            ) : null}
+            {button ? (
+                <Field optional label="Button under the points">
+                    <Input
+                        value={c.button?.label ?? ""}
+                        onChange={(e) =>
+                            patch({
+                                button: withCtaLabel(c.button, e.target.value),
+                            })
+                        }
+                        placeholder="Shop the bouquets"
+                    />
+                </Field>
+            ) : null}
+            {button && c.button?.label.trim() ? (
+                <CtaActionFields
+                    action={actionOf(c.button)}
+                    pages={pages}
+                    onChange={(action) =>
+                        patch({ button: withCtaAction(c.button, action) })
+                    }
                 />
             ) : null}
             <Field optional label="Note under the points">

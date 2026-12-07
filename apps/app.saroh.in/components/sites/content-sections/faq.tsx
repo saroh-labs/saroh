@@ -6,6 +6,11 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { FaqContent } from "@/lib/sites/service";
 
+import {
+    AskWordFields,
+    LayoutWordField,
+} from "@/components/sites/section-fields/layout-words";
+import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
 
@@ -36,6 +41,36 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                 />
             </Field>
 
+            {/* The Split and Band layouts' ways to ask (U2, U6). */}
+            {c.variant === "split" || c.variant === "band" ? (
+                <OptionSwitch
+                    label="Show ways to ask"
+                    checked={c.showAsk === true}
+                    onChange={(on) => patch({ showAsk: on ? true : undefined })}
+                    note="Call, WhatsApp and Message beside the answers, from your contact details."
+                />
+            ) : null}
+            {/* The ways to ask's own words (5 Dec), where they show. */}
+            {c.showAsk === true && c.variant === "split" ? (
+                <>
+                    <LayoutWordField
+                        label="Line over the ways to ask"
+                        value={c.askLine}
+                        fallback="Not here? Ask us."
+                        maxLength={160}
+                        onChange={(askLine) => patch({ askLine })}
+                    />
+                    <AskWordFields value={c} onChange={patch} />
+                </>
+            ) : null}
+            {c.showAsk === true && c.variant === "band" ? (
+                <AskWordFields
+                    value={c}
+                    onChange={patch}
+                    only={["whatsappLabel"]}
+                    whatsappFallback="Ask on WhatsApp"
+                />
+            ) : null}
             <RepeatedItems
                 items={c.items}
                 onChange={(items) => patch({ items })}

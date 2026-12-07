@@ -1,3 +1,4 @@
+import type { BlockVariant } from "./fixtures";
 import { BLOCK_META } from "./fixtures";
 import type { LookId } from "./looks";
 import { LOOKS } from "./looks";
@@ -37,6 +38,48 @@ export function defaultVariant(type: SectionType): string {
 /** Whether `id` is a look this build knows about for `type`. */
 export function isKnownVariant(type: SectionType, id: string): boolean {
     return BLOCK_META[type].variants.some((v) => v.id === id);
+}
+
+/**
+ * A block's layouts in the order the editor offers them (KTD-3): recommended
+ * first, then by `order`, then as declared. Never changes which one is the
+ * default: that stays the first DECLARED entry.
+ */
+export function orderedVariants(type: SectionType): BlockVariant[] {
+    const variants: readonly BlockVariant[] = BLOCK_META[type].variants;
+    const rank = (v: BlockVariant) => v.order ?? Number.MAX_SAFE_INTEGER;
+    // `sort` is stable, so ties keep the declared order.
+    return [...variants].sort(
+        (a, b) =>
+            Number(b.recommended ?? false) - Number(a.recommended ?? false) ||
+            rank(a) - rank(b),
+    );
+}
+
+/** What a merchant sees when a save names a layout this build lacks. */
+export const UNKNOWN_LAYOUT_MESSAGE =
+    "That layout isn't available for this section.";
+
+/**
+ * The write-boundary check (KTD-4): `UNKNOWN_LAYOUT_MESSAGE` when `content`
+ * names a variant `type` doesn't have, else `undefined`. Only where a
+ * merchant or agent writes; every read path keeps falling back to the
+ * default (`resolveVariant`), so a row stored by a newer build still draws.
+ * An unknown `type` is the contract's to refuse, not this.
+ */
+export function unknownVariantError(
+    type: string,
+    content: unknown,
+): string | undefined {
+    if (!Object.prototype.hasOwnProperty.call(BLOCK_META, type)) {
+        return undefined;
+    }
+    const named = field(content, "variant");
+    return named === undefined ||
+        (typeof named === "string" &&
+            isKnownVariant(type as SectionType, named))
+        ? undefined
+        : UNKNOWN_LAYOUT_MESSAGE;
 }
 
 /**

@@ -1,12 +1,20 @@
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, SectionType } from "@saroh/block-contract";
+import { BLOCK_META } from "@saroh/block-contract";
 import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import {
+    SAMPLE_POSTS,
+    SAMPLE_REACH,
+    SAMPLE_REVIEW_SUMMARY,
+    SAMPLE_TIMETABLE,
+    SAMPLE_VISIT,
+} from "../block-fixture-preview";
 import type { Section } from "../section-renderer";
-import { PageSections, pageProof } from "../section-renderer";
+import SectionRenderer, { PageSections, pageProof } from "../section-renderer";
 import { gridAreas } from "./hero-look";
-import { initialsOf } from "./look-front";
+import { FRONT_TYPE, initialsOf } from "./look-front";
 import type { PublicService } from "./services-list";
 
 /**
@@ -622,5 +630,132 @@ describe("a section's eyebrow and the hero's second link (DEC-172, 22 Oct)", () 
         );
         expect(html).not.toContain("data-site-eyebrow");
         expect(html).not.toContain('href="/#t"');
+    });
+});
+
+/*
+ * The 5 Dec bookings, reviews and contact layouts (U6) under every look:
+ * each draws its fixture with the look's heading, and every link or
+ * button in it is 44px tall.
+ */
+describe("U6 layouts under each look", () => {
+    const LAYOUTS: [string, string][] = [
+        ["booking", "monthStrip"],
+        ["booking", "picker"],
+        ["booking", "photo"],
+        ["booking", "oneLine"],
+        ["timetable", "byClass"],
+        ["faq", "split"],
+        ["faq", "allOpen"],
+        ["faq", "band"],
+        ["testimonials", "leadQuote"],
+        ["testimonials", "photo"],
+        ["testimonials", "reviews"],
+        ["enquiry", "split"],
+        ["enquiry", "photo"],
+        ["enquiry", "reason"],
+        ["visitUs", "headline"],
+        ["journal", "leadTwo"],
+    ];
+    const cases = LOOKS.flatMap((look) =>
+        LAYOUTS.map(([type, variant]) => [look, type, variant] as const),
+    );
+
+    it.each(cases)("%s: %s/%s", (look, type, variant) => {
+        const fixture = (
+            BLOCK_META[type as SectionType].fixtures as Record<string, object>
+        )[variant];
+        render(
+            <SectionRenderer
+                section={{
+                    type,
+                    content: {
+                        ...fixture,
+                        reviewSummary: SAMPLE_REVIEW_SUMMARY,
+                    },
+                }}
+                look={look}
+                bookHref="/book"
+                reach={SAMPLE_REACH}
+                journal={{ posts: SAMPLE_POSTS, basePath: "/blog" }}
+                fixtures={{
+                    slots: [
+                        {
+                            startAt: "2030-01-07T10:00:00.000Z",
+                            endAt: "2030-01-07T10:45:00.000Z",
+                        },
+                    ],
+                    timetable: SAMPLE_TIMETABLE,
+                    visit: SAMPLE_VISIT,
+                }}
+            />,
+        );
+        expect(document.querySelector("section")?.textContent).toBeTruthy();
+        // A layout's heading is the look's own; the band keeps its band
+        // colours and the address-as-headline its small title.
+        const title = document.querySelector("[data-site-title]");
+        const own =
+            (type === "faq" && variant === "band") ||
+            (type === "visitUs" && variant === "headline");
+        if (title && !own) expect(title.className).toBe(FRONT_TYPE[look].h2);
+        for (const action of Array.from(
+            document.querySelectorAll(
+                "section a[class*='inline-flex'], section button",
+            ),
+        )) {
+            expect(action.className).toMatch(/min-h-(11|16|\[)/);
+        }
+    });
+});
+
+describe("the top and about layouts under each look (U4)", () => {
+    const cases: [string, Section][] = [
+        [
+            "hero/shelf",
+            { type: "hero", content: BLOCK_META.hero.fixtures.shelf },
+        ],
+        [
+            "richText/statement",
+            {
+                type: "richText",
+                content: BLOCK_META.richText.fixtures.statement,
+            },
+        ],
+        ...(["split", "photo", "statement", "quiet"] as const).map(
+            (id): [string, Section] => [
+                `cta/${id}`,
+                { type: "cta", content: BLOCK_META.cta.fixtures[id] },
+            ],
+        ),
+        [
+            "gallery/feature",
+            { type: "gallery", content: BLOCK_META.gallery.fixtures.feature },
+        ],
+        [
+            "person/statement",
+            { type: "person", content: BLOCK_META.person.fixtures.statement },
+        ],
+        [
+            "projects/caseRows",
+            {
+                type: "projects",
+                content: BLOCK_META.projects.fixtures.caseRows,
+            },
+        ],
+    ];
+    it.each(
+        cases.flatMap(([name, section]) =>
+            [...LOOKS, undefined].map(
+                (look) => [name, look ?? "classic", look, section] as const,
+            ),
+        ),
+    )("%s draws under %s, with no owner's words", (_n, _l, look, section) => {
+        const html = renderToStaticMarkup(
+            <PageSections sections={[section]} look={look} />,
+        );
+        expect(html).not.toBe("");
+        expect(html).not.toContain("No photo yet");
+        // Text is never set under the 12px floor.
+        expect(html).not.toMatch(/text-\[(?:[0-9]|1[01])(?:\.\d+)?px\]/);
     });
 });

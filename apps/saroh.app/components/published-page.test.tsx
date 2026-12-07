@@ -33,6 +33,9 @@ vi.mock("@/app/[domain]/account/plan/actions", () => ({
 }));
 vi.mock("@/lib/account-area", () => ({ accountAreaOn: () => false }));
 vi.mock("@/lib/api-url", () => ({ publicApiUrl: () => "https://api.test" }));
+vi.mock("@/lib/route-states", () => ({
+    routeStatesFor: () => Promise.resolve(null),
+}));
 vi.mock("@/lib/front-door", () => ({
     frontDoorFor: vi.fn(({ look }: { look?: string }) =>
         Promise.resolve(look ? { kind: "book", href: "/book" } : null),

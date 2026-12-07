@@ -6,6 +6,7 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { SiteLink } from "../site-link";
 import { listCard, listPhoto } from "./list-layout";
+import { ProjectCaseRows } from "./projects-case-rows";
 import { RhythmGallery } from "./projects-rhythm";
 import { ProjectRows, projectsCount } from "./projects-rows";
 
@@ -74,6 +75,7 @@ export default function ProjectsSection({
     if (items.length === 0) return null;
     const look = resolveVariant("projects", content);
     const list = look === "list";
+    const linkWords = said(content.linkLabel) ?? PROJECTS_LINK;
     const title = said(content.title);
     // Words over the photo (DEC-090): the cards look only; a row keeps its
     // words beside the photo, where there is room for them.
@@ -113,8 +115,26 @@ export default function ProjectsSection({
                 {look === "rhythm" ? (
                     <RhythmGallery items={items} over={over} />
                 ) : (
-                    <ProjectRows items={items} linkWords={PROJECTS_LINK} />
+                    <ProjectRows items={items} linkWords={linkWords} />
                 )}
+            </section>
+        );
+    }
+    if (look === "caseRows") {
+        const intro = said(content.intro);
+        return (
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                {header}
+                {intro ? (
+                    <p className="text-site-body -mt-1.5 mb-6 max-w-[60ch] text-[17px] leading-relaxed">
+                        {intro}
+                    </p>
+                ) : null}
+                <ProjectCaseRows
+                    items={items}
+                    linkWords={linkWords}
+                    labels={content}
+                />
             </section>
         );
     }
@@ -133,9 +153,13 @@ export default function ProjectsSection({
                 {items.map((item, i) => (
                     <li key={i} className="min-w-0">
                         {list ? (
-                            <ProjectRow item={item} />
+                            <ProjectRow item={item} linkWords={linkWords} />
                         ) : (
-                            <ProjectCard item={item} over={over} />
+                            <ProjectCard
+                                item={item}
+                                over={over}
+                                linkWords={linkWords}
+                            />
                         )}
                     </li>
                 ))}
@@ -144,9 +168,18 @@ export default function ProjectsSection({
     );
 }
 
-function ProjectCard({ item, over }: { item: Project; over: boolean }) {
+function ProjectCard({
+    item,
+    over,
+    linkWords,
+}: {
+    item: Project;
+    over: boolean;
+    linkWords: string;
+}) {
     const src = said(item.image?.src);
-    if (over && src) return <ProjectPlate item={item} src={src} />;
+    if (over && src)
+        return <ProjectPlate item={item} src={src} linkWords={linkWords} />;
     return (
         <article
             className={cn(
@@ -171,12 +204,12 @@ function ProjectCard({ item, over }: { item: Project; over: boolean }) {
                 />
             ) : null}
             {src ? <PhotoCaption text={item.caption} /> : null}
-            <ProjectWords item={item} />
+            <ProjectWords item={item} linkWords={linkWords} />
         </article>
     );
 }
 
-function ProjectRow({ item }: { item: Project }) {
+function ProjectRow({ item, linkWords }: { item: Project; linkWords: string }) {
     const src = said(item.image?.src);
     return (
         <article className={listCard(Boolean(src))}>
@@ -196,7 +229,7 @@ function ProjectRow({ item }: { item: Project }) {
             ) : null}
             <div className="grid min-w-0 content-start gap-1.5 py-4">
                 {src ? <PhotoCaption text={item.caption} /> : null}
-                <ProjectWords item={item} />
+                <ProjectWords item={item} linkWords={linkWords} />
             </div>
         </article>
     );
@@ -208,7 +241,15 @@ function ProjectRow({ item }: { item: Project }) {
  * scrim of the text colour. What does not fit a band — the description and
  * the link — follows below, as on any card.
  */
-function ProjectPlate({ item, src }: { item: Project; src: string }) {
+function ProjectPlate({
+    item,
+    src,
+    linkWords,
+}: {
+    item: Project;
+    src: string;
+    linkWords: string;
+}) {
     const caption = said(item.caption);
     const summary = said(item.summary);
     return (
@@ -242,7 +283,11 @@ function ProjectPlate({ item, src }: { item: Project; src: string }) {
             </div>
             {summary || said(item.meta) || safeLink(item.link) ? (
                 <div className="-mx-4 grid gap-1.5">
-                    <ProjectWords item={item} titled={false} />
+                    <ProjectWords
+                        item={item}
+                        titled={false}
+                        linkWords={linkWords}
+                    />
                 </div>
             ) : null}
         </article>
@@ -251,9 +296,11 @@ function ProjectPlate({ item, src }: { item: Project; src: string }) {
 
 function ProjectWords({
     item,
+    linkWords,
     titled = true,
 }: {
     item: Project;
+    linkWords: string;
     /** False where the title is already drawn, over the photo. */
     titled?: boolean;
 }) {
@@ -284,7 +331,7 @@ function ProjectWords({
                     rel={/^https?:\/\//i.test(href) ? "noopener" : undefined}
                     className={linkClasses}
                 >
-                    {PROJECTS_LINK}
+                    {linkWords}
                     <span className="sr-only">: {title}</span>
                     <span aria-hidden="true">→</span>
                 </SiteLink>

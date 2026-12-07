@@ -17,6 +17,7 @@ import {
     ENQUIRY_FIELD_TYPES,
     FIELD_LABEL,
 } from "@/components/sites/section-fields/constants";
+import { AskWordFields } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type {
     EnquiryContent,
@@ -24,6 +25,8 @@ import type {
     EnquiryFieldType,
 } from "@/lib/sites/service";
 import { CheckRow } from "@saroh/ui/check-row";
+
+import { TextPhotoFields } from "./text-photo";
 
 /**
  * The `enquiry` section's editor fields.
@@ -80,6 +83,37 @@ export function EnquiryFields({
                     placeholder="Thanks, we'll be in touch soon."
                 />
             </Field>
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Behind the form, full width."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
+            {/* The Reason layout's line over its choices (U2). */}
+            {c.variant === "reason" ? (
+                <Field optional label="Line over the reasons">
+                    <Input
+                        value={c.reasonLine ?? ""}
+                        onChange={(e) =>
+                            patch({ reasonLine: e.target.value || undefined })
+                        }
+                        maxLength={160}
+                        placeholder="Pick what it is about, so it reaches the right person."
+                    />
+                </Field>
+            ) : null}
+            {/* The Split layout's ways to reach (5 Dec). */}
+            {c.variant === "split" ? (
+                <AskWordFields
+                    value={c}
+                    onChange={patch}
+                    only={["callLabel", "whatsappLabel"]}
+                />
+            ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>
                 <p className="text-xs text-muted-foreground">
@@ -175,6 +209,23 @@ export function EnquiryFields({
                                 Required
                             </CheckRow>
                         </div>
+                        {/* A choice field's options (U6), one a line. */}
+                        {field.type === "choice" ? (
+                            <Field label="Choices, one a line">
+                                <Textarea
+                                    value={(field.options ?? []).join("\n")}
+                                    onChange={(e) =>
+                                        patchField(i, {
+                                            options: e.target.value.split("\n"),
+                                        })
+                                    }
+                                    rows={3}
+                                    placeholder={
+                                        "An order\nA group booking\nSomething else"
+                                    }
+                                />
+                            </Field>
+                        ) : null}
                     </div>
                 ))}
                 <Button

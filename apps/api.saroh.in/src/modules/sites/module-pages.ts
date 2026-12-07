@@ -1,4 +1,4 @@
-import type { Prisma } from "@saroh/database";
+import type { Prisma, RouteModuleStates } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { appointmentsOpen } from "../bookings/appointments-open";
@@ -144,6 +144,26 @@ export async function packsBlockOffered(
 ): Promise<boolean> {
     if (!(await rolledOut("CLASS_PACKS", organizationId))) return false;
     return classPacksOn(db, organizationId);
+}
+
+/**
+ * Whether the shop and bookings are on (KTD-9), as their pages' gates ask:
+ * the pre-publish check flags a button to `/shop`, `/checkout` or `/book`
+ * while its module is off, and the editor's hint says the same. A module
+ * not rolled out for the business is off: its route shows nothing.
+ */
+export async function routeModuleStates(
+    organizationId: string,
+    db: ModuleDb = prisma,
+): Promise<RouteModuleStates> {
+    const [shop, book] = await Promise.all([
+        modulePageState("SHOP", organizationId, db),
+        modulePageState("BOOK", organizationId, db),
+    ]);
+    return {
+        SHOP: shop.state === "on" ? "on" : "off",
+        BOOK: book.state === "on" ? "on" : "off",
+    };
 }
 
 /** The kinds a site could add now: on, and not on the site yet. */

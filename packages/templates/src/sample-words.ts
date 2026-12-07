@@ -1,6 +1,8 @@
 import { GALLERY_SAMPLES } from "./gallery-samples";
 import { instantiateTemplate } from "./instantiate";
 import { listTemplates } from "./registry";
+import { COMPLETE_TEMPLATE_ID } from "./templates/complete";
+import { COMPLETE_PROFILES } from "./templates/complete-profiles";
 
 /**
  * The pre-publish check's matcher for gallery sample words (DEC-182).
@@ -76,7 +78,16 @@ function piecesOfSamples(): ReadonlyMap<string, string> {
         }
     }
     const pieces = new Map<string, string>();
-    for (const [templateId, sample] of Object.entries(GALLERY_SAMPLES)) {
+    // Complete's business profiles (layout library U11) draw previews only,
+    // but their words are a sample business's all the same.
+    const samples: [string, unknown][] = [
+        ...Object.entries(GALLERY_SAMPLES),
+        ...COMPLETE_PROFILES.map((p): [string, unknown] => [
+            COMPLETE_TEMPLATE_ID,
+            p.sample,
+        ]),
+    ];
+    for (const [templateId, sample] of samples) {
         for (const text of strings(sample)) {
             const piece = folded(text);
             if (

@@ -30,6 +30,7 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import { TimetableByClass } from "./timetable-by-class";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
 import { dateOn, nowWords, TimetableToday } from "./timetable-today";
 
@@ -81,6 +82,24 @@ type LoadState =
 function said(value: string | null | undefined): string | null {
     const trimmed = value?.trim();
     return trimmed === undefined || trimmed === "" ? null : trimmed;
+}
+
+/**
+ * The section's waitlist switch and its words for the rows' buttons (5
+ * Dec), each absent unless set, so a section that set none draws as before.
+ */
+function wordsOf(content: RenderedTimetable): {
+    waitlist?: boolean;
+    bookWord?: string;
+    waitlistWord?: string;
+} {
+    const bookWord = said(content.bookLabel);
+    const waitlistWord = said(content.waitlistLabel);
+    return {
+        ...(content.showWaitlist === false ? { waitlist: false } : {}),
+        ...(bookWord ? { bookWord } : {}),
+        ...(waitlistWord ? { waitlistWord } : {}),
+    };
 }
 
 type TimetableProps = LookProps & {
@@ -199,7 +218,19 @@ function LiveLookTimetable({
         places: content.showPlacesLeft !== false && counts,
         bookHref,
         placesFrom: placesFromOf(content),
+        ...wordsOf(content),
     };
+    if (resolveVariant("timetable", content) === "byClass") {
+        return (
+            <TimetableByClass
+                look={look}
+                title={title}
+                lede={lookLede(content, week)}
+                week={week}
+                show={show}
+            />
+        );
+    }
     if (resolveVariant("timetable", content) === "today") {
         return (
             <TimetableToday
@@ -209,6 +240,8 @@ function LiveLookTimetable({
                 lede={said(content.intro)}
                 week={week}
                 show={show}
+                weekWord={said(content.weekLinkLabel) ?? undefined}
+                emptyWord={said(content.emptyText) ?? undefined}
             />
         );
     }
@@ -339,12 +372,24 @@ function TimetableBlock({
         accent,
         placesFrom,
         now,
+        ...wordsOf(content),
     };
     const grid = look === "grid" || accent;
     const counts = content.showCounts
         ? weekCounts(week.sessions, placesFrom)
         : null;
 
+    if (look === "byClass") {
+        return (
+            <TimetableByClass
+                look={siteLook}
+                title={title}
+                lede={siteLook ? lookLede(content, week) : intro}
+                week={week}
+                show={show}
+            />
+        );
+    }
     if (look === "today") {
         return (
             <TimetableToday
@@ -354,6 +399,8 @@ function TimetableBlock({
                 lede={siteLook ? lookLede(content, week) : intro}
                 week={week}
                 show={show}
+                weekWord={said(content.weekLinkLabel) ?? undefined}
+                emptyWord={said(content.emptyText) ?? undefined}
                 now={pinned}
                 clock={!given || pinned !== undefined}
             />
@@ -374,6 +421,7 @@ function TimetableBlock({
                     places: show.places,
                     bookHref,
                     placesFrom,
+                    ...wordsOf(content),
                 }}
                 credit={credit}
             />
@@ -415,6 +463,9 @@ interface Show {
     accent?: boolean;
     /** Places left from this many down (KD8); absent, a fifth. */
     placesFrom?: number;
+    waitlist?: boolean;
+    bookWord?: string;
+    waitlistWord?: string;
     /** The browser's clock (null before it is read): Done and the now line. */
     now?: number | null;
 }

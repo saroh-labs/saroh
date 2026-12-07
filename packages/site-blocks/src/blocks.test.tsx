@@ -9,6 +9,7 @@ import type {
     RenderedHero,
     RenderedJournal,
     RenderedPacks,
+    RenderedPerson,
     RenderedPlans,
     RenderedProductGrid,
     RenderedProjects,
@@ -16,16 +17,19 @@ import type {
     RenderedServicesList,
     RenderedTestimonials,
     RenderedVisitUs,
+    SectionType,
 } from "@saroh/block-contract";
 import { BLOCK_META, blockFixture } from "@saroh/block-contract";
 import { act, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
+    BlockFixturePreview,
     SAMPLE_PACKS,
     SAMPLE_PLANS,
     SAMPLE_POSTS,
     SAMPLE_PRODUCTS,
+    SAMPLE_SERVICES,
     SAMPLE_VISIT,
 } from "./block-fixture-preview";
 import BookingSection from "./blocks/booking";
@@ -38,6 +42,7 @@ import GallerySection from "./blocks/gallery";
 import HeroSection from "./blocks/hero";
 import JournalSection from "./blocks/journal";
 import PacksSection from "./blocks/packs";
+import PersonSection from "./blocks/person";
 import PlansSection from "./blocks/plans";
 import ProductGridSection from "./blocks/product-grid";
 import ProjectsSection from "./blocks/projects";
@@ -485,6 +490,27 @@ describe("block rendering", () => {
         expect(container.innerHTML).toMatchSnapshot();
     });
 
+    // The 5 Dec Next open layout (U5): each row's next time, from samples.
+    it("servicesList, next open", () => {
+        const { container } = render(
+            <ServicesListSection
+                content={
+                    BLOCK_META.servicesList.fixtures
+                        .nextOpen as RenderedServicesList
+                }
+                services={SAMPLE_SERVICES}
+                slots={[
+                    {
+                        startAt: "2026-12-07T10:00:00.000Z",
+                        endAt: "2026-12-07T10:30:00.000Z",
+                    },
+                ]}
+                bookHref="/book"
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
     // A sample place rather than a fetch, and a pinned clock: "Open now"
     // depends on the moment. Friday 25 Sep 2026, 10:00 in London.
     it("visitUs", () => {
@@ -527,6 +553,16 @@ describe("block rendering", () => {
         const { container } = render(
             <PlansSection
                 content={BLOCK_META.plans.fixtures.default as RenderedPlans}
+                feed={{ plans: SAMPLE_PLANS, joinHref: "/contact#enquiry" }}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
+    it("plans, club", () => {
+        const { container } = render(
+            <PlansSection
+                content={BLOCK_META.plans.fixtures.club as RenderedPlans}
                 feed={{ plans: SAMPLE_PLANS, joinHref: "/contact#enquiry" }}
             />,
         );
@@ -596,6 +632,18 @@ describe("block rendering", () => {
         expect(container.innerHTML).toMatchSnapshot();
     });
 
+    it("productGrid, list", () => {
+        const { container } = render(
+            <ProductGridSection
+                content={
+                    BLOCK_META.productGrid.fixtures.list as RenderedProductGrid
+                }
+                feed={{ products: SAMPLE_PRODUCTS, basePath: "/shop" }}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
     it("productGrid, picked, two, no prices", () => {
         const { container } = render(
             <ProductGridSection
@@ -624,6 +672,178 @@ describe("block rendering", () => {
             />,
         );
         expect(container.innerHTML).toBe("");
+    });
+
+    /*
+     * KTD-4: an unknown layout is refused only where a merchant writes. A row
+     * stored by a newer build (or before a rollback) still draws, as the
+     * block's default.
+     */
+    it("draws a stored section naming an unknown layout as the block's default", async () => {
+        const { SectionRenderer } = await import("./index");
+        const hero = (variant: string) =>
+            render(
+                <SectionRenderer
+                    section={{
+                        type: "hero",
+                        content: { heading: "Fresh bread", variant },
+                    }}
+                />,
+            ).container.innerHTML;
+        const drawn = hero("fromTheFuture");
+        expect(drawn).toContain("Fresh bread");
+        expect(drawn).toBe(hero("centered"));
+    });
+});
+
+/**
+ * The 5 Dec layouts for the top and about blocks (U4): one snapshot each,
+ * from the block's own fixture, so a later change to one is seen.
+ */
+describe("the top and about layouts (U4)", () => {
+    it("hero/shelf", () => {
+        const { container } = render(
+            <HeroSection
+                content={BLOCK_META.hero.fixtures.shelf as RenderedHero}
+                products={SAMPLE_PRODUCTS}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+    });
+
+    it("richText/statement", () => {
+        const { container } = render(
+            <RichTextSection
+                content={
+                    BLOCK_META.richText.fixtures.statement as RenderedRichText
+                }
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(container.querySelector("h2")).toHaveTextContent(
+            "About the bakery",
+        );
+    });
+
+    it.each(["split", "photo", "statement", "quiet"])("cta/%s", (look) => {
+        const { container } = render(
+            <CtaSection
+                content={blockFixture("cta", look) as RenderedCtaSection}
+                siteName="Rye Bakery"
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(
+            container.querySelector(`[data-cta-layout="${look}"]`),
+        ).not.toBeNull();
+        expect(container.querySelectorAll("h2")).toHaveLength(1);
+        expect(container.querySelectorAll("a")).toHaveLength(1);
+    });
+
+    it("cta/photo with no photo draws the split band", () => {
+        const { image: _image, ...words } = BLOCK_META.cta.fixtures
+            .photo as RenderedCtaSection;
+        const { container } = render(
+            <CtaSection content={words as RenderedCtaSection} />,
+        );
+        expect(container.querySelector("img")).toBeNull();
+        expect(
+            container.querySelector('[data-cta-layout="split"]'),
+        ).not.toBeNull();
+    });
+
+    it("cta/default is the band it always was", () => {
+        const { container } = render(
+            <CtaSection
+                content={BLOCK_META.cta.fixtures.default as RenderedCtaSection}
+            />,
+        );
+        expect(container.querySelector("[data-cta-layout]")).toBeNull();
+    });
+
+    it("gallery/feature", () => {
+        const { container } = render(
+            <GallerySection
+                content={BLOCK_META.gallery.fixtures.feature as RenderedGallery}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(container.querySelectorAll("img")).toHaveLength(
+            BLOCK_META.gallery.fixtures.feature.images.length,
+        );
+    });
+
+    it("person/statement", () => {
+        const { container } = render(
+            <PersonSection
+                content={BLOCK_META.person.fixtures.statement as RenderedPerson}
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+            "Three people run the studio",
+        );
+        expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
+    });
+
+    it("projects/caseRows", () => {
+        const { container } = render(
+            <ProjectsSection
+                content={
+                    BLOCK_META.projects.fixtures.caseRows as RenderedProjects
+                }
+            />,
+        );
+        expect(container.innerHTML).toMatchSnapshot();
+        expect(screen.getByText("A physio clinic")).toBeInTheDocument();
+        expect(
+            screen.getByText("3 clinics, 1 booking page"),
+        ).toBeInTheDocument();
+    });
+});
+
+/**
+ * Highlights' icons and button (U2 data, drawn by U4): only where set, so a
+ * section without them draws exactly as before (KTD-2).
+ */
+describe("Highlights' icons and button", () => {
+    const grid = BLOCK_META.features.fixtures.grid as RenderedFeatures;
+    const icons = BLOCK_META.features.cases.icons as RenderedFeatures;
+
+    it("draws an icon only on the points that have one, in Grid and List", () => {
+        for (const variant of ["grid", "list"]) {
+            const { container, unmount } = render(
+                <FeaturesSection content={{ ...icons, variant }} />,
+            );
+            const points = container.querySelectorAll("li");
+            expect(points[0].querySelector("svg")).not.toBeNull();
+            expect(points[1].querySelector("svg")).not.toBeNull();
+            expect(points[2].querySelector("svg")).toBeNull();
+            unmount();
+        }
+    });
+
+    it("draws no icon in Steps", () => {
+        const { container } = render(
+            <FeaturesSection content={{ ...icons, variant: "steps" }} />,
+        );
+        expect(container.querySelector("svg")).toBeNull();
+    });
+
+    it("draws the button under Steps and Band, and not under Grid", () => {
+        const band = BLOCK_META.features.cases.bandButton as RenderedFeatures;
+        const button = band.button;
+        for (const variant of ["steps", "band"]) {
+            const { unmount } = render(
+                <FeaturesSection content={{ ...grid, variant, button }} />,
+            );
+            expect(
+                screen.getByRole("link", { name: "Shop the studio" }),
+            ).toHaveAttribute("href", "/shop");
+            unmount();
+        }
+        render(<FeaturesSection content={{ ...grid, button }} />);
+        expect(screen.queryByRole("link")).toBeNull();
     });
 });
 
@@ -963,5 +1183,124 @@ describe("list sections' display options (G16)", () => {
         expect(screen.getAllByText("Read").length).toBe(
             container.querySelectorAll("li").length,
         );
+    });
+});
+
+/*
+ * The 5 Dec layouts (U6): one case per new layout, each drawn from its
+ * fixture as the catalog and the editor's pictures draw it, with the
+ * SAMPLE_* data where the block reads live.
+ */
+describe("bookings, reviews and contact layouts (U6)", () => {
+    const CASES: [SectionType, string, string, RegExp][] = [
+        ["booking", "monthStrip", "data-booking-month-strip", /Morning/],
+        ["booking", "picker", "data-booking-picker", /Next: your details/],
+        ["booking", "photo", "data-booking-photo", /Next open/],
+        ["booking", "oneLine", "data-booking-one-line", /Next open:/],
+        ["timetable", "byClass", "data-timetable-by-class", /Conditioning/],
+        ["faq", "split", "data-faq-split", /Not here\? Ask us\./],
+        ["faq", "allOpen", "data-faq-all-open", /Can I collect instead\?/],
+        ["faq", "band", "data-faq-band", /Before you visit/],
+        ["testimonials", "leadQuote", "data-testimonials-lead", /Pooja G\./],
+        ["testimonials", "photo", "data-testimonials-photo", /Pooja G\./],
+        [
+            "testimonials",
+            "reviews",
+            "data-testimonials-reviews",
+            /from 126 reviews/,
+        ],
+        ["enquiry", "split", "data-enquiry-split", /Call \+44 113 496 0000/],
+        ["enquiry", "photo", "data-enquiry-photo", /Gifts for a crowd/],
+        ["enquiry", "reason", "data-enquiry-reason", /A group booking/],
+        ["visitUs", "headline", "data-visit-headline", /Riverside Trade Park/],
+        ["journal", "leadTwo", "data-journal-lead-two", /The new rye starter/],
+    ];
+
+    it.each(CASES)("%s/%s", async (type, variant, mark, words) => {
+        const { container } = render(
+            <BlockFixturePreview type={type} variant={variant} />,
+        );
+        await act(async () => {
+            await Promise.resolve();
+        });
+        expect(container.querySelector(`[${mark}]`)).not.toBeNull();
+        expect(container.textContent).toMatch(words);
+    });
+
+    it("by class: a class with no place says Full, with its waitlist", async () => {
+        const { container } = render(
+            <BlockFixturePreview type="timetable" variant="byClass" />,
+        );
+        await act(async () => {
+            await Promise.resolve();
+        });
+        const full = screen.getByRole("link", {
+            name: /Join the waitlist: Conditioning, Monday 5 Oct/,
+        });
+        expect(full.getAttribute("href")).toContain("step=when");
+        expect(full.textContent).toContain("Full, join the waitlist");
+        expect(
+            screen.getAllByRole("link", { name: /^Book Strength/ })[0],
+        ).toHaveAttribute("href", expect.stringContaining("step=details"));
+        // Each class once, its next three dates at most.
+        expect(container.querySelectorAll("h3")).toHaveLength(4);
+    });
+
+    it("reviews: the average and count; none is a note to the owner, nothing to a customer", () => {
+        const items = BLOCK_META.testimonials.fixtures.reviews.items;
+        const drawn = (extra: object, owner: boolean) =>
+            render(
+                <TestimonialsSection
+                    isOwnerPreview={owner}
+                    content={{
+                        variant: "reviews",
+                        heading: "Reviews",
+                        items,
+                        ...extra,
+                    }}
+                />,
+            ).container;
+        const shown = drawn(
+            { reviewSummary: { average: 4.66, count: 3 } },
+            false,
+        );
+        expect(shown.querySelector("[data-reviews-average]")?.textContent).toBe(
+            "4.7",
+        );
+        expect(shown.textContent).toContain("from 3 reviews");
+        expect(
+            drawn({}, true).querySelector("[data-reviews-empty]"),
+        ).not.toBeNull();
+        expect(drawn({}, false).innerHTML).toBe("");
+    });
+
+    it("questions, split: Call, WhatsApp and Message only when asked to show them", () => {
+        const reach = {
+            phone: "+441134960000",
+            whatsapp: "https://wa.me/441134960000",
+            email: null,
+        };
+        const faq = (showAsk: boolean) =>
+            render(
+                <FaqSection
+                    reach={reach}
+                    askHref="/contact#enquiry"
+                    content={{
+                        ...(BLOCK_META.faq.fixtures.split as RenderedFaq),
+                        showAsk,
+                    }}
+                />,
+            ).container;
+        const on = faq(true);
+        expect(
+            Array.from(on.querySelectorAll("[data-ask-row] a"), (a) =>
+                a.getAttribute("href"),
+            ),
+        ).toEqual([
+            "tel:+441134960000",
+            "https://wa.me/441134960000",
+            "/contact#enquiry",
+        ]);
+        expect(faq(false).querySelector("[data-ask-row]")).toBeNull();
     });
 });

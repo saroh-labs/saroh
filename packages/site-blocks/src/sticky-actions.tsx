@@ -193,9 +193,10 @@ export function StickyActions({
         path && basePath && path.startsWith(basePath)
             ? path.slice(basePath.length) || "/"
             : path;
-    // Folio's and Live's account pages: the account's tabs are the bar.
+    // Folio's and Live's account pages, and any look's under an account
+    // layout (KTD-8): the account's tabs are the bar.
     const inAccount =
-        look !== "quiet" &&
+        (look !== "quiet" || accountBar) &&
         (ownPath === "/account" || (ownPath ?? "").startsWith("/account/"));
     // The bar carries the site's main action, whatever it is (Book, Order, Ask).
     const books =

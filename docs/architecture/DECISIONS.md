@@ -3722,3 +3722,26 @@ yearly offer price
 - Decision: **Ask AI may reach merchants on the standard terms.** The privacy policy (both editions) says Anthropic keeps Ask AI content under its own data retention policy, with a pointer to privacy.anthropic.com, and does not use it to train its models. Amended the same day (owner): point to Anthropic's policy rather than name its 30 days, so the page stays right if Anthropic changes it. Zero data retention can still be asked for and tightened later.
 - Unchanged: Ask AI is for paying plans (DEC-220); it receives no Google Calendar data.
 - Rules: `apps/api.saroh.in/src/modules/feature-flags/flags.ts` (`ASK_AI` purpose), `apps/saroh.in/content/privacy.ts` and `apps/saroh.tech/content/legal.ts` (the Anthropic row).
+
+## DEC-288 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
+
+**Status: Accepted — 2026-12-05** · owner (5 Dec 2026: merchants see all layouts, recommended first; one template with a business switcher; the merchant chooses the customer account's look) · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` (KTD-1 to KTD-8) · builds on DEC-172, DEC-216, DEC-228, DEC-237
+
+- Context: the 5 Dec layout boards add many layouts across the blocks, a Complete template and looks for the header, footer and customer account. Live Classic sites must not move, and the editor and the API deploy at different times (API on Coolify, editors on Cloudflare).
+- Decision:
+    - **Every layout is open to every merchant, on every plan.** Each block marks one layout `recommended` in `BLOCK_META` and the editor offers it first (`orderedVariants`), then the rest as declared. A layout's `needs` (e.g. a photo) is a hint for the picker; `VARIANT_REQUIREMENTS` stays the only enforcement. Recommending never changes the default: that is still the first declared variant, the least demanding one.
+    - **A layout is a variant on an existing block, and existing variants are frozen.** A new layout is a new variant id with optional new fields; no contract version, no change to an existing variant's markup. Where a board polishes a layout that exists, the polish ships as a new id; migrating an existing one needs the owner's yes.
+    - **An unknown layout id is refused only at a write boundary.** `unknownVariantError` runs in `replaceDraftSections` (for sections the request changed; an unchanged stored row passes as before) and in the MCP `edit_page` ops, with "That layout isn't available for this section." `parseSectionContent` does not check it: publish, pending changes, version restore, instantiate, seeds and the editor's read keep accepting the row, and `resolveVariant` draws the block's default.
+    - **Deploy order:** a release that adds layout ids ships the API before the editor offers them, or a pick is refused with a 400.
+    - **Header, footer and customer-account looks are optional `SiteStyle` keys** (`chrome`, `account`), absent by default so an untouched site's style stays byte-stable (later units).
+    - **One Complete template with business profiles** (`complete@1`, profiles such as `complete:florist`) rather than one template per trade (later units).
+- Rules: `packages/block-contract/src/fixtures.ts` (`recommended`, `order`, `needs`), `packages/block-contract/src/variants.ts` (`orderedVariants`, `unknownVariantError`), `apps/api.saroh.in/src/modules/sites/sites.service.ts` (`replaceDraftSections`), `apps/api.saroh.in/src/modules/mcp/tools/site.tools.ts` (`assertKnownLayout`).
+
+## DEC-289 One checkout for every look; Classic's in-sheet checkout is retired
+
+**Status: Accepted — 2026-12-07** · owner (7 Dec 2026, asked about retiring Classic's in-sheet checkout for the 5 Dec shop pages: "yes you can replace these") · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` → Deferred to Follow-Up Work · builds on DEC-288
+
+- Context: the 5 Dec boards (`ft-shop`) design one shop page, product page, bag, checkout and order-placed page for every look. Today Classic checks out in a sheet over the page while the other looks use their own pages.
+- Decision: **the next plan builds one checkout, from the `ft-shop` boards, for every look, and Classic's in-sheet checkout goes.** The same yes covers replacing today's shop, product, bag and order-placed pages and the booking flow with the `ft-shop` and `ft-book` designs.
+- Limits: the payment steps and what an order records stay as they are; only the screens change. The `classic-pin` snapshots move only in the unit that replaces Classic's checkout, with that unit's own owner review of the pictures.
+- Rules: to be named by the next plan.

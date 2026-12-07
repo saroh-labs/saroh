@@ -10,6 +10,8 @@ import type { TestimonialsContent } from "@/lib/sites/service";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
 
+import { TextPhotoFields } from "./text-photo";
+
 /** The contract's cap, so "Add" stops where the save would start failing. */
 const MAX_ITEMS = 12;
 
@@ -32,6 +34,16 @@ export function TestimonialsFields({
                 />
             </Field>
 
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Beside the quote."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
             <RepeatedItems
                 items={c.items}
                 onChange={(items) => patch({ items })}

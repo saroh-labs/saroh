@@ -2,7 +2,7 @@
 // deleted one is dropped, a hand-written one stays, and another business's
 // id is ignored (the read is scoped to the site's own business).
 jest.mock("@saroh/database", () => ({
-    prisma: { productReview: { findMany: jest.fn() } },
+    prisma: { productReview: { findMany: jest.fn(), groupBy: jest.fn() } },
 }));
 
 import { prisma } from "@saroh/database";
@@ -10,6 +10,7 @@ import { prisma } from "@saroh/database";
 import { liveReviewSnapshot } from "./review-live";
 
 const find = prisma.productReview.findMany as jest.Mock;
+const group = prisma.productReview.groupBy as jest.Mock;
 
 const snap = (items: unknown[]) => ({
     pages: [
@@ -36,7 +37,10 @@ const typed = { quote: "q", name: "Typed" };
 const other = { quote: "q", name: "Other", reviewId: "r_other_org" };
 
 describe("copied reviews, read live", () => {
-    beforeEach(() => find.mockReset());
+    beforeEach(() => {
+        find.mockReset();
+        group.mockReset();
+    });
 
     it("reads once, scoped to the business and to published, and keeps published and hand-written", async () => {
         find.mockResolvedValue([{ id: "r_ok" }]);
@@ -51,11 +55,13 @@ describe("copied reviews, read live", () => {
                 status: "PUBLISHED",
                 id: { in: ["r_ok", "r_hidden", "r_other_org"] },
             },
-            select: { id: true },
+            select: { id: true, productId: true },
         });
         // Hidden/deleted dropped; another business's id isn't returned by
         // the scoped read, so it is dropped too.
         expect(items(out)).toEqual(["Mine", "Typed"]);
+        // Not the reviews layout: no average is read.
+        expect(group).not.toHaveBeenCalled();
     });
 
     it("drops a section left empty, with its key", async () => {
@@ -72,5 +78,85 @@ describe("copied reviews, read live", () => {
         const plain = snap([typed]);
         await expect(liveReviewSnapshot(plain, "org_1")).resolves.toBe(plain);
         expect(find).not.toHaveBeenCalled();
+    });
+
+    describe("the reviews layout's average and count", () => {
+        const reviewsSnap = (list: unknown[]) => {
+            const s = snap(list);
+            (
+                s.pages[0].sections[1].content as Record<string, unknown>
+            ).variant = "reviews";
+            return s;
+        };
+        const content = (s: unknown) =>
+            (
+                s as {
+                    pages: {
+                        sections: { content: Record<string, unknown> }[];
+                    }[];
+                }
+            ).pages[0]?.sections[1]?.content;
+
+        it("adds its products' published average and count, read scoped to the business", async () => {
+            find.mockResolvedValue([{ id: "r_ok", productId: "p_1" }]);
+            group.mockResolvedValue([
+                { productId: "p_1", rating: 5, _count: { _all: 3 } },
+                { productId: "p_1", rating: 4, _count: { _all: 1 } },
+            ]);
+            const out = await liveReviewSnapshot(
+                reviewsSnap([mine, hidden, other, typed]),
+                "org_1",
+            );
+            expect(group).toHaveBeenCalledWith({
+                by: ["productId", "rating"],
+                where: {
+                    organizationId: "org_1",
+                    status: "PUBLISHED",
+                    productId: { in: ["p_1"] },
+                },
+                _count: { _all: true },
+            });
+            // A hidden or another business's pick is gone, even when picked.
+            expect(items(out)).toEqual(["Mine", "Typed"]);
+            expect(content(out)?.reviewSummary).toEqual({
+                average: 4.8,
+                count: 4,
+            });
+        });
+
+        it("carries only the copied words and the numbers: no email or phone", async () => {
+            find.mockResolvedValue([{ id: "r_ok", productId: "p_1" }]);
+            group.mockResolvedValue([
+                { productId: "p_1", rating: 5, _count: { _all: 1 } },
+            ]);
+            const out = await liveReviewSnapshot(reviewsSnap([mine]), "org_1");
+            // The live read selects no reviewer detail at all.
+            expect(find.mock.calls[0][0].select).toEqual({
+                id: true,
+                productId: true,
+            });
+            expect(content(out)).toEqual({
+                variant: "reviews",
+                items: [mine],
+                reviewSummary: { average: 5, count: 1 },
+            });
+        });
+
+        it("shows no average when none of its picks is still published", async () => {
+            find.mockResolvedValue([]);
+            const out = await liveReviewSnapshot(
+                reviewsSnap([hidden, typed]),
+                "org_1",
+            );
+            expect(group).not.toHaveBeenCalled();
+            expect(content(out)).not.toHaveProperty("reviewSummary");
+        });
+
+        it("shows no average for a product with no published review", async () => {
+            find.mockResolvedValue([{ id: "r_ok", productId: "p_1" }]);
+            group.mockResolvedValue([]);
+            const out = await liveReviewSnapshot(reviewsSnap([mine]), "org_1");
+            expect(content(out)).not.toHaveProperty("reviewSummary");
+        });
     });
 });

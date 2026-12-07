@@ -50,7 +50,8 @@ test("/templates lists each template, and a chip narrows them", async ({
         }),
     ).toBeVisible();
     const cards = page.locator("main a[data-template]");
-    await expect(cards).toHaveCount(9);
+    // Nine trade templates and Complete, which every kind lists too.
+    await expect(cards).toHaveCount(10);
     await expect(page.locator('main a[data-template="gym"]')).toHaveAttribute(
         "href",
         "/templates/gym",
@@ -64,14 +65,17 @@ test("/templates lists each template, and a chip narrows them", async ({
     const chips = page.getByRole("group", { name: "Kind of business" });
     await expect(chips.getByRole("button")).toHaveCount(8);
     await chips.getByRole("button", { name: "Salons" }).click();
-    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveCount(2);
     await expect(page.locator('main a[data-template="salon"]')).toHaveCount(1);
+    await expect(page.locator('main a[data-template="complete"]')).toHaveCount(
+        1,
+    );
 
     await chips.getByRole("button", { name: "Creators" }).click();
     await expect(
         chips.getByRole("button", { name: "Creators" }),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(5);
     await expect(page.locator('main a[data-template="gym"]')).toHaveCount(0);
 
     await expectNothingHiddenSideways(page, { allow: PREVIEWS });

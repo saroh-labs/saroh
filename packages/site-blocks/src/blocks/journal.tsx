@@ -14,6 +14,7 @@ import { FeedFailed } from "./feed-failed";
 import type { ArchiveYear } from "./journal-archive";
 import { JournalArchive, JournalArchiveByYear } from "./journal-archive";
 import { JournalLead } from "./journal-lead";
+import { JournalLeadTwo } from "./journal-lead-two";
 import type { LookPostCard } from "./journal-look";
 import {
     LookAllPosts,
@@ -536,6 +537,44 @@ function JournalCards({
     // The lead look (template polish): the newest post, in depth.
     if (look === "lead") {
         return <LeadSection content={content} feed={feed} look={siteLook} />;
+    }
+    // Lead and two (U6): the newest large, the next two as rows.
+    if (look === "leadTwo") {
+        const base = trimTrailingSlashes(feed.basePath);
+        const posts = journalCardPosts(content, feed).slice(0, 3);
+        return (
+            <JournalLeadTwo
+                look={siteLook}
+                title={title}
+                indexHref={base || "/"}
+                indexLabel={said(content.indexLabel) ?? undefined}
+                posts={posts.map((post) => {
+                    const live =
+                        post.live !== false && post.publishedAt !== null;
+                    const minutes = readingMinutes(post.content);
+                    return {
+                        key: post.slug,
+                        href: `${base}/${encodeURIComponent(post.slug)}`,
+                        title: post.title,
+                        date: live
+                            ? (postDay(post.publishedAt ?? "") ?? "")
+                            : "Not published",
+                        dateTime: live
+                            ? (post.publishedAt ?? "").slice(0, 10)
+                            : null,
+                        excerpt:
+                            content.showExcerpts !== false
+                                ? postExcerpt(post)
+                                : null,
+                        image:
+                            content.showImages !== false
+                                ? said(post.image)
+                                : null,
+                        minutes: minutes ? `${minutes} min read` : null,
+                    };
+                })}
+            />
+        );
     }
     // The archive look (U2): every post, dated, whatever the count says.
     const archive = look === "archive";

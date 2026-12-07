@@ -20,6 +20,7 @@ import type {
     RenderedTestimonials,
     RenderedTimetable,
     RenderedVisitUs,
+    RouteModuleStates,
     SectionTone,
 } from "@saroh/block-contract";
 import {
@@ -126,8 +127,15 @@ export default function SectionRenderer({
     beside = null,
     town = null,
     askHref = null,
+    routes = null,
 }: LookProps & {
     section: Section;
+    /**
+     * Which modules the site's own routes need are on (KTD-9), for the hero
+     * and the Big button, which drop a button to one that is off. Absent:
+     * every button is drawn.
+     */
+    routes?: RouteModuleStates | null;
     /**
      * The business's town (from the public contact read), with `siteName`
      * for a no-photo hero's Stamp, so it is in the cached HTML.
@@ -267,6 +275,7 @@ export default function SectionRenderer({
                     proof={proof}
                     siteName={siteName}
                     town={town}
+                    routes={routes}
                 />
             );
         case "richText":
@@ -283,6 +292,7 @@ export default function SectionRenderer({
                     {...site}
                     content={content as RenderedCtaSection}
                     siteName={siteName}
+                    routes={routes}
                 />
             );
         case "gallery":
@@ -302,6 +312,7 @@ export default function SectionRenderer({
                     content={content as RenderedEnquiry}
                     apiUrl={apiUrl}
                     thread={thread}
+                    reach={reach}
                 />
             );
         case "features":
@@ -312,7 +323,14 @@ export default function SectionRenderer({
                 />
             );
         case "faq":
-            return <FaqSection {...site} content={content as RenderedFaq} />;
+            return (
+                <FaqSection
+                    {...site}
+                    content={content as RenderedFaq}
+                    reach={reach}
+                    askHref={askHref}
+                />
+            );
         case "testimonials":
             return (
                 <TestimonialsSection
@@ -330,6 +348,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     services={fixtures?.services}
                     feed={serviceList}
+                    slots={fixtures?.slots}
                 />
             );
         case "contact":
@@ -601,8 +620,11 @@ export function PageSections({
     credit,
     town = null,
     askHref = null,
+    routes = null,
 }: LookProps & {
     sections: Section[];
+    /** Which modules the site's routes need are on (KTD-9); absent, all. */
+    routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
     town?: string | null;
     /** The page with the site's enquiry form, for the blocks that offer it. */
@@ -755,6 +777,7 @@ export function PageSections({
                         credit={credit}
                         town={town}
                         askHref={askHref}
+                        routes={routes}
                         {...(i === opener ? { frontDoor, proof } : {})}
                         beside={
                             joinsPacks(i) ? (

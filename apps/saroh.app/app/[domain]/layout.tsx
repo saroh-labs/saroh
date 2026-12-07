@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
+import { accountOf } from "@saroh/block-contract";
 import type {
     SignInOptions,
     SiteContact,
@@ -9,6 +10,10 @@ import type {
 } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    chromeAction,
+    chromeOf,
+    footerLookOf,
+    headerLookOf,
     lookOf,
     lookScope,
     ShopBag,
@@ -385,8 +390,15 @@ export default async function SiteLayout({
      * customer accounts.
      */
     const look = lookOf(snapshot.site.look);
+    // The owner's header and footer layouts (KTD-6); none is today's. A
+    // Classic site with one is drawn in a look's parts, with its one bar.
+    const chrome = chromeOf(snapshot.site.style?.chrome);
+    // The customer account's layouts (KTD-8); none is today's account.
+    const accountLayout = accountOf(snapshot.site.style?.account) !== undefined;
+    const barLook = headerLookOf(look, chrome);
+    const drawnChrome = barLook ?? footerLookOf(look, chrome);
     const session: SiteSession | null =
-        look && accountAreaOn()
+        drawnChrome && accountAreaOn()
             ? {
                   signedIn: (await readCustomer()) !== null,
                   bookings: action?.kind === "book",
@@ -494,6 +506,7 @@ export default async function SiteLayout({
                         // Under a look the account is a page of the site, in
                         // its header and footer (DEC-172, U12).
                         look={look}
+                        accountLayout={accountLayout}
                         header={
                             <SiteHeader
                                 name={snapshot.site.name}
@@ -515,6 +528,7 @@ export default async function SiteLayout({
                                 // and phone menu (DEC-172, U5); absent is
                                 // Classic, unchanged.
                                 look={look}
+                                chrome={chrome}
                                 contact={siteContact}
                                 session={session}
                             />
@@ -523,6 +537,7 @@ export default async function SiteLayout({
                             <>
                                 <SiteFooter
                                     look={look}
+                                    chrome={chrome}
                                     // A look's footer offers the main action
                                     // again, as an outline.
                                     action={action}
@@ -565,13 +580,15 @@ export default async function SiteLayout({
                                 {/* Under a look, "Sign in" in the menu or the
                             footer comes back to the page it was pressed on
                             (U12). */}
-                                {look && accountAreaOn() ? (
+                                {(drawnChrome || accountLayout) &&
+                                accountAreaOn() ? (
                                     <SignInOpener />
                                 ) : null}
-                                {look ? (
+                                {barLook ? (
                                     <StickyActions
-                                        look={look}
-                                        action={action}
+                                        look={barLook}
+                                        // The merchant's words for it (`chrome.words`).
+                                        action={chromeAction(action, chrome)}
                                         // Next free beside Book, read in the
                                         // browser (U8, #1042): the cached
                                         // page carries no time.
@@ -584,11 +601,14 @@ export default async function SiteLayout({
                                                 : null
                                         }
                                         dock={lookDock({
-                                            look,
+                                            look: barLook,
                                             navigation,
                                             modules: resolved.modules,
                                             shopServes,
-                                            action,
+                                            action: chromeAction(
+                                                action,
+                                                chrome,
+                                            ),
                                             accountArea: accountAreaOn(),
                                         })}
                                     />

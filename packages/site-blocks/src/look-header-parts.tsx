@@ -58,18 +58,26 @@ export function LookActionLink({
     action,
     look,
     basePath = "",
+    phone = true,
 }: {
     action: SiteHeaderAction;
     look: LookId;
     basePath?: string;
+    /**
+     * Drawn on a phone as the look draws it. False under a chosen header
+     * layout (KTD-6): the one sticky bar carries the main action there.
+     */
+    phone?: boolean;
 }) {
     const path = useCurrentPath();
+    // Kept apart so the class sorter cannot trim the space that keeps it apart from the look's classes.
+    const phoneRule = phone ? "" : " max-[699px]:hidden";
     if (!chromeActionShows(path, action, basePath)) return null;
     return (
         <Link
             href={action.href}
             data-site-header-action=""
-            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
+            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phoneRule} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
         >
             {action.label}
         </Link>
@@ -102,9 +110,15 @@ const NAV: Record<LookId, { nav: string; link: string }> = {
 export function LookNavRow({
     items: all,
     look,
+    start = false,
 }: {
     items: SiteNavItem[];
     look: LookId;
+    /**
+     * Set from the start of its column: the `centred` header layout, whose
+     * menu sits left of the name under every look (Live's pills included).
+     */
+    start?: boolean;
 }) {
     const current = useCurrentPath();
     const items = useShownInPageItems(all);
@@ -112,7 +126,7 @@ export function LookNavRow({
     const style = NAV[look];
     return (
         <div
-            className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
+            className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" || start ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
         >
             <nav
                 aria-label="Site"

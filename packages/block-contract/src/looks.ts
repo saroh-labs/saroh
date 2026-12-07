@@ -297,6 +297,14 @@ export const TEMPLATE_LOOKS: Readonly<Record<string, LookId>> = {
     bakery: "quiet",
     ceramics: "quiet",
     starter: "quiet",
+    // The Complete template's profiles (KTD-7): keyed under the template,
+    // never bare, since yoga, salon and clinic are template ids too.
+    "complete:florist": "quiet",
+    "complete:cafe": "live",
+    "complete:pottery": "folio",
+    "complete:yoga": "folio",
+    "complete:salon": "quiet",
+    "complete:clinic": "quiet",
 };
 
 /** The look a site made from `templateId` starts in. */

@@ -191,6 +191,25 @@ const linkHref = z
 const phoneLabel = z.string().trim().max(40).optional();
 
 /**
+ * A layout's own words, the merchant's to change (owner, 5 Dec: every word
+ * a site shows is editable). ABSENT or empty, the layout's default words, so
+ * a section that never set one draws exactly as before. A button's or a
+ * label's words run to 40 characters, a line to 160.
+ */
+const layoutLabel = z.string().trim().max(40).optional();
+const layoutLine = z.string().trim().max(160).optional();
+
+/**
+ * The Call, WhatsApp and Message buttons' words where a layout draws the
+ * ways to ask or reach (questions, booking, enquiry, visit us).
+ */
+const askLabels = {
+    callLabel: layoutLabel,
+    whatsappLabel: layoutLabel,
+    messageLabel: layoutLabel,
+};
+
+/**
  * Filled, Outline, Soft or Link (DEC-254): Soft is new, a tint of the
  * button's colour with the page's words.
  */
@@ -427,8 +446,18 @@ export const HERO_PANEL_KINDS = [
     "sameDayCall",
     "consultation",
     "pickup",
+    "shelf",
 ] as const;
 export type HeroPanelKind = (typeof HERO_PANEL_KINDS)[number];
+
+/**
+ * The Shelf panel (U2, U4; 5 Dec layouts): up to three picked products
+ * beside the heading, read live. One of {@link HERO_PANEL_KINDS}, and the
+ * panel the hero's `shelf` layout always draws.
+ */
+export const HERO_SHELF_KIND = "shelf";
+/** How many products a hero's shelf holds, at most. */
+export const HERO_SHELF_MAX = 3;
 
 /**
  * The Same-day call panel's words when the owner writes none (DEC-228).
@@ -449,6 +478,23 @@ const heroPanel = z.object({
     phone: phone.optional(),
     orderBy: z.string().trim().max(80).optional(),
     where: z.string().trim().max(160).optional(),
+    /**
+     * The Shelf's products by id, in the owner's order (U2). Read live, so
+     * one no longer on sale is skipped; ABSENT or empty, an empty shelf.
+     * Whether an id is the business's own is checked by the API at save.
+     */
+    productIds: z
+        .array(z.string().min(1))
+        .max(HERO_SHELF_MAX, "A shelf holds up to three products")
+        .optional(),
+    /**
+     * The Shelf's own words (5 Dec): each row's button ("View"), the way
+     * to the shop ("See the shop") and the line over it while no product
+     * shows ("Everything we sell is in the shop."). ABSENT, those.
+     */
+    viewLabel: layoutLabel,
+    shopLabel: layoutLabel,
+    shopLine: layoutLine,
 });
 
 /** The person a hero names beside its heading: the team member's shape. */
@@ -620,7 +666,20 @@ const ctaV1 = z.object({
  * every v1 Section and Publication keeps validating, and a v1 `href` lifts to
  * `{ kind: "url", href }` the first time the editor touches it.
  */
-const ctaV2 = ctaSchemaV2.extend({ variant, padding: paddingOverride });
+const ctaV2 = ctaSchemaV2.extend({
+    variant,
+    padding: paddingOverride,
+    /** The photo behind or beside the button, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this button wants, until it has one (KTD-5). */
+    imageBrief,
+    /**
+     * The band's heading and the line under it (5 Dec). ABSENT, words that
+     * say what the button does (`cta-words.ts` in site-blocks).
+     */
+    heading: layoutLine,
+    text: z.string().trim().max(300).optional(),
+});
 const heroV2 = heroV1.extend({ cta: ctaSchemaV2.optional() });
 
 /**
@@ -710,6 +769,12 @@ const galleryV2 = z
          * nothing, the editor shows the brief in the empty slot.
          */
         imageBrief,
+        /**
+         * A heading and a line over the photos, for the feature layout
+         * (5 Dec). ABSENT, none.
+         */
+        title: z.string().trim().max(160).optional(),
+        intro: z.string().trim().max(600).optional(),
     })
     .refine((g) => g.images.length > 0 || Boolean(g.imageBrief), {
         // Loosened from `.min(1)` only for a slot that says what it wants:
@@ -741,6 +806,29 @@ const galleryV2 = z
 /** How long a point's figure ("₹42,000", "14 years") may run. */
 export const FEATURE_VALUE_MAX = 60;
 
+/**
+ * The line icons a Highlights point may carry (U2, 5 Dec layouts): the
+ * house stroke set the site blocks draw, stored by name, never as markup.
+ * No emoji. A name outside the set is refused when it is authored.
+ */
+export const FEATURE_ICONS = [
+    "leaf",
+    "box",
+    "truck",
+    "cup",
+    "gift",
+    "calendar",
+    "clock",
+    "pin",
+    "phone",
+    "chat",
+    "mail",
+    "check",
+    "bag",
+    "user",
+] as const;
+export type FeatureIcon = (typeof FEATURE_ICONS)[number];
+
 const featureItemSchema = z.object({
     title: z.string().min(1).max(120),
     body: z.string().max(600).optional(),
@@ -752,6 +840,8 @@ const featureItemSchema = z.object({
      * extends v1 in place.
      */
     value: z.string().trim().max(FEATURE_VALUE_MAX).optional(),
+    /** A line icon beside the point (U2). ABSENT, none. */
+    icon: z.enum(FEATURE_ICONS).optional(),
 });
 
 const featuresV1 = z.object({
@@ -774,6 +864,12 @@ const featuresV1 = z.object({
      * sentence. ABSENT is today's quiet paragraph.
      */
     introStyle: z.enum(["plain", "display"]).optional(),
+    /**
+     * One button under the points (U2): "Shop the bouquets" closing a band.
+     * A button like a hero's, so its action resolves at publish. ABSENT,
+     * none.
+     */
+    button: ctaSchemaV2.optional(),
 });
 
 /**
@@ -795,6 +891,15 @@ const faqV1 = z.object({
     heading: z.string().max(160).optional(),
     intro: z.string().max(600).optional(),
     items: z.array(faqItemSchema).min(1).max(20),
+    /**
+     * A row of ways to ask beside the answers: Call, WhatsApp and Message,
+     * read from the business's own contact details (U2). ABSENT, none.
+     */
+    showAsk: z.boolean().optional(),
+    /** The line over the ways to ask (split; ABSENT, "Not here? Ask us."). */
+    askLine: layoutLine,
+    /** Their buttons' words; Band's WhatsApp is "Ask on WhatsApp". */
+    ...askLabels,
 });
 
 /**
@@ -820,6 +925,14 @@ const testimonialsV1 = z.object({
     padding: paddingOverride,
     heading: z.string().max(160).optional(),
     items: z.array(testimonialItemSchema).min(1).max(12),
+    /** One photo beside the quotes, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
+    /**
+     * The reviews layout's line under the average. ABSENT, "Only
+     * customers who bought can review."
+     */
 });
 
 /**
@@ -939,6 +1052,14 @@ const servicesListV1 = z.object({
      */
     showBook: z.boolean().optional(),
     /**
+     * The `nextOpen` look's own words (owner rule, 5 Dec), ABSENT meaning
+     * its default: `nothingOpenText` on a service with no open time ("No
+     * open times in the next two weeks") and `askLabel`, the link beside
+     * it ("Ask").
+     */
+    nothingOpenText: z.string().trim().max(160).optional(),
+    askLabel: buttonLabel,
+    /**
      * The `priceCard` look's own words (template polish), around a price and
      * a duration that are ALWAYS the service's: `modeLine` under the price
      * ("In person in Pune, or by video"), `followUpLine` under the button
@@ -998,6 +1119,9 @@ const visitUsV1 = z.object({
     showHours: z.boolean().optional(),
     /** A line of the owner's own under the address, "Parking at the back". */
     extraLine: z.string().trim().max(160).optional(),
+    /** The headline layout's buttons: "Directions" and "Call" (5 Dec). */
+    directionsLabel: layoutLabel,
+    callLabel: layoutLabel,
 });
 
 /**
@@ -1058,6 +1182,8 @@ const journalV1 = z.object({
     archiveLimit: z.number().int().min(1).max(24).optional(),
     /** Dates in this year without the year: "2 Apr" (template polish). */
     shortDates: z.boolean().optional(),
+    /** The lead-and-two layout's link to every post. ABSENT, "All posts". */
+    indexLabel: layoutLabel,
 });
 
 /**
@@ -1117,6 +1243,15 @@ const plansV1 = z.object({
         )
         .max(12)
         .optional(),
+    /** One photo beside the plans, for the club layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
+    /**
+     * The club layout's line under the featured plan's button, "Pause or
+     * stop any month" (5 Dec). ABSENT, none.
+     */
+    leadNote: layoutLine,
 });
 
 /**
@@ -1191,6 +1326,12 @@ const projectItemSchema = z.object({
     year: z.string().trim().max(20).optional(),
     role: z.string().trim().max(80).optional(),
     meta: z.string().trim().max(160).optional(),
+    /**
+     * Who it was for and how big it was ("Hotel Sonar", "3 floors, 40
+     * rooms"), for the case rows layout (U2). Plain text, each optional.
+     */
+    client: z.string().trim().max(120).optional(),
+    size: z.string().trim().max(120).optional(),
 });
 
 const projectsV1 = z.object({
@@ -1209,6 +1350,16 @@ const projectsV1 = z.object({
      * bounded band over its photo (DEC-090). Absent is below, as before.
      */
     captionPlacement,
+    /** A line under the title, for the case rows layout (5 Dec). */
+    intro: z.string().trim().max(600).optional(),
+    /**
+     * The case rows' labels ("What we did", "For", "Size") and link words
+     * ("View project"). ABSENT, those.
+     */
+    roleLabel: layoutLabel,
+    clientLabel: layoutLabel,
+    sizeLabel: layoutLabel,
+    linkLabel: layoutLabel,
 });
 
 /** How many products a Product grid shows, at most, and when it isn't set. */
@@ -1318,6 +1469,14 @@ const productGridV1 = z.object({
      * cut-off line is `cutOff` above.
      */
     preorderWords: z.string().trim().max(60).optional(),
+    /**
+     * The list layout's button on every row, opening the product (owner,
+     * 5 Dec), in `buttonLabel`'s words (ABSENT, "View"). ABSENT, a row has
+     * a button only when `buttonLabel` is set or it adds to the bag.
+     */
+    rowButton: z.boolean().optional(),
+    /** That button's style, as a section button's. ABSENT, the row's own. */
+    buttonStyle: z.enum(["primary", "secondary", "soft", "link"]).optional(),
 });
 
 /** How many classes a Timetable may be limited to (U2). */
@@ -1364,6 +1523,22 @@ const timetableV1 = z.object({
         .optional(),
     showTrainer: z.boolean().optional(),
     showPlacesLeft: z.boolean().optional(),
+    /**
+     * Offer the waitlist on a full class (owner, 5 Dec). ABSENT means on,
+     * as it always was; off, a full class says Full and links nowhere.
+     */
+    showWaitlist: z.boolean().optional(),
+    /**
+     * The layouts' own words (owner rule, 5 Dec: no fixed words), each
+     * ABSENT meaning the layout's default: `bookLabel` ("Book"),
+     * `waitlistLabel` ("Join waitlist"), `weekLinkLabel` ("The whole
+     * week", the Today layout's link) and `emptyText` ("No more classes
+     * this week.", the Today layout with nothing left).
+     */
+    bookLabel: buttonLabel,
+    waitlistLabel: buttonLabel,
+    weekLinkLabel: buttonLabel,
+    emptyText: z.string().trim().max(160).optional(),
     /**
      * Monday to Friday only (template polish), for a business whose week is
      * the working week; the weekend's sessions are left off. ABSENT, all
@@ -1516,6 +1691,11 @@ const personV1 = z
          */
         title: z.string().trim().max(160).optional(),
         /**
+         * A line under the heading, before the people (U2): the statement
+         * layout's opening sentence. ABSENT, none.
+         */
+        intro: z.string().trim().max(600).optional(),
+        /**
          * The `team` look's other people, after the block's own person, who is
          * always first. The other looks draw one person and ignore them.
          */
@@ -1540,7 +1720,17 @@ const personV1 = z
     });
 
 /** The field descriptor types an enquiry form supports (mirrors the forms API). */
-const enquiryFieldTypes = ["text", "email", "tel", "textarea"] as const;
+const enquiryFieldTypes = [
+    "text",
+    "email",
+    "tel",
+    "textarea",
+    // Pick one of `options` (U6): the reason layout draws it as chips.
+    "choice",
+] as const;
+
+/** A choice field's options: 2 to 12 that say something, 80 characters each. */
+export const ENQUIRY_CHOICE_MAX = 12;
 
 /**
  * One field descriptor in an enquiry section — a snapshot of the backing Form's
@@ -1553,7 +1743,22 @@ const enquiryFieldSchema = z.object({
     label: z.string().min(1).max(128),
     type: z.enum(enquiryFieldTypes),
     required: z.boolean().optional(),
+    /**
+     * A choice field's options, as the editor holds them (one per line, so a
+     * blank one may sit there while typing). Ignored on other types.
+     */
+    options: z
+        .array(z.string().max(80))
+        .max(ENQUIRY_CHOICE_MAX + 4)
+        .optional(),
 });
+
+/** A choice field's options that say something, trimmed. */
+export function choiceOptions(field: {
+    options?: readonly string[];
+}): string[] {
+    return (field.options ?? []).map((o) => o.trim()).filter((o) => o !== "");
+}
 
 /**
  * enquiry v1 — a public enquiry form the visitor submits. `formId` points at
@@ -1576,6 +1781,18 @@ const enquiryV1 = z
         submitLabel: z.string().optional(),
         successMessage: z.string().optional(),
         fields: z.array(enquiryFieldSchema).min(1),
+        /** One photo behind or beside the form, for the photo layout (U2). */
+        image: imageSchema.optional(),
+        /** The photo this form wants, until it has one (KTD-5). */
+        imageBrief,
+        /**
+         * The line over the reason chips ("Pick what it is about, so it
+         * reaches the right person"), for the reason layout (U2).
+         */
+        reasonLine: z.string().trim().max(160).optional(),
+        /** The split layout's Call and WhatsApp words (5 Dec). */
+        callLabel: layoutLabel,
+        whatsappLabel: layoutLabel,
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();
@@ -1588,6 +1805,17 @@ const enquiryV1 = z
                 });
             }
             seen.add(field.name);
+            const options = choiceOptions(field).length;
+            if (
+                field.type === "choice" &&
+                (options < 2 || options > ENQUIRY_CHOICE_MAX)
+            ) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["fields", index, "options"],
+                    message: `A choice field needs 2 to ${ENQUIRY_CHOICE_MAX} options`,
+                });
+            }
         });
 
         if (!value.fields.some((field) => field.type === "email")) {
@@ -1622,6 +1850,24 @@ const bookingV1 = z.object({
      * any reports"), typed until services carry it. ABSENT, none.
      */
     beforeYouBook: z.string().trim().max(600).optional(),
+    /** One photo beside the booking, for the photo layout (U2). */
+    image: imageSchema.optional(),
+    /** The photo this block wants, until it has one (KTD-5). */
+    imageBrief,
+    /**
+     * The 5 Dec layouts' words, each ABSENT its default: "Next open" before
+     * the soonest time, "Book" before a time, the way to every time ("See
+     * every time"; Photo, "Other times"), the picker's "Pick a day", "Pick
+     * a time on" and "Next: your details", and the ways to ask when nothing
+     * is open.
+     */
+    nextOpenLabel: layoutLabel,
+    bookLabel: layoutLabel,
+    allTimesLabel: layoutLabel,
+    pickDayLabel: layoutLabel,
+    pickTimeLabel: layoutLabel,
+    nextLabel: layoutLabel,
+    ...askLabels,
 });
 
 // ---------------------------------------------------------------------------

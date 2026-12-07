@@ -26,6 +26,7 @@ import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
 import { cardLink, listCard, listPhoto } from "./list-layout";
 import { LeadGrid } from "./product-grid-lead";
+import { ListRows } from "./product-grid-list";
 import { PlatesGrid } from "./product-grid-plates";
 import { ProductStepper } from "./product-stepper";
 
@@ -478,7 +479,24 @@ function ProductCards({
                 )
             }
         >
-            {plates ? (
+            {look === "list" ? (
+                <ListRows
+                    products={products}
+                    show={
+                        content.rowButton === true
+                            ? {
+                                  ...show,
+                                  // A button on every row (owner, 5 Dec).
+                                  label: show.label ?? "View",
+                                  buttonStyle: content.buttonStyle,
+                              }
+                            : show
+                    }
+                    base={base}
+                    line={cardLine}
+                    order={order}
+                />
+            ) : plates ? (
                 <PlatesGrid
                     products={products}
                     show={show}

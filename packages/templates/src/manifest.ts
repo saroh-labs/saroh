@@ -293,6 +293,33 @@ export interface TemplateManifest {
      * page. Absent: none, as every template before v4.
      */
     modulePages?: readonly TemplateModulePage[];
+    /**
+     * The businesses one structure is dressed as (layout library plan,
+     * KTD-7): the default FIRST. Each names one of `styles` and the trades
+     * it is closest for; its look is `TEMPLATE_LOOKS` under
+     * `<template id>:<profile id>`. A new site starts in the profile for
+     * its business's trade (`templateProfileFor`). Absent: none, as every
+     * template before `complete@1`.
+     */
+    profiles?: readonly TemplateProfile[];
+}
+
+/** One business a template is dressed as. See `TemplateManifest.profiles`. */
+export interface TemplateProfile {
+    /** Stable within the template. */
+    id: string;
+    /** What the preview's switcher calls it ("Florist and workshops"). */
+    name: string;
+    /** The id of one of the template's `styles`: its colours, fonts and type. */
+    styleId: string;
+    /** The trades it is the closest dress for. */
+    kinds: readonly TemplateKind[];
+    /** What its sample business has switched on, for a preview. */
+    preview: {
+        modules: readonly string[];
+        sells: boolean;
+        hasClasses: boolean;
+    };
 }
 
 /** The module page kinds a template may start a site with, in menu order. */

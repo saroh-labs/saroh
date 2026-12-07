@@ -75,6 +75,10 @@ export {
     TIMETABLE_TITLE,
     default as TimetableSection,
 } from "./blocks/timetable";
+export {
+    AccountFixturePreview,
+    ChromeFixturePreview,
+} from "./brand-fixture-preview";
 // Server-safe: the Timetable read's shape, check and words.
 export {
     default as JournalSection,
@@ -123,6 +127,8 @@ export {
     default as ProductGridSection,
 } from "./blocks/product-grid";
 export { PROJECTS_LINK, default as ProjectsSection } from "./blocks/projects";
+// The Highlights icons (U2): the editor's icon picker draws the same marks.
+export { FeatureIconMark } from "./blocks/feature-icon";
 export {
     plansAutopayMethods,
     plansNotTakingOrders,
@@ -479,6 +485,7 @@ export type {
 // G20: joining a plan and buying a pack from the site's Prices page.
 export { AccountTabBar } from "./account/tab-bar";
 // The account in a look (DEC-172, plan U12).
+export { AccountLayoutFrame } from "./account/account-layout";
 export { AccountLookFrame, AccountsOffNote } from "./account/look-account";
 export {
     ACCOUNTS_OFF_TEXT,
@@ -486,6 +493,7 @@ export {
     lookTabLabel,
 } from "./account/look-account-words";
 export { LookSignIn } from "./account/look-sign-in";
+export { SignInBeside } from "./account/sign-in-beside";
 export { SignInOpener } from "./account/sign-in-return";
 export { orderStatusWords } from "./account/status-words";
 // The account's compact header, and the site's chrome stepping aside for it
@@ -640,7 +648,15 @@ export type {
 } from "./site-chrome";
 // A look's chrome (DEC-172, U5): the one fixed bar on a phone and Live's
 // dock, mounted by the site's layout under a look.
-export { dockTabs, withVisitUs } from "./look-chrome";
+export {
+    CHROME_WORD_DEFAULTS,
+    chromeAction,
+    chromeOf,
+    dockTabs,
+    footerLookOf,
+    headerLookOf,
+    withVisitUs,
+} from "./look-chrome";
 export type { DockTab } from "./look-chrome";
 export { StickyActions } from "./sticky-actions";
 // The one thing a site asks of a visitor: the header's main button, and

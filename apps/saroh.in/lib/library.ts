@@ -15,6 +15,7 @@ import {
     isSectionType,
     LOOK_IDS,
     LOOKS,
+    orderedVariants,
     pickComponentStyles,
     SECTION_TYPES,
 } from "@saroh/block-contract";
@@ -101,15 +102,19 @@ export const COMPONENT_CONTROLS: readonly LibraryControl[] =
         };
     });
 
-/** A family's layouts: each member's variants, a "Default" named for its member. */
-function layoutsOf(family: {
+/**
+ * A family's layouts: each member's variants in the editor's order
+ * (recommended first, KTD-3), a "Default" named for its member.
+ */
+export function layoutsOf(family: {
     layouts: { type: SectionType; label: string }[];
 }): LibraryLayout[] {
     return family.layouts.flatMap((member) =>
-        BLOCK_META[member.type].variants.map((v) => ({
+        orderedVariants(member.type).map((v) => ({
             type: member.type,
             variant: v.id,
             label: v.label === "Default" ? member.label : v.label,
+            recommended: v.recommended === true,
         })),
     );
 }

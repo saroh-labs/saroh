@@ -1,8 +1,12 @@
 import type { RenderedTestimonials } from "@saroh/block-contract";
+import { resolveVariant } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
 import type { LookProps } from "../look-context";
 import { ReviewStars } from "./review-stars";
+import { TestimonialsLead } from "./testimonials-lead";
 import LookTestimonials from "./testimonials-look";
+import { TestimonialsPhoto } from "./testimonials-photo";
+import { TestimonialsReviews } from "./testimonials-reviews";
 
 /**
  * `testimonials` v1 — what customers said, under their names (#255).
@@ -25,9 +29,32 @@ const quote = (text: string) => (
 export default function TestimonialsSection({
     content,
     look,
+    isOwnerPreview,
 }: LookProps & {
     content: RenderedTestimonials;
 }) {
+    const variant = resolveVariant("testimonials", content);
+    if (variant === "leadQuote") {
+        return <TestimonialsLead content={content} look={look} />;
+    }
+    if (variant === "photo") {
+        return (
+            <TestimonialsPhoto
+                content={content}
+                look={look}
+                isOwnerPreview={isOwnerPreview}
+            />
+        );
+    }
+    if (variant === "reviews") {
+        return (
+            <TestimonialsReviews
+                content={content}
+                look={look}
+                isOwnerPreview={isOwnerPreview}
+            />
+        );
+    }
     if (look) return <LookTestimonials content={content} look={look} />;
     return (
         <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">

@@ -6,6 +6,7 @@ import { blogsTemplate } from "./templates/blogs-v2";
 import { ceramicsTemplateV1 } from "./templates/ceramics";
 import { ceramicsTemplate } from "./templates/ceramics-v2";
 import { clinicTemplate, clinicTemplateV1 } from "./templates/clinic";
+import { completeTemplate } from "./templates/complete";
 import { developerTemplate, developerTemplateV1 } from "./templates/developer";
 import { dieticianTemplate, dieticianTemplateV1 } from "./templates/dietician";
 import { gymTemplate, gymTemplateV1 } from "./templates/gym";
@@ -68,6 +69,7 @@ const REGISTRY: Record<string, TemplateManifest> = Object.fromEntries(
         salonTemplate,
         clinicTemplateV1,
         clinicTemplate,
+        completeTemplate,
     ].map((t) => [key(t.id, t.version), t]),
 );
 
