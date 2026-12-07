@@ -407,6 +407,17 @@ describe("EnquiryService.submit — validation (nothing created on failure)", ()
         ).rejects.toMatchObject({
             response: { details: { field: "about", reason: "invalid_choice" } },
         });
+        // A list is not an answer either, on an optional choice too.
+        await expect(
+            service.submit(
+                "form_1",
+                { ...data, about: ["An order", { x: 1 }] },
+                undefined,
+                "iphash",
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { field: "about", reason: "invalid_choice" } },
+        });
         expect(transaction).not.toHaveBeenCalled();
         // One of its options (trimmed) passes validation on to the write.
         await service

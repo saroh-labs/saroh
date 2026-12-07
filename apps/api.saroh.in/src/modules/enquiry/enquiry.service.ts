@@ -368,10 +368,16 @@ export class EnquiryService {
         for (const field of fields) {
             const value = str(field.name);
             // A choice answers with one of its options, never free text.
+            // A list or object answer reads as no answer to `str`, so it is
+            // refused here rather than stored as it came.
+            const raw = data[field.name];
+            const notText =
+                raw !== undefined && raw !== null && typeof raw === "object";
             if (
                 field.type === "choice" &&
-                value !== undefined &&
-                !choiceOptions(field).includes(value)
+                (notText ||
+                    (value !== undefined &&
+                        !choiceOptions(field).includes(value)))
             ) {
                 throw new BadRequestException({
                     message: `Field "${field.name}" must be one of its options`,
