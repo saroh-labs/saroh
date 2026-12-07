@@ -699,6 +699,16 @@ describe("StaffService — Calendar only sees its own diary (#868)", () => {
     });
 });
 
+const NO_RULES_ROW = {
+    bookAheadDays: null,
+    latestBookingMinutes: null,
+    freeCancelHours: null,
+    refundInTimeCancels: true,
+    bookingPayment: "BOTH",
+    gapMinutes: 0,
+    memberRuleChangesNeedApproval: true,
+};
+
 describe("StaffService — booking rules", () => {
     it("reads no rules as nulls, and the refund policy as on (E30)", async () => {
         db.bookingRules!.findUnique!.mockResolvedValue(null);
@@ -711,7 +721,52 @@ describe("StaffService — booking rules", () => {
             // No gap, and Members' rule changes need approval (#1038).
             gapMinutes: 0,
             memberRuleChangesNeedApproval: true,
+            // Where people pay in person (plan 2026-12-07-001 U4).
+            payInPersonPlace: "at the desk",
         });
+    });
+
+    it("writes where people pay in person, trimmed, and refuses two lines naming the field", async () => {
+        db.bookingRules!.findUnique!.mockResolvedValue(null);
+        db.bookingRules!.upsert!.mockResolvedValue({
+            ...NO_RULES_ROW,
+            payInPersonPlace: "at reception",
+        });
+        await expect(
+            service.updateBookingRules(ctx(), {
+                payInPersonPlace: "  at reception ",
+            }),
+        ).resolves.toMatchObject({ payInPersonPlace: "at reception" });
+        expect(db.bookingRules!.upsert).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                update: { payInPersonPlace: "at reception" },
+            }),
+        );
+        // Empty goes back to the default.
+        await service.updateBookingRules(ctx(), { payInPersonPlace: " " });
+        expect(db.bookingRules!.upsert).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                update: { payInPersonPlace: "at the desk" },
+            }),
+        );
+        db.bookingRules!.upsert!.mockClear();
+        await expect(
+            service.updateBookingRules(ctx(), {
+                payInPersonPlace: "at the\ndesk",
+            }),
+        ).rejects.toMatchObject({
+            status: 400,
+            response: { field: "payInPersonPlace" },
+        });
+        await expect(
+            service.updateBookingRules(ctx(), {
+                payInPersonPlace: "a".repeat(41),
+            }),
+        ).rejects.toMatchObject({
+            status: 400,
+            response: { field: "payInPersonPlace" },
+        });
+        expect(db.bookingRules!.upsert).not.toHaveBeenCalled();
     });
 
     it("writes the gap and the approval switch, and records the change (#1038)", async () => {

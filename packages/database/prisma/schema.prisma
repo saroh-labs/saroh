@@ -6471,6 +6471,12 @@ model BookingRules {
   /// take it) and at the desk. A deposit or full price at booking is always
   /// paid online, so DESK leaves a service that asks one unbookable online.
   bookingPayment String @default("BOTH")
+
+  /// Where people pay in person, as the booking page finishes "Pay …"
+  /// (plan 2026-12-07-001 U4, KTD-11): the merchant's own words, one line,
+  /// at most 40 characters. "at the desk" by default, what the page said
+  /// before.
+  payInPersonPlace String @default("at the desk")
 }
 
 /// A change someone asked for to their own booking rules while "Members'

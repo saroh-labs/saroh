@@ -23,6 +23,7 @@ import {
     BOOKING_RULES_SELECT,
     bookingRulesOf,
     loadBookingRules,
+    payInPersonPlaceOf,
 } from "../bookings/booking-rules";
 import { pausedDiaryIds } from "../bookings/diary-paused";
 import { liveServiceIds } from "../bookings/live-service-ids";
@@ -949,7 +950,15 @@ export class StaffService {
         dto: UpdateBookingRulesDto,
     ): Promise<BookingRulesValue> {
         requireBookingPower(ctx, "service:write");
+        const place =
+            dto.payInPersonPlace === undefined
+                ? undefined
+                : payInPersonPlaceOf(dto.payInPersonPlace);
+        if (place && "refusal" in place) {
+            throw new BadRequestException(place.refusal);
+        }
         const data = {
+            ...(place ? { payInPersonPlace: place.place } : {}),
             ...(dto.bookAheadDays !== undefined
                 ? { bookAheadDays: dto.bookAheadDays }
                 : {}),
