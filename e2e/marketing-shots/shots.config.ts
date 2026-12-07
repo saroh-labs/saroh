@@ -319,14 +319,15 @@ const OPEN_SATURDAY: Step[] = [
 /* Dr. Pillai's seeded Saturday closes at 7 pm; 8 pm runs past the clinic's
  * opening hours. The CI capture database is fresh per run, so the saved
  * change touches nothing anyone keeps. */
-const SATURDAY_TO_8PM: Step[] = [
+const saturdayTo = (hour: string): Step[] => [
     ...OPEN_SATURDAY,
     { click: `${PANEL} button:has-text("Closes")` },
     {
-        click: `${PANEL} [aria-label="Pick a time for Closes"] [aria-label="8 o'clock"]`,
+        click: `${PANEL} [aria-label="Pick a time for Closes"] [aria-label="${hour} o'clock"]`,
     },
     { waitFor: `${PANEL} p:has-text("bookable in person")` },
 ];
+const SATURDAY_TO_8PM = saturdayTo("8");
 
 /* "Take a deposit when they book": Kavi Dental's root canal, looked at
  * (a chip clicked, never saved); the booking page of Northwind, whose
@@ -418,8 +419,10 @@ const HELP_SHOTS_B: Shot[] = [
         route: AV_PILLAI,
         viewport: { width: 1280, height: 720 },
         // The sheet covers the toast: Done closes it, and the Undo shows.
+        // help-team-hours-3 already saved 8 pm on this database, and the
+        // same time again saves nothing, so no Undo: this one picks 9 pm.
         steps: [
-            ...SATURDAY_TO_8PM,
+            ...saturdayTo("9"),
             { click: `${PANEL} button:text-is("Done")` },
             { waitFor: '[data-sonner-toast] button:has-text("Undo")' },
         ],
@@ -459,8 +462,9 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: "/services",
-        viewport: { width: 1024, height: 760 },
-        mark: 'a:has-text("Root canal treatment")',
+        viewport: { width: 1024, height: 1000 },
+        // The phone list is in the page too, hidden, and comes last.
+        mark: '[data-service-row] a:has-text("Root canal treatment")',
         alt: "Services at Kavi Dental (demo clinic): a row each, with its length, price and who takes it, and the root canal's row marked",
         caption: "Services at Kavi Dental, with the root canal's row",
     },
@@ -469,7 +473,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: KAVI_ROOT_CANAL,
-        viewport: { width: 1280, height: 1520 },
+        viewport: { width: 1280, height: 1600 },
         steps: [OPEN_MONEY],
         clip: { selector: KAVI_PRICE, pad: 12 },
         mark: '[role="dialog"] [role="radio"][aria-checked="true"]',
@@ -497,10 +501,13 @@ const HELP_SHOTS_B: Shot[] = [
         route: "site:/book?service=seed_service_1",
         viewport: { width: 1280, height: 2000 },
         steps: [
+            // Days come first now; times show once one is picked.
+            {
+                click: '[role="radiogroup"][aria-label="Day"] button:not([disabled])',
+            },
             {
                 click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
             },
-            { fill: 'input[autocomplete="name"]', value: "Meena Iyer" },
             { waitFor: '[role="radiogroup"][aria-label="Paying"]' },
         ],
         clip: {
@@ -1205,7 +1212,7 @@ const SIZES_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_OPTIONS,
-        viewport: { width: 1024, height: 1060 },
+        viewport: { width: 1024, height: 1120 },
         steps: [
             { waitFor: 'button[aria-label="Edit Size"]' },
             { click: 'button[aria-label="Edit Size"]' },
@@ -1338,7 +1345,7 @@ const STOCK_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_STOCK,
-        viewport: { width: 1024, height: 860 },
+        viewport: { width: 1024, height: 920 },
         steps: [
             { click: 'button:has-text("Move stock")' },
             { click: "#mv-what" },
@@ -1605,7 +1612,7 @@ const SHARE_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: "/social/new",
-        viewport: { width: 1100, height: 1000 },
+        viewport: { width: 1100, height: 1120 },
         steps: [
             { click: '[data-own-start="text"]' },
             { waitFor: "[data-own-headline]" },
