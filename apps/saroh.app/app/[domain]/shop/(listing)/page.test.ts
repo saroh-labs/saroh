@@ -5,8 +5,14 @@ import type * as ModulePages from "@/lib/module-pages";
 import { PublishedPage } from "@/components/published-page";
 import { getCatalogue } from "@/lib/catalogue";
 import { dontCachePage } from "@/lib/page-cache/site-rules";
+import { getCheckoutOptions } from "@/lib/shop-checkout";
 import { getProductGridFeeds } from "@/lib/site-product-grids";
-import { ShopListing, ShopUnavailable } from "@saroh/site-blocks";
+import {
+    LookShopListing,
+    ShopListing,
+    ShopUnavailable,
+} from "@saroh/site-blocks";
+import { redirect } from "next/navigation";
 
 import ShopPage, { generateMetadata } from "./page";
 
@@ -28,12 +34,14 @@ const site = vi.hoisted(() => {
         draw: string;
         page: unknown;
         feeds: unknown;
+        look: string | undefined;
     } = {
         resolved: null,
         lookup: { ok: true },
         draw: "builtin",
         page: null,
         feeds: undefined,
+        look: undefined,
     };
     return state;
 });
@@ -82,13 +90,23 @@ vi.mock("@saroh/site-blocks", () => ({
     NotTakingOrders: vi.fn(),
     ShopListing: vi.fn(),
     ShopUnavailable: vi.fn(),
-    lookOf: () => undefined,
+    lookOf: () => site.look,
     modulePageTopOf: () => null,
     reachOf: () => null,
     shopFactsLine: () => null,
     shopLeadLine: () => null,
+    shopSortOf: (v: unknown) =>
+        ["newest", "price-asc", "price-desc"].includes(v as string) ? v : null,
 }));
-vi.mock("../[slug]/page", () => ({
+vi.mock("next/navigation", () => ({
+    notFound: vi.fn(() => {
+        throw new Error("NEXT_NOT_FOUND");
+    }),
+    redirect: vi.fn((to: string) => {
+        throw new Error(`NEXT_REDIRECT ${to}`);
+    }),
+}));
+vi.mock("../../[slug]/page", () => ({
     default: () => null,
     generateMetadata: vi.fn(),
 }));
@@ -278,5 +296,76 @@ describe("what /shop draws for a site with a published Shop page", () => {
         expect(order.indexOf("grids")).toBeLessThan(
             order.indexOf("catalogue done"),
         );
+    });
+});
+
+describe("the shop's sort in the address (KTD-8)", () => {
+    const open = async (query: Record<string, string> = {}) =>
+        (await ShopPage({
+            params,
+            searchParams: Promise.resolve(query),
+        })) as unknown as Drawn;
+    const listing = (element: Drawn): Drawn => {
+        const children = element.props.children as Drawn[];
+        return children.at(-1) as Drawn;
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        site.resolved = {
+            siteId: "site_1",
+            modules: { SHOP: "on" },
+            snapshot: { site: { name: "Northwind Supply" }, pages: [] },
+        };
+        site.lookup = { ok: true, data: { products: [{ name: "Crates" }] } };
+        site.draw = "builtin";
+        site.look = "quiet";
+    });
+
+    it("reads the shop in the visitor's order and hands the listing the sort", async () => {
+        const element = listing(await open({ sort: "price-asc" }));
+        expect(getCatalogue).toHaveBeenCalledWith("site_1", "price-asc");
+        expect(element.type).toBe(LookShopListing);
+        expect(element.props.sort).toBe("price-asc");
+    });
+
+    it("sends an unknown sort to the address without it: one page kept", async () => {
+        await expect(open({ sort: "nonsense" })).rejects.toThrow(
+            "NEXT_REDIRECT /shop",
+        );
+        await expect(open({ sort: "nonsense", all: "1" })).rejects.toThrow(
+            "NEXT_REDIRECT /shop?all=1",
+        );
+        await expect(open({ sort: "" })).rejects.toThrow("NEXT_REDIRECT");
+        expect(redirect).toHaveBeenCalledTimes(3);
+        expect(getCatalogue).not.toHaveBeenCalled();
+    });
+
+    it("keeps the shop's own order with no sort", async () => {
+        const element = listing(await open());
+        expect(getCatalogue).toHaveBeenCalledWith("site_1", null);
+        expect(element.props.sort).toBeNull();
+    });
+
+    it("has each card ask about ordering where orders are taken by asking", async () => {
+        vi.mocked(getCheckoutOptions).mockResolvedValueOnce({
+            canOrder: false,
+        } as never);
+        expect(listing(await open()).props.askAbout).toBe(true);
+        vi.mocked(getCheckoutOptions).mockResolvedValueOnce({
+            canOrder: false,
+            notTakingOrders: true,
+        } as never);
+        expect(listing(await open()).props.askAbout).toBe(false);
+        vi.mocked(getCheckoutOptions).mockResolvedValueOnce({
+            canOrder: true,
+        } as never);
+        expect(listing(await open()).props.askAbout).toBe(false);
+    });
+
+    it("keeps Classic on its own listing", async () => {
+        site.look = undefined;
+        const element = listing(await open({ sort: "newest" }));
+        expect(element.type).toBe(ShopListing);
     });
 });

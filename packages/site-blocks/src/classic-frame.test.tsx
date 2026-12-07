@@ -187,7 +187,16 @@ describe("the shop listing with no look", () => {
         const add = screen.getByRole("button", {
             name: "Add Cedar candle to your bag",
         });
-        expect(add).toHaveClass(...quietButton.split(" "));
+        // Classic's quiet button, as wide as the card and free to wrap in
+        // a phone's two columns (plan U6): its own height and padding give
+        // way to a 44px floor.
+        expect(add).toHaveClass(
+            ...quietButton
+                .split(" ")
+                .filter((c) => c !== "h-11" && c !== "px-4"),
+            "min-h-11",
+            "w-full",
+        );
         expect(screen.getByRole("list")).toHaveClass("grid", "mt-8");
         noLook(container);
     });

@@ -16,6 +16,8 @@ import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
  *
  * For Folio, Quiet and Live, a new visitor:
  *
+ * - sorts `/shop` by price: the sort lands in the address, a reload keeps
+ *   it, the cheaper product comes first, and an unknown sort is dropped;
  * - adds two of this spec's own products from their pages, the second
  *   page's Add to bag turning into the − 1 + stepper;
  * - opens the bag, which asks nothing about pick-up or delivery and leads
@@ -107,6 +109,40 @@ async function addFromItsPage(page: Page, slug: string, name: string) {
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
 }
 
+/** Where a product's name sits on the shop page, top to bottom. */
+async function rowOf(page: Page, name: string): Promise<number> {
+    const box = await page
+        .getByRole("heading", { level: 2, name })
+        .first()
+        .boundingBox();
+    expect(box, `${name} is on the shop page`).not.toBeNull();
+    return (box?.y ?? 0) * 10_000 + (box?.x ?? 0);
+}
+
+/**
+ * `/shop` sorted by price: the choice lands in the address, survives a
+ * reload, and puts the cheaper of this spec's two products first.
+ */
+async function shopSortedByPrice(page: Page, look: string) {
+    await page.goto(`${SITE}/shop`);
+    await expect(page.locator(`[data-shop-look="${look}"]`)).toBeVisible();
+    const sort = page.getByRole("combobox", { name: "Sort" });
+    await expect(sort).toHaveValue("");
+    await sort.selectOption("price-asc");
+    await expect(page).toHaveURL(/\/shop\?sort=price-asc$/);
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue(
+        "price-asc",
+    );
+    // Jam (₹180) before Loaf (₹240) in reading order.
+    expect(await rowOf(page, PRODUCTS[1])).toBeLessThan(
+        await rowOf(page, PRODUCTS[0]),
+    );
+    // An unknown sort leaves the address: one page for the page cache.
+    await page.goto(`${SITE}/shop?sort=nonsense`);
+    await expect(page).toHaveURL(/\/shop$/);
+}
+
 test.describe("the shop in each look", { tag: "@serial" }, () => {
     test.beforeEach(({ page }) => asNewVisitor(page));
 
@@ -168,6 +204,10 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                     slugs.push(slug);
                 }
                 await look.publish();
+
+                // The shop page (plan U6): the look's grid, the sort in the
+                // address, kept on reload, cheaper first.
+                await shopSortedByPrice(page, id);
 
                 // Two items, each from its page.
                 for (const [i, name] of PRODUCTS.entries()) {

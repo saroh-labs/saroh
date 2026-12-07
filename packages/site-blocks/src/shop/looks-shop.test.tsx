@@ -1048,7 +1048,10 @@ describe("Order placed's next step", () => {
 
     it("never promises an email the business can't send (review 04 H2)", () => {
         expect(
-            placedNext({ ...ORDER, toPay: null, reach: "ACCOUNT" }, "Rye & Co."),
+            placedNext(
+                { ...ORDER, toPay: null, reach: "ACCOUNT" },
+                "Rye & Co.",
+            ),
         ).toBe("Rye & Co. will be in touch when it's ready for pick-up.");
     });
 });
@@ -1056,7 +1059,7 @@ describe("Order placed's next step", () => {
 // ── Words ───────────────────────────────────────────────────────────────
 
 describe("the shop's words under a look", () => {
-    it("never promise today, tomorrow, a pre-order, a return date or a notify list", () => {
+    it("never promise today, tomorrow, a return date or a notify list", () => {
         const root = join(__dirname, "..");
         const files = [
             "product/shop-listing-look.tsx",
@@ -1073,7 +1076,9 @@ describe("the shop's words under a look", () => {
                 .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
                 .join("\n");
             expect(words, file).not.toMatch(
-                /["'`>][^"'`<]*\b(today|tomorrow|tonight|pre-?order|back in stock|notify me|tell me when)\b/i,
+                // A pre-order is the product's own setting now (KTD-6), with
+                // its own day, so the grid may say it.
+                /["'`>][^"'`<]*\b(today|tomorrow|tonight|back in stock|notify me|tell me when)\b/i,
             );
         }
         // The folder holds no other look file this list has missed.

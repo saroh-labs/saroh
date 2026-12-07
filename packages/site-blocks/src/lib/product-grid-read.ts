@@ -54,7 +54,38 @@ export function isShopListingCard(value: unknown): value is ShopListingCard {
             v.optionName === null ||
             typeof v.optionName === "string") &&
         (v.blurb === null || typeof v.blurb === "string") &&
-        typeof v.soldOut === "boolean"
+        typeof v.soldOut === "boolean" &&
+        hasValidCardExtras(v)
+    );
+}
+
+/**
+ * A card's quick-add options and pre-order (plan U6), each absent or null
+ * from an older API; anything else in them fails the card.
+ */
+export function hasValidCardExtras(v: Record<string, unknown>): boolean {
+    const quick = v.quickAdd;
+    const pre = v.preOrder as Record<string, unknown> | null | undefined;
+    return (
+        (quick === undefined ||
+            quick === null ||
+            (Array.isArray(quick) &&
+                quick.every(
+                    (o: unknown) =>
+                        typeof o === "object" &&
+                        o !== null &&
+                        typeof (o as Record<string, unknown>).id === "string" &&
+                        typeof (o as Record<string, unknown>).name ===
+                            "string" &&
+                        typeof (o as Record<string, unknown>).price ===
+                            "string" &&
+                        typeof (o as Record<string, unknown>).inStock ===
+                            "boolean",
+                ))) &&
+        (pre === undefined ||
+            pre === null ||
+            (typeof pre === "object" &&
+                (pre.shipsFrom === null || typeof pre.shipsFrom === "string")))
     );
 }
 
