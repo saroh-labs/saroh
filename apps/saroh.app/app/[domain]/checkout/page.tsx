@@ -28,17 +28,15 @@ import { getSiteContact } from "@/lib/site-contact";
 import { getFooterFacts, soldByFor } from "@/lib/site-footer";
 
 /**
- * `/checkout` under a look (DEC-172, plan U11, #1102): where a look's bag
- * leads. Pick-up or delivery is asked once, here; then the customer's
+ * `/checkout` for every look (DEC-172, DEC-289, plan U9, #1102): where the
+ * bag leads. Pick-up or delivery is asked once, here; then the customer's
  * details, with the email's code inside the page; then how they'll pay.
  * The bag itself is the visit's (`bag-store.ts`), read in the browser.
  *
- * Classic doesn't come here yet — its bag still asks and pays in its own
- * sheet until the owner has seen the pictures (plan 2026-12-07-001, the
- * Classic switch); `LookCheckout` already draws Classic's frame (U16) — so a
- * site with no look, or one that isn't taking online orders now, is sent
- * to its shop. A private path: never indexed, never kept by the page
- * cache (`lib/private-paths.ts`).
+ * A site with no look is Classic and draws in Classic's frame (U16, the
+ * Classic switch). A site that isn't taking online orders now is sent to
+ * its shop. A private path: never indexed, never kept by the page cache
+ * (`lib/private-paths.ts`).
  */
 
 export const metadata: Metadata = {
@@ -56,7 +54,7 @@ export default async function LookCheckoutPage({
     if (!resolved?.siteId) notFound();
     const look = lookOf(resolved.snapshot.site.look);
     const checkout = await getCheckoutOptions(resolved.siteId);
-    if (!look || !checkout?.canOrder) redirect("/shop");
+    if (!checkout?.canOrder) redirect("/shop");
     // Per visitor: who is signed in, and what they chose.
     dontCachePage("checkout");
 

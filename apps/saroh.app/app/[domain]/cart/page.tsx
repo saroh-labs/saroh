@@ -10,10 +10,9 @@ import ShopPage from "../shop/(listing)/page";
 
 /**
  * `/cart` (plan 2026-12-07-001 KTD-3, R2): the shop with the bag open over
- * it. A look opens its drawer, whose Check out leads to `/checkout`;
- * Classic opens its own bag sheet, as its header button does, until the
- * Classic switch. Closing the bag leaves for the page the visitor came
- * from, else `/shop` (`components/cart-opener.tsx`).
+ * it. Every look, Classic included (DEC-289), opens the drawer, whose
+ * Check out leads to `/checkout`. Closing the bag leaves for the page the
+ * visitor came from, else `/shop` (`components/cart-opener.tsx`).
  *
  * The shop underneath is `/shop` itself, so a site whose shop is off or
  * missing answers 404 here as `/shop` would, and a Shop page whose module

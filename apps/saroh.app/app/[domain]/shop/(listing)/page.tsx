@@ -10,7 +10,6 @@ import {
     reachOf,
     shopFactsLine,
     shopLeadLine,
-    ShopListing,
     shopSortOf,
     ShopUnavailable,
 } from "@saroh/site-blocks";
@@ -277,52 +276,32 @@ export default async function ShopPage({
     // offers "Ask about ordering".
     const reach =
         products.length === 0 ? reachOf(await getSiteContact(siteId)) : null;
-    // Folio, Quiet or Live (DEC-172, U11): the shop page of plan U6, with
-    // the owner's own cut-off line and what an order costs to receive, said
-    // once. Absent: Classic's shop, exactly as before, until the owner has
-    // seen it drawn in Classic (`LookShopListing` with no look, U16).
-    const look = lookOf(snapshot.site.look);
-    if (look) {
-        return (
-            <main className="w-full">
-                {checkout?.notTakingOrders ? (
-                    <NotTakingOrders banner demo={checkout.demo === true} />
-                ) : null}
-                <LookShopListing
-                    look={look}
-                    title={moduleLabel(snapshot.pages, "SHOP", "Shop")}
-                    products={products}
-                    bagSite={checkout?.canOrder ? siteId : null}
-                    lead={shopLeadLine(checkout)}
-                    facts={checkout?.canOrder ? shopFactsLine(checkout) : null}
-                    cutOff={checkout?.canOrder ? shopCutOff(snapshot) : null}
-                    askHref={enquiryPagePath(snapshot)}
-                    // No online order now, yet the site can be asked (G13):
-                    // each card says "Ask about ordering". Stopped taking
-                    // orders (#800) has nothing to ask about.
-                    askAbout={!checkout?.canOrder && !checkout?.notTakingOrders}
-                    apiUrl={publicApiUrl()}
-                    business={snapshot.site.name}
-                    reach={reach}
-                    sort={sort}
-                />
-            </main>
-        );
-    }
+    // Every look's shop page (DEC-172, plan U6), Classic included: with no
+    // look the listing draws in Classic's own styles (U16, the Classic
+    // switch). The owner's own cut-off line and what an order costs to
+    // receive, said once.
     return (
         <main className="w-full">
             {checkout?.notTakingOrders ? (
                 <NotTakingOrders banner demo={checkout.demo === true} />
             ) : null}
-            <ShopListing
+            <LookShopListing
+                look={lookOf(snapshot.site.look)}
+                title={moduleLabel(snapshot.pages, "SHOP", "Shop")}
                 products={products}
                 bagSite={checkout?.canOrder ? siteId : null}
-                // How an order reaches the customer, only from what this
-                // location's checkout offers now; nothing otherwise.
                 lead={shopLeadLine(checkout)}
+                facts={checkout?.canOrder ? shopFactsLine(checkout) : null}
+                cutOff={checkout?.canOrder ? shopCutOff(snapshot) : null}
+                askHref={enquiryPagePath(snapshot)}
+                // No online order now, yet the site can be asked (G13):
+                // each card says "Ask about ordering". Stopped taking
+                // orders (#800) has nothing to ask about.
+                askAbout={!checkout?.canOrder && !checkout?.notTakingOrders}
+                apiUrl={publicApiUrl()}
                 business={snapshot.site.name}
-                // The ways to reach the business, where nothing is on sale.
                 reach={reach}
+                sort={sort}
             />
         </main>
     );

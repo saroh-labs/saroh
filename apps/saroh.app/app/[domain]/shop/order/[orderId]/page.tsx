@@ -5,7 +5,6 @@ import {
     AccountEntry,
     lookOf,
     LookOrderPlaced,
-    OrderConfirmation,
     reachOf,
 } from "@saroh/site-blocks";
 
@@ -69,8 +68,8 @@ export default async function ShopOrderPage({
             : null;
 
     const businessName = resolved.snapshot.site.name;
-    // Folio, Quiet or Live (DEC-172, U11) draw the look's Order placed;
-    // absent, Classic's page, exactly as before.
+    // Every look's Order placed (DEC-172, U11; plan U10), Classic included
+    // since the Classic switch: with no look, in Classic's styles (U16).
     const look = lookOf(resolved.snapshot.site.look);
     const props = {
         lookup,
@@ -102,15 +101,10 @@ export default async function ShopOrderPage({
     const paid =
         lookup.ok && lookup.order.paidOnline ? <VisitStep step="paid" /> : null;
 
-    return look ? (
+    return (
         <>
             {paid}
             <LookOrderPlaced look={look} reach={reachOf(contact)} {...props} />
-        </>
-    ) : (
-        <>
-            {paid}
-            <OrderConfirmation {...props} />
         </>
     );
 }
