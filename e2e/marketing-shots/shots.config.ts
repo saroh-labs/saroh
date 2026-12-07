@@ -417,8 +417,13 @@ const HELP_SHOTS_B: Shot[] = [
         role: "owner",
         route: AV_PILLAI,
         viewport: { width: 1280, height: 720 },
-        steps: SATURDAY_TO_8PM,
-        mark: '[data-sonner-toast] button:text-is("Undo")',
+        // The sheet covers the toast: Done closes it, and the Undo shows.
+        steps: [
+            ...SATURDAY_TO_8PM,
+            { click: `${PANEL} button:text-is("Done")` },
+            { waitFor: '[data-sonner-toast] button:has-text("Undo")' },
+        ],
+        mark: '[data-sonner-toast] button:has-text("Undo")',
         alt: "Availability at Kavi Dental (demo clinic) with a change saved at once, and Undo in the note that says so",
         caption: "A change to Dr. Arun Pillai's hours, saved, with Undo",
     },
@@ -455,7 +460,7 @@ const HELP_SHOTS_B: Shot[] = [
         role: "owner",
         route: "/services",
         viewport: { width: 1024, height: 760 },
-        mark: `a[href="${KAVI_ROOT_CANAL}"]`,
+        mark: 'a:has-text("Root canal treatment")',
         alt: "Services at Kavi Dental (demo clinic): a row each, with its length, price and who takes it, and the root canal's row marked",
         caption: "Services at Kavi Dental, with the root canal's row",
     },
@@ -464,7 +469,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: KAVI_ROOT_CANAL,
-        viewport: { width: 1280, height: 1400 },
+        viewport: { width: 1280, height: 1520 },
         steps: [OPEN_MONEY],
         clip: { selector: KAVI_PRICE, pad: 12 },
         mark: '[role="dialog"] [role="radio"][aria-checked="true"]',
@@ -481,7 +486,7 @@ const HELP_SHOTS_B: Shot[] = [
             OPEN_MONEY,
             { click: '[role="dialog"] [role="radio"]:has-text("25% deposit")' },
         ],
-        mark: '[role="dialog"] button:text-is("Save")',
+        mark: '[role="dialog"] button:has-text("Save")',
         alt: "The root canal at Kavi Dental (demo clinic) with 25% deposit picked in Money, and Save",
         caption: "A change to the root canal, waiting for Save",
     },
@@ -493,7 +498,7 @@ const HELP_SHOTS_B: Shot[] = [
         viewport: { width: 1280, height: 2000 },
         steps: [
             {
-                click: 'button[role="radio"]:text-matches("^\\\\d{1,2}:\\\\d\\\\d [ap]m$") >> nth=2',
+                click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
             },
             { fill: 'input[autocomplete="name"]', value: "Meena Iyer" },
             { waitFor: '[role="radiogroup"][aria-label="Paying"]' },
@@ -862,7 +867,7 @@ const SETUP_FILLED: Step[] = [
 
 /** A setup form item: the field's own block, label to description. */
 const setupItem = (label: string) =>
-    `form label:text-is("${label}") >> xpath=..`;
+    `form div:has(> label:text-is("${label}"))`;
 
 const CREATE_BUSINESS_SHOTS: Shot[] = [
     {
@@ -1021,7 +1026,7 @@ const GSTIN_SHOTS: Shot[] = [
         business: "northwind",
         role: "owner",
         route: NW_TAX,
-        viewport: HELP_DESK,
+        viewport: { width: 1024, height: 760 },
         clip: {
             selector: 'section[data-setup-checklist="business"]',
             pad: 12,
@@ -1200,7 +1205,7 @@ const SIZES_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_OPTIONS,
-        viewport: { width: 1024, height: 980 },
+        viewport: { width: 1024, height: 1060 },
         steps: [
             { waitFor: 'button[aria-label="Edit Size"]' },
             { click: 'button[aria-label="Edit Size"]' },
@@ -1306,7 +1311,7 @@ const STOCK_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: `${RYE_STOCK}?show=all`,
-        viewport: { width: 1024, height: 900 },
+        viewport: { width: 1024, height: 1000 },
         steps: COUNTING,
         clip: {
             selector: '[role="note"]:has-text("Counting.")',
@@ -1333,7 +1338,7 @@ const STOCK_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_STOCK,
-        viewport: { width: 1024, height: 780 },
+        viewport: { width: 1024, height: 860 },
         steps: [
             { click: 'button:has-text("Move stock")' },
             { click: "#mv-what" },
@@ -1608,6 +1613,8 @@ const SHARE_SHOTS: Shot[] = [
                 fill: "[data-own-headline]",
                 value: "We're hiring a morning baker",
             },
+            // The caption is a summary with Edit until opened.
+            { click: '[data-own-composer] button:text-is("Edit")' },
             {
                 fill: "[data-own-caption]",
                 value: "Early starts, good pay and all the bread you can eat. Come and see us on Hill Road.",

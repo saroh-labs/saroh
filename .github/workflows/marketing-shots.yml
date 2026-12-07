@@ -136,6 +136,9 @@ jobs:
                   set -euo pipefail
                   pnpm --filter @saroh/database db:seed:showcase --shots
                   pnpm --filter @saroh/database db:seed:global | tee /tmp/seed-global.log
+                  # The Share shots need a live shop page to link to: SITE_SHOP
+                  # (registered dark by the showcase seed) on for both bakeries.
+                  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into \"FeatureFlagOverride\" (id, \"flagKey\", \"organizationId\", enabled, \"updatedAt\") values ('shots_shop_rye', 'SITE_SHOP', 'seed_sc_rc_org', true, now()), ('shots_shop_gl', 'SITE_SHOP', 'seed_gl_shop_org', true, now()) on conflict (\"flagKey\", \"organizationId\") do update set enabled = true;"
                   zone=$(sed -n 's/.*SHOTS_ZONE for the capture): //p' /tmp/seed-global.log)
                   test -n "$zone"
                   echo "SHOTS_ZONE=$zone" >> "$GITHUB_ENV"

@@ -156,6 +156,8 @@ const SHARE_SHOTS: Shot[] = [
             { click: '[data-own-start="text"]' },
             { waitFor: "[data-own-headline]" },
             { fill: "[data-own-headline]", value: HIRING },
+            // The caption is a summary with Edit until opened.
+            { click: '[data-own-composer] button:text-is("Edit")' },
             {
                 fill: "[data-own-caption]",
                 value: "Early starts, fair pay and all the bread you can eat. Come and see us Downtown.",
