@@ -7756,3 +7756,10 @@ object doesn't prove the read carries the field.
 - **Cause:** the policy was checked against the Disconnect path only; Google cutting access is a second way a connection ends, and it was written to keep choices for a reconnect (U7) before the policy said otherwise.
 - **Fix:** `markLapsed` drops busy times and choices too; the sweep deletes LAPSED rows 30 days after `lapsedAt`, as it does DISCONNECTED ones. Both policies say what stays and for how long.
 - **Rule:** before a privacy sentence says "deletes", find every path that ends the thing (button, admin, leaving, account closed, provider revoking, expiry) and check each one. DEC-233's 6 Dec amendment.
+
+## A header and footer snapshot that only matched Wednesday to Sunday (7 Dec 2026)
+
+- **Symptom:** `site-chrome-layouts.test.tsx` passed for days, then failed on a Monday: the footer's hours put "Today" on another row.
+- **Cause:** the footer marks today's opening hours from the real clock, and the snapshot was written on a day the fixture's "Wednesday to Sunday" row covered.
+- **Fix:** the test pins the clock (Wednesday 2 Dec 2026, 10:00 in Mumbai) with `vi.setSystemTime`, as `bakery-template.test.tsx` does.
+- **Rule:** a snapshot or text check of anything that draws opening hours, "open now" or "today" pins the date first.

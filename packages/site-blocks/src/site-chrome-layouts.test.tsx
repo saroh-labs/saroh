@@ -95,7 +95,15 @@ function el(found: Element | null | undefined): HTMLElement {
 /** React's ids differ between renders; the markup around them must not. */
 const same = (html: string) => html.replace(/_r_\w+_/g, "_id_");
 
+// The hours mark today: a fixed day keeps the snapshots the same every day.
+beforeEach(() => {
+    // Wednesday 2 Dec 2026, 10:00 in Mumbai.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T04:30:00.000Z"));
+});
+
 afterEach(() => {
+    vi.useRealTimers();
     viewport("desk");
     vi.unstubAllGlobals();
     document.documentElement.removeAttribute("data-site-primary");
