@@ -5,6 +5,8 @@ import type {
 } from "@saroh/site-blocks";
 import { gstOnPriceOf, reachOrNull } from "@saroh/site-blocks";
 
+import { isStep } from "./account-shape";
+
 /**
  * The order confirmation page's answer (round-2 P4), checked and rebuilt
  * field by field before the page sees it: nothing the API didn't mean to
@@ -93,6 +95,17 @@ export function confirmationOf(body: unknown): OrderConfirmationData | null {
     const delivery = orNull(body.delivery);
     const discount = orNull(body.discount);
     const fulfilment = fulfilmentOf(body.fulfilment);
+    // Where it stands (U2); absent from an older API, and anything strange
+    // is no progress line rather than no page.
+    const steps =
+        Array.isArray(body.steps) && body.steps.every(isStep)
+            ? body.steps.map((s) => ({
+                  label: s.label,
+                  state: s.state,
+                  line: s.line,
+                  at: s.at,
+              }))
+            : null;
     if (
         !isString(body.orderNumber) ||
         !isString(body.placedAt) ||
@@ -134,6 +147,7 @@ export function confirmationOf(body: unknown): OrderConfirmationData | null {
             isString(body.email) && body.email.length <= 254
                 ? body.email
                 : null,
+        ...(steps ? { steps } : {}),
     };
 }
 

@@ -47,6 +47,32 @@ describe("confirmationOf", () => {
         expect(order?.lines[0]).not.toHaveProperty("stockLevelId");
     });
 
+    it("keeps the order's steps, and reads an older API without them (U2)", () => {
+        const steps = [
+            {
+                label: "New",
+                state: "now",
+                line: "Now · We have your order",
+                at: "2026-09-29T08:02:00.000Z",
+            },
+            { label: "Ready", state: "next", line: "Picked up", at: null },
+        ];
+        expect(
+            confirmationOf({
+                ...BODY,
+                steps: steps.map((s) => ({ ...s, secret: "x" })),
+            })?.steps,
+        ).toEqual(steps);
+        expect(confirmationOf(BODY)).not.toHaveProperty("steps");
+        // A strange step loses the progress line, never the page.
+        const odd = confirmationOf({
+            ...BODY,
+            steps: [{ label: "New", state: "soon", line: "", at: null }],
+        });
+        expect(odd).not.toBe(null);
+        expect(odd).not.toHaveProperty("steps");
+    });
+
     it("keeps when the pick-up place is open (UX-025)", () => {
         const open = {
             ...BODY,

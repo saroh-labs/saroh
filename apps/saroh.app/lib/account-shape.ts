@@ -105,6 +105,18 @@ function isBooking(v: unknown): v is AccountBooking {
     );
 }
 
+/** A line's photo (U2): absent from an older API, else null or a web link. */
+function isLinePhoto(v: unknown): boolean {
+    return (
+        v === undefined ||
+        v === null ||
+        (isRecord(v) &&
+            isString(v.url) &&
+            /^https?:\/\//.test(v.url) &&
+            isNullableString(v.alt))
+    );
+}
+
 function isOrder(v: unknown): v is AccountOrder {
     return (
         isRecord(v) &&
@@ -118,7 +130,11 @@ function isOrder(v: unknown): v is AccountOrder {
         isString(v.fulfilment) &&
         Array.isArray(v.items) &&
         v.items.every(
-            (i) => isRecord(i) && isString(i.name) && isNumber(i.quantity),
+            (i) =>
+                isRecord(i) &&
+                isString(i.name) &&
+                isNumber(i.quantity) &&
+                isLinePhoto(i.photo),
         ) &&
         isNumber(v.moreItems)
     );
@@ -233,11 +249,18 @@ function isOrderLine(v: unknown): v is AccountOrderLine {
         isNumber(v.quantity) &&
         (v.kind === "product" || v.kind === "service") &&
         (v.visits === null ||
-            (Array.isArray(v.visits) && v.visits.every(isVisit)))
+            (Array.isArray(v.visits) && v.visits.every(isVisit))) &&
+        // Photo and Order again (U2); each absent from an older API.
+        isLinePhoto(v.photo) &&
+        (v.productId === undefined || isNullableString(v.productId)) &&
+        (v.variantId === undefined || isNullableString(v.variantId)) &&
+        (v.listingId === undefined || isNullableString(v.listingId)) &&
+        (v.offered === undefined || isBoolean(v.offered))
     );
 }
 
-function isStep(v: unknown): v is AccountTrackStep {
+/** A step of an order's Track; the order-placed page reads it too (U2). */
+export function isStep(v: unknown): v is AccountTrackStep {
     return (
         isRecord(v) &&
         isString(v.label) &&

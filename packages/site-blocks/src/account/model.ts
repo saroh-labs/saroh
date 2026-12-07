@@ -86,8 +86,19 @@ export interface AccountOrder {
     status: string;
     /** How it leaves: "Pick-up", "Shipping"… (A7). */
     fulfilment: string;
-    items: { name: string; quantity: number }[];
+    /** `photo`: the product's first photo (U2); absent from an older API. */
+    items: {
+        name: string;
+        quantity: number;
+        photo?: AccountLinePhoto | null;
+    }[];
     moreItems: number;
+}
+
+/** A line's product photo (U2). */
+export interface AccountLinePhoto {
+    url: string;
+    alt: string | null;
 }
 
 /** One visit of a treatment bought as an order (A7). */
@@ -103,6 +114,16 @@ export interface AccountOrderLine {
     quantity: number;
     kind: "product" | "service";
     visits: AccountOrderVisit[] | null;
+    /*
+     * U2, each absent from an older API. Order again adds `listingId` and
+     * `variantId` to the bag only when `offered`; the bag re-quotes, so no
+     * price comes from the old order.
+     */
+    photo?: AccountLinePhoto | null;
+    productId?: string | null;
+    variantId?: string | null;
+    listingId?: string | null;
+    offered?: boolean;
 }
 
 /** A step of an order's Track, as the API words it (A7). */

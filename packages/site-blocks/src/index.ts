@@ -419,6 +419,7 @@ export type {
     AccountBooking,
     AccountClasses,
     AccountHome as AccountHomeData,
+    AccountLinePhoto,
     AccountMessage,
     AccountNote,
     AccountOrder,
