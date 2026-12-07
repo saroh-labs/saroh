@@ -26,6 +26,7 @@ import type { SectionType } from "@saroh/block-contract";
 import {
     ACCOUNT_LAYOUTS,
     blockExample,
+    CHROME_ACTIONS,
     CHROME_FOOTERS,
     CHROME_HEADERS,
     getSectionContract,
@@ -1233,7 +1234,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         title: "Change a website's style, menu or footer",
         description:
             "Use this when the person wants their website's look (style), menu (navigation) or footer changed. Pass only what changes; navigation is the whole menu. " +
-            `style.chrome sets the header and footer layouts for every page (header ${CHROME_HEADERS.join(", ")}; footer ${CHROME_FOOTERS.join(", ")}; announcement {text, link}); style.account sets the customer account's (layout ${ACCOUNT_LAYOUTS.join(", ")}; signIn ${SIGN_IN_LAYOUTS.join(", ")}). Each is set whole; null puts back today's. Free on every plan. ` +
+            `style.chrome sets the header and footer layouts for every page (header ${CHROME_HEADERS.join(", ")}; footer ${CHROME_FOOTERS.join(", ")}; announcement {text, link}; action ${CHROME_ACTIONS.join(", ")}: where the header's main button, the phone dock and the hero lead, auto being Book, else Shop, else Contact, and a choice the site doesn't offer falls back to auto); style.account sets the customer account's (layout ${ACCOUNT_LAYOUTS.join(", ")}; signIn ${SIGN_IN_LAYOUTS.join(", ")}). Each is set whole; null puts back today's. Free on every plan. ` +
             'Don\'t use it for page content: use edit_page. Example: navigation [{"page_id":"p1"},{"page_id":"p2","label":"Book"}].',
         contract: updateSiteSettingsTool,
         capability: "site:update",

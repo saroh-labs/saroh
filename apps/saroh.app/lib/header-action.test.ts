@@ -167,6 +167,55 @@ describe("the site header's main button (G17)", () => {
     });
 });
 
+describe("the owner's main action (KTD-12)", () => {
+    const ORDER = { kind: "shop", label: "Order", href: "/shop" };
+
+    it("leads with Shop when chosen on a site that books and sells, and the dock follows", () => {
+        const action = headerAction({
+            booking: booking({}),
+            shopServes: true,
+            chosen: "shop",
+        });
+        expect(action).toEqual(ORDER);
+        const tabs = lookDock({
+            look: "live",
+            navigation: [
+                { label: "Home", href: "/" },
+                { label: "Book a class", href: "/book", kind: "BOOK" },
+                { label: "Shop", href: "/shop", kind: "SHOP" },
+            ],
+            shopServes: true,
+            action,
+            accountArea: false,
+        });
+        expect(tabs.map((t) => [t.label, t.href])).toEqual([
+            ["Home", "/"],
+            ["Order", "/shop"],
+            ["Book a class", "/book"],
+        ]);
+    });
+
+    it("falls back to today's rule when Book is chosen and bookings are off", () => {
+        expect(
+            headerAction({
+                booking: booking({ open: false }),
+                shopServes: true,
+                chosen: "book",
+            }),
+        ).toEqual(ORDER);
+    });
+
+    it("falls back when Contact is chosen and the site has no contact page", () => {
+        expect(
+            headerAction({
+                booking: booking({}),
+                shopServes: false,
+                chosen: "contact",
+            }),
+        ).toEqual({ kind: "book", label: "Book", href: "/book" });
+    });
+});
+
 describe("Live's dock (DEC-172, U5)", () => {
     const navigation = [
         { label: "Home", href: "/" },

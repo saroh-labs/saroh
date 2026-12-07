@@ -1,4 +1,4 @@
-import type { FrontDoor, Section } from "@saroh/site-blocks";
+import type { FrontDoor, Section, SitePrimaryKind } from "@saroh/site-blocks";
 
 import { getBookingPage } from "./booking-page";
 import { getCatalogue } from "./catalogue";
@@ -23,7 +23,10 @@ export async function frontDoorFor({
     sections,
     pages,
     home = true,
+    chosen,
 }: {
+    /** The owner's main action (`SiteChrome.action`), as the header has it. */
+    chosen?: SitePrimaryKind | null;
     siteId: string | null;
     look: string | null | undefined;
     /** The page is the site's home. */
@@ -41,6 +44,7 @@ export async function frontDoorFor({
         booking,
         shopServes: catalogue.ok,
         pages,
+        chosen,
     });
     if (action?.kind === "book") return { kind: "book", href: action.href };
     if (action?.kind === "shop") return { kind: "shop", href: action.href };

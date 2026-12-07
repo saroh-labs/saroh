@@ -1,14 +1,17 @@
 "use client";
 
 import type {
+    ChromeAction,
     ChromeFooter,
     ChromeHeader,
+    ChromeMainAction,
     ChromeWord,
     LookId,
     SiteChrome,
 } from "@saroh/block-contract";
 import {
     ANNOUNCEMENT_MAX,
+    CHROME_ACTIONS,
     CHROME_FOOTERS,
     CHROME_HEADERS,
     CHROME_WORD_MAX,
@@ -21,6 +24,7 @@ import {
 } from "@saroh/site-blocks";
 import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@saroh/ui/toggle-group";
 import { useId } from "react";
 
 import type { SiteStyle } from "@/lib/sites/style";
@@ -36,6 +40,17 @@ export const HEADER_NAMES: Record<ChromeHeader, string> = {
     minimal: "Menu button only",
     overPhoto: "Over your photo",
 };
+
+/** The header's main action (KTD-12); "Automatic" is today's rule. */
+export const ACTION_NAMES: Record<ChromeAction, string> = {
+    auto: "Automatic",
+    book: "Booking",
+    shop: "Shop",
+    contact: "Contact",
+};
+
+const CHIP =
+    "h-8 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium text-muted-foreground hover:text-foreground active:bg-accent-active data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background coarse:h-11";
 
 export const FOOTER_NAMES: Record<ChromeFooter, string> = {
     columns: "Columns",
@@ -188,6 +203,45 @@ export function ChromePicker({
                     />
                 </div>
             ) : null}
+            <div className="space-y-1.5" data-chrome-action="">
+                <p id={`${ids}-action`} className="text-xs font-medium">
+                    Main button leads to
+                </p>
+                <ToggleGroup
+                    type="single"
+                    value={chrome.action ?? "auto"}
+                    onValueChange={(next) => {
+                        if (!next) return;
+                        set({
+                            ...chrome,
+                            action:
+                                next === "auto"
+                                    ? undefined
+                                    : (next as ChromeMainAction),
+                        });
+                    }}
+                    aria-labelledby={`${ids}-action`}
+                    aria-describedby={`${ids}-action-note`}
+                    className="w-fit flex-wrap justify-start gap-1.5"
+                >
+                    {CHROME_ACTIONS.map((id) => (
+                        <ToggleGroupItem
+                            key={id}
+                            value={id}
+                            data-chrome-action-choice={id}
+                            className={CHIP}
+                        >
+                            {ACTION_NAMES[id]}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+                <p
+                    id={`${ids}-action-note`}
+                    className="text-xs text-muted-foreground"
+                >
+                    If your site doesn’t offer it, the automatic one shows.
+                </p>
+            </div>
             <BrandChoiceCards
                 heading="Footer"
                 name="footer"

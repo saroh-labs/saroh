@@ -206,6 +206,31 @@ describe("Header and footer", () => {
         ).toEqual({ footer: "band" });
     });
 
+    it("the main button's choice saves; Automatic takes the key away (KTD-12)", async () => {
+        render();
+        const pick = (id: string) => {
+            const el = host.querySelector<HTMLElement>(
+                `[data-chrome-action-choice="${id}"]`,
+            );
+            if (!el) throw new Error(`No main button choice "${id}"`);
+            act(() => el.click());
+        };
+        expect(
+            host
+                .querySelector('[data-chrome-action-choice="auto"]')
+                ?.getAttribute("data-state"),
+        ).toBe("on");
+        pick("shop");
+        await settle();
+        expect(updateSiteStyle).toHaveBeenLastCalledWith(
+            "site-1",
+            expect.objectContaining({ chrome: { action: "shop" } }),
+        );
+        pick("auto");
+        await settle();
+        expect(updateSiteStyle.mock.lastCall?.[1]).toEqual(classic);
+    });
+
     it("the notice box shows only with the notice header", () => {
         render();
         expect(host.querySelector("[data-chrome-notice]")).toBeNull();

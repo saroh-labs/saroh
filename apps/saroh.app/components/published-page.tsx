@@ -8,6 +8,7 @@ import type {
     SignInOptions,
 } from "@saroh/site-blocks";
 import {
+    chromeOf,
     modulePageTopOf,
     PageSections,
     reachOf,
@@ -99,6 +100,7 @@ export async function PublishedPage({
             sections: page.sections,
             pages: snapshot.pages,
             home: page.isHome === true,
+            chosen: chromeOf(snapshot.site.style?.chrome)?.action,
         }),
         // Whether the shop and bookings are on, for a hero or Big button
         // that goes to them (KTD-9): the header's own reads, shared.

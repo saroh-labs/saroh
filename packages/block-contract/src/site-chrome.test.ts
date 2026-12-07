@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ANNOUNCEMENT_MAX, CHROME_WORD_MAX, parseChrome } from "./site-chrome";
+import {
+    ANNOUNCEMENT_MAX,
+    CHROME_WORD_MAX,
+    parseChrome,
+    readChrome,
+} from "./site-chrome";
 import { defaultSiteStyle, presetSiteStyle } from "./site-style";
 
 describe("header and footer layouts (KTD-6)", () => {
@@ -118,6 +123,48 @@ describe("header and footer layouts (KTD-6)", () => {
         expect(parseChrome({ words: ["Book"] })).toMatchObject({
             ok: false,
             field: "chrome.words",
+        });
+    });
+});
+
+describe("the header's main action (KTD-12)", () => {
+    it("keeps book, shop and contact; auto is no key", () => {
+        for (const action of ["book", "shop", "contact"] as const) {
+            expect(parseChrome({ action })).toEqual({
+                ok: true,
+                chrome: { action },
+            });
+        }
+        expect(parseChrome({ action: "auto" })).toEqual({
+            ok: true,
+            chrome: undefined,
+        });
+        expect(parseChrome({ header: "split", action: "auto" })).toEqual({
+            ok: true,
+            chrome: { header: "split" },
+        });
+    });
+
+    it("refuses an unknown action at save", () => {
+        expect(parseChrome({ action: "call" })).toMatchObject({
+            ok: false,
+            field: "chrome.action",
+        });
+        expect(parseChrome({ action: 1 })).toMatchObject({
+            ok: false,
+            field: "chrome.action",
+        });
+    });
+
+    it("ignores an unknown action at read, keeping the layouts", () => {
+        expect(readChrome({ header: "minimal", action: "call" })).toEqual({
+            header: "minimal",
+        });
+        expect(readChrome({ action: "call" })).toBeUndefined();
+        expect(readChrome({ header: "mega", action: "shop" })).toBeUndefined();
+        expect(readChrome({ footer: "band", action: "shop" })).toEqual({
+            footer: "band",
+            action: "shop",
         });
     });
 });

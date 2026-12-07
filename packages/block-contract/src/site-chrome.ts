@@ -45,6 +45,19 @@ export type ChromeHeader = (typeof CHROME_HEADERS)[number];
 export const CHROME_FOOTERS = ["columns", "band", "line", "address"] as const;
 export type ChromeFooter = (typeof CHROME_FOOTERS)[number];
 
+/**
+ * The header's main action (KTD-12 of the shop and booking pages plan):
+ * which of the site's asks leads in the header, the dock and the hero.
+ * - `auto`: today's rule, Book, else Order, else Contact us
+ *   (`sitePrimaryAction`). Never stored: it is the key's absence.
+ * - `book`, `shop`, `contact`: that one, while the site offers it; one it
+ *   doesn't offer now falls back to the rule, never a dead button.
+ */
+export const CHROME_ACTIONS = ["auto", "book", "shop", "contact"] as const;
+export type ChromeAction = (typeof CHROME_ACTIONS)[number];
+/** A stored choice: `auto` is no key. */
+export type ChromeMainAction = Exclude<ChromeAction, "auto">;
+
 /** The strip's words: one line, plain text. */
 export const ANNOUNCEMENT_MAX = 120;
 /** The strip's link words. */
@@ -89,6 +102,7 @@ export const CHROME_WORD_MAX = 40;
 export interface SiteChrome {
     header?: ChromeHeader;
     footer?: ChromeFooter;
+    action?: ChromeMainAction;
     announcement?: ChromeAnnouncement;
     words?: ChromeWords;
 }
@@ -151,6 +165,18 @@ export function parseChrome(input: unknown): ParsedChrome {
         chrome.footer = raw.footer as ChromeFooter;
     }
 
+    if (raw.action !== undefined && raw.action !== null) {
+        if (!(CHROME_ACTIONS as readonly unknown[]).includes(raw.action)) {
+            return refuse(
+                "chrome.action",
+                "Choose one of the main buttons offered",
+            );
+        }
+        if (raw.action !== "auto") {
+            chrome.action = raw.action as ChromeMainAction;
+        }
+    }
+
     const note = raw.announcement;
     if (note !== undefined && note !== null) {
         if (typeof note !== "object" || Array.isArray(note)) {
@@ -190,6 +216,21 @@ export function parseChrome(input: unknown): ParsedChrome {
         ok: true,
         chrome: Object.keys(chrome).length > 0 ? chrome : undefined,
     };
+}
+
+/**
+ * A stored `chrome` read back (a snapshot or a saved style): as
+ * `parseChrome`, except that a main action this build doesn't know is
+ * today's rule, so a newer value never takes the owner's header and footer
+ * layouts with it.
+ */
+export function readChrome(input: unknown): SiteChrome | undefined {
+    const parsed = parseChrome(input);
+    if (parsed.ok) return parsed.chrome;
+    if (parsed.field !== "chrome.action") return undefined;
+    const { action: _unknown, ...rest } = input as Record<string, unknown>;
+    const again = parseChrome(rest);
+    return again.ok ? again.chrome : undefined;
 }
 
 /** The chrome's words: known keys only, each one line within its length. */

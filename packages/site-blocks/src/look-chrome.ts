@@ -1,5 +1,5 @@
 import type { ChromeWord, LookId, SiteChrome } from "@saroh/block-contract";
-import { parseChrome } from "@saroh/block-contract";
+import { readChrome } from "@saroh/block-contract";
 
 import { lookOf } from "./look-context";
 import type { SiteNavItem } from "./site-header-menu";
@@ -202,11 +202,11 @@ export function lookHasBookBar(look: LookId): boolean {
 /**
  * A publication's header and footer layouts (KTD-6) as the renderer takes
  * them: the snapshot's `style.chrome` re-checked, since a snapshot is JSON.
- * Anything this build can't read is no chrome: today's header and footer.
+ * Anything this build can't read is no chrome: today's header and footer;
+ * a main action it doesn't know is today's rule (`readChrome`).
  */
 export function chromeOf(value: unknown): SiteChrome | undefined {
-    const parsed = parseChrome(value);
-    return parsed.ok ? parsed.chrome : undefined;
+    return readChrome(value);
 }
 
 /**

@@ -23,7 +23,7 @@ import { deriveSafeColours } from "./safe-colours";
 import type { SiteAccountStyle } from "./site-account";
 import { parseAccount } from "./site-account";
 import type { SiteChrome } from "./site-chrome";
-import { parseChrome } from "./site-chrome";
+import { readChrome } from "./site-chrome";
 import type { SiteTypeScale } from "./type-scale";
 import { parseTypeScale, typeScaleVariables } from "./type-scale";
 
@@ -551,8 +551,8 @@ export function presetSiteStyle(input: {
     if (look.ok && look.look) style.look = look.look;
     const components = pickComponentStyles(input.components);
     if (components) style.components = components;
-    const chrome = parseChrome(input.chrome);
-    if (chrome.ok && chrome.chrome) style.chrome = chrome.chrome;
+    const chrome = readChrome(input.chrome);
+    if (chrome) style.chrome = chrome;
     const account = parseAccount(input.account);
     if (account.ok && account.account) style.account = account.account;
     return style;

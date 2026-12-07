@@ -573,6 +573,24 @@ describe("header and footer layouts (KTD-6, KTD-6b)", () => {
             });
         }
     });
+
+    it("keeps the header's main action and refuses one it doesn't offer (KTD-12)", () => {
+        expect(parseSiteStyle({ chrome: { action: "shop" } }).chrome).toEqual({
+            action: "shop",
+        });
+        expect(
+            parseSiteStyle({ chrome: { action: "auto" } }),
+        ).not.toHaveProperty("chrome");
+        try {
+            parseSiteStyle({ chrome: { action: "call" } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.action" },
+            });
+        }
+    });
 });
 
 describe("customer account layouts (KTD-8, KTD-6b)", () => {

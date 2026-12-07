@@ -69,6 +69,19 @@ describe("a look's front door", () => {
         ).resolves.toEqual({ kind: "shop", href: "/shop" });
     });
 
+    it("follows the owner's main action: the shop when chosen on a site that also books (KTD-12)", async () => {
+        vi.mocked(getBookingPage).mockResolvedValue(books as never);
+        vi.mocked(getCatalogue).mockResolvedValue({ ok: true } as never);
+        await expect(
+            frontDoorFor({
+                siteId: "site_1",
+                look: "quiet",
+                sections: HERO,
+                chosen: "shop",
+            }),
+        ).resolves.toEqual({ kind: "shop", href: "/shop" });
+    });
+
     it("is none for a site that does neither", async () => {
         vi.mocked(getBookingPage).mockResolvedValue({
             ok: false,
