@@ -290,10 +290,10 @@ describe("checkout with no look", () => {
             />,
         );
         const ways = await screen.findByRole("radiogroup", {
-            name: "1 · Pick-up or delivery",
+            name: "Pick-up or delivery",
         });
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-            "Pick-up and pay",
+            "Check out",
         );
         const pickup = within(ways).getByRole("radio", { name: /Pick-up/ });
         expect(pickup).toHaveClass("min-h-[60px]");
@@ -302,9 +302,9 @@ describe("checkout with no look", () => {
         const email = await screen.findByLabelText("Email");
         expect(email).toHaveClass(CLASSIC_FIELD, "h-11", "text-base");
         await waitFor(() =>
-            expect(
-                document.querySelector('[data-place-order="aside"]'),
-            ).toHaveClass(CLASSIC_BUTTON),
+            expect(document.querySelector("[data-place-order]")).toHaveClass(
+                CLASSIC_BUTTON,
+            ),
         );
         noLook();
     });

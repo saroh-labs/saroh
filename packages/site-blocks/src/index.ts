@@ -295,7 +295,7 @@ export type {
     WatchTaken,
     WatchView,
 } from "./shop/back-in-stock-shape";
-export { LookCheckout } from "./shop/look-checkout";
+export { CheckoutSkeleton, LookCheckout } from "./shop/look-checkout";
 export { LookOrderPlaced } from "./shop/look-placed";
 export {
     DEMO_TEXT,

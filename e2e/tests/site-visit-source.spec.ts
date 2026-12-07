@@ -296,7 +296,7 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
 
             // Pick-up, the email's code, pay at pick-up, place it.
             const ways = page.getByRole("radiogroup", {
-                name: "1 · Pick-up or delivery",
+                name: "Pick-up or delivery",
             });
             await expect(ways).toHaveCount(1, { timeout: 15_000 });
             await ways.getByRole("radio", { name: /Pick-up/ }).click();
@@ -309,8 +309,10 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
             await expect(page.getByText(/^Ordering as/)).toBeVisible({
                 timeout: 15_000,
             });
+            // A pick-up asks for a phone to ring (plan U9).
+            await page.getByLabel("Phone", { exact: true }).fill("98765 43210");
             const pays = page.getByRole("radiogroup", {
-                name: "3 · How you'll pay",
+                name: "How you'll pay",
             });
             if (ONLINE) {
                 await fakeRazorpayWindow(page);

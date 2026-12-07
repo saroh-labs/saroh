@@ -13,7 +13,7 @@ import type { OpenCheckout } from "../booking-flow/checkout";
 import { returnPathHere } from "../booking-flow/hosted-checkout";
 import { focusRing } from "../booking-flow/styles";
 import { cn } from "../lib/utils";
-import { readQrSource } from "../qr-source";
+import { readQrSource, withQrSource } from "../qr-source";
 import { useSiteBusiness } from "../site-business";
 import { useTestRelease } from "../test-release/context";
 import { TestReleaseStopSheet } from "../test-release/test-release-stop";
@@ -358,7 +358,7 @@ export function ShopBag({
                     api={api}
                     draft={draft}
                     onDraft={setDraft}
-                    checkoutHref={checkoutHref}
+                    checkoutHref={withQrSource(checkoutHref, source)}
                     onClose={close}
                 />
             ) : step.kind === "bag" ? (
