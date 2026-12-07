@@ -30,7 +30,7 @@ import type { CheckoutQuote, CheckoutStarted, ShopCheckoutApi } from "./api";
 import { ShopBag } from "./bag";
 import { readBagDraft, writeBagDraft } from "./bag-draft-store";
 import { EMPTY_DRAFT } from "./bag-sheet";
-import { addToBag, readBag } from "./bag-store";
+import { addToBag, openBagOnArrival, readBag } from "./bag-store";
 import { LookAddToBag } from "./look-add-to-bag";
 import { bagHold, waysLine } from "./look-bag";
 import {
@@ -561,6 +561,93 @@ describe.each(LOOKS)("the bag under %s", (look) => {
         });
         expect(bagHold(sold)).toBe("Take out what's sold out to check out.");
         expect(bagHold(quoteOf())).toBeNull();
+    });
+});
+
+describe("/cart, the bag opened on arrival (KTD-3)", () => {
+    const bag = (look: LookId | null = "folio") => (
+        <ShopBag
+            look={look ?? undefined}
+            site={SITE}
+            businessName="Rye & Co."
+            api={makeApi().api}
+            account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
+        />
+    );
+
+    it("opens the drawer over the shop; closing it leaves /cart, Check out doesn't", async () => {
+        fillBag();
+        const leave = vi.fn();
+        // The page's ask comes before the header's bag listens.
+        const stop = openBagOnArrival(leave);
+        render(bag());
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet).toHaveAttribute("aria-modal", "true");
+        const out = await within(sheet).findByRole("link", {
+            name: /Check out/,
+        });
+        expect(out).toHaveAttribute("href", "/checkout");
+        fireEvent.click(out);
+        expect(leave).not.toHaveBeenCalled();
+        stop();
+
+        openBagOnArrival(leave)();
+        // Asked and taken back before the bag listened: nothing opens.
+        cleanup();
+        render(bag());
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        const again = openBagOnArrival(leave);
+        fireEvent.click(
+            await within(await screen.findByRole("dialog")).findByRole(
+                "button",
+                { name: "Close" },
+            ),
+        );
+        expect(leave).toHaveBeenCalledTimes(1);
+        again();
+    });
+
+    it("carries a QR visit's tag from /cart to Check out", async () => {
+        fillBag();
+        window.history.replaceState(null, "", "/cart?src=qr-abc");
+        try {
+            render(bag());
+            const stop = openBagOnArrival(() => undefined);
+            const out = await within(
+                await screen.findByRole("dialog"),
+            ).findByRole("link", { name: /Check out/ });
+            expect(out).toHaveAttribute("href", "/checkout?src=qr-abc");
+            stop();
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
+    });
+
+    it("offers the shop from an empty bag", async () => {
+        const leave = vi.fn();
+        render(bag());
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        expect(within(sheet).getByText(/Your bag is empty/)).toBeVisible();
+        const shop = within(sheet).getByRole("link", { name: "Shop" });
+        expect(shop).toHaveAttribute("href", "/shop");
+        fireEvent.click(shop);
+        // Shop leads on by itself: /cart's going back doesn't race it.
+        expect(leave).not.toHaveBeenCalled();
+        stop();
+    });
+
+    it("opens Classic's own bag sheet on a site with no look", async () => {
+        fillBag();
+        const leave = vi.fn();
+        render(bag(null));
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet).not.toHaveAttribute("data-sheet-look");
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+        expect(leave).toHaveBeenCalledTimes(1);
+        stop();
     });
 });
 

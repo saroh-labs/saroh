@@ -1,4 +1,4 @@
-// @covers site:/shop site:/checkout api:orders api:sites pkg:site-blocks
+// @covers site:/shop site:/cart site:/checkout api:orders api:sites pkg:site-blocks
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -20,6 +20,8 @@ import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
  *   it, the cheaper product comes first, and an unknown sort is dropped;
  * - adds two of this spec's own products from their pages, each page's
  *   Add to bag turning into "Added · View bag" (plan U7);
+ * - opens `/cart` with a QR tag: the bag over the shop, Check out
+ *   carrying the tag, closing it back to `/shop` (plan U8);
  * - opens the bag, which asks nothing about pick-up or delivery and leads
  *   to the checkout page;
  * - in checkout, chooses pick-up once, confirms the email with the code
@@ -217,6 +219,26 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 for (const [i, name] of PRODUCTS.entries()) {
                     await addFromItsPage(page, slugs[i] ?? "", name);
                 }
+
+                // `/cart` (plan U8): the shop with the bag open over it,
+                // never kept or indexed, a QR visit's tag carried to Check
+                // out; closing it leaves for the shop.
+                const cart = await page.goto(`${SITE}/cart?src=qr-e2e01`);
+                expect(cart?.headers()["x-robots-tag"]).toContain("noindex");
+                const opened = page.getByRole("dialog");
+                await expect(opened).toHaveAttribute("data-sheet-look", id);
+                for (const name of PRODUCTS)
+                    await expect(opened).toContainText(name);
+                await expect(
+                    opened
+                        .getByRole("link", { name: /Check out/ })
+                        .filter({ visible: true })
+                        .first(),
+                ).toHaveAttribute("href", "/checkout?src=qr-e2e01");
+                await opened.getByRole("button", { name: "Close" }).click();
+                await expect(page).toHaveURL(/\/shop$/);
+                // A fresh page, so the bag holds no tag from `/cart`.
+                await page.goto(`${SITE}/shop`);
 
                 // The bag: the lines and the total, no pick-up question.
                 await page

@@ -107,6 +107,7 @@ export function LookBagSheet({
     onDraft,
     checkoutHref,
     onClose,
+    onCheckout = onClose,
 }: {
     look?: LookId;
     site: string;
@@ -117,6 +118,8 @@ export function LookBagSheet({
     /** Where Check out leads: the checkout page. */
     checkoutHref: string;
     onClose: () => void;
+    /** Closes the bag as Check out or Shop leads away; `onClose` by default. */
+    onCheckout?: () => void;
 }) {
     const seller = useSiteBusiness();
     const shape = shopStyles(look);
@@ -207,6 +210,14 @@ export function LookBagSheet({
                 {removed ? (
                     <RemovedNotice removed={removed} onUndo={undoRemove} />
                 ) : null}
+                <Link
+                    href="/shop"
+                    onClick={onCheckout}
+                    data-bag-shop=""
+                    className={cn(shape.primary(), "mt-4 flex w-full")}
+                >
+                    Shop
+                </Link>
             </SheetFrame>
         );
     }
@@ -272,7 +283,7 @@ export function LookBagSheet({
             {ready ? (
                 <Link
                     href={checkoutHref}
-                    onClick={onClose}
+                    onClick={onCheckout}
                     data-bag-checkout=""
                     className={cn(
                         shape.primary(),

@@ -28,6 +28,8 @@ describe("the private pages of a merchant's site", () => {
         expect(isPrivateSitePath("/payments-info")).toBe(false);
         expect(isPrivateSitePath("/book")).toBe(false);
         expect(isPrivateSitePath("/shop")).toBe(false);
+        expect(isPrivateSitePath("/cart")).toBe(true);
+        expect(isPrivateSitePath("/cartography")).toBe(false);
     });
 });
 
@@ -67,6 +69,8 @@ describe("a site page's path as an event keeps it (DEC-235)", () => {
             "/account/bookings/abc",
             "/checkout",
             "/shop/order/abc",
+            "/cart",
+            "/cart?src=qr-abc",
             "/pay/tok",
             "/book/claim/tok?x=1",
             "/q/abc",

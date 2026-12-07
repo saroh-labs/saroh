@@ -33,6 +33,7 @@ export const BUILT_IN_ROUTES: readonly BuiltInRoute[] = [
     { root: "/book", module: "BOOK", name: "your booking page" },
     { root: "/shop", module: "SHOP", name: "your online shop" },
     { root: "/checkout", module: "SHOP", name: "your checkout" },
+    { root: "/cart", module: "SHOP", name: "your bag" },
     { root: "/pay", module: null, name: "your pay links" },
     { root: "/paid", module: null, name: "your payment page" },
 ];

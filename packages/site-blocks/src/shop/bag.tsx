@@ -154,12 +154,16 @@ export function ShopBag({
         message: string;
     } | null>(null);
 
+    // What closing the bag does on `/cart` (KTD-3): leave it for the page
+    // the visitor came from. Null wherever else the bag opens.
+    const [leave, setLeave] = useState<(() => void) | null>(null);
     useEffect(
         () =>
-            onOpenBag(() => {
+            onOpenBag((then) => {
                 // A look's checkout page keeps the way and the address in
                 // the visit's draft: the bag opens on what it holds now.
                 if (look) setDraft(readBagDraft(site, addressBy));
+                setLeave(() => then ?? null);
                 setStep({ kind: "bag" });
             }),
         [look, site, addressBy],
@@ -179,7 +183,13 @@ export function ShopBag({
     const close = useCallback(() => {
         setStep({ kind: "closed" });
         setProblem(null);
+        setLeave(null);
     }, []);
+    // The bag closed by the visitor, not by Check out: on `/cart`, leave it.
+    const dismiss = useCallback(() => {
+        close();
+        leave?.();
+    }, [close, leave]);
     const placed = useCallback(() => {
         clearBag(site);
         setDraft(EMPTY_DRAFT);
@@ -318,6 +328,7 @@ export function ShopBag({
                     type="button"
                     onClick={() => {
                         if (look) setDraft(readBagDraft(site, addressBy));
+                        setLeave(null);
                         setStep({ kind: "bag" });
                     }}
                     aria-label={`Your bag, ${count} ${count === 1 ? "item" : "items"}`}
@@ -359,7 +370,8 @@ export function ShopBag({
                     draft={draft}
                     onDraft={setDraft}
                     checkoutHref={withQrSource(checkoutHref, source)}
-                    onClose={close}
+                    onClose={dismiss}
+                    onCheckout={close}
                 />
             ) : step.kind === "bag" ? (
                 <BagSheet
@@ -373,7 +385,7 @@ export function ShopBag({
                     draft={draft}
                     onDraft={setDraft}
                     onPlace={place}
-                    onClose={close}
+                    onClose={dismiss}
                 />
             ) : null}
 
