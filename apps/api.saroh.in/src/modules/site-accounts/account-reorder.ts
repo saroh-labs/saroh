@@ -87,7 +87,7 @@ export async function offeredListings(
         select: { organizationId: true, storefrontId: true },
     });
     const storefront = site ? await effectiveStorefront(prisma, site) : null;
-    if (!storefront || storefront.id !== storeId) return none;
+    if (storefront?.id !== storeId) return none;
 
     const paused = await overLimit.pausedNow(ctx.organizationId);
     const [listings, rows, businessTracks] = await Promise.all([
