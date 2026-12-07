@@ -13,6 +13,8 @@ describe("the site's built-in routes (KTD-9)", () => {
         expect(Date.now() - started).toBeLessThan(200);
         expect(builtInRoute("/shop/mats/")?.module).toBe("SHOP");
         expect(builtInRoute("/Checkout")?.module).toBe("SHOP");
+        expect(builtInRoute("/cart/")?.root).toBe("/cart");
+        expect(builtInRoute("/cartography")).toBeNull();
         expect(builtInRoute("/pay/abc")?.module).toBeNull();
         expect(builtInRoute("/booking")).toBeNull();
         expect(builtInRoute("/products")).toBeNull();
@@ -28,6 +30,7 @@ describe("the site's built-in routes (KTD-9)", () => {
             expect(off?.root ?? null).toBe(route.module ? route.root : null);
         }
         expect(offRoute("/book", { SHOP: "off" })).toBeNull();
+        expect(offRoute("/cart", { SHOP: "off" })?.module).toBe("SHOP");
         expect(offRoute("/checkout", { SHOP: "off" })?.module).toBe("SHOP");
     });
 });

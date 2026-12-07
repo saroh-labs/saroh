@@ -305,6 +305,7 @@ export {
 export { StopWaitingPage } from "./shop/stop-waiting-page";
 // The order confirmation page after a shop payment (P4).
 export type { ShopBagProps } from "./shop/bag";
+export { openBagOnArrival } from "./shop/bag-store";
 export type { BagItem } from "./shop/bag-store";
 export {
     OrderConfirmation,
