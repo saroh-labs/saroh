@@ -32,6 +32,26 @@ describe("publicStock", () => {
         ).toEqual({ word: "SOLD_OUT", left: null });
     });
 
+    it("says Sold out for a shelf pre-orders took below none, so no back-in-stock notice goes (KTD-6)", () => {
+        // 0 on hand, 3 promised to pre-orders: the `stock.back-in-stock`
+        // run reads this same word, and a watch is told only when it sells.
+        expect(
+            publicStock({
+                tracked: true,
+                markedSoldOut: false,
+                row: row(0, 3),
+            }),
+        ).toEqual({ word: "SOLD_OUT", left: null });
+        // Shipped short: on hand below none, still Sold out.
+        expect(
+            publicStock({
+                tracked: true,
+                markedSoldOut: false,
+                row: row(-2, 0),
+            }),
+        ).toEqual({ word: "SOLD_OUT", left: null });
+    });
+
     it("gives a number only at or under the warning level", () => {
         expect(
             publicStock({

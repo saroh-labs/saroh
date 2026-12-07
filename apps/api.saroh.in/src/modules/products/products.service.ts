@@ -252,6 +252,18 @@ function goesOnSale(from: string, to: string | undefined | null): boolean {
     return to === "PUBLISHED" || from === "ARCHIVED";
 }
 
+/** A pre-order's ships-from day (YYYY-MM-DD) as a date; a day that isn't one is refused. */
+function shipsFromDate(day: string | null | undefined): Date | null {
+    if (!day) return null;
+    const date = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day)
+        throw new BadRequestException({
+            message: "That day isn't on the calendar.",
+            field: "preOrderShipsFrom",
+        });
+    return date;
+}
+
 /** Never null over the wire in a patch: a null there means "not sent". */
 const REQUIRED_IN_PATCH = new Set<keyof PatchProductDto>([
     "name",
@@ -260,6 +272,7 @@ const REQUIRED_IN_PATCH = new Set<keyof PatchProductDto>([
     "status",
     "madeHere",
     "returnsMode",
+    "preOrder",
 ]);
 
 /**
@@ -597,6 +610,8 @@ export class ProductsService {
                         maker: dto.maker ?? null,
                         madeIn: dto.madeIn ?? null,
                         supplierCode: dto.supplierCode ?? null,
+                        preOrder: dto.preOrder ?? false,
+                        preOrderShipsFrom: shipsFromDate(dto.preOrderShipsFrom),
                         gstRate: checkGstRate(dto.gstRate),
                         hsnCode: dto.hsnCode ?? null,
                         // Null: priced the business's way.
@@ -923,6 +938,11 @@ export class ProductsService {
         if (has("fulfilmentTypes"))
             data.fulfilmentTypes = productTypesOf(dto.fulfilmentTypes ?? []);
         if (has("madeHere")) data.madeHere = dto.madeHere;
+        // Saved like any section: `productChanged` below revalidates the
+        // product's pages, so its cards and page say pre-order at once.
+        if (has("preOrder")) data.preOrder = dto.preOrder;
+        if (has("preOrderShipsFrom"))
+            data.preOrderShipsFrom = shipsFromDate(dto.preOrderShipsFrom);
         if (has("returnsMode")) data.returnsMode = dto.returnsMode;
         // Merged, not replaced: each section sends only the switches it
         // shows, so two sections saved one after the other never undo each

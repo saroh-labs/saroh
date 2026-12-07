@@ -2447,3 +2447,78 @@ describe("a GSTIN and a pick-up phone at the site's checkout (plan 2026-12-07-00
         expect((await orderOf(orderId)).gstin).toBeNull();
     });
 });
+
+describe("pre-orders at the site's checkout (plan 2026-12-07-001 U3, KTD-6)", () => {
+    it("quotes and places a pre-order with none left, keeps its ships-from day, and holds it when paid", async () => {
+        const s = await shop({ onHand: 0 });
+        await prisma.product.update({
+            where: { id: s.productId },
+            data: {
+                preOrder: true,
+                preOrderShipsFrom: new Date("2027-02-01T00:00:00Z"),
+            },
+        });
+        const q = await quote(s, {
+            lines: [{ listingId: s.listingId, quantity: 2 }],
+            fulfilment: "PICKUP",
+        });
+        expect(q.status).toBe(200);
+        expect(q.body).toMatchObject({ ready: true });
+        expect((q.body.lines as Record<string, unknown>[])[0]).toMatchObject({
+            state: "ok",
+            preOrder: { shipsFrom: "2027-02-01" },
+        });
+
+        const { token } = await signIn(s.host);
+        const placed = await start(s, token);
+        expect(placed.status).toBe(201);
+        const items = await prisma.orderItem.findMany({
+            where: { orderId: placed.body.orderId as string },
+            select: { shipsFrom: true },
+        });
+        expect(
+            items.map((i) => i.shipsFrom?.toISOString().slice(0, 10)),
+        ).toEqual(["2027-02-01"]);
+
+        await paid(s.organizationId, payment(placed.body).providerIntentId);
+        expect(
+            await prisma.order.findUniqueOrThrow({
+                where: { id: placed.body.orderId as string },
+                select: { paymentStatus: true },
+            }),
+        ).toEqual({ paymentStatus: "PAID" });
+        // Held, never refunded as sold out: the shelf goes short instead.
+        expect(
+            await prisma.paymentRefund.count({
+                where: { organizationId: s.organizationId },
+            }),
+        ).toBe(0);
+        expect(
+            await prisma.stockLevel.findFirstOrThrow({
+                where: { productId: s.productId },
+                select: { onHand: true, promised: true },
+            }),
+        ).toEqual({ onHand: 0, promised: 2 });
+    });
+
+    it("a normal product with none left is still refused at checkout", async () => {
+        const s = await shop({ onHand: 0 });
+        const q = await quote(s, {
+            lines: [{ listingId: s.listingId, quantity: 1 }],
+            fulfilment: "PICKUP",
+        });
+        expect(q.body).toMatchObject({ ready: false });
+        expect((q.body.lines as Record<string, unknown>[])[0]).toMatchObject({
+            state: "sold-out",
+            preOrder: null,
+        });
+        const { token } = await signIn(s.host);
+        const placed = await start(s, token, {
+            lines: [{ listingId: s.listingId, quantity: 1 }],
+        });
+        expect(placed.status).toBeGreaterThanOrEqual(400);
+        expect(
+            await prisma.order.count({ where: { storeId: s.storeId } }),
+        ).toBe(0);
+    });
+});
