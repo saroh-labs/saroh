@@ -80,6 +80,9 @@ function sayError(
         description,
         duration: Number.POSITIVE_INFINITY,
         closeButton: true,
+        // The same sentence again replaces the one on screen, so a press
+        // repeated three times leaves one toast, not a stack of three.
+        id: `error:${message}`,
         ...(way
             ? {
                   // One toast for it however many saves say it: the id
@@ -138,6 +141,8 @@ export function showRefusal(message: string, description?: string) {
         description,
         duration: UNDO_MS,
         closeButton: true,
+        // Said again, it replaces itself rather than stacking.
+        id: `refusal:${message}`,
     });
 }
 

@@ -5,7 +5,7 @@ import { Button } from "@saroh/ui/button";
 import { EmptyState } from "@saroh/ui/data-state";
 import { IconButton } from "@saroh/ui/icon-button";
 import { cn } from "@saroh/ui/lib/utils";
-import { showError } from "@saroh/ui/toast";
+import { showRefusal } from "@saroh/ui/toast";
 import { EyeOff, Layers, PanelBottom, PanelTop, Plus } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
@@ -75,7 +75,7 @@ export function PagesTree({
             draft.onlyHeldBack ? unfinishedPhrase(draft.heldBack) : undefined,
         );
         if (blocked !== null) {
-            showError(blocked);
+            showRefusal(blocked);
             return;
         }
         openPageId(id);

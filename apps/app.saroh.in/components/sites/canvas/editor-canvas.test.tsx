@@ -26,6 +26,7 @@ vi.mock("next/navigation", () => ({
 
 const toast = vi.hoisted(() => ({
     showError: vi.fn(),
+    showRefusal: vi.fn(),
     showInfo: vi.fn(),
 }));
 vi.mock("@saroh/ui/toast", async (importOriginal) => ({
@@ -354,7 +355,7 @@ describe("the canvas in Preview", () => {
         if (!link) throw new Error("No link");
         act(() => link.click());
         expect(push).not.toHaveBeenCalled();
-        expect(toast.showError).toHaveBeenCalledWith(
+        expect(toast.showRefusal).toHaveBeenCalledWith(
             expect.stringMatching(
                 /^Finish or remove .+ before opening another page\.$/,
             ),

@@ -4,7 +4,7 @@ import { BLOCK_META } from "@saroh/block-contract";
 import { BlockFixturePreview } from "@saroh/site-blocks";
 import { Button } from "@saroh/ui/button";
 import { ListSearch } from "@saroh/ui/list-search";
-import { showError, showSuccess } from "@saroh/ui/toast";
+import { showRefusal, showSuccess } from "@saroh/ui/toast";
 import { Copy, FilePlus, LayoutGrid, LayoutTemplate } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -642,7 +642,7 @@ export function AddPageFor({
             draft.onlyHeldBack ? unfinishedPhrase(draft.heldBack) : undefined,
         );
         if (blocked !== null) {
-            showError(blocked);
+            showRefusal(blocked);
             router.refresh();
             return;
         }
