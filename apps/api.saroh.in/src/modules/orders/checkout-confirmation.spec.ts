@@ -72,7 +72,17 @@ describe("confirmationView (P4)", () => {
             refunded: false,
             toPay: null,
             paidOnline: true,
+            // A row from before U1 has no GSTIN: none, never a crash.
+            gstin: null,
         });
+    });
+
+    it("carries the GSTIN they gave for this order, and none when blank (U1)", () => {
+        expect(confirmationView(row({ gstin: "30AAACR5055K1ZK" })).gstin).toBe(
+            "30AAACR5055K1ZK",
+        );
+        expect(confirmationView(row({ gstin: "  " })).gstin).toBeNull();
+        expect(confirmationView(row({ gstin: null })).gstin).toBeNull();
     });
 
     it("says it was paid online only for a checkout paid there, not refunded (DEC-181)", () => {

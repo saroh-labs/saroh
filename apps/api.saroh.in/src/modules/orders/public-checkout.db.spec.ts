@@ -39,6 +39,7 @@ import { AllExceptionsFilter } from "../../common/filters/all-exceptions.filter"
 import { OrgRlsInterceptor } from "../../common/interceptors/org-rls.interceptor";
 import { validationPipeOptions } from "../../common/validation";
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
+import { removeDetailsInTx } from "../customer-workspace/privacy-removal-writes";
 import { DiscountsService } from "../discounts/discounts.service";
 import { recordRedemptionInTx } from "../discounts/redemption";
 import { DEMO_MESSAGE } from "../organizations/organization-lifecycle.gate";
@@ -67,6 +68,7 @@ import {
 } from "../webhooks/providers/fake.webhook";
 import { WebhooksService } from "../webhooks/webhooks.service";
 import { priceBag } from "./checkout-bag";
+import { CheckoutConfirmationService } from "./checkout-confirmation";
 import type { SiteAccount } from "./checkout-order";
 import { createCheckoutOrder } from "./checkout-order";
 import { CheckoutSavedAddressService } from "./checkout-saved-address";
@@ -83,6 +85,7 @@ import { realOrderWhere } from "./open-orders";
 import { PublicCheckoutController } from "./public-checkout.controller";
 import {
     CHECKOUT_OPEN_ALREADY,
+    checkoutGstin,
     PublicCheckoutService,
 } from "./public-checkout.service";
 
@@ -2202,5 +2205,245 @@ describe("a storefront API guest's order (U7 review)", () => {
                 where: { organizationId: s.organizationId, email },
             }),
         ).toMatchObject({ firstName: "Someone", lastName: "Else" });
+    });
+});
+
+describe("a GSTIN and a pick-up phone at the site's checkout (plan 2026-12-07-001 U1)", () => {
+    /** The shop, registered for GST in Karnataka, Sourdough at 5%. */
+    async function gstShop(): Promise<Shop> {
+        const s = await shop();
+        await prisma.businessProfile.update({
+            where: { organizationId: s.organizationId },
+            data: { taxId: "29AAGCR4375J1ZU", gstRegistered: true },
+        });
+        await prisma.product.update({
+            where: { id: s.productId },
+            data: { gstRate: "5" },
+        });
+        return s;
+    }
+
+    const toKarnataka = {
+        fulfilment: "LOCAL_DELIVERY",
+        address: {
+            name: "Kavya Iyer",
+            phone: "9811122233",
+            line1: "14, 2nd Cross",
+            city: "Bengaluru",
+            state: "Karnataka",
+            postalCode: "560038",
+        },
+    };
+
+    async function accountOf(s: Shop, email: string) {
+        return prisma.customerAccount.findFirstOrThrow({
+            where: { organizationId: s.organizationId, email },
+            select: { id: true, contactId: true },
+        });
+    }
+
+    async function orderOf(id: unknown) {
+        return prisma.order.findUniqueOrThrow({
+            where: { id: id as string },
+            select: { gstin: true, deliveryPhone: true, tax: true },
+        });
+    }
+
+    async function payFor(s: Shop, body: Record<string, unknown>) {
+        expect(
+            await paid(s.organizationId, payment(body).providerIntentId),
+        ).toMatchObject({ status: "processed" });
+        return prisma.invoice.findFirstOrThrow({
+            where: { orderId: body.orderId as string, kind: "INVOICE" },
+            select: {
+                billToGstin: true,
+                taxType: true,
+                cgst: true,
+                sgst: true,
+                igst: true,
+            },
+        });
+    }
+
+    it("keeps a typed GSTIN on the order, upper-cased, for its invoice; the contact keeps its own and the split stays the quote's", async () => {
+        const s = await gstShop();
+        const { email, token } = await signIn(s.host);
+        const account = await accountOf(s, email);
+        await prisma.contact.update({
+            where: { id: account.contactId },
+            data: { gstin: "27AAPFU0939F1ZV" },
+        });
+
+        const typed = await start(s, token, {
+            ...toKarnataka,
+            gstin: " 30aaacr5055k1zk ",
+        });
+        expect(typed.status).toBe(201);
+        const order = await orderOf(typed.body.orderId);
+        expect(order.gstin).toBe("30AAACR5055K1ZK");
+        const withGstin = await payFor(s, typed.body);
+        expect(withGstin.billToGstin).toBe("30AAACR5055K1ZK");
+        // Typed for this order only: never written back.
+        expect(
+            (
+                await prisma.contact.findUniqueOrThrow({
+                    where: { id: account.contactId },
+                    select: { gstin: true },
+                })
+            ).gstin,
+        ).toBe("27AAPFU0939F1ZV");
+
+        // None typed: the order keeps none and the invoice takes the contact's.
+        const plain = await start(s, token, toKarnataka);
+        expect(plain.status).toBe(201);
+        expect((await orderOf(plain.body.orderId)).gstin).toBeNull();
+        const without = await payFor(s, plain.body);
+        expect(without.billToGstin).toBe("27AAPFU0939F1ZV");
+
+        // A Goa GSTIN changes nothing about the tax charged: the place of
+        // supply stays the delivery's, and both invoices split as quoted.
+        expect(Number(order.tax)).toBeGreaterThan(0);
+        for (const inv of [withGstin, without]) {
+            expect(inv.taxType).toBe("INTRA");
+            expect(Number(inv.igst)).toBe(0);
+            expect((Number(inv.cgst) + Number(inv.sgst)).toFixed(2)).toBe(
+                Number(order.tax).toFixed(2),
+            );
+        }
+        expect(withGstin.cgst.toString()).toBe(without.cgst.toString());
+    });
+
+    it("refuses a GSTIN that doesn't check out, naming the field, and makes nothing", async () => {
+        const s = await gstShop();
+        const { token } = await signIn(s.host);
+        for (const gstin of [
+            "29AAGCR4375J1ZX",
+            "not a gstin",
+            "99AAGCR4375J1ZU",
+        ]) {
+            const res = await start(s, token, { ...toKarnataka, gstin });
+            expect(res.status).toBe(400);
+            expect(errorOf(res.body)).toMatchObject({
+                details: { field: "gstin" },
+            });
+        }
+        expect(
+            await prisma.order.count({ where: { storeId: s.storeId } }),
+        ).toBe(0);
+    });
+
+    it("ignores a GSTIN sent to a business that isn't under GST, even a malformed one", async () => {
+        // A Global shop needs Stripe to take an order at all, so the rule
+        // the start applies is read on its own here.
+        const global = await prisma.organization.create({
+            data: {
+                name: "Fern Studio",
+                slug: `g13-global-${next()}`,
+                edition: "GLOBAL",
+            },
+        });
+        expect(await checkoutGstin(global.id, "30AAACR5055K1ZK")).toBeNull();
+        expect(await checkoutGstin(global.id, "not a gstin")).toBeNull();
+        const s = await shop();
+        expect(await checkoutGstin(s.organizationId, "30aaacr5055k1zk")).toBe(
+            "30AAACR5055K1ZK",
+        );
+        expect(await checkoutGstin(s.organizationId, "  ")).toBeNull();
+    });
+
+    it("keeps a pick-up's phone, else the account's own, and still places one with none (U9 requires it)", async () => {
+        const s = await shop();
+        const { email, token } = await signIn(s.host);
+
+        const typed = await start(s, token, { phone: " 98111 22233 " });
+        expect(typed.status).toBe(201);
+        expect((await orderOf(typed.body.orderId)).deliveryPhone).toBe(
+            "98111 22233",
+        );
+
+        // No phone at all: placed all the same, for now.
+        const { token: other } = await signIn(s.host);
+        const none = await start(s, other);
+        expect(none.status).toBe(201);
+        expect((await orderOf(none.body.orderId)).deliveryPhone).toBeNull();
+
+        // Signed in with a phone on the account: that one.
+        await prisma.customerAccount.update({
+            where: { id: (await accountOf(s, email)).id },
+            data: { phoneE164: "+919800000001", phoneVerifiedAt: new Date() },
+        });
+        const fromAccount = await start(s, token);
+        expect(fromAccount.status).toBe(201);
+        expect((await orderOf(fromAccount.body.orderId)).deliveryPhone).toBe(
+            "+919800000001",
+        );
+
+        // A delivery keeps its own on the address, never the top-level one.
+        const delivered = await start(s, token, {
+            ...toKarnataka,
+            phone: "9000000000",
+        });
+        expect(delivered.status).toBe(201);
+        expect((await orderOf(delivered.body.orderId)).deliveryPhone).toBe(
+            "9811122233",
+        );
+    });
+
+    it("refuses a pick-up phone that isn't a number, naming the field", async () => {
+        const s = await shop();
+        const { token } = await signIn(s.host);
+        const res = await start(s, token, { phone: "ring the bell" });
+        expect(res.status).toBe(400);
+        expect(errorOf(res.body)).toMatchObject({
+            details: { reason: "phone", field: "phone" },
+        });
+        expect(
+            await prisma.order.count({ where: { storeId: s.storeId } }),
+        ).toBe(0);
+    });
+
+    it("shows the GSTIN only to the order's own customer, and a privacy removal clears it", async () => {
+        const s = await gstShop();
+        const { email, token } = await signIn(s.host);
+        const res = await start(s, token, {
+            ...toKarnataka,
+            gstin: "30AAACR5055K1ZK",
+        });
+        expect(res.status).toBe(201);
+        await payFor(s, res.body);
+        const orderId = res.body.orderId as string;
+        const account = await accountOf(s, email);
+        const as = (a: { id: string; contactId: string }) => ({
+            organizationId: s.organizationId,
+            siteId: s.siteId,
+            accountId: a.id,
+            contactId: a.contactId,
+            sessionId: "unused",
+        });
+        const confirmations = new CheckoutConfirmationService();
+        expect(
+            (await confirmations.confirmation(s.siteId, as(account), orderId))
+                .gstin,
+        ).toBe("30AAACR5055K1ZK");
+        const { email: otherEmail } = await signIn(s.host);
+        await expect(
+            confirmations.confirmation(
+                s.siteId,
+                as(await accountOf(s, otherEmail)),
+                orderId,
+            ),
+        ).rejects.toThrow("Nothing to show here");
+
+        await runInOrgContext(s.organizationId, () =>
+            prisma.$transaction((tx) =>
+                removeDetailsInTx(tx, {
+                    organizationId: s.organizationId,
+                    contactId: account.contactId,
+                    userId: "u_owner",
+                    now: new Date(),
+                }),
+            ),
+        );
+        expect((await orderOf(orderId)).gstin).toBeNull();
     });
 });

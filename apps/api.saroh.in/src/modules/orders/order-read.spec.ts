@@ -343,6 +343,23 @@ describe("serializeOrderRead", () => {
                 opts(false),
             ).deliveryAddress,
         ).toBeNull();
+        // A pick-up keeps only its phone (U1): still no address.
+        expect(
+            serializeOrderRead(
+                {
+                    ...base,
+                    deliveryName: null,
+                    deliveryPhone: "9811122233",
+                    deliveryLine1: null,
+                    deliveryLine2: null,
+                    deliveryCity: null,
+                    deliveryState: null,
+                    deliveryPostalCode: null,
+                    deliveryCountry: null,
+                },
+                opts(false),
+            ).deliveryAddress,
+        ).toBeNull();
     });
 
     it("carries a Global delivery's region and country apart (DEC-207)", () => {

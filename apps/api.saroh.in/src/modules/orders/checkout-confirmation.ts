@@ -97,6 +97,11 @@ export interface CheckoutConfirmation {
      */
     paidOnline: boolean;
     /**
+     * The GSTIN they gave at checkout for this order's invoice (U1); null
+     * without one. Read only by the order's own customer, as all of this is.
+     */
+    gstin: string | null;
+    /**
      * How the customer hears about this order (A14's reach, for the
      * "order placed" notice): by email when the business's own provider
      * sends one, in their account, or not at all. The page says which,
@@ -130,6 +135,8 @@ export interface ConfirmationRow {
     deliveryState: string | null;
     deliveryPostalCode: string | null;
     deliveryCountry: string | null;
+    /** Absent from a row read before U1. */
+    gstin?: string | null;
     store: {
         name: string;
         settings: { address: string | null; openingHours?: unknown } | null;
@@ -233,6 +240,7 @@ export function confirmationView(row: ConfirmationRow): CheckoutConfirmation {
                 ? (onHandoverLabel(type) ?? "Pay when it reaches you")
                 : null,
         paidOnline: !row.payOnHandover && row.paymentStatus === "PAID",
+        gstin: clean(row.gstin),
     };
 }
 
@@ -286,6 +294,7 @@ export class CheckoutConfirmationService {
                     deliveryState: true,
                     deliveryPostalCode: true,
                     deliveryCountry: true,
+                    gstin: true,
                     store: {
                         select: {
                             name: true,

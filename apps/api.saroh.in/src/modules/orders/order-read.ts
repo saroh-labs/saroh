@@ -516,7 +516,10 @@ export function serializeOrderRead(
         postalCode: order.deliveryPostalCode,
         country: order.deliveryCountry,
     };
-    const hasAddress = Object.values(address).some((v) => v !== null);
+    // A pick-up keeps only its phone (U1): a phone alone is not an address.
+    const hasAddress = Object.entries(address).some(
+        ([k, v]) => k !== "phone" && v !== null,
+    );
     // Their details were removed for a privacy request (C11).
     const removed = isRemovedStoreCustomer(order.customer);
     const shownEmail = contactEmailForDisplay(order.customer?.email);
