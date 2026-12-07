@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckoutQuote, QuoteLine } from "./api";
 import { BagLines, lineGstWords } from "./bag-lines";
+import { LookOrderPlaced } from "./look-placed";
 import type { OrderConfirmationData } from "./order-confirmation";
-import { OrderConfirmation } from "./order-confirmation";
 import { SheetFrame } from "./sheet-frame";
 
 /**
@@ -136,7 +136,7 @@ const ORDER: OrderConfirmationData = {
 describe("the order page as a moment", () => {
     it("opens a placed order on a mark in the site's accent", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Rye & Co."
             />,
@@ -149,7 +149,7 @@ describe("the order page as a moment", () => {
 
     it("draws no mark on an order that was refunded", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: { ...ORDER, refunded: true } }}
                 businessName="Rye & Co."
             />,
@@ -159,7 +159,7 @@ describe("the order page as a moment", () => {
 
     it("says a failed read as an alert and offers Try again on its own address, ahead of the way back", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: false, reason: "unavailable" }}
                 businessName="Rye & Co."
                 retryHref="/shop/order/ord_1"
@@ -180,7 +180,7 @@ describe("the order page as a moment", () => {
         "offers no Try again when the order is %s: asking again wouldn't mend it",
         (reason) => {
             render(
-                <OrderConfirmation
+                <LookOrderPlaced
                     lookup={{ ok: false, reason }}
                     businessName="Rye & Co."
                     retryHref="/shop/order/ord_1"

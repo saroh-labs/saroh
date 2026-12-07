@@ -20,11 +20,11 @@ import {
     RemovedNotice,
     returnsLines,
 } from "./bag-lines";
-import type { BagDraft } from "./bag-sheet";
-import { overStock, stockNotice } from "./bag-sheet";
 import { BagStepper } from "./bag-stepper";
 import type { BagItem } from "./bag-store";
 import { addToBag, MAX_ITEM_QUANTITY, setQuantity } from "./bag-store";
+import type { BagDraft } from "./checkout-helpers";
+import { overStock, stockNotice } from "./checkout-helpers";
 import { cleanCode, CodeField, codeSettled } from "./code-field";
 import { shopStyles } from "./look-shop";
 import { SheetFrame } from "./sheet-frame";

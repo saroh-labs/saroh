@@ -230,10 +230,7 @@ export { ProductPageSkeleton } from "./product/product-page-skeleton";
 // The shop on a merchant's site (G11), `/shop`: every product its
 // sells-from storefront sells, each card opening the product page.
 export { hasValidCardExtras } from "./lib/product-grid-read";
-export {
-    default as ShopListing,
-    ShopUnavailable,
-} from "./product/shop-listing";
+export { ShopUnavailable } from "./product/shop-listing";
 export type { QuickAddOption, ShopListingCard } from "./product/shop-listing";
 export {
     SHOP_SORTS,
@@ -242,11 +239,10 @@ export {
 } from "./product/shop-sort";
 export type { ShopSort } from "./product/shop-sort";
 
-// The bag and checkout on a merchant's site (G13): Add to bag or "Ask about
-// ordering" in the product page's action slot, and the header's bag with
-// its sheets. The site's server actions arrive as a `ShopCheckoutApi`.
-export { AddToBag } from "./shop/add-to-bag";
-// The shop under a look (DEC-172, U11, #1102). Classic keeps the above.
+// The shop, bag and checkout on a merchant's site (G13), one for every look
+// and Classic (DEC-172, DEC-289): Add to bag or "Ask about ordering" in the
+// product page's action slot, the header's bag drawer and `/checkout`. The
+// site's server actions arrive as a `ShopCheckoutApi`.
 export { pickupReadyWords } from "./lib/shop-facts";
 export { LookShopListing } from "./product/shop-listing-look";
 export { SHOP_OFFLINE } from "./shop/api";
@@ -307,10 +303,7 @@ export { StopWaitingPage } from "./shop/stop-waiting-page";
 export type { ShopBagProps } from "./shop/bag";
 export { openBagOnArrival } from "./shop/bag-store";
 export type { BagItem } from "./shop/bag-store";
-export {
-    OrderConfirmation,
-    orderConfirmationHref,
-} from "./shop/order-confirmation";
+export { orderConfirmationHref } from "./shop/order-confirmation";
 export type {
     OrderConfirmationData,
     OrderConfirmationLine,

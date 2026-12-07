@@ -59,16 +59,17 @@ import {
 } from "./bag-address";
 import { onBagDraft, readBagDraft, writeBagDraft } from "./bag-draft-store";
 import { lineKey } from "./bag-lines";
-import type { BagDraft } from "./bag-sheet";
+import { bagCount, clearBag, openBag, useBag } from "./bag-store";
+import type { BagDraft } from "./checkout-helpers";
 import {
     EMPTY_DRAFT,
     holdReason,
     MAX_ORDER_NOTE,
     notePrint,
     payChosen,
-} from "./bag-sheet";
-import { bagCount, clearBag, openBag, useBag } from "./bag-store";
-import { STANDING_POLL_MS, STANDING_POLL_TRIES } from "./checkout-sheet";
+    STANDING_POLL_MS,
+    STANDING_POLL_TRIES,
+} from "./checkout-helpers";
 import { shopStyles } from "./look-shop";
 import { orderConfirmationHref } from "./order-confirmation";
 import { readPendingCheckout, writePendingCheckout } from "./pending-checkout";
@@ -76,8 +77,7 @@ import { readPendingCheckout, writePendingCheckout } from "./pending-checkout";
 /**
  * `/checkout` (DEC-172, DEC-289, plan 2026-12-07-001 U9): the board
  * FTS-Checkout A, one page in three steps, for every look, and drawn in
- * Classic's own shapes when there is no look (`shopStyles`, U16). Classic
- * isn't routed here yet: its bag still asks and pays in its own sheet.
+ * Classic's own shapes when there is no look (`shopStyles`, U16).
  *
  * 1 · How should it reach you? Pick-up or delivery, a real radio group with
  * what each costs and when (pick-up's "Ready from" from the business
