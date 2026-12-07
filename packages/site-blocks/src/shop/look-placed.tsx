@@ -20,8 +20,8 @@ import { toPayLead } from "./order-confirmation";
 /**
  * Order placed (DEC-172, plan U10, board FTS-Placed A): `/shop/order/<ref>`
  * for Folio, Quiet and Live, and drawable with no look in Classic's shapes
- * (`shopStyles(undefined)`, U16), though Classic's route still draws
- * `OrderConfirmation` until the owner has seen the pictures.
+ * (`shopStyles(undefined)`, U16), which Classic's route draws since the
+ * Classic switch (DEC-289).
  *
  * ONLY WHAT IS KNOWN. The receipt and what happens next: the order's
  * number, its lines and money (what is still due at the handover), the

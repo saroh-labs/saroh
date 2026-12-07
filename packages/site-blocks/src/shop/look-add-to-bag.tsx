@@ -18,7 +18,8 @@ import { shopStyles } from "./look-shop";
 /**
  * A product page's action (DEC-172 U11; plan 2026-12-07 U7, board
  * FTS-Product A). Folio, Quiet and Live draw it; with no look it draws in
- * Classic's shapes (U16), though Classic's page keeps `AddToBag` for now.
+ * Classic's shapes (U16): Classic's page draws it too since the Classic
+ * switch (DEC-289).
  *
  * - A quantity, then "Add to bag · ₹560", the page's one filled button
  *   (`data-site-primary`), naming what that many cost. Once added it reads

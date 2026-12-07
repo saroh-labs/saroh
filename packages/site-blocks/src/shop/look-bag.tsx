@@ -32,7 +32,8 @@ import { SheetFrame } from "./sheet-frame";
 /**
  * The bag under a look (DEC-172, plan U11, #1102): the boards VA15, VD15
  * and VB15. A dialog: a drawer from the right on a desk, a sheet from the
- * foot on a phone. Classic keeps `BagSheet`.
+ * foot on a phone. Classic opens it too since the Classic switch (DEC-289),
+ * in Classic's shapes.
  *
  * It holds what is in the bag and nothing about how it reaches the
  * customer: **pick-up or delivery is asked once, in checkout** (owner, 20
