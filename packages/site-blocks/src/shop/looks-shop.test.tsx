@@ -35,7 +35,7 @@ import { LookAddToBag } from "./look-add-to-bag";
 import { bagHold, waysLine } from "./look-bag";
 import {
     chargeWords,
-    checkoutTitle,
+    CHECKOUT_TITLE,
     LookCheckout,
     lookPlaceLabel,
     payingWords,
@@ -63,9 +63,7 @@ const SITE = "site-rye";
 
 /** The checkout's aside Place order button. */
 function placeButton(): HTMLElement {
-    const button = document.querySelector<HTMLElement>(
-        '[data-place-order="aside"]',
-    );
+    const button = document.querySelector<HTMLElement>("[data-place-order]");
     if (!button) throw new Error("no Place order button");
     return button;
 }
@@ -627,7 +625,7 @@ describe("the place button follows the choice", () => {
                 total: "₹560",
                 busy: false,
             }),
-        ).toBe("Pay ₹560 and place order");
+        ).toBe("Pay ₹560");
         expect(
             lookPlaceLabel({
                 pay: "ON_HANDOVER",
@@ -677,13 +675,8 @@ describe("the place button follows the choice", () => {
         expect(body).toMatch(/no need to pay again/);
     });
 
-    it("titles the page per look", () => {
-        expect(checkoutTitle("folio", "PICKUP")).toBe("Pick-up and pay");
-        expect(checkoutTitle("folio", "LOCAL_DELIVERY")).toBe(
-            "Delivery and pay",
-        );
-        expect(checkoutTitle("quiet", null)).toBe("Your order");
-        expect(checkoutTitle("live", null)).toBe("Place your order");
+    it("titles the page Check out for every look", () => {
+        expect(CHECKOUT_TITLE).toBe("Check out");
         expect(
             sameAddress("3 Hill Road, Indiranagar", "3 hill road indiranagar"),
         ).toBe(true);
@@ -723,7 +716,7 @@ describe("a look's checkout for a Global business", () => {
             </SiteBusinessProvider>,
         );
         const ways = await screen.findByRole("radiogroup", {
-            name: "1 · Pick-up or delivery",
+            name: "Pick-up or delivery",
         });
         fireEvent.click(
             within(ways).getByRole("radio", { name: /Local delivery/ }),
@@ -785,11 +778,11 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             />,
         );
         const ways = await screen.findByRole("radiogroup", {
-            name: "1 · Pick-up or delivery",
+            name: "Pick-up or delivery",
         });
         expect(
             screen.getAllByRole("radiogroup", {
-                name: "1 · Pick-up or delivery",
+                name: "Pick-up or delivery",
             }),
         ).toHaveLength(1);
         fireEvent.click(within(ways).getByRole("radio", { name: /Pick-up/ }));
@@ -809,13 +802,17 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             "Ordering as Asha · asha.kumar@example.com",
         );
 
+        // A pick-up asks for a phone (U9), sent with the order.
+        fireEvent.change(screen.getByLabelText(/^Phone/), {
+            target: { value: "98765 43210" },
+        });
         const pays = await screen.findByRole("radiogroup", {
-            name: "3 · How you'll pay",
+            name: "How you'll pay",
         });
         // Online first: the button names it.
-        expect(
-            document.querySelector('[data-place-order="aside"]'),
-        ).toHaveTextContent("Pay ₹560 and place order");
+        expect(document.querySelector("[data-place-order]")).toHaveTextContent(
+            "Pay ₹560",
+        );
         fireEvent.click(
             within(pays).getByRole("radio", { name: /Pay at pick-up/ }),
         );
@@ -829,6 +826,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             expect.objectContaining({
                 fulfilment: "PICKUP",
                 payment: "ON_HANDOVER",
+                phone: "+919876543210",
             }),
         );
         await waitFor(() =>
@@ -853,7 +851,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
                 account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
             />,
         );
-        await screen.findByRole("radiogroup", { name: "3 · How you'll pay" });
+        await screen.findByRole("radiogroup", { name: "How you'll pay" });
         expect(screen.queryByText(/Sign in and pay/)).toBeNull();
         expect(
             screen.getByText(
@@ -875,7 +873,12 @@ describe("the checkout asks for a place when it is a delivery", () => {
     it("pay online opens the window, then waits for the UPI app, then is placed", async () => {
         stubVisit();
         fillBag();
-        writeBagDraft(SITE, { ...EMPTY_DRAFT, way: "PICKUP", pay: "ONLINE" });
+        writeBagDraft(SITE, {
+            ...EMPTY_DRAFT,
+            way: "PICKUP",
+            pay: "ONLINE",
+            address: { ...EMPTY_DRAFT.address, phone: "+919876543210" },
+        });
         const { api } = makeApi({
             started: {
                 ...STARTED,
@@ -911,7 +914,7 @@ describe("the checkout asks for a place when it is a delivery", () => {
                 }}
             />,
         );
-        await screen.findByRole("radiogroup", { name: "3 · How you'll pay" });
+        await screen.findByRole("radiogroup", { name: "How you'll pay" });
         await act(async () => {
             fireEvent.click(placeButton());
             await Promise.resolve();

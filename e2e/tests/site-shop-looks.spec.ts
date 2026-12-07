@@ -240,7 +240,7 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 // Checkout asks pick-up or delivery once.
                 await expect(page).toHaveURL(/\/checkout$/);
                 const ways = page.getByRole("radiogroup", {
-                    name: "1 · Pick-up or delivery",
+                    name: "Pick-up or delivery",
                 });
                 await expect(ways).toHaveCount(1, { timeout: 15_000 });
                 await ways.getByRole("radio", { name: /Pick-up/ }).click();
@@ -263,10 +263,14 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 await expect(page.getByText(/^Ordering as/)).toBeVisible({
                     timeout: 15_000,
                 });
+                // A pick-up asks for a phone to ring (plan U9).
+                await page
+                    .getByLabel("Phone", { exact: true })
+                    .fill("98765 43210");
 
                 // Pay at pick-up: the button follows the choice.
                 const pays = page.getByRole("radiogroup", {
-                    name: "3 · How you'll pay",
+                    name: "How you'll pay",
                 });
                 const collect = pays.getByRole("radio", {
                     name: /Pay at pick-up/,

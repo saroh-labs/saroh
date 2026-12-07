@@ -21,6 +21,19 @@ function lineHref(storeId: string, line: OrderReadLine): string {
     return productHref(storeId, line.productId);
 }
 
+/** A pre-order line's "Ships from 9 Jan 2027"; null without a day. */
+export function shipsFromWords(day: string | null | undefined): string | null {
+    if (!day) return null;
+    const at = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(at.getTime())) return null;
+    return `Ships from ${at.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+    })}`;
+}
+
 /**
  * What was bought: a photo, the name (to its product), variant and SKU, the
  * allergy tag where a customer's note matches the line, and — only with a
@@ -50,7 +63,11 @@ export function OrderItems({
             </div>
             <ul>
                 {lines.map((l) => {
-                    const sub = [l.variantTitle, l.sku].filter(Boolean);
+                    const sub = [
+                        l.variantTitle,
+                        l.sku,
+                        shipsFromWords(l.shipsFrom),
+                    ].filter(Boolean);
                     const price =
                         l.price !== undefined ? Number(l.price) : null;
                     return (

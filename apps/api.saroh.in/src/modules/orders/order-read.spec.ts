@@ -343,23 +343,42 @@ describe("serializeOrderRead", () => {
                 opts(false),
             ).deliveryAddress,
         ).toBeNull();
-        // A pick-up keeps only its phone (U1): still no address.
-        expect(
-            serializeOrderRead(
-                {
-                    ...base,
-                    deliveryName: null,
-                    deliveryPhone: "9811122233",
-                    deliveryLine1: null,
-                    deliveryLine2: null,
-                    deliveryCity: null,
-                    deliveryState: null,
-                    deliveryPostalCode: null,
-                    deliveryCountry: null,
-                },
-                opts(false),
-            ).deliveryAddress,
-        ).toBeNull();
+        // A pick-up keeps only its phone (U1): no address, its phone apart.
+        const pickup = serializeOrderRead(
+            {
+                ...base,
+                deliveryName: null,
+                deliveryPhone: "9811122233",
+                deliveryLine1: null,
+                deliveryLine2: null,
+                deliveryCity: null,
+                deliveryState: null,
+                deliveryPostalCode: null,
+                deliveryCountry: null,
+            },
+            opts(false),
+        );
+        expect(pickup.deliveryAddress).toBeNull();
+        expect(pickup.pickupPhone).toBe("9811122233");
+        // A delivery's phone stays on its address, never as a pick-up's.
+        expect(serializeOrderRead(base, opts(false)).pickupPhone).toBeNull();
+    });
+
+    it("says a pre-order line's ships-from day, and null on the rest (U9)", () => {
+        const read = serializeOrderRead(
+            {
+                ...base,
+                items: [
+                    { ...base.items[0], shipsFrom: new Date("2027-01-09") },
+                    { ...base.items[0], id: "i-2", shipsFrom: null },
+                ],
+            },
+            opts(false),
+        );
+        expect(read.items.map((i) => i.shipsFrom)).toEqual([
+            "2027-01-09",
+            null,
+        ]);
     });
 
     it("carries a Global delivery's region and country apart (DEC-207)", () => {

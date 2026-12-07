@@ -18,7 +18,10 @@ export type LookIconName =
     | "page"
     | "call"
     | "chat"
-    | "pin";
+    | "pin"
+    | "lock"
+    | "check"
+    | "clock";
 
 const PATHS: Record<LookIconName, string> = {
     menu: "M4 7h16M4 12h16M4 17h16",
@@ -33,6 +36,10 @@ const PATHS: Record<LookIconName, string> = {
     chat: "M4 5h16v11H9l-5 4z",
     // Get directions (U7): a map pin, never a refresh arrow.
     pin: "M12 21s-6.5-5.9-6.5-11a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11-6.5 11zM12 12.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z",
+    // The checkout (U9): the pay button, a done step, waiting on a payment.
+    lock: "M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2",
 };
 
 /** Quiet's menu is two lines (VDHeader); the others draw three. */

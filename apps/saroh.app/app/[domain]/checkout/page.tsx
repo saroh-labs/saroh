@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import type { SignInOptions } from "@saroh/site-blocks";
-import { LookCheckout, lookOf } from "@saroh/site-blocks";
+import { LookCheckout, lookOf, reachOf } from "@saroh/site-blocks";
 
 import {
     requestPhoneSignInCode,
@@ -24,6 +24,7 @@ import { dontCachePage } from "@/lib/page-cache/site-rules";
 import { getSiteForPage } from "@/lib/publication";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
 import { getSignInOptions } from "@/lib/sign-in";
+import { getSiteContact } from "@/lib/site-contact";
 import { getFooterFacts, soldByFor } from "@/lib/site-footer";
 
 /**
@@ -32,7 +33,9 @@ import { getFooterFacts, soldByFor } from "@/lib/site-footer";
  * details, with the email's code inside the page; then how they'll pay.
  * The bag itself is the visit's (`bag-store.ts`), read in the browser.
  *
- * Classic never links here — its bag asks and pays in its own sheet — so a
+ * Classic doesn't come here yet — its bag still asks and pays in its own
+ * sheet until the owner has seen the pictures (plan 2026-12-07-001, the
+ * Classic switch); `LookCheckout` already draws Classic's frame (U16) — so a
  * site with no look, or one that isn't taking online orders now, is sent
  * to its shop. A private path: never indexed, never kept by the page
  * cache (`lib/private-paths.ts`).
@@ -58,10 +61,12 @@ export default async function LookCheckoutPage({
     dontCachePage("checkout");
 
     const businessName = resolved.snapshot.site.name;
-    const [customer, options, facts] = await Promise.all([
+    const [customer, options, facts, contact] = await Promise.all([
         getSignedInCustomer().catch(() => null),
         getSignInOptions().catch((): SignInOptions | null => null),
         getFooterFacts(resolved.siteId),
+        // The phone and WhatsApp offered when paying fails.
+        getSiteContact(resolved.siteId).catch(() => null),
     ]);
 
     return (
@@ -80,6 +85,7 @@ export default async function LookCheckoutPage({
                     savedAddress: savedDeliveryAddress,
                 }}
                 apiUrl={publicApiUrl()}
+                reach={reachOf(contact)}
                 account={{
                     customer,
                     options: options ?? {

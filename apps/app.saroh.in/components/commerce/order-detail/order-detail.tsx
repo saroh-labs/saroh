@@ -545,7 +545,12 @@ export function OrderDetail({
                                 deliveryPhone={
                                     delivery
                                         ? (order.deliveryAddress?.phone ?? null)
-                                        : null
+                                        : (order.pickupPhone ?? null)
+                                }
+                                phoneWord={
+                                    delivery
+                                        ? "Delivery phone"
+                                        : "Pick-up phone"
                                 }
                                 shipment={shipment}
                                 onChangeTracking={() => openPanel("tracking")}
