@@ -267,13 +267,11 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
                 .getByRole("button", { name: /Add to bag/ })
                 .filter({ visible: true })
                 .first();
-            const stepper = page
-                .getByRole("button", {
-                    name: `Take ${PRODUCT} out of your bag`,
-                })
+            const added = page
+                .getByRole("button", { name: "Added · View bag" })
                 .filter({ visible: true })
                 .first();
-            await pressUntil(add, stepper);
+            await pressUntil(add, added);
             await page
                 .getByRole("button", { name: "Your bag, 1 item" })
                 .filter({ visible: true })

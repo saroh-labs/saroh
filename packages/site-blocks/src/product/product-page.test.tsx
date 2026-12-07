@@ -779,7 +779,7 @@ describe("Tell me when it's back", () => {
         // A look draws the options as radios (DEC-172).
         fireEvent.click(
             screen.getByRole(look ? "radio" : "button", {
-                name: "S (sold out)",
+                name: look ? "S Sold out" : "S (sold out)",
             }),
         );
         return screen.findByRole("button", { name: "Tell me when it's back" });

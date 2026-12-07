@@ -30,8 +30,10 @@ import { chromeActionShows, chromePageKind } from "./site-primary-action";
  *   Until this has looked (the server's paint) neither says either, and the
  *   header's Book is an outline: never two filled buttons while a page loads.
  * - What else holds the foot of the screen: the consent banner
- *   (`data-site-consent`) counts as the bar while it is open, and any open
- *   sheet or the menu (`role="dialog"` with `aria-modal`) takes the screen.
+ *   (`data-site-consent`) counts as the bar while it is open, any open
+ *   sheet or the menu (`role="dialog"` with `aria-modal`) takes the screen,
+ *   and a product page's own bar (`data-site-chrome-bar="product"`, U7)
+ *   takes the dock's place.
  *   The Book bar and the dock wait until they are gone.
  *
  * WHAT IT DRAWS, below 700px only (`min-[700px]:hidden`; no width is ever
@@ -148,7 +150,13 @@ export function StickyActions({
                       say(shown.size > 0);
                   });
         const scan = () => {
-            setTaken(footTaken(document));
+            // A product page's own bar holds the foot while it stands.
+            setTaken(
+                footTaken(document) ||
+                    document.querySelector(
+                        '[data-site-chrome-bar="product"]',
+                    ) !== null,
+            );
             setAccountBar(
                 document.querySelector('[data-site-chrome-bar="account"]') !==
                     null,
