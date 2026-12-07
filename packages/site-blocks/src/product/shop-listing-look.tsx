@@ -192,8 +192,10 @@ function SortSelect({ value }: { value: ShopSort | null }) {
                         sortHref(window.location.href, e.target.value),
                     )
                 }
-                // 16px: a phone never zooms into it.
-                className="text-site-fg min-h-11 min-w-0 max-w-full cursor-pointer appearance-none truncate bg-transparent text-[16px] font-medium outline-none"
+                // 16px: a phone never zooms into it. No border, padding or
+                // arrow image of its own: the site's form styles give every
+                // select both, and the label's box and arrow already do.
+                className="text-site-fg min-h-11 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-none border-0 bg-transparent bg-none py-0 pl-0 pr-8 text-[16px] font-medium shadow-none outline-none"
             >
                 {SHOP_SORTS.map((s) => (
                     <option key={s.value ?? ""} value={s.value ?? ""}>
