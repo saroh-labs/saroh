@@ -1334,14 +1334,14 @@ export function LookCheckout({
                             {way === "PICKUP" ? (
                                 <div>
                                     <label
-                                        htmlFor={`${ids}-pickup-phone`}
+                                        htmlFor={`${ids}-handover-phone`}
                                         className="block text-[13.5px] font-medium"
                                     >
                                         Phone
                                         <span aria-hidden="true"> *</span>
                                     </label>
                                     <SitePhoneInput
-                                        id={`${ids}-pickup-phone`}
+                                        id={`${ids}-handover-phone`}
                                         className="mt-1.5"
                                         box={shape.field}
                                         required
@@ -1356,10 +1356,10 @@ export function LookCheckout({
                                             }))
                                         }
                                         invalid={typedPhoneNote !== null}
-                                        describedBy={`${ids}-pickup-phone-note`}
+                                        describedBy={`${ids}-handover-phone-note`}
                                     />
                                     <p
-                                        id={`${ids}-pickup-phone-note`}
+                                        id={`${ids}-handover-phone-note`}
                                         className={cn(
                                             "mt-1.5 text-[13.5px]",
                                             typedPhoneNote
