@@ -487,7 +487,9 @@ export class PublicCheckoutService {
                         details: { reason: "phone", field: "phone" },
                     });
                 }
-                pickupPhone = dto.phone || account.phone || null;
+                // An empty one typed falls back to the account's.
+                pickupPhone = account.phone ?? null;
+                if (dto.phone) pickupPhone = dto.phone;
                 if (!pickupPhone) {
                     throw new BadRequestException({
                         message: "Add a phone number for the pick-up.",
