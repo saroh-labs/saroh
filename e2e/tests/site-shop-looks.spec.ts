@@ -16,8 +16,8 @@ import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
  *
  * For Folio, Quiet and Live, a new visitor:
  *
- * - adds two of this spec's own products from their pages, the second
- *   page's Add to bag turning into the − 1 + stepper;
+ * - adds two of this spec's own products from their pages, each page's
+ *   Add to bag turning into "Added · View bag" (plan U7);
  * - opens the bag, which asks nothing about pick-up or delivery and leads
  *   to the checkout page;
  * - in checkout, chooses pick-up once, confirms the email with the code
@@ -96,13 +96,17 @@ async function addFromItsPage(page: Page, slug: string, name: string) {
         .getByRole("button", { name: /Add to bag/ })
         .filter({ visible: true })
         .first();
-    const stepper = page
-        .getByRole("button", { name: `Take ${name} out of your bag` })
+    const added = page
+        .getByRole("button", { name: "Added · View bag" })
         .filter({ visible: true })
         .first();
-    await pressUntil(add, stepper);
-    // The stepper is 44px a button, on a phone too.
-    const box = await stepper.boundingBox();
+    await pressUntil(add, added);
+    // The quantity's buttons are 44px each, on a phone too (plan U7).
+    const box = await page
+        .getByRole("button", { name: "One more" })
+        .filter({ visible: true })
+        .first()
+        .boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
 }

@@ -146,8 +146,9 @@ export default async function ShopProductPage({
     // Its price and stock are on this page (#863).
     showsProduct(resolved.siteId, product.productId);
     const business = resolved.snapshot.site.name;
-    // Folio, Quiet or Live (DEC-172, U11): the look's Add to bag and its
-    // − 1 + stepper; absent, Classic's.
+    // Folio, Quiet or Live (DEC-172, U11; plan U7): a quantity, Add to bag
+    // and Buy now; absent, Classic keeps its own Add to bag until the
+    // owner has seen it in the new action (U7 routing rule).
     const look = lookOf(resolved.snapshot.site.look);
     // "Tell me when it's back" (DEC-174, U24, #1155): drawn only for a
     // sold-out option the API says it may be offered for, asked in the

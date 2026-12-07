@@ -225,6 +225,7 @@ export type {
     ProductSelection,
     StockWord,
 } from "./product/product-page";
+export { ProductPageSkeleton } from "./product/product-page-skeleton";
 
 // The shop on a merchant's site (G11), `/shop`: every product its
 // sells-from storefront sells, each card opening the product page.

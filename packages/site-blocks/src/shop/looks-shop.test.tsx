@@ -478,47 +478,6 @@ const bread: ProductPageData = {
 };
 
 describe.each(LOOKS)("the product page under %s", (look) => {
-    it("adds one, then is the stepper showing the bag, with a note that says so", () => {
-        render(
-            <ProductPage
-                product={bread}
-                preview={false}
-                look={look}
-                action={
-                    <LookAddToBag
-                        look={look}
-                        site={SITE}
-                        listingId="l-sourdough"
-                    />
-                }
-            />,
-        );
-        // The options are a real radio group under a look.
-        expect(
-            screen.getByRole("radiogroup", { name: "Whole or sliced" }),
-        ).toBeInTheDocument();
-        const add = screen.getByRole("button", { name: /Add to bag/ });
-        expect(add).toHaveAttribute("data-site-primary");
-        expect(add).toHaveTextContent("₹280");
-        fireEvent.click(add);
-        expect(readBag(SITE)).toEqual([
-            { listingId: "l-sourdough", variantId: "v-whole", quantity: 1 },
-        ]);
-        expect(screen.getByText("1 in your bag")).toBeInTheDocument();
-        expect(document.querySelector("[data-added-slip]")).toHaveTextContent(
-            "Added to your bag",
-        );
-        fireEvent.click(
-            screen.getByRole("button", {
-                name: "Take Country sourdough out of your bag",
-            }),
-        );
-        expect(readBag(SITE)).toEqual([]);
-        expect(
-            screen.getByRole("button", { name: /Add to bag/ }),
-        ).toBeInTheDocument();
-    });
-
     it("sold out: says so, offers Ask about it and the shop, and no button", () => {
         render(
             <ProductPage
@@ -1048,7 +1007,10 @@ describe("Order placed's next step", () => {
 
     it("never promises an email the business can't send (review 04 H2)", () => {
         expect(
-            placedNext({ ...ORDER, toPay: null, reach: "ACCOUNT" }, "Rye & Co."),
+            placedNext(
+                { ...ORDER, toPay: null, reach: "ACCOUNT" },
+                "Rye & Co.",
+            ),
         ).toBe("Rye & Co. will be in touch when it's ready for pick-up.");
     });
 });
@@ -1056,7 +1018,7 @@ describe("Order placed's next step", () => {
 // ── Words ───────────────────────────────────────────────────────────────
 
 describe("the shop's words under a look", () => {
-    it("never promise today, tomorrow, a pre-order, a return date or a notify list", () => {
+    it("never promise today, tomorrow, a return date or a notify list", () => {
         const root = join(__dirname, "..");
         const files = [
             "product/shop-listing-look.tsx",
@@ -1070,10 +1032,12 @@ describe("the shop's words under a look", () => {
             const words = readFileSync(join(root, file), "utf8")
                 .split("\n")
                 // Customer words are in strings and JSX text, not comments.
+                // (Pre-order is said, but only where the product read says
+                // the product takes one: KTD-6, plan U7.)
                 .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
                 .join("\n");
             expect(words, file).not.toMatch(
-                /["'`>][^"'`<]*\b(today|tomorrow|tonight|pre-?order|back in stock|notify me|tell me when)\b/i,
+                /["'`>][^"'`<]*\b(today|tomorrow|tonight|back in stock|notify me|tell me when)\b/i,
             );
         }
         // The folder holds no other look file this list has missed.
