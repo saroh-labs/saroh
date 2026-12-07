@@ -46,7 +46,7 @@ export const ROUTE_MODULE_OFF: Record<RouteModule, string> = {
 /** The built-in route an address goes to ("/book?service=x"), or null. */
 export function builtInRoute(href: string): BuiltInRoute | null {
     if (!href.startsWith("/")) return null;
-    const path = href.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
+    const path = trimTrailingSlashes(href.split(/[?#]/)[0]).toLowerCase();
     return (
         BUILT_IN_ROUTES.find(
             (r) => path === r.root || path.startsWith(`${r.root}/`),
@@ -65,4 +65,15 @@ export function offRoute(
     const route = builtInRoute(href);
     if (!route?.module || modules?.[route.module] !== "off") return null;
     return route as BuiltInRoute & { module: RouteModule };
+}
+
+/**
+ * A path without its trailing slashes. A loop, not `/\/+$/`: that regex is
+ * quadratic on a long run of slashes (CodeQL js/polynomial-redos), and these
+ * addresses come from merchants. The API's `common/paths.ts` does the same.
+ */
+function trimTrailingSlashes(path: string): string {
+    let end = path.length;
+    while (end > 0 && path.charCodeAt(end - 1) === 47) end--;
+    return end === path.length ? path : path.slice(0, end);
 }
