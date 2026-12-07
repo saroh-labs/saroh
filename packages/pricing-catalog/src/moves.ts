@@ -68,12 +68,23 @@ export function moveDateFor(
 
 /**
  * A business stays on the version it is billed on until a move (KTD-4), but
- * a row its plan has gained since is its at once (DEC-186, owner 24 Oct
- * 2026): a cell off on its own version and included on the live one reads
- * as the live cell. Only additions: no row is taken away, no included
- * row's limit changes, and the price stays its own version's. A row new
- * since its version (Ask AI's, say) is the live row as it stands.
+ * what its plan has gained since is its at once (DEC-186, owner 24 Oct
+ * 2026; larger limits too, owner 7 Dec 2026): a cell off on its own version
+ * and included on the live one, or included on both with a larger limit
+ * (or none) counted the same way, reads as the live cell. Only additions:
+ * no row is taken away, no limit is lowered, and the price stays its own
+ * version's. A row new since its version (Ask AI's, say) is the live row
+ * as it stands.
  */
+/** An included cell with more room than another, counted over the same period. */
+function roomier(
+    now: { limit: number | null; per: string },
+    was: { limit: number | null; per: string },
+): boolean {
+    if (now.per !== was.per || was.limit === null) return false;
+    return now.limit === null || now.limit > was.limit;
+}
+
 export function withLiveAdditions(own: Catalog, live: Catalog): Catalog {
     const modules = own.modules.map((m) => {
         const later = live.modules.find((x) => x.id === m.id);
@@ -81,7 +92,8 @@ export function withLiveAdditions(own: Catalog, live: Catalog): Catalog {
         let cells = m.cells;
         for (const plan of own.plans) {
             const now = cellOf(later, plan.id);
-            if (now.inc && !cellOf(m, plan.id).inc) {
+            const was = cellOf(m, plan.id);
+            if (now.inc && (!was.inc || roomier(now, was))) {
                 cells = { ...cells, [plan.id]: now };
             }
         }

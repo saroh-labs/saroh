@@ -139,6 +139,7 @@ export const EDITION_HELP_SLUGS: Record<Edition, ReadonlySet<string>> = {
         "connect-claude",
         "connect-chatgpt",
         "ask-ai",
+        "api-keys-and-webhooks",
         "share-a-post",
     ]),
 };

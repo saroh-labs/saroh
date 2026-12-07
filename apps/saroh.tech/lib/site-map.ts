@@ -341,11 +341,11 @@ export const PAGES: SitePage[] = [
                       "/developers",
                       "developers",
                       "Saroh API and webhooks for developers | Saroh",
-                      "The Saroh API and webhooks: read and change a business's products, bookings, orders and customers, show its catalogue on your site, and hear when an order is paid.",
+                      "The Saroh API and webhooks: read and change products, bookings, orders and customers, show a catalogue on your site, and hear when an order is paid.",
                       DEVELOPERS.headline,
                       DEVELOPERS.name,
                   ),
-                  updated: "2026-11-16",
+                  updated: "2026-12-07",
               },
           ]),
     {

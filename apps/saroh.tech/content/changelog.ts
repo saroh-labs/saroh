@@ -30,6 +30,36 @@ export interface ChangelogEntry {
 /** Every entry, shown or not: content checks only. */
 export const ALL_CHANGELOG: ChangelogEntry[] = [
     {
+        slug: "use-saroh-from-your-ai-assistant",
+        date: "2026-12-07",
+        title: "Use Saroh from your AI app",
+        summary:
+            "Connect Claude, ChatGPT or another AI app to your business, then ask in your own words: add a product, look up today's bookings, move one, or draft a page on your site.",
+        tag: "Both",
+        sections: [
+            {
+                name: "It can do only what you can",
+                body: "Add a product, change your hours, find a free time, make or move a booking, or look up a customer. Website changes stay a draft until you publish them in Saroh.",
+            },
+            {
+                name: "Everything on record",
+                body: "Settings \u203a API and AI apps lists each app you connected and every change it made. Disconnect it at any time.",
+            },
+        ],
+        try: { label: "See AI apps", href: "/features/ai-apps" },
+        feature: "ai-apps",
+    },
+    {
+        slug: "api-keys-and-webhooks",
+        date: "2026-12-07",
+        title: "API keys and webhooks",
+        summary:
+            "Make API keys for a developer or your own website, and webhooks that tell your systems the moment an order is paid or a booking is made.",
+        tag: "Both",
+        try: { label: "See the API", href: "/developers" },
+        feature: "developers",
+    },
+    {
         slug: "ask-ai",
         date: "2026-12-07",
         title: "Ask AI about your business",

@@ -2424,7 +2424,8 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
 - Decision:
     - **Additions apply at once.** On an older version, a row its plan includes on the live version but not on its own reads as the live cell, from the moment the version goes live.
     - **Nothing else does.** A row taken away, a lower or higher limit and a new price still wait for a move and its notice, as KTD-4 and DEC-161 say.
-- Rules: `withLiveAdditions` in `packages/pricing-catalog/src/moves.ts`, applied by `CatalogueAccessService.resolve`.
+    - **Amended 7 Dec 2026 (owner): a higher limit is an addition too.** "When we add something new, it should be added on that day of update, not something that should be waiting." An included cell whose limit is larger on the live version, or has none there, counted over the same period, reads as the live cell at once (Max's Ask AI from 500 to 3,000 a month reached every Max business the day it was published). A row taken away, a lower limit and a new price still wait. The publish screen says so under both choices.
+- Rules: `withLiveAdditions` in `packages/pricing-catalog/src/moves.ts`, applied by `CatalogueAccessService.resolve`; the publish words in `apps/admin.saroh.in/components/plans/publish/publish-panel.tsx` and `impact-list.tsx`.
 
 ## DEC-187 Milestones say where a business came from, and the list grows by two prompt events
 

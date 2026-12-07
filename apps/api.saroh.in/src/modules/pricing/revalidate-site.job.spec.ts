@@ -143,6 +143,42 @@ describe("saroh.in revalidation (KTD-10)", () => {
         }
     });
 
+    it("rebuilds saroh.tech for a Global version, in production only (7 Dec 2026)", async () => {
+        mockEnv.SITE_DEPLOY_GITHUB_TOKEN = "github_pat_only-for-this-test-0123";
+        try {
+            const tx = { job: { create: jest.fn().mockResolvedValue({}) } };
+            const global = {
+                version: 9,
+                edition: "GLOBAL" as const,
+                cause: "publish" as const,
+            };
+            mockEnv.SITE_DEPLOY_ENVIRONMENT = "development";
+            expect(
+                await enqueueSiteRevalidation(tx as never, global, new Date()),
+            ).toBe(false);
+
+            mockEnv.SITE_DEPLOY_ENVIRONMENT = "production";
+            expect(
+                await enqueueSiteRevalidation(tx as never, global, new Date()),
+            ).toBe(true);
+            const handler = new RevalidateSiteHandler();
+            const fetchFn = jest
+                .fn()
+                .mockResolvedValue(new Response(null, { status: 204 }));
+            handler.fetchFn = fetchFn;
+            await handler.handle(job(global));
+            await handler.handle(job({ version: 9, cause: "publish" }));
+            const apps = fetchFn.mock.calls.map(
+                ([, init]: [string, RequestInit]) =>
+                    JSON.parse(init.body as string).inputs.app,
+            );
+            expect(apps).toEqual(["tech", "web"]);
+        } finally {
+            mockEnv.SITE_DEPLOY_GITHUB_TOKEN = undefined;
+            mockEnv.SITE_DEPLOY_ENVIRONMENT = undefined;
+        }
+    });
+
     it("does nothing, without failing, when the hook was unset since", async () => {
         configure(false);
         const handler = new RevalidateSiteHandler();

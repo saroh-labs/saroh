@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-    checkTech,
     checkRelease,
+    checkTech,
     featureShots,
     parseJsonc,
     releaseSwitches,
@@ -391,11 +391,43 @@ test("saroh.tech: an announced switch on there needs its page, help and changelo
         [],
     );
     assert.deepEqual(
-        checkTech({ techFeatures: "", techHelp: "", techChangelog: "" }, ["ask-ai"]),
+        checkTech({ techFeatures: "", techHelp: "", techChangelog: "" }, [
+            "ask-ai",
+        ]),
         [
             "saroh.tech ask-ai: no feature page in apps/saroh.tech/content/features.ts",
             'saroh.tech ask-ai: no help article with feature: "ask-ai"',
             'saroh.tech ask-ai: no changelog entry with feature: "ask-ai"',
+        ],
+    );
+});
+
+test("live catalogue: a switch that sells something needs its row shown and on a plan", async () => {
+    const { checkCatalogue } = await import("./check-catalogue-live.mjs");
+    const on = (id) => ({
+        id,
+        cells: { free: { inc: false }, pro: { inc: true } },
+    });
+    const off = (id) => ({
+        id,
+        cells: { free: { inc: false }, pro: { inc: false } },
+    });
+    assert.deepEqual(
+        checkCatalogue("India", { modules: [on("ask-ai")] }, [
+            "ask-ai",
+            "ai-apps",
+        ]),
+        [],
+    );
+    assert.deepEqual(
+        checkCatalogue(
+            "Global",
+            { modules: [off("api-keys"), on("webhooks")] },
+            ["developers"],
+        ),
+        [
+            'Global developers: no plan includes "api-keys" in the published catalogue',
+            'Global developers: "api-secret" isn\'t on the published pricing page (hidden or missing in admin › Plans)',
         ],
     );
 });
