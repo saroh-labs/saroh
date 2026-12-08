@@ -1,7 +1,7 @@
-import { cn } from "../../lib/utils";
-import type { Phase } from "../flow-state";
-import { card, quietButton } from "../styles";
-import { ordinal, waitlistReachText, waitlistTerms } from "../waitlist";
+import { cn } from "../lib/utils";
+import type { Phase } from "./flow-state";
+import { card, quietButton } from "./styles";
+import { ordinal, waitlistReachText, waitlistTerms } from "./waitlist";
 
 /**
  * On the waitlist (A12; the Pulse Fitness design's done card for a full

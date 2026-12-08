@@ -1,7 +1,7 @@
-import { cn } from "../../lib/utils";
-import type { BusinessReach } from "../../reach-links";
-import { ReachLinks } from "../../reach-links";
-import { card, quietButton } from "../styles";
+import { cn } from "../lib/utils";
+import type { BusinessReach } from "../reach-links";
+import { ReachLinks } from "../reach-links";
+import { card, quietButton } from "./styles";
 
 /**
  * A pay-now hold that ran out before it was paid. Its place went back on the

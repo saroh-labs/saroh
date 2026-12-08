@@ -16,7 +16,7 @@ import type { InlineCodeHandle } from "./inline-code";
 import { InlineCode } from "./inline-code";
 import { bookStyles } from "./look-styles";
 import type { BookingWhere } from "./model";
-import { WhereAndNote } from "./steps/where-and-note";
+import { WhereAndNote } from "./where-and-note";
 
 /**
  * Your details in a look (DEC-172, KD9, U10): signed in, "Booking as Asha

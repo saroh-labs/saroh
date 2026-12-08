@@ -598,7 +598,7 @@ export {
 } from "./booking-flow/hosted-checkout";
 // The business's /paid page after Stripe's hosted Checkout (U8).
 export type { OpenCheckout } from "./booking-flow/checkout";
-export { PayOption } from "./booking-flow/steps/pay-option";
+export { PayOption } from "./booking-flow/pay-option";
 export { PaymentReturn } from "./payment-return/done";
 export type { PaymentReturnProps } from "./payment-return/done";
 export {

@@ -1,4 +1,4 @@
-import { optionClasses } from "../styles";
+import { optionClasses } from "./styles";
 
 export function PayOption({
     on,

@@ -7,7 +7,7 @@ import { destructiveAlertClasses } from "../alert";
 import type { Result } from "../booking-flow/api";
 import { fetchDays } from "../booking-flow/api";
 import type { BookingDays, BookingStart } from "../booking-flow/model";
-import { Sessions } from "../booking-flow/steps/sessions";
+import { Sessions } from "../booking-flow/sessions";
 import { card, focusRing, quietFill } from "../booking-flow/styles";
 import { cn } from "../lib/utils";
 import type { MoveResult } from "./bookings-api";

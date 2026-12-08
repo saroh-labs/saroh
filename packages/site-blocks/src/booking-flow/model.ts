@@ -6,11 +6,7 @@
 
 import { clockParts, clockValue } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
-import {
-    browsePriceWords,
-    gstOnPriceOf,
-    gstPriceWords,
-} from "../lib/gst-price";
+import { browsePriceWords, gstOnPriceOf } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
 import { payInPersonWords } from "../lib/pay-in-person";
 import type { NoticeReach } from "../lib/told";
@@ -738,18 +734,6 @@ export function payCentsOf(service: BookingService): number | null {
 }
 
 /**
- * The price with its GST, before paying and on the confirmation: "₹1,000,
- * includes ₹152.54 GST (18%)" or "₹1,000 + ₹180 GST (18%)". Null when the
- * API said none: nothing is said about GST.
- */
-export function serviceGstWords(service: BookingService | null): string | null {
-    const gst = gstOnPriceOf(service?.gst);
-    return gst && service?.currency
-        ? gstPriceWords(gst, service.currency)
-        : null;
-}
-
-/**
  * A service's price where it is only being picked: the price the business
  * typed, with "+ GST" after it when GST comes on top.
  */
@@ -776,12 +760,6 @@ export function formatMoney(
     return siteMoney(cents / 100, currency, locale);
 }
 
-/** "Karan", "Karan or Vikram", "Asha, Karan or Vikram". */
-export function orList(names: string[]): string {
-    if (names.length <= 1) return names.join("");
-    return `${names.slice(0, -1).join(", ")} or ${names.at(-1) ?? ""}`;
-}
-
 // ── Visits (E10) ─────────────────────────────────────────────────────────
 
 /** How many visits one booking of the service is: 1 unless a treatment. */
@@ -790,43 +768,11 @@ export function visitsOf(service: BookingService | null): number {
     return Number.isInteger(n) && n > 1 ? n : 1;
 }
 
-/**
- * The summary's "Then" for a treatment (the Kavi Dental design): "We'll
- * book visits 2 and 3 with you at the first visit". Null for one
- * visit.
- */
-export function laterVisitsText(visits: number): string | null {
-    if (visits <= 1) return null;
-    const which =
-        visits === 2
-            ? "visit 2"
-            : visits === 3
-              ? "visits 2 and 3"
-              : `visits 2 to ${visits}`;
-    return `We'll book ${which} with you at the first visit`;
-}
-
 /** The confirmation's word on a treatment: "Visit 1 of 3. We'll book the rest with you then". */
 export function firstVisitText(visits: number): string | null {
     return visits > 1
         ? `Visit 1 of ${visits}. We'll book the rest with you then`
         : null;
-}
-
-/** "60 min · one-to-one · with Karan or Vikram"; "3 visits of 60 min · …". */
-export function serviceLine(service: BookingService): string {
-    const kind =
-        service.kind === "class"
-            ? `class of ${service.capacity}`
-            : "one-to-one";
-    const visits = visitsOf(service);
-    const length =
-        visits > 1
-            ? `${visits} visits of ${service.durationMinutes} min`
-            : `${service.durationMinutes} min`;
-    const parts = [length, kind];
-    if (service.staff.length > 0) parts.push(`with ${orList(service.staff)}`);
-    return parts.join(" · ");
 }
 
 /**

@@ -347,6 +347,82 @@ describe("Classic, in board C (C3)", () => {
         expect(requestCode).not.toHaveBeenCalled();
         expect(acc.book).not.toHaveBeenCalled();
     });
+
+    it("sends the QR code the page was opened from with the booking", async () => {
+        const acc = account();
+        draw(acc, "src=qr-h7c");
+        await toDetails(/4 places left/);
+        fireEvent.click(action());
+        await waitFor(() => expect(stepNow()).toBe("pay"));
+        fireEvent.click(action());
+        await screen.findByRole("heading", { name: /^You're booked/ });
+        expect(acc.book).toHaveBeenCalledWith(
+            expect.objectContaining({
+                serviceId: "svc_hiit",
+                source: "qr-h7c",
+            }),
+        );
+    });
+
+    it("a credit spent meanwhile: says so, keeps the time, and asks again", async () => {
+        let reads = 0;
+        const credit = vi.fn<CreditFor>(() =>
+            ok({ credit: reads++ === 0 ? PACK : null }),
+        );
+        const book = vi.fn((_: SignedInBookRequest) =>
+            Promise.resolve<Result<BookResult>>({
+                ok: false,
+                status: 400,
+                message: "Your class pack has no classes left.",
+                reason: "credit-gone",
+            }),
+        );
+        draw(account({ credit, book }));
+        await toDetails(/4 places left/);
+        fireEvent.click(action());
+        await waitFor(() => expect(stepNow()).toBe("pay"));
+        await screen.findByRole("radio", { name: /Use 1 credit/ });
+        fireEvent.click(action());
+        expect(
+            await screen.findByText("Your class pack has no classes left."),
+        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                screen.queryByRole("radio", { name: /Use 1 credit/ }),
+            ).toBeNull(),
+        );
+        expect(credit).toHaveBeenCalledTimes(2);
+    });
+
+    it("lets them leave a full class's line they are in", async () => {
+        days = daysWith(0);
+        const waitlist: WaitlistApi = {
+            mine: vi.fn(() =>
+                ok({
+                    places: [
+                        {
+                            startAt: START,
+                            status: "WAITING" as const,
+                            placeInLine: 2,
+                            offeredUntil: null,
+                        },
+                    ],
+                }),
+            ),
+            join: vi.fn(),
+            leave: vi.fn(() => ok({ left: true })),
+        };
+        draw(account({ waitlist }));
+        await toDetails(/On the waitlist · 2nd/);
+        fireEvent.click(action());
+        await waitFor(() =>
+            expect(waitlist.leave).toHaveBeenCalledWith({
+                serviceId: "svc_hiit",
+                startAt: START,
+            }),
+        );
+        expect(waitlist.join).not.toHaveBeenCalled();
+    });
 });
 
 describe("the flow's short header (DEC-289, 8 Dec; was E6)", () => {

@@ -158,7 +158,7 @@ describe("a free service's words (DEC-261)", () => {
         );
     });
 
-    it("offers no way to pay and books with Book", () => {
+    it("offers no way to pay and nothing due", () => {
         const words = payWords({
             page: PAGE,
             service: FREE_TRIAL,
@@ -166,7 +166,6 @@ describe("a free service's words (DEC-261)", () => {
                 kind: "PACK",
             } as unknown as Parameters<typeof payWords>[0]["credit"],
             payChoice: null,
-            signedIn: true,
             waitMode: null,
         });
         expect(words.free).toBe(true);
@@ -174,8 +173,6 @@ describe("a free service's words (DEC-261)", () => {
         expect(words.unpayable).toBeNull();
         expect(words.price).toBeNull();
         expect(words.due).toBe("Free");
-        expect(words.confirmLabel).toBe("Book");
-        expect(words.barLabel).toBe("Book");
     });
 });
 

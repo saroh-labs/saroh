@@ -1,6 +1,6 @@
-import { cn } from "../../lib/utils";
-import { DAYS_WINDOW } from "../model";
-import { focusRing } from "../styles";
+import { cn } from "../lib/utils";
+import { DAYS_WINDOW } from "./model";
+import { focusRing } from "./styles";
 
 /**
  * Which two weeks the booking page shows, and the way to others: "Show

@@ -11,7 +11,9 @@ import { NotTakingOrders } from "../shop/not-taking-orders";
 import { taxWordOf, useSiteBusiness } from "../site-business";
 import { TestReleaseStopSheet } from "../test-release/test-release-stop";
 import { useCloseBooking } from "./book-return";
+import { BookedCard } from "./booked-card";
 import type { BookingFlowProps } from "./booking-account";
+import { ExpiredCard } from "./expired-card";
 import { headerFacts, testReleaseBookingLine } from "./flow-helpers";
 import { BookingHeader, FlowNote } from "./flow-parts";
 import type { FrameProps } from "./frames/frame-parts";
@@ -39,10 +41,8 @@ import {
 import type { BookingStart } from "./model";
 import { serviceWhere, visitsOf, whereLabel, whereText } from "./model";
 import { asksWho } from "./step-url";
-import { BookedCard } from "./steps/booked-card";
-import { ExpiredCard } from "./steps/expired-card";
-import { WaitlistCard } from "./steps/waitlist-card";
 import { useBookingFlow } from "./use-booking-flow";
+import { WaitlistCard } from "./waitlist-card";
 
 /**
  * The booking route in a look (DEC-172, KD7–KD9, plan U10): the same
@@ -86,7 +86,6 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
     const flow = useBookingFlow(
         { ...props, apiUrl },
         { root: rootRef, heading: headingRef },
-        true,
     );
     const { s, times, words, act, pick } = flow;
     // The header's Sign in, on Your details: the code asked there. The field
