@@ -49,9 +49,8 @@ import { useBookingFlow } from "./use-booking-flow";
  * steps, API calls and words as Classic, one question at a time, in board
  * C's frame for every look (plan U11, `bookStyles(look).frame`): the steps
  * beside "Your booking" on a desk, one question a screen on a phone.
- * Without a look it draws the same frame in Classic's shapes (plan U16),
- * though Classic sites are still sent to `ClassicBookingFlow` until the
- * owner has seen the pictures. The engine is `useBookingFlow`, unchanged
+ * Without a look it draws the same frame in Classic's shapes (plan U16):
+ * every Classic site books here since the Classic switch (C3). The engine is `useBookingFlow`, unchanged
  * in what it books, holds and charges; this file only draws it.
  *
  * - The step is in the address (U9): each step's button moves on, Back

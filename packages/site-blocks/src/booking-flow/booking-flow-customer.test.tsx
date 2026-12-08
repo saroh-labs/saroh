@@ -21,7 +21,11 @@ import {
     parseBookingDraft,
 } from "./booking-draft";
 import type { BookingAccount } from "./booking-flow";
-import BookingFlow, { accountPhone } from "./booking-flow";
+// Classic's old page, parked until U18 (no site is sent to it since C3).
+import {
+    accountPhone,
+    ClassicBookingFlow as BookingFlow,
+} from "./booking-flow";
 import type { BookingPageData } from "./model";
 import { googleCalendarHref, isBookResult, laterSkip } from "./model";
 import { pressDay } from "./test-press-day";

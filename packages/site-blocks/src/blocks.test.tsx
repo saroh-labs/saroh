@@ -56,6 +56,12 @@ import { ModulePageUnavailable } from "./module-page-unavailable";
 import { SiteTheme } from "./site-theme";
 import { SITE_FONT_STACK, siteFontFamily } from "./tailwind-preset";
 
+// The booking page's Close goes back through the router (`book-return.ts`).
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+    usePathname: () => "/book",
+}));
+
 /**
  * Gate G5 (#252) — what these blocks draw must not change.
  *
@@ -915,13 +921,11 @@ describe("the merchant's type (H1)", () => {
                 }}
             />,
         );
-        const title = screen.getByRole("heading", {
-            name: "Make a booking",
-        });
+        // Board C's step heading, Classic's shapes (C3): no page title.
         const step = screen.getByRole("heading", {
-            name: "What would you like?",
+            name: "What would you like to book?",
         });
-        for (const heading of [title, step]) {
+        for (const heading of [step]) {
             expect(heading).toHaveClass("font-site-heading");
             expect(heading.className).not.toMatch(
                 /\bfont-(sans|display|mono)\b/,
@@ -956,7 +960,7 @@ describe("the merchant's type (H1)", () => {
         );
         expect(
             screen.getByRole("heading", {
-                name: "Online booking isn't open right now",
+                name: /^Online booking isn.t open right now/,
             }),
         ).toHaveClass("font-site-heading");
     });

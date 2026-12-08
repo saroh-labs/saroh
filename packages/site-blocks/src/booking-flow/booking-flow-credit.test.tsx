@@ -12,7 +12,8 @@ import { viewport } from "../test-viewport";
 import type { CreditFor, Result, SignedInBookRequest } from "./api";
 import { resultOf } from "./api";
 import type { BookingAccount } from "./booking-flow";
-import BookingFlow from "./booking-flow";
+// Classic's old page, parked until U18 (no site is sent to it since C3).
+import { ClassicBookingFlow as BookingFlow } from "./booking-flow";
 import type { BookingPageData, CreditAnswer, OfferedCredit } from "./model";
 import { isBookResult } from "./model";
 

@@ -39,43 +39,67 @@ export type { BookingAccount, BookingFlowProps } from "./booking-account";
  * moved with the History API, so Back and Forward walk the steps with no
  * server render, a reload stays where it was, and a link opens on its step
  * — or the earliest one whose choices are missing. Nothing private goes in
- * it (`step-url.ts`). This page keeps its look (Classic): every step it has
- * reached is drawn one under the other, as before.
+ * it (`step-url.ts`). One question a screen, in board C's frame, for every
+ * site (`look-flow.tsx`); a site with no look draws it in Classic's shapes.
  *
- * Sign-in is always on (A9, ADR-011): the last step signs in with a code,
- * and the booking is made the moment it checks. Pay now holds the place
+ * Sign-in is always on (A9, ADR-011): Your details signs in with a code,
+ * and the booking is made from there. Pay now holds the place
  * (15 minutes, 30 at Stripe) while the booker pays through the business's own provider;
  * Back from paying keeps the hold (U9). A class credit is offered first
  * (A10); a full class offers its waitlist (A12).
  *
  * The state lives in hooks beside this file (`use-times`, `use-kept-choice`,
  * `use-hold-watch`, `use-booking-actions`, `use-step-history`); the words
- * about paying are `flow-words.ts`, and the drawing is in `steps/`.
+ * about paying are `flow-words.ts`, and the drawing is `look-*.tsx`.
  *
  * Drawn from `--site-*` only (gate G2): the merchant's palette, never
  * Saroh's. Nothing here promises an email or a text — Saroh sends neither.
  */
 
 export default function BookingFlow(props: BookingFlowProps) {
+    // Every site books in board C's frame (DEC-172, U11, the Classic switch
+    // C3); without a look it is drawn in Classic's shapes (`bookStyles`).
+    return (
+        <WithPayInPerson page={props.page}>
+            <LookBookingFlow {...props} />
+        </WithPayInPerson>
+    );
+}
+
+/**
+ * Classic's old page, every step reached drawn one under another. Parked:
+ * no site is sent here since the Classic switch (C3), and U18 removes it
+ * with `choose-steps.tsx` and `steps/`. Its own tests draw it until then.
+ */
+export function ClassicBookingFlow(props: BookingFlowProps) {
+    return (
+        <WithPayInPerson page={props.page}>
+            <ClassicPage {...props} />
+        </WithPayInPerson>
+    );
+}
+
+/**
+ * The page's own rules say where people pay in person (KTD-11): every card
+ * under here reads it from the business (`usePayInPerson`).
+ */
+function WithPayInPerson({
+    page,
+    children,
+}: {
+    page: BookingFlowProps["page"];
+    children: React.ReactNode;
+}) {
     const business = useSiteBusiness();
-    // The page's own rules say where people pay in person (KTD-11): every
-    // card under here reads it from the business (`usePayInPerson`).
-    const place =
-        props.page.rules.payInPersonPlace ?? business.payInPersonPlace;
-    // A look draws the same steps in its own frame (DEC-172, U10).
+    const place = page.rules.payInPersonPlace ?? business.payInPersonPlace;
     return (
         <SiteBusinessProvider value={{ ...business, payInPersonPlace: place }}>
-            {props.look ? (
-                <LookBookingFlow {...props} look={props.look} />
-            ) : (
-                <ClassicBookingFlow {...props} />
-            )}
+            {children}
         </SiteBusinessProvider>
     );
 }
 
-/** Classic: today's booking page, every step reached drawn one under another. */
-function ClassicBookingFlow(props: BookingFlowProps) {
+function ClassicPage(props: BookingFlowProps) {
     const { page, account, visit = null, soldBy = null, reach = null } = props;
     const apiUrl = props.apiUrl ?? DEFAULT_API_URL;
     const ids = useId();
