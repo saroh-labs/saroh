@@ -2,8 +2,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { LookOrderPlaced } from "./look-placed";
 import type { OrderConfirmationData } from "./order-confirmation";
-import { OrderConfirmation } from "./order-confirmation";
 
 /**
  * The order confirmation is a server page on a merchant's site
@@ -36,12 +36,6 @@ const { asServerSees } = vi.hoisted(() => ({
 vi.mock("../product/product-page", () =>
     asServerSees(() => vi.importActual("../product/product-page")),
 );
-vi.mock("./bag-sheet", () =>
-    asServerSees(() => vi.importActual("./bag-sheet")),
-);
-vi.mock("./checkout-sheet", () =>
-    asServerSees(() => vi.importActual("./checkout-sheet")),
-);
 
 const ORDER: OrderConfirmationData = {
     orderNumber: "ORD-042",
@@ -64,10 +58,10 @@ const ORDER: OrderConfirmationData = {
     toPay: null,
 };
 
-describe("OrderConfirmation rendered on the server (UX-001)", () => {
+describe("Order placed rendered on the server (UX-001)", () => {
     it("renders a paid online order with its money formatted", () => {
         const html = renderToStaticMarkup(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Test Bakery"
             />,
@@ -80,7 +74,7 @@ describe("OrderConfirmation rendered on the server (UX-001)", () => {
 
     it("renders a pay-on-collection order", () => {
         const html = renderToStaticMarkup(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {

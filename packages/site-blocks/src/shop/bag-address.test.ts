@@ -10,7 +10,7 @@ import {
     trimmed,
 } from "./bag-address";
 import { parseBagDraft } from "./bag-draft-store";
-import { holdReason } from "./bag-sheet";
+import { holdReason } from "./checkout-helpers";
 import { INDIA_STATES, stateIn } from "./india-states";
 
 const HOME: DeliveryAddress = {

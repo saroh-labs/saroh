@@ -24,8 +24,8 @@ import type {
     ShopCheckoutApi,
 } from "./api";
 import { writeBagDraft } from "./bag-draft-store";
-import { EMPTY_DRAFT } from "./bag-sheet";
 import { addToBag } from "./bag-store";
+import { EMPTY_DRAFT } from "./checkout-helpers";
 import { gstinProblem, LookCheckout, pickupPhoneNote } from "./look-checkout";
 
 /**

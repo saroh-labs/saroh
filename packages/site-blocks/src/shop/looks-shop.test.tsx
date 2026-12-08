@@ -29,8 +29,8 @@ import { viewport } from "../test-viewport";
 import type { CheckoutQuote, CheckoutStarted, ShopCheckoutApi } from "./api";
 import { ShopBag } from "./bag";
 import { readBagDraft, writeBagDraft } from "./bag-draft-store";
-import { EMPTY_DRAFT } from "./bag-sheet";
 import { addToBag, openBagOnArrival, readBag } from "./bag-store";
+import { EMPTY_DRAFT } from "./checkout-helpers";
 import { LookAddToBag } from "./look-add-to-bag";
 import { bagHold, waysLine } from "./look-bag";
 import {
@@ -516,15 +516,7 @@ describe.each(LOOKS)("the bag under %s", (look) => {
     it("asks nothing about pick-up or delivery, and checks out to /checkout", async () => {
         fillBag();
         const { api, quote } = makeApi();
-        render(
-            <ShopBag
-                look={look}
-                site={SITE}
-                businessName="Rye & Co."
-                api={api}
-                account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
-            />,
-        );
+        render(<ShopBag look={look} site={SITE} api={api} customer={null} />);
         fireEvent.click(
             screen.getByRole("button", { name: "Your bag, 3 items" }),
         );
@@ -569,9 +561,8 @@ describe("/cart, the bag opened on arrival (KTD-3)", () => {
         <ShopBag
             look={look ?? undefined}
             site={SITE}
-            businessName="Rye & Co."
             api={makeApi().api}
-            account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
+            customer={null}
         />
     );
 
@@ -1169,14 +1160,7 @@ describe("Classic", () => {
             quantity: 1,
         });
         const { api } = makeApi();
-        render(
-            <ShopBag
-                site={SITE}
-                businessName="Rye & Co."
-                api={api}
-                account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
-            />,
-        );
+        render(<ShopBag site={SITE} api={api} customer={null} />);
         fireEvent.click(
             screen.getByRole("button", { name: "Your bag, 1 item" }),
         );
@@ -1197,18 +1181,7 @@ describe("Classic", () => {
                 variantId: null,
                 quantity: 1,
             });
-            render(
-                <ShopBag
-                    site={SITE}
-                    businessName="Rye & Co."
-                    api={makeApi().api}
-                    account={{
-                        customer: null,
-                        options: OPTIONS,
-                        signIn: SIGN_IN,
-                    }}
-                />,
-            );
+            render(<ShopBag site={SITE} api={makeApi().api} customer={null} />);
             fireEvent.click(
                 screen.getByRole("button", { name: "Your bag, 1 item" }),
             );
@@ -1244,13 +1217,8 @@ describe("Classic", () => {
         render(
             <ShopBag
                 site={SITE}
-                businessName="Rye & Co."
                 api={api}
-                account={{
-                    customer: { email: "asha@example.in", name: "Asha" },
-                    options: OPTIONS,
-                    signIn: SIGN_IN,
-                }}
+                customer={{ email: "asha@example.in", name: "Asha" }}
             />,
         );
         // Placed meanwhile: the bag empties and the wait ends.

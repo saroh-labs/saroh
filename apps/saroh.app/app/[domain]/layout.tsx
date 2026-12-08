@@ -3,11 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { accountOf } from "@saroh/block-contract";
-import type {
-    SignInOptions,
-    SiteContact,
-    SiteSession,
-} from "@saroh/site-blocks";
+import type { SiteContact, SiteSession } from "@saroh/site-blocks";
 import {
     AccountEntry,
     chromeAction,
@@ -48,9 +44,8 @@ import {
 } from "@/lib/publication";
 import { movedLocation, REQUEST_PATH_HEADER } from "@/lib/request-path";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
-import { getSignInOptions } from "@/lib/sign-in";
 import { getSiteContact } from "@/lib/site-contact";
-import { getFooterFacts, siteSeller, soldByFor } from "@/lib/site-footer";
+import { getFooterFacts, siteSeller } from "@/lib/site-footer";
 import { getSiteHead, NO_HEAD } from "@/lib/site-head";
 import { classifySiteHost } from "@/lib/site-host-mode";
 import { siteIconMetadata } from "@/lib/site-icon";
@@ -325,43 +320,22 @@ export default async function SiteLayout({
         if (customer) dontCachePage("signed in");
         return customer;
     });
-    const [customer, signInOptions] = takesOrders
-        ? await Promise.all([
-              readCustomer(),
-              getSignInOptions().catch((): SignInOptions | null => null),
-          ])
-        : [null, null];
+    const customer = takesOrders ? await readCustomer() : null;
     const bag =
         takesOrders && siteId ? (
             <ShopBag
                 site={siteId}
-                businessName={snapshot.site.name}
-                soldBy={soldByFor(footerFacts, snapshot.site.name, true)}
                 api={{
                     quote: quoteBag,
                     start: startCheckout,
                     standing: checkoutStanding,
                     savedAddress: savedDeliveryAddress,
                 }}
-                apiUrl={publicApiUrl()}
                 // Every look's bag holds the lines only and leads to the
                 // checkout page (DEC-172, DEC-289); absent, in Classic's
                 // styles.
                 look={lookOf(snapshot.site.look)}
-                account={{
-                    customer,
-                    options: signInOptions ?? {
-                        businessName: snapshot.site.name,
-                        phone: null,
-                        challenge: { required: false, siteKey: null },
-                    },
-                    signIn: {
-                        requestCode: requestSignInCode,
-                        verifyCode: verifySignInCode,
-                        requestPhoneCode: requestPhoneSignInCode,
-                        verifyPhoneCode: verifyPhoneSignInCode,
-                    },
-                }}
+                customer={customer}
             />
         ) : null;
 

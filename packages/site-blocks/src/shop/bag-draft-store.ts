@@ -2,8 +2,8 @@
 
 import type { SiteAddress } from "../site-business";
 import type { DeliveryAddress, ShopPayment, ShopWay } from "./api";
-import type { BagDraft } from "./bag-sheet";
-import { EMPTY_DRAFT } from "./bag-sheet";
+import type { BagDraft } from "./checkout-helpers";
+import { EMPTY_DRAFT } from "./checkout-helpers";
 import { cleanCode } from "./code-field";
 import { stateIn } from "./india-states";
 
