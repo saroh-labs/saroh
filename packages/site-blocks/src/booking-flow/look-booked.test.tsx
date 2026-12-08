@@ -98,9 +98,23 @@ describe("booked, in a look", () => {
         ).toBeVisible();
     });
 
+    it("says where, with Directions and Call beside it (board C)", () => {
+        draw(done(), { phone: "+918040992210" });
+        expect(
+            screen.getByText("27th Main, HSR Layout, Bengaluru 560102"),
+        ).toBeVisible();
+        expect(screen.getByRole("link", { name: "Call" })).toHaveAttribute(
+            "href",
+            "tel:+918040992210",
+        );
+    });
+
     it("gives an online booking its link to join, and no Directions", () => {
-        draw(done({ online: true, meetingUrl: "https://meet.example.com/x" }));
+        draw(done({ online: true, meetingUrl: "https://meet.example.com/x" }), {
+            phone: "+918040992210",
+        });
         expect(screen.queryByRole("link", { name: "Directions" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Call" })).toBeNull();
         expect(
             screen.getByRole("link", { name: "https://meet.example.com/x" }),
         ).toBeVisible();

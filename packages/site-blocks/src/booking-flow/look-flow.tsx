@@ -23,7 +23,7 @@ import type { InlineCodeHandle } from "./inline-code";
 import { stepBar } from "./look-bar";
 import { LookStepBody } from "./look-body";
 import { LookBooked } from "./look-booked";
-import { ChosenSoFar, LiveAnswered } from "./look-chosen";
+import { AnsweredSoFar, ChosenSoFar } from "./look-chosen";
 import { LookClosedCard } from "./look-closed";
 import { LookPaying } from "./look-paying";
 import { bookStyles } from "./look-styles";
@@ -37,7 +37,7 @@ import {
     stepTitle,
 } from "./look-words";
 import type { BookingStart } from "./model";
-import { visitsOf, whereText } from "./model";
+import { serviceWhere, visitsOf, whereLabel, whereText } from "./model";
 import { asksWho } from "./step-url";
 import { BookedCard } from "./steps/booked-card";
 import { ExpiredCard } from "./steps/expired-card";
@@ -46,11 +46,13 @@ import { useBookingFlow } from "./use-booking-flow";
 
 /**
  * The booking route in a look (DEC-172, KD7–KD9, plan U10): the same
- * steps, API calls and words as Classic, one question at a time, framed as
- * the look frames them — Folio's panel, Quiet's page, Live's sheets
- * (`bookStyles(look).frame`; Classic, no look, draws the page frame in
- * its own shapes, plan U16). The engine is `useBookingFlow`, unchanged in
- * what it books, holds and charges; this file only draws it.
+ * steps, API calls and words as Classic, one question at a time, in board
+ * C's frame for every look (plan U11, `bookStyles(look).frame`): the steps
+ * beside "Your booking" on a desk, one question a screen on a phone.
+ * Without a look it draws the same frame in Classic's shapes (plan U16),
+ * though Classic sites are still sent to `ClassicBookingFlow` until the
+ * owner has seen the pictures. The engine is `useBookingFlow`, unchanged
+ * in what it books, holds and charges; this file only draws it.
  *
  * - The step is in the address (U9): each step's button moves on, Back
  *   goes a step back, and the browser's Back and Forward walk the steps.
@@ -85,6 +87,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
     const flow = useBookingFlow(
         { ...props, apiUrl },
         { root: rootRef, heading: headingRef },
+        true,
     );
     const { s, times, words, act, pick } = flow;
     // The header's Sign in, on Your details: the code asked there. The field
@@ -204,7 +207,19 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         people.find((p) => p.id === times.person)?.name ??
         null;
 
-    // The step's one filled button (`look-bar.ts`).
+    const addressLine = (visit?.address ?? "")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join(", ");
+    const address = addressLine === "" ? null : addressLine;
+    const online =
+        !!service &&
+        (flow.asks
+            ? flow.whereNow === "ONLINE"
+            : serviceWhere(service) === "ONLINE");
+
+    // The step's one filled button, in "Your booking" (`look-bar.ts`).
     const step = stepBar({
         view,
         flow,
@@ -212,6 +227,14 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         nudge,
         onNudge: setNudge,
         go,
+        card: {
+            who: who ? (personName ?? "Anyone free") : null,
+            where: online ? whereLabel("ONLINE", page.businessName) : address,
+            gst:
+                words.waiting || words.pay === "CREDIT"
+                    ? null
+                    : lookGstText(service, taxName),
+        },
     });
     const bar = step.bar && {
         ...step.bar,
@@ -234,7 +257,8 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
     ) : null;
     const earlier =
         frame === "sheets" ? (
-            <LiveAnswered
+            <AnsweredSoFar
+                look={look}
                 flow={flow}
                 view={view}
                 who={who}
@@ -273,6 +297,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
                 callReach={callReach}
                 codeRef={codeRef}
                 choose={choose}
+                errorAbove={!!step.bar?.action}
             />
         ) : null,
         bar,
@@ -287,6 +312,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         heading: null,
         earlier: null,
     } satisfies Partial<FrameProps>;
+    // Board C draws every look (U11); the panel and the page are parked.
     const Frame =
         frame === "panel"
             ? PanelFrame
@@ -305,12 +331,6 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         </div>
     );
 
-    const addressLine = (visit?.address ?? "")
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .join(", ");
-    const address = addressLine === "" ? null : addressLine;
     let drawn: React.ReactNode;
     if (phase.kind === "done") {
         drawn = plain(
@@ -330,6 +350,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
                         : null
                 }
                 address={address}
+                phone={callReach.phone ?? null}
                 rules={page.rules}
                 zone={zone}
                 now={flow.now}

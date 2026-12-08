@@ -47,6 +47,11 @@ export function useBookingFlow(
         root: React.RefObject<HTMLDivElement | null>;
         heading: React.RefObject<HTMLHeadingElement | null>;
     },
+    /**
+     * One question a screen (board C, `LookBookingFlow`), with or without a
+     * look; else Classic's page, every step reached drawn at once.
+     */
+    oneQuestion = !!props.look,
 ) {
     const { page, account, apiUrl = "" } = props;
     const services = page.services;
@@ -125,7 +130,7 @@ export function useBookingFlow(
     // A look asks how to pay as a step of its own (U10, KD8): only where
     // there is a way to pay to choose. Classic asks it on the details step.
     const lookPay =
-        !!props.look &&
+        oneQuestion &&
         !words.waiting &&
         !words.unpayable &&
         words.choices.length > 0;
@@ -177,7 +182,7 @@ export function useBookingFlow(
         ? "what"
         : // A look asks one question at a time, so What can be gone back
           // to with a service chosen; Classic always shows it.
-          s.stepState === "what" && !!props.look
+          s.stepState === "what" && oneQuestion
           ? "what"
           : s.stepState === "pay" && lookPay
             ? chosenStart || pending

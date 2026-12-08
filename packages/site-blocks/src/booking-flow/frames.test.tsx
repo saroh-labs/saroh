@@ -15,14 +15,19 @@ import type { SignedInBookRequest } from "./api";
 import { resultOf } from "./api";
 import type { BookingAccount } from "./booking-flow";
 import BookingFlow from "./booking-flow";
+import { PageFrame } from "./frames/page-frame";
+import { PanelFrame } from "./frames/panel-frame";
+import { LookBookingFlow } from "./look-flow";
 import type { BookingPageData } from "./model";
 import { isBookResult } from "./model";
 
 /**
- * Booking in each look (DEC-172, plan U10, #1100): the same steps in
- * Folio's panel, Quiet's page and Live's sheets — the same questions and
- * words, one filled button per view, the code inside Your details, Escape
- * and Close leaving to where the booking was opened, and Back a step.
+ * Booking in each look (DEC-172, plan U10, #1100; board C, plan U11): the
+ * same steps in one frame for Folio, Quiet and Live — the steps beside
+ * "Your booking" on a desk, one question a screen on a phone — with the
+ * same questions and words, one filled button per view (none until there
+ * is something to go on with), the code inside Your details, Escape and
+ * Close leaving to where the booking was opened, and Back a step.
  */
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -33,11 +38,6 @@ vi.mock("next/navigation", () => ({
 
 const API = "https://api.test";
 const LOOKS: LookId[] = ["folio", "quiet", "live"];
-const FRAME: Record<LookId, string> = {
-    folio: "panel",
-    quiet: "page",
-    live: "sheets",
-};
 
 const PAGE: BookingPageData = {
     businessName: "Prana Yoga",
@@ -222,10 +222,10 @@ const AT_DETAILS =
     "service=svc_private&date=2026-10-22&start=08:00&step=details";
 
 describe.each(LOOKS)("booking in %s", (look) => {
-    it("draws the look's frame with the same question, and one filled button", () => {
+    it("draws board C: the question beside Your booking, and no button until something is picked", () => {
         const { container } = draw(look);
         expect(
-            container.querySelector(`[data-booking-frame="${FRAME[look]}"]`),
+            container.querySelector('[data-booking-frame="sheets"]'),
         ).not.toBeNull();
         expect(
             screen.getByRole("heading", {
@@ -233,17 +233,37 @@ describe.each(LOOKS)("booking in %s", (look) => {
                 name: "What would you like to book?",
             }),
         ).toBeVisible();
+        const card = screen.getByRole("complementary", {
+            name: "Your booking",
+        });
+        expect(card).toHaveTextContent("WhatNot picked yet");
+        expect(card).toHaveTextContent(
+            "Pick what you'd like to book to go on.",
+        );
+        expect(action()).toHaveLength(0);
+        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
         expect(action()).toHaveLength(1);
+        expect(action()[0]).toHaveTextContent("Continue · ₹2,500");
+        // The price never hidden: the card's total says it too.
+        expect(card).toHaveTextContent("Total₹2,500");
     });
 
-    it("draws one filled button on a phone too, in the one bar", () => {
+    it("on a phone, shows no bar until there is something to go on with, then one", () => {
         viewport("phone");
         const { container } = draw(look);
+        const bars = () =>
+            Array.from(container.querySelectorAll("[data-booking-bar]")).filter(
+                (bar) => !bar.closest(".max-\\[699px\\]\\:hidden"),
+            );
+        expect(bars()).toHaveLength(0);
+        expect(action()).toHaveLength(0);
+        // One question a screen: no card beside it.
+        expect(
+            screen.queryByRole("complementary", { name: "Your booking" }),
+        ).toBeNull();
+        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
+        expect(bars()).toHaveLength(1);
         expect(action()).toHaveLength(1);
-        const bars = Array.from(
-            container.querySelectorAll("[data-booking-bar]"),
-        ).filter((bar) => !bar.closest(".max-\\[699px\\]\\:hidden"));
-        expect(bars).toHaveLength(1);
     });
 
     it("leaves on Escape and on Close, to where it was opened, keeping the address's choices", () => {
@@ -266,8 +286,18 @@ describe.each(LOOKS)("booking in %s", (look) => {
         ).toBeVisible();
         fireEvent.click(action()[0]);
         await waitFor(() => expect(here().get("step")).toBe("when"));
+        // No button until a time is picked; then Continue with the price.
+        expect(action()).toHaveLength(0);
         fireEvent.click(await screen.findByRole("radio", { name: /8:00 am/ }));
-        expect(action()[0]).toHaveTextContent("Next: your details");
+        expect(action()[0]).toHaveTextContent("Continue · ₹2,500");
+        // Your booking fills as each step is answered.
+        const card = screen.getByRole("complementary", {
+            name: "Your booking",
+        });
+        expect(card).toHaveTextContent("WhatPrivate session");
+        expect(card).toHaveTextContent("Length60 minutes");
+        expect(card).toHaveTextContent("WhoMeera Iyer");
+        expect(card).toHaveTextContent("WhenThu 22 Oct");
         fireEvent.click(action()[0]);
         await waitFor(() => expect(here().get("step")).toBe("details"));
 
@@ -325,30 +355,136 @@ describe.each(LOOKS)("booking in %s", (look) => {
     });
 });
 
-describe("Folio's sentence", () => {
-    it("lets What be changed from its phrase without walking back", async () => {
-        draw("folio", { customer: ASHA }, "service=svc_private&step=when");
-        const phrase = screen.getByRole("button", {
-            name: "Change what, Private session",
+describe("board C on a desk (U11)", () => {
+    it("keeps the steps answered above the question, each with Change, and the step's line", async () => {
+        draw("folio", { customer: ASHA }, AT_DETAILS);
+        await screen.findByText("Booking as Asha Kumar");
+        expect(screen.getByText("Step 1 of 2: Your details")).toBeVisible();
+        expect(
+            screen.getByRole("button", {
+                name: "Change what, Private session",
+            }),
+        ).toBeVisible();
+        const when = await screen.findByRole("button", {
+            name: /^Change when, Thu 22 Oct/,
         });
-        fireEvent.click(phrase);
-        const list = screen.getByRole("listbox", { name: "what" });
-        fireEvent.click(
-            within(list).getByRole("option", { name: /Hatha yoga/ }),
-        );
-        await waitFor(() => expect(here().get("service")).toBe("svc_hatha"));
-        expect(screen.queryByRole("listbox")).toBeNull();
+        fireEvent.click(when);
+        await waitFor(() => expect(here().get("step")).toBe("when"));
+        // Gone back to When: the time is still chosen.
+        expect(
+            await screen.findByRole("radio", { name: /8:00 am/ }),
+        ).toHaveAttribute("aria-checked", "true");
     });
 
-    it("is a dialog that holds focus, named Book a time", () => {
-        draw("folio");
-        const dialog = screen.getByRole("dialog", { name: "Book a time" });
-        expect(dialog).toHaveAttribute("aria-modal", "true");
-        expect(document.activeElement).toBe(
-            screen.getByRole("heading", {
-                name: "What would you like to book?",
-            }),
+    it("says a failed booking in the error colour, above the button that failed", async () => {
+        draw("quiet", { customer: ASHA }, AT_DETAILS);
+        await screen.findByText("Booking as Asha Kumar");
+        await waitFor(() =>
+            expect(action()[0]).not.toHaveAttribute("aria-disabled"),
         );
+        fireEvent.click(action()[0]);
+        await waitFor(() => expect(here().get("step")).toBe("pay"));
+        globalThis.fetch = vi.fn((url: string) =>
+            Promise.resolve(url.endsWith("/book") ? json({}, 500) : json(DAYS)),
+        ) as unknown as typeof fetch;
+        await act(async () => {
+            fireEvent.click(action()[0]);
+            await Promise.resolve();
+        });
+        const alert = await screen.findByRole("alert");
+        const card = screen.getByRole("complementary", {
+            name: "Your booking",
+        });
+        // In the card, over the button that failed, in the error colour.
+        expect(card).toContainElement(alert);
+        expect(
+            alert.compareDocumentPosition(action()[0]) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(alert.className).toMatch(/\bbg-destructive\b/);
+    });
+});
+
+describe("board C on a phone (U11)", () => {
+    it("asks one question a screen, says the step, and Back returns one", async () => {
+        viewport("phone");
+        draw("live", { customer: ASHA }, AT_DETAILS);
+        await screen.findByText("Booking as Asha Kumar");
+        expect(screen.getByText("Step 1 of 2: Your details")).toBeVisible();
+        // Only this step's question, with the choices so far as chips.
+        expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+        await waitFor(() =>
+            expect(
+                within(screen.getByRole("list", { name: "Chosen so far" }))
+                    .getAllByRole("listitem")
+                    .map((li) => li.textContent),
+            ).toEqual(["Private session", "Meera Iyer", "Thu 22 Oct, 8:00 am"]),
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Back a step" }));
+        await waitFor(() => expect(here().get("step")).toBe("when"));
+    });
+
+    it("a reload keeps the step: the address opens on it", async () => {
+        viewport("phone");
+        draw("quiet", { customer: ASHA }, AT_DETAILS);
+        expect(
+            await screen.findByRole("heading", { name: "Your details" }),
+        ).toBeVisible();
+        expect(here().get("step")).toBe("details");
+    });
+});
+
+describe("the frames board C replaced, parked (owner 8 Nov: kept, not deleted)", () => {
+    it("Folio's panel still draws as a dialog named Book a time", () => {
+        render(
+            <PanelFrame
+                look="folio"
+                business="Prana Yoga"
+                label="Book a time"
+                countText="Step 1 of 3"
+                count={{ at: 1, of: 3 }}
+                stepName="What"
+                onBack={null}
+                onClose={() => undefined}
+                heading={<h2>What would you like to book?</h2>}
+                bar={null}
+            >
+                <p>Steps</p>
+            </PanelFrame>,
+        );
+        expect(
+            screen.getByRole("dialog", { name: "Book a time" }),
+        ).toHaveAttribute("aria-modal", "true");
+    });
+
+    it("Quiet's page still draws its question and its bar", () => {
+        render(
+            <PageFrame
+                look="quiet"
+                business="Prana Yoga"
+                label="Book a time"
+                countText="Step 1 of 3"
+                count={{ at: 1, of: 3 }}
+                stepName="What"
+                onBack={null}
+                onClose={() => undefined}
+                heading={<h2>What would you like to book?</h2>}
+                bar={{
+                    summary: "",
+                    price: "₹2,500",
+                    action: {
+                        label: "Continue · ₹2,500",
+                        onPress: () => undefined,
+                        blocked: false,
+                    },
+                }}
+            >
+                <p>Steps</p>
+            </PageFrame>,
+        );
+        expect(
+            screen.getByRole("button", { name: "Continue · ₹2,500" }),
+        ).toBeVisible();
     });
 });
 
@@ -382,6 +518,28 @@ describe("Classic", () => {
         expect(
             screen.getByRole("heading", { name: "What would you like?" }),
         ).toBeVisible();
+    });
+
+    it("board C draws in Classic's own shapes when given no look (U16), ready for the switch", () => {
+        const { container } = render(
+            <LookBookingFlow
+                siteId="site_1"
+                page={PAGE}
+                apiUrl={API}
+                account={account()}
+            />,
+        );
+        expect(
+            container.querySelector('[data-booking-frame="sheets"]'),
+        ).not.toBeNull();
+        expect(
+            screen.getByRole("complementary", { name: "Your booking" }),
+        ).toBeVisible();
+        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
+        // Classic's filled button, not a look's sized one.
+        const button = action()[0];
+        expect(button).toHaveTextContent("Continue · ₹2,500");
+        expect(button.className).not.toMatch(/data-site-look/);
     });
 });
 

@@ -46,6 +46,7 @@ export function LookBooked({
     business,
     where,
     address,
+    phone = null,
     rules,
     zone,
     now,
@@ -63,6 +64,8 @@ export function LookBooked({
     where: string | null;
     /** The business's address, for Directions; null without one. */
     address: string | null;
+    /** The business's phone, for Call beside Directions (board C). */
+    phone?: string | null;
     rules: BookingPageData["rules"];
     zone: string;
     /** The page's clock, for a deadline already past; null before it ticks. */
@@ -123,11 +126,13 @@ export function LookBooked({
     const rows: [string, React.ReactNode][] = [
         ["Booking", booking.reference],
         ["When", phase.when],
-        ...(where || online
+        ...(where || online || address
             ? [
                   [
                       "Where",
-                      online ? "Online. The link to join is below." : where,
+                      online
+                          ? "Online. The link to join is below."
+                          : (address ?? where),
                   ] as [string, React.ReactNode],
               ]
             : []),
@@ -175,6 +180,15 @@ export function LookBooked({
             Directions
         </a>
     ) : null;
+    const callLink =
+        !online && phone ? (
+            <a
+                href={`tel:${phone}`}
+                className={quiet ? shape.link : shape.outline}
+            >
+                Call
+            </a>
+        ) : null;
 
     return (
         <div
@@ -301,6 +315,7 @@ export function LookBooked({
                     <div className="flex flex-wrap justify-center gap-x-6 gap-y-1.5">
                         {calendar}
                         {directionsLink}
+                        {callLink}
                     </div>
                 </div>
             ) : (
@@ -314,6 +329,7 @@ export function LookBooked({
                     </button>
                     {calendar}
                     {directionsLink}
+                    {callLink}
                 </div>
             )}
 

@@ -1,29 +1,42 @@
 "use client";
 
+import type { LookId } from "@saroh/block-contract";
+
+import { cn } from "../../lib/utils";
 import { bookStyles } from "../look-styles";
-import type { FrameProps } from "./frame-parts";
+import type { FrameBarProps, FrameProps } from "./frame-parts";
 import {
+    ActionButton,
     BackButton,
     BarContent,
+    BarError,
     CloseButton,
     Progress,
     useFrameEscape,
 } from "./frame-parts";
 
 /**
- * Live's frame (DEC-172, KD8, VB08a–e). On a phone, a full-height sheet
- * per step: Back, "Step 2 of 5 · Who" and Close, a segment per step, the
- * choices so far as chips, the question, and the step's button in the one
- * bar fixed at the thumb. On a desk, one page: the steps already answered
- * above the one being asked (What, Who and When together, B16), and "Your
- * booking" beside them with the button. Both are drawn and CSS shows one
- * (`max-[699px]:` / `min-[700px]:`), never a width read in script.
+ * Board C, "two columns with your booking" (FTB-BookFlow, plan U11): the
+ * booking frame for every look, and for Classic through `bookStyles()`.
+ * Grown from Live's sheets (DEC-172, VB08), so it keeps its name.
+ *
+ * - On a desk: Back, the business's name and Close across the top, a
+ *   hairline per step; the steps already answered (What, When, …, each
+ *   with Change) above the step's line ("Step 2 of 4: When") and its
+ *   question; "Your booking" beside them, filling as each step is
+ *   answered, the price never hidden, and the step's button under it (a
+ *   hint in its place while there is nothing to go on with).
+ * - On a phone: one question a screen. Back, "Step 2 of 4: When" and
+ *   Close; the choices so far as chips; the question; and the step's
+ *   button in the one bar fixed at the thumb, drawn only once there is
+ *   something to go on with.
+ *
+ * Both are drawn and CSS shows one (`max-[699px]:` / `min-[700px]:`),
+ * never a width read in script. Escape and Close leave the booking.
  */
-/** VB08's hairlines: 4px, 2px corners, 4px apart (`.prog`, `.pg`). */
-const LIVE_SEGMENT = "h-1 rounded-[2px]";
-/** VB08's step title: 40px on a phone (`.d3`), 56px on a desk (`.d2`). */
-const TITLE =
-    "[&>h2]:text-[calc(2.5rem*var(--site-heading-scale,1))] min-[700px]:[&>h2]:text-[calc(3.5rem*var(--site-heading-scale,1))]";
+const SEGMENT = "h-1 rounded-[2px]";
+/** The question: the look's own heading face, set left beside the card. */
+const TITLE = "[&>h2]:text-left";
 
 export function SheetsFrame(props: FrameProps) {
     const {
@@ -43,89 +56,161 @@ export function SheetsFrame(props: FrameProps) {
     } = props;
     useFrameEscape(onClose);
     const shape = bookStyles(look);
-    const where = [countText, stepName].filter(Boolean).join(" · ");
+    const where = countText
+        ? stepName
+            ? `${countText}: ${stepName}`
+            : countText
+        : null;
     return (
         <div
             data-booking-frame="sheets"
             style={shape.pill}
             className="bg-site-bg text-site-fg max-[699px]:min-h-[100dvh]"
         >
-            {/* The phone's sheet head. */}
-            <div className="px-4 pb-2.5 min-[700px]:hidden">
-                <div className="grid h-[60px] grid-cols-[44px_minmax(0,1fr)_44px] items-center">
+            {/* The phone's head. */}
+            <div className="pb-1 min-[700px]:hidden">
+                <div className="border-site-border grid h-14 grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b px-3">
                     {onBack ? (
-                        <BackButton onBack={onBack} />
+                        <BackButton onBack={onBack} icon={shape.icon} />
                     ) : (
                         <span aria-hidden="true" />
                     )}
-                    <p className="text-center text-[14.5px] font-bold">
-                        {where || label}
+                    <p className="truncate text-center text-[14.5px] font-semibold">
+                        {where ?? label}
                     </p>
-                    <CloseButton onClose={onClose} />
+                    <CloseButton onClose={onClose} icon={shape.icon} />
                 </div>
                 {count ? (
                     <Progress
                         count={count}
-                        className="gap-1"
-                        segment={LIVE_SEGMENT}
+                        className="mt-3 gap-1 px-5"
+                        segment={SEGMENT}
+                        done="bg-site-accent"
                     />
                 ) : null}
             </div>
-            {/* The desk's page head. */}
-            <div className="mx-auto max-w-[1180px] px-10 max-[699px]:hidden">
-                <div className="flex h-[76px] items-center gap-4">
-                    {onBack ? <BackButton onBack={onBack} /> : null}
-                    <p className="font-site-heading flex-1 truncate text-[22px] font-extrabold tracking-[-0.02em]">
+            {/* The desk's head. */}
+            <div className="max-[699px]:hidden">
+                <div className="border-site-border flex h-[72px] items-center gap-4 border-b px-10">
+                    <div className="flex flex-1">
+                        {onBack ? (
+                            <BackButton
+                                onBack={onBack}
+                                icon={shape.icon}
+                                withWord
+                            />
+                        ) : null}
+                    </div>
+                    <p className="font-site-heading truncate text-[22px]">
                         {business}
                     </p>
-                    <p className="text-[16px] font-bold">{label}</p>
                     <div className="flex flex-1 justify-end">
-                        <CloseButton onClose={onClose} withWord />
+                        <CloseButton
+                            onClose={onClose}
+                            icon={shape.icon}
+                            withWord
+                        />
                     </div>
                 </div>
                 {count ? (
                     <Progress
                         count={count}
-                        className="gap-1"
-                        segment={LIVE_SEGMENT}
+                        className="mt-5 gap-1 px-10"
+                        segment={SEGMENT}
+                        done="bg-site-accent"
                     />
                 ) : null}
             </div>
 
             <div
                 style={shape.radii}
-                className="mx-auto grid max-w-[1180px] gap-8 px-4 pb-40 pt-5 min-[700px]:grid-cols-[minmax(0,1fr)_420px] min-[700px]:gap-12 min-[700px]:px-10 min-[700px]:pb-16 min-[700px]:pt-7"
+                className={cn(
+                    "mx-auto grid max-w-[1200px] px-5 pt-5 min-[700px]:gap-16 min-[700px]:px-10 min-[700px]:pb-16 min-[700px]:pt-10",
+                    bar
+                        ? "min-[700px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+                        : "min-[700px]:max-w-[760px]",
+                    bar?.action ? "pb-40" : "pb-16",
+                )}
             >
-                <div data-site-fade="" className="min-w-0">
-                    {top ? <div className="mb-4">{top}</div> : null}
+                <div data-site-fade="" className="grid min-w-0 content-start">
                     {earlier ? (
-                        <div className="mb-4 grid gap-3 max-[699px]:hidden">
-                            {earlier}
-                        </div>
+                        <div className="mb-6 max-[699px]:hidden">{earlier}</div>
+                    ) : null}
+                    {top ? (
+                        <div className="mb-4 min-[700px]:hidden">{top}</div>
+                    ) : null}
+                    {where ? (
+                        <p className="text-site-muted mb-3 text-[15px] max-[699px]:hidden">
+                            {where}
+                        </p>
                     ) : null}
                     <div className={TITLE}>{heading}</div>
-                    <div className="mt-5">{children}</div>
+                    <div className="mt-6">{children}</div>
                 </div>
-                {bar ? (
-                    <aside
-                        aria-label="Your booking"
-                        className="bg-site-surface rounded-site-photo sticky top-6 self-start p-6 shadow-[0_1px_0_rgba(0,0,0,.04),0_18px_40px_-24px_rgba(0,0,0,.35)] max-[699px]:hidden"
-                    >
-                        <p className="text-site-muted mb-3 text-[13px] font-bold tracking-[0.02em]">
-                            Your booking
-                        </p>
-                        <BarContent bar={bar} look={look} stack />
-                    </aside>
-                ) : null}
+                {bar ? <BookingCard bar={bar} look={look} /> : null}
             </div>
-            {bar ? (
+            {bar?.action ? (
                 <div
                     data-booking-bar=""
-                    className="bg-site-bg fixed inset-x-0 bottom-[var(--site-consent-offset,0px)] z-50 px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_24px_-16px_rgba(0,0,0,.25)] min-[700px]:hidden"
+                    className="bg-site-bg border-site-border fixed inset-x-0 bottom-[var(--site-consent-offset,0px)] z-50 border-t px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 min-[700px]:hidden"
                 >
-                    <BarContent bar={bar} look={look} />
+                    <BarContent bar={{ ...bar, price: "" }} look={look} stack />
                 </div>
             ) : null}
         </div>
+    );
+}
+
+/**
+ * "Your booking" on a desk (board C `.sumc`): the rows so far, the total
+ * with its GST, and the step's one button, or what to do to go on.
+ */
+function BookingCard({ bar, look }: { bar: FrameBarProps; look?: LookId }) {
+    const { rows = [], total, gst, hint, action } = bar;
+    return (
+        <aside
+            aria-label="Your booking"
+            className="bg-site-surface border-site-border rounded-site-s sticky top-6 grid content-start gap-4 self-start border p-7 max-[699px]:hidden"
+        >
+            <p className="font-site-heading text-[24px] leading-tight">
+                Your booking
+            </p>
+            {rows.length > 0 ? (
+                <dl className="grid gap-3">
+                    {rows.map(([k, v]) => (
+                        <div
+                            key={k}
+                            className="flex justify-between gap-4 text-[16px]"
+                        >
+                            <dt className="text-site-muted shrink-0">{k}</dt>
+                            <dd className="min-w-0 text-right [overflow-wrap:anywhere]">
+                                {v}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : null}
+            {total ? (
+                <p className="border-site-border flex justify-between gap-4 border-t pt-4 text-[18px] font-semibold">
+                    <span>{total.label}</span>
+                    <span className="tabular-nums">{total.amount}</span>
+                </p>
+            ) : null}
+            {gst ? <p className="text-site-muted text-[14px]">{gst}</p> : null}
+            {bar.status ? (
+                <p
+                    role="status"
+                    className="text-site-fg text-[14px] font-medium"
+                >
+                    {bar.status}
+                </p>
+            ) : null}
+            <BarError text={bar.error} />
+            {action ? (
+                <ActionButton action={action} look={look} className="w-full" />
+            ) : hint ? (
+                <p className="text-site-muted text-[15px]">{hint}</p>
+            ) : null}
+        </aside>
     );
 }

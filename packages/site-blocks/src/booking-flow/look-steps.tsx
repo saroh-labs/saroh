@@ -71,9 +71,19 @@ function Choice({
     );
 }
 
-/** "60 min · with Meera", short: the line under a service's name. */
+/**
+ * "60 min · one-to-one · with Meera", short: the line under a service's
+ * name, its length and size (board C: one-to-one or the class's size).
+ */
 export function serviceShort(service: BookingService): string {
-    const parts = [`${service.durationMinutes} min`];
+    const parts = [
+        `${service.durationMinutes} min`,
+        service.kind === "class"
+            ? `class of ${service.capacity}`
+            : service.capacity > 1
+              ? `up to ${service.capacity}`
+              : "one-to-one",
+    ];
     if (service.staff.length === 1) parts.push(`with ${service.staff[0]}`);
     else if (service.staff.length > 1) parts.push("any teacher");
     return parts.join(" · ");

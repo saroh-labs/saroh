@@ -34,6 +34,7 @@ export function LookStepBody({
     callReach,
     codeRef,
     choose,
+    errorAbove = false,
 }: {
     step: LookStep;
     look?: LookId;
@@ -48,6 +49,8 @@ export function LookStepBody({
         person: (id: string | null) => void;
         start: (start: BookingStart | null) => void;
     };
+    /** An error is said above the step's button instead (`stepBar`). */
+    errorAbove?: boolean;
 }) {
     const { s, times, words, act, pick } = flow;
     const { service, zone } = times;
@@ -57,11 +60,12 @@ export function LookStepBody({
         times.person === null
             ? (times.days?.days.flatMap((d) => d.starts).at(0) ?? null)
             : null;
-    const message = s.message ? (
-        <div className="mb-4">
-            <FlowMessageLine message={s.message} />
-        </div>
-    ) : null;
+    const message =
+        s.message && !(errorAbove && s.message.tone === "error") ? (
+            <div className="mb-4">
+                <FlowMessageLine message={s.message} />
+            </div>
+        ) : null;
     switch (step) {
         case "what":
             return (

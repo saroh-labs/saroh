@@ -1,5 +1,4 @@
 import type { BookingPresentation, LookId } from "@saroh/block-contract";
-import { LOOKS } from "@saroh/block-contract";
 
 import { cn } from "../lib/utils";
 import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
@@ -245,12 +244,19 @@ const CLASSIC_CHOICE: LookChoice = {
 };
 
 /**
+ * Board C, "two columns with your booking" (FTB-BookFlow, plan U11): the
+ * one frame every look and Classic draw the steps in. Each look's own
+ * frame from DEC-172 (`LOOKS[look].booking`: Folio's panel, Quiet's page)
+ * is parked, unwired, beside it in `frames/`.
+ */
+export const BOOKING_FRAME: BookingPresentation = "sheets";
+
+/**
  * The one place the booking screens decide "no look" (plan U16, KTD-1): a
- * look gets exactly its shapes and frame above, so its render never
- * changes; no look (Classic; DEC-288 keeps the look list at three) gets
- * Classic's own button, quiet button, text action, field and option rows
- * (`styles.ts`) on the one-question page frame, Classic's corners left as
- * they are.
+ * look gets exactly its shapes above; no look (Classic; DEC-288 keeps the
+ * look list at three) gets Classic's own button, quiet button, text
+ * action, field and option rows (`styles.ts`), Classic's corners left as
+ * they are. Both draw board C's frame.
  */
 export function bookStyles(look?: LookId): BookStyles {
     if (look) {
@@ -263,7 +269,7 @@ export function bookStyles(look?: LookId): BookStyles {
             fieldBad: lookFieldBad,
             choice: LOOK_CHOICE[look],
             heading: STEP_HEADING[look],
-            frame: LOOKS[look].booking,
+            frame: BOOKING_FRAME,
             pill: FRAME_PILL,
             radii: FRAME_RADII,
         };
@@ -277,6 +283,6 @@ export function bookStyles(look?: LookId): BookStyles {
         fieldBad: "border-site-fg border-2",
         choice: CLASSIC_CHOICE,
         heading: classicHeading,
-        frame: "page",
+        frame: BOOKING_FRAME,
     };
 }

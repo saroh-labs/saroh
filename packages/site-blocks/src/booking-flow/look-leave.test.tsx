@@ -216,7 +216,11 @@ async function toPayStep() {
         />,
     );
     await screen.findByText("Booking as Asha Kumar");
-    await waitFor(() => expect(action()).not.toHaveAttribute("aria-disabled"));
+    // A fresh page opens on When until its times are read: no button there.
+    await waitFor(() => {
+        expect(action()).toHaveAttribute("data-booking-action");
+        expect(action()).not.toHaveAttribute("aria-disabled");
+    });
     fireEvent.click(action());
     await waitFor(() =>
         expect(new URLSearchParams(window.location.search).get("step")).toBe(
@@ -250,9 +254,7 @@ describe("leaving a look's booking", () => {
         serving.released = "HELD";
         await toPaying();
         await act(async () => {
-            fireEvent.click(
-                screen.getByRole("button", { name: "Close booking" }),
-            );
+            fireEvent.click(screen.getByRole("button", { name: "Close" }));
             await Promise.resolve();
         });
         expect(

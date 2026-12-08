@@ -1,15 +1,18 @@
 import type { FrameBarProps } from "./frames/frame-parts";
 import type { LookStep } from "./look-words";
-import { finalLabel, nextLabel } from "./look-words";
+import { continueLabel, finalLabel } from "./look-words";
 import type { BookingFlowEngine } from "./use-booking-flow";
 
 /**
- * A look's step button and the bar it sits in (DEC-172, U10): one filled
- * button per view, saying what happens next — "Next: pick a time", "Pay
- * ₹2,500 and book", "Confirm booking". A step that can't go yet draws it
- * quiet, and pressing it says what is missing instead (`onNudge`); on Your
- * details before the code, pressing it sends the code or asks for it
- * (`pressCode`, given by the frame's owner). Nothing here books but `act.confirm`, Classic's own.
+ * A look's step button and "Your booking" around it (DEC-172, U10; board
+ * C, U11): one filled button per view, saying what happens next —
+ * "Continue · ₹2,500", "Pay ₹2,500 and book", "Confirm booking". Until a
+ * service (on What) or a time (on When) is picked there is no button: the
+ * card says what to do, and a phone shows no bar. A step that can't go
+ * yet draws it quiet, and pressing it says what is missing instead
+ * (`onNudge`); on Your details before the code, pressing it sends the
+ * code or asks for it (`pressCode`, given by the frame's owner). Nothing
+ * here books but `act.confirm`, Classic's own.
  */
 export function stepBar({
     view,
@@ -18,14 +21,24 @@ export function stepBar({
     nudge,
     onNudge,
     go,
+    card,
 }: {
     view: LookStep | null;
     flow: BookingFlowEngine;
-    /** The step after this one, for "Next: …". */
+    /** The step after What. */
     next: LookStep | null;
     nudge: string | null;
     onNudge: (text: string) => void;
     go: (step: LookStep | null) => void;
+    /** What the card says that the engine doesn't hold. */
+    card: {
+        /** Who takes it, where there is a choice; null asks nothing. */
+        who: string | null;
+        /** "Video call", or the address (else the business) for a visit. */
+        where: string | null;
+        /** The tax in the price, in whole words (`lookGstText`). */
+        gst: string | null;
+    };
 }): {
     bar: FrameBarProps | null;
     /** The button's press; `pressCode` sends or asks for the code. */
@@ -71,24 +84,55 @@ export function stepBar({
         payingNow: words.payingNow,
         waitMode: flow.waitMode,
     });
+    // The price as it stands: on the Continue button and in the card.
+    const price = words.waiting
+        ? ""
+        : (words.price ?? (words.free ? words.due : ""));
     const label =
-        view === "when" && !chosen
-            ? "Pick a time first"
-            : view === "pay" || (view === "details" && !flow.lookPay)
-              ? final
-              : nextLabel(next ?? "details");
+        view === "pay" || (view === "details" && !flow.lookPay)
+            ? final
+            : continueLabel(price);
+    // Nothing to go on with yet: no button, so no bar on a phone, and the
+    // card says what to do instead (board C, #11).
+    const waitingFor =
+        view === "what" && !service
+            ? "Pick what you'd like to book to go on."
+            : view === "when" && !chosen
+              ? "Pick a time to go on."
+              : null;
     const blocked =
-        view === "what"
-            ? !service
-            : view === "when"
-              ? !chosen
-              : view === "details"
-                ? !customer || !!flow.block
-                : view === "pay"
-                  ? !!flow.block
-                  : false;
+        view === "details"
+            ? !customer || !!flow.block
+            : view === "pay"
+              ? !!flow.block
+              : false;
     const paying = view === "pay" || view === "details";
+    const rows: [string, string][] = [
+        ["What", service?.name ?? "Not picked yet"],
+        ["Length", service ? `${service.durationMinutes} minutes` : "—"],
+        ...(card.who !== null ? [["Who", card.who] as [string, string]] : []),
+        ["When", flow.whenText || "Not picked yet"],
+        ...(card.where ? [["Where", card.where] as [string, string]] : []),
+        ...(view === "pay" && words.chosenPay
+            ? [["Paying", words.chosenPay.label] as [string, string]]
+            : []),
+    ];
+    const totalAmount = paying ? words.due : price;
     const bar: FrameBarProps = {
+        rows,
+        total:
+            service && totalAmount
+                ? {
+                      label:
+                          paying && words.dueLabel ? words.dueLabel : "Total",
+                      amount: totalAmount,
+                  }
+                : null,
+        gst: service && totalAmount ? card.gst : null,
+        hint: waitingFor,
+        // With no button to fail, the step says it under its heading.
+        error:
+            !waitingFor && s.message?.tone === "error" ? s.message.text : null,
         summary:
             view === "what"
                 ? service
@@ -101,12 +145,14 @@ export function stepBar({
             ? words.due
             : (words.price ?? (words.free ? words.due : "")),
         status: s.message?.tone === "error" ? null : nudge,
-        action: {
-            label,
-            onPress: () => undefined,
-            blocked,
-            busy: s.submitting,
-        },
+        action: waitingFor
+            ? null
+            : {
+                  label,
+                  onPress: () => undefined,
+                  blocked,
+                  busy: s.submitting,
+              },
     };
     return { bar, press };
 }
