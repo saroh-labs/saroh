@@ -32,6 +32,20 @@ export const AI_APP_CARDS = [
  * /integrations: only what works for a business outside India today, then the
  * one list of what's coming, marked as saroh.in marks its own, with no dates.
  */
+/**
+ * Global's one payment provider (app.saroh.in lib/providers/rows.ts: a
+ * restricted key, and Stripe's hosted Checkout, owner 7 Nov). Drawn first
+ * only while the API says card payments online are on (`cardOnline`, the
+ * STRIPE_PAYMENTS flag; on for everyone 6 Dec 2026), so it is kept out of
+ * INTEGRATIONS, whose words name no provider (page-words.test.ts).
+ */
+export const STRIPE_CARD = {
+    name: "Stripe",
+    category: "Payments",
+    line: "Customers pay by card online, on Stripe's own checkout, into your own Stripe account.",
+    where: "Find it in Settings › Integrations",
+} as const;
+
 export const INTEGRATIONS = {
     title: "Integrations",
     intro: "What Saroh works with today, and what isn't built yet.",

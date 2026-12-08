@@ -10,10 +10,10 @@ import { textLinkClasses } from "@saroh/marketing/text-link";
 import Link from "next/link";
 
 import { JsonLd } from "@/components/shared/json-ld";
-import { INTEGRATIONS as page } from "@/content/integrations";
+import { INTEGRATIONS as page, STRIPE_CARD } from "@/content/integrations";
 import { planWords } from "@/content/plan-words";
 import { featuresOff } from "@/lib/feature-switches";
-import { paidPlansOn } from "@/lib/plans";
+import { paidPlansOn, readPricing } from "@/lib/plans";
 import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { pageOf } from "@/lib/site-map";
@@ -30,7 +30,9 @@ const live = [
 
 /** saroh.in's Integrations: its cards, not links here as there's no page behind them. */
 export default async function IntegrationsPage() {
-    const words = planWords(await paidPlansOn());
+    const pricing = await readPricing();
+    const words = planWords(await paidPlansOn(pricing));
+    const cards = pricing?.cardOnline ? [STRIPE_CARD, ...live] : live;
     return (
         <div data-page-type={entry.type}>
             <JsonLd data={pageSchema(entry)} />
@@ -43,7 +45,7 @@ export default async function IntegrationsPage() {
             <Container className="pt-10">
                 <h2 className="sr-only">Available now</h2>
                 <SwipeRow label="Available now">
-                    {live.map((item) => (
+                    {cards.map((item) => (
                         <div
                             key={item.name}
                             className="grid h-full content-start gap-3.5 rounded-mk-card border border-border bg-card p-[22px] text-foreground"
