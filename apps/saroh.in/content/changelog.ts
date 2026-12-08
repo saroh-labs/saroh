@@ -60,6 +60,40 @@ export const changelogHref = (slug: string) => `/changelog/${slug}`;
 
 export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     /**
+     * Google Calendar for everyone (GOOGLE_CALENDAR and GOOGLE_CALENDAR_PUSH
+     * on, 8 Dec 2026, after Google's review). A server flag, not a release
+     * switch, so no `waitsFor`. Free is locked (calendar-allowed.ts).
+     */
+    {
+        slug: "google-calendar",
+        publishOn: "2026-12-08",
+        kind: "New",
+        title: "Google Calendar and Meet",
+        summary:
+            "Connect your Google Calendar: your bookings go on it with the customer invited, busy times there keep those slots off your booking page, and online sessions get a Google Meet link.",
+        lead: "Saroh now works with the calendar you already live in. Each person who takes bookings connects their own Google Calendar, on paid plans.",
+        sections: [
+            {
+                name: "Bookings on your calendar",
+                // calendar-bookings.service.ts: events with sendUpdates=all.
+                body: "A booking made in Saroh goes on your Google Calendar with your customer invited, and a move or a cancel updates it. Pick which calendar it goes on in Settings › Integrations › Google Calendar.",
+            },
+            {
+                name: "Busy is busy",
+                // calendar-busy.handler.ts; GOOGLE_CALENDAR_PUSH for seconds.
+                body: "Time that's busy on the calendars you choose isn't offered on your booking page. Saroh hears about a change in Google within seconds, so a lunch you add there blocks that time straight away.",
+            },
+            {
+                name: "Google Meet links",
+                // meet-card.tsx: who can join, business › service › booking.
+                body: "An online session gets a Google Meet link made for it. Choose who can join for the whole business, a service or one booking.",
+            },
+        ],
+        signoff: "Team Saroh",
+        description:
+            "Connect Google Calendar to Saroh: bookings on your calendar with the customer invited, busy times kept off your booking page, and Google Meet links.",
+    },
+    /**
      * AI apps and the API, released together (FEATURE_RELEASE.md): moved
      * from WAITING_ENTRIES by the release commit. `publishOn` is the release
      * day: move it if the release moves. Each keeps its `waitsFor`.

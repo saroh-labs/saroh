@@ -143,8 +143,7 @@ describe("the two lists together", () => {
     it("list as integrations only what connects to another service", () => {
         expect(plannedIntegrations.map((row) => row.name)).toEqual([
             "Automatic WhatsApp messages",
-            "Google Calendar sync",
-            "Google Meet and Zoom links",
+            "Zoom links",
             "Posting to social networks",
             "Shopify import",
             "PhonePe",
