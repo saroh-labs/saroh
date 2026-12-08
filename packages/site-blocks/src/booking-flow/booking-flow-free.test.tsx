@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignedInCustomer } from "../account/api";
@@ -13,9 +13,14 @@ import { pressDay } from "./test-press-day";
 
 /**
  * A free service on the booking page (DEC-261): "Free" where the price
- * would be, no way to pay asked, "Book" on the button, and a confirmation
- * that never mentions paying.
+ * would be, no way to pay asked, and a confirmation that never mentions
+ * paying. Drawn with no look: Classic books in board C since C3.
  */
+
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/book",
+}));
 
 const API = "https://api.test";
 
@@ -184,19 +189,32 @@ describe("booking a free service (DEC-261)", () => {
                 account={account()}
             />,
         );
+        const action = () =>
+            screen
+                .getAllByRole("button")
+                .find((b) => b.hasAttribute("data-booking-action")) ??
+            document.body;
+        const step = () =>
+            new URLSearchParams(window.location.search).get("step");
         fireEvent.click(
             screen.getByRole("radio", { name: /Free trial class/ }),
         );
+        fireEvent.click(action());
+        await waitFor(() => expect(step()).toBe("when"));
         await pressDay();
         fireEvent.click(
             await screen.findByRole("radio", {
                 name: "7:00 am with Karan Mehta",
             }),
         );
+        fireEvent.click(action());
+        await waitFor(() => expect(step()).toBe("details"));
+        // No way to pay is asked: Your details books it.
         expect(screen.queryByRole("radio", { name: /Pay at the desk/ })).toBe(
             null,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Book" }));
+        expect(action()).toHaveTextContent("Confirm booking");
+        fireEvent.click(action());
 
         expect(
             await screen.findByText("It's free. There's nothing to pay."),

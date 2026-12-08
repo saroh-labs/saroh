@@ -7,7 +7,10 @@ import {
     asNewVisitor,
     nameThenBook,
     readSiteCode,
+    signInOnDetails,
     signInOnSheet,
+    stepAction,
+    stepOf,
 } from "./site-codes";
 
 /**
@@ -144,27 +147,32 @@ test.describe("the account area (A5)", () => {
         test.setTimeout(120_000);
         const email = `a6-${testInfo.project.name}-${Date.now()}@example.in`;
 
-        // Book the walkthrough, paying at the desk, signing in at the end.
-        await page.goto(`${SITE}/book`);
+        // Book the walkthrough, signing in with the code inside Your
+        // details, paying at the desk.
+        await page.goto(`${SITE}/book?step=what`);
         await page
             .getByRole("radio", { name: /Warehouse walkthrough/ })
             .click();
+        // Board C: each step's button moves on (who, when the walkthrough
+        // has more than one person).
+        while (stepOf(page) !== "when") {
+            const before = stepOf(page);
+            await stepAction(page).click();
+            await expect.poll(() => stepOf(page)).not.toBe(before);
+        }
         const openDays = page.getByRole("radio", { name: /times? free/ });
         await expect(openDays.first()).toBeVisible({ timeout: 15_000 });
         await openDays.nth((await openDays.count()) - 1).click();
         const times = page.locator('[role="radiogroup"] button[role="radio"]', {
-            hasText: /^\d{1,2}:\d{2} [ap]m$/,
+            hasText: /^\d{1,2}:\d{2} [ap]m/,
         });
         await expect(times.first()).toBeVisible({ timeout: 15_000 });
         await times.first().click();
-        await page.getByRole("radio", { name: /Pay at the desk/ }).click();
-        await page
-            .getByRole("button", { name: "Continue to sign in" })
-            .first()
-            .click();
-        await signInOnSheet(page, email);
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toBe("details");
+        await signInOnDetails(page, email);
         // A new account: its name is asked once signed in.
-        await nameThenBook(page, "Asha Rao");
+        await nameThenBook(page, "Asha Rao", /Pay at the desk/);
         await expect(
             page.getByRole("heading", { name: "You're booked, Asha." }),
         ).toBeVisible({ timeout: 15_000 });

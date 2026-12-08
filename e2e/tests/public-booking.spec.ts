@@ -7,8 +7,10 @@ import { ignoreHTTPSErrors, urls } from "../playwright.config";
 import {
     asNewVisitor,
     expectNoZoomOnFocus,
-    nameThenBook,
-    signInOnSheet,
+    pressOnAndBook,
+    signInOnDetails,
+    stepAction,
+    stepOf,
 } from "./site-codes";
 
 /**
@@ -17,9 +19,11 @@ import {
  * desk — and pay now, where the time is held while the customer pays and
  * nobody else can book it.
  *
- * Sign-in is always on (round-2 A9): every booking here gives a name, taps
- * "Continue to sign in", and confirms a fresh email with the code the fake
- * transport leaves in its outbox (`site-codes.ts`). The booking is made by
+ * Sign-in is always on (round-2 A9): every booking here gives a name and
+ * a fresh email on Your details, and confirms it there with the code the
+ * fake transport leaves in its outbox (`site-codes.ts`). Classic books in
+ * board C's frame since the Classic switch (C3): one question a screen,
+ * the step in the address, how to pay a step of its own after Your details. The booking is made by
  * the site's server with the session, so the tests find it by that email
  * in the team's calendar, and a pay-now hold by the token its payment and
  * its poll carry.
@@ -71,15 +75,24 @@ async function pickTime(
     const fromEnd = 1 + slot + (phone ? 4 : 0);
     await page.goto(`${SITE}/book`);
     await expect(
-        page.getByRole("heading", { name: "Make a booking" }),
+        page.getByRole("heading", { name: "What would you like to book?" }),
     ).toBeVisible();
     const daysRead = page.waitForRequest((r) =>
         /\/public\/sites\/[^/]+\/services\/[^/]+\/days$/.test(
             new URL(r.url()).pathname,
         ),
     );
-    await page.getByRole("radio", { name: new RegExp(SERVICE) }).click();
+    await page
+        .getByRole("radio", { name: new RegExp(SERVICE) })
+        .filter({ visible: true })
+        .first()
+        .click();
     const daysUrl = (await daysRead).url();
+    // Choosing stays on What; the step's button moves on, past Who.
+    await stepAction(page).click();
+    await expect.poll(() => stepOf(page)).toMatch(/^(who|when)$/);
+    if (stepOf(page) === "who") await stepAction(page).click();
+    await expect.poll(() => stepOf(page)).toBe("when");
     const serviceId = new URL(daysUrl).pathname.split("/")[5] ?? "";
     const openDays = page.getByRole("radio", { name: /times? free/ });
     await expect(openDays.first()).toBeVisible({ timeout: 15_000 });
@@ -94,45 +107,42 @@ async function pickTime(
     const time = times.first();
     const label = (await time.innerText()).trim();
     await time.click();
-    await expect(
-        page.getByRole("button", { name: `Edit the time, ${label}` }),
-    ).toBeVisible();
+    await expect(time).toHaveAttribute("aria-checked", "true");
     return { label, serviceId, daysUrl };
 }
 
 /**
- * Who they are: nothing typed before signing in. The email is confirmed
- * with a code (A9), and a new account's name is asked after it.
+ * Who they are, on Your details: a name and an email confirmed with a code
+ * inside the step (A9). A phone is offered, and only offered (UX-049):
+ * left empty, the booking goes on.
  */
 async function details(page: Page) {
+    await stepAction(page).click();
+    await expect.poll(() => stepOf(page)).toBe("details");
     await expect(
-        page.getByText(/You'll confirm your email with a code/),
+        page.getByRole("heading", { name: "Your details" }),
     ).toBeVisible();
-    // No guest form: nobody types an email on the page. A phone is
-    // offered, and only offered (UX-049): left empty, the booking goes on.
-    await expect(page.getByLabel("Email")).toHaveCount(0);
-    await expect(page.getByLabel(/Phone/)).toHaveAccessibleName(
-        "Phone (optional)",
-    );
-    // Signed out, no name is asked for: an account that has one already
-    // would have typed it for nothing.
-    await expect(page.getByLabel("Name")).toHaveCount(0);
+    const phone = page.getByLabel(/^Phone/).filter({ visible: true });
+    await expect(phone).toHaveAccessibleName(/^Phone Optional/);
     // A phone doesn't zoom into the field, and offers the right keyboard.
-    await expectNoZoomOnFocus(page.getByLabel(/Phone/));
-    await expect(page.getByLabel(/Phone/)).toHaveAttribute("inputmode", "tel");
+    await expectNoZoomOnFocus(phone);
+    await expect(phone).toHaveAttribute("inputmode", "tel");
 }
 
-/**
- * The last step: sign in with a code. These are new accounts, so the page
- * then asks their name, and the next press makes the booking.
- */
-async function continueAndSignIn(page: Page, email: string) {
-    await page
-        .getByRole("button", { name: "Continue to sign in" })
-        .first()
-        .click();
-    await signInOnSheet(page, email);
-    await nameThenBook(page, "Asha Rao");
+/** Signs in with a code on Your details, then on to How would you like to pay?. */
+async function signInToPay(page: Page, email: string) {
+    await signInOnDetails(page, email, "Asha Rao");
+    await stepAction(page).click();
+    await expect.poll(() => stepOf(page)).toBe("pay");
+    await expect(
+        page.getByRole("heading", { name: "How would you like to pay?" }),
+    ).toBeVisible();
+}
+
+/** Signs in on Your details and books, keeping the way to pay chosen (or `pay`). */
+async function signInAndBook(page: Page, email: string, pay?: RegExp) {
+    await signInOnDetails(page, email, "Asha Rao");
+    await pressOnAndBook(page, pay);
 }
 
 /** The pay token a hold's payment is started with (E11). */
@@ -214,7 +224,11 @@ test.describe("the booking page", () => {
                 new URL(r.url()).pathname,
             ),
         );
-        await page.getByRole("radio", { name: new RegExp(SERVICE) }).click();
+        await page
+            .getByRole("radio", { name: new RegExp(SERVICE) })
+            .filter({ visible: true })
+            .first()
+            .click();
         const serviceId =
             new URL((await daysRead).url()).pathname.split("/")[5] ?? "";
 
@@ -224,30 +238,38 @@ test.describe("the booking page", () => {
         await page.goto(
             `${SITE}/book?service=${encodeURIComponent(serviceId)}`,
         );
-        await expect(
-            page.getByRole("button", {
-                name: `Edit what you're booking, ${SERVICE}`,
-            }),
-        ).toBeVisible();
+        // Past What: the service is chosen, so it opens on Who or When.
+        await expect.poll(() => stepOf(page)).toMatch(/^(who|when)$/);
+        expect(new URL(page.url()).searchParams.get("service")).toBe(serviceId);
     });
 
-    test("the header names the clinic's place and phone, read on the server (E6)", async ({
+    test("Your booking names the clinic's place, read on the server (E6)", async ({
         page,
-    }) => {
+    }, testInfo) => {
+        // Board C (C3) keeps "Your booking" beside the steps on a desk only;
+        // a phone shows the choices as chips.
+        test.skip(
+            testInfo.project.name.startsWith("phone"),
+            "Your booking is the desk's card",
+        );
         // Read only: Kavi Dental is a film set. The page reads the public
         // visit on the server; the check it ran came from a "use client"
-        // module, so every header fell back to the business's name alone.
+        // module, so every page fell back to the business's name alone.
         const renderer = new URL(urls.RENDERER_URL);
         await page.goto(
             `${renderer.protocol}//kavi-dental.${renderer.host}/book`,
         );
-        const header = page.locator("section").first();
+        await page
+            .getByRole("radiogroup", { name: "What would you like to book?" })
+            .filter({ visible: true })
+            .getByRole("radio")
+            .first()
+            .click();
         await expect(
-            header.getByText(/12th Main, Indiranagar, Bengaluru/),
+            page
+                .getByRole("complementary", { name: "Your booking" })
+                .getByText(/12th Main, Indiranagar, Bengaluru/),
         ).toBeVisible();
-        await expect(
-            header.getByRole("link", { name: "+91 00000 00005" }),
-        ).toHaveAttribute("href", "tel:+910000000005");
     });
 
     test("pay at the desk: signed in at the last step, booked, and in the team's calendar as paid at the desk", async ({
@@ -259,9 +281,7 @@ test.describe("the booking page", () => {
 
         // Days say what they are: how many are free, Full, Closed, or No
         // times (open, but nobody takes this service then: the first day is
-        // today, and on a weekend that is what Northwind's says). The strip
-        // has folded to its row: Edit shows it, and the time stands.
-        await page.getByRole("button", { name: /^Edit the day/ }).click();
+        // today, and on a weekend that is what Northwind's says).
         await expect(
             page
                 .getByRole("radiogroup", { name: "Day" })
@@ -273,8 +293,7 @@ test.describe("the booking page", () => {
         );
 
         await details(page);
-        await page.getByRole("radio", { name: /Pay at the desk/ }).click();
-        await continueAndSignIn(page, email);
+        await signInAndBook(page, email, /Pay at the desk/);
 
         await expect(
             page.getByRole("heading", { name: "You're booked, Asha." }),
@@ -325,6 +344,7 @@ test.describe("the booking page", () => {
         const email = `now-${testInfo.project.name}-${Date.now()}@example.in`;
         const { label, daysUrl } = await pickTime(page, 1);
         await details(page);
+        await signInToPay(page, email);
         await expect(
             page.getByRole("radio", { name: /^Pay ₹\S+ now Online/ }),
         ).toHaveAttribute("aria-checked", "true");
@@ -337,7 +357,7 @@ test.describe("the booking page", () => {
                 r.url().includes("/public/services/holds/") &&
                 r.request().method() === "GET",
         );
-        await continueAndSignIn(page, email);
+        await stepAction(page).click();
         const payToken = payTokenOf(await intent);
         const held = (await (await polled).json()) as {
             state: string;
@@ -349,11 +369,9 @@ test.describe("the booking page", () => {
             15 * 60_000,
         );
 
+        await expect(page.locator("[data-look-paying]")).toBeVisible();
         await expect(
-            page.getByRole("heading", { name: /to confirm your place$/ }),
-        ).toBeVisible();
-        await expect(
-            page.getByText(/held for you until \d{1,2}:\d{2} [ap]m/),
+            page.getByText(/holding it for you until \d{1,2}:\d{2} [ap]m/),
         ).toBeVisible();
 
         // Everyone else, meanwhile, is no longer offered that time.
@@ -372,15 +390,9 @@ test.describe("the booking page", () => {
         await other.close();
 
         // Let it go: back to choosing, and the hold reads released.
-        await page
-            .getByRole("button", {
-                name: /^(Cancel and pick another time|Pick another time)$/,
-            })
-            .click();
-        // Choosing again: the service stays folded, and the time is theirs to pick.
-        await expect(
-            page.getByRole("button", { name: /^Edit what you're booking/ }),
-        ).toBeVisible();
+        await page.getByRole("button", { name: "Pick another time" }).click();
+        // Choosing again: back on When, the service kept.
+        await expect.poll(() => stepOf(page)).toBe("when");
         const after = await page.request.get(
             `${urls.API_URL}/public/services/holds/${payToken}`,
         );
@@ -411,10 +423,10 @@ test.describe("the booking page", () => {
 
         await pickTime(page, 2);
         await details(page);
-        await continueAndSignIn(page, email);
+        await signInAndBook(page, email, /^Pay ₹\S+ now/);
 
         const desk = page.getByRole("button", {
-            name: "Book it to pay at the desk",
+            name: "Pay at the desk instead",
         });
         await expect(desk).toBeVisible({ timeout: 15_000 });
         await desk.dblclick();
@@ -439,7 +451,7 @@ test.describe("the booking page", () => {
             await cancel(page, b.id);
     });
 
-    test("pay now completes against a fake provider: the account's methods, then Paying… until the hold is confirmed (E11)", async ({
+    test("pay now completes against a fake provider: the account's methods, then waiting on the payment until the hold is confirmed (E11)", async ({
         page,
         request,
     }, testInfo) => {
@@ -453,13 +465,17 @@ test.describe("the booking page", () => {
         const intent = page.waitForRequest((r) =>
             r.url().includes("/payment-intent"),
         );
-        await continueAndSignIn(page, email);
+        await signInAndBook(page, email, /^Pay ₹\S+ now/);
         const payToken = payTokenOf(await intent);
 
-        // The window paid: Paying…, and no way to let the hold go.
-        await expect(page.getByText("Paying…")).toBeVisible();
+        // The window paid: waiting on it, and no way to let the hold go.
         await expect(
-            page.getByRole("button", { name: "Cancel and pick another time" }),
+            page.getByRole("heading", {
+                name: "Waiting for your payment to come through",
+            }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("button", { name: "Pick another time" }),
         ).toHaveCount(0);
         const opened = (await page.evaluate(
             () => (window as unknown as { __razorpay: unknown }).__razorpay,
@@ -540,11 +556,14 @@ test.describe("the booking page", () => {
                 const bookBodies = watchBookings(page);
                 await pickTime(page, 0);
                 await details(page);
+                await signInToPay(page, email);
 
                 // The deposit first and chosen; the whole price the other way;
                 // no desk.
                 const paying = page
-                    .getByRole("radiogroup", { name: "Paying" })
+                    .getByRole("radiogroup", {
+                        name: "How would you like to pay?",
+                    })
                     .filter({ visible: true });
                 const deposit = paying.getByRole("radio", {
                     name: /^Pay ₹[\d,]+ deposit now The rest \(₹[\d,]+\) at Northwind Supply\. Refunded if you cancel in time\./,
@@ -566,28 +585,28 @@ test.describe("the booking page", () => {
                 const intent = page.waitForRequest((r) =>
                     r.url().includes("/payment-intent"),
                 );
-                await page
-                    .getByRole("button", { name: "Continue to sign in" })
-                    .filter({ visible: true })
-                    .click();
-                await signInOnSheet(page, email);
-                await nameThenBook(page, "Asha Rao");
+                await expect(stepAction(page)).toHaveText(
+                    `Pay ${part ?? ""} and book`,
+                );
+                await stepAction(page).click();
                 payToken = payTokenOf(await intent);
                 expect(bookBodies.map((b) => b.pay)).toEqual(["DEPOSIT"]);
 
                 // Only the deposit is asked for now, and a deposit is never
                 // turned into a desk booking.
-                await expect(
-                    page.getByRole("heading", {
-                        name: `Pay ${part} to confirm your place`,
-                    }),
-                ).toBeVisible();
+                await expect(page.locator("[data-look-paying]")).toContainText(
+                    `· ${part ?? ""}`,
+                );
                 await expect(
                     page.getByRole("button", {
-                        name: "Book it to pay at the desk",
+                        name: /^(Pay at the desk instead|Book it and pay later)$/,
                     }),
                 ).toHaveCount(0);
-                await expect(page.getByText("Paying…")).toBeVisible();
+                await expect(
+                    page.getByRole("heading", {
+                        name: "Waiting for your payment to come through",
+                    }),
+                ).toBeVisible();
 
                 provider.confirm();
                 await expect(

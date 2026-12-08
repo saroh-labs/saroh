@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SignedInCustomer } from "../account/api";
 import type { BookSignedIn, SignedInBookRequest } from "./api";
 import type { BookingAccount } from "./booking-flow";
-import BookingFlow from "./booking-flow";
+// Classic's old page, parked until U18 (no site is sent to it since C3).
+import { ClassicBookingFlow as BookingFlow } from "./booking-flow";
 import type { BookingPageData } from "./model";
 import { pressDay } from "./test-press-day";
 

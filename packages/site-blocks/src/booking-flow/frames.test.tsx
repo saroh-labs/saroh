@@ -37,7 +37,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const API = "https://api.test";
-const LOOKS: LookId[] = ["folio", "quiet", "live"];
+// Classic (no look) books in the same frame since the Classic switch (C3).
+const LOOKS: (LookId | undefined)[] = [undefined, "folio", "quiet", "live"];
 
 const PAGE: BookingPageData = {
     businessName: "Prana Yoga",
@@ -192,7 +193,7 @@ const action = () =>
         .filter((b) => b.hasAttribute("data-booking-action"));
 
 function draw(
-    look: LookId,
+    look: LookId | undefined,
     over: Partial<BookingAccount> = {},
     opened: string | null = null,
 ) {
@@ -505,7 +506,7 @@ describe("signed in", () => {
 });
 
 describe("Classic", () => {
-    it("keeps today's page: no frame, the numbered steps", () => {
+    it("books in board C since the switch (C3): the frame, never the numbered steps", () => {
         const { container } = render(
             <BookingFlow
                 siteId="site_1"
@@ -514,13 +515,15 @@ describe("Classic", () => {
                 account={account()}
             />,
         );
-        expect(container.querySelector("[data-booking-frame]")).toBeNull();
         expect(
-            screen.getByRole("heading", { name: "What would you like?" }),
-        ).toBeVisible();
+            container.querySelector('[data-booking-frame="sheets"]'),
+        ).not.toBeNull();
+        expect(
+            screen.queryByRole("heading", { name: "What would you like?" }),
+        ).toBeNull();
     });
 
-    it("board C draws in Classic's own shapes when given no look (U16), ready for the switch", () => {
+    it("board C draws in Classic's own shapes when given no look (U16)", () => {
         const { container } = render(
             <LookBookingFlow
                 siteId="site_1"

@@ -1,3 +1,4 @@
+import type { LookId } from "@saroh/block-contract";
 import {
     act,
     cleanup,
@@ -201,14 +202,14 @@ const bookKeys = () =>
         );
 
 /** On the pay step, the time chosen and "Pay now" picked. */
-async function toPayStep() {
+async function toPayStep(look: LookId | undefined) {
     render(
         <BookingFlow
             siteId="site_1"
             page={PAGE}
             apiUrl={API}
             account={account()}
-            look="quiet"
+            look={look}
             initialServiceId="svc_private"
             initialDate="2026-10-22"
             initialStart="08:00"
@@ -230,8 +231,8 @@ async function toPayStep() {
     fireEvent.click(screen.getByRole("radio", { name: /Pay ₹2,500 now/ }));
 }
 
-async function toPaying() {
-    await toPayStep();
+async function toPaying(look: LookId | undefined) {
+    await toPayStep(look);
     await act(async () => {
         fireEvent.click(action());
         await Promise.resolve();
@@ -239,73 +240,78 @@ async function toPaying() {
     await screen.findByRole("heading", { name: "Pay in the payment window" });
 }
 
-describe("leaving a look's booking", () => {
-    it("lets the hold go before Escape closes the pay step", async () => {
-        await toPaying();
-        await act(async () => {
-            escape();
-            await Promise.resolve();
+describe.each([undefined, "quiet"] as const)(
+    "leaving the booking under %s",
+    (look) => {
+        it("lets the hold go before Escape closes the pay step", async () => {
+            await toPaying(look);
+            await act(async () => {
+                escape();
+                await Promise.resolve();
+            });
+            await waitFor(() =>
+                expect(router.replace).toHaveBeenCalledTimes(1),
+            );
+            expect(releases()).toHaveLength(1);
         });
-        await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
-        expect(releases()).toHaveLength(1);
-    });
 
-    it("stays and says so when the hold won't let go", async () => {
-        serving.released = "HELD";
-        await toPaying();
-        await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Close" }));
-            await Promise.resolve();
+        it("stays and says so when the hold won't let go", async () => {
+            serving.released = "HELD";
+            await toPaying(look);
+            await act(async () => {
+                fireEvent.click(screen.getByRole("button", { name: "Close" }));
+                await Promise.resolve();
+            });
+            expect(
+                await screen.findByText(
+                    "We couldn't let go of the time we're holding for you. Try again.",
+                ),
+            ).toBeVisible();
+            expect(releases()).toHaveLength(1);
+            expect(router.replace).not.toHaveBeenCalled();
         });
-        expect(
-            await screen.findByText(
-                "We couldn't let go of the time we're holding for you. Try again.",
-            ),
-        ).toBeVisible();
-        expect(releases()).toHaveLength(1);
-        expect(router.replace).not.toHaveBeenCalled();
-    });
 
-    it("does not close while Book is under way", async () => {
-        serving.book = () => new Promise<Response>(() => undefined);
-        await toPayStep();
-        await act(async () => {
-            fireEvent.click(action());
-            await Promise.resolve();
+        it("does not close while Book is under way", async () => {
+            serving.book = () => new Promise<Response>(() => undefined);
+            await toPayStep(look);
+            await act(async () => {
+                fireEvent.click(action());
+                await Promise.resolve();
+            });
+            await waitFor(() => expect(bookKeys()).toHaveLength(1));
+            await act(async () => {
+                escape();
+                await Promise.resolve();
+            });
+            expect(router.replace).not.toHaveBeenCalled();
+            expect(releases()).toHaveLength(0);
         });
-        await waitFor(() => expect(bookKeys()).toHaveLength(1));
-        await act(async () => {
-            escape();
-            await Promise.resolve();
-        });
-        expect(router.replace).not.toHaveBeenCalled();
-        expect(releases()).toHaveLength(0);
-    });
 
-    it("sends the same key from a fresh page when Book's answer never came", async () => {
-        serving.book = () => new Promise<Response>(() => undefined);
-        await toPayStep();
-        await act(async () => {
-            fireEvent.click(action());
-            await Promise.resolve();
+        it("sends the same key from a fresh page when Book's answer never came", async () => {
+            serving.book = () => new Promise<Response>(() => undefined);
+            await toPayStep(look);
+            await act(async () => {
+                fireEvent.click(action());
+                await Promise.resolve();
+            });
+            await waitFor(() => expect(bookKeys()).toHaveLength(1));
+            // The page is gone mid-Book (a reload, a close): drawn afresh.
+            cleanup();
+            serving.book = () => Promise.resolve(json(HELD_BOOKING, 201));
+            window.history.replaceState(
+                null,
+                "",
+                "/book?service=svc_private&date=2026-10-22&start=08:00&step=details",
+            );
+            await toPaying(look);
+            const keys = bookKeys();
+            expect(keys).toHaveLength(2);
+            expect(keys[0]).toBeTruthy();
+            expect(keys[1]).toBe(keys[0]);
+            // Answered: the next booking is a new attempt.
+            expect(window.sessionStorage.getItem("saroh.booking-attempt")).toBe(
+                null,
+            );
         });
-        await waitFor(() => expect(bookKeys()).toHaveLength(1));
-        // The page is gone mid-Book (a reload, a close): drawn afresh.
-        cleanup();
-        serving.book = () => Promise.resolve(json(HELD_BOOKING, 201));
-        window.history.replaceState(
-            null,
-            "",
-            "/book?service=svc_private&date=2026-10-22&start=08:00&step=details",
-        );
-        await toPaying();
-        const keys = bookKeys();
-        expect(keys).toHaveLength(2);
-        expect(keys[0]).toBeTruthy();
-        expect(keys[1]).toBe(keys[0]);
-        // Answered: the next booking is a new attempt.
-        expect(window.sessionStorage.getItem("saroh.booking-attempt")).toBe(
-            null,
-        );
-    });
-});
+    },
+);

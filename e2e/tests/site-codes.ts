@@ -142,33 +142,107 @@ export async function signInOnCheckout(
     });
 }
 
+/** The booking page's step, as its address says it. */
+export const stepOf = (page: Page): string | null =>
+    new URL(page.url()).searchParams.get("step");
+
 /**
- * After signing in at the booking page's last step with a new account: it
- * has no name yet, so the page asks for one now (and only now; a signed-out
- * visitor is never asked), keeps everything chosen, and books on the next
- * press. Gives the name and presses the page's own button, whatever it
- * reads ("Book", "Pay ₹500 and book", "Pay and book" on a phone's bar).
+ * The booking step's one filled button, as a visitor at this width sees it
+ * (board C, every site since the Classic switch C3): "Continue · ₹500",
+ * then the final press ("Confirm booking", "Pay ₹500 and book", "Join the
+ * waitlist").
  */
-export async function nameThenBook(page: Page, name: string): Promise<void> {
-    const field = page.getByLabel("Name");
-    await expect(field).toBeVisible({ timeout: 15_000 });
-    await expectNoZoomOnFocus(field);
-    await field.fill(name);
-    await page
-        .getByRole("button", { name: /^(Book|Pay )/ })
-        .filter({ visible: true })
-        .first()
-        .click();
+export const stepAction = (page: Page): Locator =>
+    page.locator("[data-booking-action]").filter({ visible: true }).first();
+
+/** The step button's last press: it books, holds or joins. */
+const FINAL_PRESS = /^(Confirm booking|Pay .+ and book|Join the waitlist)$/;
+
+/**
+ * With a time chosen, press the step's button on (When, Your details, How
+ * would you like to pay?) until its last press, and press that. On the pay
+ * step, picks the way `pay` names first; else the way already chosen
+ * stays. Signed in, or Your details stops it.
+ */
+export async function pressOnAndBook(page: Page, pay?: RegExp): Promise<void> {
+    for (let left = 4; left > 0; left--) {
+        const action = stepAction(page);
+        await expect(action).toBeVisible({ timeout: 15_000 });
+        if (pay && stepOf(page) === "pay") {
+            await page
+                .getByRole("radio", { name: pay })
+                .filter({ visible: true })
+                .first()
+                .click();
+        }
+        const label = (await action.innerText()).trim();
+        if (FINAL_PRESS.test(label)) {
+            await action.click();
+            return;
+        }
+        const before = stepOf(page);
+        await action.click();
+        await expect.poll(() => stepOf(page)).not.toBe(before);
+    }
+    throw new Error("the booking's step button never came to its last press");
 }
 
 /**
- * After the page's Book press: wait until `done` shows, and when the time
- * went to another test meanwhile ("That time is fully booked", or the
- * busy-moment refusal), take the next free time and press again, as
+ * On Your details, signed out: the name, then the email; leaving the email
+ * sends the code, typed in the field that opens under it, until the page
+ * says "Booking as" (A9, the code inside the step).
+ */
+export async function signInOnDetails(
+    page: Page,
+    email: string,
+    name?: string,
+): Promise<void> {
+    await expect(
+        page.getByRole("heading", { name: "Your details" }),
+    ).toBeVisible({ timeout: 15_000 });
+    if (name) await page.getByLabel("Your name").fill(name);
+    const before = lastCode(email);
+    const emailField = page.getByLabel("Email", { exact: true });
+    await expectNoZoomOnFocus(emailField);
+    await emailField.fill(email);
+    await emailField.press("Tab");
+    const code = await readSiteCode(email, before);
+    // Exactly: the phone's "Country code" is a label too.
+    const codeField = page.getByLabel("Code", { exact: true });
+    await expect(codeField).toHaveAttribute("autocomplete", "one-time-code");
+    await expectNoZoomOnFocus(codeField);
+    await codeField.fill(code);
+    await expect(
+        page.getByText(/^Booking as /).filter({ visible: true }),
+    ).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * On Your details, signed in with a new account: it has no name yet, so
+ * the page asks for one ("Your name"), keeping everything chosen. Gives it
+ * and presses on to book (`pressOnAndBook`), picking `pay` on the pay step.
+ */
+export async function nameThenBook(
+    page: Page,
+    name: string,
+    pay?: RegExp,
+): Promise<void> {
+    const field = page.getByLabel("Your name");
+    await expect(field).toBeVisible({ timeout: 15_000 });
+    await expectNoZoomOnFocus(field);
+    await field.fill(name);
+    await pressOnAndBook(page, pay);
+}
+
+/**
+ * After the booking's last press: wait until `done` shows, and when the
+ * time went to another test meanwhile ("That time is fully booked", or the
+ * busy-moment refusal), take the next free time and press on again, as
  * `bookOwn` tries the free times in order until one is its own (the
- * browser-tests skill: times are claimed, not assumed; review #41). Signed
- * in at the last step, the page picks the next free time itself (A9);
- * otherwise the last free time on the day is chosen.
+ * browser-tests skill: times are claimed, not assumed; review #41). A time
+ * gone puts the page back on When; signed in at the last step, the page
+ * picks the next free time itself (A9); otherwise the last free time on
+ * the day is chosen.
  */
 export async function bookUntilOurs(
     page: Page,
@@ -179,16 +253,15 @@ export async function bookUntilOurs(
         .getByRole("alert")
         .filter({ hasText: /fully booked|has gone|booking right now/i });
     const times = page.locator('[role="radiogroup"] button[role="radio"]', {
-        hasText: /^\d{1,2}:\d{2} [ap]m$/,
+        hasText: /^\d{1,2}:\d{2} [ap]m/,
     });
     for (let left = tries; ; left--) {
         await expect(done.or(gone).first()).toBeVisible({ timeout: 30_000 });
         if (await done.first().isVisible()) return;
         expect(left, "a free time that stayed free").toBeGreaterThan(0);
-        // A time still chosen is folded to its row; else its day's are picked
-        // from, once a day is pressed (Classic's page holds them back).
-        const chosen = page.getByRole("button", { name: /^Edit the time/ });
-        if ((await chosen.count()) === 0) {
+        // Picked for them already, the step's button can go on; else a
+        // day's times are picked from, once a day is pressed.
+        if ((await stepAction(page).count()) === 0) {
             const days = page.getByRole("radiogroup", { name: "Day" });
             if ((await days.count()) > 0) {
                 await days
@@ -198,10 +271,6 @@ export async function bookUntilOurs(
             }
             await times.last().click();
         }
-        await page
-            .getByRole("button", { name: /^(Book|Pay )/ })
-            .filter({ visible: true })
-            .first()
-            .click();
+        await pressOnAndBook(page);
     }
 }

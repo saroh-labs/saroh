@@ -186,7 +186,7 @@ const action = () =>
         .getAllByRole("button")
         .find((b) => b.hasAttribute("data-booking-action")) ?? document.body;
 
-describe("paying now, in a look", () => {
+describe.each([undefined, "quiet"] as const)("paying now, under %s", (look) => {
     it("puts the price on the button, holds the time and says only what is known", async () => {
         render(
             <BookingFlow
@@ -194,7 +194,7 @@ describe("paying now, in a look", () => {
                 page={PAGE}
                 apiUrl={API}
                 account={account()}
-                look="quiet"
+                look={look}
                 initialServiceId="svc_private"
                 initialDate="2026-10-22"
                 initialStart="08:00"

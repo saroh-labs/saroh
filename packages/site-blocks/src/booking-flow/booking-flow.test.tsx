@@ -14,7 +14,8 @@ import { TestReleaseProvider } from "../test-release/context";
 import type { SignedInBookRequest } from "./api";
 import { resultOf } from "./api";
 import type { BookingAccount } from "./booking-flow";
-import BookingFlow from "./booking-flow";
+// Classic's old page, parked until U18 (no site is sent to it since C3).
+import { ClassicBookingFlow as BookingFlow } from "./booking-flow";
 import type { CheckoutOutcome, CheckoutRequest } from "./checkout";
 import type { BookingPageData } from "./model";
 import { isBookResult } from "./model";

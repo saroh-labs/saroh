@@ -20,8 +20,8 @@ import { pressDay } from "./test-press-day";
 /**
  * U12 (plan 2026-12-07-001): a signed-in customer's own times are marked
  * before the press (KTD-9), a day with nothing says why truthfully
- * (KTD-10), and paying in person is said in the business's words (KTD-11),
- * in Classic's flow and a look's.
+ * (KTD-10), and paying in person is said in the business's words (KTD-11).
+ * Drawn with no look: Classic books in board C since the switch (C3).
  */
 
 vi.mock("next/navigation", () => ({
@@ -247,9 +247,37 @@ function draw(
     );
 }
 
+/** The step's one filled button. */
+const action = () => {
+    const found = screen
+        .getAllByRole("button")
+        .find((b) => b.hasAttribute("data-booking-action"));
+    if (!found) throw new Error("the step has no button");
+    return found;
+};
+const stepNow = () => new URLSearchParams(window.location.search).get("step");
+
+/** Picks a service and presses on until When shows its days. */
+async function toWhen(name: RegExp) {
+    fireEvent.click(screen.getByRole("radio", { name }));
+    fireEvent.click(action());
+    await waitFor(() => expect(stepNow()).toMatch(/^(who|when)$/));
+    if (stepNow() === "who") fireEvent.click(action());
+    await waitFor(() => expect(stepNow()).toBe("when"));
+}
+
 async function openTimes() {
-    fireEvent.click(screen.getByRole("radio", { name: /Haircut/ }));
+    await toWhen(/Haircut/);
     await pressDay();
+}
+
+/** From a time picked, on through Your details to how to pay. */
+async function toPay() {
+    fireEvent.click(action());
+    await waitFor(() => expect(stepNow()).toBe("details"));
+    await screen.findByText(/^Booking as/);
+    fireEvent.click(action());
+    await waitFor(() => expect(stepNow()).toBe("pay"));
 }
 
 const realFetch = globalThis.fetch;
@@ -340,7 +368,7 @@ describe("already booked (KTD-9)", () => {
                 state: "CONFIRMED",
             }),
         });
-        fireEvent.click(screen.getByRole("radio", { name: /Haircut/ }));
+        await toWhen(/Haircut/);
         const monday = await screen.findByRole("radio", {
             name: "Mon 21 Sep: you're booked",
         });
@@ -367,7 +395,7 @@ describe("already booked (KTD-9)", () => {
             },
             CLASS_PAGE,
         );
-        fireEvent.click(screen.getByRole("radio", { name: /Spin class/ }));
+        await toWhen(/Spin class/);
         await screen.findByText("You're booked");
         const list = screen.getByRole("radiogroup", { name: "Class" });
         const rows = within(list).getAllByRole("radio");
@@ -483,7 +511,7 @@ describe("a day says why it has nothing (KTD-10)", () => {
     it("reads Closed, Full or No times from the reason", async () => {
         serve();
         draw();
-        fireEvent.click(screen.getByRole("radio", { name: /Haircut/ }));
+        await toWhen(/Haircut/);
         expect(
             await screen.findByRole("radio", { name: "Thu 17 Sep: no times" }),
         ).toBeDisabled();
@@ -511,18 +539,17 @@ describe("the business's pay-in-person words (KTD-11)", () => {
                 name: "11:00 am with Karan Mehta",
             }),
         );
+        await toPay();
         fireEvent.click(
             screen.getByRole("radio", { name: /Pay at the salon/ }),
         );
         expect(
             screen.getByRole("complementary", { name: "Your booking" }),
         ).toHaveTextContent("Pay at the salon");
-        fireEvent.click(
-            screen.getByRole("button", { name: "Book and pay at the salon" }),
-        );
-        expect(
-            await screen.findByText("Pay ₹1,200 at the salon when you arrive."),
-        ).toBeInTheDocument();
+        expect(action()).toHaveTextContent("Confirm booking");
+        fireEvent.click(action());
+        await screen.findByRole("heading", { name: /^You're booked/ });
+        expect(document.body.textContent).toMatch(/at the salon/);
         expect(document.body.textContent).not.toMatch(/at the desk/);
     });
 
@@ -546,14 +573,16 @@ describe("the business's pay-in-person words (KTD-11)", () => {
                 name: "11:00 am with Karan Mehta",
             }),
         );
-        fireEvent.click(
-            screen.getByRole("button", { name: "Pay ₹1,200 and book" }),
-        );
+        await toPay();
+        fireEvent.click(screen.getByRole("radio", { name: /Pay ₹1,200 now/ }));
+        expect(action()).toHaveTextContent("Pay ₹1,200 and book");
+        fireEvent.click(action());
         expect(
             await screen.findByRole("button", {
-                name: "Book it to pay at the salon",
+                name: "Pay at the salon instead",
             }),
         ).toBeInTheDocument();
+        expect(document.body.textContent).not.toMatch(/at the desk/);
     });
 
     it("says at the desk when the API names no place", async () => {
@@ -565,6 +594,7 @@ describe("the business's pay-in-person words (KTD-11)", () => {
                 name: "11:00 am with Karan Mehta",
             }),
         );
+        await toPay();
         expect(
             screen.getByRole("radio", { name: /Pay at the desk/ }),
         ).toBeInTheDocument();
