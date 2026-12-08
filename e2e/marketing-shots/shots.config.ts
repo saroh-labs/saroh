@@ -765,8 +765,8 @@ const HELP_SHOTS_B: Shot[] = [
         route: `${NW_SETTINGS}?section=tracking`,
         viewport: ST_DESK,
         steps: [OPEN_CODES],
+        // No mark: the Tracking title is now the settings tab, outside this card.
         clip: { selector: ST_VERIFY, pad: 12 },
-        mark: "#tracking-title",
         alt: "Search and tracking in the website settings of Northwind Supply (demo store): its live address, its sitemap and the verification fields",
         caption: "Search and tracking at Northwind Supply",
     },
