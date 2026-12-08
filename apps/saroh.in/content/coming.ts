@@ -78,15 +78,11 @@ export const COMING_ITEMS: readonly ComingItem[] = [
     },
     {
         group: "next",
-        name: "Google Calendar sync",
+        // Google Calendar and its Meet links are live (8 Dec 2026, the
+        // changelog's google-calendar entry); Zoom is still to come.
+        name: "Zoom links",
         integration: true,
-        line: "Bookings show up in your Google Calendar, and busy times there block the slot in Saroh.",
-    },
-    {
-        group: "next",
-        name: "Google Meet and Zoom links",
-        integration: true,
-        line: "Online appointments get a meeting link made for them automatically.",
+        line: "Online appointments get a Zoom link made for them automatically.",
     },
     {
         group: "next",

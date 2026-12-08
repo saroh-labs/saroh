@@ -128,19 +128,23 @@ describe("/integrations with the AI apps switch", () => {
             "/integrations/razorpay",
             "/integrations/cashfree",
             "/integrations/email",
+            "/integrations/google-calendar",
         ]);
         expect(screen.queryByRole("heading", { name: "AI apps" })).toBeNull();
         expect(container.textContent).not.toMatch(/Claude|ChatGPT/);
     });
 
-    it("on: the AI apps group first, a card per walked app, then Payments and email", () => {
+    it("on: the AI apps group first, a card per walked app, then Payments, email and calendar", () => {
         const Page = pageWith("on");
         const { container } = render(Page());
         expect(screen.getByText(page.introWithAi)).toBeTruthy();
         const groups = screen
             .getAllByRole("heading", { level: 2 })
             .map((h) => h.textContent);
-        expect(groups.slice(0, 2)).toEqual(["AI apps", "Payments and email"]);
+        expect(groups.slice(0, 2)).toEqual([
+            "AI apps",
+            "Payments, email and calendar",
+        ]);
         const ai = screen
             .getByRole("heading", { name: "AI apps" })
             .closest("section");
@@ -170,11 +174,13 @@ describe("shownIntegrations", () => {
             "razorpay",
             "cashfree",
             "email",
+            "google-calendar",
         ]);
         expect(shownIntegrations(["ai-apps"]).map((c) => c.slug)).toEqual([
             "razorpay",
             "cashfree",
             "email",
+            "google-calendar",
         ]);
     });
 });
@@ -213,6 +219,7 @@ describe("/integrations/[provider]", () => {
             "razorpay",
             "cashfree",
             "email",
+            "google-calendar",
             "claude",
             "chatgpt",
         ]) {

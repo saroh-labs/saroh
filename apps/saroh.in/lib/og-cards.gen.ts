@@ -109,6 +109,10 @@ export const INTEGRATION_CARDS: Record<
         name: "Your own email",
         intro: "Saroh sends your business's email through your own email provider, not Saroh's. Connect your Resend account, choose the address it comes from, and invoices and reminders go out as you.",
     },
+    "google-calendar": {
+        name: "Google Calendar",
+        intro: "Each person who takes bookings connects their own Google Calendar. Bookings go on it with the customer invited, your Google events keep customers off your busy times, and online sessions get a Google Meet link. It's on Grow, Pro and Max.",
+    },
     razorpay: {
         name: "Razorpay",
         intro: "Saroh's Razorpay integration takes payments through your own Razorpay account. Customers pay by UPI, card or the other methods your account has switched on, and the money goes straight to you. Saroh never holds it.",

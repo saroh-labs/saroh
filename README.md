@@ -1,7 +1,7 @@
 # Saroh
 
-**Small business software for shops, studios and clinics in India: your
-website, bookings, orders and GST invoices in one place.**
+**Small business software for shops, studios and clinics, wherever they are:
+your website, bookings, orders and invoices in one place.**
 
 **सारोह** (_saaroh_): _sa_, "with", and _aaroh_, "rising". Let's rise together.
 
@@ -11,11 +11,12 @@ so you can use, modify and self-host it, including to run your own business
 ([licence](#licence)).
 
 > **Where it stands:** live in production and built in the open, full-time.
-> [Start free at saroh.in](https://www.saroh.in). You can also run your own
-> copy; that works but has no step-by-step guide yet
+> Start free at **[saroh.in](https://www.saroh.in)** for a business in India, or
+> **[saroh.tech](https://saroh.tech)** for one anywhere else. You can also run
+> your own copy; that works but has no step-by-step guide yet
 > ([what it takes](setup-instructions.md#running-your-own-copy)).
 
-**Jump to:** [Start free](https://www.saroh.in) ·
+**Jump to:** [two editions](#two-editions) ·
 [watch the tour](#watch-it) · [what it does](#what-it-does) ·
 [run it on your machine](#try-it) · [how it is built](#how-it-is-built) ·
 [licence](#licence)
@@ -27,6 +28,24 @@ Follow along: [Instagram](https://www.instagram.com/sarohlabs) ·
 [X](https://x.com/sarohlabs) ·
 [YouTube](https://www.youtube.com/@SarohLabs) ·
 [LinkedIn](https://www.linkedin.com/company/saroh)
+
+## Two editions
+
+One codebase and one API run two editions. A business picks the one for where
+it is, and its prices, money and tax follow that edition.
+
+|                      | India                                                                      | Global                                                                             |
+| -------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Start at             | [saroh.in](https://www.saroh.in)                                           | [saroh.tech](https://saroh.tech)                                                   |
+| Money                | Rupees                                                                     | The business's own currency: nine of them, from US dollars to rand                 |
+| Tax on invoices      | GST invoices, or bills of supply outside GST                               | The business adds its own tax line and number, like VAT 20%                        |
+| Customers pay online | Through the business's own Razorpay or Cashfree                            | Through the business's own Stripe account                                          |
+| Saroh's own plans    | Free, Grow, Pro and Max, in rupees                                         | Free, Grow, Pro and Max, in dollars                                                |
+| Sign in              | Email, Google, or an Indian mobile number                                  | Email or Google                                                                    |
+| API and AI apps      | `api.saroh.in`, `mcp.saroh.in`, [docs.saroh.in](https://docs.saroh.in/api) | `api.saroh.tech`, `mcp.saroh.tech`, [docs.saroh.tech](https://docs.saroh.tech/api) |
+
+Everything else in [what it does](#what-it-does) is the same in both, except
+where a section says it is one edition's.
 
 ## Watch it
 
@@ -72,6 +91,11 @@ marked with how they went, and the business is told when one arrives. The
 team works them on a calendar (a day, a week or an agenda, with free times
 to book into) or as a list, and only roles that see money get the amounts.
 
+Each person who takes bookings can connect their own **Google Calendar**, on
+Grow, Pro and Max: bookings go on it with the customer invited, busy times
+there keep those slots off the booking page within seconds, and online
+sessions get a Google Meet link with a choice of who can join.
+
 ### Courses and class packs
 
 A course is a fixed set of sessions sold as one thing: enrolling someone books
@@ -89,20 +113,24 @@ A catalogue with variants, SKUs and categories, and stock that knows what is
 already promised to an order and warns before it runs low. Products and
 customers can be brought in by CSV. Orders move forward only, one confirmed
 step at a time, and can be printed. Payment is recorded by hand or taken
-online through the business's own provider. Discount codes take a percentage
+online through the business's own provider: Razorpay or Cashfree on saroh.in,
+Stripe's checkout on saroh.tech. Discount codes take a percentage
 or an amount off, across the shop or limited to one storefront, collection or
 product. After delivery a customer can be invited to review what they bought.
 
 ### Billing
 
-Plans and the memberships on them: subscriptions renew on their own, can be
-paused, resumed, ended at the period's end or cancelled, and each renewal
-writes its invoice. Invoices are GST invoices, or bills of supply for a
-business outside GST; they run from INV-0001 with no gaps, carry tax and due
-dates, and are paid by hand or through a pay link on the business's own
-provider. Where the business's provider supports it, a customer can put their
-plan on UPI Autopay. Overdue is worked out, never stored, and the money a person owes
-shows on their contact page.
+Invoices run from INV-0001 with no gaps, carry tax and due dates, and are paid
+by hand or through a pay link on the business's own provider. In India they are
+GST invoices, or bills of supply for a business outside GST; elsewhere the
+business writes its own tax line. Overdue is worked out, never stored, and the
+money a person owes shows on their contact page.
+
+On saroh.in, plans and the memberships on them: subscriptions renew on their
+own, can be paused, resumed, ended at the period's end or cancelled, and each
+renewal writes its invoice. Where the business's provider supports it, a
+customer can put their plan on UPI Autopay. Subscriptions and autopay are still
+to come on saroh.tech.
 
 ### Contacts and leads
 
@@ -113,8 +141,8 @@ leads, membership, packs, courses and invoices in one place.
 
 ### Team and access
 
-People sign in with email, Google, or their phone (Indian mobiles, with a code
-on WhatsApp or SMS).
+People sign in with email or Google. On saroh.in they can also use an Indian
+mobile number, with a code on WhatsApp or SMS.
 
 Owner, admin, member and reviewer, and a business can invent its own role and
 tick exactly what it reaches. People are invited by email to one business only.
@@ -129,7 +157,8 @@ and messaging providers, and the modules themselves.
 
 Messaging a business's customers (with their consent, over the business's own
 providers) and automations exist in the API but are not switched on yet.
-saroh.in also has [free tools](https://www.saroh.in/tools) for small businesses. Platform staff
+saroh.in and saroh.tech also have free tools for small businesses
+([saroh.in/tools](https://www.saroh.in/tools)). Platform staff
 have an admin app for feature flags and the audit log. The
 [roadmap](docs/architecture/PRODUCT_ROADMAP.md) tracks what is next.
 
@@ -145,13 +174,13 @@ for 90 days.
 
 ### Ask AI
 
-Ask AI sits at the top of every screen. Ask about the business in English,
-Hinglish or Hindi, such as how the week went, what's selling or who hasn't
+Ask AI sits at the top of every screen. Ask about the business in English (and
+on saroh.in in Hinglish or Hindi too), such as how the week went, what's selling or who hasn't
 come back, and it answers from the business's own records, saying where each
 answer came from with a link to that screen. Ask it to add or change something
 and it fills in a card to check: nothing is saved until you confirm, Undo works
 the same day, and it never deletes, cancels or refunds. It sees only what your
-role lets you see. Owners and admins have it to start, on paid plans, and each
+role lets you see. Owners and admins have it to start, on Grow, Pro and Max, and each
 person's conversations are kept for 90 days.
 
 ## Build on Saroh
@@ -162,7 +191,8 @@ only reads. Rolling a key keeps the old one working for 24 hours; revoking one
 stops it at once. Webhooks send events such as `order.paid` and
 `booking.created` to your own address, signed so your server can check they
 came from Saroh, and retried if it doesn't answer. The reference is at
-[docs.saroh.in](https://docs.saroh.in/api).
+[docs.saroh.in](https://docs.saroh.in/api) for India and
+[docs.saroh.tech](https://docs.saroh.tech/api) for Global.
 
 ## Try it
 
@@ -185,19 +215,22 @@ A pnpm + Turborepo monorepo:
 
 - **The websites are Next.js 16 apps** (React 19), running on Cloudflare
   Workers through OpenNext. The ones people use are the merchant workspace
-  (`app.saroh.in`), sign-in and accounts (`accounts.saroh.in`), the operator
-  console (`admin.saroh.in`), every merchant's own site (`saroh.app`, or the
-  business's domain) and saroh.in itself, with its help pages and free tools.
-- **One NestJS API** (`apps/api.saroh.in`), shipped as a Docker image. It
-  hosts sign-in (**Better Auth**), and it is the only service that reads or
-  writes the database.
+  (`app.saroh.in`, `app.saroh.tech`), sign-in and accounts (`accounts.`), the
+  operator console (`admin.`), every merchant's own site (`saroh.app`, or the
+  business's domain), and the two marketing sites, saroh.in and saroh.tech,
+  with their help pages and free tools. The workspace and console are one
+  build each, set to an edition (`packages/edition`).
+- **One NestJS API** (`apps/api.saroh.in`), shipped as a Docker image and
+  served at both `api.saroh.in` and `api.saroh.tech`. It hosts sign-in
+  (**Better Auth**), and it is the only service that reads or writes the
+  database.
 - **PostgreSQL through Prisma 7.** Each business (an **Organization**) is its
   own tenant. Every query is scoped to it, and PostgreSQL row-level security
   backs that up.
 - **Outside services are providers that can be swapped.** Payments go
-  through the business's own Razorpay or Cashfree account, never through
-  Saroh's; messages, sign-in codes and files each go through their own
-  provider.
+  through the business's own account, never through Saroh's: Razorpay or
+  Cashfree in India, Stripe elsewhere. Google Calendar, messages, sign-in codes
+  and files each go through their own provider.
 
 ## Find your way around
 

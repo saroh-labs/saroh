@@ -74,6 +74,7 @@ describe("llmsText", () => {
             "/integrations/razorpay",
             "/integrations/cashfree",
             "/integrations/email",
+            "/integrations/google-calendar",
             // Privacy republishes on 17 Oct with Help (DEC-165), Terms on 6 Nov.
             "/refunds",
         ]);

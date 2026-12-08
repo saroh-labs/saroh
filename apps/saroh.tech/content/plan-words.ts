@@ -106,6 +106,15 @@ export const PLAN_WORDS = {
      * while they aren't on sale, nothing once they are.
      */
     paidTag: { on: "", off: "On paid plans" },
+    /**
+     * Under an integration card that only paid plans connect (Google
+     * Calendar: the catalogue's `integrations` row, Free locked). Grow, Pro
+     * and Max all include it (Global catalogue, 8 Dec 2026).
+     */
+    integrationPlans: {
+        on: "On Grow, Pro and Max.",
+        off: "Comes with a paid plan.",
+    },
 } as const satisfies Record<string, PlanPair>;
 
 export type PlanWords = { readonly [K in keyof typeof PLAN_WORDS]: string };

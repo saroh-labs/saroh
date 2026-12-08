@@ -262,10 +262,15 @@ function main(argv) {
             const abs = join(root, rel);
             if (!existsSync(abs)) return null;
             const committed = times.has(rel) && !changed.has(rel);
-            return {
-                time: committed ? times.get(rel) : statSync(abs).mtime,
-                committed,
-            };
+            const written = statSync(abs).mtime;
+            // A retake that comes out byte-for-byte the same leaves git
+            // unchanged, so the commit's day alone would call it stale: the
+            // file's own time says it was written this run.
+            const time =
+                committed && times.get(rel) > written
+                    ? times.get(rel)
+                    : written;
+            return { time, committed };
         };
         const { errors, rows } = checkSite({
             used,
