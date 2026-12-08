@@ -6,8 +6,9 @@ import { cn } from "../lib/utils";
  * API checks the same list; the page drops anything else from the address
  * before the page cache keys on it, so only these are ever kept.
  *
- * No `"use client"`: the server page normalises with it, and the skeleton
- * is the route's loading state.
+ * No `"use client"`: the server page normalises with it. The skeleton is
+ * parked, not a route's loading state: `/shop` is public and can 404, so it
+ * renders before its first byte (DEV_LEARNINGS, UX-071 and 8 Dec).
  */
 export const SHOP_SORTS = [
     { value: null, label: "Our picks" },

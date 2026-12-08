@@ -134,8 +134,13 @@ async function shopSortedByPrice(page: Page, look: string) {
     await expect(page.locator(`[data-shop-look="${look}"]`)).toBeVisible();
     const sort = page.getByRole("combobox", { name: "Sort" });
     await expect(sort).toHaveValue("");
-    await sort.selectOption("price-asc");
-    await expect(page).toHaveURL(/\/shop\?sort=price-asc$/);
+    // Chosen again until it lands: a choice before hydration does nothing.
+    await expect(async () => {
+        await sort.selectOption("price-asc");
+        await expect(page).toHaveURL(/\/shop\?sort=price-asc$/, {
+            timeout: 3_000,
+        });
+    }).toPass({ timeout: 20_000 });
     await page.reload();
     await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue(
         "price-asc",
@@ -286,8 +291,10 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                     timeout: 15_000,
                 });
                 // A pick-up asks for a phone to ring (plan U9).
+                // By role: the label's " *" is drawn, not read, so the
+                // field's name is "Phone".
                 await page
-                    .getByLabel("Phone", { exact: true })
+                    .getByRole("textbox", { name: "Phone", exact: true })
                     .fill("98765 43210");
 
                 // Pay at pick-up: the button follows the choice.

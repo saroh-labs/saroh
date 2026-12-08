@@ -175,9 +175,10 @@ test.describe("selling, end to end (#122)", () => {
                 await expect(pickUp).toHaveAttribute("aria-checked", "true");
 
                 await signInOnCheckout(site, email);
-                // A pick-up asks for a phone to ring (KTD-5).
+                // A pick-up asks for a phone to ring (KTD-5); by role, as
+                // the label's " *" is drawn, not read.
                 await site
-                    .getByLabel("Phone", { exact: true })
+                    .getByRole("textbox", { name: "Phone", exact: true })
                     .fill("98765 43210");
 
                 // Offered beside paying online only when both are open;

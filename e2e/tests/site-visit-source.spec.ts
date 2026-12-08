@@ -309,8 +309,11 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
             await expect(page.getByText(/^Ordering as/)).toBeVisible({
                 timeout: 15_000,
             });
-            // A pick-up asks for a phone to ring (plan U9).
-            await page.getByLabel("Phone", { exact: true }).fill("98765 43210");
+            // A pick-up asks for a phone to ring (plan U9); by role, as the
+            // label's " *" is drawn, not read.
+            await page
+                .getByRole("textbox", { name: "Phone", exact: true })
+                .fill("98765 43210");
             const pays = page.getByRole("radiogroup", {
                 name: "How you'll pay",
             });

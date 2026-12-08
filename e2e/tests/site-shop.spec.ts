@@ -80,8 +80,11 @@ test.describe("site shop: bag and checkout", () => {
         await ways.getByRole("radio", { name: /Pick-up/ }).click();
 
         await signInOnCheckout(page, `shop-${Date.now()}@example.in`);
-        // A pick-up asks for a phone to ring (KTD-5).
-        await page.getByLabel("Phone", { exact: true }).fill("98765 43210");
+        // A pick-up asks for a phone to ring (KTD-5); by role, as the
+        // label's " *" is drawn, not read.
+        await page
+            .getByRole("textbox", { name: "Phone", exact: true })
+            .fill("98765 43210");
 
         // The provider's window isn't opened in this run.
         await page.route("https://checkout.razorpay.com/**", (route) =>
