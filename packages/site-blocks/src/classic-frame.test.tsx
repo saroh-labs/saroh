@@ -1,5 +1,5 @@
 import type { LookId } from "@saroh/block-contract";
-import { LOOK_IDS, LOOKS } from "@saroh/block-contract";
+import { LOOK_IDS } from "@saroh/block-contract";
 import {
     cleanup,
     fireEvent,
@@ -14,6 +14,7 @@ import type { SignInApi, SignInOptions } from "./account/api";
 import type { BookingAccount } from "./booking-flow/booking-flow";
 import { LookBookingFlow } from "./booking-flow/look-flow";
 import {
+    BOOKING_FRAME,
     bookStyles,
     FRAME_PILL,
     FRAME_RADII,
@@ -396,7 +397,7 @@ describe("booking with no look", () => {
         signOut: vi.fn(),
     };
 
-    it("draws the page frame in Classic's shapes, its corners left alone", () => {
+    it("draws board C's frame in Classic's shapes, its corners left alone (U11)", () => {
         window.history.replaceState(null, "", "/book");
         vi.stubGlobal(
             "fetch",
@@ -410,7 +411,7 @@ describe("booking with no look", () => {
                 account={account}
             />,
         );
-        const frame = container.querySelector('[data-booking-frame="page"]');
+        const frame = container.querySelector('[data-booking-frame="sheets"]');
         expect(frame).not.toBeNull();
         // No look moves Classic's corners or keeps a pill.
         expect(container.querySelector("[style*='--site-radius']")).toBeNull();
@@ -419,11 +420,14 @@ describe("booking with no look", () => {
         ).toBeNull();
         const choice = screen.getByRole("radio", { name: /Private session/ });
         expect(choice).toHaveClass(CLASSIC_BUTTON, "min-h-[60px]");
+        // Board C: the step's button once something is picked.
+        fireEvent.click(choice);
         const action = container.querySelector("[data-booking-action]");
         expect(action).toHaveClass(CLASSIC_BUTTON, "h-[52px]");
-        expect(
-            screen.getByRole("button", { name: "Close booking" }),
-        ).toHaveClass("size-11", "rounded-full");
+        expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+            "size-11",
+            "rounded-full",
+        );
         noLook(container);
     });
 });
@@ -451,7 +455,8 @@ describe("a look's shapes are the ones it always had", () => {
         expect(book.fieldBad).toBe(lookFieldBad);
         expect(book.choice).toBe(LOOK_CHOICE[look]);
         expect(book.heading).toBe(STEP_HEADING[look]);
-        expect(book.frame).toBe(LOOKS[look].booking);
+        // Board C draws every look (U11); each look's own frame is parked.
+        expect(book.frame).toBe(BOOKING_FRAME);
         expect(book.pill).toBe(FRAME_PILL);
         expect(book.radii).toBe(FRAME_RADII);
     });
@@ -460,7 +465,7 @@ describe("a look's shapes are the ones it always had", () => {
         expect(shopStyles().primary(false)).toBe(classicPrimary(false));
         expect(shopStyles().field).toBe(classicField);
         expect(shopStyles().choice).toBe(optionClasses);
-        expect(bookStyles().frame).toBe("page");
+        expect(bookStyles().frame).toBe(BOOKING_FRAME);
         expect(bookStyles().radii).toBeUndefined();
     });
 });
