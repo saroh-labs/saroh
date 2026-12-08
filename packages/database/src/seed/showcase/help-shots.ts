@@ -253,6 +253,13 @@ export async function seedHelpShots(prisma: Db, now: Date): Promise<void> {
         update: delivery,
         create: { id: N("delivery", "ping"), ...delivery },
     });
+    // help-take-deposit-4: Northwind's Warehouse walkthrough takes a 50%
+    // deposit, so its booking page's Paying offers the deposit or the full
+    // price. updateMany: a seed without the service changes nothing.
+    await prisma.service.updateMany({
+        where: { id: "seed_service_1", organizationId: NORTHWIND },
+        data: { depositMode: "PERCENT_50" },
+    });
     // help-monthly-plan-3: a draft plan at Northwind, opened from its row's
     // menu and never published. Sample words and price.
     const draftPlan = {
