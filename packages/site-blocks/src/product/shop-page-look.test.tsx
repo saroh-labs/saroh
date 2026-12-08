@@ -93,6 +93,25 @@ describe.each(LOOKS)("the shop page under %s", (look) => {
         expect(screen.getByRole("list")).toHaveClass(...SHOP_GRID.split(" "));
     });
 
+    it("keeps the picked chip in the address, so a sort doesn't drop it", () => {
+        window.history.replaceState(null, "", "/shop#category=Kurtas");
+        render(
+            <LookShopListing
+                look={look}
+                products={[card(), { ...SIZED, categoryName: "Kurtas" }]}
+                bagSite={SITE}
+            />,
+        );
+        expect(screen.getByRole("radio", { name: "Kurtas" })).toBeChecked();
+        expect(screen.getByText("1 item")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("radio", { name: "Shirts" }));
+        expect(window.location.hash).toBe("#category=Shirts");
+        fireEvent.click(screen.getByRole("radio", { name: "Everything" }));
+        expect(window.location.hash).toBe("");
+        expect(screen.getByText("2 items")).toBeInTheDocument();
+        window.history.replaceState(null, "", "/");
+    });
+
     it("has no chips with one category, and still sorts", () => {
         render(
             <LookShopListing

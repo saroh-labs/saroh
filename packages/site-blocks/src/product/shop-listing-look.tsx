@@ -1,7 +1,7 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { browsePriceWords } from "../lib/gst-price";
 import { moneyLocaleOf } from "../lib/money";
@@ -174,6 +174,24 @@ export function sortHref(current: string, value: string): string {
     return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/**
+ * The picked category, kept in the address's `#category=` so a sort (a new
+ * page load through `sortHref`, which keeps the hash) doesn't drop it. A
+ * hash never reaches the server, so the page cache never keys on it.
+ */
+export function categoryOfHash(hash: string): string | null {
+    const value = new URLSearchParams(hash.replace(/^#/, "")).get("category");
+    return value?.trim() ? value.trim() : null;
+}
+
+function keepCategory(name: string | null) {
+    const url = new URL(window.location.href);
+    url.hash = name ? new URLSearchParams({ category: name }).toString() : "";
+    window.history.replaceState(window.history.state, "", url);
+}
+
+const NO_HASH_CHANGES = () => () => undefined;
+
 /** The visitor's sort, kept in the address (`?sort=`, KTD-8). */
 function SortSelect({ value }: { value: ShopSort | null }) {
     return (
@@ -270,7 +288,14 @@ export function LookShopListing({
     const shape = shopStyles(look);
     const site = useSiteBusiness();
     const categories = categoriesOf(products);
-    const [category, setCategory] = useState<string | null>(null);
+    // Undefined until a chip is tapped: the address's category leads.
+    const [tapped, setTapped] = useState<string | null | undefined>();
+    const fromHash = useSyncExternalStore(
+        NO_HASH_CHANGES,
+        () => categoryOfHash(window.location.hash),
+        () => null,
+    );
+    const category = tapped === undefined ? fromHash : tapped;
     const picked = categories.includes(category ?? "") ? category : null;
     const shown = picked
         ? products.filter((p) => p.categoryName?.trim() === picked)
@@ -391,7 +416,10 @@ export function LookShopListing({
                                             type="button"
                                             role="radio"
                                             aria-checked={on}
-                                            onClick={() => setCategory(name)}
+                                            onClick={() => {
+                                                setTapped(name);
+                                                keepCategory(name);
+                                            }}
                                             className={cn(
                                                 "rounded-site min-h-11 shrink-0 cursor-pointer whitespace-nowrap border px-4 text-[15px] font-medium",
                                                 LOOK_RING,
