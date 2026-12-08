@@ -124,7 +124,7 @@ export default async function PostPage({
 
     return (
         <>
-            <PostArticle post={{ ...post, content }} />
+            <PostArticle post={{ ...post, content }} basePath={`/${slug}`} />
             <PostNeighbours
                 {...postNeighbours(posts ?? [], post.slug)}
                 basePath={`/${slug}`}
