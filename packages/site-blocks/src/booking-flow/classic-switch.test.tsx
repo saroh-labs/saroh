@@ -1,8 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignedInCustomer } from "../account/api";
 import type { BookingLookup } from "../account/booking-page";
+import type { PublicVisit } from "../blocks/visit-us";
 import { TestReleaseProvider } from "../test-release/context";
 import type { CreditFor, Result, SignedInBookRequest } from "./api";
 import type { BookingAccount } from "./booking-flow";
@@ -340,4 +347,65 @@ describe("Classic, in board C (C3)", () => {
         expect(requestCode).not.toHaveBeenCalled();
         expect(acc.book).not.toHaveBeenCalled();
     });
+});
+
+describe("the flow's short header (DEC-289, 8 Dec; was E6)", () => {
+    const VISIT: PublicVisit = {
+        source: "business",
+        storeId: null,
+        name: "Pulse Fitness",
+        address: "12th Main, Indiranagar\nBengaluru 560038",
+        phone: "+918040992210",
+        hours: null,
+        timezone: "Asia/Kolkata",
+        closedDates: [],
+    };
+    const noteIn = () => {
+        const note = document.querySelector("[data-booking-note]");
+        if (!(note instanceof HTMLElement)) throw new Error("no note");
+        return note;
+    };
+
+    for (const look of [undefined, "quiet"] as const) {
+        const name = look ?? "Classic";
+
+        it(`${name}: the phone as a call link and the zone, no title or address`, () => {
+            render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    look={look}
+                    visit={VISIT}
+                    apiUrl="https://api.test"
+                    account={account()}
+                />,
+            );
+            const note = noteIn();
+            const call = within(note).getByRole("link", {
+                name: "+91 80409 92210",
+            });
+            expect(call).toHaveAttribute("href", "tel:+918040992210");
+            expect(call.className).toMatch(/min-h-11/);
+            expect(note).toHaveTextContent(/Times are in India Standard Time$/);
+            expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+            // The address stays under Where in Your booking, not here.
+            expect(note).not.toHaveTextContent(/12th Main/);
+        });
+
+        it(`${name}: the zone alone when there is no phone`, () => {
+            render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    look={look}
+                    visit={{ ...VISIT, phone: null }}
+                    apiUrl="https://api.test"
+                    account={account()}
+                />,
+            );
+            const note = noteIn();
+            expect(within(note).queryByRole("link")).toBeNull();
+            expect(note).toHaveTextContent("Times are in India Standard Time");
+        });
+    }
 });

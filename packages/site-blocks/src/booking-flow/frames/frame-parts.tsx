@@ -75,6 +75,8 @@ export interface FrameProps {
      * being asked (What, Who and When together, B16). Hidden on a phone.
      */
     earlier?: ReactNode;
+    /** The one quiet line above the steps: the phone and the zone. */
+    note?: ReactNode;
     bar: FrameBarProps | null;
 }
 

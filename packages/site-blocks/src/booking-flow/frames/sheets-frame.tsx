@@ -53,6 +53,7 @@ export function SheetsFrame(props: FrameProps) {
         children,
         bar,
         earlier,
+        note,
     } = props;
     useFrameEscape(onClose);
     const shape = bookStyles(look);
@@ -133,6 +134,7 @@ export function SheetsFrame(props: FrameProps) {
                 )}
             >
                 <div data-site-fade="" className="grid min-w-0 content-start">
+                    {note ? <div className="mb-4">{note}</div> : null}
                     {earlier ? (
                         <div className="mb-6 max-[699px]:hidden">{earlier}</div>
                     ) : null}

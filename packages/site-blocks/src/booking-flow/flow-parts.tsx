@@ -68,6 +68,39 @@ export function BookingHeader({
 }
 
 /**
+ * The flow's one quiet line above its steps (DEC-289, 8 Dec): the phone as
+ * a call link when the business has one, and the zone times are in. No
+ * title, no address (that stays under Where in Your booking).
+ */
+export function FlowNote({
+    phone,
+    timezone,
+    link,
+}: {
+    phone: string | null;
+    timezone: string;
+    /** The look's link style (`bookStyles(look).link`). */
+    link: string;
+}) {
+    return (
+        <p
+            data-booking-note=""
+            className="text-site-muted flex flex-wrap items-center gap-x-1.5 text-[14px] [overflow-wrap:anywhere]"
+        >
+            {phone ? (
+                <>
+                    <a href={`tel:${phone}`} className={cn(link, "min-h-11")}>
+                        {phoneText(phone)}
+                    </a>
+                    <span aria-hidden="true">·</span>
+                </>
+            ) : null}
+            <span>Times are in {zoneName(timezone)}</span>
+        </p>
+    );
+}
+
+/**
  * Online booking paused at the plan's monthly cap (DEC-095), said up front
  * naming no plan — or not open at all (Appointments off, nothing offered).
  */

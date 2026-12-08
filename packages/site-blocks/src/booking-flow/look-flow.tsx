@@ -13,7 +13,7 @@ import { TestReleaseStopSheet } from "../test-release/test-release-stop";
 import { useCloseBooking } from "./book-return";
 import type { BookingFlowProps } from "./booking-account";
 import { headerFacts, testReleaseBookingLine } from "./flow-helpers";
-import { BookingHeader } from "./flow-parts";
+import { BookingHeader, FlowNote } from "./flow-parts";
 import type { FrameProps } from "./frames/frame-parts";
 import { PageFrame } from "./frames/page-frame";
 import { PanelFrame } from "./frames/panel-frame";
@@ -301,6 +301,13 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         ) : null,
         bar,
         earlier,
+        note: (
+            <FlowNote
+                phone={callReach.phone ?? null}
+                timezone={page.timezone}
+                link={shape.link}
+            />
+        ),
     };
     // Past choosing (paying, a hold run out): the frame, with the screen's
     // own heading and buttons.
@@ -310,6 +317,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         top: null,
         heading: null,
         earlier: null,
+        note: null,
     } satisfies Partial<FrameProps>;
     // Board C draws every look (U11); the panel and the page are parked.
     const Frame =
