@@ -3722,3 +3722,12 @@ yearly offer price
 - Decision: **Ask AI may reach merchants on the standard terms.** The privacy policy (both editions) says Anthropic keeps Ask AI content under its own data retention policy, with a pointer to privacy.anthropic.com, and does not use it to train its models. Amended the same day (owner): point to Anthropic's policy rather than name its 30 days, so the page stays right if Anthropic changes it. Zero data retention can still be asked for and tightened later.
 - Unchanged: Ask AI is for paying plans (DEC-220); it receives no Google Calendar data.
 - Rules: `apps/api.saroh.in/src/modules/feature-flags/flags.ts` (`ASK_AI` purpose), `apps/saroh.in/content/privacy.ts` and `apps/saroh.tech/content/legal.ts` (the Anthropic row).
+
+## DEC-291 saroh.tech names a team once its paid plans are on sale
+
+**Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "update all the content and make sure it is synced with the features we have") · follows DEC-203
+
+- Context: DEC-203 and the templates follow-up kept saroh.tech to one person "until Global's paid plans are on sale". They are now (Grow, Pro and Max, each with team members), but the FAQ still answered "Can more than one person use it?" with "Not today", on every trade page.
+- Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
+- Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
+- Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).

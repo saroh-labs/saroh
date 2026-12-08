@@ -45,11 +45,8 @@ const indiaOnly = (text: string) => indiaOnlyWord(text) !== null;
 const NOT_ON_GLOBAL_YET: ReadonlySet<string> = new Set(["subscriptions"]);
 
 /** What this site may not claim on /pricing (`check-claims`: Stripe, "who can change", …). */
-const claimed = (text: string | undefined) =>
-    Boolean(text) && findClaims("/pricing", text).length > 0;
-
-/** A text the page may print, or blank. */
-const safe = (text: string) => (claimed(text) ? "" : text);
+const claimed = (text: string | undefined, plansOn: boolean) =>
+    Boolean(text) && findClaims("/pricing", text, { plansOn }).length > 0;
 
 /**
  * The catalogue as this edition's pricing page may show it (owner, 8 Nov
@@ -63,11 +60,15 @@ const safe = (text: string) => (claimed(text) ? "" : text);
  * description, menu words and cells are left blank when they break one; a
  * row whose name or group does is hidden, and so is an add-on so named. The
  * catalogue is shared words; the claims are this site's. A plan's own name
- * isn't touched: `check-claims` still fails the build on one.
+ * isn't touched: `check-claims` still fails the build on one. Once paid
+ * plans are on sale (`plansOn`), the team's rows may be shown (`ONE_PERSON`).
  */
-export function withoutIndiaWords(catalog: Catalog): Catalog {
+export function withoutIndiaWords(catalog: Catalog, plansOn = false): Catalog {
+    const isClaimed = (text: string | undefined) => claimed(text, plansOn);
+    /** A text the page may print, or blank. */
+    const safe = (text: string) => (isClaimed(text) ? "" : text);
     const hiddenGroups = new Set(
-        catalog.groups.filter((g) => claimed(g.name)).map((g) => g.id),
+        catalog.groups.filter((g) => isClaimed(g.name)).map((g) => g.id),
     );
     return {
         ...catalog,
@@ -76,11 +77,11 @@ export function withoutIndiaWords(catalog: Catalog): Catalog {
             tagline: safe(p.tagline),
             cta: safe(p.cta),
         })),
-        addons: catalog.addons.filter((a) => !claimed(a.name)),
+        addons: catalog.addons.filter((a) => !isClaimed(a.name)),
         modules: catalog.modules.map((m) =>
             NOT_ON_GLOBAL_YET.has(m.id) ||
             indiaOnly(`${m.name} ${m.what}`) ||
-            claimed(m.name) ||
+            isClaimed(m.name) ||
             hiddenGroups.has(m.group)
                 ? { ...m, pricing: "hidden" }
                 : {
@@ -95,7 +96,7 @@ export function withoutIndiaWords(catalog: Catalog): Catalog {
                               plan,
                               cell.inc &&
                               (indiaOnly(`${cell.text} ${cell.card}`) ||
-                                  claimed(`${cell.text} ${cell.card}`))
+                                  isClaimed(`${cell.text} ${cell.card}`))
                                   ? { ...cell, text: "", card: "" }
                                   : cell,
                           ]),
@@ -222,19 +223,26 @@ export function faqWithPlans(
     /** The API's `offered` ({@link paidPlansOn}): the domain answer's plan words. */
     plansOn: boolean,
 ) {
-    const domain = planWords(plansOn).domain;
+    const words = planWords(plansOn);
+    const domain = words.domain;
     const limits = catalog && freeLimitLines(catalog);
     return faqItems(ids).map((item, i) =>
-        ids[i] === "start-free" && limits
-            ? {
-                  ...item,
-                  a: `Free includes ${sentenceList(limits.map(lowerFirst))}. No card needed.`,
-              }
-            : ids[i] === "pay" && cardOnline
-              ? { ...item, a: `${item.a} ${PAY_CARD_ONLINE}` }
-              : ids[i] === "domain"
-                ? { ...item, a: `${item.a} ${domain}` }
-                : item,
+        ids[i] === "team"
+            ? { ...item, a: words.teamFaq }
+            : ids[i] === "medical-notes"
+              ? { ...item, a: words.medicalNotesFaq }
+              : ids[i] === "clinics-medical-notes"
+                ? { ...item, a: words.clinicNotesFaq }
+                : ids[i] === "start-free" && limits
+                  ? {
+                        ...item,
+                        a: `Free includes ${sentenceList(limits.map(lowerFirst))}. No card needed.`,
+                    }
+                  : ids[i] === "pay" && cardOnline
+                    ? { ...item, a: `${item.a} ${PAY_CARD_ONLINE}` }
+                    : ids[i] === "domain"
+                      ? { ...item, a: `${item.a} ${domain}` }
+                      : item,
     );
 }
 
@@ -327,7 +335,7 @@ export function pricingModel(
         catalog.plans.some((p) => p.pricePaise > 0)
     ) {
         return pricingPageModel(
-            withoutIndiaWords(catalog),
+            withoutIndiaWords(catalog, on),
             {
                 money: (minor) => formatMinor(minor, money.currency),
                 count: (n) => n.toLocaleString("en-US"),
@@ -413,7 +421,7 @@ export function calculatorFor(
     const money = whole ? catalogMoney(whole) : null;
     if (!whole || money?.tax !== "none") return null;
     return calculatorModel(
-        withoutIndiaWords(whole),
+        withoutIndiaWords(whole, on),
         {
             money: (minor) => formatMinor(minor, money.currency),
             count: (n) => n.toLocaleString("en-US"),

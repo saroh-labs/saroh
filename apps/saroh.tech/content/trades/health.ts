@@ -1,3 +1,4 @@
+import { PLAN_WORDS } from "../plan-words";
 import type { TradePage } from "./types";
 
 /**
@@ -183,7 +184,7 @@ export const HEALTH: TradePage[] = [
             },
             {
                 q: "Who can read a patient's skin notes?",
-                a: "You do. Mark a note sensitive and it stays on their record. Allergies show on their bookings so you can take care.",
+                a: PLAN_WORDS.skinNotesFaq.off,
             },
         ],
         closer: "Know what every patient wrote before they arrive.",
@@ -362,7 +363,7 @@ export const HEALTH: TradePage[] = [
             },
             {
                 q: "Who can read a client's medical notes?",
-                a: "You do. Allergies and access needs show on their bookings and today's list, so you can take care.",
+                a: PLAN_WORDS.dietNotesFaq.off,
             },
         ],
         closer: "Start tomorrow with every client's notes in one place.",
@@ -383,7 +384,7 @@ export const HEALTH: TradePage[] = [
         seoDescription:
             "Counselling booking software for counsellors and therapists: clients book sessions in the room or online, and session notes stay private.",
         headline: "Sessions booked quietly, notes kept private.",
-        sub: "Counselling booking software for counsellors, therapists and psychotherapists in private practice. Clients book a session in the room or online without a single message, and what they share stays in notes only you can read.",
+        sub: "Counselling booking software for counsellors, therapists and psychotherapists in private practice. Clients book a session in the room or online without a single message, and what they share stays in private notes.",
         home: {
             label: "A counsellor's Home in Saroh at 8:30 am, an example: a follow-up with someone who asked about sessions, and the day's appointments",
             clock: "8:30",
@@ -421,8 +422,8 @@ export const HEALTH: TradePage[] = [
                 feature: "customers",
                 label: "Customers · Private notes",
                 pain: "“What a client shares has to stay private.”",
-                title: "Notes only you can read",
-                body: "Saroh is for one person running their practice. Mark a note sensitive and it stays on the client's record, for you alone.",
+                title: PLAN_WORDS.privateNotesTitle.off,
+                body: PLAN_WORDS.privateNotesBody.off,
             },
             {
                 feature: "billing",
@@ -447,7 +448,7 @@ export const HEALTH: TradePage[] = [
             },
             {
                 q: "Who can read my session notes?",
-                a: "You do. Saroh is for one person running their practice, and a note marked sensitive stays on the client's record.",
+                a: PLAN_WORDS.sessionNotesFaq.off,
             },
         ],
         closer: "Open tomorrow with every session already booked.",

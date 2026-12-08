@@ -12,16 +12,6 @@ export const COMING_INTRO =
 
 export const COMING = [
     {
-        key: "next",
-        label: "Coming next",
-        rows: [
-            {
-                name: "Plans in US dollars",
-                line: "Grow and Pro, on sale on saroh.tech.",
-            },
-        ],
-    },
-    {
         key: "later",
         label: "Later",
         rows: [

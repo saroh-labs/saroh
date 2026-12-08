@@ -23,16 +23,16 @@ export const PLAN_WORDS = {
     compare: { on: "Compare plans", off: "Tell me when" },
     /** Home's plan block: the lede under "Free to start." and the plan line. */
     homeLede: {
-        on: "Start on Free with no card. Move up to Grow or Pro when you need more.",
+        on: "Start on Free with no card. Move up to Grow, Pro or Max when you need more.",
         off: "Every business is on Free for now. No card needed.",
     },
     homeLine: {
-        on: "Start on Free. Grow and Pro are there when you need more.",
+        on: "Start on Free. Grow, Pro and Max are there when you need more.",
         off: "Everyone is on Free for now.",
     },
     /** A Reach page's plan line: Share and posts. */
     socialLine: {
-        on: "Free to start. Grow and Pro are there when you need more.",
+        on: "Free to start. Grow, Pro and Max are there when you need more.",
         off: "Everyone is on Free for now.",
     },
     /** The Website builder page's plan line. */
@@ -78,11 +78,11 @@ export const PLAN_WORDS = {
         off: "Start free. Paid plans come later.",
     },
     pricingIntro: {
-        on: "Free is the plan you can start on today, with no card. Grow and Pro are there when your business needs more.",
+        on: "Free is the plan you can start on today, with no card. Grow, Pro and Max are there when your business needs more.",
         off: "Free is the plan you can use today, with no card. Grow and Pro are coming soon, so there's nothing to buy here yet.",
     },
     pricingUsage: {
-        on: "Need more than Free includes? Move up to Grow or Pro.",
+        on: "Need more than Free includes? Move up to Grow, Pro or Max.",
         off: "You can't buy more yet: paid plans aren't on sale.",
     },
     /** /pricing's second question (the 22 Nov boards). */
@@ -91,14 +91,14 @@ export const PLAN_WORDS = {
         off: "When do paid plans open?",
     },
     pricingFaqA: {
-        on: "Choose Grow or Pro above, or in Settings once you're on Saroh. Each card says what the plan includes.",
+        on: "Choose Grow, Pro or Max above, or in Settings once you're on Saroh. Each card says what the plan includes.",
         off: "Grow and Pro aren't on sale yet. Press Tell me when on a plan and we'll send one email when they open. Nothing is charged until you choose one.",
     },
     /** A paid plan's card: its button while on sale, a mark while not. */
     paidCard: { on: "Start on", off: "Coming soon" },
     /** Terms and Billing, "Paying for Saroh". */
     legal: {
-        on: "There's a free plan, and it needs no card. Grow and Pro are paid plans, and the pricing page shows what each one includes.",
+        on: "There's a free plan, and it needs no card. Grow, Pro and Max are paid plans, and the pricing page shows what each one includes.",
         off: "There's a free plan, and it needs no card. Paid plans aren't on sale on saroh.tech. This page will say how they work before they are.",
     },
     /**
@@ -115,9 +115,70 @@ export const PLAN_WORDS = {
         on: "On Grow, Pro and Max.",
         off: "Comes with a paid plan.",
     },
+    /**
+     * A team (DEC-203): team members come with paid plans, so while none is on
+     * sale the pages speak to one person (`ONE_PERSON`). The shared question
+     * "Can more than one person use it?" and the answers that lean on it.
+     */
+    teamFaq: {
+        on: "Yes, on a paid plan. Each person gets their own sign-in and a role, and roles decide who can edit products and prices, see money or read sensitive notes.",
+        off: "Not today. Saroh is for one person running their business: one sign-in and one calendar.",
+    },
+    medicalNotesFaq: {
+        on: "Only people whose role allows sensitive notes. Allergies and access needs show on their orders, tickets, bookings and today's list, so everyone serving them can take care.",
+        off: "You do. Allergies and access needs show on their orders, tickets, bookings and today's list, so you can take care.",
+    },
+    /** Home services' "Can I run a crew in Saroh?" */
+    crewFaq: {
+        on: "Yes, on a paid plan. Each person on the crew gets their own sign-in and a role, and each booking shows who's doing the job.",
+        off: "Not today. Saroh is for one person running their business, with one sign-in and one calendar.",
+    },
+    /** Health's "Who can read my session notes?" and its private-notes card. */
+    sessionNotesFaq: {
+        on: "Only people whose role allows sensitive notes. A note marked sensitive stays on the client's record.",
+        off: "You do. Saroh is for one person running their practice, and a note marked sensitive stays on the client's record.",
+    },
+    /** The other "Who can read …notes?" answers: the clinics question and three trades'. */
+    clinicNotesFaq: {
+        on: "Only people whose role allows sensitive notes. Allergies and access needs show on a patient's bookings and today's list, so everyone seeing them can take care.",
+        off: "You do. Allergies and access needs show on a patient's bookings and today's list, so you can take care.",
+    },
+    spaNotesFaq: {
+        on: "Only people whose role allows sensitive notes. Mark a note sensitive and it stays on their record, with allergies and access needs shown on their bookings so everyone treating them can take care.",
+        off: "You do. Mark a note sensitive and it stays on their record, with allergies and access needs shown on their bookings so you can take care.",
+    },
+    skinNotesFaq: {
+        on: "Only people whose role allows sensitive notes. Mark a note sensitive and it stays on their record. Allergies show on their bookings so everyone treating them can take care.",
+        off: "You do. Mark a note sensitive and it stays on their record. Allergies show on their bookings so you can take care.",
+    },
+    dietNotesFaq: {
+        on: "Only people whose role allows sensitive notes. Allergies and access needs show on their bookings and today's list, so everyone seeing them can take care.",
+        off: "You do. Allergies and access needs show on their bookings and today's list, so you can take care.",
+    },
+    privateNotesTitle: {
+        on: "Private notes stay private",
+        off: "Notes only you can read",
+    },
+    privateNotesBody: {
+        on: "Mark a note sensitive and it stays on the client's record, where only people whose role allows sensitive notes can read it.",
+        off: "Saroh is for one person running their practice. Mark a note sensitive and it stays on the client's record, for you alone.",
+    },
 } as const satisfies Record<string, PlanPair>;
 
 export type PlanWords = { readonly [K in keyof typeof PLAN_WORDS]: string };
+
+/**
+ * A content line written as a pair's `off` side (`PLAN_WORDS.crewFaq.off`),
+ * in the side `on` asks for; any other text as it is. For content kept as
+ * plain strings, like a trade page's questions.
+ */
+export function planText(text: string, on: boolean): string {
+    if (!on) return text;
+    const pair = Object.values(PLAN_WORDS).find(
+        (p: PlanPair) => p.off === text && p.on !== p.off,
+    );
+    return pair ? pair.on : text;
+}
 
 /** Every pair in the wording `on` asks for. */
 export function planWords(on: boolean): PlanWords {
@@ -145,5 +206,9 @@ export const TELL_ME = {
     failed: "We couldn't send that just now. Try again in a minute.",
 } as const;
 
-/** The features that come with a paid plan, tagged with `paidTag` (DEC-222). */
-export const PAID_PLAN_FEATURES: readonly string[] = ["subscriptions"];
+/**
+ * The features that come with a paid plan, tagged with `paidTag` (DEC-222).
+ * Subscriptions left it on 8 Dec 2026: it isn't built for Global yet
+ * (`NOT_ON_GLOBAL_YET`), so its page says Not available yet whatever the switch.
+ */
+export const PAID_PLAN_FEATURES: readonly string[] = [];

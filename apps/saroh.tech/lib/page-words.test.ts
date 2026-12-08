@@ -26,7 +26,7 @@ describe("the pricing, integrations, about and contact words", () => {
         expect(words(STRIPE_CARD)).not.toMatch(
             /₹|\$\d|\b(GST|UPI|Razorpay|Cashfree|refund)\b|—|!/i,
         );
-        expect(planned.map((g) => g.label)).toEqual(["Coming next", "Later"]);
+        expect(planned.map((g) => g.label)).toEqual(["Later"]);
     });
 
     it("give no reply time that isn't confirmed, and no address of saroh.in's", () => {

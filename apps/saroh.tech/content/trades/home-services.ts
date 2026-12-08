@@ -1,3 +1,4 @@
+import { PLAN_WORDS } from "../plan-words";
 import type { TradePage } from "./types";
 
 /**
@@ -271,7 +272,7 @@ export const HOME_SERVICES: TradePage[] = [
             },
             {
                 q: "Can I run a crew in Saroh?",
-                a: "Not today. Saroh is for one person running their business, with one sign-in and one calendar.",
+                a: PLAN_WORDS.crewFaq.off,
             },
         ],
         closer: "Send every stage's invoice the day it's done.",

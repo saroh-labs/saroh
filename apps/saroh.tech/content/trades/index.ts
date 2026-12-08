@@ -9,7 +9,7 @@ import { WORK } from "./work";
 export type { TradeGroup, TradePage } from "./types";
 
 /** The day these pages' words last changed: their `updated`. */
-export const UPDATED = "2026-11-16";
+export const UPDATED = "2026-12-08";
 
 /**
  * The trade pages beyond the four lead ones (owner, 16 Nov 2026): the

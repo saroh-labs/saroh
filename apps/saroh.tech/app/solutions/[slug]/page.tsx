@@ -19,6 +19,7 @@ import { StartFree } from "@/components/solution/start-free";
 import { solutionFaq, TRADE_FAQ } from "@/content/faq";
 import { featureHref, featureList, features } from "@/content/features";
 import { CTA_BAND, FREE_PLAN_LINE, home } from "@/content/home";
+import { planText } from "@/content/plan-words";
 import { shotView } from "@/content/shots";
 import { solutionHref, solutionList, solutions } from "@/content/solutions";
 import {
@@ -176,8 +177,8 @@ function otherPage(
                 return {
                     quote: p.pain,
                     area: p.label ?? name,
-                    title: p.title,
-                    body: p.body,
+                    title: planText(p.title, plansOn),
+                    body: planText(p.body, plansOn),
                     feature: p.feature,
                     link: `See ${name}`,
                 };
@@ -199,7 +200,11 @@ function otherPage(
                   }
                 : undefined,
         },
-        faq: [start, ...t.faq, ...general],
+        faq: [
+            start,
+            ...t.faq.map((f) => ({ ...f, a: planText(f.a, plansOn) })),
+            ...general,
+        ],
         pricingTitle: W.pricing(t.longName),
         questionsTitle: W.questions(t.longName),
         related: t.related.flatMap((slug) => {
