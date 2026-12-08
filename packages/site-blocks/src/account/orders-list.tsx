@@ -3,15 +3,20 @@
 import type { LookId } from "@saroh/block-contract";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { orderHref } from "./details-model";
 import { ORDERS_HREF, trackHref } from "./hrefs";
+import { LinePhoto } from "./line-photo";
 import type { AccountOrder, Block } from "./model";
-import { orderLine, orderTitle } from "./model";
+import { accountDate, accountMoney, orderLine, orderTitle } from "./model";
+import { OrderAgain } from "./order-again";
+import type { OrderAgainPick } from "./order-again-pick";
 import {
     AccountCard,
     AccountRow,
     buttonClasses,
+    rowLink,
     smallButton,
     Tag,
     Unavailable,
@@ -30,6 +35,11 @@ import { TrackSheet } from "./track-sheet";
  * linked to, and Back closes it. The site's server reads it; this draws.
  * Each order also has a page of its own (`/account/orders/‹ref›`, DEC-142),
  * which its title links to and its emails open.
+ *
+ * Under a look, board FTA-Orders C (plan 2026-12-07-001 U13): each row is
+ * one target to the order's page, with its first item's photo, and a
+ * finished order has Order again beside Details. Classic keeps its rows
+ * (pinned) and gains Order again on a finished order.
  */
 
 // Kept here for the callers that read them from the Orders tab.
@@ -42,6 +52,8 @@ export function AccountOrders({
     shopHref,
     messagesHref,
     look,
+    bagSite = null,
+    orderAgain,
 }: {
     orders: Block<AccountOrder[]>;
     /** The order whose Track is open, or null. */
@@ -52,6 +64,10 @@ export function AccountOrders({
     messagesHref: string | null;
     /** The site's look (DEC-172): its words for each order's stage. */
     look?: LookId;
+    /** The bag's key while the shop takes orders; null: no Order again. */
+    bagSite?: string | null;
+    /** Reads an order's lines still on sale (the site's server action). */
+    orderAgain?: (ref: string) => Promise<OrderAgainPick | null>;
 }) {
     const router = useRouter();
     const shop = shopHref ? (
@@ -68,13 +84,51 @@ export function AccountOrders({
                     title="Orders"
                     sub={String(orders.value.length)}
                     lead={
-                        orders.value.length === 0 ? "No orders yet." : undefined
+                        orders.value.length === 0
+                            ? `No orders yet. What you buy from ${businessName} shows here, with where it is.`
+                            : undefined
                     }
-                    actions={shop}
+                    actions={
+                        orders.value.length === 0 && messagesHref ? (
+                            <>
+                                {shop}
+                                <Link
+                                    href={messagesHref}
+                                    className={buttonClasses(!shop)}
+                                >
+                                    Send a message
+                                </Link>
+                            </>
+                        ) : (
+                            shop
+                        )
+                    }
                 >
-                    {orders.value.map((order) => (
-                        <OrderRow key={order.ref} order={order} look={look} />
-                    ))}
+                    {orders.value.map((order) => {
+                        const again =
+                            !order.open && bagSite && orderAgain ? (
+                                <OrderAgain
+                                    site={bagSite}
+                                    load={() => orderAgain(order.ref)}
+                                    label="Order again"
+                                    ariaLabel={`Order #${order.number} again`}
+                                    className={smallButton}
+                                />
+                            ) : undefined;
+                        return look ? (
+                            <OrderListRow
+                                key={order.ref}
+                                order={order}
+                                again={again}
+                            />
+                        ) : (
+                            <OrderRow
+                                key={order.ref}
+                                order={order}
+                                again={again}
+                            />
+                        );
+                    })}
                 </AccountCard>
             ) : (
                 <AccountCard labelledBy="account-orders-list" title="Orders">
@@ -100,6 +154,7 @@ export function OrderRow({
     order,
     details = true,
     look,
+    again,
 }: {
     order: AccountOrder;
     details?: boolean;
@@ -109,6 +164,8 @@ export function OrderRow({
      * its way". Classic keeps the API's word.
      */
     look?: LookId;
+    /** Order again, on a finished order (U13). */
+    again?: ReactNode;
 }) {
     const button = order.open || details;
     return (
@@ -122,8 +179,62 @@ export function OrderRow({
                     {look ? orderStatusWords(order) : order.status}
                 </Tag>
             }
-            actions={button ? <OrderButton order={order} /> : undefined}
+            actions={
+                button || again ? (
+                    <>
+                        {button ? <OrderButton order={order} /> : null}
+                        {again}
+                    </>
+                ) : undefined
+            }
         />
+    );
+}
+
+/**
+ * One order under a look (board C, U13): the row is one target to the
+ * order's page, with its first item's photo, what was in it, when and how
+ * much, and where it is; Track or Details and Order again sit beside it.
+ */
+function OrderListRow({
+    order,
+    again,
+}: {
+    order: AccountOrder;
+    again?: ReactNode;
+}) {
+    const items = order.items
+        .map((i) => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name))
+        .join(", ");
+    const more = order.moreItems > 0 ? ` and ${order.moreItems} more` : "";
+    return (
+        <div className="grid gap-x-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+            <Link href={orderHref(order.ref)} className={rowLink}>
+                <LinePhoto photo={order.items[0]?.photo} />
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold leading-snug">
+                        Order #{order.number}
+                    </span>
+                    {items ? (
+                        <span className="text-site-body mt-0.5 block break-words text-[13.5px] leading-normal">
+                            {items}
+                            {more}
+                        </span>
+                    ) : null}
+                    <span className="text-site-body block text-[13.5px] leading-normal">
+                        {accountDate(order.placedAt)},{" "}
+                        {accountMoney(order.total, order.currency)}
+                    </span>
+                </span>
+                <Tag tone={order.open ? "accent" : "quiet"}>
+                    {orderStatusWords(order)}
+                </Tag>
+            </Link>
+            <span className="flex flex-wrap gap-2 pb-3 md:justify-end md:pb-0">
+                <OrderButton order={order} />
+                {again}
+            </span>
+        </div>
     );
 }
 

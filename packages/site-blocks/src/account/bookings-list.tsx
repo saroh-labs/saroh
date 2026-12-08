@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { usePayInPerson } from "../site-business";
 import { BookingCancelSheet } from "./booking-cancel-sheet";
+import { BookingDetail } from "./booking-detail";
 import type { BookingsApi } from "./bookings-api";
 import type {
     AccountBookingRow,
@@ -13,10 +14,11 @@ import type {
     AccountTreatment,
 } from "./bookings-model";
 import {
+    bookingDueWhere,
     BOOKINGS_HREF,
-    bookingSub,
     bookingTag,
     bookingTitle,
+    bookingWhenLine,
     cancelledText,
     moveClassHref,
     movedText,
@@ -34,6 +36,7 @@ import {
     AccountCard,
     AccountRow,
     buttonClasses,
+    rowLink,
     smallButton,
     Tag,
     Unavailable,
@@ -41,33 +44,40 @@ import {
 import { WaitlistPlaces } from "./waitlist-places";
 
 /**
- * The account's Bookings tab (round-2 plan A, A6; Saroh Customer Site
- * design): Coming up, Past and Cancelled, and each treatment as its visits.
+ * The account's Bookings tab (round-2 plan A, A6; board FTA-Bookings C,
+ * plan 2026-12-07-001 U13): Coming up, Waitlist, Past and Cancelled, each
+ * row the whole target, reading the service, when (and with whom), what
+ * is paid or due, and where. On a desk the open booking stands beside the
+ * list (`BookingDetail`: Move first, Add to calendar, Send a message,
+ * Cancel booking); on a phone and a tablet a row opens the booking's own
+ * page. Each treatment lists its visits.
  *
  * - **Move:** a one-to-one opens free times with the same person (the Move
- *   sheet); a class moves on the booking page, "Moving: ‹class›", where its
- *   credit moves with it; inside the free-cancel window the sheet says to
- *   call the business. The deadline never moves with the booking.
+ *   sheet, ending on "Keep it"); a class moves on the booking page,
+ *   "Moving: ‹class›", where its credit moves with it; inside the
+ *   free-cancel window the sheet says to call the business.
  * - **Cancel:** the sheet says what cancelling now does, as the API worked
- *   it out: free or late, the money, a class credit.
- * - **A treatment:** done, today, booked and to book, and "Book visit N"
- *   once no visit is waiting.
+ *   it out, and ends on "Keep it".
+ * - **Nothing at all:** one card with the ways in: Book, Shop, Message.
  *
  * `?move=‹ref›` or `?cancel=‹ref›` (Home's next booking) opens that sheet.
- * Everything it changes goes through the site's server actions (`api`); the
- * page then reads the lists again.
- *
- * DEC-142 adds what else they hold here: their places in a class's line
- * (and a place held for them, first), and their courses, read-only. Each
- * booking's title leads to its own page. A booking that is over reads its
+ * Everything it changes goes through the site's server actions (`api`);
+ * the page then reads the lists again. A booking that is over reads its
  * date alone until the business marks it attended or missed: never
- * "Booked".
+ * "Booked" (DEC-142).
  */
 
 type Open =
     | { kind: "move" | "call" | "cancel"; row: AccountBookingRow }
     | { kind: "visit"; treatment: AccountTreatment; visit: number }
     | null;
+
+/** Where the open booking stands beside the list: a desk (`lg`). */
+const BESIDE = "(min-width: 1024px)";
+
+function beside(): boolean {
+    return typeof window !== "undefined" && window.matchMedia?.(BESIDE).matches;
+}
 
 export function AccountBookingsTab({
     bookings,
@@ -79,6 +89,10 @@ export function AccountBookingsTab({
     courses,
     leaveLine,
     now,
+    where = null,
+    bookHref = "/book",
+    shopHref = null,
+    messagesHref = null,
 }: {
     bookings: Block<AccountBookings>;
     businessName: string;
@@ -94,10 +108,19 @@ export function AccountBookingsTab({
     leaveLine?: LeaveLine;
     /** When the page was drawn (ISO), for the waitlist's words. */
     now?: string;
+    /** The business's one place, for each row's "where"; null: none said. */
+    where?: string | null;
+    /** The booking page, while it takes bookings; null hides Book. */
+    bookHref?: string | null;
+    /** The shop, while it takes orders; null hides Shop. */
+    shopHref?: string | null;
+    /** The account's Messages; null hides Send a message. */
+    messagesHref?: string | null;
 }) {
     const router = useRouter();
     const [said, setSaid] = useState<string | null>(null);
-    const comingUp = bookings.ok ? bookings.value.comingUp : [];
+    const lists = bookings.ok ? bookings.value : null;
+    const comingUp = lists?.comingUp ?? [];
 
     const [open, setOpen] = useState<Open>(() => {
         const row = initial
@@ -110,6 +133,8 @@ export function AccountBookingsTab({
         if (row.move === "call") return { kind: "call", row };
         return null;
     });
+    // The booking open beside the list: the next one until another is picked.
+    const [picked, setPicked] = useState<string | null>(null);
 
     // A class asked to move from Home goes to the booking page.
     useEffect(() => {
@@ -132,12 +157,41 @@ export function AccountBookingsTab({
         router.refresh();
     }
 
-    const book = (
-        <Link href="/book" className={buttonClasses(true)}>
+    const every = lists
+        ? [...lists.comingUp, ...lists.past, ...lists.cancelled]
+        : [];
+    const shown = every.find((r) => r.ref === picked) ?? comingUp[0] ?? null;
+    const waiting = waitlist?.ok ? waitlist.value.length > 0 : false;
+    const nothing =
+        lists !== null &&
+        every.length === 0 &&
+        lists.treatments.length === 0 &&
+        !waiting;
+
+    const book = bookHref ? (
+        <Link href={bookHref} className={buttonClasses(true)}>
             {/* "Another" only when there is one already. */}
             {comingUp.length === 0 ? "Book a time" : "Book another"}
         </Link>
-    );
+    ) : undefined;
+    const message = messagesHref ? (
+        <Link href={messagesHref} className={buttonClasses(false)}>
+            Send a message
+        </Link>
+    ) : null;
+
+    function rows(list: AccountBookingRow[], past = false) {
+        return list.map((row) => (
+            <BookingListRow
+                key={row.ref}
+                row={row}
+                past={past}
+                where={where}
+                current={shown?.ref === row.ref}
+                onPick={() => setPicked(row.ref)}
+            />
+        ));
+    }
 
     return (
         <div className="grid gap-3.5">
@@ -147,88 +201,136 @@ export function AccountBookingsTab({
                 </p>
             ) : null}
 
-            {waitlist && leaveLine ? (
-                <WaitlistPlaces
-                    places={waitlist}
-                    show="all"
-                    leave={leaveLine}
-                    now={now ?? new Date().toISOString()}
-                />
-            ) : null}
-
-            {bookings.ok ? (
-                <>
-                    <AccountCard
-                        labelledBy="bookings-coming-up"
-                        title="Coming up"
-                        sub={String(comingUp.length)}
-                        lead={
-                            comingUp.length === 0
-                                ? "Nothing booked."
-                                : undefined
-                        }
-                        actions={book}
-                    >
-                        {comingUp.map((row) => (
-                            <BookingRow
-                                key={row.ref}
-                                row={row}
-                                onMove={() =>
-                                    setOpen({
-                                        kind:
-                                            row.move === "call"
-                                                ? "call"
-                                                : "move",
-                                        row,
-                                    })
-                                }
-                                onCancel={() =>
-                                    setOpen({ kind: "cancel", row })
-                                }
-                            />
-                        ))}
-                    </AccountCard>
-                    <AccountCard
-                        labelledBy="bookings-past"
-                        title="Past"
-                        lead={
-                            bookings.value.past.length === 0
-                                ? "Nothing yet."
-                                : undefined
-                        }
-                    >
-                        {bookings.value.past.map((row) => (
-                            <BookingRow key={row.ref} row={row} past />
-                        ))}
-                    </AccountCard>
-                    {bookings.value.cancelled.length > 0 ? (
-                        <AccountCard
-                            labelledBy="bookings-cancelled"
-                            title="Cancelled"
-                        >
-                            {bookings.value.cancelled.map((row) => (
-                                <BookingRow key={row.ref} row={row} />
-                            ))}
-                        </AccountCard>
-                    ) : null}
-                    {bookings.value.treatments.map((t) => (
-                        <TreatmentCard
-                            key={t.ref}
-                            treatment={t}
-                            onBook={(visit) =>
-                                setOpen({ kind: "visit", treatment: t, visit })
-                            }
-                        />
-                    ))}
-                </>
-            ) : (
+            {!lists ? (
                 <AccountCard
                     labelledBy="bookings-coming-up"
                     title="Coming up"
-                    actions={book}
+                    actions={
+                        book || message ? (
+                            <>
+                                {book}
+                                {message}
+                            </>
+                        ) : undefined
+                    }
                 >
                     <Unavailable what="Your bookings" />
                 </AccountCard>
+            ) : nothing ? (
+                <AccountCard
+                    labelledBy="bookings-nothing"
+                    title="Nothing booked"
+                    lead={`What you book with ${businessName} shows here.`}
+                    actions={
+                        <>
+                            {bookHref ? (
+                                <Link
+                                    href={bookHref}
+                                    className={buttonClasses(true)}
+                                >
+                                    Book a time
+                                </Link>
+                            ) : null}
+                            {shopHref ? (
+                                <Link
+                                    href={shopHref}
+                                    className={buttonClasses(!bookHref)}
+                                >
+                                    Go to the shop
+                                </Link>
+                            ) : null}
+                            {message}
+                        </>
+                    }
+                />
+            ) : (
+                <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+                    <div className="grid min-w-0 gap-3.5">
+                        <AccountCard
+                            labelledBy="bookings-coming-up"
+                            title="Coming up"
+                            sub={String(comingUp.length)}
+                            lead={
+                                comingUp.length === 0
+                                    ? "Nothing booked."
+                                    : undefined
+                            }
+                            actions={book}
+                        >
+                            {comingUp.length > 0 ? (
+                                <div className="mt-3">{rows(comingUp)}</div>
+                            ) : null}
+                        </AccountCard>
+                        {waitlist && leaveLine ? (
+                            <WaitlistPlaces
+                                heading="Waitlist"
+                                places={waitlist}
+                                show="all"
+                                leave={leaveLine}
+                                now={now ?? new Date().toISOString()}
+                            />
+                        ) : null}
+                        {lists.past.length > 0 ? (
+                            <AccountCard
+                                labelledBy="bookings-past"
+                                title="Past"
+                            >
+                                <div className="mt-3">
+                                    {rows(lists.past, true)}
+                                </div>
+                            </AccountCard>
+                        ) : null}
+                        {lists.cancelled.length > 0 ? (
+                            <AccountCard
+                                labelledBy="bookings-cancelled"
+                                title="Cancelled"
+                            >
+                                <div className="mt-3">
+                                    {rows(lists.cancelled)}
+                                </div>
+                            </AccountCard>
+                        ) : null}
+                        {lists.treatments.map((t) => (
+                            <TreatmentCard
+                                key={t.ref}
+                                treatment={t}
+                                onBook={(visit) =>
+                                    setOpen({
+                                        kind: "visit",
+                                        treatment: t,
+                                        visit,
+                                    })
+                                }
+                            />
+                        ))}
+                    </div>
+                    {shown ? (
+                        // Beside the list on a desk only; a phone opens the
+                        // booking's own page from its row.
+                        <div className="hidden lg:sticky lg:top-6 lg:block">
+                            <BookingDetail
+                                row={shown}
+                                // The API's lists say what is over.
+                                over={lists.past.includes(shown)}
+                                where={where}
+                                messagesHref={messagesHref}
+                                labelledBy="bookings-open"
+                                onMove={() =>
+                                    setOpen({
+                                        kind:
+                                            shown.move === "call"
+                                                ? "call"
+                                                : "move",
+                                        row: shown,
+                                    })
+                                }
+                                onCancel={() =>
+                                    setOpen({ kind: "cancel", row: shown })
+                                }
+                            />
+                        </div>
+                    ) : null}
+                </div>
             )}
 
             {courses ? <CoursesCard courses={courses} /> : null}
@@ -293,6 +395,7 @@ export function AccountBookingsTab({
                 }
                 onClose={close}
                 businessName={businessName}
+                leave="Not now"
             />
             <CallSheet
                 open={open?.kind === "call"}
@@ -314,65 +417,60 @@ export function AccountBookingsTab({
     );
 }
 
-function BookingRow({
+/**
+ * One booking in a list (board C): the whole row is the target. On a desk
+ * it opens the booking beside the list; elsewhere, its own page (the
+ * link's own address, so it opens in a new tab too).
+ */
+function BookingListRow({
     row,
-    past = false,
-    onMove,
-    onCancel,
+    past,
+    where,
+    current,
+    onPick,
 }: {
     row: AccountBookingRow;
     /** Its time has passed: it reads its date alone until it is marked. */
-    past?: boolean;
-    onMove?: () => void;
-    onCancel?: () => void;
+    past: boolean;
+    where: string | null;
+    current: boolean;
+    onPick: () => void;
 }) {
     const place = usePayInPerson();
     const tag = bookingTag(row, past);
-    const move =
-        row.move === "page" ? (
-            <Link
-                href={moveClassHref(row.ref)}
-                className={smallButton}
-                aria-label={`Move ${bookingTitle(row)}`}
-            >
-                Move
-            </Link>
-        ) : row.move && onMove ? (
-            <button
-                type="button"
-                onClick={onMove}
-                className={smallButton}
-                aria-label={`Move ${bookingTitle(row)}`}
-            >
-                Move
-            </button>
-        ) : null;
-    const cancel =
-        row.cancel && onCancel ? (
-            <button
-                type="button"
-                onClick={onCancel}
-                className={smallButton}
-                aria-label={`Cancel ${bookingTitle(row)}`}
-            >
-                Cancel
-            </button>
-        ) : null;
+    const line = bookingDueWhere(row, place, where);
     return (
-        <AccountRow
-            title={bookingTitle(row)}
+        <Link
             href={bookingHref(row.ref)}
-            sub={bookingSub(row, place) || undefined}
-            tag={tag ? <Tag tone="quiet">{tag}</Tag> : undefined}
-            actions={
-                move || cancel ? (
-                    <>
-                        {move}
-                        {cancel}
-                    </>
-                ) : undefined
-            }
-        />
+            aria-current={current ? "true" : undefined}
+            onClick={(event) => {
+                if (!beside()) return;
+                event.preventDefault();
+                onPick();
+            }}
+            className={rowLink}
+        >
+            <span className="min-w-0 flex-1">
+                <span className="block break-words text-[15px] font-semibold leading-snug">
+                    {row.service}
+                </span>
+                <span className="text-site-body mt-0.5 block text-[13.5px] leading-normal">
+                    {bookingWhenLine(row)}
+                </span>
+                {line ? (
+                    <span className="text-site-body block break-words text-[13.5px] leading-normal">
+                        {line}
+                    </span>
+                ) : null}
+            </span>
+            {tag ? (
+                <Tag
+                    tone={row.state === "booked" && !past ? "accent" : "quiet"}
+                >
+                    {tag}
+                </Tag>
+            ) : null}
+        </Link>
     );
 }
 

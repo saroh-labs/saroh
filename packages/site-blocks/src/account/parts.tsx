@@ -171,6 +171,17 @@ export function AccountRow({
 }
 
 /**
+ * A list row that is one target (board C, plan 2026-12-07-001 U13): the
+ * whole row opens the thing, never only its title. The row open beside the
+ * list says so (`aria-current`) with a tint of the merchant's accent.
+ */
+export const rowLink = cn(
+    "border-site-border text-site-fg -mx-2 flex min-h-11 cursor-pointer items-start gap-3 border-t px-2 py-3 text-left no-underline hover:bg-[color-mix(in_srgb,hsl(var(--site-fg))_5%,transparent)] active:bg-[color-mix(in_srgb,hsl(var(--site-fg))_9%,transparent)] aria-[current=true]:bg-[color-mix(in_srgb,hsl(var(--site-accent))_10%,transparent)]",
+    MOTION,
+    focusRing,
+);
+
+/**
  * A card's main and secondary buttons: 44px, so a finger finds them. The
  * accent is for the one thing a card most wants done.
  */

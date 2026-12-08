@@ -441,6 +441,8 @@ export type {
     AccountTrackStep,
     AccountView,
 } from "./account/model";
+export { orderAgainPick } from "./account/order-again-pick";
+export type { OrderAgainPick } from "./account/order-again-pick";
 export { AccountOrders } from "./account/orders-list";
 // From the plain module: a server page reads these as values, which a
 // constant exported from a client file never is.

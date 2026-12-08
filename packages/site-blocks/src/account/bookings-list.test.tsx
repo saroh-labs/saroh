@@ -42,6 +42,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 beforeEach(() => {
+    // A desk: a row opens the booking beside the list (board C, U13).
+    window.matchMedia = vi
+        .fn()
+        .mockReturnValue({
+            matches: true,
+        }) as unknown as typeof window.matchMedia;
     router.push.mockReset();
     router.refresh.mockReset();
     router.replace.mockReset();
@@ -215,15 +221,21 @@ describe("the Bookings tab (A6)", () => {
         expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
         const up = screen.getByRole("region", { name: "Coming up" });
         expect(within(up).getByText("3")).toBeInTheDocument();
+        // Each row is one target: the service, when and with whom.
         expect(
-            within(up).getByText("Check-up · Mon 5 Oct, 10:00 am"),
-        ).toBeTruthy();
+            within(up).getByRole("link", {
+                name: /^Check-up Mon 5 Oct, 10:00 am, with Dr\. Rao/,
+            }),
+        ).toHaveAttribute("href", "/account/bookings/bk_1");
         expect(
             within(up).getByRole("link", { name: "Book another" }),
         ).toHaveAttribute("href", "/book");
-        // A class moves on the booking page.
+        // A class moves on the booking page, from the booking open beside.
+        fireEvent.click(
+            within(up).getByRole("link", { name: /^Morning yoga Mon 5 Oct/ }),
+        );
         expect(
-            within(up).getByRole("link", {
+            screen.getByRole("link", {
                 name: "Move Morning yoga · Mon 5 Oct, 10:00 am",
             }),
         ).toHaveAttribute("href", moveClassHref("bk_2"));
@@ -233,10 +245,40 @@ describe("the Bookings tab (A6)", () => {
         expect(screen.queryByRole("heading", { name: "Cancelled" })).toBeNull();
     });
 
-    it("says so when nothing is booked, and when the lists couldn't be read", () => {
-        draw(lists({ comingUp: [], past: [] }));
-        expect(screen.getByText("Nothing booked.")).toBeInTheDocument();
-        expect(screen.getByText("Nothing yet.")).toBeInTheDocument();
+    it("with nothing at all, one card offers Book, Shop and Message (U13)", () => {
+        render(
+            <AccountBookingsTab
+                bookings={{
+                    ok: true,
+                    value: lists({ comingUp: [], past: [] }),
+                }}
+                businessName="Kavi Dental"
+                phone={null}
+                api={api()}
+                shopHref="/shop"
+                messagesHref="/account/messages"
+            />,
+        );
+        const card = screen.getByRole("region", { name: "Nothing booked" });
+        expect(
+            within(card).getByRole("link", { name: "Book a time" }),
+        ).toHaveAttribute("href", "/book");
+        expect(
+            within(card).getByRole("link", { name: "Go to the shop" }),
+        ).toHaveAttribute("href", "/shop");
+        expect(
+            within(card).getByRole("link", { name: "Send a message" }),
+        ).toHaveAttribute("href", "/account/messages");
+        expect(screen.queryByRole("region", { name: "Past" })).toBeNull();
+    });
+
+    it("with something cancelled and nothing to come, Coming up says nothing is booked", () => {
+        draw(lists({ comingUp: [], past: [], cancelled: [DONE] }));
+        const up = screen.getByRole("region", { name: "Coming up" });
+        expect(within(up).getByText("Nothing booked.")).toBeInTheDocument();
+        expect(
+            screen.getByRole("region", { name: "Cancelled" }),
+        ).toBeInTheDocument();
     });
 
     it("a failed read says so and never reads as nothing booked", () => {
@@ -436,6 +478,9 @@ describe("the Bookings tab (A6)", () => {
     it("inside the late window, Move says to call the business, with its number", async () => {
         draw();
         fireEvent.click(
+            screen.getByRole("link", { name: /^Check-up Sat 3 Oct/ }),
+        );
+        fireEvent.click(
             screen.getByRole("button", {
                 name: "Move Check-up · Sat 3 Oct, 10:00 am",
             }),
@@ -489,6 +534,95 @@ describe("the Bookings tab (A6)", () => {
         fireEvent.click(within(sheet).getByRole("button", { name: "Keep it" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(calls.cancel).not.toHaveBeenCalled();
+    });
+
+    it("the Move sheet ends on Keep it too, and moves nothing", async () => {
+        const calls = draw();
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Move Check-up · Mon 5 Oct, 10:00 am",
+            }),
+        );
+        const sheet = await screen.findByRole("dialog");
+        fireEvent.click(within(sheet).getByRole("button", { name: "Keep it" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(calls.move).not.toHaveBeenCalled();
+    });
+
+    it("the booking open beside the list: Move first, then Add to calendar, a message and Cancel (U13)", () => {
+        render(
+            <AccountBookingsTab
+                bookings={{
+                    ok: true,
+                    value: lists({
+                        comingUp: [
+                            {
+                                ...CHECK_UP,
+                                paid: {
+                                    how: "online",
+                                    amount: "800.00",
+                                    currency: "INR",
+                                },
+                            },
+                            { ...YOGA, online: true },
+                        ],
+                    }),
+                }}
+                businessName="Kavi Dental"
+                phone={null}
+                api={api()}
+                where="12 MG Road, Bengaluru"
+                messagesHref="/account/messages"
+            />,
+        );
+        const up = screen.getByRole("region", { name: "Coming up" });
+        // A row reads the service, when, what's paid and where.
+        expect(
+            within(up).getByText("Paid ₹800 online. 12 MG Road, Bengaluru"),
+        ).toBeInTheDocument();
+        expect(within(up).getByText("Video call")).toBeInTheDocument();
+        expect(
+            within(up).getByRole("link", { name: /^Check-up/ }),
+        ).toHaveAttribute("aria-current", "true");
+
+        const open = screen.getByRole("region", { name: "Check-up" });
+        const actions = [...open.querySelectorAll("a, button")].map(
+            (el) => el.textContent,
+        );
+        expect(actions).toEqual([
+            "Move",
+            "Add to calendar",
+            "Send a message",
+            "Cancel booking",
+        ]);
+        expect(
+            within(open).getByRole("link", { name: "Add to calendar" }),
+        ).toHaveAttribute("href", "/account/bookings/bk_1/ics");
+        expect(
+            within(open).getByText("Mon 5 Oct, 10:00 am to 11:00 am"),
+        ).toBeInTheDocument();
+    });
+
+    it("on a phone a row opens the booking's own page", () => {
+        window.matchMedia = vi
+            .fn()
+            .mockReturnValue({
+                matches: false,
+            }) as unknown as typeof window.matchMedia;
+        draw();
+        const row = screen.getByRole("link", { name: /^Morning yoga/ });
+        let held: boolean | null = null;
+        // After the page's own handler: note it, and keep jsdom from leaving.
+        const after = (event: Event) => {
+            held = event.defaultPrevented;
+            event.preventDefault();
+        };
+        window.addEventListener("click", after);
+        fireEvent.click(row);
+        window.removeEventListener("click", after);
+        // Not held back: the link's own address opens.
+        expect(held).toBe(false);
+        expect(row).toHaveAttribute("href", "/account/bookings/bk_2");
     });
 
     it("opens a sheet asked for from Home, and sends a class's Move to the booking page", async () => {

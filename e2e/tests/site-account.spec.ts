@@ -177,15 +177,19 @@ test.describe("the account area (A5)", () => {
             page.getByRole("heading", { name: "You're booked, Asha." }),
         ).toBeVisible({ timeout: 15_000 });
 
-        // Coming up, with Move and Cancel.
+        // Coming up (board C, U13): the whole row is the booking. On a desk
+        // it opens beside the list; on a phone, its own page. Move comes
+        // first either way.
         await page.goto(`${SITE}/account/bookings`);
         const comingUp = page.getByRole("region", { name: "Coming up" });
-        await expect(
-            comingUp.getByText(/^Warehouse walkthrough · /),
-        ).toBeVisible();
+        const row = comingUp.getByRole("link", {
+            name: /^Warehouse walkthrough/,
+        });
+        await expect(row).toBeVisible();
+        await row.click();
 
         // Move it to the first free time the sheet offers.
-        await comingUp
+        await page
             .getByRole("button", { name: /^Move Warehouse walkthrough/ })
             .click();
         // The sheet is the booking page's day strip and the chosen day's
@@ -201,16 +205,17 @@ test.describe("the account area (A5)", () => {
         await expect(page.getByText(/^Moved to /)).toBeVisible();
 
         // Cancel it: the sheet says what happens, then it's Cancelled.
-        await comingUp
+        await page
             .getByRole("button", { name: /^Cancel Warehouse walkthrough/ })
             .click();
         await expect(page.getByRole("dialog")).toContainText("Free to cancel");
         await page.getByRole("button", { name: "Yes, cancel it" }).click();
         await expect(page.getByText(/^Cancelled\./)).toBeVisible();
+        await page.goto(`${SITE}/account/bookings`);
         await expect(
             page
                 .getByRole("region", { name: "Cancelled" })
-                .getByText(/^Warehouse walkthrough · /),
+                .getByRole("link", { name: /^Warehouse walkthrough/ }),
         ).toBeVisible();
         await expect(comingUp.getByText("Nothing booked.")).toBeVisible();
     });
