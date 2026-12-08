@@ -3837,3 +3837,12 @@ yearly offer price
     - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
     - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
 - Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.
+## DEC-290 The card-expiry banner can be closed, and stays closed in that browser
+
+**Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API")
+
+- Context: Saroh's "Your card expires before ‹date›. Set up autopay again…" banner sits above every page until autopay is set up again, with no way to put it away.
+- Decision: **only that banner gets a close button.** Closing is kept in the browser's storage, keyed by the banner's words, which carry the renewal date, so a later expiry shows again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
+- Limits: per browser, not per account; another browser or device shows it again.
+- Later (owner): keep the closing on the account through the API, so it follows the person.
+- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`).
