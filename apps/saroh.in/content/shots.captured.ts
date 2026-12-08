@@ -539,6 +539,7 @@ export const CAPTURED: Record<
         alt: "Search and tracking in the website settings of Northwind Supply (demo store): its live address, its sitemap and the verification fields",
         width: 1548,
         height: 742,
+        mark: { x: 0.0161, y: 0.0337, w: 0.9671, h: 0.1752 },
     },
     "help-verify-analytics-2": {
         src: "/shots/help/help-verify-analytics-2.webp",
