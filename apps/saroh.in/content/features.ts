@@ -30,7 +30,7 @@ import type { Feature, FeatureSlug } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-06";
+export const UPDATED = "2026-12-08";
 
 export const features: Record<FeatureSlug, Feature> = {
     dashboard: {
@@ -370,7 +370,7 @@ export const features: Record<FeatureSlug, Feature> = {
             },
             {
                 title: "In person or online",
-                body: "Or let the customer choose, with your video link on the booking's confirmation page.",
+                body: "Or let the customer choose. On Grow, Pro and Max, each online booking gets its own Google Meet link. Your own video link works on any plan.",
             },
             {
                 title: "Deposits",
