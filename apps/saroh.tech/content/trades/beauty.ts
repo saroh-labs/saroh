@@ -1,3 +1,4 @@
+import { PLAN_WORDS } from "../plan-words";
 import type { TradePage } from "./types";
 
 /** Beauty beyond the lead "salons" page, each one person's diary (DEC-203). */
@@ -266,7 +267,7 @@ export const BEAUTY: TradePage[] = [
         faq: [
             {
                 q: "Who can read a guest's health notes?",
-                a: "You do. Mark a note sensitive and it stays on their record, with allergies and access needs shown on their bookings so you can take care.",
+                a: PLAN_WORDS.spaNotesFaq.off,
             },
             {
                 q: "Can a guest book two treatments back to back?",

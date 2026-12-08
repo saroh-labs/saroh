@@ -1,0 +1,95 @@
+---
+# Every screen, label and setting below is copied from the code (audit R4).
+# Sources, from the repo root:
+#   WORDS  apps/app.saroh.in/lib/google-calendar/words.ts (GC_WORDS, GC_PITCH,
+#          calendarProviderRow)
+#   PAGE   apps/app.saroh.in/components/settings/google-calendar/google-calendar-screen.tsx
+#   WHERE  apps/app.saroh.in/components/settings/google-calendar/bookings-sheet.tsx
+#   BUSY   apps/app.saroh.in/components/settings/google-calendar/account-sheet.tsx
+#   GATE   apps/api.saroh.in/src/modules/calendar-sync/calendar-allowed.ts
+#          (the GOOGLE_CALENDAR flag, then the plan's integrations row: Free locked)
+#   PUSH   apps/api.saroh.in/src/modules/calendar-sync/calendar-watch.ts
+#          (GOOGLE_CALENDAR_PUSH: busy times within seconds; else every 10 minutes)
+# Google calls Saroh's notification address, but nothing on this page is set
+# up by the business, so it names no webhook path.
+slug: google-calendar
+name: Google Calendar
+category: Calendar
+title: "Connect Google Calendar to your bookings · Saroh"
+description: "Connect Google Calendar to Saroh: bookings on it with the customer invited, your events keeping customers off busy times, and Google Meet links."
+intro: "Each person who takes bookings connects their own Google Calendar. Bookings go on it with the customer invited, your Google events keep customers off your busy times, and online sessions get a Google Meet link. It's on Grow, Pro and Max."
+updated: "2026-12-08"
+doesTitle: What it does
+# WORDS: the page is titled "Google Calendar", under Settings › Integrations.
+panelPath: [Settings, Integrations, Google Calendar]
+initialStep: 0
+steps:
+    # WORDS: calendarProviderRow, "Not connected" with GC_PITCH and Connect.
+    - title: Open Settings › Integrations
+      cta: Connect
+      body: "Google Calendar has its own row. Until you connect it, it says Not connected. Press Connect."
+      rows:
+          - { label: Google Calendar, value: Not connected }
+    # PAGE: ConnectCard, GC_WORDS.connect and GC_WORDS.consentNote.
+    - title: Connect Google Calendar
+      cta: Connect Google Calendar
+      body: "Press Connect Google Calendar and sign in to the Google account you keep your calendar in. Google shows you what Saroh may do. You choose your calendar after."
+      rows:
+          - { label: Google, value: Sign in and allow, done: true }
+    # WHERE: the "Where bookings go" sheet, opened by Choose.
+    - title: Choose where bookings go
+      cta: Choose
+      body: "Under Bookings, press Choose and pick the one calendar your new bookings go on, across your Google accounts."
+      rows:
+          - { label: Where bookings go, value: Your calendar, done: true }
+    # BUSY: GC_WORDS.busyHeading, a tick per calendar.
+    - title: Choose the calendars that keep you busy
+      body: "Open your Google account's row and tick the calendars to check. When you're busy on these, customers can't book you."
+      rows:
+          - { label: Work, value: Checked, done: true }
+          - { label: Family, value: Checked, done: true }
+    # WORDS: calendarProviderRow, "Connected" with "Connected as …".
+    - title: Check the row in Settings › Integrations
+      body: "Once connected, the row says Connected and shows the Google account it uses."
+      rows:
+          - {
+                label: Google Calendar,
+                value: Connected as you@example.com,
+                note: Connected,
+                tone: ok,
+                done: true,
+            }
+faq:
+    # WORDS: facts[2], "Saroh sees busy or free, never what an event is."
+    - q: Can Saroh read my calendar events?
+      a: "No. Saroh sees busy or free, never what an event is. It changes only the events it adds for your bookings."
+    # WORDS: facts[0], the customer is a guest.
+    - q: Does my customer hear about changes?
+      a: "Yes. The customer is a guest on the booking's event, so Google emails them when it's made, moved or cancelled."
+    # PAGE: MeetDefault, "Who can join a Google Meet"; meet-card.tsx per booking.
+    - q: Who can join the Google Meet?
+      a: "Only the customer and you join straight in. Anyone else asks. Change who can join for the whole business in Settings › Integrations › Google Calendar, or for one service or one booking."
+    # GATE: the catalogue's integrations row, Grow, Pro and Max included
+    # (India and Global, 8 Dec 2026); the flag and the plan are asked on every sync.
+    - q: Which plans have it?
+      a: "Grow, Pro and Max. Where your plan doesn't include it, the row in Settings › Integrations says Not on your plan."
+    # disconnect-dialog.tsx: Stays / Stops.
+    - q: What happens if I disconnect?
+      a: "Saroh stops adding bookings and checking your busy times. Events already on your calendar stay. Connect the same account again and your upcoming bookings go back on, with the same Meet links."
+links:
+    - { label: Send invoices from your own email, href: /integrations/email }
+---
+
+{/*
+What it does, from the code:
+WORDS facts: bookings made, moved and cancelled in Saroh go on the calendar
+with the customer as a guest; online sessions get a Meet link; Google events
+block times as busy or free only.
+PUSH: Google tells Saroh of a change, so busy times block within seconds.
+*/}
+
+**Your bookings go on your calendar.** A booking made, moved or cancelled in Saroh changes on your Google Calendar too. The customer is a guest, so Google emails them each change.
+
+**Your Google events block your times.** Time that's busy on the calendars you tick isn't offered on your booking page, within seconds of the change in Google. Saroh sees busy or free, never what an event is.
+
+**Online sessions get a Google Meet link.** Only the customer and you join straight in. Anyone else asks.

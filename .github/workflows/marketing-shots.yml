@@ -79,6 +79,8 @@ jobs:
             MEMBER_REQUESTS_PER_MINUTE: "0"
             STRIPE_FAKE: "1"
             BETTER_AUTH_URL: http://localhost:3333
+            # Webhook and connect addresses the help shots show (payment connect sheets).
+            API_PUBLIC_URL: https://api.saroh.in
             BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:3000,http://localhost:3003,http://localhost:3007,http://localhost:3008,http://localhost:3333
             APP_URL: http://localhost:3003
             ACCOUNTS_URL: http://localhost:3000
@@ -134,6 +136,9 @@ jobs:
                   set -euo pipefail
                   pnpm --filter @saroh/database db:seed:showcase --shots
                   pnpm --filter @saroh/database db:seed:global | tee /tmp/seed-global.log
+                  # The Share shots need a live shop page to link to: SITE_SHOP
+                  # (registered dark by the showcase seed) on for both bakeries.
+                  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "insert into \"FeatureFlagOverride\" (id, \"flagKey\", \"organizationId\", enabled, \"updatedAt\") values ('shots_shop_rye', 'SITE_SHOP', 'seed_sc_rc_org', true, now()), ('shots_shop_gl', 'SITE_SHOP', 'seed_gl_shop_org', true, now()) on conflict (\"flagKey\", \"organizationId\") do update set enabled = true;"
                   zone=$(sed -n 's/.*SHOTS_ZONE for the capture): //p' /tmp/seed-global.log)
                   test -n "$zone"
                   echo "SHOTS_ZONE=$zone" >> "$GITHUB_ENV"
@@ -204,8 +209,14 @@ jobs:
               if: always()
               run: |
                   mkdir -p /tmp/shots
+                  # A narrower retake deletes its too-wide sized copies; git
+                  # still lists them as modified, so copy only what exists and
+                  # name the rest, to delete in the commit too.
                   git ls-files -m -o --exclude-standard -z -- apps/saroh.in apps/saroh.tech \
-                    | xargs -0 -r cp --parents -t /tmp/shots
+                    | while IFS= read -r -d '' f; do
+                        if [ -e "$f" ]; then cp --parents -t /tmp/shots "$f"
+                        else echo "$f" >> /tmp/shots/DELETED.txt; fi
+                      done
             - name: Upload the new images
               if: always()
               uses: actions/upload-artifact@v4

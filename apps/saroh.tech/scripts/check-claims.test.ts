@@ -176,4 +176,14 @@ describe("what saroh.tech may not say", () => {
             expect(() => checkSite(empty)).toThrow(/no HTML/);
         });
     });
+
+    it("lets a team be named only once paid plans are on sale (DEC-203)", () => {
+        const line = "Give your team a role each.";
+        expect(findClaims("/", line)).not.toEqual([]);
+        expect(findClaims("/", line, { plansOn: true })).toEqual([]);
+        // Every other rule still holds.
+        expect(findClaims("/", "Pay by UPI.", { plansOn: true })).not.toEqual(
+            [],
+        );
+    });
 });

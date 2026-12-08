@@ -30,6 +30,30 @@ export interface ChangelogEntry {
 /** Every entry, shown or not: content checks only. */
 export const ALL_CHANGELOG: ChangelogEntry[] = [
     {
+        // GOOGLE_CALENDAR and GOOGLE_CALENDAR_PUSH on for everyone, 8 Dec
+        // 2026. Free is locked (calendar-allowed.ts), so the entry says so.
+        slug: "google-calendar",
+        date: "2026-12-08",
+        title: "Google Calendar and Meet",
+        summary:
+            "On Grow, Pro and Max, connect your Google Calendar: bookings go on it with the customer invited, busy times there keep those slots off your booking page, and online sessions get a Google Meet link.",
+        tag: "Both",
+        sections: [
+            {
+                name: "Bookings on your calendar",
+                body: "A booking made in Saroh goes on your Google Calendar with your customer invited, and a move or a cancel updates it. Pick the calendar in Settings › Integrations › Google Calendar.",
+            },
+            {
+                name: "Busy is busy",
+                body: "Time that's busy on the calendars you choose isn't offered on your booking page, within seconds of the change in Google.",
+            },
+            {
+                name: "Google Meet links",
+                body: "An online session gets a Google Meet link. Choose who can join for the whole business, a service or one booking.",
+            },
+        ],
+    },
+    {
         slug: "use-saroh-from-your-ai-assistant",
         date: "2026-12-07",
         title: "Use Saroh from your AI app",
@@ -64,7 +88,7 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         date: "2026-12-07",
         title: "Ask AI about your business",
         summary:
-            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first.",
+            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first. It comes with a paid plan.",
         tag: "Both",
         sections: [
             {

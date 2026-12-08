@@ -95,6 +95,12 @@ export function diff(a: Catalog, b: Catalog): string[] {
                 out.push(
                     `${m.name} on ${planName(b, p.id)}: ${y.soft ? "a soft cap, never refused" : "a hard cap"}`,
                 );
+            } else if (x.inc && y.inc && x.card !== y.card) {
+                // A plan card's line is the pricing page's words: a change on
+                // its own must be publishable (7 Dec 2026).
+                out.push(
+                    `${m.name} on ${planName(b, p.id)}: ${y.card ? `plan card line "${y.card}"` : "no plan card line"}`,
+                );
             } else if (!x.inc && !y.inc && x.off !== y.off) {
                 out.push(
                     `${m.name} on ${planName(b, p.id)}: ${y.off === "hidden" ? "hidden" : "shown locked"} in the dashboard`,

@@ -135,7 +135,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/l-home.webp",
         alt: "Home at Larkspur & Vane (demo salon): today's appointments and overdue invoices, in pounds",
         width: 2316,
-        height: 1390,
+        height: 1496,
     },
     "l-book": {
         src: "/shots/v2/l-book.webp",
@@ -183,7 +183,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/g-home.webp",
         alt: "Home at Ironvale Fitness (demo gym): today's sessions and overdue invoices",
         width: 2316,
-        height: 806,
+        height: 938,
     },
     "g-bookings": {
         src: "/shots/v2/g-bookings.webp",
@@ -405,7 +405,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/sh-button.webp",
         alt: "The Sourdough loaf's page at Thistlewick Bakery (demo bakery), live on the shop, with the Share button beside QR",
         width: 1608,
-        height: 3032,
+        height: 3016,
     },
     "sh-cards": {
         src: "/shots/v2/sh-cards.webp",
@@ -429,6 +429,6 @@ export const CAPTURED: Record<
         src: "/shots/v2/sh-post-card.webp",
         alt: "A finished own post at Thistlewick Bakery (demo bakery): the headline, a caption, the Shop link and its card in the bakery's look",
         width: 2024,
-        height: 1592,
+        height: 1802,
     },
 };

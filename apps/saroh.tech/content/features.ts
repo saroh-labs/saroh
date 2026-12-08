@@ -27,7 +27,7 @@ import { featuresOff } from "@/lib/feature-switches";
 export { NOT_AVAILABLE_YET } from "./coming";
 
 /** The day this module's words last changed: its pages' `updated`. */
-export const UPDATED = "2026-11-07";
+export const UPDATED = "2026-12-08";
 
 export const features: Record<FeatureSlug, StatedFeature> = {
     dashboard: {
@@ -264,7 +264,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
         navLine: "Bookings, invoices, notes and linked orders on one page",
         cardLine: "Everything about each customer.",
         homeBody:
-            "Bookings, invoices, notes and linked orders on one page. Medical notes only you can read.",
+            "Bookings, invoices, notes and linked orders on one page. Medical notes kept private.",
         headline: "Know the person in front of you.",
         sub: "Customer management for a small business. Every customer's bookings, invoices and notes on one page, with their orders once they're linked. What they usually buy, what they've spent, and anything you should know before they arrive.",
         hero: {
@@ -329,7 +329,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
         slug: "bookings",
         state: "limited",
         worksToday:
-            "Today people book a free time on your site, or you book them at the desk. They pay at the visit, and you record it.",
+            "Today people book a free time on your site, or you book them at the desk. They pay at the visit, and you record it. On Grow, Pro and Max, bookings go on your Google Calendar.",
         phrase: "online booking",
         seoTitle: "Online booking and appointment scheduling software",
         seoDescription:
@@ -372,7 +372,7 @@ export const features: Record<FeatureSlug, StatedFeature> = {
             },
             {
                 title: "In person or online",
-                body: "Choose one, or let the customer choose. Your video link is on the booking's confirmation page.",
+                body: "Choose one, or let the customer choose. On Grow, Pro and Max, each online booking gets its own Google Meet link. Your own video link works on any plan.",
             },
             {
                 title: "Moves and cancellations",
@@ -399,7 +399,8 @@ export const features: Record<FeatureSlug, StatedFeature> = {
     subscriptions: {
         slug: "subscriptions",
         state: "coming-soon",
-        worksToday: "Subscriptions isn't part of Free.",
+        worksToday:
+            "Subscriptions isn't on saroh.tech yet. Today you write each renewal's invoice yourself.",
         phrase: "membership and subscription billing",
         seoTitle: "Membership and subscription billing software",
         seoDescription:

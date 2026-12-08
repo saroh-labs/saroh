@@ -2,7 +2,7 @@ import type { CatalogInput } from "@saroh/pricing-catalog";
 import { indiaOnlyWord, parseCatalog } from "@saroh/pricing-catalog";
 import { describe, expect, it, vi } from "vitest";
 
-import { findClaims } from "../scripts/claims.mjs";
+import { findClaims, ONE_PERSON } from "../scripts/claims.mjs";
 
 import { faqs, PAY_CARD_ONLINE } from "@/content/faq";
 import { FREE_PLAN_LINE } from "@/content/home";
@@ -580,6 +580,20 @@ describe("faqWithPlans: the domain answer follows the paid-plans switch (#45)", 
             faqWithPlans(null, ["domain"], false, plansOn)[0].a;
         expect(domain(true)).toBe(`${faqs.domain.a} ${planWords(true).domain}`);
         expect(domain(false)).toContain("which open soon");
+    });
+});
+
+describe("faqWithPlans: a team once paid plans are on sale (DEC-203)", () => {
+    it("answers the team and medical-notes questions from the switch", () => {
+        const a = (id: "team" | "medical-notes", plansOn: boolean) =>
+            faqWithPlans(null, [id], false, plansOn)[0].a;
+        expect(a("team", false)).toMatch(/^Not today/);
+        expect(a("team", true)).toBe(planWords(true).teamFaq);
+        expect(a("medical-notes", true)).toMatch(/role allows sensitive/);
+        for (const phrase of ONE_PERSON) {
+            expect(a("team", false)).not.toMatch(phrase);
+            expect(a("medical-notes", false)).not.toMatch(phrase);
+        }
     });
 });
 

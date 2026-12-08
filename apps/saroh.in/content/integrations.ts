@@ -10,7 +10,7 @@ import { RESOURCE_PAGES } from "./resources";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-20";
+export const UPDATED = "2026-12-08";
 
 /**
  * The Integrations pages (Resources plan U3): what connects today, what is
@@ -31,11 +31,12 @@ export const INTEGRATION_SLUGS = [
     "razorpay",
     "cashfree",
     "email",
+    "google-calendar",
 ] as const;
 export type IntegrationSlug = (typeof INTEGRATION_SLUGS)[number];
 
 /** The cards' groups, and a page's breadcrumb. */
-export type IntegrationCategory = "AI apps" | "Payments" | "Email";
+export type IntegrationCategory = "AI apps" | "Payments" | "Email" | "Calendar";
 
 /**
  * The release switch a group waits for (plan 2026-11-13-002, U7): the AI
@@ -120,10 +121,10 @@ export interface PlannedIntegration {
 
 export const integrationsIndex = {
     title: "Integrations",
-    intro: "Your payment account and your email, connected in Settings in a few minutes.",
+    intro: "Your payment account, your email and your Google Calendar, connected in Settings in a few minutes.",
     /** The intro while the AI apps group is shown. */
     introWithAi:
-        "Your payment account, your email and the AI apps you already use, connected in a few minutes.",
+        "Your payment account, your email, your Google Calendar and the AI apps you already use, connected in a few minutes.",
     /** The groups' headings, drawn only while the AI apps group is shown. */
     groups: {
         "AI apps": {
@@ -135,8 +136,8 @@ export const integrationsIndex = {
             },
         },
         payments: {
-            title: "Payments and email",
-            line: "Your payment account and your email, connected in Settings › Integrations in a few minutes.",
+            title: "Payments, email and calendar",
+            line: "Your payment account, your email and your Google Calendar, connected in Settings › Integrations in a few minutes.",
         },
     },
     plannedTitle: "Planned · not available yet",
@@ -146,10 +147,10 @@ export const integrationsIndex = {
     notYet: NOT_AVAILABLE_YET,
     askEmail: SAROH_CONTACT_EMAIL,
     seo: {
-        title: "Razorpay, Cashfree and email integrations · Saroh",
+        title: "Razorpay, Cashfree, email and Google Calendar · Saroh",
         socialTitle: "Integrations",
         description:
-            "Integrations with Razorpay, Cashfree and your own email provider: what Saroh connects to today, how to connect each, and what's planned.",
+            "Integrations with Razorpay, Cashfree, your own email and Google Calendar: what Saroh connects to today, how to connect each, and what's planned.",
     },
 } as const;
 
@@ -277,6 +278,17 @@ export const liveIntegrations: readonly LiveIntegration[] = [
         connect: "Connect in Settings › Integrations",
         href: "/integrations/email",
     },
+    {
+        // Live for everyone 8 Dec 2026 (GOOGLE_CALENDAR); words from
+        // app.saroh.in/lib/google-calendar/words.ts.
+        slug: "google-calendar",
+        name: "Google Calendar",
+        category: "Calendar",
+        line: "Your bookings on your own Google Calendar with the customer invited, your Google events blocking your times, and a Meet link for online sessions.",
+        cta: "See Google Calendar",
+        connect: "Connect in Settings › Integrations",
+        href: "/integrations/google-calendar",
+    },
 ];
 
 /**
@@ -341,7 +353,7 @@ export const integrationFrontmatter = z
     .object({
         slug: z.enum(INTEGRATION_SLUGS),
         name: text,
-        category: z.enum(["AI apps", "Payments", "Email"]),
+        category: z.enum(["AI apps", "Payments", "Email", "Calendar"]),
         /** The `<title>`, whole. */
         title: text,
         /** The meta and share description. */

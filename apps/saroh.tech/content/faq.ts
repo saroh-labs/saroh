@@ -6,6 +6,8 @@
  */
 import type { FaqItem, SolutionFaqId } from "@saroh/marketing/content-types";
 
+import { PLAN_WORDS } from "./plan-words";
+
 export type FaqId =
     | SolutionFaqId
     | "start-free"
@@ -37,11 +39,12 @@ export const faqs = {
     },
     team: {
         q: "Can more than one person use it?",
-        a: "Not today. Saroh is for one person running their business: one sign-in and one calendar.",
+        // While plans are off; `faqWithPlans` takes the pair's other side.
+        a: PLAN_WORDS.teamFaq.off,
     },
     "medical-notes": {
         q: "Who can read a patient's medical notes?",
-        a: "You do. Allergies and access needs show on their orders, tickets, bookings and today's list, so you can take care.",
+        a: PLAN_WORDS.medicalNotesFaq.off,
     },
     currencies: {
         q: "Which countries and currencies work?",
@@ -65,7 +68,7 @@ export const faqs = {
     },
     "clinics-medical-notes": {
         q: "Who can read a patient's medical notes?",
-        a: "You do. Allergies and access needs show on a patient's bookings and today's list, so you can take care.",
+        a: PLAN_WORDS.clinicNotesFaq.off,
     },
     "salons-choose-stylist": {
         q: "Can a client book without messaging me?",
@@ -117,11 +120,10 @@ export function solutionFaq(own: SolutionFaqId): FaqId[] {
 }
 
 /**
- * The general questions on a page in `trades/`, after its own. No "pay":
- * card payments online wait on a release switch (STRIPE_PAYMENTS) the code
- * can't show is on.
+ * The general questions on a page in `trades/`, after its own. "pay" says
+ * card online only while the API's `cardOnline` does (`faqWithPlans`).
  */
-export const TRADE_FAQ: FaqId[] = ["tax", "team"];
+export const TRADE_FAQ: FaqId[] = ["tax", "pay", "team"];
 
 export const faqItems = (ids: FaqId[]): FaqItem[] => ids.map((id) => faqs[id]);
 

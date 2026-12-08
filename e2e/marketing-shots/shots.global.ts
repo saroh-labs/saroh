@@ -133,7 +133,10 @@ const SHARE_SHOTS: Shot[] = [
     sameAs("sh-cards", {
         route: SOURDOUGH_PAGE,
         steps: [
-            { click: "button[data-share-item]:visible" },
+            {
+                click: '[data-product-actions] button[aria-label^="More actions for"]',
+            },
+            { click: '[role="menuitem"]:has-text("Share")' },
             { waitFor: '[role="dialog"] [role="radiogroup"]' },
             { click: '[role="dialog"] button:has-text("Square")' },
             { click: '[role="dialog"] [data-card="colour"]' },
@@ -150,14 +153,17 @@ const SHARE_SHOTS: Shot[] = [
     }),
     sameAs("sh-post-card", {
         steps: [
-            { click: '[data-own-post] button:has-text("Text only")' },
+            { click: '[data-own-start="text"]' },
             { waitFor: "[data-own-headline]" },
             { fill: "[data-own-headline]", value: HIRING },
+            // The caption is a summary with Edit until opened.
+            { click: '[data-own-composer] button:text-is("Edit")' },
             {
                 fill: "[data-own-caption]",
                 value: "Early starts, fair pay and all the bread you can eat. Come and see us Downtown.",
             },
-            { click: 'main [role="radiogroup"] label:has-text("Shop")' },
+            { click: '[data-own-composer] button[role="combobox"]' },
+            { click: '[role="option"]:has-text("Shop")' },
             { click: "main h1" },
         ],
         alt: "A finished own post at Thistlewick Bakery (demo bakery): the headline, a caption, the Shop link and its card in the bakery's look",
@@ -246,8 +252,8 @@ const ASK_SHOTS: Shot[] = [
         alt: "Ask AI at Thistlewick Bakery (demo bakery) answering how the last seven days went, with its best sellers as cards",
     }),
     sameAs("ask-hero-phone", {
+        // On a phone /ask opens on the list: pick the conversation from it.
         steps: [
-            { click: 'button[aria-label="Your conversations"]' },
             ...openAsk(HERO_Q),
             { scrollTop: "#ask-ai-page .overflow-y-auto" },
         ],
