@@ -981,7 +981,12 @@ export default function ProductPage({
                             <div
                                 role="group"
                                 aria-label="Photos"
-                                className="mt-2.5 grid grid-cols-5 gap-2"
+                                className={cn(
+                                    "mt-2.5 grid grid-cols-5 gap-2",
+                                    // A look's desk gallery (board A): the
+                                    // other photos two by two under the big one.
+                                    look && "md:mt-3 md:grid-cols-2 md:gap-3",
+                                )}
                             >
                                 {product.images.map((img, i) => {
                                     const video = img.kind === "video";
@@ -1001,6 +1006,10 @@ export default function ProductPage({
                                                 i === imageIndex
                                                     ? "border-site-fg shadow-[inset_0_0_0_1px_hsl(var(--site-fg))]"
                                                     : "border-site-border",
+                                                // The big photo already shows it.
+                                                look &&
+                                                    i === imageIndex &&
+                                                    "md:hidden",
                                             )}
                                         >
                                             {video && !img.posterUrl ? (
@@ -1020,7 +1029,9 @@ export default function ProductPage({
                                                         src: video
                                                             ? img.posterUrl
                                                             : img.url,
-                                                        sizes: "160px",
+                                                        sizes: look
+                                                            ? "(min-width: 768px) 25vw, 160px"
+                                                            : "160px",
                                                     })}
                                                     className="aspect-square w-full object-cover"
                                                 />
