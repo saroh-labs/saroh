@@ -7770,3 +7770,10 @@ object doesn't prove the read carries the field.
 - **Cause:** the new code trimmed trailing slashes with `.replace(/\/+$/, "")`, which is quadratic on a long run of slashes; the API already had `trimTrailingSlashes` (`apps/api.saroh.in/src/common/paths.ts`) for this reason, but block-contract can't import it.
 - **Fix:** the same loop in `site-routes.ts`, with a test of 50,000 slashes.
 - **Rule:** trim slashes with a loop wherever the input comes from a merchant or visitor; never `/\/+$/`.
+
+## A loading.tsx on /shop shifted the page and broke specs (8 Dec 2026)
+
+- **Symptom:** the local gate on batch-2026-12-08-2 failed the shop's CLS under 4G at the desk (0.138 and 0.136 against 0.1, Folio and Quiet), and four specs that never passed since U9: `getByLabel("Phone", { exact: true })` found no pick-up phone, and a US shop card's name link held no price.
+- **Cause:** (1) U6 added `shop/(listing)/loading.tsx`. `/shop` is public and can 404, and UX-071 had already said no `loading.tsx` above such a page: it streams the page, answering 200 before `notFound()`, and under a slow network the skeleton was swapped for the shop (the likely source of the shift, not yet confirmed in a browser). (2) Playwright's `getByLabel` matches a label's whole text, " *" included, even when the star is `aria-hidden`; the field's accessible name is "Phone". (3) The card's design (plan U6) puts the price beside the name link, not inside it.
+- **Fix:** the loading file went (the skeleton is parked), and `app/[domain]/loading-boundaries.test.ts` fails any `loading.tsx` under a merchant site's public path. The specs find the phone by role and name, and the card as the list item holding the product's heading. The sort is chosen again until the address changes, as a press before hydration is lost.
+- **Rule:** a field whose label carries a drawn required star is found with `getByRole(…, { name, exact: true })`, never `getByLabel(…, { exact: true })`. A public site page gets no `loading.tsx`; the test says so.
