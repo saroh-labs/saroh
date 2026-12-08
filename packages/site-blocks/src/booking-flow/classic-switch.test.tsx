@@ -1,4 +1,5 @@
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -485,3 +486,360 @@ describe("the flow's short header (DEC-289, 8 Dec; was E6)", () => {
         });
     }
 });
+
+/**
+ * What Classic's credit and QR suites pinned (`booking-flow-credit`,
+ * `booking-flow-qr-source`, deleted with its page in U18), through board
+ * C with no look and in one: a credit offered first, used, kept or paid
+ * instead; a credit found once they sign in inside Your details; and the
+ * QR tag the page was opened from, sent and never kept.
+ */
+describe.each([undefined, "quiet"] as const)(
+    "credits and the QR tag, in board C under %s",
+    (look) => {
+        const MEMBERSHIP: OfferedCredit = {
+            kind: "MEMBERSHIP",
+            id: "sub_1",
+            name: "Monthly 8",
+            left: 3,
+            allowance: 8,
+            resetsOn: "2026-11-01",
+        };
+        beforeEach(() => window.localStorage.clear());
+
+        function drawIn(acc: BookingAccount, opened: string | null = null) {
+            window.history.replaceState(
+                null,
+                "",
+                opened ? `/book?${opened}` : "/book",
+            );
+            return render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl="https://api.test"
+                    account={acc}
+                    look={look}
+                />,
+            );
+        }
+        /** The class, its session, and the code inside Your details. */
+        async function signInAtDetails() {
+            fireEvent.click(screen.getByRole("radio", { name: /HIIT class/ }));
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("when"));
+            fireEvent.click(
+                await screen.findByRole("radio", { name: /4 places left/ }),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("details"));
+            fireEvent.change(screen.getByLabelText("Your name"), {
+                target: { value: "Asha Rao" },
+            });
+            const email = screen.getByLabelText("Email");
+            fireEvent.change(email, { target: { value: "asha@example.in" } });
+            await act(async () => {
+                fireEvent.blur(email);
+                await Promise.resolve();
+            });
+            const code = await screen.findByLabelText("Code");
+            await act(async () => {
+                fireEvent.change(code, { target: { value: "123456" } });
+                await Promise.resolve();
+            });
+            await screen.findByText(/^Booking as/);
+        }
+        async function toPay(acc: BookingAccount, opened?: string) {
+            drawIn(acc, opened);
+            await toDetails(/4 places left/);
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+        }
+        const press = async () => {
+            await act(async () => {
+                fireEvent.click(action());
+                await Promise.resolve();
+            });
+        };
+
+        it("books with the pack's credit, sending no amount, and says what is left", async () => {
+            const acc = account({ credit: vi.fn(() => ok({ credit: PACK })) });
+            await toPay(acc);
+            const use = await screen.findByRole("radio", {
+                name: /Use 1 credit/,
+            });
+            expect(use).toHaveTextContent("use by 12 Nov");
+            await press();
+            expect(
+                await screen.findByText(
+                    "Used 1 credit from your 5 classes pack. 3 left, use by 12 Nov.",
+                ),
+            ).toBeVisible();
+            const sent = vi.mocked(acc.book).mock.calls[0]?.[0];
+            expect(sent).toMatchObject({
+                pay: "CREDIT",
+                packPurchaseId: "pp_1",
+            });
+            expect(sent).not.toHaveProperty("subscriptionId");
+            expect(sent).not.toHaveProperty("amount");
+        });
+
+        it("a membership's class is Included, and books on the membership", async () => {
+            const acc = account({
+                credit: vi.fn(() => ok({ credit: MEMBERSHIP })),
+            });
+            await toPay(acc);
+            const use = await screen.findByRole("radio", {
+                name: /Use 1 credit/,
+            });
+            expect(use).toHaveTextContent("Included");
+            await press();
+            expect(
+                await screen.findByText(
+                    "Used 1 credit from your membership. 2 left in October.",
+                ),
+            ).toBeVisible();
+            expect(acc.book).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    pay: "CREDIT",
+                    subscriptionId: "sub_1",
+                }),
+            );
+        });
+
+        it("can still pay at the desk instead, sending no credit", async () => {
+            const acc = account({ credit: vi.fn(() => ok({ credit: PACK })) });
+            await toPay(acc);
+            await screen.findByRole("radio", { name: /Use 1 credit/ });
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Pay at the desk/ }),
+            );
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            const sent = vi.mocked(acc.book).mock.calls[0]?.[0];
+            expect(sent).toMatchObject({ pay: "DESK" });
+            expect(sent).not.toHaveProperty("packPurchaseId");
+        });
+
+        it.each([
+            ["none", () => ok({ credit: null })],
+            [
+                "a failed read",
+                () =>
+                    Promise.resolve<Result<{ credit: OfferedCredit | null }>>({
+                        ok: false,
+                        status: 500,
+                        message: "Something went wrong.",
+                    }),
+            ],
+        ])(
+            "offers no credit for %s, and booking works",
+            async (_label, read) => {
+                const acc = account({ credit: vi.fn<CreditFor>(read) });
+                await toPay(acc);
+                expect(
+                    await screen.findByRole("radio", {
+                        name: /Pay ₹500/,
+                    }),
+                ).toBeVisible();
+                expect(
+                    screen.queryByRole("radio", { name: /Use 1 credit/ }),
+                ).toBeNull();
+                await press();
+                await screen.findByRole("heading", { name: /^You're booked/ });
+            },
+        );
+
+        it("signing in inside Your details with a credit: says it was picked as a note, and charges nothing till they book", async () => {
+            const credit = vi.fn<CreditFor>(() => ok({ credit: PACK }));
+            const acc = account({ customer: null, credit });
+            drawIn(acc);
+            await signInAtDetails();
+            const found =
+                "You have a class credit for this, so we've picked it. Book with 1 credit, or choose another way to pay.";
+            expect(await screen.findByText(found)).toBeVisible();
+            expect(screen.queryByRole("alert")).toBeNull();
+            expect(acc.book).not.toHaveBeenCalled();
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+            expect(
+                screen.getByRole("radio", { name: /Use 1 credit/ }),
+            ).toHaveAttribute("aria-checked", "true");
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(acc.book).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    pay: "CREDIT",
+                    packPurchaseId: "pp_1",
+                }),
+            );
+        });
+
+        it("signing in with no credit offers none, and books as usual", async () => {
+            const acc = account({
+                customer: null,
+                credit: vi.fn(() => ok({ credit: null })),
+            });
+            drawIn(acc);
+            await signInAtDetails();
+            expect(screen.queryByText(/class credit/)).toBeNull();
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(acc.book).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the QR tag through signing in inside Your details", async () => {
+            const acc = account({ customer: null });
+            drawIn(acc, "src=qr-h7c");
+            await signInAtDetails();
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(acc.book).toHaveBeenCalledWith(
+                expect.objectContaining({ source: "qr-h7c" }),
+            );
+        });
+
+        it.each([
+            ["no tag", null],
+            ["a tag that isn't a QR code's", "src=newsletter"],
+        ])("sends no source for %s", async (_label, opened) => {
+            const acc = account();
+            await toPay(acc, opened ?? undefined);
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(vi.mocked(acc.book).mock.calls[0]?.[0]).not.toHaveProperty(
+                "source",
+            );
+        });
+
+        it("keeps the QR tag in no cookie and no storage, and a later visit without it sends none", async () => {
+            const acc = account();
+            const { unmount } = drawIn(acc, "src=qr-h7c");
+            await toDetails(/4 places left/);
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+            await press();
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(acc.book).toHaveBeenCalledWith(
+                expect.objectContaining({ source: "qr-h7c" }),
+            );
+            const kept = [
+                document.cookie,
+                JSON.stringify({ ...window.localStorage }),
+                JSON.stringify({ ...window.sessionStorage }),
+            ].join("\n");
+            expect(kept).not.toMatch(/qr-|h7c/);
+            unmount();
+            await toPay(acc);
+            await press();
+            await waitFor(() => expect(acc.book).toHaveBeenCalledTimes(2));
+            expect(vi.mocked(acc.book).mock.calls[1]?.[0]).not.toHaveProperty(
+                "source",
+            );
+        });
+    },
+);
+
+/**
+ * Signing in inside Your details where Classic's last step had its sheet
+ * (A9, was `booking-flow.test.tsx`): an account with no name is asked for
+ * one and it is sent; a code that can't be sent says so, with the
+ * business's phone when it has one, and nothing is booked.
+ */
+describe.each([undefined, "quiet"] as const)(
+    "signing in inside Your details, under %s",
+    (look) => {
+        function drawIn(acc: BookingAccount) {
+            return render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl="https://api.test"
+                    account={acc}
+                    look={look}
+                    initialServiceId="svc_hiit"
+                    initialDate="2026-10-05"
+                    initialStart="18:30"
+                    initialStep="details"
+                />,
+            );
+        }
+
+        it("asks an account with no name for one, and sends it with the booking", async () => {
+            const acc = account({
+                customer: { email: "asha@example.in", name: null },
+            });
+            drawIn(acc);
+            const name = await screen.findByLabelText("Your name");
+            // The session is chosen once its day is read.
+            await waitFor(() =>
+                expect(
+                    screen.getByRole("complementary", { name: "Your booking" }),
+                ).toHaveTextContent(/When.*6:30/),
+            );
+            fireEvent.click(action());
+            expect(
+                await screen.findAllByText("Add your name."),
+            ).not.toHaveLength(0);
+            expect(name).toHaveAttribute("aria-invalid", "true");
+            expect(acc.book).not.toHaveBeenCalled();
+            fireEvent.change(name, { target: { value: "  Asha Rao " } });
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("pay"));
+            await act(async () => {
+                fireEvent.click(action());
+                await Promise.resolve();
+            });
+            await screen.findByRole("heading", { name: /^You're booked/ });
+            expect(acc.book).toHaveBeenCalledWith(
+                expect.objectContaining({ bookerName: "Asha Rao" }),
+            );
+        });
+
+        it.each([
+            ["+91 80 4120 8800", /Call/],
+            [null, null],
+        ])(
+            "a code that can't be sent says so (phone %s), and nothing is booked",
+            async (phone, call) => {
+                const acc = account({
+                    customer: null,
+                    options: {
+                        businessName: PAGE.businessName,
+                        phone,
+                        challenge: { required: false, siteKey: null },
+                    },
+                    signIn: {
+                        requestCode: vi.fn(() =>
+                            Promise.resolve({
+                                ok: false as const,
+                                reason: "unavailable" as const,
+                            }),
+                        ),
+                        verifyCode: vi.fn(),
+                    },
+                });
+                drawIn(acc);
+                const email = await screen.findByLabelText("Email");
+                fireEvent.change(email, {
+                    target: { value: "meera@example.in" },
+                });
+                await act(async () => {
+                    fireEvent.blur(email);
+                    await Promise.resolve();
+                });
+                const said = await screen.findByText(
+                    /We couldn't send your code/,
+                );
+                const box = said.closest("[role=alert]") ?? said.parentElement!;
+                if (call) expect(box).toHaveTextContent(call);
+                else expect(box).not.toHaveTextContent(/call/i);
+                expect(acc.book).not.toHaveBeenCalled();
+            },
+        );
+    },
+);

@@ -1302,3 +1302,43 @@ describe.each([undefined, "quiet"] as const)(
         });
     },
 );
+
+describe.each([undefined, "quiet"] as const)(
+    "the days, in board C under %s (was Classic's U19)",
+    (look) => {
+        it("says a day is full or closed, can't pick it, and opens on the first free one", async () => {
+            globalThis.fetch = vi.fn(() =>
+                Promise.resolve(
+                    json({
+                        ...DAYS,
+                        days: [
+                            { date: "2026-10-20", open: true, starts: [] },
+                            {
+                                date: "2026-10-21",
+                                open: false,
+                                closed: true,
+                                starts: [],
+                            },
+                            ...DAYS.days,
+                        ],
+                    }),
+                ),
+            ) as unknown as typeof fetch;
+            draw(look, { customer: ASHA }, "service=svc_private&step=when");
+            const strip = await screen.findByRole("radiogroup", {
+                name: "Day",
+            });
+            const [full, closed, free] = within(strip).getAllByRole("radio");
+            expect(full).toHaveAccessibleName(/full/i);
+            expect(full).toBeDisabled();
+            expect(closed).toHaveAccessibleName(/closed/i);
+            expect(closed).toBeDisabled();
+            await waitFor(() =>
+                expect(free).toHaveAttribute("aria-checked", "true"),
+            );
+            expect(
+                await screen.findByRole("radio", { name: /8:00 am/ }),
+            ).toBeVisible();
+        });
+    },
+);

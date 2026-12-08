@@ -1125,3 +1125,184 @@ describe.each([undefined, "quiet"] as const)(
         });
     },
 );
+
+describe.each([undefined, "quiet"] as const)(
+    "a hold's own booking, under %s",
+    (look) => {
+        const LINK = "https://meet.example.com/prana";
+        const HELD = {
+            reference: "PY-1",
+            startAt: EIGHT,
+            endAt: "2026-10-22T03:30:00.000Z",
+            serviceName: "Private session",
+            online: true,
+            meetingUrl: null,
+            state: "HELD",
+            holdExpiresAt: "2026-10-20T10:15:00.000Z",
+            payToken: "tok_1",
+        };
+        const days = (starts: string[]) => ({
+            timezone: "Asia/Kolkata",
+            kind: "one",
+            capacity: 1,
+            days: [
+                {
+                    date: "2026-10-22",
+                    open: true,
+                    starts: starts.map((startAt) => ({
+                        startAt,
+                        endAt: "2026-10-22T03:30:00.000Z",
+                        staffId: null,
+                        staffName: null,
+                        placesLeft: null,
+                    })),
+                },
+            ],
+        });
+        let state: string;
+        let held: boolean;
+        let intentOk: boolean;
+        let calls: { url: string; body: Record<string, unknown> }[];
+        beforeEach(() => {
+            window.sessionStorage.clear();
+            state = "HELD";
+            held = false;
+            intentOk = true;
+            calls = [];
+            globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+                const body =
+                    typeof init?.body === "string"
+                        ? (JSON.parse(init.body) as Record<string, unknown>)
+                        : {};
+                calls.push({ url, body });
+                // Their own hold takes the time off the public list.
+                if (url.includes("/days"))
+                    return Promise.resolve(json(days(held ? [] : [EIGHT])));
+                if (url.endsWith("/book")) {
+                    if (body.pay === "DESK") {
+                        return Promise.resolve(
+                            json(
+                                { ...HELD, state: "CONFIRMED", payToken: null },
+                                201,
+                            ),
+                        );
+                    }
+                    held = true;
+                    return Promise.resolve(json(HELD, 201));
+                }
+                if (url.endsWith("/payment-intent")) {
+                    return Promise.resolve(
+                        intentOk
+                            ? json({
+                                  paymentIntentId: "pi_1",
+                                  provider: "RAZORPAY",
+                                  providerIntentId: "order_1",
+                                  amountCents: 250_000,
+                                  currency: "INR",
+                                  publicKey: "rzp_test_public",
+                                  clientParams: {},
+                              })
+                            : json({}, 500),
+                    );
+                }
+                if (url.endsWith("/release")) {
+                    return Promise.resolve(
+                        json({ state: "RELEASED", holdExpiresAt: null }),
+                    );
+                }
+                return Promise.resolve(
+                    json({
+                        state,
+                        holdExpiresAt: null,
+                        booking: {
+                            online: true,
+                            meetingUrl: state === "CONFIRMED" ? LINK : null,
+                        },
+                    }),
+                );
+            }) as unknown as typeof fetch;
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+            window.sessionStorage.clear();
+        });
+
+        const props = {
+            siteId: "site_1",
+            page: PAGE,
+            apiUrl: API,
+            look,
+            initialServiceId: "svc_private",
+            initialDate: "2026-10-22",
+            initialStart: "08:00",
+            initialStep: "details" as const,
+        };
+        async function payNow(acc: BookingAccount) {
+            const drawn = render(<BookingFlow {...props} account={acc} />);
+            await screen.findByText("Booking as Asha Kumar");
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() =>
+                expect(
+                    new URLSearchParams(window.location.search).get("step"),
+                ).toBe("pay"),
+            );
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Pay ₹2,500 now/ }),
+            );
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            await act(async () => {
+                fireEvent.click(action());
+                await Promise.resolve();
+            });
+            return drawn;
+        }
+
+        it("an online booking paid now: the link to join arrives with the confirmation", async () => {
+            await payNow(account());
+            await waitFor(() => expect(checkouts.opened.length).toBe(1));
+            state = "CONFIRMED";
+            await act(async () => {
+                await vi.advanceTimersByTimeAsync(4_500);
+            });
+            expect(
+                await screen.findByRole("heading", {
+                    name: "You're booked, Asha.",
+                }),
+            ).toBeVisible();
+            expect(screen.getByRole("link", { name: LINK })).toBeVisible();
+        });
+
+        it("books the held time at the desk even when the site's server draws the page again without it (#508)", async () => {
+            intentOk = false;
+            const acc = account();
+            const { rerender } = await payNow(acc);
+            // An online booking's desk way reads "Book it and pay later".
+            const desk = await screen.findByRole("button", {
+                name: "Book it and pay later",
+            });
+            const reads = () =>
+                calls.filter((c) => c.url.includes("/days")).length;
+            const before = reads();
+            rerender(<BookingFlow {...props} account={acc} />);
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+            expect(reads()).toBe(before);
+            await act(async () => {
+                fireEvent.click(desk);
+                await Promise.resolve();
+            });
+            expect(
+                await screen.findByRole("heading", { name: /^You're booked/ }),
+            ).toBeVisible();
+            const desks = calls.filter(
+                (c) => c.url.endsWith("/book") && c.body.pay === "DESK",
+            );
+            expect(desks).toHaveLength(1);
+            expect(desks[0]?.body.startAt).toBe(EIGHT);
+        });
+    },
+);
