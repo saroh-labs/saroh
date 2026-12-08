@@ -88,7 +88,7 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         date: "2026-12-07",
         title: "Ask AI about your business",
         summary:
-            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first.",
+            "Ask how the week went, what's selling or who hasn't been back, and get the answer from your own records. Ask it to change something and it shows a card to check first. It comes with a paid plan.",
         tag: "Both",
         sections: [
             {

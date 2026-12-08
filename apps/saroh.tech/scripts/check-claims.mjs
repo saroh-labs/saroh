@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * What saroh.tech may not say. The product has no quotes to accept, no client
- * approvals, and no plan on sale yet (the private ledger, DEC-203). Online
+ * What saroh.tech may not say. The product has no quotes to accept and no
+ * client approvals, and until a plan is on sale here it speaks to one person
+ * (the private ledger, DEC-203). Online
  * payment is the business's own Stripe, named only where it may be. Runs over the built HTML as `postbuild`, because that's what a
  * visitor reads, whichever file the words came from, so a hit fails the build.
  */
@@ -37,7 +38,24 @@ export function visibleText(html) {
         .replace(/\s+/g, " ");
 }
 
-export function checkSite(out) {
+/**
+ * Whether paid plans are on sale, as the build read it: the same API and
+ * `offered` (`lib/plans.ts`). No API, or no answer, is off: the stricter rules.
+ */
+export async function plansOnSale(api = process.env.API_URL?.trim()) {
+    if (!api) return false;
+    try {
+        const res = await fetch(`${api}/public/pricing`, {
+            headers: { accept: "application/json" },
+            signal: AbortSignal.timeout(10000),
+        });
+        return res.ok && (await res.json()).offered === true;
+    } catch {
+        return false;
+    }
+}
+
+export function checkSite(out, { plansOn = false } = {}) {
     if (!existsSync(out))
         throw new Error(`${out} is missing: build the site first`);
     const pages = readdirSync(out, { recursive: true })
@@ -53,6 +71,7 @@ export function checkSite(out) {
         return findClaims(
             path,
             visibleText(readFileSync(join(out, f), "utf8")),
+            { plansOn },
         );
     });
 }
@@ -61,7 +80,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const out = fileURLToPath(new URL("../out", import.meta.url));
     let found;
     try {
-        found = checkSite(out);
+        const plansOn = await plansOnSale();
+        console.log(`check-claims: paid plans ${plansOn ? "on" : "off"}`);
+        found = checkSite(out, { plansOn });
     } catch (err) {
         console.error(`check-claims: ${err.message}`);
         process.exit(1);

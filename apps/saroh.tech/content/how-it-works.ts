@@ -23,7 +23,7 @@ import type { HowItWorksWords } from "@saroh/marketing/how-it-works/words";
 import { planWords } from "./plan-words";
 
 /** The day these words last changed. */
-export const UPDATED = "2026-11-15";
+export const UPDATED = "2026-12-08";
 
 /** The page's words, its domain lines in the wording `on` asks for. */
 export const howItWorksWords = (on: boolean): HowItWorksWords => ({
@@ -365,7 +365,7 @@ export const howItWorksWords = (on: boolean): HowItWorksWords => ({
             title: "Your web address",
             live: "Live",
             then: "Then, with paid plans",
-            connected: "Coming",
+            connected: "Connected",
             comes: "Your booking page comes with it: **/book**.",
             // An example domain, never a real one: Thistlewick has none yet.
             example: "thistlewick.example",
@@ -621,7 +621,7 @@ export const howItWorksWords = (on: boolean): HowItWorksWords => ({
                 {
                     feature: "subscriptions",
                     name: "Subscriptions",
-                    line: "Regulars on a plan",
+                    line: "Planned: regulars on a plan",
                 },
                 {
                     feature: "billing",

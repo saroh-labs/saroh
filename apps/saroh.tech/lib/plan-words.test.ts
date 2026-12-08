@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { PLAN_WORDS, planWords } from "@/content/plan-words";
+import { PLAN_WORDS, planText, planWords } from "@/content/plan-words";
 
 /** The words that only hold while paid plans aren't on sale (bug #45). */
 const OFF_WORDS =
@@ -32,6 +32,15 @@ const code = (path: string) =>
     readFileSync(join(ROOT, path), "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+describe("planText: a content line kept as a pair's off side", () => {
+    it("takes the on side only when on, and leaves other text alone", () => {
+        const crew = PLAN_WORDS.crewFaq;
+        expect(planText(crew.off, false)).toBe(crew.off);
+        expect(planText(crew.off, true)).toBe(crew.on);
+        expect(planText("Anything else.", true)).toBe("Anything else.");
+    });
+});
 
 describe("plan words (bug #45): one source for every paid-plans line", () => {
     it("live only in content/plan-words.ts", () => {
