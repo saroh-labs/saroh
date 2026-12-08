@@ -209,8 +209,14 @@ jobs:
               if: always()
               run: |
                   mkdir -p /tmp/shots
+                  # A narrower retake deletes its too-wide sized copies; git
+                  # still lists them as modified, so copy only what exists and
+                  # name the rest, to delete in the commit too.
                   git ls-files -m -o --exclude-standard -z -- apps/saroh.in apps/saroh.tech \
-                    | xargs -0 -r cp --parents -t /tmp/shots
+                    | while IFS= read -r -d '' f; do
+                        if [ -e "$f" ]; then cp --parents -t /tmp/shots "$f"
+                        else echo "$f" >> /tmp/shots/DELETED.txt; fi
+                      done
             - name: Upload the new images
               if: always()
               uses: actions/upload-artifact@v4

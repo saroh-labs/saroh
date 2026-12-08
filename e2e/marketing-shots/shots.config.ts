@@ -1354,7 +1354,8 @@ const STOCK_SHOTS: Shot[] = [
             { click: '[role="dialog"] h2' },
         ],
         clip: { selector: '[role="dialog"]', pad: 0 },
-        mark: '[role="dialog"] button:text-is("Move")',
+        // The sheet's save button says "Move stock" (move-dialog.tsx saveLabel).
+        mark: '[role="dialog"] button:text-is("Move stock")',
         alt: "Move stock at Rye & Co. (demo bakery): 4 of the Sourdough loaf 800g from Hill Road to Online, with what each has",
         caption: "Moving 4 Sourdough loaves from Hill Road to Online",
     },
