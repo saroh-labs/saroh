@@ -58,7 +58,7 @@ export default async function IntegrationsPage() {
                             <span className="text-[15px] leading-[1.55] text-mk-copy [text-wrap:pretty]">
                                 {item.line}
                             </span>
-                            {"paidPlans" in item && item.paidPlans ? (
+                            {"paidPlans" in item ? (
                                 <span className="text-[13.5px] font-semibold text-foreground">
                                     {words.integrationPlans}
                                 </span>

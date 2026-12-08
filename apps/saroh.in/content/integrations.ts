@@ -10,7 +10,7 @@ import { RESOURCE_PAGES } from "./resources";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-20";
+export const UPDATED = "2026-12-08";
 
 /**
  * The Integrations pages (Resources plan U3): what connects today, what is
