@@ -15,7 +15,7 @@ import {
     returnPathHere,
     TO_PAYMENT_PAGE_WORDS,
 } from "../booking-flow/hosted-checkout";
-import { PayOption } from "../booking-flow/steps/pay-option";
+import { PayOption } from "../booking-flow/pay-option";
 import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";

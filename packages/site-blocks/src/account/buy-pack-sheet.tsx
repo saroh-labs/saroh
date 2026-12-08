@@ -10,7 +10,7 @@ import {
     returnPathHere,
     TO_PAYMENT_PAGE_WORDS,
 } from "../booking-flow/hosted-checkout";
-import { PayOption } from "../booking-flow/steps/pay-option";
+import { PayOption } from "../booking-flow/pay-option";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { PackKind } from "../prices/pack-words";

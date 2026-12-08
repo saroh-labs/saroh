@@ -1,16 +1,10 @@
 import { phoneText } from "../lib/phone";
 import { cn } from "../lib/utils";
-import type { BusinessReach } from "../reach-links";
-import { ReachLinks } from "../reach-links";
 import type { headerFacts } from "./flow-helpers";
 import { kicker, pageTitle, zoneName } from "./flow-helpers";
 import type { BookingService } from "./model";
-import { card } from "./styles";
 
-/**
- * The booking page's header and the cards it shows when nothing can be
- * booked online. Drawn from `--site-*` only (gate G2).
- */
+/** The booking page's header. Drawn from `--site-*` only (gate G2). */
 
 type Facts = ReturnType<typeof headerFacts>;
 
@@ -64,61 +58,5 @@ export function BookingHeader({
                 </p>
             </div>
         </section>
-    );
-}
-
-/**
- * Online booking paused at the plan's monthly cap (DEC-095), said up front
- * naming no plan — or not open at all (Appointments off, nothing offered).
- */
-export function ClosedCard({
-    paused,
-    businessName,
-    phone,
-    reach,
-}: {
-    paused: boolean;
-    businessName: string;
-    phone: string | null;
-    reach: BusinessReach;
-}) {
-    if (!paused) {
-        return (
-            <div className={card}>
-                <h2 className="font-site-heading text-site-fg text-[19px] font-semibold tracking-[-0.02em]">
-                    Online booking isn&apos;t open right now
-                </h2>
-                <p className="text-site-body mt-2 text-sm">
-                    Get in touch with {businessName} to book a time.
-                </p>
-                <ReachLinks reach={reach} className="mt-1" />
-            </div>
-        );
-    }
-    return (
-        <div className={card}>
-            <h2 className="font-site-heading text-site-fg text-[19px] font-semibold tracking-[-0.02em]">
-                Online booking is paused for now
-            </h2>
-            <p className="text-site-body mt-2 text-sm">
-                {phone ? (
-                    <>
-                        Call {businessName} on{" "}
-                        <a
-                            href={`tel:${phone}`}
-                            className="focus-visible:ring-site-accent rounded-sm underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2"
-                        >
-                            {phoneText(phone)}
-                        </a>{" "}
-                        to book a time.
-                    </>
-                ) : (
-                    <>Get in touch with {businessName} to book a time.</>
-                )}
-            </p>
-            {/* With no phone in the sentence, the ways the site does show:
-                a message, at least. */}
-            {phone ? null : <ReachLinks reach={reach} className="mt-1" />}
-        </div>
     );
 }

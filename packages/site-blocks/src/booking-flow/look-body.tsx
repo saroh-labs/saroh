@@ -7,6 +7,7 @@ import { timeWords } from "../lib/clock";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
 import type { BookingAccount } from "./booking-account";
+import { FlowMessageLine } from "./flow-message";
 import type { InlineCodeHandle } from "./inline-code";
 import { LookDetails } from "./look-details";
 import { LookPay, LookWhat, LookWho } from "./look-steps";
@@ -14,10 +15,9 @@ import type { LookStep } from "./look-words";
 import { momentText } from "./look-words";
 import type { BookingPageData, BookingStart } from "./model";
 import { freeStarts, laterSkip, sessionsOnShow } from "./model";
-import { FlowMessageLine } from "./steps/flow-message";
-import { WhenBody } from "./steps/when-step";
 import type { BookingFlowEngine } from "./use-booking-flow";
 import { SESSIONS_SHOWN } from "./use-times";
+import { WhenBody } from "./when-step";
 
 /**
  * A look's step, under its heading (DEC-172, U10): the same contents in

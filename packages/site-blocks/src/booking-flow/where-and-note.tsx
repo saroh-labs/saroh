@@ -1,7 +1,7 @@
-import { cn } from "../../lib/utils";
-import type { BookingWhere } from "../model";
-import { MAX_INTAKE_NOTE, whereLabel } from "../model";
-import { focusRing, inputFill, optionClasses } from "../styles";
+import { cn } from "../lib/utils";
+import type { BookingWhere } from "./model";
+import { MAX_INTAKE_NOTE, whereLabel } from "./model";
+import { focusRing, inputFill, optionClasses } from "./styles";
 
 /**
  * The details step's own questions (E7), under who the booker is: Where,

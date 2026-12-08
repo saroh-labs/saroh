@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { destructiveAlertClasses } from "../alert";
-import { OneToOne } from "../booking-flow/steps/one-to-one";
+import { OneToOne } from "../booking-flow/one-to-one";
 import { accentTint, focusRing } from "../booking-flow/styles";
 import { phoneText } from "../lib/phone";
 import { cn } from "../lib/utils";

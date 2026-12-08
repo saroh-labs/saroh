@@ -1,6 +1,6 @@
-import { destructiveAlertClasses } from "../../alert";
-import { cn } from "../../lib/utils";
-import { accentTint } from "../styles";
+import { destructiveAlertClasses } from "../alert";
+import { cn } from "../lib/utils";
+import { accentTint } from "./styles";
 
 /**
  * What the booking page has to say under its steps on a phone, where there

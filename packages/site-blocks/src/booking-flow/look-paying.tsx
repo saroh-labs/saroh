@@ -15,7 +15,7 @@ import { useCheckout } from "./use-checkout";
 
 /**
  * A pay-now hold while it is paid, in a look's frame (DEC-172, U10). The
- * same hold, window and watch as Classic's `PayingCard`; only what it says
+ * same hold, window and watch as every booking; only what it says
  * is the look's, and it says only what is known:
  *
  * - the window is open: pay there; the time is held until a time;

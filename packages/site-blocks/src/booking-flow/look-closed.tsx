@@ -16,9 +16,7 @@ import { bookStyles } from "./look-styles";
  * its email) and Call, side by side, both outlines: neither is the page's
  * one filled button, since there is no step to take here. A way the
  * business hasn't put on its site is never offered; with none at all the
- * sentence says to get in touch, as Classic's does.
- *
- * Classic keeps its own card (`ClosedCard`), unchanged.
+ * sentence says to get in touch.
  */
 export function LookClosedCard({
     look,

@@ -1,22 +1,20 @@
 import type { LookId } from "@saroh/block-contract";
 
-import { destructiveAlertClasses } from "../../alert";
-import { cn } from "../../lib/utils";
-import type { BusinessReach } from "../../reach-links";
-import type { DaysState } from "../flow-state";
+import { destructiveAlertClasses } from "../alert";
+import { cn } from "../lib/utils";
+import type { BusinessReach } from "../reach-links";
+import type { DaysState } from "./flow-state";
 import type {
     BookingDay,
     BookingDays,
     BookingService,
     BookingStart,
-} from "../model";
-import { visitsOf } from "../model";
-import { StillFinding } from "../still-finding";
-import { card, quietFill, textAction } from "../styles";
-import type { WaitlistPlace } from "../waitlist";
+} from "./model";
 import { OneToOne } from "./one-to-one";
 import { Sessions } from "./sessions";
-import { StepHead } from "./step-head";
+import { StillFinding } from "./still-finding";
+import { quietFill, textAction } from "./styles";
+import type { WaitlistPlace } from "./waitlist";
 
 export interface WhenProps {
     daysState: DaysState;
@@ -51,36 +49,12 @@ export interface WhenProps {
     reach?: BusinessReach | null;
     /** A look's frame: its own day strip and time chips. */
     look?: LookId;
-    /**
-     * Classic: a day, then its times, then the time chosen, each folding
-     * to a row with Edit. `dayPicked`: the visitor has picked the day, not
-     * just the first free one being on show.
-     */
-    stepped?: { dayPicked: boolean };
-}
-
-/** Step 2: when — a day and a start, or a class session. */
-export function WhenStep(props: WhenProps) {
-    return (
-        <div className={card}>
-            <StepHead
-                n={2}
-                title={
-                    visitsOf(props.service) > 1
-                        ? "When is your first visit?"
-                        : "When?"
-                }
-            />
-            <WhenBody {...props} />
-        </div>
-    );
 }
 
 /**
  * What the when step shows under its heading: the times' loading shape,
  * a read that failed, a one-to-one's days and times, or a class's
- * sessions. Classic draws it in its card (`WhenStep`); a look's frames
- * draw it under their own heading (U10).
+ * sessions, under the frame's own heading (U10).
  */
 export function WhenBody({
     daysState,
@@ -105,7 +79,6 @@ export function WhenBody({
     onSkip,
     reach = null,
     look,
-    stepped,
 }: WhenProps) {
     const weeks = { skip, later, onSkip };
     return (
@@ -147,14 +120,12 @@ export function WhenBody({
                                     />
                                 ))}
                             </div>
-                            {stepped ? null : (
-                                <div
-                                    className={cn(
-                                        "mt-2 h-[45px] rounded-[calc(var(--site-radius)+7px)]",
-                                        quietFill,
-                                    )}
-                                />
-                            )}
+                            <div
+                                className={cn(
+                                    "mt-2 h-[45px] rounded-[calc(var(--site-radius)+7px)]",
+                                    quietFill,
+                                )}
+                            />
                         </>
                     )}
                 </div>
@@ -191,7 +162,6 @@ export function WhenBody({
                     weeks={weeks}
                     reach={reach}
                     look={look}
-                    stepped={stepped}
                 />
             ) : days ? (
                 <Sessions
@@ -205,7 +175,6 @@ export function WhenBody({
                     waitlist={waitlist}
                     weeks={weeks}
                     reach={reach}
-                    stepped={!!stepped}
                 />
             ) : null}
         </>

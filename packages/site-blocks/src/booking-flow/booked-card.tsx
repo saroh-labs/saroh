@@ -1,17 +1,17 @@
 "use client";
 
-import type { BookingLookup } from "../../account/booking-page";
-import { bookingProblem } from "../../account/booking-page";
+import type { BookingLookup } from "../account/booking-page";
+import { bookingProblem } from "../account/booking-page";
 import {
     BOOKINGS_HREF,
     bookingSub,
     bookingTag,
     bookingTitle,
-} from "../../account/bookings-model";
-import { cn } from "../../lib/utils";
-import { usePayInPerson } from "../../site-business";
-import { MOVE_OR_CANCEL } from "../model";
-import { card, focusRing, quietFill, textAction } from "../styles";
+} from "../account/bookings-model";
+import { cn } from "../lib/utils";
+import { usePayInPerson } from "../site-business";
+import { MOVE_OR_CANCEL } from "./model";
+import { card, focusRing, quietFill, textAction } from "./styles";
 
 /**
  * The booked step read again from its reference (U9): `?step=done&ref=`

@@ -20,16 +20,12 @@ import {
     isCreditAnswer,
     isHoldView,
     isOwnStarts,
-    laterVisitsText,
     looksLikeEmail,
-    orList,
     payCentsOf,
     payChoices,
     placesText,
     restAfterDeposit,
     rulesText,
-    serviceGstWords,
-    serviceLine,
     servicePickPrice,
     serviceWhere,
     timeIn,
@@ -69,17 +65,6 @@ describe("the words on the booking page (U19)", () => {
         expect(formatMoney(120_000, "INR")).toBe("₹1,200");
         expect(formatMoney(12_050, "INR")).toBe("₹120.50");
         expect(formatMoney(null, "INR")).toBeNull();
-    });
-
-    it("says who takes a service the way a person would", () => {
-        expect(orList(["Vikram"])).toBe("Vikram");
-        expect(orList(["A", "B", "C"])).toBe("A, B or C");
-        expect(serviceLine(service())).toBe(
-            "60 min · one-to-one · with Karan Mehta or Ritu Kapoor",
-        );
-        expect(
-            serviceLine(service({ kind: "class", capacity: 12, staff: [] })),
-        ).toBe("60 min · class of 12");
     });
 
     it("tells Full from Closed from No times, and shortens only the count on a phone", () => {
@@ -698,23 +683,7 @@ describe("visits (E10)", () => {
         expect(visitsOf(service({ visits: 3 }))).toBe(3);
     });
 
-    it("names the visits in the service's line", () => {
-        expect(serviceLine(service({ visits: 3, staff: [] }))).toBe(
-            "3 visits of 60 min · one-to-one",
-        );
-    });
-
-    it("says when the later visits are booked", () => {
-        expect(laterVisitsText(1)).toBeNull();
-        expect(laterVisitsText(2)).toBe(
-            "We'll book visit 2 with you at the first visit",
-        );
-        expect(laterVisitsText(3)).toBe(
-            "We'll book visits 2 and 3 with you at the first visit",
-        );
-        expect(laterVisitsText(6)).toBe(
-            "We'll book visits 2 to 6 with you at the first visit",
-        );
+    it("says the first visit of a treatment", () => {
         expect(firstVisitText(1)).toBeNull();
         expect(firstVisitText(3)).toBe(
             "Visit 1 of 3. We'll book the rest with you then",
@@ -847,22 +816,6 @@ describe("GST on a service's price", () => {
             ),
         ).toEqual(["DEPOSIT", "NOW"]);
         expect(restAfterDeposit(added({ depositCents: 118_000 }))).toBeNull();
-    });
-
-    it("writes the sentence for both ways, and nothing when the API said none", () => {
-        expect(serviceGstWords(added())).toBe("₹1,000 + ₹180 GST (18%)");
-        expect(
-            serviceGstWords(
-                service({
-                    priceCents: 100_000,
-                    payCents: 100_000,
-                    gst: includes,
-                }),
-            ),
-        ).toBe("₹1,000, includes ₹152.54 GST (18%)");
-        expect(serviceGstWords(service({ gst: null }))).toBeNull();
-        expect(serviceGstWords(service())).toBeNull();
-        expect(serviceGstWords(null)).toBeNull();
     });
 
     it("shows the typed price where a service is picked, with + GST when added", () => {

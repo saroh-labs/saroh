@@ -12,8 +12,6 @@ export const quietFill =
     "bg-[color-mix(in_srgb,hsl(var(--site-fg))_7%,hsl(var(--site-bg)))]";
 export const inputFill =
     "bg-[color-mix(in_srgb,hsl(var(--site-fg))_3%,hsl(var(--site-surface)))]";
-export const onDarkMuted =
-    "text-[color-mix(in_srgb,hsl(var(--site-bg))_72%,hsl(var(--site-fg)))]";
 export const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-fg focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
@@ -50,20 +48,6 @@ export const textAction = cn(
     "text-site-fg coarse:min-h-11 inline-flex cursor-pointer items-center rounded-sm text-sm font-semibold underline underline-offset-2 hover:no-underline active:opacity-70",
     focusRing,
 );
-
-/** The confirm button: the accent when it can go, quiet when it cannot. */
-export function confirmClasses(blocked: boolean): string {
-    return cn(
-        "h-[45px] rounded-[calc(var(--site-radius)+7px)] font-semibold transition-[color,background-color,opacity,transform] duration-100 ease-out",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-fg",
-        blocked
-            ? cn(
-                  "cursor-not-allowed bg-[color-mix(in_srgb,hsl(var(--site-bg))_14%,hsl(var(--site-fg)))]",
-                  onDarkMuted,
-              )
-            : "bg-site-accent text-site-accent-fg cursor-pointer hover:opacity-90 active:scale-[0.98]",
-    );
-}
 
 // ── Classic's shapes for the shared look screens (plan U16) ──────────────
 //
