@@ -187,7 +187,7 @@ export function categoryOfHash(hash: string): string | null {
 function keepCategory(name: string | null) {
     const url = new URL(window.location.href);
     url.hash = name ? new URLSearchParams({ category: name }).toString() : "";
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
 }
 
 const NO_HASH_CHANGES = () => () => undefined;
