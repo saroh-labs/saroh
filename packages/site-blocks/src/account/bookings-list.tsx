@@ -76,7 +76,7 @@ type Open =
 const BESIDE = "(min-width: 1024px)";
 
 function beside(): boolean {
-    return typeof window !== "undefined" && window.matchMedia?.(BESIDE).matches;
+    return typeof window !== "undefined" && window.matchMedia(BESIDE).matches;
 }
 
 export function AccountBookingsTab({
@@ -160,7 +160,7 @@ export function AccountBookingsTab({
     const every = lists
         ? [...lists.comingUp, ...lists.past, ...lists.cancelled]
         : [];
-    const shown = every.find((r) => r.ref === picked) ?? comingUp[0] ?? null;
+    const shown = every.find((r) => r.ref === picked) ?? comingUp.at(0) ?? null;
     const waiting = waitlist?.ok ? waitlist.value.length > 0 : false;
     const nothing =
         lists !== null &&

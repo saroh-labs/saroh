@@ -50,6 +50,7 @@ import * as account from "../app/[domain]/account/actions";
 import * as bookings from "../app/[domain]/account/bookings/actions";
 import * as me from "../app/[domain]/account/me/actions";
 import * as messages from "../app/[domain]/account/messages/actions";
+import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
 import * as book from "../app/[domain]/book/actions";
@@ -73,6 +74,8 @@ const READS = new Set([
     "readAutopay",
     "readPaid",
     "backInStockOffer",
+    // Order again reads the order; the bag is the browser's (U13).
+    "orderAgainItems",
 ]);
 
 const LINE = { listingId: "lst_1", variantId: null, quantity: 1 };
@@ -145,6 +148,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "account/bookings/actions.ts": bookings,
     "account/me/actions.ts": me,
     "account/messages/actions.ts": messages,
+    "account/orders/actions.ts": orders,
     "account/plan/actions.ts": plan,
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,

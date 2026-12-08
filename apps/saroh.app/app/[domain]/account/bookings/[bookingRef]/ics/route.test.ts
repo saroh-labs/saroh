@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "./route";
 
-const state = vi.hoisted(() => ({
-    on: true,
-    signedIn: true,
-    lookup: null as unknown,
-    asked: [] as string[],
-}));
+const state = vi.hoisted(
+    (): {
+        on: boolean;
+        signedIn: boolean;
+        lookup: unknown;
+        asked: string[];
+    } => ({ on: true, signedIn: true, lookup: null, asked: [] }),
+);
 
 vi.mock("@/lib/account-area", () => ({
     accountAreaOn: () => state.on,

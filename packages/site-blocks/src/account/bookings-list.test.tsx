@@ -43,11 +43,9 @@ vi.mock("next/navigation", () => ({
 
 beforeEach(() => {
     // A desk: a row opens the booking beside the list (board C, U13).
-    window.matchMedia = vi
-        .fn()
-        .mockReturnValue({
-            matches: true,
-        }) as unknown as typeof window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+        matches: true,
+    });
     router.push.mockReset();
     router.refresh.mockReset();
     router.replace.mockReset();
@@ -586,7 +584,7 @@ describe("the Bookings tab (A6)", () => {
         ).toHaveAttribute("aria-current", "true");
 
         const open = screen.getByRole("region", { name: "Check-up" });
-        const actions = [...open.querySelectorAll("a, button")].map(
+        const actions = Array.from(open.querySelectorAll("a, button")).map(
             (el) => el.textContent,
         );
         expect(actions).toEqual([
@@ -604,11 +602,9 @@ describe("the Bookings tab (A6)", () => {
     });
 
     it("on a phone a row opens the booking's own page", () => {
-        window.matchMedia = vi
-            .fn()
-            .mockReturnValue({
-                matches: false,
-            }) as unknown as typeof window.matchMedia;
+        window.matchMedia = vi.fn().mockReturnValue({
+            matches: false,
+        });
         draw();
         const row = screen.getByRole("link", { name: /^Morning yoga/ });
         let held: boolean | null = null;

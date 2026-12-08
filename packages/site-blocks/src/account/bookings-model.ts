@@ -179,7 +179,9 @@ export function bookingWhere(
     where?: string | null,
 ): string | null {
     if (row.online === true) return "Video call";
-    return where?.trim() || null;
+    const said = where?.trim();
+    if (!said) return null;
+    return said;
 }
 
 /**
