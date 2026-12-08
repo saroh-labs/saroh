@@ -17,6 +17,7 @@ import type {
     AccountTreatmentVisit,
 } from "./bookings-model";
 import {
+    bookingDueWhere,
     bookingSub,
     cancelledText,
     cancelNote,
@@ -601,6 +602,50 @@ describe("the Bookings tab (A6)", () => {
         ).toBeInTheDocument();
     });
 
+    it("an online booking to come: Join video call, and what is still due (U13)", () => {
+        const LINK = "https://meet.google.com/abc-defg-hij";
+        render(
+            <AccountBookingsTab
+                bookings={{
+                    ok: true,
+                    value: lists({
+                        comingUp: [
+                            {
+                                ...CHECK_UP,
+                                online: true,
+                                meetingUrl: LINK,
+                                paid: {
+                                    how: "online",
+                                    amount: "400.00",
+                                    currency: "INR",
+                                },
+                                due: { amount: "800.00", currency: "INR" },
+                            },
+                        ],
+                        past: [{ ...DONE, meetingUrl: null }],
+                    }),
+                }}
+                businessName="Kavi Dental"
+                phone={null}
+                api={api()}
+            />,
+        );
+        const up = screen.getByRole("region", { name: "Coming up" });
+        expect(
+            within(up).getByText(
+                "Paid ₹400 online. ₹800 due at the desk. Video call",
+            ),
+        ).toBeInTheDocument();
+        const open = screen.getByRole("region", { name: "Check-up" });
+        const join = within(open).getByRole("link", {
+            name: "Join video call",
+        });
+        expect(join).toHaveAttribute("href", LINK);
+        expect(join).toHaveAttribute("target", "_blank");
+        expect(join).toHaveAttribute("rel", "noreferrer");
+        expect(within(open).getByText("₹800 due at the desk")).toBeVisible();
+    });
+
     it("on a phone a row opens the booking's own page", () => {
         window.matchMedia = vi.fn().mockReturnValue({
             matches: false,
@@ -711,6 +756,25 @@ describe("the Bookings words (A6)", () => {
         ).toBe("With Dr. Rao · Paid with your class pack");
         // Nothing paid yet, or an older API: nothing said.
         expect(bookingSub({ ...CHECK_UP, paid: null })).toBe("With Dr. Rao");
+    });
+
+    it("a row's line says what is still due, where they pay in person (U13)", () => {
+        const due = { amount: "800.00", currency: "INR" };
+        expect(bookingDueWhere({ ...CHECK_UP, due })).toBe(
+            "₹800 due at the desk",
+        );
+        expect(
+            bookingDueWhere(
+                { ...CHECK_UP, due },
+                "at the salon",
+                "12 MG Road, Bengaluru",
+            ),
+        ).toBe("₹800 due at the salon. 12 MG Road, Bengaluru");
+        // Cancelled, or nothing due: nothing said.
+        expect(bookingDueWhere({ ...CHECK_UP, state: "cancelled", due })).toBe(
+            "",
+        );
+        expect(bookingDueWhere({ ...CHECK_UP, due: null })).toBe("");
     });
 
     it("the cancel sheet's note follows the terms, and never names a way to pay", () => {

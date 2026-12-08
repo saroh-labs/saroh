@@ -39,6 +39,13 @@ export interface AccountBookingRow {
     cancel: AccountCancelTerms | null;
     /** What was paid for it (UX-049); absent from an older API. */
     paid?: AccountBookingPaid | null;
+    /** Still to pay for it (U13); absent from an older API. */
+    due?: { amount: string; currency: string } | null;
+    /**
+     * The video link to join (U13): sent only while it is booked, online
+     * and not over; absent from an older API.
+     */
+    meetingUrl?: string | null;
 }
 
 /** What a customer has paid for one booking (UX-049). */
@@ -73,6 +80,16 @@ export function paidText(
               ? payInPersonWords(place)
               : `online and ${payInPersonWords(place)}`;
     return money ? `Paid ${money} ${how}` : `Paid ${how}`;
+}
+
+/** "₹800 due at the desk": what is still to pay (U13); null when nothing is. */
+export function dueText(
+    row: AccountBookingRow,
+    /** Where the business is paid in person (`payInPersonWords`). */
+    place?: string | null,
+): string | null {
+    if (row.state === "cancelled" || !row.due) return null;
+    return `${accountMoney(row.due.amount, row.due.currency)} due ${payInPersonWords(place)}`;
 }
 
 export interface AccountTreatmentVisit {
@@ -196,6 +213,7 @@ export function bookingDueWhere(
     return [
         row.visit ? `Visit ${row.visit.number} of ${row.visit.of}` : null,
         row.state === "cancelled" ? null : paidText(row.paid, place),
+        dueText(row, place),
         bookingWhere(row, where),
         row.cancelledLate ? "Cancelled late" : null,
     ]

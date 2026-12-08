@@ -89,12 +89,15 @@ describe("a booking row in the account (A6)", () => {
                 credit: null,
             },
             paid: null,
+            due: null,
+            meetingUrl: null,
         });
         expect(leaks(view)).toEqual([]);
     });
 
     it("says what was paid for it and how, never a payment reference (UX-049)", () => {
         const paper = (paymentMethod: string | null, total = "800.00") => ({
+            status: "PAID",
             total,
             currency: "INR",
             paymentMethod,
@@ -175,6 +178,120 @@ describe("a booking row in the account (A6)", () => {
             move: null,
             cancel: null,
         });
+    });
+
+    it("gives the video link only while it is booked, online and not over (U13)", () => {
+        const LINK = "https://meet.example.com/abc-defg-hij";
+        const online = (over: Record<string, unknown> = {}) =>
+            row({
+                locationType: "ONLINE",
+                snapshot: { service: { meetingUrl: LINK } },
+                ...over,
+            });
+        // Booked, online, still to come: the service's link, frozen.
+        expect(bookingRowView(online(), undefined, NOW).meetingUrl).toBe(LINK);
+        // Its own Meet link first (#1048).
+        expect(
+            bookingRowView(
+                online({ meetingUrl: "https://meet.google.com/own-link" }),
+                undefined,
+                NOW,
+            ).meetingUrl,
+        ).toBe("https://meet.google.com/own-link");
+        // An online-only service: the snapshot says where (no booking answer).
+        expect(
+            bookingRowView(
+                online({
+                    locationType: null,
+                    snapshot: {
+                        service: { locationType: "ONLINE", meetingUrl: LINK },
+                    },
+                }),
+                undefined,
+                NOW,
+            ).meetingUrl,
+        ).toBe(LINK);
+        // Started but not over: still there to join.
+        expect(
+            bookingRowView(
+                online(),
+                undefined,
+                new Date("2026-10-05T05:00:00Z"),
+            ).meetingUrl,
+        ).toBe(LINK);
+        // Cancelled, over, marked, or in person: none.
+        expect(
+            bookingRowView(online({ status: "CANCELLED" }), undefined, NOW)
+                .meetingUrl,
+        ).toBeNull();
+        expect(
+            bookingRowView(
+                online(),
+                undefined,
+                new Date("2026-10-05T05:30:00Z"),
+            ).meetingUrl,
+        ).toBeNull();
+        expect(
+            bookingRowView(online({ outcome: "ATTENDED" }), undefined, NOW)
+                .meetingUrl,
+        ).toBeNull();
+        expect(
+            bookingRowView(
+                online({ locationType: "IN_PERSON" }),
+                undefined,
+                NOW,
+            ).meetingUrl,
+        ).toBeNull();
+    });
+
+    it("says what is still due: the price less what was paid (U13)", () => {
+        const priced = (over: Record<string, unknown> = {}) =>
+            row({
+                snapshot: { service: { priceCents: 120_000, currency: "INR" } },
+                invoices: [],
+                ...over,
+            });
+        const paid = (total: string, status = "PAID", paidCents = 0) => ({
+            kind: "INVOICE",
+            status,
+            total,
+            currency: "INR",
+            paymentMethod: null,
+            paidCents,
+        });
+        expect(bookingRowView(priced(), undefined, NOW).due).toEqual({
+            amount: "1200.00",
+            currency: "INR",
+        });
+        // A deposit paid online: the rest is due.
+        expect(
+            bookingRowView(
+                priced({ invoices: [paid("400.00")] }),
+                undefined,
+                NOW,
+            ).due,
+        ).toEqual({ amount: "800.00", currency: "INR" });
+        // Part of an issued invoice recorded by hand counts as paid.
+        expect(
+            bookingRowView(
+                priced({ invoices: [paid("1200.00", "ISSUED", 50_000)] }),
+                undefined,
+                NOW,
+            ).due,
+        ).toEqual({ amount: "700.00", currency: "INR" });
+        // Paid in full, a pack's class, a treatment's visit, cancelled,
+        // free, or no price: nothing due.
+        for (const over of [
+            { invoices: [paid("1200.00")] },
+            { paidWith: "PACK" },
+            { paidWith: "MEMBERSHIP" },
+            { orderId: "ord_1" },
+            { status: "CANCELLED" },
+            { snapshot: { service: { priceCents: 0, currency: "INR" } } },
+            { snapshot: {} },
+        ]) {
+            expect(bookingRowView(priced(over), undefined, NOW).due).toBeNull();
+        }
     });
 
     it("a cancel's answer says the money in the customer's terms, and no payment reference", () => {
