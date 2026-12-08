@@ -135,6 +135,7 @@ vi.mock("./actions", () => ({
     findMyBooking: vi.fn(),
     joinWaitlist: vi.fn(),
     leaveWaitlist: vi.fn(),
+    ownStartsFor: vi.fn(),
     waitlistFor: vi.fn(),
 }));
 
