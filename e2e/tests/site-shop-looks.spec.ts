@@ -323,7 +323,8 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                     timeout: 30_000,
                 });
                 await expect(
-                    page.getByRole("heading", { name: "Order placed." }),
+                    // Board FTS-Placed A: the page thanks them (plan U10).
+                    page.getByRole("heading", { name: "Thank you", level: 1 }),
                 ).toBeVisible();
                 await expect(
                     page.locator(`[data-look-placed="${id}"]`),
