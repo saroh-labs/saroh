@@ -674,7 +674,9 @@ describe("Home", () => {
                         total: "240.00",
                         open: true,
                         status: "Ready",
-                        items: [{ name: "Protein bar", quantity: 2 }],
+                        items: [
+                            { name: "Protein bar", quantity: 2, photo: null },
+                        ],
                     }),
                 ],
             },
