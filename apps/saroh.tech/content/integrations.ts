@@ -39,10 +39,10 @@ export const INTEGRATIONS = {
     live: [
         {
             // Live for everyone 8 Dec 2026 (GOOGLE_CALENDAR). Paid plans only
-            // (calendar-allowed.ts): the changelog entry says so; this page
-            // names no plan (content.test.ts, U16).
+            // (calendar-allowed.ts): the page adds `integrationPlans`.
             name: "Google Calendar",
             category: "Calendar",
+            paidPlans: true,
             line: "Your bookings on your own Google Calendar with the customer invited, your Google events blocking your times, and a Meet link for online sessions.",
             where: "Find it in Settings › Integrations",
         },

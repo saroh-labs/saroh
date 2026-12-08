@@ -111,7 +111,7 @@ export const INTEGRATION_CARDS: Record<
     },
     "google-calendar": {
         name: "Google Calendar",
-        intro: "Each person who takes bookings connects their own Google Calendar. Bookings go on it with the customer invited, your Google events keep customers off your busy times, and online sessions get a Google Meet link. It's on paid plans.",
+        intro: "Each person who takes bookings connects their own Google Calendar. Bookings go on it with the customer invited, your Google events keep customers off your busy times, and online sessions get a Google Meet link. It's on Grow, Pro and Max.",
     },
     razorpay: {
         name: "Razorpay",

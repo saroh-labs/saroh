@@ -36,7 +36,7 @@ export const ALL_CHANGELOG: ChangelogEntry[] = [
         date: "2026-12-08",
         title: "Google Calendar and Meet",
         summary:
-            "On paid plans, connect your Google Calendar: bookings go on it with the customer invited, busy times there keep those slots off your booking page, and online sessions get a Google Meet link.",
+            "On Grow, Pro and Max, connect your Google Calendar: bookings go on it with the customer invited, busy times there keep those slots off your booking page, and online sessions get a Google Meet link.",
         tag: "Both",
         sections: [
             {

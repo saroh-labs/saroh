@@ -71,7 +71,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         title: "Google Calendar and Meet",
         summary:
             "Connect your Google Calendar: your bookings go on it with the customer invited, busy times there keep those slots off your booking page, and online sessions get a Google Meet link.",
-        lead: "Saroh now works with the calendar you already live in. Each person who takes bookings connects their own Google Calendar, on paid plans.",
+        lead: "Saroh now works with the calendar you already live in. Each person who takes bookings connects their own Google Calendar, on Grow, Pro and Max.",
         sections: [
             {
                 name: "Bookings on your calendar",

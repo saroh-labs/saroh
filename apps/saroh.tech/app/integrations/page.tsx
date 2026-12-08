@@ -11,7 +11,9 @@ import Link from "next/link";
 
 import { JsonLd } from "@/components/shared/json-ld";
 import { INTEGRATIONS as page } from "@/content/integrations";
+import { planWords } from "@/content/plan-words";
 import { featuresOff } from "@/lib/feature-switches";
+import { paidPlansOn } from "@/lib/plans";
 import { pageSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { pageOf } from "@/lib/site-map";
@@ -27,7 +29,8 @@ const live = [
 ];
 
 /** saroh.in's Integrations: its cards, not links here as there's no page behind them. */
-export default function IntegrationsPage() {
+export default async function IntegrationsPage() {
+    const words = planWords(await paidPlansOn());
     return (
         <div data-page-type={entry.type}>
             <JsonLd data={pageSchema(entry)} />
@@ -53,6 +56,11 @@ export default function IntegrationsPage() {
                             <span className="text-[15px] leading-[1.55] text-mk-copy [text-wrap:pretty]">
                                 {item.line}
                             </span>
+                            {"paidPlans" in item && item.paidPlans ? (
+                                <span className="text-[13.5px] font-semibold text-foreground">
+                                    {words.integrationPlans}
+                                </span>
+                            ) : null}
                             <span className="rounded-mk-crop border border-mk-line-soft bg-background px-3 py-2.5 text-[13px] text-muted-foreground">
                                 {item.where}
                             </span>
