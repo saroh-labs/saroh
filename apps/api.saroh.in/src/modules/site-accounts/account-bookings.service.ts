@@ -132,8 +132,10 @@ export class AccountBookingsService {
         );
         return {
             comingUp: upcoming,
-            past: past.map((row) => bookingRowView(row)),
-            cancelled: cancelled.map((row) => bookingRowView(row)),
+            past: past.map((row) => bookingRowView(row, undefined, now)),
+            cancelled: cancelled.map((row) =>
+                bookingRowView(row, undefined, now),
+            ),
             treatments,
         };
     }
@@ -257,7 +259,11 @@ export class AccountBookingsService {
                 ),
         );
         const after = await this.ownRow(ctx, ref);
-        return cancelResultView(bookingRowView(after), done.money, done.told);
+        return cancelResultView(
+            bookingRowView(after, undefined, now),
+            done.money,
+            done.told,
+        );
     }
 
     // ---- A treatment's next visit (E9, E10) ------------------------------
@@ -379,7 +385,7 @@ export class AccountBookingsService {
             row.startAt.getTime() <= now.getTime() ||
             row.courseEnrollmentId
         ) {
-            return bookingRowView(row);
+            return bookingRowView(row, undefined, now);
         }
         const late = isLateCancel(row, now, rules);
         const closedTreatment =
@@ -393,9 +399,13 @@ export class AccountBookingsService {
               : row.service.capacity > 1
                 ? "page"
                 : "sheet";
-        return bookingRowView(row, {
-            move,
-            cancel: await cancelTerms(ctx, row, rules, late),
-        });
+        return bookingRowView(
+            row,
+            {
+                move,
+                cancel: await cancelTerms(ctx, row, rules, late),
+            },
+            now,
+        );
     }
 }

@@ -55,16 +55,39 @@ export const ROW_SELECT = {
     freeCancelUntil: true,
     courseEnrollmentId: true,
     paidWith: true,
+    subscriptionId: true,
+    // Its price and video link, frozen at booking; its own Meet link (#1048).
+    // Read for the view only: the snapshot itself never leaves.
+    snapshot: true,
+    meetingUrl: true,
     service: {
-        select: { id: true, name: true, capacity: true, visits: true },
+        select: {
+            id: true,
+            name: true,
+            capacity: true,
+            visits: true,
+            priceCents: true,
+            currency: true,
+        },
     },
     staff: { select: { name: true } },
     order: { select: { status: true, paymentStatus: true } },
     packRedemption: { select: { reversedAt: true } },
-    // Its own paper, paid (UX-049): how much was paid, and how.
+    // Its own paper that took money (UX-049): PAID says how much was paid
+    // and how; with part-paid ISSUED and CREDITED, what is still due.
     invoices: {
-        where: { ...BOOKING_PAPER, status: "PAID" },
-        select: { total: true, currency: true, paymentMethod: true },
+        where: {
+            ...BOOKING_PAPER,
+            status: { in: ["ISSUED", "PAID", "CREDITED"] },
+        },
+        select: {
+            kind: true,
+            status: true,
+            total: true,
+            currency: true,
+            paymentMethod: true,
+            paidCents: true,
+        },
     },
 } as const satisfies Prisma.BookingSelect;
 

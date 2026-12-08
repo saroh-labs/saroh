@@ -106,6 +106,33 @@ describe("the Bookings answers (A6)", () => {
                 paid: { how: "card", amount: "800.00", currency: "INR" },
             }),
         ).toBe(false);
+        // What is still due and the video link (U13): optional, checked.
+        expect(
+            isBookingRow({
+                ...ROW,
+                due: { amount: "800.00", currency: "INR" },
+                meetingUrl: "https://meet.google.com/abc-defg-hij",
+            }),
+        ).toBe(true);
+        expect(isBookingRow({ ...ROW, due: null, meetingUrl: null })).toBe(
+            true,
+        );
+        expect(
+            isBookingRow({ ...ROW, due: { amount: "800", currency: "INR" } }),
+        ).toBe(true);
+        expect(
+            isBookingRow({ ...ROW, due: { amount: 800, currency: "INR" } }),
+        ).toBe(false);
+        expect(
+            isBookingRow({ ...ROW, due: { amount: "₹800", currency: "INR" } }),
+        ).toBe(false);
+        expect(
+            isBookingRow({ ...ROW, meetingUrl: "http://meet.example.com/x" }),
+        ).toBe(false);
+        expect(
+            isBookingRow({ ...ROW, meetingUrl: "javascript:alert(1)" }),
+        ).toBe(false);
+        expect(isBookingRow({ ...ROW, meetingUrl: "not a link" })).toBe(false);
         expect(
             bookingsResult({
                 comingUp: [ROW],
