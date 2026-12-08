@@ -339,6 +339,8 @@ describe("Classic, in board C (C3)", () => {
         );
         fireEvent.click(action());
         await waitFor(() => expect(stepNow()).toBe("details"));
+        // Live, not quiet: the press goes on to the stop.
+        expect(action()).not.toHaveAttribute("aria-disabled");
         fireEvent.click(action());
         expect(
             await screen.findByRole("dialog", {

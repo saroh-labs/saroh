@@ -100,9 +100,13 @@ export function stepBar({
             : view === "when" && !chosen
               ? "Pick a time to go on."
               : null;
+    // Signed out on a test release, the press goes on to its stop (as in
+    // `press`), so the button is live there.
     const blocked =
         view === "details"
-            ? !customer || !!flow.block
+            ? !customer
+                ? !flow.testRelease
+                : !!flow.block
             : view === "pay"
               ? !!flow.block
               : false;

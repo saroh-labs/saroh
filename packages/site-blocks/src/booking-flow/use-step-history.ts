@@ -50,7 +50,8 @@ function write(how: StepMove, url: string): void {
  *
  * Nothing is written as the page first draws: the address it was opened
  * on is the server's, and the first draw matches it — unless it named a
- * step the page can't stand on, which is put right in place.
+ * step the page can't stand on, or a service and no step, which are put
+ * right in place.
  *
  * Next's router can fall behind these writes: a Server Action that sets a
  * cookie (signing in with the code) refreshes the page at the address the
@@ -83,9 +84,15 @@ export function useStepHistory({
         if (written.current === null) {
             written.current = wanted;
             // A link to a step the page can't stand on is put right in
-            // place; any other address it opened on is left as it was.
-            const named = parseStepUrl(window.location.search).step;
-            if (named !== null && named !== want.step) {
+            // place, and so is a link to a service that names no step
+            // (`?service=`, a services list's Book): the address then says
+            // the step it opened on. A plain `/book` is left as it was.
+            const opened = parseStepUrl(window.location.search);
+            const named = opened.step;
+            if (
+                named !== want.step &&
+                (named !== null || opened.service !== null)
+            ) {
                 try {
                     write("replace", wanted);
                 } catch {

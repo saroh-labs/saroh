@@ -156,7 +156,19 @@ export function SheetsFrame(props: FrameProps) {
                     data-booking-bar=""
                     className="bg-site-bg border-site-border fixed inset-x-0 bottom-[var(--site-consent-offset,0px)] z-50 border-t px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-3 min-[700px]:hidden"
                 >
-                    <BarContent bar={{ ...bar, price: "" }} look={look} stack />
+                    <BarContent
+                        // The button says the price ("Continue · ₹500");
+                        // one that doesn't ("Confirm booking") leaves it
+                        // here, so the price, or Free, is never hidden.
+                        bar={{
+                            ...bar,
+                            price: bar.action.label.includes(bar.price)
+                                ? ""
+                                : bar.price,
+                        }}
+                        look={look}
+                        stack
+                    />
                 </div>
             ) : null}
         </div>

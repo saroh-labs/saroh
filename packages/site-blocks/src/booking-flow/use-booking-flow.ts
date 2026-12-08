@@ -70,6 +70,10 @@ export function useBookingFlow(
         // Their own times for this service, shown before the press (KTD-9).
         ownStarts: account.ownStarts,
         who: s.customer ? customerHandle(s.customer) : null,
+        keep:
+            s.phase.kind === "paying"
+                ? s.phase.booking.startAt
+                : (s.aside?.booking.startAt ?? null),
     });
     const { service, isClass, zone } = times;
     // The QR code whose scan opened this page (`qr-source.ts`): the flow

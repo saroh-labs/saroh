@@ -89,7 +89,14 @@ async function serviceThenPersonThenTime(
     await personRadio.click();
     await expect(personRadio).toHaveAttribute("aria-checked", "true");
     await expect(page).toHaveURL(/staff=/);
-    const person = (await personRadio.innerText()).trim().split("\n")[0];
+    // The name, after the initials drawn before it (`InitialsPlate`).
+    const person =
+        (await personRadio.innerText())
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .at(-1) ?? "";
+    expect(person.length).toBeGreaterThan(2);
     await stepAction(page).click();
     await expect(page).toHaveURL(/step=when/);
     await page
@@ -353,7 +360,7 @@ test.describe("the booking step in the address", () => {
 
                 // The field shows the number without its country code.
                 const typedPhone = phone().replace("+91 ", "");
-                await page.getByLabel("Phone (optional)").fill(typedPhone);
+                await page.getByLabel("Phone Optional").fill(typedPhone);
                 await page
                     .getByLabel("Anything we should know?")
                     .fill("Side door, please");
@@ -389,7 +396,7 @@ test.describe("the booking step in the address", () => {
                 await expect(later).toBeVisible();
                 await expect(time).toHaveAttribute("aria-checked", "true");
                 await pressTo(page, "details");
-                await expect(page.getByLabel("Phone (optional)")).toHaveValue(
+                await expect(page.getByLabel("Phone Optional")).toHaveValue(
                     typedPhone,
                 );
                 await expect(
@@ -483,7 +490,7 @@ test.describe("the booking step in the address", () => {
         const start = new URL(page.url()).searchParams.get("start");
         expect(start).toBeTruthy();
         const typedPhone = phone().replace("+91 ", "");
-        await page.getByLabel("Phone (optional)").fill(typedPhone);
+        await page.getByLabel("Phone Optional").fill(typedPhone);
         await page
             .getByLabel("Anything we should know?")
             .fill("Side door, please");
@@ -503,9 +510,7 @@ test.describe("the booking step in the address", () => {
         expect(new URL(page.url()).pathname).toBe("/book");
         expect(stepOf(page)).toBe("details");
         expect(new URL(page.url()).searchParams.get("start")).toBe(start);
-        await expect(page.getByLabel("Phone (optional)")).toHaveValue(
-            typedPhone,
-        );
+        await expect(page.getByLabel("Phone Optional")).toHaveValue(typedPhone);
         await expect(page.getByLabel("Anything we should know?")).toHaveValue(
             "Side door, please",
         );

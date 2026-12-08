@@ -890,6 +890,72 @@ describe.each([undefined, "quiet"] as const)(
             expect(releases()).toHaveLength(0);
         });
 
+        it("a step back stays on details when their own times read the hold back as theirs (KTD-9)", async () => {
+            // Their own times, read afresh once the page draws again (a
+            // refreshed session): the hold is among them once it is made.
+            const ownAfterHold = () =>
+                vi.fn(() =>
+                    Promise.resolve({
+                        ok: true as const,
+                        value: {
+                            starts:
+                                books().length > 0
+                                    ? [
+                                          {
+                                              startAt: EIGHT,
+                                              endAt: HELD.endAt,
+                                              state: "HELD" as const,
+                                          },
+                                      ]
+                                    : [],
+                        },
+                    }),
+                );
+            const flow = (acc: BookingAccount) => (
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl={API}
+                    account={acc}
+                    look={look}
+                    initialServiceId="svc_private"
+                    initialDate="2026-10-22"
+                    initialStart="08:00"
+                    initialStep="details"
+                />
+            );
+            const first = { ...account(), ownStarts: ownAfterHold() };
+            const view = render(flow(first));
+            await screen.findByText("Booking as Asha Kumar");
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(step()).toBe("pay"));
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            await press();
+            await waitFor(() => expect(checkouts.opened.length).toBe(1));
+
+            const again = { ...first, ownStarts: ownAfterHold() };
+            view.rerender(flow(again));
+            await waitFor(() => expect(again.ownStarts).toHaveBeenCalled());
+            await act(async () => {
+                await again.ownStarts.mock.results[0]?.value;
+            });
+
+            await traverse(() => window.history.back(), "details");
+            expect(
+                await screen.findByRole("heading", { name: "Your details" }),
+            ).toBeVisible();
+            await act(async () => {
+                await new Promise((r) => setTimeout(r, 20));
+            });
+            expect(step()).toBe("details");
+            expect(releases()).toHaveLength(0);
+            await traverse(() => window.history.forward(), "pay");
+            expect(books()).toHaveLength(1);
+        });
+
         it("the same choice booked again after Back goes back to paying it, booking nothing new", async () => {
             await holding();
             await traverse(() => window.history.back(), "details");

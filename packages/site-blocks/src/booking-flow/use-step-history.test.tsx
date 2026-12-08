@@ -30,6 +30,26 @@ const address = () =>
 describe("the step in the address", () => {
     afterEach(() => window.history.replaceState(null, "", "/"));
 
+    it("names the step a link to one service opened on, in place", () => {
+        // A services list's Book: `?service=` and no step.
+        window.history.replaceState(null, "", "/book?service=svc_walk&src=qr");
+        const length = window.history.length;
+        const flow = render(<Flow want={at("when")} />);
+        const q = new URLSearchParams(window.location.search);
+        expect(q.get("step")).toBe("when");
+        expect(q.get("service")).toBe("svc_walk");
+        expect(q.get("src")).toBe("qr");
+        expect(window.history.length).toBe(length);
+        flow.unmount();
+    });
+
+    it("leaves a plain /book as it was", () => {
+        window.history.replaceState(null, "", "/book");
+        const flow = render(<Flow want={at("what", { service: null })} />);
+        expect(address()).toBe("/book");
+        flow.unmount();
+    });
+
     it("keeps its own address when the router syncs one it has left", () => {
         window.history.replaceState(
             null,

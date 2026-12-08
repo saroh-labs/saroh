@@ -211,6 +211,14 @@ describe("booking a free service (DEC-261)", () => {
             null,
         );
         expect(action()).toHaveTextContent("Confirm booking");
+        // A phone's bar says Free too: its button doesn't carry the price.
+        // (Its CSS hides it on a desk, so it is read by its words.)
+        const bar = document.querySelector<HTMLElement>("[data-booking-bar]");
+        expect(
+            Array.from(bar?.querySelectorAll("p") ?? []).map(
+                (p) => p.textContent,
+            ),
+        ).toContain("Free");
         fireEvent.click(action());
 
         expect(

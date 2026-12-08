@@ -46,7 +46,13 @@ export function useTimes({
     fallbackZone,
     ownStarts,
     who = null,
+    keep = null,
 }: {
+    /**
+     * The start of the page's own pay-now hold (paying it, or kept while
+     * they went Back): theirs, yet still the time chosen (U9).
+     */
+    keep?: string | null;
     /**
      * The signed-in customer's own times (KTD-9), read with the session
      * and merged into the days on show (`withOwnStarts`).
@@ -211,11 +217,14 @@ export function useTimes({
             : null;
     const sessions = days && isClass ? days.days.flatMap((d) => d.starts) : [];
     // A chosen start still offered; one taken meanwhile, or theirs
-    // already, falls away.
+    // already, falls away (not the hold this page is paying or kept).
     const chosen =
         (start &&
             (isClass ? sessions : (day?.starts ?? [])).find(
-                (s) => s.startAt === start.startAt && !s.own,
+                (s) =>
+                    s.startAt === start.startAt &&
+                    (!s.own ||
+                        Date.parse(s.startAt) === Date.parse(keep ?? "")),
             )) ??
         null;
 
