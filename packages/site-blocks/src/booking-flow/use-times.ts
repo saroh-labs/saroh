@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { DaysAsk } from "./api";
+import type { DaysAsk, OwnStartsFor } from "./api";
 import { fetchDays } from "./api";
 import type { DaysState } from "./flow-state";
 import type {
@@ -11,6 +11,8 @@ import type {
     BookingService,
     BookingStart,
 } from "./model";
+import { freeStarts, withOwnStarts } from "./model";
+import { useOwnStarts } from "./use-own-starts";
 
 /** A day and time named by the address, chosen once its days are read. */
 export interface PendingStart {
@@ -42,7 +44,16 @@ export function useTimes({
     initialStart = null,
     onChange,
     fallbackZone,
+    ownStarts,
+    who = null,
 }: {
+    /**
+     * The signed-in customer's own times (KTD-9), read with the session
+     * and merged into the days on show (`withOwnStarts`).
+     */
+    ownStarts?: OwnStartsFor;
+    /** Who is signed in; null reads no own times. */
+    who?: string | null;
     apiUrl: string;
     /** The site whose booking page this is; days are read through it. */
     siteId: string;
@@ -177,23 +188,34 @@ export function useTimes({
     const service = services.find((s) => s.id === serviceId) ?? null;
     const zone =
         daysState.kind === "ready" ? daysState.days.timezone : fallbackZone;
-    const days: BookingDays | null =
+    const offered: BookingDays | null =
         daysState.kind === "ready" && daysState.serviceId === serviceId
             ? daysState.days
             : null;
+    // Their own times, marked or put back in their place (KTD-9).
+    const own = useOwnStarts(ownStarts, who, serviceId, offered);
+    const days = useMemo(
+        () => (offered ? withOwnStarts(offered, own) : null),
+        [offered, own],
+    );
     const isClass = service?.kind === "class";
-    const firstOpen = days?.days.find((d) => d.starts.length > 0) ?? null;
+    // Opens on the first day with a free time, else one with theirs.
+    const firstOpen =
+        days?.days.find((d) => freeStarts(d).length > 0) ??
+        days?.days.find((d) => d.starts.length > 0) ??
+        null;
     const day: BookingDay | null =
         days && !isClass
             ? (days.days.find((d) => d.date === date && d.starts.length > 0) ??
               firstOpen)
             : null;
     const sessions = days && isClass ? days.days.flatMap((d) => d.starts) : [];
-    // A chosen start still offered; one taken meanwhile falls away.
+    // A chosen start still offered; one taken meanwhile, or theirs
+    // already, falls away.
     const chosen =
         (start &&
             (isClass ? sessions : (day?.starts ?? [])).find(
-                (s) => s.startAt === start.startAt,
+                (s) => s.startAt === start.startAt && !s.own,
             )) ??
         null;
 

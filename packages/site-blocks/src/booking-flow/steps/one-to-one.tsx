@@ -10,7 +10,6 @@ import type {
     BookingDays,
     BookingPerson,
     BookingStart,
-    OwnStart,
 } from "../model";
 import {
     dateText,
@@ -18,6 +17,7 @@ import {
     dayCountLabel,
     dayHeading,
     dayParts,
+    freeStarts,
     groupStarts,
 } from "../model";
 import { focusRing, quietFill } from "../styles";
@@ -110,7 +110,6 @@ export function OneToOne({
     reach = null,
     look,
     stepped,
-    own,
 }: {
     days: BookingDays;
     day: BookingDay | null;
@@ -138,14 +137,12 @@ export function OneToOne({
     look?: LookId;
     /** Classic's page: day, then times, each folding once answered. */
     stepped?: { dayPicked: boolean };
-    /** Their own times (KTD-9): marked, and not pressed again. */
-    own?: (startAt: string) => OwnStart["state"] | undefined;
 }) {
     const lk = look ? WHEN_LOOK[look] : null;
     const list = days.days;
     const firstDay = list.at(0);
     const lastDay = list.at(-1);
-    const count = day?.starts.length ?? 0;
+    const count = day ? freeStarts(day).length : 0;
     const onlyOne = staff.length === 1 ? staff[0] : null;
     const choosesWho = people.length > 1 && onPerson !== undefined;
     const asked = people.find((p) => p.id === person) ?? null;
@@ -363,8 +360,9 @@ export function OneToOne({
                             </h3>
                         )}
                         <span className="text-site-muted text-[12.5px]">
-                            {count} {count === 1 ? "time" : "times"} free
-                            {onlyOne ? ` with ${onlyOne}` : ""}
+                            {count > 0
+                                ? `${count} ${count === 1 ? "time" : "times"} free${onlyOne ? ` with ${onlyOne}` : ""}`
+                                : "No other times free"}
                         </span>
                     </div>
                     <div className="mt-3 grid gap-3.5">
@@ -383,7 +381,7 @@ export function OneToOne({
                                         const on =
                                             chosen?.startAt === s.startAt;
                                         const t = timeWords(s.startAt, zone);
-                                        const mine = own?.(s.startAt);
+                                        const mine = s.own;
                                         const named = s.staffName
                                             ? `${t} with ${s.staffName}`
                                             : t;

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignedInCustomer } from "../account/api";
@@ -96,6 +102,59 @@ const DAYS = {
             closed: false,
             starts: [],
             whyNone: "beyond-book-ahead",
+        },
+    ],
+};
+
+const NINE_THIRTY = "2026-09-20T04:00:00.000Z";
+const TEN_THIRTY = "2026-09-20T05:00:00.000Z";
+const MONDAY_TEN = "2026-09-21T04:30:00.000Z";
+
+/** One person takes it: the time they booked is gone from the free ones. */
+const SOLO_DAYS = {
+    timezone: "Asia/Kolkata",
+    kind: "one",
+    capacity: 1,
+    days: [
+        {
+            date: "2026-09-20",
+            open: true,
+            starts: [start(NINE_THIRTY), start(TEN_THIRTY)],
+        },
+        { date: "2026-09-21", open: true, starts: [], whyNone: "full" },
+    ],
+};
+
+const CLASS_PAGE: BookingPageData = {
+    ...PAGE,
+    services: [
+        {
+            id: "svc_spin",
+            name: "Spin class",
+            description: null,
+            durationMinutes: 45,
+            kind: "class",
+            capacity: 10,
+            priceCents: 50_000,
+            currency: "INR",
+            online: false,
+            staff: ["Karan Mehta"],
+        },
+    ],
+};
+
+const CLASS_DAYS = {
+    timezone: "Asia/Kolkata",
+    kind: "class",
+    capacity: 10,
+    days: [
+        {
+            date: "2026-09-20",
+            open: true,
+            starts: [
+                { ...start(NINE_THIRTY), placesLeft: 4 },
+                { ...start(TEN_THIRTY), placesLeft: 4 },
+            ],
         },
     ],
 };
@@ -226,12 +285,98 @@ describe("already booked (KTD-9)", () => {
         expect(
             screen.getByRole("radio", { name: "11:00 am with Karan Mehta" }),
         ).toBeEnabled();
-        // Over the starts on show, for this service.
+        // Over the days on show, midnight to midnight in the business's
+        // zone, for this service.
         expect(ownStarts).toHaveBeenCalledWith({
             serviceId: "svc_cut",
-            from: TEN,
-            to: "2026-09-20T05:30:00.001Z",
+            from: "2026-09-16T18:30:00.000Z",
+            to: "2026-09-21T18:30:00.000Z",
         });
+    });
+
+    it("puts back a single-staff time they booked, no longer offered, in its place", async () => {
+        serve(() => json(SOLO_DAYS));
+        draw({
+            ownStarts: own({ startAt: TEN, endAt: ELEVEN, state: "CONFIRMED" }),
+        });
+        await openTimes();
+        const ten = await screen.findByRole("radio", {
+            name: "10:00 am: You're booked",
+        });
+        expect(ten).toBeDisabled();
+        const morning = screen.getByRole("radiogroup", { name: "Morning" });
+        expect(
+            within(morning)
+                .getAllByRole("radio")
+                .map((r) => r.getAttribute("aria-label")),
+        ).toEqual([
+            "9:30 am with Karan Mehta",
+            "10:00 am: You're booked",
+            "10:30 am with Karan Mehta",
+        ]);
+        // The count is only what can still be chosen.
+        expect(screen.getByText(/^2 times free/)).toBeInTheDocument();
+    });
+
+    it("puts back a held one as Held for you", async () => {
+        serve(() => json(SOLO_DAYS));
+        draw({
+            ownStarts: own({ startAt: TEN, endAt: ELEVEN, state: "HELD" }),
+        });
+        await openTimes();
+        expect(
+            await screen.findByRole("radio", {
+                name: "10:00 am: Held for you",
+            }),
+        ).toBeDisabled();
+    });
+
+    it("lets them see a day whose only time is theirs, never Full", async () => {
+        serve(() => json(SOLO_DAYS));
+        draw({
+            ownStarts: own({
+                startAt: MONDAY_TEN,
+                endAt: "2026-09-21T05:30:00.000Z",
+                state: "CONFIRMED",
+            }),
+        });
+        fireEvent.click(screen.getByRole("radio", { name: /Haircut/ }));
+        const monday = await screen.findByRole("radio", {
+            name: "Mon 21 Sep: you're booked",
+        });
+        expect(monday).toBeEnabled();
+        expect(monday).toHaveTextContent("Booked");
+        fireEvent.click(monday);
+        expect(
+            await screen.findByRole("radio", {
+                name: "10:00 am: You're booked",
+            }),
+        ).toBeDisabled();
+        expect(screen.getByText("No other times free")).toBeInTheDocument();
+    });
+
+    it("puts a class they booked, now full to others, back in the list", async () => {
+        serve(() => json(CLASS_DAYS));
+        draw(
+            {
+                ownStarts: own({
+                    startAt: TEN,
+                    endAt: ELEVEN,
+                    state: "CONFIRMED",
+                }),
+            },
+            CLASS_PAGE,
+        );
+        fireEvent.click(screen.getByRole("radio", { name: /Spin class/ }));
+        await screen.findByText("You're booked");
+        const list = screen.getByRole("radiogroup", { name: "Class" });
+        const rows = within(list).getAllByRole("radio");
+        expect(rows.map((r) => r.textContent)).toEqual([
+            expect.stringMatching(/9:30.*4 places left/),
+            expect.stringMatching(/10:00.*You're booked/),
+            expect.stringMatching(/10:30.*4 places left/),
+        ]);
+        expect(rows[1]).toBeDisabled();
     });
 
     it("says Held for you for a live pay-now hold", async () => {

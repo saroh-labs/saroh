@@ -136,7 +136,9 @@ export function ChosenSoFar({
     }
     function startOptions() {
         return startsShown()
-            .filter((x) => !times.isClass || (x.placesLeft ?? 0) > 0)
+            .filter(
+                (x) => !x.own && (!times.isClass || (x.placesLeft ?? 0) > 0),
+            )
             .map((x) => ({
                 id: x.startAt,
                 label: times.isClass

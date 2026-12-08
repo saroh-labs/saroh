@@ -207,7 +207,6 @@ function ClassicBookingFlow(props: BookingFlowProps) {
                                     ? { placeOf: flow.placeOf }
                                     : undefined
                             }
-                            own={flow.ownOf}
                             onService={pick.service}
                             onPerson={pick.person}
                             onStart={pick.start}

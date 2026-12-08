@@ -13,7 +13,7 @@ import { LookPay, LookWhat, LookWho } from "./look-steps";
 import type { LookStep } from "./look-words";
 import { momentText } from "./look-words";
 import type { BookingPageData, BookingStart } from "./model";
-import { laterSkip, sessionsOnShow } from "./model";
+import { freeStarts, laterSkip, sessionsOnShow } from "./model";
 import { FlowMessageLine } from "./steps/flow-message";
 import { WhenBody } from "./steps/when-step";
 import type { BookingFlowEngine } from "./use-booking-flow";
@@ -58,7 +58,7 @@ export function LookStepBody({
     const chosen = flow.chosenStart;
     const earliestStart =
         times.person === null
-            ? (times.days?.days.flatMap((d) => d.starts).at(0) ?? null)
+            ? (times.days?.days.flatMap((d) => freeStarts(d)).at(0) ?? null)
             : null;
     const message =
         s.message && !(errorAbove && s.message.tone === "error") ? (
@@ -145,7 +145,6 @@ export function LookStepBody({
                                 ? { placeOf: flow.placeOf }
                                 : undefined
                         }
-                        own={flow.ownOf}
                     />
                     {words.rules ? (
                         <p className="text-site-body mt-4 text-[13.5px]">

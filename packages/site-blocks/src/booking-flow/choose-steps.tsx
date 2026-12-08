@@ -9,7 +9,6 @@ import type {
     BookingStart,
     BookingWhere,
     BookPay,
-    OwnStart,
 } from "./model";
 import { laterSkip, sessionsOnShow } from "./model";
 import { DetailsStep } from "./steps/details-step";
@@ -36,7 +35,6 @@ export function ChooseSteps({
     chosen,
     reach,
     waitlist,
-    own,
     onService,
     onPerson,
     onStart,
@@ -53,8 +51,6 @@ export function ChooseSteps({
     reach: BusinessReach;
     /** A full class's waitlist (A12), when the site offers one. */
     waitlist?: { placeOf: (startAt: string) => WaitlistPlace | undefined };
-    /** Their own times (KTD-9), marked before the press. */
-    own?: (startAt: string) => OwnStart["state"] | undefined;
     onService: (id: string) => void;
     onPerson: (id: string | null) => void;
     onStart: (start: BookingStart | null) => void;
@@ -149,7 +145,6 @@ export function ChooseSteps({
                         times.setSessionsShown((n) => n + SESSIONS_SHOWN)
                     }
                     waitlist={waitlist}
-                    own={own}
                 />
             ) : null}
 

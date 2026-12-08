@@ -141,6 +141,11 @@ export interface BookingStart {
      * one way — online outside the business's opening hours (DEC-087).
      */
     only?: BookingWhere;
+    /**
+     * The signed-in customer's own (KTD-9), merged in by the page
+     * (`withOwnStarts`): drawn, never chosen. Never from the API.
+     */
+    own?: OwnStart["state"];
 }
 
 export interface BookingDay {
@@ -901,8 +906,10 @@ export function dateIn(iso: string, zone: string): string {
  * alone; the words are the same on both.
  */
 export function dayCountLabel(day: BookingDay, phone: boolean): string {
-    const n = day.starts.length;
+    const n = freeStarts(day).length;
     if (n > 0) return phone ? String(n) : `${n} free`;
+    const own = ownOn(day);
+    if (own) return own === "HELD" ? "Held" : "Booked";
     return { full: "Full", closed: "Closed", none: "No times" }[noneOf(day)];
 }
 
@@ -921,11 +928,72 @@ function noneOf(day: BookingDay): "full" | "closed" | "none" {
 
 /** The screen-reader name of a day button. */
 export function dayAria(day: BookingDay): string {
-    const n = day.starts.length;
+    const n = freeStarts(day).length;
+    const own = ownOn(day);
     const what = n
         ? `${n} ${n === 1 ? "time" : "times"} free`
-        : { full: "full", closed: "closed", none: "no times" }[noneOf(day)];
+        : own
+          ? own === "HELD"
+              ? "held for you"
+              : "you're booked"
+          : { full: "full", closed: "closed", none: "no times" }[noneOf(day)];
     return `${dateText(day.date, true)}: ${what}`;
+}
+
+/** A day's starts that can be chosen: not the customer's own (KTD-9). */
+export function freeStarts(day: BookingDay): BookingStart[] {
+    return day.starts.filter((s) => !s.own);
+}
+
+/** A day with only their own left says so: booked, else held. */
+function ownOn(day: BookingDay): OwnStart["state"] | undefined {
+    const own = day.starts.filter((s) => s.own);
+    if (own.length === 0) return undefined;
+    return own.some((s) => s.own === "CONFIRMED") ? "CONFIRMED" : "HELD";
+}
+
+/**
+ * The days with the signed-in customer's own times in them (KTD-9): one
+ * still offered is marked, and one no longer offered (most often a
+ * one-to-one whose only person they have now taken) is put back in its
+ * place, in time order, so they see it rather than a Full day.
+ */
+export function withOwnStarts(days: BookingDays, own: OwnStart[]): BookingDays {
+    if (own.length === 0) return days;
+    const zone = days.timezone;
+    const mineAt = new Map(own.map((o) => [Date.parse(o.startAt), o]));
+    return {
+        ...days,
+        days: days.days.map((day) => {
+            const offered = new Set<number>();
+            const marked = day.starts.map((s) => {
+                const at = Date.parse(s.startAt);
+                offered.add(at);
+                const mine = mineAt.get(at);
+                return mine ? { ...s, own: mine.state } : s;
+            });
+            const missing: BookingStart[] = own
+                .filter(
+                    (o) =>
+                        dateIn(o.startAt, zone) === day.date &&
+                        !offered.has(Date.parse(o.startAt)),
+                )
+                .map((o) => ({
+                    startAt: o.startAt,
+                    endAt: o.endAt,
+                    staffId: null,
+                    staffName: null,
+                    placesLeft: days.kind === "class" ? 0 : null,
+                    own: o.state,
+                }));
+            return {
+                ...day,
+                starts: [...marked, ...missing].sort(
+                    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+                ),
+            };
+        }),
+    };
 }
 
 export interface SlotGroup<T extends { startAt: string } = BookingStart> {

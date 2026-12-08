@@ -37,6 +37,7 @@ import {
     visitsOf,
     whereLabel,
     whereText,
+    withOwnStarts,
 } from "./model";
 
 const ZONE = "Asia/Kolkata";
@@ -142,6 +143,56 @@ describe("the words on the booking page (U19)", () => {
         ).toBe(false);
         expect(isOwnStarts({ starts: [{ startAt: "soon" }] })).toBe(false);
         expect(isOwnStarts(null)).toBe(false);
+    });
+
+    it("merges their own times into the days, in order, counted apart (KTD-9)", () => {
+        const offered = (startAt: string) => ({
+            startAt,
+            endAt: startAt,
+            staffId: "s1",
+            staffName: "Karan",
+            placesLeft: null,
+        });
+        const merged = withOwnStarts(
+            {
+                timezone: "Asia/Kolkata",
+                kind: "one",
+                capacity: 1,
+                days: [
+                    {
+                        date: "2026-09-20",
+                        open: true,
+                        starts: [
+                            offered("2026-09-20T04:00:00.000Z"),
+                            offered("2026-09-20T05:00:00.000Z"),
+                        ],
+                    },
+                    { date: "2026-09-21", open: true, starts: [] },
+                ],
+            },
+            [
+                {
+                    startAt: "2026-09-20T04:30:00.000Z",
+                    endAt: "2026-09-20T05:30:00.000Z",
+                    state: "CONFIRMED",
+                },
+                {
+                    startAt: "2026-09-21T04:30:00.000Z",
+                    endAt: "2026-09-21T05:30:00.000Z",
+                    state: "HELD",
+                },
+            ],
+        );
+        const [sunday, monday] = merged.days as [BookingDay, BookingDay];
+        expect(sunday.starts.map((s) => [s.startAt, s.own])).toEqual([
+            ["2026-09-20T04:00:00.000Z", undefined],
+            ["2026-09-20T04:30:00.000Z", "CONFIRMED"],
+            ["2026-09-20T05:00:00.000Z", undefined],
+        ]);
+        expect(dayCountLabel(sunday, false)).toBe("2 free");
+        expect(dayAria(sunday)).toBe("Sun 20 Sep: 2 times free");
+        expect(dayCountLabel(monday, false)).toBe("Held");
+        expect(dayAria(monday)).toBe("Mon 21 Sep: held for you");
     });
 
     it("shows times in the business's zone and groups them by part of day", () => {
