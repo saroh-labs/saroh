@@ -3747,3 +3747,11 @@ yearly offer price
 - Amended 2026-12-07 (owner, after the pictures: "Yes, merge it"): Classic sites now use the one shop page, product action, bag drawer (`/cart` opens it), `/checkout` and order-placed page. With it a pick-up order needs a phone (typed, or the account's), and on a test release the checkout asks for sign-in before it shows the price. Classic's in-sheet files are removed in the next step.
 - Amended 2026-12-08 (owner, after the pictures: "Merge, keep a short header"): Classic sites book in the board C flow too. Classic's big "Make a booking" header goes; every look keeps a one-line header above the flow with the time zone, and the phone link when the business has one. The address stays under Where in Your booking.
 - Rules: `apps/saroh.app/app/[domain]/checkout/page.tsx`, `apps/saroh.app/app/[domain]/cart/page.tsx`, `packages/site-blocks/src/shop/look-shop.ts` (`shopStyles`: no look draws Classic), `apps/api.saroh.in/src/modules/orders/public-checkout.service.ts` (pick-up phone).
+## DEC-291 saroh.tech names a team once its paid plans are on sale
+
+**Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "update all the content and make sure it is synced with the features we have") · follows DEC-203
+
+- Context: DEC-203 and the templates follow-up kept saroh.tech to one person "until Global's paid plans are on sale". They are now (Grow, Pro and Max, each with team members), but the FAQ still answered "Can more than one person use it?" with "Not today", on every trade page.
+- Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
+- Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
+- Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).

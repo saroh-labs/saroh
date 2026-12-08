@@ -44,7 +44,7 @@ export const ABOUT = {
             },
             {
                 title: "Your money stays yours",
-                body: "Saroh doesn't hold what your customers pay you. You take it yourself and record it.",
+                body: "Saroh never holds what your customers pay you. Card payments online go straight into your own account, and what you take in person you record.",
             },
             {
                 title: "Source-available",

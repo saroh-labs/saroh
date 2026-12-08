@@ -51,6 +51,7 @@ describe("the integration pages", () => {
             "/integrations/razorpay",
             "/integrations/cashfree",
             "/integrations/email",
+            "/integrations/google-calendar",
         ]);
     });
 
@@ -235,6 +236,7 @@ describe("the AI apps group (plan 2026-11-13-002, U7)", () => {
             "razorpay",
             "cashfree",
             "email",
+            "google-calendar",
         ]);
         expect(shownIntegrationSlugs([])).toEqual([...INTEGRATION_SLUGS]);
     });

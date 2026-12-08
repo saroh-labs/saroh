@@ -306,32 +306,28 @@ const HELP_SHOTS: Shot[] = [
  * Add are the page's own draft; nothing is saved (Save hours is never
  * pressed). */
 const AVAILABILITY = "/bookings/availability";
-const PICK = (name: string): Step => ({
-    click: `[role="radiogroup"][aria-label="Team member"] [role="radio"]:has-text("${name}")`,
-});
+/** Hours and time off opens on one person with `?person=` (U17). */
+const AV_PILLAI = `${AVAILABILITY}?person=seed_sc_kavi_staff_pillai`;
 const SATURDAY =
     'section[aria-labelledby="weekly-hours"] li:has-text("Saturday")';
-const SATURDAY_EVENING: Step[] = [
-    PICK("Arun Pillai"),
-    { click: `${SATURDAY} button:has-text("Hours")` },
-    { click: `${SATURDAY} [aria-label="From"]` },
-    { click: '[role="option"]:has-text("19:00")' },
-    { click: `${SATURDAY} [aria-label="To"]` },
-    { click: '[role="option"]:has-text("20:00")' },
-    // Out of the picker, so no focus ring is in the picture.
-    { click: 'section[aria-labelledby="weekly-hours"] #weekly-hours' },
-    {
-        waitFor:
-            'section[aria-labelledby="weekly-hours"] button:text-is("Add")',
-    },
+/** A day opens its own side sheet; a change saves at once, with Undo. */
+const PANEL = "[data-hours-panel]";
+const OPEN_SATURDAY: Step[] = [
+    { click: `${SATURDAY} button` },
+    { waitFor: PANEL },
 ];
-const SATURDAY_ADDED: Step[] = [
-    ...SATURDAY_EVENING,
+/* Dr. Pillai's seeded Saturday closes at 7 pm; 8 pm runs past the clinic's
+ * opening hours. The CI capture database is fresh per run, so the saved
+ * change touches nothing anyone keeps. */
+const saturdayTo = (hour: string): Step[] => [
+    ...OPEN_SATURDAY,
+    { click: `${PANEL} button:has-text("Closes")` },
     {
-        click: 'section[aria-labelledby="weekly-hours"] button:text-is("Add")',
+        click: `${PANEL} [aria-label="Pick a time for Closes"] [aria-label="${hour} o'clock"]`,
     },
-    { waitFor: 'button:has-text("Save hours")' },
+    { waitFor: `${PANEL} p:has-text("bookable in person")` },
 ];
+const SATURDAY_TO_8PM = saturdayTo("8");
 
 /* "Take a deposit when they book": Kavi Dental's root canal, looked at
  * (a chip clicked, never saved); the booking page of Northwind, whose
@@ -340,7 +336,9 @@ const SATURDAY_ADDED: Step[] = [
  * Razorpay connection has no key id, so its checkout can't open: the
  * editor and Services say it can't be booked online (DEC-088). */
 const KAVI_ROOT_CANAL = "/services/seed_sc_kavi_service_2";
-const KAVI_PRICE = 'section:has(h2:text-is("Price"))';
+/** The service page is cards (U16): Money's Edit opens the deposit chips. */
+const OPEN_MONEY: Step = { click: 'button[data-edit-card="money"]' };
+const KAVI_PRICE = '[role="dialog"]';
 
 /* "Set up a monthly plan": Rye & Co.'s plans and subscribers, looked at;
  * the dialog is opened and closed unsent. The draft plan to publish is
@@ -384,60 +382,64 @@ const HELP_SHOTS_B: Shot[] = [
         key: "help-team-hours-1",
         business: "kavi",
         role: "owner",
-        route: AVAILABILITY,
+        route: AV_PILLAI,
         viewport: { width: 1280, height: 720 },
-        steps: [PICK("Arun Pillai")],
-        mark: '[role="radiogroup"][aria-label="Team member"] [role="radio"]:has-text("Arun Pillai")',
-        alt: "Availability at Kavi Dental (demo clinic): the dentists across the top, Dr. Arun Pillai picked, the note that in-person bookings fall inside opening hours, and his weekly hours",
+        mark: 'button[aria-haspopup="dialog"]:has-text("Whose hours")',
+        alt: "Availability at Kavi Dental (demo clinic): Whose hours set to Dr. Arun Pillai, the note that in-person bookings fall inside opening hours, and his weekly hours",
         caption: "Availability at Kavi Dental, with Dr. Arun Pillai picked",
     },
     {
         key: "help-team-hours-2",
         business: "kavi",
         role: "owner",
-        route: AVAILABILITY,
+        route: AV_PILLAI,
         viewport: { width: 1280, height: 1000 },
-        steps: SATURDAY_EVENING,
-        clip: { selector: 'section[aria-labelledby="weekly-hours"]', pad: 12 },
-        mark: 'section[aria-labelledby="weekly-hours"] button:text-is("Add")',
-        alt: "Dr. Arun Pillai's weekly hours at Kavi Dental (demo clinic), a day at a time, with 19:00 to 20:00 being added on Saturday",
-        caption:
-            "Dr. Arun Pillai's weekly hours, with + Hours open on Saturday",
+        steps: OPEN_SATURDAY,
+        clip: { selector: PANEL, pad: 0 },
+        mark: `${PANEL} button:has-text("Add another shift")`,
+        alt: "Dr. Arun Pillai's weekly hours at Kavi Dental (demo clinic), with Saturday open in its sheet",
+        caption: "Dr. Arun Pillai's Saturday, open in its sheet",
     },
     {
         key: "help-team-hours-3",
         business: "kavi",
         role: "owner",
-        route: AVAILABILITY,
+        route: AV_PILLAI,
         viewport: { width: 1280, height: 1000 },
-        steps: SATURDAY_ADDED,
-        clip: { selector: 'section[aria-labelledby="weekly-hours"]', pad: 12 },
-        mark: `${SATURDAY} p:has-text("bookable in person")`,
-        alt: "Dr. Arun Pillai's Saturday at Kavi Dental (demo clinic) with 19:00–20:00 added, drawn dashed, and the line saying it isn't bookable in person because the clinic is open 09:00–19:00",
-        caption: "Saturday evening added past closing, not bookable in person",
+        steps: SATURDAY_TO_8PM,
+        clip: { selector: PANEL, pad: 0 },
+        mark: `${PANEL} p:has-text("bookable in person")`,
+        alt: "Dr. Arun Pillai's Saturday at Kavi Dental (demo clinic) closing at 8 pm, and the line saying the last hour isn't bookable in person because the clinic closes at 7 pm",
+        caption: "Saturday until 8 pm, past closing, not bookable in person",
     },
     {
         key: "help-team-hours-4",
         business: "kavi",
         role: "owner",
-        route: AVAILABILITY,
+        route: AV_PILLAI,
         viewport: { width: 1280, height: 720 },
-        steps: SATURDAY_ADDED,
-        mark: 'button:has-text("Save hours")',
-        alt: "Availability at Kavi Dental (demo clinic) with a change not saved yet, and the bar with Discard and Save hours",
-        caption: "A change to Dr. Arun Pillai's hours, waiting for Save hours",
+        // The sheet covers the toast: Done closes it, and the Undo shows.
+        // help-team-hours-3 already saved 8 pm on this database, and the
+        // same time again saves nothing, so no Undo: this one picks 9 pm.
+        steps: [
+            ...saturdayTo("9"),
+            { click: `${PANEL} button:text-is("Done")` },
+            { waitFor: '[data-sonner-toast] button:has-text("Undo")' },
+        ],
+        mark: '[data-sonner-toast] button:has-text("Undo")',
+        alt: "Availability at Kavi Dental (demo clinic) with a change saved at once, and Undo in the note that says so",
+        caption: "A change to Dr. Arun Pillai's hours, saved, with Undo",
     },
     {
         key: "help-team-hours-5",
         business: "kavi",
         role: "owner",
-        route: AVAILABILITY,
+        route: AV_PILLAI,
         viewport: { width: 1280, height: 1400 },
-        steps: [PICK("Arun Pillai")],
-        clip: { selector: 'section:has(h2:text-is("Time off"))', pad: 12 },
-        mark: 'section:has(h2:text-is("Time off")) button:has-text("Add day off")',
-        alt: "Time off for Dr. Arun Pillai at Kavi Dental (demo clinic): his day at a dental conference, and the form to add more",
-        caption: "Dr. Arun Pillai's time off, and the form to add a day off",
+        clip: { selector: 'section[aria-labelledby="time-off"]', pad: 12 },
+        mark: 'section[aria-labelledby="time-off"] button:has-text("Add time off")',
+        alt: "Time off for Dr. Arun Pillai at Kavi Dental (demo clinic): his day at a dental conference, and Add time off",
+        caption: "Dr. Arun Pillai's time off, and Add time off",
     },
     {
         key: "help-team-hours-6",
@@ -445,7 +447,10 @@ const HELP_SHOTS_B: Shot[] = [
         role: "owner",
         route: AVAILABILITY,
         viewport: { width: 1280, height: 1400 },
-        clip: { selector: 'section[aria-labelledby="booking-rules"]', pad: 12 },
+        steps: [
+            { click: 'button[aria-label="Booking rules, Whole business"]' },
+        ],
+        clip: { selector: PANEL, pad: 0 },
         mark: '[data-rule="bookingPayment"]',
         alt: "Booking rules at Kavi Dental (demo clinic): how far ahead people can book, the latest they can book, free cancellation, refunds and how people pay when they book",
         caption: "Kavi Dental's booking rules, for the whole business",
@@ -457,8 +462,9 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: "/services",
-        viewport: { width: 1024, height: 760 },
-        mark: `a[href="${KAVI_ROOT_CANAL}"]`,
+        viewport: { width: 1024, height: 1000 },
+        // The phone list is in the page too, hidden, and comes last.
+        mark: '[data-service-row] a:has-text("Root canal treatment")',
         alt: "Services at Kavi Dental (demo clinic): a row each, with its length, price and who takes it, and the root canal's row marked",
         caption: "Services at Kavi Dental, with the root canal's row",
     },
@@ -467,9 +473,10 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: KAVI_ROOT_CANAL,
-        viewport: { width: 1280, height: 1400 },
-        clip: { selector: KAVI_PRICE, pad: 12 },
-        mark: 'section:has(h2:text-is("Price")) [role="radio"][aria-checked="true"]',
+        viewport: { width: 1280, height: 1520 },
+        steps: [OPEN_MONEY],
+        clip: { selector: KAVI_PRICE, pad: 0 },
+        mark: '[role="dialog"] [role="radio"][aria-checked="true"]',
         alt: "The root canal's price at Kavi Dental (demo clinic), with At booking, they pay set to a 50% deposit, what that means, and the note that it's paid at the desk for now, as no payment provider is connected",
         caption: "The root canal's price, with a 50% deposit at booking",
     },
@@ -480,12 +487,11 @@ const HELP_SHOTS_B: Shot[] = [
         route: KAVI_ROOT_CANAL,
         viewport: { width: 1024, height: 560 },
         steps: [
-            {
-                click: 'section:has(h2:text-is("Price")) [role="radio"]:has-text("25% deposit")',
-            },
+            OPEN_MONEY,
+            { click: '[role="dialog"] [role="radio"]:has-text("25% deposit")' },
         ],
-        mark: 'button:text-is("Save")',
-        alt: "The root canal at Kavi Dental (demo clinic) with a change not saved yet, and Save at the top right",
+        mark: '[role="dialog"] button:has-text("Save")',
+        alt: "The root canal at Kavi Dental (demo clinic) with 25% deposit picked in Money, and Save",
         caption: "A change to the root canal, waiting for Save",
     },
     {
@@ -495,10 +501,13 @@ const HELP_SHOTS_B: Shot[] = [
         route: "site:/book?service=seed_service_1",
         viewport: { width: 1280, height: 2000 },
         steps: [
+            // Days come first now; times show once one is picked.
             {
-                click: 'button:text-matches("^\\\\d\\\\d:\\\\d\\\\d$") >> nth=2',
+                click: '[role="radiogroup"][aria-label="Day"] button:not([disabled])',
             },
-            { fill: 'input[autocomplete="name"]', value: "Meena Iyer" },
+            {
+                click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
+            },
             { waitFor: '[role="radiogroup"][aria-label="Paying"]' },
         ],
         clip: {
@@ -606,8 +615,8 @@ const HELP_SHOTS_B: Shot[] = [
         role: "owner",
         route: "/billing/subscriptions/seed_sc_rc_sub_arjun",
         viewport: { width: 1024, height: 560 },
-        mark: 'button:has-text("Try again with a new pay link")',
-        alt: "Arjun Mehta's subscription at Rye & Co. (demo bakery): a renewal not paid, with Try again with a new pay link",
+        mark: 'button:has-text("Try again with a new payment link")',
+        alt: "Arjun Mehta's subscription at Rye & Co. (demo bakery): a renewal not paid, with Try again with a new payment link",
         caption: "Arjun Mehta's renewal at Rye & Co., not paid yet",
     },
 
@@ -757,7 +766,8 @@ const HELP_SHOTS_B: Shot[] = [
         viewport: ST_DESK,
         steps: [OPEN_CODES],
         clip: { selector: ST_VERIFY, pad: 12 },
-        mark: "#tracking-title",
+        // The Tracking title is the settings tab now, outside this card.
+        mark: `${ST_VERIFY} summary`,
         alt: "Search and tracking in the website settings of Northwind Supply (demo store): its live address, its sitemap and the verification fields",
         caption: "Search and tracking at Northwind Supply",
     },
@@ -832,6 +842,10 @@ const HELP_SHOTS_B: Shot[] = [
         // G-NWDEMO2026 through the API on the throwaway database, capture,
         // then remove it. help-verify-analytics-4 needs it removed.
         key: "help-verify-analytics-6",
+        // Kept by hand: the banner needs a tracker connected, which would
+        // break help-verify-analytics-4 ("none connected yet") in one run.
+        supplied:
+            "Northwind's site with G-NWDEMO2026 connected by hand on the throwaway database, then removed",
         business: "northwind",
         role: "visitor",
         route: "site:/",
@@ -861,7 +875,7 @@ const SETUP_FILLED: Step[] = [
 
 /** A setup form item: the field's own block, label to description. */
 const setupItem = (label: string) =>
-    `form > div.space-y-2:has(label:text-is("${label}"))`;
+    `form div:has(> label:text-is("${label}"))`;
 
 const CREATE_BUSINESS_SHOTS: Shot[] = [
     {
@@ -898,10 +912,10 @@ const CREATE_BUSINESS_SHOTS: Shot[] = [
         steps: [...SETUP_FILLED, { click: "h1" }],
         clip: {
             selector: setupItem("What is it called?"),
-            until: setupItem("Its address on Saroh"),
+            until: setupItem("Web address"),
             pad: 16,
         },
-        mark: `${setupItem("Its address on Saroh")} div.font-mono`,
+        mark: `${setupItem("Web address")} div.font-mono`,
         alt: "Setting up Tulsi Florist (a demo florist): its name, and its address on Saroh, tulsi-florist.saroh.app, marked free",
         caption: "The name, and the address on Saroh made from it",
     },
@@ -912,17 +926,15 @@ const CREATE_BUSINESS_SHOTS: Shot[] = [
         viewport: { width: 1024, height: 1400 },
         steps: [
             ...SETUP_FILLED,
-            { click: '[role="radio"]:has-text("Not registered")' },
+            // Continue from the name step to "What will you do first?".
+            { click: 'form button[type="submit"]' },
+            { click: '[role="radio"][data-goal="COMMERCE"]' },
             { click: "h1" },
         ],
-        clip: {
-            selector: setupItem("Is it registered as a company?"),
-            until: 'form button[type="submit"]',
-            pad: 16,
-        },
+        clip: { selector: "form", pad: 16 },
         mark: 'button:has-text("Create the business")',
-        alt: "Setting up Tulsi Florist (a demo florist): Not registered chosen, India as where it trades, and the Create the business button",
-        caption: "Registered or not, where it trades, then Create the business",
+        alt: "Setting up Tulsi Florist (a demo florist): What will you do first?, with Sell things chosen, and the Create the business button",
+        caption: "What will you do first?, then Create the business",
     },
     {
         key: "help-create-business-5",
@@ -981,8 +993,8 @@ const GSTIN_SHOTS: Shot[] = [
         steps: GST_ON,
         clip: {
             selector:
-                '[role="dialog"] div.space-y-2:has(> div > button[role="switch"])',
-            until: '[role="dialog"] div.space-y-2:has(> input[placeholder="29ABCDE1234F1ZW"])',
+                '[role="dialog"] div:has(> div > button[aria-label="GST-registered"])',
+            until: '[role="dialog"] div:has(> input[placeholder="29ABCDE1234F1ZW"])',
             pad: 14,
         },
         mark: '[role="dialog"] input[placeholder="29ABCDE1234F1ZW"]',
@@ -1022,15 +1034,14 @@ const GSTIN_SHOTS: Shot[] = [
         business: "northwind",
         role: "owner",
         route: NW_TAX,
-        viewport: HELP_DESK,
+        viewport: { width: 1024, height: 760 },
         clip: {
-            selector: 'section[aria-label="Ready to take payments"]',
+            selector: 'section[data-setup-checklist="business"]',
             pad: 12,
         },
-        mark: 'section[aria-label="Ready to take payments"] :text-is("Choose type")',
-        alt: "Ready to take payments at Northwind Supply (demo shop): Choose your business type, with the Choose type button",
-        caption:
-            "Ready to take payments at Northwind Supply: Choose your business type",
+        mark: 'section[data-setup-checklist="business"] :text-is("Choose type")',
+        alt: "Finish setup at Northwind Supply (demo shop): Choose your business type, with the Choose type button",
+        caption: "Finish setup at Northwind Supply: Choose your business type",
     },
 ];
 
@@ -1202,14 +1213,14 @@ const SIZES_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_OPTIONS,
-        viewport: { width: 1024, height: 980 },
+        viewport: { width: 1024, height: 1060 },
         steps: [
             { waitFor: 'button[aria-label="Edit Size"]' },
             { click: 'button[aria-label="Edit Size"]' },
             { waitFor: 'input[aria-label="Add a value to Size"]' },
             { fill: 'input[aria-label="Add a value to Size"]', value: "1kg" },
         ],
-        clip: { selector: '[role="dialog"]', pad: 12 },
+        clip: { selector: '[role="dialog"]', pad: 0 },
         mark: 'input[aria-label="Add a value to Size"]',
         alt: "Product settings › Options at Rye & Co. (demo bakery): the Edit Size sheet with its values, and 1kg typed into the box for a new value",
         caption:
@@ -1297,9 +1308,9 @@ const STOCK_SHOTS: Shot[] = [
         key: "help-count-stock-1",
         business: "rye",
         role: "owner",
-        route: RYE_STOCK,
+        route: `${RYE_STOCK}?show=all`,
         viewport: HELP_DESK,
-        mark: '[role="group"][aria-label="Which products"] a:has-text("Needs you")',
+        mark: 'button[aria-pressed]:has-text("Needs you")',
         alt: "Stock at Rye & Co. (demo bakery): a row per product and size, a column each for Hill Road and Online, and Record stock, Move stock and Count stock",
         caption: "Rye & Co.'s stock levels at Hill Road and Online",
     },
@@ -1307,12 +1318,12 @@ const STOCK_SHOTS: Shot[] = [
         key: "help-count-stock-2",
         business: "rye",
         role: "owner",
-        route: RYE_STOCK,
-        viewport: { width: 1024, height: 900 },
+        route: `${RYE_STOCK}?show=all`,
+        viewport: { width: 1024, height: 1000 },
         steps: COUNTING,
         clip: {
             selector: '[role="note"]:has-text("Counting.")',
-            until: '[role="listitem"]:has-text("Cinnamon bun") >> nth=0',
+            until: '[role="listitem"]:has([aria-label="Almond croissant Box of 4 counted at Hill Road"])',
             pad: 12,
         },
         mark: '[aria-label="Almond croissant Box of 4 counted at Hill Road"]',
@@ -1323,7 +1334,7 @@ const STOCK_SHOTS: Shot[] = [
         key: "help-count-stock-3",
         business: "rye",
         role: "owner",
-        route: RYE_STOCK,
+        route: `${RYE_STOCK}?show=all`,
         viewport: HELP_DESK,
         steps: COUNTING,
         mark: 'button:has-text("Save count")',
@@ -1335,7 +1346,7 @@ const STOCK_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_STOCK,
-        viewport: { width: 1024, height: 780 },
+        viewport: { width: 1024, height: 860 },
         steps: [
             { click: 'button:has-text("Move stock")' },
             { click: "#mv-what" },
@@ -1343,8 +1354,10 @@ const STOCK_SHOTS: Shot[] = [
             { fill: "#mv-units", value: "4" },
             { click: '[role="dialog"] h2' },
         ],
-        clip: { selector: '[role="dialog"]', pad: 12 },
-        mark: '[role="dialog"] button:text-is("Move")',
+        clip: { selector: '[role="dialog"]', pad: 0 },
+        // The sheet's save button says "Move stock" (move-dialog.tsx); it
+        // also holds "Moving…" unseen to keep its width, so not text-is.
+        mark: '[role="dialog"] button[type="submit"]:has-text("Move stock")',
         alt: "Move stock at Rye & Co. (demo bakery): 4 of the Sourdough loaf 800g from Hill Road to Online, with what each has",
         caption: "Moving 4 Sourdough loaves from Hill Road to Online",
     },
@@ -1354,7 +1367,7 @@ const STOCK_SHOTS: Shot[] = [
         role: "owner",
         route: `${RYE_STOCK}?tab=log&kind=moved`,
         viewport: HELP_DESK,
-        mark: '[role="group"][aria-label="Kind of change"] a:text-is("Moved")',
+        mark: '[role="combobox"][aria-label="Kind of change"]:has-text("Moved")',
         alt: "The stock Log at Rye & Co. (demo bakery), showing moves: the Sourdough loaf 800g out of Hill Road and into Online",
         caption: "Rye & Co.'s Log, showing a move from Hill Road to Online",
     },
@@ -1497,9 +1510,10 @@ const PAYMENT_SHOTS: Shot[] = [
  */
 const RYE_SOURDOUGH_PAGE =
     "/commerce/products/seed_sc_rc_product_0?storefront=seed_sc_rc_store";
-/** The visible Share button: a product page draws a second one for phones. */
+/** Share is in the product's ⋯ menu for anyone who can edit it (45763bbba). */
 const OPEN_SHARE: Step[] = [
-    { click: "button[data-share-item]:visible" },
+    { click: '[data-product-actions] button[aria-label^="More actions for"]' },
+    { click: '[role="menuitem"]:has-text("Share")' },
     { waitFor: '[role="dialog"] [role="radiogroup"]' },
 ];
 const PHONE: Viewport = { width: 390, height: 844 };
@@ -1580,7 +1594,7 @@ const SHARE_SHOTS: Shot[] = [
         route: "/social/new",
         viewport: DESK,
         steps: [
-            { click: '[data-own-post] button:has-text("Text only")' },
+            { click: '[data-own-start="text"]' },
             { waitFor: "[data-own-headline]" },
             {
                 fill: "[data-own-headline]",
@@ -1601,19 +1615,22 @@ const SHARE_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: "/social/new",
-        viewport: { width: 1100, height: 1000 },
+        viewport: { width: 1100, height: 1120 },
         steps: [
-            { click: '[data-own-post] button:has-text("Text only")' },
+            { click: '[data-own-start="text"]' },
             { waitFor: "[data-own-headline]" },
             {
                 fill: "[data-own-headline]",
                 value: "We're hiring a morning baker",
             },
+            // The caption is a summary with Edit until opened.
+            { click: '[data-own-composer] button:text-is("Edit")' },
             {
                 fill: "[data-own-caption]",
                 value: "Early starts, good pay and all the bread you can eat. Come and see us on Hill Road.",
             },
-            { click: 'main [role="radiogroup"] label:has-text("Shop")' },
+            { click: '[data-own-composer] button[role="combobox"]' },
+            { click: '[role="option"]:has-text("Shop")' },
             // Out of the field, so no focus ring is in the picture.
             { click: "main h1" },
         ],
@@ -1670,9 +1687,9 @@ const ASK_AI_SHOTS: Shot[] = [
         role: "owner",
         route: "/ask",
         viewport: { width: 390, height: 844 },
-        // A phone opens the list from the page's header.
+        // On a phone /ask opens on the list (no conversation chosen), so
+        // the conversation is picked straight from it.
         steps: [
-            { click: 'button[aria-label="Your conversations"]:visible' },
             ...openAsk("How did this week go"),
             // It opens at the answer's end; show the question and the words.
             { scrollTop: "#ask-ai-page .overflow-y-auto" },

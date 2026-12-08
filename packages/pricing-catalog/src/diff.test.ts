@@ -70,6 +70,23 @@ describe("diff", () => {
         ]);
     });
 
+    it("words a plan card line set and taken off on its own", () => {
+        const set = edit(fixture(), (c) => {
+            const cell = c.modules[1].cells.b;
+            if (cell.inc) cell.card = "Room for everything";
+        });
+        expect(diff(fixture(), set)).toEqual([
+            'Things on Plan B: plan card line "Room for everything"',
+        ]);
+        const cleared = edit(fixture(), (c) => {
+            const cell = c.modules[1].cells.b;
+            if (cell.inc) cell.card = "";
+        });
+        expect(diff(fixture(), cleared)).toEqual([
+            "Things on Plan B: no plan card line",
+        ]);
+    });
+
     it("words offers: yearly, GST display, trials and add-ons", () => {
         const b = edit(fixture(), (c) => {
             c.yearly.paid = 10;

@@ -297,9 +297,12 @@ describe("saroh.tech's words", () => {
         expect(words(features.insights)).toContain("Paid orders and bookings");
     });
 
-    it("name no paid plan while Global is Free only (plan 2026-11-13-002, U16)", () => {
-        // Own domains are named as coming with paid plans (owner, 16 Nov 2026,
-        // #21), and so are API keys, teams and reviewers (#41, #43).
+    it("name paid plans only through plan-words.ts, so they follow the switch (U16, DEC-222)", () => {
+        // Global sells Grow, Pro and Max since Dec 2026, but whether a page
+        // says so still follows `paidPlansOn`: a plan is named in a
+        // `planWords` pair, never in a page's own words. Own domains are named
+        // as coming with paid plans (owner, 16 Nov 2026, #21), and so are API
+        // keys, teams and reviewers (#41, #43).
         const domains =
             /A domain you own comes with paid plans(, which open soon)?|a domain you own once paid plans open|Then, with paid plans|API keys come with paid plans|Teams come with paid plans|Sending them to a reviewer comes with paid plans/g;
         expect(

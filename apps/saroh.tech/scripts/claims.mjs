@@ -27,10 +27,11 @@ const NOT_THE_PRODUCT =
     /^\/(tools|templates|guides|legal|customers|contact)(\/|$)/;
 
 /**
- * Until plans are on sale here, the pages speak to one person running their
+ * While no plan is on sale here, the pages speak to one person running their
  * business, so nothing about the product may need several people: not a second
  * login, and not a second person on the diary, who with no login still takes a
- * seat (DEC-155, DEC-203).
+ * seat (DEC-155, DEC-203). Once Grow and Pro are on sale (the API's `offered`),
+ * team members come with them and these phrases may be said (`plansOn`).
  */
 export const ONE_PERSON = [
     /\bby stylist\b/i,
@@ -95,11 +96,19 @@ export const BANNED = [
     { phrase: /\bVAT invoices?\b/i, except: ABOUT_TAX },
     { phrase: /\bUPI\b/ },
     { phrase: /\b(razorpay|cashfree)\b/i },
-    ...ONE_PERSON.map((phrase) => ({ phrase, except: NOT_THE_PRODUCT })),
+    ...ONE_PERSON.map((phrase) => ({
+        phrase,
+        except: NOT_THE_PRODUCT,
+        onePerson: true,
+    })),
 ];
 
-export function findClaims(path, text) {
+/** `plansOn`: paid plans are on sale, so a team may be named (`ONE_PERSON`). */
+export function findClaims(path, text, { plansOn = false } = {}) {
     return BANNED.filter(
-        (b) => b.phrase.test(text) && !b.except?.test(path),
+        (b) =>
+            !(plansOn && b.onePerson) &&
+            b.phrase.test(text) &&
+            !b.except?.test(path),
     ).map((b) => ({ path, phrase: text.match(b.phrase)[0] }));
 }
