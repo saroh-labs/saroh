@@ -865,7 +865,7 @@ describe.each([undefined, "quiet"] as const)(
                 staffId: "staff_meera",
                 pay: "DESK",
             });
-            expect(typeof body?.idempotencyKey).toBe("string");
+            expect(typeof body.idempotencyKey).toBe("string");
             for (const field of [
                 "amount",
                 "bookerEmail",
@@ -1323,7 +1323,7 @@ describe.each([undefined, "quiet"] as const)(
                         ],
                     }),
                 ),
-            ) as unknown as typeof fetch;
+            );
             draw(look, { customer: ASHA }, "service=svc_private&step=when");
             const strip = await screen.findByRole("radiogroup", {
                 name: "Day",

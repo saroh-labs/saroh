@@ -454,7 +454,7 @@ describe.each([undefined, "quiet"] as const)(
                 `${API}/public/invoices/tok_1/payment-intent`,
             );
             expect(intents()[0]?.body).not.toHaveProperty("amount");
-            const { request } = checkouts.opened[0]!;
+            const { request } = checkouts.opened[0];
             expect(request.handoff).toMatchObject({
                 providerIntentId: "order_1",
                 amountCents: 250_000,
@@ -691,7 +691,7 @@ describe.each([undefined, "quiet"] as const)(
             );
             await tryIt();
             fireEvent.click(
-                screen.getAllByRole("button", { name: /^Change when/ })[0]!,
+                screen.getAllByRole("button", { name: /^Change when/ })[0],
             );
             await waitFor(() => expect(step()).toBe("when"));
             fireEvent.click(
@@ -839,7 +839,7 @@ describe.each([undefined, "quiet"] as const)(
         ): BookingPageData => ({
             ...PAGE,
             ...page,
-            services: [{ ...PAGE.services[0]!, ...over }],
+            services: [{ ...PAGE.services[0], ...over }],
         });
 
         async function toPay(
@@ -904,7 +904,7 @@ describe.each([undefined, "quiet"] as const)(
             await holding();
             await traverse(() => window.history.back(), "details");
             fireEvent.click(
-                screen.getAllByRole("button", { name: /^Change when/ })[0]!,
+                screen.getAllByRole("button", { name: /^Change when/ })[0],
             );
             await waitFor(() => expect(step()).toBe("when"));
             fireEvent.click(
@@ -1064,7 +1064,7 @@ describe.each([undefined, "quiet"] as const)(
                 }),
             ).toBeVisible();
             fireEvent.click(
-                screen.getAllByRole("button", { name: /^Change when/ })[0]!,
+                screen.getAllByRole("button", { name: /^Change when/ })[0],
             );
             expect(
                 await screen.findByRole("heading", {

@@ -835,7 +835,7 @@ describe.each([undefined, "quiet"] as const)(
                 const said = await screen.findByText(
                     /We couldn't send your code/,
                 );
-                const box = said.closest("[role=alert]") ?? said.parentElement!;
+                const box = said.closest("[role=alert]") ?? said.parentElement;
                 if (call) expect(box).toHaveTextContent(call);
                 else expect(box).not.toHaveTextContent(/call/i);
                 expect(acc.book).not.toHaveBeenCalled();
