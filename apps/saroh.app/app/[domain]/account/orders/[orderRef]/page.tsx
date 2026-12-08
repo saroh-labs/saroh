@@ -5,6 +5,7 @@ import { ACCOUNT_TAB_HREF, AccountOrderPage, lookOf } from "@saroh/site-blocks";
 import { getAccount, getOrder } from "@/lib/account-area";
 import { getAccountSite } from "@/lib/account-site";
 import { accountPageTitle, orderPageTitle } from "@/lib/account-title";
+import { getCheckoutOptions } from "@/lib/shop-checkout";
 
 /**
  * One order on a page of its own (DEC-142), so an email can link straight
@@ -54,6 +55,11 @@ export default async function AccountOrderRoute({
     const { account } = lookup;
     const ref = refOf(orderRef);
     const has = (key: string) => account.tabs.some((t) => t.key === key);
+    const site = await getAccountSite(domain);
+    // Order again fills the bag while the shop takes orders (U13).
+    const options = site?.siteId
+        ? await getCheckoutOptions(site.siteId).catch(() => null)
+        : null;
     return (
         <AccountOrderPage
             lookup={
@@ -63,7 +69,8 @@ export default async function AccountOrderRoute({
             messagesHref={has("messages") ? ACCOUNT_TAB_HREF.messages : null}
             ordersTab={has("orders")}
             // The look's words for the order's stage (DEC-172, U12).
-            look={lookOf((await getAccountSite(domain))?.snapshot.site.look)}
+            look={lookOf(site?.snapshot.site.look)}
+            bagSite={options?.canOrder ? (site?.siteId ?? null) : null}
         />
     );
 }

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 
 import type { SignInOptions } from "@saroh/site-blocks";
-import { AccountBookingPage } from "@saroh/site-blocks";
+import { ACCOUNT_TAB_HREF, AccountBookingPage } from "@saroh/site-blocks";
 
 import { getAccount, getBooking } from "@/lib/account-area";
+import { businessPlace, getAccountSite } from "@/lib/account-site";
 import { accountPageTitle } from "@/lib/account-title";
 import { getSignInOptions } from "@/lib/sign-in";
 
@@ -42,18 +43,25 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountBookingRoute({
     params,
 }: {
-    params: Promise<{ bookingRef: string }>;
+    params: Promise<{ domain: string; bookingRef: string }>;
 }) {
-    const [{ bookingRef }, lookup] = await Promise.all([params, getAccount()]);
+    const [{ domain, bookingRef }, lookup] = await Promise.all([
+        params,
+        getAccount(),
+    ]);
     if (!lookup.ok) return null; // The layout drew the signed-out state.
     const { account } = lookup;
     const ref = refOf(bookingRef);
-    const [booking, options] = await Promise.all([
+    const [booking, options, where] = await Promise.all([
         ref
             ? getBooking(ref)
             : Promise.resolve({ ok: false, reason: "missing" } as const),
         // The business's public phone, for "Call"; never blocks the page.
         getSignInOptions().catch((): SignInOptions | null => null),
+        // Where it happens (U13); never blocks the page.
+        getAccountSite(domain)
+            .then((site) => businessPlace(site?.siteId))
+            .catch(() => null),
     ]);
     return (
         <AccountBookingPage
@@ -69,6 +77,12 @@ export default async function AccountBookingRoute({
             }}
             bookingsTab={account.tabs.some((t) => t.key === "bookings")}
             now={new Date().toISOString()}
+            where={where}
+            messagesHref={
+                account.tabs.some((t) => t.key === "messages")
+                    ? ACCOUNT_TAB_HREF.messages
+                    : null
+            }
         />
     );
 }

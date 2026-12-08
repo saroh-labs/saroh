@@ -9,6 +9,8 @@ import { accountTitle, getAccountSite } from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES } from "@/lib/account-title";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
 
+import { orderAgainItems } from "./actions";
+
 /**
  * The account's Orders (round-2 plan A, A7): every order of the customer's,
  * newest first, and — at `?order=‹ref›` — that order's Track, drawn from
@@ -61,6 +63,9 @@ export default async function AccountOrdersPage({
             }
             // The look's words for each order's stage (DEC-172, U12).
             look={lookOf(site?.snapshot.site.look)}
+            // Order again fills the bag while the shop takes orders (U13).
+            bagSite={options?.canOrder ? (site?.siteId ?? null) : null}
+            orderAgain={orderAgainItems}
         />
     );
 }

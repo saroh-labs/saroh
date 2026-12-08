@@ -728,7 +728,7 @@ describe("Bookings on with none booked", () => {
             />,
         );
         expect(
-            screen.getByRole("heading", { name: "Coming up" }),
+            screen.getByRole("heading", { name: "Nothing booked" }),
         ).toBeInTheDocument();
     });
 });

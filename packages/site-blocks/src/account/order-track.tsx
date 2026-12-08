@@ -47,10 +47,20 @@ export function orderLead(order: AccountOrderDetail): string {
 export function OrderTrack({
     order,
     canMessage,
+    line = false,
+    receipt = true,
 }: {
     order: AccountOrderDetail;
     /** The account has Messages (A13): a finished order says how to reach them. */
     canMessage: boolean;
+    /**
+     * The order's page (board C, U13): the steps as one line across from
+     * tablet width up, each its own column; a phone and the sheet keep the
+     * list.
+     */
+    line?: boolean;
+    /** Its receipt link here; the order's page draws its own (U13). */
+    receipt?: boolean;
 }) {
     const note =
         order.state === "refunded"
@@ -66,12 +76,25 @@ export function OrderTrack({
 
     return (
         <>
-            <ol className="m-0 mt-1 list-none p-0" aria-label="Where it is">
+            <ol
+                className={cn(
+                    "m-0 mt-1 list-none p-0",
+                    line && "md:grid md:auto-cols-fr md:grid-flow-col md:gap-2",
+                )}
+                aria-label="Where it is"
+            >
                 {order.steps.map((step, i) => (
                     <li
                         key={`${step.label}-${i}`}
                         aria-current={step.state === "now" ? "step" : undefined}
-                        className="border-site-border flex items-center gap-2.5 border-t py-2.5 text-[15px]"
+                        className={cn(
+                            "border-site-border flex items-center gap-2.5 border-t py-2.5 text-[15px]",
+                            line &&
+                                "md:flex-col md:items-start md:gap-1 md:border-t-[3px]",
+                            line &&
+                                step.state !== "next" &&
+                                "md:border-site-accent",
+                        )}
                     >
                         <span
                             className={cn(
@@ -101,7 +124,12 @@ export function OrderTrack({
                             </span>
                             {step.label}
                         </span>
-                        <span className="text-site-fg text-right font-semibold tabular-nums">
+                        <span
+                            className={cn(
+                                "text-site-fg text-right font-semibold tabular-nums",
+                                line && "md:text-left md:text-[13.5px]",
+                            )}
+                        >
                             {step.at ? accountDate(step.at) : step.line}
                         </span>
                     </li>
@@ -172,7 +200,7 @@ export function OrderTrack({
                 </p>
             ) : null}
 
-            {order.receipt ? (
+            {receipt && order.receipt ? (
                 <Link
                     href={`/account/receipts/${encodeURIComponent(order.receipt)}`}
                     className={cn(
