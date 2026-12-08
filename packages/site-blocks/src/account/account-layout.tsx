@@ -8,7 +8,12 @@ import { useState } from "react";
 
 import { cn } from "../lib/utils";
 import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
-import { ACCOUNT_TAB_HREF, currentTab } from "./hrefs";
+import {
+    ACCOUNT_TAB_HREF,
+    currentTab,
+    PHONE_BAR_MAX,
+    phoneBarTabs,
+} from "./hrefs";
 import { AccountLookSignOut, LOOK_ACCOUNT_TITLE } from "./look-account";
 import { accountLookRules } from "./look-account-rules";
 import {
@@ -44,15 +49,7 @@ import { ICON } from "./tab-bar";
  * business sells plans or packs (`site-accounts/account-tabs.ts`).
  */
 
-/** Tabs a phone's bar holds before Your details moves to the avatar. */
-export const PHONE_BAR_MAX = 5;
-
-/** The tabs in the phone's bar: Your details leaves first. */
-export function phoneBarTabs(tabs: AccountTab[]): AccountTab[] {
-    return tabs.length > PHONE_BAR_MAX
-        ? tabs.filter((t) => t.key !== "me").slice(0, PHONE_BAR_MAX)
-        : tabs;
-}
+export { PHONE_BAR_MAX, phoneBarTabs };
 
 /** Classic's page title, on the site's own scale. */
 const CLASSIC_TITLE =

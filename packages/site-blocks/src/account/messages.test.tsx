@@ -139,6 +139,13 @@ describe("AccountMessages", () => {
             ),
         );
         expect((box as HTMLInputElement).value).toBe("Hello");
+        // Above the button that failed, which now says Try again (R13).
+        const alert = screen.getByRole("alert");
+        const again = screen.getByRole("button", { name: "Try again" });
+        expect(
+            alert.compareDocumentPosition(again) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
     it("a failed read says so, and can't be written in", () => {
