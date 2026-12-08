@@ -107,7 +107,12 @@ export function LookBooked({
             : phase.free
               ? FREE_BOOKED_TEXT
               : phase.price
-                ? payLaterText(phase.price, booking.online, business)
+                ? payLaterText(
+                      phase.price,
+                      booking.online,
+                      business,
+                      rules.payInPersonPlace,
+                  )
                 : "Nothing to pay in advance.");
     const payAhead =
         !phase.paid && !phase.creditText && phase.price

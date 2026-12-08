@@ -306,7 +306,7 @@ describe("the booking page (U19)", () => {
             }),
         ).toBeInTheDocument();
         expect(
-            screen.getByText("Pay ₹1,200 at the front desk when you arrive."),
+            screen.getByText("Pay ₹1,200 at the desk when you arrive."),
         ).toBeInTheDocument();
         expect(document.body.textContent).not.toMatch(
             /on its way|we'll text|we'll email|confirmation link/i,
@@ -2494,9 +2494,7 @@ describe("a deposit at booking (E8)", () => {
             }),
         );
         expect(
-            await screen.findByText(
-                "Pay ₹1,200 at the front desk when you arrive.",
-            ),
+            await screen.findByText("Pay ₹1,200 at the desk when you arrive."),
         ).toBeInTheDocument();
         const post = calls.find((c) => c.url.endsWith("/book"));
         const body = JSON.parse(post?.init?.body as string) as Record<
@@ -2614,9 +2612,7 @@ describe("how the business takes payment (DEC-088)", () => {
                 name: "Book and pay at the desk",
             }),
         );
-        await screen.findByText(
-            "Pay ₹1,200 at the front desk when you arrive.",
-        );
+        await screen.findByText("Pay ₹1,200 at the desk when you arrive.");
         const post = calls.find((c) => c.url.endsWith("/book"));
         expect(JSON.parse(post?.init?.body as string)).toMatchObject({
             pay: "DESK",
@@ -3051,7 +3047,7 @@ describe("GST on the booking page", () => {
         );
         await screen.findByRole("heading", { name: "You're booked, Asha." });
         expect(
-            screen.getByText("Pay ₹1,180 at the front desk when you arrive."),
+            screen.getByText("Pay ₹1,180 at the desk when you arrive."),
         ).toBeInTheDocument();
         // The confirmation says the same sentence.
         expect(gstLines()).toEqual(["₹1,000 + ₹180 GST (18%)"]);

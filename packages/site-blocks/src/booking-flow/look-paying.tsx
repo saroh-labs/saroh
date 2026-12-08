@@ -3,8 +3,9 @@
 import type { LookId } from "@saroh/block-contract";
 
 import { timeWords } from "../lib/clock";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { cn } from "../lib/utils";
-import { useSiteBusiness } from "../site-business";
+import { usePayInPerson, useSiteBusiness } from "../site-business";
 import type { CheckoutRequest } from "./checkout";
 import type { Phase } from "./flow-state";
 import { leavesForProvider, TO_PAYMENT_PAGE_WORDS } from "./hosted-checkout";
@@ -39,6 +40,7 @@ export function payingWords({
     payError,
     upi = true,
     redirect = false,
+    place,
 }: {
     status: CheckoutStatus;
     /** The payment has been started with the provider (a handoff). */
@@ -48,6 +50,8 @@ export function payingWords({
     upi?: boolean;
     /** The payment leaves the page for Stripe's hosted Checkout. */
     redirect?: boolean;
+    /** Where they pay in person (`payInPersonWords`). */
+    place?: string;
 }): PayingWords {
     if (payError) {
         return {
@@ -89,7 +93,7 @@ export function payingWords({
         case "failed":
             return {
                 title: "The payment didn't go through",
-                body: "Try again, or pay at the desk instead.",
+                body: `Try again, or pay ${payInPersonWords(place)} instead.`,
                 problem: true,
             };
         case "unavailable":
@@ -158,11 +162,13 @@ export function LookPaying({
     const shape = bookStyles(look);
     const checkout = useCheckout(request, onPaid);
     const { upi } = useSiteBusiness();
+    const place = usePayInPerson();
     const words = payingWords({
         status: checkout.status,
         started: phase.handoff !== null,
         payError: phase.payError,
         upi,
+        place,
         redirect: leavesForProvider(phase.handoff),
     });
     const until = phase.booking.holdExpiresAt;
@@ -232,7 +238,7 @@ export function LookPaying({
                             ? "Booking…"
                             : phase.booking.online
                               ? "Book it and pay later"
-                              : "Pay at the desk instead"}
+                              : `Pay ${place} instead`}
                     </button>
                 ) : null}
                 {waitingOnIt ? null : (

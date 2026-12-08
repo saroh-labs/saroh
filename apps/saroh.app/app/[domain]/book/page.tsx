@@ -66,6 +66,7 @@ import {
     findMyBooking,
     joinWaitlist,
     leaveWaitlist,
+    ownStartsFor,
     waitlistFor,
 } from "./actions";
 
@@ -360,6 +361,8 @@ export default async function BookPage({
                     },
                     book: bookSignedIn,
                     credit: creditFor,
+                    // Their own times, marked before the press (KTD-9).
+                    ownStarts: ownStartsFor,
                     signOut,
                     // A full class's waitlist (A12).
                     waitlist: {

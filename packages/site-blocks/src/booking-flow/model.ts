@@ -12,6 +12,7 @@ import {
     gstPriceWords,
 } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
+import { payInPersonWords } from "../lib/pay-in-person";
 import type { NoticeReach } from "../lib/told";
 import type { PayInstructions } from "../pay-instructions/model";
 
@@ -81,6 +82,11 @@ export interface BookingRules {
      * only, or both. Absent from an older API: both.
      */
     bookingPayment?: BookingPayment;
+    /**
+     * Where people pay in person, in the business's words ("at the
+     * salon"; KTD-11). Absent from an older API: "at the desk".
+     */
+    payInPersonPlace?: string;
 }
 
 /** How the business lets people pay when they book (DEC-088). */
@@ -147,6 +153,30 @@ export interface BookingDay {
      */
     closed?: boolean;
     starts: BookingStart[];
+    /**
+     * Why there is nothing to book that day (KTD-10), when nothing can be
+     * had. Absent from an older API, or on a day with a time free.
+     */
+    whyNone?: NoStartsReason;
+}
+
+/** Why a day has nothing to book, as the day read says it (KTD-10). */
+export type NoStartsReason =
+    "closed" | "full" | "not-offered" | "beyond-book-ahead";
+
+/**
+ * One of the signed-in customer's own times for a service (KTD-9): a
+ * confirmed booking, or a pay-now hold still live.
+ */
+export interface OwnStart {
+    startAt: string;
+    endAt: string;
+    state: "CONFIRMED" | "HELD";
+}
+
+/** `GET public/site-accounts/bookings/mine`'s answer. */
+export interface OwnStarts {
+    starts: OwnStart[];
 }
 
 /** One service's two weeks: `GET /public/sites/:siteId/services/:id/days`. */
@@ -321,6 +351,20 @@ export function isBookingDays(v: unknown): v is BookingDays {
                 v.staff.every(
                     (p: unknown) => isObj(p) && isStr(p.id) && isStr(p.name),
                 )))
+    );
+}
+
+export function isOwnStarts(v: unknown): v is OwnStarts {
+    return (
+        isObj(v) &&
+        Array.isArray(v.starts) &&
+        v.starts.every(
+            (s: unknown) =>
+                isObj(s) &&
+                isInstant(s.startAt) &&
+                isInstant(s.endAt) &&
+                (s.state === "CONFIRMED" || s.state === "HELD"),
+        )
     );
 }
 
@@ -520,6 +564,8 @@ export function payChoices(
     payOnline: boolean,
     business: string,
     way: BookingPayment = "BOTH",
+    /** The business's pay-in-person words (`payInPersonPlace`). */
+    place?: string,
 ): PayChoice[] {
     // Every amount here is what is paid, GST and all: the API's sum.
     const toPay = payCentsOf(service);
@@ -539,7 +585,7 @@ export function payChoices(
         sub: "Online, booked straight away",
         amount: price,
     };
-    const words = laterWords(service, business);
+    const words = laterWords(service, business, place);
     const desk: PayChoice = {
         pay: "DESK",
         label: words.label,
@@ -591,7 +637,10 @@ export interface LaterWords {
 export function laterWords(
     service: Pick<BookingService, "online"> | null | undefined,
     business: string,
+    /** The business's pay-in-person words; absent, "at the desk". */
+    place?: string,
 ): LaterWords {
+    const where = payInPersonWords(place);
     return service?.online
         ? {
               label: "Pay later",
@@ -599,24 +648,25 @@ export function laterWords(
               confirm: "Book and pay later",
           }
         : {
-              label: "Pay at the desk",
+              label: `Pay ${where}`,
               sub: "Held for you. Pay when you arrive.",
-              confirm: "Book and pay at the desk",
+              confirm: `Book and pay ${where}`,
           };
 }
 
 /**
- * What the booked card says is still to pay: at the front desk for a visit
- * in person, to the business directly for one held online.
+ * What the booked card says is still to pay: where the business is paid in
+ * person (`payInPersonWords`), or to it directly for one held online.
  */
 export function payLaterText(
     price: string,
     online: boolean,
     business: string,
+    place?: string,
 ): string {
     return online
         ? `Pay ${price} to ${business} directly.`
-        : `Pay ${price} at the front desk when you arrive.`;
+        : `Pay ${price} ${payInPersonWords(place)} when you arrive.`;
 }
 
 /**
@@ -853,8 +903,20 @@ export function dateIn(iso: string, zone: string): string {
 export function dayCountLabel(day: BookingDay, phone: boolean): string {
     const n = day.starts.length;
     if (n > 0) return phone ? String(n) : `${n} free`;
-    if (day.open) return "Full";
-    return day.closed ? "Closed" : "No times";
+    return { full: "Full", closed: "Closed", none: "No times" }[noneOf(day)];
+}
+
+/**
+ * Why a day with nothing free has nothing: the read's reason (KTD-10) —
+ * past book-ahead and not offered both read "No times", and "Full" covers
+ * everyone being away (never why) — else, from an older API, its flags.
+ */
+function noneOf(day: BookingDay): "full" | "closed" | "none" {
+    if (day.whyNone === "closed") return "closed";
+    if (day.whyNone === "full") return "full";
+    if (day.whyNone) return "none";
+    if (day.open) return "full";
+    return day.closed ? "closed" : "none";
 }
 
 /** The screen-reader name of a day button. */
@@ -862,11 +924,7 @@ export function dayAria(day: BookingDay): string {
     const n = day.starts.length;
     const what = n
         ? `${n} ${n === 1 ? "time" : "times"} free`
-        : day.open
-          ? "full"
-          : day.closed
-            ? "closed"
-            : "no times";
+        : { full: "full", closed: "closed", none: "no times" }[noneOf(day)];
     return `${dateText(day.date, true)}: ${what}`;
 }
 

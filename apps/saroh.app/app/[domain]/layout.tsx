@@ -423,6 +423,11 @@ export default async function SiteLayout({
                     taxSystem: edition.taxSystem,
                     struckPrice: edition.struckPrice,
                     phoneSignIn: edition.phoneSignIn,
+                    // Where customers pay in person (KTD-11): the booking
+                    // rules' words, for the account and the pack sheet.
+                    payInPersonPlace: booking?.ok
+                        ? booking.page.rules.payInPersonPlace
+                        : null,
                 }}
             >
                 <div

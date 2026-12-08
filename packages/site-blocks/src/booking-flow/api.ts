@@ -7,6 +7,7 @@ import type {
     CreditAnswer,
     HoldView,
     OfferedCredit,
+    OwnStarts,
 } from "./model";
 import { isBookingDays, isHoldView } from "./model";
 
@@ -253,6 +254,17 @@ export type CreditFor = (request: {
     serviceId: string;
     startAt: string;
 }) => Promise<Result<CreditAnswer>>;
+
+/**
+ * The signed-in customer's own times for one service over the days on
+ * show (KTD-9): the site's server action that asks, with the session
+ * (`GET public/site-accounts/bookings/mine`). Signed out, none.
+ */
+export type OwnStartsFor = (request: {
+    serviceId: string;
+    from: string;
+    to: string;
+}) => Promise<Result<OwnStarts>>;
 
 /** The reason the API gives when a credit can't be spent any more. */
 export const CREDIT_GONE = "credit-gone";

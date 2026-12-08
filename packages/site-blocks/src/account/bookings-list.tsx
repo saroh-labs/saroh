@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { usePayInPerson } from "../site-business";
 import { BookingCancelSheet } from "./booking-cancel-sheet";
 import type { BookingsApi } from "./bookings-api";
 import type {
@@ -325,6 +326,7 @@ function BookingRow({
     onMove?: () => void;
     onCancel?: () => void;
 }) {
+    const place = usePayInPerson();
     const tag = bookingTag(row, past);
     const move =
         row.move === "page" ? (
@@ -360,7 +362,7 @@ function BookingRow({
         <AccountRow
             title={bookingTitle(row)}
             href={bookingHref(row.ref)}
-            sub={bookingSub(row) || undefined}
+            sub={bookingSub(row, place) || undefined}
             tag={tag ? <Tag tone="quiet">{tag}</Tag> : undefined}
             actions={
                 move || cancel ? (

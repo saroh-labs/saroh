@@ -22,6 +22,7 @@ import { useCredit } from "./use-credit";
 import { useAttemptKeys, useFlowState } from "./use-flow-state";
 import { useHoldWatch } from "./use-hold-watch";
 import { useKeepDraft, useKeptChoice } from "./use-kept-choice";
+import { useOwnStarts } from "./use-own-starts";
 import { useStepHistory } from "./use-step-history";
 import { useTimes } from "./use-times";
 import { useWaitlist } from "./use-waitlist";
@@ -102,6 +103,13 @@ export function useBookingFlow(
         account.waitlist,
         s.customer ? customerHandle(s.customer) : null,
         waitlistOn && service ? service.id : null,
+    );
+    // Their own times for this service, marked before the press (KTD-9).
+    const ownOf = useOwnStarts(
+        account.ownStarts,
+        s.customer ? customerHandle(s.customer) : null,
+        service?.id ?? null,
+        times.days,
     );
     const full = !!chosenStart && isClass && (chosenStart.placesLeft ?? 0) <= 0;
     const place = full ? waitlist.placeOf(chosenStart.startAt) : undefined;
@@ -389,6 +397,7 @@ export function useBookingFlow(
         chosenStart,
         waitlistOn,
         placeOf: waitlist.placeOf,
+        ownOf,
         waitMode,
         words,
         lookPay,

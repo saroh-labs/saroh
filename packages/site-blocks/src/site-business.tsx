@@ -2,6 +2,8 @@
 
 import { createContext, useContext } from "react";
 
+import { payInPersonWords } from "./lib/pay-in-person";
+
 /**
  * The business a merchant page belongs to, as far as its forms care: its
  * country, and the facts its edition's profile gives (DEC-204 item 7), passed
@@ -28,6 +30,11 @@ export interface SiteBusiness {
     struckPrice?: "mrp" | "original-price";
     /** Whether customers may sign in with a phone (DEC-211). Absent: yes. */
     phoneSignIn?: boolean;
+    /**
+     * Where customers pay in person, the booking rules' words ("at the
+     * salon"). Absent: "at the desk" (`payInPersonWords`).
+     */
+    payInPersonPlace?: string | null;
 }
 
 export const INDIA_SITE_BUSINESS: SiteBusiness = {
@@ -54,3 +61,7 @@ const SiteBusinessContext = createContext<SiteBusiness>(INDIA_SITE_BUSINESS);
 export const SiteBusinessProvider = SiteBusinessContext.Provider;
 
 export const useSiteBusiness = () => useContext(SiteBusinessContext);
+
+/** "at the salon", or "at the desk": the business's pay-in-person words. */
+export const usePayInPerson = () =>
+    payInPersonWords(useSiteBusiness().payInPersonPlace);

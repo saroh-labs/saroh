@@ -81,7 +81,12 @@ export function DoneCard({
         : phase.free
           ? FREE_BOOKED_TEXT
           : phase.price
-            ? payLaterText(phase.price, booking.online, business)
+            ? payLaterText(
+                  phase.price,
+                  booking.online,
+                  business,
+                  rules.payInPersonPlace,
+              )
             : "Nothing to pay in advance.";
     // Paid with a class credit (A10): what it came from and what is left.
     const payText = phase.creditText ?? paidText;

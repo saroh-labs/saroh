@@ -1,5 +1,6 @@
 import type { BookingDays } from "../booking-flow/model";
 import { dateIn } from "../booking-flow/model";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { accountMoney, bookingWhen } from "./model";
 
 /**
@@ -54,6 +55,8 @@ export interface AccountBookingPaid {
  */
 export function paidText(
     paid: AccountBookingPaid | null | undefined,
+    /** Where the business is paid in person (`payInPersonWords`). */
+    place?: string | null,
 ): string | null {
     if (!paid) return null;
     if (paid.how === "pack") return "Paid with your class pack";
@@ -66,8 +69,8 @@ export function paidText(
         paid.how === "online"
             ? "online"
             : paid.how === "desk"
-              ? "at the desk"
-              : "online and at the desk";
+              ? payInPersonWords(place)
+              : `online and ${payInPersonWords(place)}`;
     return money ? `Paid ${money} ${how}` : `Paid ${how}`;
 }
 
@@ -144,12 +147,15 @@ export function bookingTitle(row: AccountBookingRow): string {
 }
 
 /** "Visit 2 of 3 · With Dr. Rao · Video call · Paid ₹800 online · Cancelled late". */
-export function bookingSub(row: AccountBookingRow): string {
+export function bookingSub(
+    row: AccountBookingRow,
+    place?: string | null,
+): string {
     return [
         row.visit ? `Visit ${row.visit.number} of ${row.visit.of}` : null,
         row.staff ? `With ${row.staff}` : null,
         row.online === true ? "Video call" : null,
-        row.state === "cancelled" ? null : paidText(row.paid),
+        row.state === "cancelled" ? null : paidText(row.paid, place),
         row.cancelledLate ? "Cancelled late" : null,
     ]
         .filter(Boolean)

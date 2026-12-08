@@ -136,7 +136,7 @@ describe("paying after the order or the booking is made", () => {
         const [desk] = payChoices(service(), false, "Kavi Dental");
         expect(desk).toMatchObject({ pay: "DESK", label: "Pay at the desk" });
         expect(payLaterText("₹800", false, "Kavi Dental")).toBe(
-            "Pay ₹800 at the front desk when you arrive.",
+            "Pay ₹800 at the desk when you arrive.",
         );
     });
 

@@ -9,7 +9,7 @@ import type {
 import type { BookingLookup } from "../account/booking-page";
 import type { PublicVisit } from "../blocks/visit-us";
 import type { BusinessReach } from "../reach-links";
-import type { BookSignedIn, CreditFor } from "./api";
+import type { BookSignedIn, CreditFor, OwnStartsFor } from "./api";
 import type { BookingPageData } from "./model";
 import type { BookingStep } from "./step-url";
 import type { WaitlistApi } from "./waitlist";
@@ -33,6 +33,12 @@ export interface BookingAccount {
      * no credit is ever offered, and booking works as before.
      */
     credit?: CreditFor;
+    /**
+     * Their own times for a service, with the session (KTD-9): marked
+     * "You're booked" or "Held for you" before the press. Absent, or a
+     * read that fails: no marks, and booking works as before.
+     */
+    ownStarts?: OwnStartsFor;
     /** "Not you?": sign out of this site. */
     signOut: () => Promise<{ ok: boolean }>;
     /**

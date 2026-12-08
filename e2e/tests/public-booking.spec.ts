@@ -280,7 +280,7 @@ test.describe("the booking page", () => {
             page.getByRole("heading", { name: "You're booked, Asha." }),
         ).toBeVisible({ timeout: 15_000 });
         await expect(
-            page.getByText(/at the front desk when you arrive/),
+            page.getByText(/at the desk when you arrive/),
         ).toBeVisible();
         // What happens next: an email when the business's own provider
         // sends one, else where the booking is kept. One or the other.

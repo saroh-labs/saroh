@@ -145,6 +145,7 @@ export function LookStepBody({
                                 ? { placeOf: flow.placeOf }
                                 : undefined
                         }
+                        own={flow.ownOf}
                     />
                     {words.rules ? (
                         <p className="text-site-body mt-4 text-[13.5px]">

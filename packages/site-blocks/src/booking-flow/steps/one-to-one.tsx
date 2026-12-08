@@ -10,6 +10,7 @@ import type {
     BookingDays,
     BookingPerson,
     BookingStart,
+    OwnStart,
 } from "../model";
 import {
     dateText,
@@ -20,6 +21,7 @@ import {
     groupStarts,
 } from "../model";
 import { focusRing, quietFill } from "../styles";
+import { OWN_START_WORDS } from "../use-own-starts";
 import { ChosenRow, useFocusOnChange } from "./chosen-row";
 import type { Weeks } from "./weeks";
 import { THESE_WEEKS, WeeksButtons } from "./weeks";
@@ -108,6 +110,7 @@ export function OneToOne({
     reach = null,
     look,
     stepped,
+    own,
 }: {
     days: BookingDays;
     day: BookingDay | null;
@@ -135,6 +138,8 @@ export function OneToOne({
     look?: LookId;
     /** Classic's page: day, then times, each folding once answered. */
     stepped?: { dayPicked: boolean };
+    /** Their own times (KTD-9): marked, and not pressed again. */
+    own?: (startAt: string) => OwnStart["state"] | undefined;
 }) {
     const lk = look ? WHEN_LOOK[look] : null;
     const list = days.days;
@@ -378,6 +383,10 @@ export function OneToOne({
                                         const on =
                                             chosen?.startAt === s.startAt;
                                         const t = timeWords(s.startAt, zone);
+                                        const mine = own?.(s.startAt);
+                                        const named = s.staffName
+                                            ? `${t} with ${s.staffName}`
+                                            : t;
                                         return (
                                             <button
                                                 key={s.startAt}
@@ -385,34 +394,50 @@ export function OneToOne({
                                                 role="radio"
                                                 aria-checked={on}
                                                 aria-label={
-                                                    s.staffName
-                                                        ? `${t} with ${s.staffName}`
-                                                        : t
+                                                    mine
+                                                        ? `${named}: ${OWN_START_WORDS[mine]}`
+                                                        : named
                                                 }
+                                                disabled={!!mine}
                                                 onClick={() => {
                                                     setEditingTime(false);
                                                     onStart(s);
                                                 }}
                                                 className={
-                                                    lk
+                                                    mine
                                                         ? cn(
-                                                              "cursor-pointer whitespace-nowrap tabular-nums transition-[color,background-color,border-color,box-shadow] duration-100 ease-out",
-                                                              focusRing,
-                                                              lk.chip,
-                                                              on
-                                                                  ? lk.chipOn
-                                                                  : lk.chipOff,
+                                                              // Theirs already: quiet and dashed, told
+                                                              // from a free time by shape and words.
+                                                              "text-site-muted border-site-border min-h-[45px] cursor-not-allowed rounded-[calc(var(--site-radius)+7px)] border border-dashed px-1 py-1 text-[15px] font-semibold tabular-nums leading-tight",
+                                                              quietFill,
+                                                              lk?.chip,
+                                                              lk &&
+                                                                  "border-site-rule border-dashed",
                                                           )
-                                                        : cn(
-                                                              "h-[45px] cursor-pointer whitespace-nowrap rounded-[calc(var(--site-radius)+7px)] border text-[15px] font-semibold tabular-nums transition-[color,background-color,border-color,transform] duration-100 ease-out active:scale-[0.97]",
-                                                              focusRing,
-                                                              on
-                                                                  ? "border-site-fg bg-site-fg text-site-bg"
-                                                                  : "border-site-border bg-site-surface text-site-fg hover:border-site-fg",
-                                                          )
+                                                        : lk
+                                                          ? cn(
+                                                                "cursor-pointer whitespace-nowrap tabular-nums transition-[color,background-color,border-color,box-shadow] duration-100 ease-out",
+                                                                focusRing,
+                                                                lk.chip,
+                                                                on
+                                                                    ? lk.chipOn
+                                                                    : lk.chipOff,
+                                                            )
+                                                          : cn(
+                                                                "h-[45px] cursor-pointer whitespace-nowrap rounded-[calc(var(--site-radius)+7px)] border text-[15px] font-semibold tabular-nums transition-[color,background-color,border-color,transform] duration-100 ease-out active:scale-[0.97]",
+                                                                focusRing,
+                                                                on
+                                                                    ? "border-site-fg bg-site-fg text-site-bg"
+                                                                    : "border-site-border bg-site-surface text-site-fg hover:border-site-fg",
+                                                            )
                                                 }
                                             >
                                                 {t}
+                                                {mine ? (
+                                                    <span className="block text-[11px] font-normal tracking-normal">
+                                                        {OWN_START_WORDS[mine]}
+                                                    </span>
+                                                ) : null}
                                             </button>
                                         );
                                     })}

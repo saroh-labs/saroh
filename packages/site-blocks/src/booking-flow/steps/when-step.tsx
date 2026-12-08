@@ -9,6 +9,7 @@ import type {
     BookingDays,
     BookingService,
     BookingStart,
+    OwnStart,
 } from "../model";
 import { visitsOf } from "../model";
 import { StillFinding } from "../still-finding";
@@ -39,6 +40,11 @@ export interface WhenProps {
      * it, and say where the customer stands. Absent: full is full.
      */
     waitlist?: { placeOf: (startAt: string) => WaitlistPlace | undefined };
+    /**
+     * The signed-in customer's own times (KTD-9): each reads "You're
+     * booked" or "Held for you" and can't be pressed. Absent: none.
+     */
+    own?: (startAt: string) => OwnStart["state"] | undefined;
     /** The person asked for ("With: Asha"); null for anyone. */
     person?: string | null;
     onPerson?: (id: string | null) => void;
@@ -98,6 +104,7 @@ export function WhenBody({
     onStart,
     onMore,
     waitlist,
+    own,
     person = null,
     onPerson,
     skip = 0,
@@ -190,6 +197,7 @@ export function WhenBody({
                     onPerson={onPerson}
                     weeks={weeks}
                     reach={reach}
+                    own={own}
                     look={look}
                     stepped={stepped}
                 />
@@ -204,6 +212,7 @@ export function WhenBody({
                     onPick={onStart}
                     waitlist={waitlist}
                     weeks={weeks}
+                    own={own}
                     reach={reach}
                     stepped={!!stepped}
                 />

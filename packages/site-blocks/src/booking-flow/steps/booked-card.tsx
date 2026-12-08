@@ -9,6 +9,7 @@ import {
     bookingTitle,
 } from "../../account/bookings-model";
 import { cn } from "../../lib/utils";
+import { usePayInPerson } from "../../site-business";
 import { MOVE_OR_CANCEL } from "../model";
 import { card, focusRing, quietFill, textAction } from "../styles";
 
@@ -30,6 +31,7 @@ export function BookedCard({
     headingRef: React.RefObject<HTMLHeadingElement | null>;
     onAgain: () => void;
 }) {
+    const place = usePayInPerson();
     const again = (
         <button
             type="button"
@@ -96,7 +98,7 @@ export function BookedCard({
 
     const row = lookup.booking;
     const tag = bookingTag(row);
-    const sub = bookingSub(row);
+    const sub = bookingSub(row, place);
     return (
         <div data-booking-done="" className={cn(card, "px-[26px] py-7")}>
             {heading(

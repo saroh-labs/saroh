@@ -10,6 +10,7 @@ import { cn } from "../lib/utils";
 import type { BusinessReach } from "../reach-links";
 import { NotTakingOrders } from "../shop/not-taking-orders";
 import { SitePageState } from "../shop/page-state";
+import { SiteBusinessProvider, useSiteBusiness } from "../site-business";
 import { TestReleaseStopSheet } from "../test-release/test-release-stop";
 import type { BookingFlowProps } from "./booking-account";
 import { ChooseSteps } from "./choose-steps";
@@ -56,11 +57,20 @@ export type { BookingAccount, BookingFlowProps } from "./booking-account";
  */
 
 export default function BookingFlow(props: BookingFlowProps) {
+    const business = useSiteBusiness();
+    // The page's own rules say where people pay in person (KTD-11): every
+    // card under here reads it from the business (`usePayInPerson`).
+    const place =
+        props.page.rules.payInPersonPlace ?? business.payInPersonPlace;
     // A look draws the same steps in its own frame (DEC-172, U10).
-    return props.look ? (
-        <LookBookingFlow {...props} look={props.look} />
-    ) : (
-        <ClassicBookingFlow {...props} />
+    return (
+        <SiteBusinessProvider value={{ ...business, payInPersonPlace: place }}>
+            {props.look ? (
+                <LookBookingFlow {...props} look={props.look} />
+            ) : (
+                <ClassicBookingFlow {...props} />
+            )}
+        </SiteBusinessProvider>
     );
 }
 
@@ -197,6 +207,7 @@ function ClassicBookingFlow(props: BookingFlowProps) {
                                     ? { placeOf: flow.placeOf }
                                     : undefined
                             }
+                            own={flow.ownOf}
                             onService={pick.service}
                             onPerson={pick.person}
                             onStart={pick.start}

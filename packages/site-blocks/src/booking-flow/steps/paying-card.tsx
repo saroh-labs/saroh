@@ -1,6 +1,7 @@
 import { destructiveAlertClasses } from "../../alert";
 import { timeWords } from "../../lib/clock";
 import { cn } from "../../lib/utils";
+import { usePayInPerson } from "../../site-business";
 import type { CheckoutRequest } from "../checkout";
 import type { Phase } from "../flow-state";
 import { leavesForProvider, TO_PAYMENT_PAGE_WORDS } from "../hosted-checkout";
@@ -71,6 +72,7 @@ export function PayingCard({
               }
             : null;
     const checkout = useCheckout(request, onPaid);
+    const place = usePayInPerson();
     const payAgain = () => {
         if (!busy) checkout.open();
     };
@@ -153,7 +155,7 @@ export function PayingCard({
                                     ? "Booking…"
                                     : phase.booking.online
                                       ? "Book it and pay later"
-                                      : "Book it to pay at the desk"}
+                                      : `Book it to pay ${place}`}
                             </button>
                         ) : null}
                         <button

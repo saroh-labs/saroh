@@ -16,6 +16,7 @@ import { cn } from "../lib/utils";
 import type { PackKind } from "../prices/pack-words";
 import { packPayPrice } from "../prices/pack-words";
 import { NOT_TAKING_ORDERS_TEXT } from "../shop/not-taking-orders";
+import { usePayInPerson } from "../site-business";
 import { accountMoney } from "./model";
 import type {
     AccountPackCheckout,
@@ -117,6 +118,7 @@ function BuyPack({
     openCheckout = openProviderCheckout,
     apiUrl,
 }: BuyPackSheetProps) {
+    const place = usePayInPerson();
     const [chosen, setChosen] = useState<AccountPackOnSale | null>(
         onSale.packs[0] ?? null,
     );
@@ -254,8 +256,8 @@ function BuyPack({
         return (
             <>
                 <p className="text-site-body mt-3 text-sm leading-normal">
-                    {businessName} sells packs at the desk. Your credits start
-                    when you pay there.
+                    {businessName} sells packs {place}. Your credits start when
+                    you pay there.
                 </p>
                 <button
                     type="button"

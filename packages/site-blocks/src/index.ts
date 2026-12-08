@@ -337,12 +337,14 @@ export {
     isBookResult,
     isBookingPage,
     isCreditAnswer,
+    isOwnStarts,
 } from "./booking-flow/model";
 export type {
     BookResult,
     BookingPageData,
     BookingService,
     CreditAnswer,
+    OwnStarts,
 } from "./booking-flow/model";
 export {
     BOOKING_STEPS,

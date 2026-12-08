@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { usePayInPerson } from "../site-business";
 import { BookingCancelSheet } from "./booking-cancel-sheet";
 import type { BookingsApi } from "./bookings-api";
 import type { AccountBookingRow } from "./bookings-model";
@@ -65,6 +66,7 @@ export function AccountBookingPage({
     now: string;
 }) {
     const router = useRouter();
+    const place = usePayInPerson();
     const [open, setOpen] = useState<Open>(null);
     const [said, setSaid] = useState<string | null>(null);
 
@@ -95,7 +97,7 @@ export function AccountBookingPage({
     const row = lookup.booking;
     const over = bookingOver(row, new Date(now));
     const tag = bookingTag(row, over);
-    const sub = bookingSub(row);
+    const sub = bookingSub(row, place);
 
     function done(words: string) {
         setOpen(null);

@@ -19,6 +19,7 @@ import {
     isBookResult,
     isCreditAnswer,
     isHoldView,
+    isOwnStarts,
     laterVisitsText,
     looksLikeEmail,
     orList,
@@ -106,6 +107,41 @@ describe("the words on the booking page (U19)", () => {
         // An older API that doesn't say: No times, never a false Closed.
         expect(dayCountLabel(day({ open: false }), false)).toBe("No times");
         expect(dayAria(three)).toBe("Sun 20 Sep: 3 times free");
+    });
+
+    it("says the day read's reason (KTD-10), never why staff are away", () => {
+        const none = (whyNone: BookingDay["whyNone"]): BookingDay => ({
+            date: "2026-09-20",
+            open: true,
+            closed: false,
+            starts: [],
+            whyNone,
+        });
+        expect(dayCountLabel(none("closed"), false)).toBe("Closed");
+        expect(dayCountLabel(none("full"), true)).toBe("Full");
+        expect(dayCountLabel(none("not-offered"), false)).toBe("No times");
+        expect(dayCountLabel(none("beyond-book-ahead"), false)).toBe(
+            "No times",
+        );
+        expect(dayAria(none("beyond-book-ahead"))).toBe("Sun 20 Sep: no times");
+        expect(dayAria(none("closed"))).toBe("Sun 20 Sep: closed");
+    });
+
+    it("narrows the customer's own times (KTD-9)", () => {
+        const at = "2026-09-20T04:30:00.000Z";
+        expect(
+            isOwnStarts({
+                starts: [{ startAt: at, endAt: at, state: "HELD" }],
+            }),
+        ).toBe(true);
+        expect(isOwnStarts({ starts: [] })).toBe(true);
+        expect(
+            isOwnStarts({
+                starts: [{ startAt: at, endAt: at, state: "CANCELLED" }],
+            }),
+        ).toBe(false);
+        expect(isOwnStarts({ starts: [{ startAt: "soon" }] })).toBe(false);
+        expect(isOwnStarts(null)).toBe(false);
     });
 
     it("shows times in the business's zone and groups them by part of day", () => {

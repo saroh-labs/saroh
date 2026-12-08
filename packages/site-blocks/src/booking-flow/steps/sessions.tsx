@@ -4,9 +4,10 @@ import { timeRangeWords } from "../../lib/clock";
 import { cn } from "../../lib/utils";
 import type { BusinessReach } from "../../reach-links";
 import { ReachLinks } from "../../reach-links";
-import type { BookingStart } from "../model";
+import type { BookingStart, OwnStart } from "../model";
 import { dateIn, dateText, dayParts, placesText } from "../model";
 import { optionClasses, quietFill, textAction } from "../styles";
+import { OWN_START_WORDS } from "../use-own-starts";
 import type { WaitlistPlace } from "../waitlist";
 import { fullSessionText } from "../waitlist";
 import { ChosenRow, useFocusOnChange } from "./chosen-row";
@@ -25,6 +26,7 @@ export function Sessions({
     weeks = THESE_WEEKS,
     reach = null,
     stepped = false,
+    own,
 }: {
     sessions: BookingStart[];
     more: boolean;
@@ -45,6 +47,8 @@ export function Sessions({
     reach?: BusinessReach | null;
     /** Classic's page: the class chosen folds to a row with Edit. */
     stepped?: boolean;
+    /** Their own classes (KTD-9): marked, and not pressed again. */
+    own?: (startAt: string) => OwnStart["state"] | undefined;
 }) {
     const [editing, setEditing] = useState(false);
     const folded = stepped && !!chosen && !editing;
@@ -99,7 +103,8 @@ export function Sessions({
                 const on = chosen?.startAt === s.startAt;
                 const left = s.placesLeft ?? 0;
                 const full = left <= 0;
-                const closed = full && !waitlist;
+                const mine = own?.(s.startAt);
+                const closed = (full && !waitlist) || !!mine;
                 const place = full ? waitlist?.placeOf(s.startAt) : undefined;
                 const date = dateIn(s.startAt, zone);
                 const { dow, n } = dayParts(date);
@@ -163,9 +168,11 @@ export function Sessions({
                                         : "text-site-body",
                             )}
                         >
-                            {full && waitlist
-                                ? fullSessionText(place, zone)
-                                : placesText(left)}
+                            {mine
+                                ? OWN_START_WORDS[mine]
+                                : full && waitlist
+                                  ? fullSessionText(place, zone)
+                                  : placesText(left)}
                         </span>
                     </button>
                 );

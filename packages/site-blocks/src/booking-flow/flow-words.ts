@@ -81,6 +81,7 @@ export function payWords({
                       page.payOnline,
                       page.businessName,
                       way,
+                      page.rules.payInPersonPlace,
                   ),
               ]
             : [];
@@ -104,7 +105,11 @@ export function payWords({
         formatMoney(0, service?.currency ?? page.currency ?? "INR") ?? "₹0";
 
     // "At the desk" for a visit in person, "later" for one held online.
-    const later = laterWords(service, page.businessName);
+    const later = laterWords(
+        service,
+        page.businessName,
+        page.rules.payInPersonPlace,
+    );
     const dueLabel = unpayable
         ? ""
         : waiting

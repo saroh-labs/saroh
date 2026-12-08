@@ -67,7 +67,7 @@ describe("DoneCard: how to pay ahead (R32)", () => {
     it("a desk booking with something to pay shows the business's UPI", () => {
         done();
         expect(
-            screen.getByText("Pay ₹600 at the front desk when you arrive."),
+            screen.getByText("Pay ₹600 at the desk when you arrive."),
         ).toBeInTheDocument();
         expect(
             screen.getByRole("heading", { name: "Or pay ahead" }),
@@ -209,7 +209,7 @@ describe("the booked card repeats the GST it showed before booking", () => {
     it("says the same sentence under what there is to pay", () => {
         const { container } = done({ price: "₹1,180" }, words);
         expect(
-            screen.getByText("Pay ₹1,180 at the front desk when you arrive."),
+            screen.getByText("Pay ₹1,180 at the desk when you arrive."),
         ).toBeInTheDocument();
         expect(container.querySelector("[data-booking-gst]")).toHaveTextContent(
             words,
