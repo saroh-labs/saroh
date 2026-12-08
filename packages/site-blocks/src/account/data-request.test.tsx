@@ -263,4 +263,35 @@ describe("Your details with the request", () => {
         );
         expect(screen.queryByRole("region", { name: "Your data" })).toBeNull();
     });
+
+    it("two columns from tablet width up (U14, board A): contact on the left, receipts, data and signing out on the right", () => {
+        const { container } = render(
+            <Me
+                account={ACCOUNT}
+                receipts={{ ok: true, value: [] }}
+                notes={null}
+                dataRequest={{ ok: true, value: null }}
+                options={OPTIONS}
+                api={meApi({ askDataRemoval: vi.fn<AskDataRequest>() })}
+            />,
+        );
+        const grid = container.querySelector("[data-account-details-grid]");
+        expect(grid?.className).toContain("md:grid-cols-2");
+        const [left, right] = Array.from(grid?.children ?? []);
+        expect(
+            within(left as HTMLElement).getByRole("region", {
+                name: "Name and contact",
+            }),
+        ).toBeInTheDocument();
+        const rightCol = within(right as HTMLElement);
+        expect(
+            rightCol.getByRole("region", { name: "Receipts" }),
+        ).toBeInTheDocument();
+        expect(
+            rightCol.getByRole("region", { name: "Your data" }),
+        ).toBeInTheDocument();
+        expect(
+            rightCol.getByRole("region", { name: "Signing out" }),
+        ).toBeInTheDocument();
+    });
 });
