@@ -313,7 +313,7 @@ describe("enquiry split's ways to reach", () => {
                 form
             </EnquirySplit>,
         );
-        const rows = [...container.querySelectorAll("li a")];
+        const rows = Array.from(container.querySelectorAll("li a"));
         expect(rows.every((a) => a.querySelector("svg"))).toBe(true);
         expect(rows[0]?.getAttribute("aria-label")).toMatch(/^Call us \+44/);
         expect(rows[0]?.textContent).toContain("Tue to Sun, 10 am to 8 pm");
@@ -372,7 +372,7 @@ describe("visit us headline's buttons", () => {
                 whatsappLabel="Message us"
             />,
         );
-        const buttons = [...container.querySelectorAll("a")];
+        const buttons = Array.from(container.querySelectorAll("a"));
         expect(buttons.map((a) => a.textContent)).toEqual([
             "Directions",
             "Call +44 113 496 0000",

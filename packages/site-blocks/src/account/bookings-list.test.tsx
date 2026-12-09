@@ -601,6 +601,18 @@ describe("the Bookings tab (A6)", () => {
         expect(
             within(open).getByText("Mon 5 Oct, 10:00 am to 11:00 am"),
         ).toBeInTheDocument();
+        // The date, where and what was paid carry their marks, drawn only
+        // under a look (board FTA-Bookings C): Classic's CSS hides them.
+        const marks = Array.from(
+            open.querySelectorAll("[data-fact-icon]"),
+            (el) => el.getAttribute("data-fact-icon"),
+        );
+        expect(marks).toEqual(
+            expect.arrayContaining(["when", "where", "paid"]),
+        );
+        expect(
+            open.querySelector("[data-fact-icon]")?.getAttribute("class"),
+        ).toContain("hidden");
     });
 
     it("an online booking to come: Join video call, and what is still due (U13)", () => {

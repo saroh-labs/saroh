@@ -1329,7 +1329,7 @@ describe("bookings, reviews and contact layouts (U6)", () => {
             />,
         );
         const bars = container.querySelectorAll("[data-review-bars] li");
-        expect([...bars].map((li) => li.textContent)).toEqual([
+        expect(Array.from(bars).map((li) => li.textContent)).toEqual([
             "5 stars4",
             "4 stars1",
             "3 stars0",

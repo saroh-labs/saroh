@@ -189,6 +189,47 @@ describe("Orders", () => {
         ).toHaveAttribute("href", "/account/messages");
     });
 
+    it("under a look, an empty list asks about a phone order, with Call and WhatsApp", () => {
+        draw(null, {
+            orders: { ok: true, value: [] },
+            shopHref: null,
+            messagesHref: "/account/messages",
+            look: "quiet",
+            reach: {
+                phone: "+919800000000",
+                whatsapp: "https://wa.me/919800000000",
+                email: null,
+            },
+        });
+        expect(
+            screen.getByText(
+                /Looking for an order you placed by phone\? Ask the team\./,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Call" })).toHaveAttribute(
+            "href",
+            "tel:+919800000000",
+        );
+        expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+            "href",
+            "https://wa.me/919800000000",
+        );
+        expect(
+            screen.getByRole("link", { name: "Send a message" }),
+        ).toBeInTheDocument();
+    });
+
+    it("Classic's empty list stays as it was", () => {
+        draw(null, {
+            orders: { ok: true, value: [] },
+            shopHref: null,
+            messagesHref: "/account/messages",
+            reach: { phone: "+919800000000", whatsapp: null, email: null },
+        });
+        expect(screen.queryByText(/placed by phone/)).toBeNull();
+        expect(screen.queryByRole("link", { name: "Call" })).toBeNull();
+    });
+
     it("a failed read says so and never reads as none", () => {
         draw(null, { orders: { ok: false } });
         expect(
