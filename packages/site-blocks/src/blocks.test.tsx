@@ -1248,6 +1248,10 @@ describe("bookings, reviews and contact layouts (U6)", () => {
         ).toHaveAttribute("href", expect.stringContaining("step=details"));
         // Each class once, its next three dates at most.
         expect(container.querySelectorAll("h3")).toHaveLength(4);
+        // The class's own line under its name (board FTB-Timetable E).
+        expect(container.textContent).toContain(
+            "Intervals that build your engine.",
+        );
     });
 
     it("reviews: the average and count; none is a note to the owner, nothing to a customer", () => {

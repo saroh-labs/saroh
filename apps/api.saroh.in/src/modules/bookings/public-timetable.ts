@@ -55,6 +55,8 @@ const READ_WINDOW_MS = 60_000;
 export interface TimetableSession {
     serviceId: string;
     serviceName: string;
+    /** The class's own description, as the services list serves it; null for none. */
+    serviceDescription: string | null;
     durationMinutes: number;
     startAt: string;
     /** `YYYY-MM-DD` in the business's zone — the booking link's `date`. */
@@ -90,6 +92,7 @@ export interface PublicTimetable {
 interface ClassRow {
     id: string;
     name: string;
+    description: string | null;
     durationMinutes: number;
     priceCents: number | null;
     currency: string | null;
@@ -142,6 +145,7 @@ export function timetableRows(
             return {
                 serviceId: service.id,
                 serviceName: service.name,
+                serviceDescription: service.description,
                 durationMinutes: service.durationMinutes,
                 startAt: start.startAt,
                 date: local.toISODate() ?? day.date,
@@ -276,6 +280,7 @@ export class PublicTimetableService {
                       select: {
                           id: true,
                           name: true,
+                          description: true,
                           durationMinutes: true,
                           priceCents: true,
                           currency: true,
@@ -292,6 +297,7 @@ export class PublicTimetableService {
             const classes: ClassRow[] = found.map((row) => ({
                 id: row.id,
                 name: row.name,
+                description: row.description,
                 durationMinutes: row.durationMinutes,
                 priceCents: row.priceCents,
                 currency: row.currency,
