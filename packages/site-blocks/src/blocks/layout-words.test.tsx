@@ -281,7 +281,7 @@ describe("enquiry split's ways to reach", () => {
                 </EnquirySplit>,
             ),
         );
-        expect(before).toMatch(/Call \+44/);
+        expect(before).toContain("Call us");
         expect(before).toContain("WhatsApp");
         const after = text(
             render(
@@ -296,9 +296,28 @@ describe("enquiry split's ways to reach", () => {
                 </EnquirySplit>,
             ),
         );
-        expect(after).toMatch(/Ring \+44/);
+        expect(after).toContain("Ring");
         expect(after).toContain("Chat");
         expect(after).not.toContain("WhatsApp");
+    });
+
+    it("each way has its mark, the number for a screen reader, and the merchant's notes", () => {
+        const { container } = render(
+            <EnquirySplit
+                content={content({
+                    callNote: "Tue to Sun, 10 am to 8 pm",
+                    whatsappNote: "Usually within an hour",
+                })}
+                reach={reach}
+            >
+                form
+            </EnquirySplit>,
+        );
+        const rows = [...container.querySelectorAll("li a")];
+        expect(rows.every((a) => a.querySelector("svg"))).toBe(true);
+        expect(rows[0]?.getAttribute("aria-label")).toMatch(/^Call us \+44/);
+        expect(rows[0]?.textContent).toContain("Tue to Sun, 10 am to 8 pm");
+        expect(rows[1]?.textContent).toContain("Usually within an hour");
     });
 });
 

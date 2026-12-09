@@ -1213,7 +1213,7 @@ describe("bookings, reviews and contact layouts (U6)", () => {
             "data-testimonials-reviews",
             /from 126 reviews/,
         ],
-        ["enquiry", "split", "data-enquiry-split", /Call \+44 113 496 0000/],
+        ["enquiry", "split", "data-enquiry-split", /Call us/],
         ["enquiry", "photo", "data-enquiry-photo", /Gifts for a crowd/],
         ["enquiry", "reason", "data-enquiry-reason", /A group booking/],
         ["visitUs", "headline", "data-visit-headline", /Riverside Trade Park/],

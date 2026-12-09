@@ -295,6 +295,10 @@ const renderedEnquiry = z.object({
     /** The split layout's Call and WhatsApp words (5 Dec). */
     callLabel: z.string().optional(),
     whatsappLabel: z.string().optional(),
+    /** The split layout's notes beside them, and the line beside Send. */
+    callNote: z.string().optional(),
+    whatsappNote: z.string().optional(),
+    replyLine: z.string().optional(),
 });
 
 const renderedBooking = z.object({

@@ -569,6 +569,10 @@ export interface EnquiryContent {
     /** The split layout's Call and WhatsApp words (5 Dec). */
     callLabel?: string;
     whatsappLabel?: string;
+    /** The split layout's notes beside them, and the line beside Send. */
+    callNote?: string;
+    whatsappNote?: string;
+    replyLine?: string;
 }
 
 /**

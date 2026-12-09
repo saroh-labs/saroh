@@ -438,10 +438,37 @@ function EnquiryForm({
         }
     };
 
+    // The 5 Dec layouts set the name and email side by side (board
+    // FTB-Enquiry B): the first text box and the first email box, when the
+    // form has both; every other box runs the full width.
+    const nameField = fields.find((f) => f.type === "text");
+    const emailField = fields.find((f) => f.type === "email");
+    const paired =
+        fielded && nameField && emailField
+            ? new Set([nameField, emailField])
+            : new Set<(typeof fields)[number]>();
+    const wide = fielded ? "sm:col-span-full" : "";
+    const replyLine = fielded ? said(content.replyLine) : null;
+
+    const send = (
+        <button
+            type="submit"
+            disabled={submitting}
+            className={submitClasses(look)}
+            // The form's Send is the page's own action (U7).
+            {...(look ? { "data-site-primary": "" } : {})}
+        >
+            {submitting ? "Sending…" : (content.submitLabel ?? "Send")}
+        </button>
+    );
+
     const form = (
         <form
             {...NO_CAPTURE_ATTRS}
-            className={`mt-8 grid gap-[var(--site-grid-gap)] ${NO_CAPTURE_CLASS}`}
+            className={cn(
+                `mt-8 grid gap-[var(--site-grid-gap)] ${NO_CAPTURE_CLASS}`,
+                fielded && "sm:grid-cols-2",
+            )}
             onSubmit={onSubmit}
             noValidate
         >
@@ -486,6 +513,7 @@ function EnquiryForm({
                             key={i}
                             field={field}
                             look={look}
+                            fielded={fielded}
                             value={values[field.name] ?? ""}
                             disabled={submitting}
                             onPick={(value) => setValue(field.name, value)}
@@ -494,13 +522,21 @@ function EnquiryForm({
                     );
                 }
                 return (
-                    <div key={i} className="grid gap-1.5">
+                    <div
+                        key={i}
+                        className={cn(
+                            "grid gap-1.5",
+                            !paired.has(field) && wide,
+                        )}
+                    >
                         <label
                             htmlFor={fieldId}
                             className="text-site-fg text-sm font-medium"
                         >
                             {label}
-                            {field.required ? (
+                            {field.required && fielded ? (
+                                <NeededMark />
+                            ) : field.required ? (
                                 // The label's own colour, not a red: the
                                 // glyph is the signal, and --site-fg is
                                 // the one colour measured against the
@@ -544,23 +580,36 @@ function EnquiryForm({
             })}
 
             {state.kind === "error" ? (
-                <p role="alert" className={destructiveAlertClasses}>
+                <p role="alert" className={cn(destructiveAlertClasses, wide)}>
                     {state.message}
                 </p>
             ) : null}
             {state.kind === "test-release" ? (
-                <TestReleaseStop live={ENQUIRY_LIVE} nothing="sent" />
+                <div className={wide}>
+                    <TestReleaseStop live={ENQUIRY_LIVE} nothing="sent" />
+                </div>
             ) : null}
 
-            <button
-                type="submit"
-                disabled={submitting}
-                className={submitClasses(look)}
-                // The form's Send is the page's own action (U7).
-                {...(look ? { "data-site-primary": "" } : {})}
-            >
-                {submitting ? "Sending…" : (content.submitLabel ?? "Send")}
-            </button>
+            {fielded ? (
+                <div
+                    className={cn(
+                        "flex flex-wrap items-center gap-x-4 gap-y-2",
+                        wide,
+                    )}
+                >
+                    {send}
+                    {replyLine ? (
+                        <p
+                            data-enquiry-reply-line=""
+                            className="text-site-muted text-[14px]"
+                        >
+                            {replyLine}
+                        </p>
+                    ) : null}
+                </div>
+            ) : (
+                send
+            )}
         </form>
     );
 
@@ -629,6 +678,7 @@ function EnquiryFrame({
 function ChoiceField({
     field,
     look,
+    fielded = false,
     value,
     disabled,
     onPick,
@@ -636,16 +686,25 @@ function ChoiceField({
 }: {
     field: RenderedEnquiry["fields"][number];
     look?: LookId;
+    /** A 5 Dec layout: the full row, and "(needed)" for a required one. */
+    fielded?: boolean;
     value: string;
     disabled: boolean;
     onPick: (value: string) => void;
     error: React.ReactNode;
 }) {
     return (
-        <fieldset data-choice-field="" className="grid gap-2">
+        <fieldset
+            data-choice-field=""
+            className={cn("grid gap-2", fielded && "sm:col-span-full")}
+        >
             <legend className="text-site-fg mb-2 text-sm font-medium">
                 {field.label || field.name}
-                {field.required ? <span aria-hidden="true">{" *"}</span> : null}
+                {field.required && fielded ? (
+                    <NeededMark />
+                ) : field.required ? (
+                    <span aria-hidden="true">{" *"}</span>
+                ) : null}
             </legend>
             <div className="flex flex-wrap gap-2">
                 {choiceOptions(field).map((option) => (
@@ -672,6 +731,19 @@ function ChoiceField({
             </div>
             {error}
         </fieldset>
+    );
+}
+
+/**
+ * A required box's mark on the 5 Dec layouts, as the boards write it: the
+ * word, muted, never a red. Hidden from a screen reader, which hears the
+ * control's own `required`.
+ */
+function NeededMark() {
+    return (
+        <span aria-hidden="true" className="text-site-muted font-normal">
+            {" (needed)"}
+        </span>
     );
 }
 

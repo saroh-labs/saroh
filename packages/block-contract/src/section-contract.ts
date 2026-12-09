@@ -1799,6 +1799,14 @@ const enquiryV1 = z
         /** The split layout's Call and WhatsApp words (5 Dec). */
         callLabel: layoutLabel,
         whatsappLabel: layoutLabel,
+        /**
+         * The split layout's notes beside Call and WhatsApp ("Tue to Sun,
+         * 10 am to 8 pm", "Usually within an hour"), and the line beside
+         * Send on every 5 Dec layout ("We reply within a day"). ABSENT, none.
+         */
+        callNote: layoutLine,
+        whatsappNote: layoutLine,
+        replyLine: layoutLine,
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();
