@@ -65,24 +65,25 @@ export function PlansClub({
     return (
         <section
             data-plans-club=""
-            className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
+            className={cn(
+                "text-site-fg w-full",
+                // The board's club runs edge to edge beside its photo; with
+                // none, the words keep the page's width.
+                !image &&
+                    "mx-auto max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]",
+            )}
         >
-            <h2
-                data-site-title=""
-                className="font-site-heading mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
+            {/* The board draws no title row: the club's name leads. The
+                section's own title still names it for a screen reader. */}
+            <h2 data-site-title="" className="sr-only">
                 {title}
             </h2>
-            {intro ? (
-                <p className="text-site-body -mt-1.5 mb-5 max-w-[60ch] text-[15px] leading-relaxed">
-                    {intro}
-                </p>
-            ) : null}
-            {children}
             <div
                 className={cn(
-                    "bg-site-surface grid overflow-hidden rounded-[calc(var(--site-radius)*1.4)]",
-                    image && "md:min-h-[520px] md:grid-cols-2",
+                    "bg-site-surface grid",
+                    image
+                        ? "md:min-h-[720px] md:grid-cols-2"
+                        : "overflow-hidden rounded-[calc(var(--site-radius)*1.4)]",
                 )}
             >
                 {image ? (
@@ -102,8 +103,21 @@ export function PlansClub({
                         className="aspect-[4/3] size-full object-cover md:aspect-auto"
                     />
                 ) : null}
-                <div className="grid content-center gap-4 p-6 sm:p-10 lg:p-16">
-                    <p className="flex flex-wrap items-center gap-2">
+                <div
+                    className={cn(
+                        "grid content-center gap-5",
+                        image
+                            ? "px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)] lg:px-20 lg:py-24"
+                            : "p-6 sm:p-10 lg:p-16",
+                    )}
+                >
+                    {intro ? (
+                        <p className="text-site-body max-w-[60ch] text-[15px] leading-relaxed">
+                            {intro}
+                        </p>
+                    ) : null}
+                    {children}
+                    <p className="flex flex-wrap items-center gap-2 empty:hidden">
                         {eyebrow(lead) ? (
                             <span className="text-site-muted text-[12px] font-bold uppercase tracking-[0.08em]">
                                 {eyebrow(lead)}
@@ -115,11 +129,11 @@ export function PlansClub({
                             </span>
                         ) : null}
                     </p>
-                    <h3 className="font-site-heading text-[calc(2.5rem*var(--site-heading-scale))] font-semibold leading-none tracking-[-0.02em] sm:text-[calc(3.25rem*var(--site-heading-scale))]">
+                    <h3 className="font-site-heading text-[calc(clamp(2.5rem,3vw_+_1.5rem,4rem)*var(--site-heading-scale))] font-semibold leading-none tracking-[-0.02em]">
                         {lead.name}
                     </h3>
                     {leadDescription ? (
-                        <p className="text-site-body max-w-[44ch] text-[17px] leading-relaxed">
+                        <p className="text-site-body max-w-[440px] text-[19px] leading-relaxed">
                             {leadDescription}
                         </p>
                     ) : null}

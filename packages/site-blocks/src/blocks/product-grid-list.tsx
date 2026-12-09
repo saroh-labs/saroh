@@ -35,7 +35,7 @@ const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
 const button =
-    "border-site-rule text-site-fg inline-flex min-h-11 w-full items-center justify-center rounded-[var(--site-radius)] border px-3.5 text-[14px] font-semibold";
+    "border-site-rule text-site-fg inline-flex min-h-11 w-full items-center justify-center rounded-[var(--site-radius)] border px-3.5 text-[15px] font-semibold";
 
 /** The row button's classes: a section button's style, or the row's own. */
 function rowButton(style: string | null | undefined): string {
@@ -87,8 +87,8 @@ export function ListRows({
                         className={cn(
                             "border-site-border text-site-fg grid items-start gap-x-4 gap-y-3 border-b py-4 sm:items-center sm:gap-x-7 sm:py-5",
                             show.photo
-                                ? "grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)_auto_180px]"
-                                : "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_180px]",
+                                ? "grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)_140px_180px]"
+                                : "grid-cols-1 sm:grid-cols-[minmax(0,1fr)_140px_180px]",
                         )}
                     >
                         {show.photo ? <Photo product={p} href={href} /> : null}
@@ -98,7 +98,7 @@ export function ListRows({
                                     {eyebrow}
                                 </span>
                             ) : null}
-                            <h3 className="font-site-heading text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:break-word]">
+                            <h3 className="font-site-heading text-[calc(1.5rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:break-word]">
                                 {href !== null ? (
                                     <SiteLink
                                         href={href}
@@ -114,7 +114,7 @@ export function ListRows({
                                 )}
                             </h3>
                             {words ? (
-                                <p className="text-site-body text-[14px] leading-normal [text-wrap:pretty]">
+                                <p className="text-site-muted text-[16px] leading-normal [text-wrap:pretty]">
                                     {words}
                                 </p>
                             ) : null}
@@ -139,7 +139,7 @@ export function ListRows({
                         {show.price ? (
                             <span
                                 className={cn(
-                                    "text-[16px] font-bold tabular-nums sm:text-right",
+                                    "text-[17px] font-semibold tabular-nums sm:text-right",
                                     show.photo &&
                                         "col-start-2 -mt-2 sm:col-start-auto sm:mt-0",
                                     p.soldOut && "text-site-muted",
