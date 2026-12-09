@@ -124,7 +124,7 @@ export function PostArticle({
                         >
                             <path d="M19 12H5M11 6l-6 6 6 6" />
                         </svg>
-                        {backLabel?.trim() || "All posts"}
+                        {backLabel?.trim() ? backLabel.trim() : "All posts"}
                     </Link>
                 ) : null}
                 {post.category ? (
