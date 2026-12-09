@@ -124,7 +124,7 @@ export function ListTableHead({
             aria-hidden={role ? undefined : true}
             className={cn(
                 listTable.head,
-                "sticky top-[var(--sticky-top,-9999px)] z-10",
+                "sticky top-[var(--sticky-top,-9999px)] z-20",
                 className,
             )}
             {...props}

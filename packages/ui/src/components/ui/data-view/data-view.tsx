@@ -292,7 +292,7 @@ export function DataView<TRow>({
                         // The head stays while the rows scroll under it. A
                         // stuck cell loses its collapsed rule: a shadow
                         // draws it.
-                        className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-muted [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]"
+                        className="[&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-muted [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]"
                     >
                         {/* A faint head fill and a stronger rule, as the
                                 applied Products screen draws it. */}

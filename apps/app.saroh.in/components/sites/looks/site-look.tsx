@@ -76,30 +76,32 @@ export function SiteLook({
                     title="Colours"
                     description="The palette every page of your site wears."
                 >
-                    <div className="-mx-2 -mt-2 max-w-md">
-                        <SiteColoursCard
-                            style={kept ?? site.style}
-                            options={site.styleOptions}
-                            rules={styleChoiceRules(
-                                site.styleAccess,
-                                site.style,
-                                site.styleOptions,
-                                site.liveLook ?? null,
-                            )}
-                            readOnly={!site.can.edit || saving}
-                            onChange={(next) => void keep(next)}
-                        />
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
-                        <Button asChild variant="outline" size="sm">
-                            <IntentLink href={`/sites/${site.id}`}>
-                                Open editor
-                            </IntentLink>
-                        </Button>
-                        <p className="text-sm text-muted-foreground">
-                            Fonts, your own colours and the rest of the look are
-                            in the editor.
-                        </p>
+                    <div className="grid gap-3 p-4">
+                        <div className="-mx-2 -mt-2 max-w-md">
+                            <SiteColoursCard
+                                style={kept ?? site.style}
+                                options={site.styleOptions}
+                                rules={styleChoiceRules(
+                                    site.styleAccess,
+                                    site.style,
+                                    site.styleOptions,
+                                    site.liveLook ?? null,
+                                )}
+                                readOnly={!site.can.edit || saving}
+                                onChange={(next) => void keep(next)}
+                            />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button asChild variant="outline" size="sm">
+                                <IntentLink href={`/sites/${site.id}`}>
+                                    Open editor
+                                </IntentLink>
+                            </Button>
+                            <p className="text-sm text-muted-foreground">
+                                Fonts, your own colours and the rest of the look
+                                are in the editor.
+                            </p>
+                        </div>
                     </div>
                 </Section>
             </Group>
