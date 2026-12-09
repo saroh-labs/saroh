@@ -139,11 +139,21 @@ describe.each(LOOKS)("header layouts under %s", (look) => {
                     name: "Your bag, 2 items",
                 }),
             ).toHaveTextContent("2");
-            expect(
-                within(el(drawn)).getByRole("link", {
-                    name: "Your account",
-                }),
-            ).toHaveAttribute("href", "/account");
+            // Minimal keeps Sign in in its menu sheet, not the row
+            // (FTT-Chrome D).
+            if (layout === "minimal") {
+                expect(
+                    within(el(drawn)).queryByRole("link", {
+                        name: "Your account",
+                    }),
+                ).toBeNull();
+            } else {
+                expect(
+                    within(el(drawn)).getByRole("link", {
+                        name: "Your account",
+                    }),
+                ).toHaveAttribute("href", "/account");
+            }
             expect(
                 within(el(drawn)).getByRole("link", {
                     name: "Marigold Lane, home",
@@ -162,13 +172,18 @@ describe.each(LOOKS)("header layouts under %s", (look) => {
             expect(drawn.className.split(/\s+/)).not.toContain("sticky");
             // No second row of pages under it.
             expect(drawn.querySelector("[data-site-phone-row]")).toBeNull();
-            // The header's Book gives way on a phone; the bar carries it.
-            // A whole class, not a run of two glued together.
-            expect(
-                drawn
-                    .querySelector("[data-site-header-action]")
-                    ?.className.split(/\s+/),
-            ).toContain("max-[699px]:hidden");
+            // Split, centred and over-photo draw no main button: its page
+            // is in the menu (FTT-Chrome A, B). Elsewhere the header's Book
+            // gives way on a phone; the bar carries it. A whole class, not
+            // a run of two glued together.
+            const action = drawn.querySelector("[data-site-header-action]");
+            if (layout === "announcement" || layout === "minimal") {
+                expect(action?.className.split(/\s+/)).toContain(
+                    "max-[699px]:hidden",
+                );
+            } else {
+                expect(action).toBeNull();
+            }
             expect(
                 within(el(drawn)).getByRole("button", {
                     name: "Menu",

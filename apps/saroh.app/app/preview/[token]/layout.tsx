@@ -18,7 +18,7 @@ import { KEEP_LINKS_INSIDE } from "@/lib/preview-links";
 import { getPreviewByToken } from "@/lib/publication";
 import { SITE_FACES } from "@/lib/site-fonts";
 import { previewIconMetadata } from "@/lib/site-icon";
-import { SiteFooter, SiteHeader } from "@saroh/site-blocks";
+import { SiteFooter, SiteHeader, siteMenuEntries } from "@saroh/site-blocks";
 
 /**
  * A draft, shown to whoever holds the link (#198).
@@ -120,6 +120,7 @@ export default async function PreviewLayout({
             <SiteFooter
                 look={look}
                 chrome={chrome}
+                navigation={siteMenuEntries({ navigation, modules })}
                 footer={snapshot.site.footer}
                 name={snapshot.site.name}
                 // The header's menu again at the foot, as the live site

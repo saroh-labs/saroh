@@ -2,7 +2,9 @@ import type { ChromeWords, LookId, SocialNetwork } from "@saroh/block-contract";
 import { mapLinkOrNull } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
+import { OpenLine } from "./blocks/visit-us-map";
 import type { OpeningHoursDay } from "./lib/opening-hours";
+import { FALLBACK_TIME_ZONE, weekSummary } from "./lib/opening-hours";
 import { phoneText } from "./lib/phone";
 import { isSocialLink } from "./lib/public-contact";
 import { CHROME_WORD_DEFAULTS } from "./look-chrome";
@@ -112,6 +114,52 @@ export function lookFooterClasses(look: LookId) {
     };
 }
 
+/**
+ * A chosen footer layout's column heading (`band`, `line`, `address`; the
+ * FTT chrome boards): sentence case in the body face, 16px, 600. No
+ * tracked capitals (hallmark floor).
+ */
+export const CHOSEN_FOOTER_HEADING =
+    "font-site-body text-site-footer-fg m-0 mb-2 text-[16px] font-semibold leading-snug";
+
+/**
+ * The week as one line in the footer (the FTT chrome boards' "Open until
+ * 8 pm", then the days): open now read in the browser, the week's summary
+ * drawn on the server. In the footer's own colours.
+ */
+export function FooterTodayLine({
+    week,
+    timeZone,
+    now,
+}: {
+    week: readonly OpeningHoursDay[];
+    timeZone?: string | null;
+    now?: Date;
+}) {
+    const summary = weekSummary(week);
+    return (
+        <div
+            data-site-hours=""
+            className="grid gap-1 [--site-fg:var(--site-footer-fg)]"
+        >
+            <OpenLine
+                week={[...week]}
+                timeZone={
+                    timeZone?.trim() ? timeZone.trim() : FALLBACK_TIME_ZONE
+                }
+                now={now}
+                closedDates={[]}
+                todayHours={null}
+            />
+            {summary ? (
+                <p className="text-site-footer-muted m-0 text-[15px]">
+                    {summary}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
 /** The label over a place's week, one step quieter than a column heading. */
 const HOURS_LABEL =
     "font-site-body m-0 mb-1.5 text-[12px] font-bold uppercase leading-snug tracking-[0.1em]";
@@ -206,7 +254,13 @@ export function FooterContact({
     leading = null,
     trailing = null,
     words,
+    headingClassName,
+    oneLineHours = false,
 }: {
+    /** A chosen layout's column headings (`CHOSEN_FOOTER_HEADING`). */
+    headingClassName?: string;
+    /** The week as one line (`FooterTodayLine`), not a table. */
+    oneLineHours?: boolean;
     contact: SiteContact | null | undefined;
     /**
      * The merchant's words for the headings and links (`chrome.words`:
@@ -229,16 +283,17 @@ export function FooterContact({
 }) {
     const { phone, email, places, address, social } = shownContact(contact);
     if (!hasFooterFacts(contact)) return null;
-    const heading = look ? LOOK_COLUMN_HEADING[look] : COLUMN_HEADING;
+    const heading =
+        headingClassName ?? (look ? LOOK_COLUMN_HEADING[look] : COLUMN_HEADING);
     const tap = look
         ? look === "live"
             ? `${LOOK_FOOTER_LINK} ${LIVE_LINK}`
             : LOOK_FOOTER_LINK
         : TAP_LINK;
     const centred = look === "quiet";
-    const hoursLabel = look
-        ? `${HOURS_LABEL} text-site-footer-muted`
-        : HOURS_LABEL;
+    const hoursLabel =
+        headingClassName ??
+        (look ? `${HOURS_LABEL} text-site-footer-muted` : HOURS_LABEL);
 
     const whatsapp = reachOf({ phone, email, social }).whatsapp;
     // Said in words under "Talk", so not again as an icon.
@@ -278,7 +333,18 @@ export function FooterContact({
                     : "grid grid-cols-1 gap-x-10 gap-y-9 text-left text-[14.5px] leading-relaxed sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
             }
         >
-            {week ? (
+            {week && oneLineHours ? (
+                <section data-site-footer-hours="">
+                    <h2 className={heading}>
+                        {words?.hours ?? CHROME_WORD_DEFAULTS.hours}
+                    </h2>
+                    <FooterTodayLine
+                        week={week}
+                        timeZone={contact?.timeZone}
+                        now={now}
+                    />
+                </section>
+            ) : week ? (
                 <section data-site-footer-hours="">
                     <FooterHours
                         hours={week}

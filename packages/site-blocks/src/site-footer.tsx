@@ -147,7 +147,13 @@ export function SiteFooter({
     action = null,
     session = null,
     chrome = null,
+    navigation,
 }: {
+    /**
+     * The site's menu: the `band`, `line` and `address` footers list it
+     * (the FTT chrome boards). Absent, they list none.
+     */
+    navigation?: readonly { label: string; href: string }[];
     /**
      * The owner's footer layout (KTD-6, `SiteStyle.chrome`). Absent draws
      * the look's footer, or Classic's, unchanged; a Classic site with a
@@ -213,6 +219,10 @@ export function SiteFooter({
             <LookFooter
                 look={drawn}
                 layout={chrome?.footer}
+                navigation={navigation?.map((item) => ({
+                    label: item.label,
+                    href: underBasePath(basePath, item.href),
+                }))}
                 words={chrome?.words}
                 now={now}
                 name={name}

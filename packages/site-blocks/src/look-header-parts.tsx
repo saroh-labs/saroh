@@ -35,6 +35,9 @@ export const LOOK_EASE =
 const FILLS_WHEN_GONE =
     "[html[data-site-primary=gone]_&]:border-site-accent [html[data-site-primary=gone]_&]:bg-site-accent [html[data-site-primary=gone]_&]:text-site-accent-fg";
 
+/** Filled from the start: the accent, its own text colour. */
+const FILLED = "!border-site-accent !bg-site-accent !text-site-accent-fg";
+
 /** The header's main button per look, as each fixed board draws it. */
 const ACTION: Record<LookId, string> = {
     // VAHeader / VA01: square, an ink hairline, small; never on a phone
@@ -59,6 +62,7 @@ export function LookActionLink({
     look,
     basePath = "",
     phone = true,
+    filled = false,
 }: {
     action: SiteHeaderAction;
     look: LookId;
@@ -68,6 +72,9 @@ export function LookActionLink({
      * layout (KTD-6): the one sticky bar carries the main action there.
      */
     phone?: boolean;
+    /** Filled in the accent from the first paint (the announcement and
+     * minimal header layouts), not an outline that fills later. */
+    filled?: boolean;
 }) {
     const path = useCurrentPath();
     // Kept apart so the class sorter cannot trim the space that keeps it apart from the look's classes.
@@ -77,7 +84,7 @@ export function LookActionLink({
         <Link
             href={action.href}
             data-site-header-action=""
-            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phoneRule} ${FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
+            className={`inline-flex h-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap ${ACTION[look]}${phoneRule} ${filled ? FILLED : FILLS_WHEN_GONE} ${LOOK_RING} ${LOOK_EASE} active:opacity-80`}
         >
             {action.label}
         </Link>
@@ -111,9 +118,12 @@ export function LookNavRow({
     items: all,
     look,
     start = false,
+    big = false,
 }: {
     items: SiteNavItem[];
     look: LookId;
+    /** 16px, 500: a chosen header layout's menu (FTT-Chrome A). */
+    big?: boolean;
     /**
      * Set from the start of its column: the `centred` header layout, whose
      * menu sits left of the name under every look (Live's pills included).
@@ -139,7 +149,7 @@ export function LookNavRow({
                         aria-current={
                             isCurrent(item.href, current) ? "page" : undefined
                         }
-                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link} ${LOOK_RING} ${LOOK_EASE}`}
+                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link}${big ? "!text-[16px] !font-medium" : ""} ${LOOK_RING} ${LOOK_EASE}`}
                     >
                         {item.label}
                     </Link>
