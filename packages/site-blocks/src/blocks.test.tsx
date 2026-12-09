@@ -1278,6 +1278,52 @@ describe("bookings, reviews and contact layouts (U6)", () => {
         expect(drawn({}, false).innerHTML).toBe("");
     });
 
+    it("reviews: bars per star, and a copied review's date, product and reply", () => {
+        const { container } = render(
+            <TestimonialsSection
+                content={{
+                    variant: "reviews",
+                    items: [
+                        {
+                            quote: "Strong enough for a long boil.",
+                            name: "Ritika",
+                            rating: 5,
+                            reviewedAt: "2026-12-02T10:00:00.000Z",
+                            productName: "Mangalam Assam, 250 g",
+                            reply: "Thank you, Ritika.",
+                        },
+                        { quote: "Typed by hand.", name: "Arjun K." },
+                    ],
+                    reviewSummary: {
+                        average: 4.8,
+                        count: 5,
+                        byStar: [0, 0, 0, 1, 4],
+                    },
+                }}
+            />,
+        );
+        const bars = container.querySelectorAll("[data-review-bars] li");
+        expect([...bars].map((li) => li.textContent)).toEqual([
+            "5 stars4",
+            "4 stars1",
+            "3 stars0",
+            "2 stars0",
+            "1 star0",
+        ]);
+        expect(container.querySelector("time")?.textContent).toBe("2 Dec");
+        expect(
+            container.querySelector("[data-review-product]")?.textContent,
+        ).toBe("Mangalam Assam, 250 g");
+        expect(container.textContent).toContain("Ritika bought");
+        expect(
+            container.querySelector("[data-review-reply]")?.textContent,
+        ).toBe("Reply: Thank you, Ritika.");
+        // Only the copied review carries them.
+        expect(
+            container.querySelectorAll("[data-review-product]"),
+        ).toHaveLength(1);
+    });
+
     it("questions, split: Call, WhatsApp and Message only when asked to show them", () => {
         const reach = {
             phone: "+441134960000",

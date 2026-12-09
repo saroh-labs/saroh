@@ -308,7 +308,11 @@ export const SAMPLE_REACH: BusinessReach = {
 };
 
 /** The reviews layout's average and count in a picture (U6): a sample. */
-export const SAMPLE_REVIEW_SUMMARY = { average: 4.8, count: 126 };
+export const SAMPLE_REVIEW_SUMMARY = {
+    average: 4.8,
+    count: 126,
+    byStar: [1, 1, 4, 17, 103],
+};
 
 /**
  * Open times for previewing `booking`: tomorrow and the day after, mornings,

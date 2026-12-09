@@ -387,6 +387,14 @@ const renderedTestimonials = z.object({
                 name: z.string(),
                 role: z.string().optional(),
                 rating: z.number().int().min(1).max(5).optional(),
+                /**
+                 * A copied review's date, product and the merchant's reply,
+                 * added by the API's live read for the reviews layout
+                 * (`review-live.ts`); never stored.
+                 */
+                reviewedAt: z.string().optional(),
+                productName: z.string().optional(),
+                reply: z.string().optional(),
             }),
         )
         .min(1),
@@ -398,7 +406,12 @@ const renderedTestimonials = z.object({
      * (U3, `review-live.ts`); never stored. Absent: no published review.
      */
     reviewSummary: z
-        .object({ average: z.number(), count: z.number().int() })
+        .object({
+            average: z.number(),
+            count: z.number().int(),
+            /** How many at one to five stars; absent from an older API. */
+            byStar: z.array(z.number().int().min(0)).length(5).optional(),
+        })
         .optional(),
     /** The reviews layout's line under the average (5 Dec). */
 });
