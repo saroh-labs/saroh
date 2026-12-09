@@ -152,6 +152,12 @@ async function shopSortedByPrice(page: Page, look: string) {
     // An unknown sort leaves the address: one page for the page cache.
     await page.goto(`${SITE}/shop?sort=nonsense`);
     await expect(page).toHaveURL(/\/shop$/);
+    // The every-product address draws the listing (D46: it once threw on
+    // the server's category read), and a category the shop has none of
+    // leaves the address, keeping ?all and the sort.
+    await page.goto(`${SITE}/shop?all=1&sort=price-asc&category=nothing-here`);
+    await expect(page).toHaveURL(/\/shop\?all=1&sort=price-asc$/);
+    await expect(page.locator(`[data-shop-look="${look}"]`)).toBeVisible();
 }
 
 test.describe("the shop in each look", { tag: "@serial" }, () => {
@@ -310,7 +316,7 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 await expect(collect).toHaveAttribute("aria-checked", "true");
                 const place = visible(page, "[data-place-order]");
                 await expect(place).toHaveText(
-                    /^Place order · pay .+ at pick-up$/,
+                    /^Place order, pay .+ at pick-up$/,
                 );
                 // Nothing here may open a provider's window.
                 await page.route("https://checkout.razorpay.com/**", (r) =>

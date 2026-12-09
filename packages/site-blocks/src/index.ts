@@ -230,7 +230,8 @@ export { ProductPageSkeleton } from "./product/product-page-skeleton";
 // The shop on a merchant's site (G11), `/shop`: every product its
 // sells-from storefront sells, each card opening the product page.
 export { hasValidCardExtras } from "./lib/product-grid-read";
-export { ShopUnavailable, shopCategoryOf } from "./product/shop-listing";
+export { shopCategoryOf } from "./product/shop-category";
+export { ShopUnavailable } from "./product/shop-listing";
 export type { QuickAddOption, ShopListingCard } from "./product/shop-listing";
 export {
     SHOP_SORTS,

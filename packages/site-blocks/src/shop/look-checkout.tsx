@@ -162,8 +162,8 @@ export function lookPlaceLabel(input: {
     if (!input.total) return "Place order";
     if (input.pay === "ON_HANDOVER") {
         return input.way === "PICKUP"
-            ? `Place order · pay ${input.total} at pick-up`
-            : `Place order · pay ${input.total} on delivery`;
+            ? `Place order, pay ${input.total} at pick-up`
+            : `Place order, pay ${input.total} on delivery`;
     }
     return `Pay ${input.total}`;
 }
@@ -257,6 +257,20 @@ export function payingWords(
     }
 }
 
+/**
+ * A look's checkout headings (5 Dec board, Checkout A): each step at 30px
+ * and "Your order" at 26px, set left, in each look's own weight. Smaller
+ * than the booking flow's steps, which share `bookStyles`. Classic keeps
+ * its own.
+ */
+const CHECKOUT_TYPE: Record<LookId, string> = {
+    folio: "font-site-heading font-light leading-tight tracking-[-0.015em]",
+    quiet: "font-site-heading font-normal leading-[1.1] tracking-[-0.01em]",
+    live: "font-site-heading font-extrabold leading-[0.95] tracking-[-0.035em] [font-stretch:80%]",
+};
+const CHECKOUT_STEP = "text-[calc(1.875rem*var(--site-heading-scale,1))]";
+const CHECKOUT_ORDER = "text-[calc(1.625rem*var(--site-heading-scale,1))]";
+
 /** A step's heading: its number in a disc, a tick once it's done. */
 function StepHead({
     id,
@@ -276,7 +290,9 @@ function StepHead({
             id={id}
             className={cn(
                 "text-site-fg flex items-center gap-3",
-                bookStyles(look).heading,
+                look
+                    ? cn(CHECKOUT_TYPE[look], CHECKOUT_STEP)
+                    : bookStyles(look).heading,
             )}
         >
             <span
@@ -811,27 +827,54 @@ export function LookCheckout({
                     .map((l) => (
                         <li
                             key={lineKey(l)}
-                            className="border-site-border flex items-center gap-3 border-b border-dotted py-3"
+                            data-checkout-line=""
+                            className={cn(
+                                "border-site-border flex gap-3 border-b py-3",
+                                look
+                                    ? "items-start"
+                                    : "items-center border-dotted",
+                            )}
                         >
                             {l.image ? (
                                 <img
                                     src={l.image.url}
                                     alt=""
-                                    width={48}
-                                    height={48}
+                                    width={look ? 56 : 48}
+                                    height={look ? 56 : 48}
                                     {...siteImage("below", {
                                         src: l.image.url,
-                                        sizes: "48px",
+                                        sizes: look ? "56px" : "48px",
                                     })}
-                                    className="rounded-site-photo size-12 shrink-0 object-cover"
+                                    className={cn(
+                                        "rounded-site-photo shrink-0 object-cover",
+                                        look ? "size-14" : "size-12",
+                                    )}
                                 />
                             ) : null}
-                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                                {l.quantity} × {l.name}
-                                {l.variantTitle
-                                    ? `, ${l.variantTitle.toLowerCase()}`
-                                    : ""}
-                            </span>
+                            {look ? (
+                                // A look's line (Checkout A): the name, its
+                                // option and how many, one under another.
+                                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                    <span className="block font-semibold">
+                                        {l.name}
+                                    </span>
+                                    {l.variantTitle ? (
+                                        <span className="text-site-muted block text-[14px]">
+                                            {l.variantTitle}
+                                        </span>
+                                    ) : null}
+                                    <span className="text-site-muted block text-[14px] tabular-nums">
+                                        Qty {l.quantity}
+                                    </span>
+                                </span>
+                            ) : (
+                                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                    {l.quantity} × {l.name}
+                                    {l.variantTitle
+                                        ? `, ${l.variantTitle.toLowerCase()}`
+                                        : ""}
+                                </span>
+                            )}
                             <span className="tabular-nums">
                                 {formatAmount(l.amount, quote.currency)}
                             </span>
@@ -839,6 +882,16 @@ export function LookCheckout({
                     ))}
             </ul>
             <dl className="text-[15px]">
+                {look ? (
+                    // What the lines come to, before a code and the way
+                    // (Checkout A's sum rows).
+                    <div className="border-site-border flex gap-3 border-b py-3">
+                        <dt className="flex-1">Subtotal</dt>
+                        <dd className="tabular-nums">
+                            {formatAmount(quote.subtotal, quote.currency)}
+                        </dd>
+                    </div>
+                ) : null}
                 {applied && discount?.applied ? (
                     <div className="border-site-border flex gap-3 border-b border-dotted py-3">
                         <dt className="flex-1">Code {discount.code}</dt>
@@ -1061,7 +1114,15 @@ export function LookCheckout({
             data-look-checkout={look ?? "classic"}
             className="max-w-site-content mx-auto w-full px-[var(--site-page-margin,20px)] pb-[var(--site-section-padding,64px)] pt-10"
         >
-            <h1 className={shape.title}>{CHECKOUT_TITLE}</h1>
+            <h1
+                className={cn(
+                    shape.title,
+                    // Set left in every look (Checkout A), over the steps.
+                    look && "min-[700px]:text-left",
+                )}
+            >
+                {CHECKOUT_TITLE}
+            </h1>
 
             {/* A phone's order: one line at the top, opened to read it. */}
             {quote ? (
@@ -1540,15 +1601,20 @@ export function LookCheckout({
                     aria-labelledby={`${ids}-order`}
                     className={cn(
                         "hidden min-w-0 p-6 min-[1000px]:sticky min-[1000px]:top-24 min-[1000px]:block",
-                        look === "quiet"
-                            ? "border-site-fg border-t px-0"
+                        // A card in every look (Checkout A); Classic's panel.
+                        look
+                            ? "border-site-border bg-site-surface rounded-[var(--site-radius)] border"
                             : shape.panel,
                     )}
                 >
                     <div className="flex items-center justify-between gap-3">
                         <h2
                             id={`${ids}-order`}
-                            className={bookStyles(look).heading}
+                            className={
+                                look
+                                    ? cn(CHECKOUT_TYPE[look], CHECKOUT_ORDER)
+                                    : bookStyles(look).heading
+                            }
                         >
                             Your order
                         </h2>

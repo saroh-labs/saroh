@@ -388,6 +388,10 @@ function Stars({ rating, className }: { rating: number; className?: string }) {
     );
 }
 
+/** A look's breadcrumb link: muted, underlined on hover. */
+const crumbLink =
+    "coarse:inline-flex coarse:min-h-11 coarse:items-center rounded-sm underline-offset-4 hover:text-site-fg hover:underline";
+
 /** A section's title on the product page: the heading face, one size. */
 const sectionTitle =
     "font-site-heading flex items-center gap-2 text-[calc(1.0625rem*var(--site-heading-scale,1))] font-semibold tracking-[-0.01em]";
@@ -434,6 +438,20 @@ export default function ProductPage({
     const markers = preview && markersAsked;
     const business = useSiteBusiness();
     const taxName = taxWordOf(business);
+    // A look's live page carries its way back as a breadcrumb over the
+    // name (Product A); Classic keeps the back link over the page.
+    const crumbs = Boolean(look && !preview && back);
+    // A look's live page folds how an order reaches the customer and the
+    // returns words under the buy column (Product A), not under the price.
+    const deliveryAndReturns =
+        look && !preview && (facts || product.returns?.trim())
+            ? {
+                  facts,
+                  returns: product.returns?.trim()
+                      ? product.returns.trim()
+                      : null,
+              }
+            : null;
     const firstAvailable =
         product.variants.find((v) => v.stock !== "SOLD_OUT") ??
         product.variants.at(0);
@@ -502,7 +520,8 @@ export default function ProductPage({
         ...(product.warranty
             ? [{ label: "Warranty", value: product.warranty }]
             : []),
-        ...(product.returns
+        // Folded under the buy column instead, where a look draws it.
+        ...(product.returns && !deliveryAndReturns
             ? [{ label: "Returns", value: product.returns }]
             : []),
         ...(product.extras ?? []),
@@ -516,7 +535,33 @@ export default function ProductPage({
     // or leading the page when there are none.
     const buy = (
         <div className="min-w-0">
-            {product.categoryName ? (
+            {crumbs && back ? (
+                // A look's way back (Product A): "Shop / Nepal" over the
+                // name, the category opening its chip in the shop.
+                <nav aria-label="Breadcrumb" className="mb-3">
+                    <ol className="text-site-muted flex flex-wrap items-center gap-x-1.5 text-[15px]">
+                        <li>
+                            <a
+                                href={back.href}
+                                className={cn(crumbLink, focusRing)}
+                            >
+                                {back.label}
+                            </a>
+                        </li>
+                        {product.categoryName ? (
+                            <li className="flex items-center gap-x-1.5">
+                                <span aria-hidden="true">/</span>
+                                <a
+                                    href={`${back.href}?category=${encodeURIComponent(product.categoryName.trim())}`}
+                                    className={cn(crumbLink, focusRing)}
+                                >
+                                    {product.categoryName}
+                                </a>
+                            </li>
+                        ) : null}
+                    </ol>
+                </nav>
+            ) : product.categoryName ? (
                 <p className="text-site-muted text-xs font-semibold uppercase tracking-[0.12em]">
                     {product.categoryName}
                 </p>
@@ -627,7 +672,7 @@ export default function ProductPage({
                     Inclusive of all taxes
                 </p>
             ) : null}
-            {facts ? (
+            {facts && !deliveryAndReturns ? (
                 <p className="text-site-body mt-1 text-sm [overflow-wrap:anywhere]">
                     {facts}
                 </p>
@@ -803,6 +848,48 @@ export default function ProductPage({
                     <div className="mt-6">{action}</div>
                 </SelectionContext.Provider>
             ) : null}
+            {deliveryAndReturns ? (
+                <div className="border-site-border mt-6 border-t">
+                    <details
+                        data-product-returns=""
+                        className="border-site-border group border-b"
+                    >
+                        <summary
+                            className={cn(
+                                "text-site-fg flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold [&::-webkit-details-marker]:hidden",
+                                focusRing,
+                            )}
+                        >
+                            Delivery and returns
+                            {/* Decorative: `<details>` says whether it is
+                                open. A plus that turns to a cross. */}
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="18"
+                                height="18"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                aria-hidden="true"
+                                className="shrink-0 transition-transform group-open:rotate-45"
+                            >
+                                <path d="M12 6v12M6 12h12" />
+                            </svg>
+                        </summary>
+                        <div className="text-site-body grid gap-2 pb-[18px] text-[15px] leading-relaxed [overflow-wrap:anywhere]">
+                            {deliveryAndReturns.facts ? (
+                                <p>{deliveryAndReturns.facts}</p>
+                            ) : null}
+                            {deliveryAndReturns.returns ? (
+                                <p className="whitespace-pre-line">
+                                    {deliveryAndReturns.returns}
+                                </p>
+                            ) : null}
+                        </div>
+                    </details>
+                </div>
+            ) : null}
         </div>
     );
 
@@ -897,7 +984,7 @@ export default function ProductPage({
         <article className="bg-site-bg text-site-fg">
             {/* The way back to the shop: a product page reached from a
                 search or a shared link had no link to it but the menu. */}
-            {!preview && back ? (
+            {!preview && back && !crumbs ? (
                 <nav aria-label="Breadcrumb" className={cn(gutter, "pt-5")}>
                     <a
                         href={back.href}
@@ -930,7 +1017,11 @@ export default function ProductPage({
                 className={cn(
                     "grid gap-x-10 gap-y-7 pb-8 lg:gap-x-14",
                     gutter,
-                    !preview && back ? "pt-3 sm:pt-4" : "pt-4 sm:pt-6",
+                    !preview && back && !crumbs
+                        ? "pt-3 sm:pt-4"
+                        : crumbs
+                          ? "pt-8 sm:pt-10"
+                          : "pt-4 sm:pt-6",
                     hasPhotos
                         ? "md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
                         : about

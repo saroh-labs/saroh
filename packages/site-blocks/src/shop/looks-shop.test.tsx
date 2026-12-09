@@ -615,6 +615,25 @@ describe("/cart, the bag opened on arrival (KTD-3)", () => {
         }
     });
 
+    it("titles a look's bag large with its count beside it, and Keep shopping closes it (Bag A)", async () => {
+        fillBag();
+        const leave = vi.fn();
+        render(bag());
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        const title = within(sheet).getByRole("heading", { level: 2 });
+        expect(title).toHaveTextContent(/^Your bag 3 items$/);
+        expect(title.className).toContain("2.125rem");
+        expect(title.textContent).not.toContain("·");
+        fireEvent.click(
+            await within(sheet).findByRole("button", {
+                name: "Keep shopping",
+            }),
+        );
+        expect(leave).toHaveBeenCalledTimes(1);
+        stop();
+    });
+
     it("offers the shop from an empty bag", async () => {
         const leave = vi.fn();
         render(bag());
@@ -711,7 +730,7 @@ describe("the place button follows the choice", () => {
                 total: "₹560",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹560 at pick-up");
+        ).toBe("Place order, pay ₹560 at pick-up");
         expect(
             lookPlaceLabel({
                 pay: "ON_HANDOVER",
@@ -719,7 +738,7 @@ describe("the place button follows the choice", () => {
                 total: "₹600",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹600 on delivery");
+        ).toBe("Place order, pay ₹600 on delivery");
         expect(chargeWords("ON_HANDOVER", "PICKUP")).toBe(
             "Nothing is charged now. Pay at the counter when you pick it up.",
         );
@@ -895,7 +914,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             within(pays).getByRole("radio", { name: /Pay at pick-up/ }),
         );
         const place = placeButton();
-        expect(place).toHaveTextContent("Place order · pay ₹560 at pick-up");
+        expect(place).toHaveTextContent("Place order, pay ₹560 at pick-up");
         await act(async () => {
             fireEvent.click(place);
             await Promise.resolve();

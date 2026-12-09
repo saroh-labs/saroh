@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { categoriesOf } from "./shop-category";
 import type { ShopListingCard } from "./shop-listing";
-import { cardSaving, categoriesOf, ShopUnavailable } from "./shop-listing";
+import { cardSaving, ShopUnavailable } from "./shop-listing";
 
 /**
  * What the shop's cards share (G11). The grid itself is `LookShopListing`

@@ -198,7 +198,7 @@ test.describe("selling, end to end (#122)", () => {
                     .filter({ visible: true })
                     .first();
                 await expect(place).toHaveText(
-                    /^Place order · pay .+ at pick-up$/,
+                    /^Place order, pay .+ at pick-up$/,
                 );
                 // Nothing here may open a provider's window.
                 await site.route("https://checkout.razorpay.com/**", (r) =>

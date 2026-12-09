@@ -177,7 +177,8 @@ export function LookAddToBag({
         : !room && typeof selection.left === "number"
           ? allInBagWords(selection.left)
           : price
-            ? `${verb} · ${price}`
+            ? // A look says it with a comma (Product A); Classic is pinned.
+              `${verb}${look ? "," : " ·"} ${price}`
             : verb;
     const off = !added && !room;
 

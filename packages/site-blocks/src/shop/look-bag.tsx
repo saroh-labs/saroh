@@ -187,10 +187,22 @@ export function LookBagSheet({
     }, [bagPrint, api, round, draft.code]);
 
     const count = items.reduce((n, i) => n + i.quantity, 0);
+    const counted = `${count} ${count === 1 ? "item" : "items"}`;
+    // A look's bag (5 Dec board, Bag A): "Your bag" set large, the count
+    // beside it in muted words. Classic's stays as pinned (DEC-289).
     const title =
-        items.length === 0
-            ? "Your bag"
-            : `Your bag · ${count} ${count === 1 ? "item" : "items"}`;
+        items.length === 0 ? (
+            "Your bag"
+        ) : look ? (
+            <>
+                Your bag{" "}
+                <span className="text-site-muted font-site-body text-[15px] font-normal tracking-normal">
+                    {counted}
+                </span>
+            </>
+        ) : (
+            `Your bag · ${counted}`
+        );
 
     function undoRemove() {
         if (!removed) return;
@@ -204,7 +216,12 @@ export function LookBagSheet({
 
     if (items.length === 0) {
         return (
-            <SheetFrame look={look} title={title} onClose={onClose}>
+            <SheetFrame
+                look={look}
+                big={!!look}
+                title={title}
+                onClose={onClose}
+            >
                 <p className="text-site-body mt-3 text-[15px]">
                     Your bag is empty. Add something from the shop.
                 </p>
@@ -308,11 +325,28 @@ export function LookBagSheet({
                     {total ? <span>{total}</span> : null}
                 </button>
             )}
+            {look ? (
+                // Back to the page under the bag (5 Dec board, Bag A).
+                <button
+                    type="button"
+                    onClick={onClose}
+                    data-bag-keep-shopping=""
+                    className={cn(shape.link, "mx-auto mt-2 flex min-h-11")}
+                >
+                    Keep shopping
+                </button>
+            ) : null}
         </div>
     );
 
     return (
-        <SheetFrame look={look} title={title} onClose={onClose} footer={footer}>
+        <SheetFrame
+            look={look}
+            big={!!look}
+            title={title}
+            onClose={onClose}
+            footer={footer}
+        >
             {load.kind === "error" ? (
                 <div className="mt-3">
                     <p role="alert" className={destructiveAlertClasses}>
@@ -339,6 +373,7 @@ export function LookBagSheet({
                     Checking prices…
                 </p>
             ) : null}
+            {look && quote ? <FreeDeliveryBar quote={quote} /> : null}
             {quote ? (
                 <ul className="m-0 mt-2 list-none p-0">
                     {quote.lines.map((line) => (
@@ -415,6 +450,43 @@ export function LookBagSheet({
                   ))
                 : null}
         </SheetFrame>
+    );
+}
+
+/**
+ * "Add ₹119 more for free delivery." with a bar of how far the bag has
+ * come (5 Dec board, Bag A), while the location's free-delivery amount is
+ * still ahead. Nothing once it is reached, or with no such amount.
+ */
+export function FreeDeliveryBar({ quote }: { quote: CheckoutQuote }) {
+    const free = quote.freeDelivery;
+    const over = Number(free?.over);
+    const short = Number(free?.short);
+    if (!free?.short || !(over > 0) || !(short > 0)) return null;
+    const reached = Math.min(over, Math.max(0, over - short));
+    return (
+        <div data-bag-free-delivery="" className="mt-3.5">
+            <p className="text-[15px]">
+                Add{" "}
+                <b className="font-semibold tabular-nums">
+                    {formatAmount(free.short, quote.currency)}
+                </b>{" "}
+                more for free delivery.
+            </p>
+            <div
+                role="progressbar"
+                aria-label="Towards free delivery"
+                aria-valuemin={0}
+                aria-valuemax={over}
+                aria-valuenow={reached}
+                className="bg-site-border mt-2 h-1.5 overflow-hidden rounded-full"
+            >
+                <div
+                    className="bg-site-accent h-full rounded-full"
+                    style={{ width: `${(reached / over) * 100}%` }}
+                />
+            </div>
+        </div>
     );
 }
 

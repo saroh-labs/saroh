@@ -80,7 +80,7 @@ async function readNext(
 }
 
 const fill =
-    "inline-flex min-h-11 w-full items-center justify-center rounded-[var(--site-radius)] bg-site-accent px-5 text-[15px] font-semibold text-site-accent-fg";
+    "inline-flex min-h-12 w-full items-center justify-center rounded-[var(--site-radius)] bg-site-accent px-6 text-base font-semibold text-site-accent-fg";
 
 const chip =
     "border-site-border text-site-fg inline-flex min-h-11 items-center gap-2 rounded-[var(--site-radius)] border px-3.5 text-[15px] tabular-nums";
@@ -163,15 +163,15 @@ export function ServicesNextOpen({
                         key={service.id}
                         className={
                             showBook
-                                ? "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_9.5rem] sm:gap-x-8"
-                                : "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:gap-x-8"
+                                ? "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)_150px] sm:gap-x-8"
+                                : "border-site-border text-site-fg grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-3 border-b py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)] sm:gap-x-8"
                         }
                     >
                         <div className="col-span-full min-w-0 sm:col-span-1">
-                            <h3 className="font-site-heading text-[calc(1.375rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em]">
+                            <h3 className="font-site-heading text-[calc(1.75rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em]">
                                 {service.name}
                             </h3>
-                            <p className="text-site-muted mt-1 text-[15px] tabular-nums">
+                            <p className="text-site-muted mt-1 text-[16px] tabular-nums">
                                 {facts}
                             </p>
                             {showDescriptions && service.description ? (

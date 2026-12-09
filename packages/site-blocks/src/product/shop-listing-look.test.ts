@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shopCategoryOf } from "./shop-listing";
+import { shopCategoryOf } from "./shop-category";
 import {
     categoryHref,
     categoryOfHash,
