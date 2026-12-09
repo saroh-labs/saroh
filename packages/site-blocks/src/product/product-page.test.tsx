@@ -527,6 +527,66 @@ describe("the way back to the shop", () => {
     });
 });
 
+describe("a look's way back and its delivery and returns (Product A)", () => {
+    it("says Shop / category over the name, the category opening its chip", () => {
+        render(
+            <ProductPage
+                product={{ ...dress, categoryName: "Dresses" }}
+                preview={false}
+                look="quiet"
+                back={{ href: "/shop", label: "Shop" }}
+            />,
+        );
+        const navs = screen.getAllByRole("navigation", { name: "Breadcrumb" });
+        expect(navs).toHaveLength(1);
+        const crumbs = within(navs[0] as HTMLElement);
+        expect(crumbs.getByRole("link", { name: "Shop" })).toHaveAttribute(
+            "href",
+            "/shop",
+        );
+        expect(crumbs.getByRole("link", { name: "Dresses" })).toHaveAttribute(
+            "href",
+            "/shop?category=Dresses",
+        );
+    });
+
+    it("folds how it reaches you and the returns words under the buy column", () => {
+        render(
+            <ProductPage
+                product={{ ...dress, returns: "Exchanges within 7 days." }}
+                preview={false}
+                look="quiet"
+                facts="Pick-up free, or delivery ₹60."
+            />,
+        );
+        const fold = document.querySelector("[data-product-returns]");
+        expect(fold?.tagName).toBe("DETAILS");
+        expect(
+            within(fold as HTMLElement).getByText("Delivery and returns"),
+        ).toBeInTheDocument();
+        expect(fold).toHaveTextContent("Pick-up free, or delivery ₹60.");
+        expect(fold).toHaveTextContent("Exchanges within 7 days.");
+        // Said once: not under the price, not again in Details.
+        expect(
+            screen.getAllByText("Pick-up free, or delivery ₹60."),
+        ).toHaveLength(1);
+        expect(screen.queryByText("Returns")).toBeNull();
+    });
+
+    it("leaves Classic's page as it was", () => {
+        render(
+            <ProductPage
+                product={{ ...dress, returns: "Exchanges within 7 days." }}
+                preview={false}
+                facts="Pick-up free."
+                back={{ href: "/shop", label: "Shop" }}
+            />,
+        );
+        expect(document.querySelector("[data-product-returns]")).toBeNull();
+        expect(screen.getByText("Returns")).toBeInTheDocument();
+    });
+});
+
 describe("a look's gallery tiles stay in place (UX audit 8 Dec)", () => {
     it("marks the photo shown big, keeps every tile and keeps focus on the tapped one", () => {
         render(<ProductPage product={dress} look="quiet" />);

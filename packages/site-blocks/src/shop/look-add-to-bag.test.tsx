@@ -191,12 +191,12 @@ afterEach(() => {
 describe.each(LOOKS)("the product page's action under %s", (look) => {
     it("an option changes the price, photo, stock and the GST line", () => {
         page(look);
-        expect(mainAdd()).toHaveTextContent("Add to bag · ₹500");
+        expect(mainAdd()).toHaveTextContent("Add to bag, ₹500");
         expect(screen.getByText(/includes ₹76\.27 GST/i)).toBeInTheDocument();
         // Each option card names its price.
         expect(screen.getByRole("radio", { name: /^Large ₹900/ })).toBeTruthy();
         fireEvent.click(screen.getByRole("radio", { name: /^Large/ }));
-        expect(mainAdd()).toHaveTextContent("Add to bag · ₹900");
+        expect(mainAdd()).toHaveTextContent("Add to bag, ₹900");
         expect(screen.getByText(/includes ₹137\.29 GST/i)).toBeInTheDocument();
         expect(screen.getByText("Only 2 left")).toBeInTheDocument();
         expect(screen.getByRole("img", { name: "Large jar" })).toBeTruthy();
@@ -207,7 +207,7 @@ describe.each(LOOKS)("the product page's action under %s", (look) => {
         const stop = onOpenBag(opened);
         page(look);
         fireEvent.click(screen.getByRole("button", { name: "One more" }));
-        expect(mainAdd()).toHaveTextContent("Add to bag · ₹1,000");
+        expect(mainAdd()).toHaveTextContent("Add to bag, ₹1,000");
         fireEvent.click(mainAdd());
         expect(readBag(SITE)).toEqual([
             { listingId: "l-candle", variantId: "v-small", quantity: 2 },
@@ -217,7 +217,7 @@ describe.each(LOOKS)("the product page's action under %s", (look) => {
         expect(opened).toHaveBeenCalledTimes(1);
         // A new quantity is a new Add.
         fireEvent.click(screen.getByRole("button", { name: "One fewer" }));
-        expect(mainAdd()).toHaveTextContent("Add to bag · ₹500");
+        expect(mainAdd()).toHaveTextContent("Add to bag, ₹500");
         stop();
     });
 
@@ -255,7 +255,7 @@ describe.each(LOOKS)("the product page's action under %s", (look) => {
     it("a sold-out option of a pre-order product: Pre-order, and when it ships", () => {
         page(look, { ...candle, preOrder: { shipsFrom: "2027-01-12" } });
         fireEvent.click(screen.getByRole("radio", { name: /^Gift set/ }));
-        expect(mainAdd()).toHaveTextContent("Pre-order · ₹1,500");
+        expect(mainAdd()).toHaveTextContent("Pre-order, ₹1,500");
         expect(screen.getByText("Ships from 12 Jan")).toBeInTheDocument();
         fireEvent.click(mainAdd());
         expect(readBag(SITE)).toEqual([
