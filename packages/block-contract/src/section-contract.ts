@@ -1125,9 +1125,10 @@ const visitUsV1 = z.object({
     showHours: z.boolean().optional(),
     /** A line of the owner's own under the address, "Parking at the back". */
     extraLine: z.string().trim().max(160).optional(),
-    /** The headline layout's buttons: "Directions" and "Call" (5 Dec). */
+    /** The headline layout's buttons: "Directions", "Call" and "WhatsApp" (5 Dec). */
     directionsLabel: layoutLabel,
     callLabel: layoutLabel,
+    whatsappLabel: layoutLabel,
 });
 
 /**

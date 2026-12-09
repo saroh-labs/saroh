@@ -481,6 +481,7 @@ const renderedVisitUs = z.object({
     /** The headline layout's button words (5 Dec). */
     directionsLabel: z.string().optional(),
     callLabel: z.string().optional(),
+    whatsappLabel: z.string().optional(),
 });
 
 /**

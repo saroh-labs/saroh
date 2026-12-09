@@ -343,6 +343,46 @@ describe("visit us headline's buttons", () => {
         expect(draw()).toMatch(/DirectionsCall \+44/);
         expect(draw("Find us", "Ring")).toMatch(/Find usRing \+44/);
     });
+
+    it("marks each button, adds WhatsApp when there is one, and joins the hours with commas", () => {
+        const { container } = render(
+            <VisitUsHeadline
+                title="Visit"
+                address="1 High St"
+                extraLine={null}
+                week={[
+                    {
+                        day: "MON",
+                        open: "10:00",
+                        close: "18:00",
+                        closed: false,
+                    },
+                    {
+                        day: "SAT",
+                        open: "10:00",
+                        close: "14:00",
+                        closed: false,
+                    },
+                ]}
+                timeZone="UTC"
+                closedDates={[]}
+                phone="+441134960000"
+                directions="https://maps.example.com"
+                whatsapp="https://wa.me/441134960000"
+                whatsappLabel="Message us"
+            />,
+        );
+        const buttons = [...container.querySelectorAll("a")];
+        expect(buttons.map((a) => a.textContent)).toEqual([
+            "Directions",
+            "Call +44 113 496 0000",
+            "Message us",
+        ]);
+        expect(buttons.every((a) => a.querySelector("svg"))).toBe(true);
+        const hours = container.querySelector("[data-visit-hours]");
+        expect(hours?.textContent).toContain(", ");
+        expect(hours?.textContent).not.toContain("·");
+    });
 });
 
 describe("journal lead and two's link", () => {

@@ -367,6 +367,7 @@ export default function SectionRenderer({
                     siteId={siteId}
                     visit={fixtures?.visit}
                     now={now}
+                    reach={reach}
                 />
             );
         case "journal":

@@ -12,6 +12,7 @@ import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
+import type { BusinessReach } from "../reach-links";
 import { hoursRows } from "./hours";
 import { FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
 import { VisitUsHeadline } from "./visit-us-headline";
@@ -83,8 +84,11 @@ export default function VisitUsSection({
     visit: given,
     now,
     look,
+    reach = null,
 }: LookProps & {
     content: RenderedVisitUs;
+    /** How to reach the business, for the headline layout's WhatsApp. */
+    reach?: BusinessReach | null;
     /**
      * The live site's id — the read resolves the business from it. `null`:
      * a live render that could not tell (the block draws nothing).
@@ -192,6 +196,8 @@ export default function VisitUsSection({
                 directions={directions}
                 directionsLabel={said(content.directionsLabel)}
                 callLabel={said(content.callLabel)}
+                whatsapp={reach?.whatsapp ?? null}
+                whatsappLabel={said(content.whatsappLabel)}
             />
         );
     }

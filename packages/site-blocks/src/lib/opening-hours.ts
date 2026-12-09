@@ -257,6 +257,8 @@ export function openStateText(state: OpenState | null): string {
  */
 export function weekSummary(
     week: readonly OpeningHoursDay[] | null | undefined,
+    /** Between the runs; Visit us's headline uses ", " (board FTB-VisitUs E). */
+    between = " · ",
 ): string | null {
     if (!week || week.length === 0) return null;
     const runs: { from: Weekday; to: Weekday; hours: string }[] = [];
@@ -283,7 +285,7 @@ export function weekSummary(
                 ? `${SHORT[run.from]} ${run.hours}`
                 : `${SHORT[run.from]} to ${SHORT[run.to]} ${run.hours}`,
         )
-        .join(" · ");
+        .join(between);
 }
 
 /**

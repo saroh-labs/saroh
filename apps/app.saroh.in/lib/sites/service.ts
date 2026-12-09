@@ -342,6 +342,7 @@ export interface VisitUsContent {
     /** The headline layout's button words (5 Dec). */
     directionsLabel?: string;
     callLabel?: string;
+    whatsappLabel?: string;
 }
 
 /**
