@@ -139,7 +139,7 @@ export function withReviewSummaries(
         rating: number;
         _count: { _all: number };
     }[],
-    facts: Map<string, ReviewFacts> = new Map(),
+    facts = new Map<string, ReviewFacts>(),
 ): unknown {
     if (!isObj(snapshot) || !Array.isArray(snapshot.pages)) return snapshot;
     const pages = snapshot.pages.map((page: unknown) => {
