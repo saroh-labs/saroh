@@ -1,10 +1,11 @@
 import type { LookId, RenderedFaq } from "@saroh/block-contract";
 
 import { EditableText } from "../editable-text";
+import { cn } from "../lib/utils";
 import type { BusinessReach } from "../reach-links";
 import { ctaClasses } from "./cta";
 import { QuestionList } from "./faq-split";
-import { said } from "./layout-kit";
+import { LAYOUT_BUTTON_SIZE, LAYOUT_H2_SIZE, said } from "./layout-kit";
 
 /**
  * Questions' `band` layout (5 Dec board FTB-FAQ D): on the band colour
@@ -32,10 +33,7 @@ export function FaqBand({
             <div className="mx-auto grid w-full max-w-screen-xl gap-8 px-5 sm:px-[var(--site-page-margin)] min-[1000px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] min-[1000px]:items-start min-[1000px]:gap-20">
                 <div className="grid content-start gap-4">
                     {said(content.heading) ? (
-                        <h2
-                            data-site-title=""
-                            className="font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]"
-                        >
+                        <h2 data-site-title="" className={LAYOUT_H2_SIZE}>
                             <EditableText field="heading">
                                 {content.heading ?? ""}
                             </EditableText>
@@ -51,7 +49,11 @@ export function FaqBand({
                             href={whatsapp}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={`${ctaClasses("secondary", "band")} min-h-11 justify-self-start`}
+                            className={cn(
+                                ctaClasses("secondary", "band"),
+                                LAYOUT_BUTTON_SIZE,
+                                "justify-self-start",
+                            )}
                         >
                             {said(content.whatsappLabel) ?? "Ask on WhatsApp"}
                         </a>

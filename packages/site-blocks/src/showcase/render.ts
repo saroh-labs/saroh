@@ -1,5 +1,6 @@
-import type { LookId } from "@saroh/block-contract";
+import type { CtaAction, LookId, SiteChrome } from "@saroh/block-contract";
 import {
+    ctaHref,
     defaultLookForTemplate,
     inPageNavigation,
     siteStyleVariables,
@@ -43,6 +44,7 @@ import type { ProductGridFeed } from "../blocks/product-grid";
 import type { PublicService } from "../blocks/service-words";
 import type { PublicVisit } from "../lib/public-visit";
 import type { ShopListingCard } from "../product/shop-listing";
+import type { BusinessReach } from "../reach-links";
 import type { Section } from "../section-renderer";
 import type { SiteFooterContent } from "../site-chrome";
 import type { SiteFixtures } from "../site-fixtures";
@@ -153,9 +155,17 @@ export interface TemplateRender {
      * pictures; null for Classic.
      */
     look: LookId | null;
+    /** The colourway's header and footer layouts (KTD-6); null for today's. */
+    chrome: SiteChrome | null;
     navigation: SiteNavItem[];
     action: SiteHeaderAction | null;
     shopServes: boolean;
+    /**
+     * How to ask the sample business, for the layouts that offer it (Ask
+     * rows): its example.com email only, never a phone (honest by
+     * construction). Null for a real business's render.
+     */
+    reach: BusinessReach | null;
     footer: SiteFooterContent | null;
     sections: Section[];
     /**
@@ -387,6 +397,16 @@ export function templateRender(
         if (s.type === "enquiry" && !content.formId) {
             content.formId = "sample-form";
         }
+        // A button by its action (a v2 button, the band's) is given its
+        // address as publishing gives it; a sample has no pages to resolve.
+        const button = content.button as
+            { action?: CtaAction; href?: unknown } | undefined;
+        if (button?.action && typeof button.href !== "string") {
+            content.button = {
+                ...button,
+                href: ctaHref(button.action, () => undefined),
+            };
+        }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
         const own = business
@@ -429,6 +449,7 @@ export function templateRender(
         name,
         styleVariables,
         look: look ?? null,
+        chrome: preStyle.chrome ?? null,
         // A gallery template's site has no menu of its own yet: what it
         // publishes with is its home page's labelled sections
         // (`withInPageNavigation`). The starter and Complete start with a real menu of
@@ -439,6 +460,10 @@ export function templateRender(
         ],
         action,
         shopServes: sells,
+        reach:
+            !business && typeof context.contactEmail === "string"
+                ? { phone: null, whatsapp: null, email: context.contactEmail }
+                : null,
         footer: footerOf(template, business ? undefined : fixture, context),
         sections,
         frontDoor:
@@ -605,7 +630,13 @@ export function drawBriefs(
         ...size,
     };
     if (Array.isArray(out.images)) {
-        if (out.images.length === 0) out.images = [image];
+        // A lookbook's brief fills its row of tall looks, as its board does.
+        if (out.images.length === 0) {
+            out.images =
+                out.variant === "lookbook"
+                    ? [image, image, image, image]
+                    : [image];
+        }
     } else if (!(out.image as { src?: unknown } | undefined)?.src) {
         out.image = image;
     }

@@ -61,6 +61,7 @@ export const CHROME_WORD_DEFAULTS = {
     directions: "Get directions",
     call: "Call",
     whatsapp: "WhatsApp",
+    pages: "Pages",
 } as const satisfies Record<Exclude<ChromeWord, "action">, string>;
 
 /** An entry that already opens where to find the business. */

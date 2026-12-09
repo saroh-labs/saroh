@@ -14,6 +14,7 @@ import { formatAmount } from "../product/product-page";
 import type { ShopListingCard } from "../product/shop-listing";
 import { useQrSource } from "../qr-source";
 import { SiteLink } from "../site-link";
+import { GalleryHeading } from "./gallery-feature";
 import { said } from "./look-front";
 import type { PublicService } from "./service-words";
 import { servicePriceWords } from "./service-words";
@@ -171,6 +172,11 @@ export default function GalleryLookbook({
             data-gallery-lookbook=""
             className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
         >
+            <GalleryHeading
+                title={said(content.title)}
+                intro={said(content.intro)}
+                look={look}
+            />
             <ul className="-mx-5 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto overscroll-x-contain px-5 pb-3 sm:mx-0 sm:px-0">
                 {images.map((img, i) => {
                     const link = img.link;

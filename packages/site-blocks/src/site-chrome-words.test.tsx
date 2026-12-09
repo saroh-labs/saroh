@@ -133,9 +133,14 @@ describe.each(["centred", "minimal"] as ChromeHeader[])(
             );
             act(() => undefined);
             const head = el(container.querySelector("[data-site-header]"));
-            expect(
-                within(head).queryByRole("link", { name: "Book" }),
-            ).toBeNull();
+            // No Book button in the header on a phone (centred puts its
+            // page in the menu; minimal's gives way below 700px).
+            const book = head.querySelector("[data-site-header-action]");
+            if (book) {
+                expect(book.className.split(/\s+/)).toContain(
+                    "max-[699px]:hidden",
+                );
+            }
             expect(
                 document.querySelector('[data-site-chrome-bar="book"]'),
             ).toBeNull();
@@ -184,8 +189,10 @@ describe("the chrome's words", () => {
     });
 
     it("name the header's main button and its Visit us entry", () => {
+        // Announcement keeps the main button (split puts its page in the
+        // menu instead, FTT-Chrome A).
         const { container } = header("folio", {
-            header: "split",
+            header: "announcement",
             words: WORDS,
         });
         const head = within(el(container.querySelector("[data-site-header]")));
@@ -223,14 +230,35 @@ describe("the chrome's words", () => {
         });
         const foot = within(el(container.querySelector("[data-site-footer]")));
         expect(foot.getByText("Find the studio")).toBeInTheDocument();
-        expect(foot.getByRole("heading", { name: "Open" })).toBeInTheDocument();
         expect(foot.getByRole("link", { name: "Map" })).toBeInTheDocument();
         // The name holds the words shown, then the number.
         expect(
             foot.getByRole("link", { name: /^Ring: \+91/ }),
         ).toHaveTextContent("Ring");
-        expect(foot.getByRole("link", { name: "Chat" })).toBeInTheDocument();
+        // The week is one line and WhatsApp an icon (FTT-Chrome I).
+        expect(foot.queryByRole("link", { name: "Chat" })).toBeNull();
         expect(foot.queryByText("Visit us")).toBeNull();
+    });
+
+    it("name the band footer's pages column", () => {
+        const { container } = render(
+            <SiteFooter
+                footer={null}
+                name="Cedar Studio"
+                look="folio"
+                contact={CONTACT}
+                navigation={[{ label: "Classes", href: "/classes" }]}
+                chrome={{ footer: "band", words: { pages: "Shop and book" } }}
+            />,
+        );
+        const foot = within(el(container.querySelector("[data-site-footer]")));
+        expect(
+            foot.getByRole("heading", { name: "Shop and book" }),
+        ).toBeInTheDocument();
+        expect(foot.getByRole("link", { name: "Classes" })).toHaveAttribute(
+            "href",
+            "/classes",
+        );
     });
 });
 

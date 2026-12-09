@@ -13,8 +13,9 @@ import { initialsOf, said } from "./look-front";
  * The block's own person first, then `people`. On a phone the sentence
  * leads and the rows follow.
  *
- * With both a title and an intro, the title is the small label over the
- * sentence. The rows' names are `h3`s under the section's `h2`.
+ * With both a title and an intro, the intro is the heading and the title
+ * is left out, as the board sets it (it still names the section in the
+ * editor). The rows' names are `h3`s under the section's `h2`.
  */
 export function PersonStatement({
     content,
@@ -44,17 +45,7 @@ export function PersonStatement({
         >
             <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-20">
                 <div className="min-w-0">
-                    {title && intro ? (
-                        <>
-                            <Title
-                                data-site-title=""
-                                className="text-site-muted text-[15px] font-normal"
-                            >
-                                {title}
-                            </Title>
-                            <p className={cn(statement, "mt-3")}>{intro}</p>
-                        </>
-                    ) : title || intro ? (
+                    {title || intro ? (
                         <Title className={statement}>{intro ?? title}</Title>
                     ) : null}
                 </div>
@@ -92,7 +83,7 @@ export function PersonStatement({
                                         aria-hidden="true"
                                         data-statement-initials=""
                                         className={cn(
-                                            "bg-site-accent-soft text-site-fg font-site-heading grid aspect-square w-full select-none place-items-center rounded-full text-[20px] font-medium sm:text-[26px]",
+                                            "bg-site-accent text-site-accent-fg font-site-heading grid aspect-square w-full select-none place-items-center rounded-full text-[20px] font-medium sm:text-[26px]",
                                             look && "border-site-border border",
                                         )}
                                     >
@@ -100,16 +91,16 @@ export function PersonStatement({
                                     </span>
                                 )}
                                 <div className="min-w-0">
-                                    <h3 className="text-[17px] font-semibold leading-snug [overflow-wrap:anywhere] sm:text-[19px]">
+                                    <h3 className="font-site-body text-[17px] font-semibold leading-snug [overflow-wrap:anywhere] sm:text-[19px]">
                                         {name}
                                         {role ? (
-                                            <span className="text-site-muted block font-normal sm:ml-2 sm:inline">
+                                            <span className="text-site-muted font-site-body block font-normal sm:ml-2 sm:inline">
                                                 {role}
                                             </span>
                                         ) : null}
                                     </h3>
                                     {bio ? (
-                                        <p className="text-site-muted mt-1 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]">
+                                        <p className="text-site-muted mt-1 whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere] sm:text-[17px]">
                                             {bio}
                                         </p>
                                     ) : null}

@@ -59,7 +59,12 @@ import { getTestRelease, rootDomain } from "@/lib/test-release";
 import { HEADER_BELOW_BAR } from "@/lib/test-release-chrome";
 import { needsConsent } from "@/lib/trackers";
 import { editionProfile, siteUrlOf } from "@saroh/edition";
-import { reportBusinessHref, SiteFooter, SiteHeader } from "@saroh/site-blocks";
+import {
+    reportBusinessHref,
+    SiteFooter,
+    SiteHeader,
+    siteMenuEntries,
+} from "@saroh/site-blocks";
 
 import { lookDock } from "@/lib/header-action";
 
@@ -520,6 +525,13 @@ export default async function SiteLayout({
                                 <SiteFooter
                                     look={look}
                                     chrome={chrome}
+                                    // The menu again, for the footer layouts
+                                    // that list the pages (band, line, address).
+                                    navigation={siteMenuEntries({
+                                        navigation,
+                                        modules: resolved.modules,
+                                        shopServes,
+                                    })}
                                     // A look's footer offers the main action
                                     // again, as an outline.
                                     action={action}

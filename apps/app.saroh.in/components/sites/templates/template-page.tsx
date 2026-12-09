@@ -49,6 +49,7 @@ export function TemplatePage({
                     look={look}
                     name={render.name}
                     navigation={render.navigation}
+                    chrome={render.chrome}
                     action={render.action}
                     shopServes={render.shopServes}
                 />
@@ -62,10 +63,13 @@ export function TemplatePage({
                     productGrids={render.productGrids}
                     fixtures={render.fixtures}
                     frontDoor={render.frontDoor}
+                    reach={render.reach}
                     look={look}
                 />
                 <SiteFooter
                     look={look}
+                    chrome={render.chrome}
+                    navigation={render.navigation}
                     footer={render.footer}
                     name={render.name}
                 />

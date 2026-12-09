@@ -21,7 +21,7 @@ export function CtaStatement({
             className="border-site-border text-site-fg w-full border-y py-[var(--site-section-padding)]"
         >
             <div className="mx-auto w-full max-w-screen-xl px-5 sm:px-[var(--site-page-margin)]">
-                <h2 className="font-site-heading text-balance text-[calc(clamp(3rem,8vw_+_0.5rem,9.5rem)*var(--site-heading-scale))] font-semibold leading-[0.95] tracking-[-0.03em] [overflow-wrap:anywhere]">
+                <h2 className="font-site-heading text-balance text-[calc(clamp(4rem,10vw_+_0.5rem,9.375rem)*var(--site-heading-scale))] font-semibold leading-[0.95] tracking-[-0.03em] [overflow-wrap:anywhere]">
                     {heading}
                 </h2>
                 <div className="mt-6 flex flex-col gap-6 md:mt-10 md:flex-row md:items-end md:justify-between md:gap-10">
@@ -32,7 +32,7 @@ export function CtaStatement({
                     ) : (
                         <span aria-hidden="true" />
                     )}
-                    <div className="shrink-0 [&>*]:min-h-14 [&>*]:w-full [&>*]:px-8 [&>*]:text-[17px] md:[&>*]:w-auto">
+                    <div className="shrink-0 [&>*]:min-h-12 [&>*]:w-full [&>*]:px-8 [&>*]:text-[17px] md:[&>*]:min-h-14 md:[&>*]:w-auto">
                         {button}
                     </div>
                 </div>

@@ -82,10 +82,15 @@ describe("complete@1 (layout library U10)", () => {
     it("gives a florist with every module the shop, plans and classes", () => {
         const ctx = full("shop");
         const types = typesOf(ctx);
+        // Packs ride in the plans section (show both, FTF-Home 8).
+        const plans = instantiateTemplate(completeTemplate, ctx)
+            .pages.flatMap((p) => p.sections)
+            .find((s) => s.type === "plans");
+        expect((plans?.content as { show?: string }).show).toBe("both");
+        expect(types).not.toContain("packs");
         for (const t of [
             "productGrid",
             "plans",
-            "packs",
             "timetable",
             "servicesList",
             "booking",

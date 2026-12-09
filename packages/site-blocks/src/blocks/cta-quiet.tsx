@@ -26,12 +26,12 @@ export function CtaQuiet({
                         {heading}
                     </h2>
                     {text ? (
-                        <p className="text-site-muted mt-1.5 text-pretty text-[15px] leading-relaxed">
+                        <p className="text-site-muted mt-1.5 text-pretty text-[17px] leading-relaxed">
                             {text}
                         </p>
                     ) : null}
                 </div>
-                <div className="shrink-0 [&>*]:w-full md:[&>*]:w-auto">
+                <div className="shrink-0 [&>*]:min-h-12 [&>*]:w-full [&>*]:px-6 [&>*]:text-base md:[&>*]:w-auto">
                     {button}
                 </div>
             </div>

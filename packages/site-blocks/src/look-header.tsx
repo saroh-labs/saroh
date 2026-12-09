@@ -283,7 +283,7 @@ export function LookHeader({
             className={`flex min-w-0 items-center justify-end ${style.actions}`}
         >
             {bag ? <span className={SLOT}>{bag}</span> : null}
-            {account ? (
+            {account && !minimal ? (
                 <span
                     // Folio and Quiet keep Sign in in the phone menu, as
                     // their boards draw it; Live keeps it in the row.
@@ -298,6 +298,9 @@ export function LookHeader({
                     look={look}
                     basePath={basePath}
                     phone={!layout}
+                    // The announcement and minimal layouts' one main
+                    // button is filled (FTT-Chrome C, D).
+                    filled={layout === "announcement" || minimal}
                 />
             ) : null}
             {centred || minimal ? null : menu}
@@ -330,6 +333,7 @@ export function LookHeader({
                                 items={withVisit}
                                 look={look}
                                 start={layout === "centred"}
+                                big={layout !== undefined}
                             />
                         </div>
                         {nameLink}
@@ -338,7 +342,11 @@ export function LookHeader({
                 ) : (
                     <>
                         {nameLink}
-                        <LookNavRow items={withVisit} look={look} />
+                        <LookNavRow
+                            items={withVisit}
+                            look={look}
+                            big={layout !== undefined}
+                        />
                         {actions}
                     </>
                 )}

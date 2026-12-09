@@ -192,6 +192,13 @@ export function SiteHeader({
 
     const drawn = headerLookOf(look, chrome);
     if (drawn) {
+        // The split, centred and over-photo layouts (FTT-Chrome A, B, E)
+        // draw no main button: its page stays in the menu instead. The
+        // announcement and minimal layouts keep it (C, D).
+        const inMenu =
+            chrome?.header !== undefined &&
+            chrome.header !== "announcement" &&
+            chrome.header !== "minimal";
         return (
             <LookHeader
                 look={drawn}
@@ -199,9 +206,22 @@ export function SiteHeader({
                 announcement={chrome?.announcement}
                 words={chrome?.words}
                 name={name}
-                items={items}
+                items={
+                    inMenu
+                        ? siteMenuEntries({
+                              navigation,
+                              modules,
+                              shopServes,
+                          }).map((item) => ({
+                              label: item.label,
+                              href: to(item.href),
+                          }))
+                        : items
+                }
                 homeHref={to("/")}
-                action={main ? { ...main, kind: action?.kind } : null}
+                action={
+                    main && !inMenu ? { ...main, kind: action?.kind } : null
+                }
                 logo={mark}
                 bag={bag}
                 account={account}

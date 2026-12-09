@@ -61,11 +61,11 @@ export function CtaPhoto({
                         {heading}
                     </h2>
                     {text ? (
-                        <p className="text-site-body max-w-[48ch] text-pretty text-[17px] leading-relaxed">
+                        <p className="text-site-body max-w-[48ch] text-pretty text-[17px] leading-relaxed md:text-[19px]">
                             {text}
                         </p>
                     ) : null}
-                    <div className="mt-4 [&>*]:w-full sm:[&>*]:w-auto">
+                    <div className="mt-4 [&>*]:min-h-12 [&>*]:w-full [&>*]:px-6 [&>*]:text-base sm:[&>*]:w-auto">
                         {button}
                     </div>
                 </div>

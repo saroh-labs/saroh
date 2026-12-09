@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
+import { GalleryHeading } from "./gallery-feature";
 import type { LightboxPhoto } from "./lightbox";
 import { Lightbox } from "./lightbox";
 import { FRONT_RING, FRONT_WRAP, said } from "./look-front";
@@ -84,6 +85,11 @@ export default function LookGallery({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
+                <GalleryHeading
+                    title={said(content.title)}
+                    intro={said(content.intro)}
+                    look={look}
+                />
                 <ul
                     className={cn(
                         carousel

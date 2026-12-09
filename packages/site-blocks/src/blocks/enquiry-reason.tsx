@@ -1,6 +1,6 @@
 import { cn } from "../lib/utils";
 import type { EnquiryFrameProps } from "./enquiry-split";
-import { EnquiryHeading } from "./enquiry-split";
+import { EnquiryHeading, LAYOUT_SEND } from "./enquiry-split";
 import { said } from "./layout-kit";
 
 /**
@@ -16,6 +16,7 @@ export function EnquiryReason({ content, look, children }: EnquiryFrameProps) {
             data-enquiry-reason=""
             className={cn(
                 "text-site-fg mx-auto w-full max-w-3xl scroll-mt-20 px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]",
+                LAYOUT_SEND,
             )}
         >
             <EnquiryHeading

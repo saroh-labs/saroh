@@ -15,6 +15,7 @@ import { useQrSource } from "../qr-source";
 import { SiteLink } from "../site-link";
 import type { Slot } from "./booking";
 import { CtaButton, ctaClasses } from "./cta";
+import { layoutH2 } from "./layout-kit";
 import type { PublicService, ServicesFeed } from "./service-words";
 import { formatDuration, servicePriceWords } from "./service-words";
 import { focusRing, ServiceCards, serviceHref } from "./services-cards";
@@ -237,7 +238,11 @@ export default function ServicesListSection({
             {content.heading ? (
                 <h2
                     data-site-title=""
-                    className="font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-bold tracking-tight"
+                    className={
+                        nextOpen
+                            ? layoutH2(look)
+                            : "font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-bold tracking-tight"
+                    }
                 >
                     <EditableText field="heading">
                         {content.heading}

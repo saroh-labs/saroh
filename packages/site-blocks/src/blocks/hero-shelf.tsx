@@ -127,7 +127,7 @@ export function ShelfPanel({
         <div
             data-site-answer-panel="shelf"
             className={cn(
-                "bg-site-surface text-site-fg border-site-border min-w-0 border px-6 pb-5 pt-5",
+                "bg-site-surface text-site-fg border-site-border min-w-0 border px-6 pb-5 pt-5 min-[480px]:px-8 min-[480px]:pb-6",
                 look
                     ? "rounded-site-photo"
                     : "rounded-[calc(var(--site-radius)*1.4)]",
@@ -163,19 +163,28 @@ export function ShelfPanel({
                         </SiteLink>
                     </>
                 ) : (
-                    <ul>
-                        {products.map((p) => (
-                            <ShelfRow
-                                key={p.slug}
-                                product={p}
-                                photos={photos}
-                                look={look}
-                                viewLabel={
-                                    said(content.panel?.viewLabel) ?? "View"
-                                }
-                            />
-                        ))}
-                    </ul>
+                    <>
+                        <ul>
+                            {products.map((p) => (
+                                <ShelfRow
+                                    key={p.slug}
+                                    product={p}
+                                    photos={photos}
+                                    look={look}
+                                    viewLabel={
+                                        said(content.panel?.viewLabel) ?? "View"
+                                    }
+                                />
+                            ))}
+                        </ul>
+                        {/* The owner's line under the rows, when written
+                            (FTT-Hero E: shipping, prices with GST). */}
+                        {said(content.panel?.shopLine) ? (
+                            <p className="text-site-muted mt-3 text-[14px] leading-snug">
+                                {said(content.panel?.shopLine)}
+                            </p>
+                        ) : null}
+                    </>
                 )}
             </div>
         </div>
@@ -202,9 +211,9 @@ function ShelfRow({
     return (
         <li
             className={cn(
-                "border-site-border grid items-center gap-x-4 gap-y-2 border-b py-4 last:border-b-0",
+                "border-site-border grid items-center gap-x-4 gap-y-2 border-b py-4 last:border-b-0 min-[480px]:gap-x-5",
                 photos
-                    ? "grid-cols-[64px_minmax(0,1fr)] min-[480px]:grid-cols-[80px_minmax(0,1fr)_auto]"
+                    ? "grid-cols-[64px_minmax(0,1fr)] min-[480px]:grid-cols-[88px_minmax(0,1fr)_auto]"
                     : "grid-cols-[minmax(0,1fr)] min-[480px]:grid-cols-[minmax(0,1fr)_auto]",
             )}
         >
@@ -215,7 +224,7 @@ function ShelfRow({
                         alt={p.image.alt}
                         {...siteImage("below", {
                             src: p.image.url,
-                            sizes: "80px",
+                            sizes: "88px",
                         })}
                         className={cn(
                             "bg-site-bg aspect-square w-full object-cover",
@@ -232,7 +241,7 @@ function ShelfRow({
                 )
             ) : null}
             <div className="min-w-0">
-                <h3 className="text-[17px] font-semibold leading-snug [overflow-wrap:anywhere]">
+                <h3 className="text-[17px] font-semibold leading-snug [overflow-wrap:anywhere] min-[480px]:text-[18px]">
                     <SiteLink
                         href={href}
                         className="focus-visible:ring-site-accent rounded-[2px] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2"
@@ -241,7 +250,7 @@ function ShelfRow({
                     </SiteLink>
                 </h3>
                 {line ? (
-                    <p className="text-site-muted mt-0.5 line-clamp-2 text-[14px] leading-snug">
+                    <p className="text-site-muted mt-0.5 line-clamp-2 text-[14px] leading-snug min-[480px]:text-[15px]">
                         {line}
                     </p>
                 ) : null}

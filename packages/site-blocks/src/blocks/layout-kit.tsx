@@ -19,12 +19,25 @@ import { FRONT_TYPE, frontButton } from "./look-front";
 export const LAYOUT_SECTION =
     "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]";
 
+/**
+ * Classic's section heading, without a colour for a band that sets its
+ * own: 34px on a phone, 46px on a desk, the one size the 5 Dec boards
+ * give every section heading.
+ */
+export const LAYOUT_H2_SIZE =
+    "font-site-heading text-[calc(clamp(2.125rem,1.6vw_+_1.6rem,2.875rem)*var(--site-heading-scale))] font-semibold leading-[1.1] tracking-[-0.01em] [overflow-wrap:anywhere]";
+
 /** A section's heading: the look's, or Classic's. */
 export function layoutH2(look?: LookId): string {
-    return look
-        ? FRONT_TYPE[look].h2
-        : "font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]";
+    return look ? FRONT_TYPE[look].h2 : `text-site-fg ${LAYOUT_H2_SIZE}`;
 }
+
+/**
+ * Classic's button size on the 5 Dec layouts: 48px tall, 16px, 24px each
+ * side (the boards' `.btn`). Today's `ctaClasses` (40px, 14px) stays as it
+ * is for the variants that existed before them.
+ */
+export const LAYOUT_BUTTON_SIZE = "min-h-12 px-6 text-base";
 
 /** A filled or an outline button: the look's, or Classic's primary/secondary. */
 export function layoutButton(
@@ -36,7 +49,8 @@ export function layoutButton(
         ? frontButton(look, kind, cn("min-h-11", className))
         : cn(
               ctaClasses(kind === "fill" ? "primary" : "secondary"),
-              "min-h-11 gap-2",
+              LAYOUT_BUTTON_SIZE,
+              "gap-2",
               className,
           );
 }

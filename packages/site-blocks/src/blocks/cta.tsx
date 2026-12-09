@@ -9,6 +9,7 @@ import { resolveVariant } from "@saroh/block-contract";
 import { elementProps } from "../element-theme";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { LookIcon } from "../look-icons";
 import { CtaPhoto } from "./cta-photo";
 import { CtaQuiet } from "./cta-quiet";
 import { CtaSplit } from "./cta-split";
@@ -223,6 +224,7 @@ export function CtaButton({
     content,
     surface = "page",
     primary = false,
+    callIcon = false,
 }: {
     content: RenderedCta;
     surface?: CtaSurface;
@@ -232,8 +234,11 @@ export function CtaButton({
      * filled button a view. Never set on Classic.
      */
     primary?: boolean;
+    /** A call (`tel:`) drawn with the phone mark before its words. */
+    callIcon?: boolean;
 }) {
     const className = ctaClasses(content.style, surface);
+    const call = callIcon && /^tel:/i.test(content.href.trim());
     const mark = {
         ...(primary ? { "data-site-primary": "" } : {}),
         ...elementProps("button", content),
@@ -259,10 +264,11 @@ export function CtaButton({
         return (
             <a
                 href={content.href}
-                className={className}
+                className={call ? cn(className, "gap-2") : className}
                 rel="noopener noreferrer"
                 {...mark}
             >
+                {call ? <LookIcon name="call" size={18} /> : null}
                 <PhoneText text={content.label} phone={content.phoneLabel} />
             </a>
         );
@@ -330,6 +336,7 @@ export default function CtaSection({
                     look !== undefined &&
                     (content.style ?? "primary") === "primary"
                 }
+                callIcon={layout === "quiet"}
             />
         );
         const words = { heading, text, button };

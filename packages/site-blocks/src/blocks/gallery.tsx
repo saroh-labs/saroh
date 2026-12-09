@@ -3,10 +3,11 @@ import { resolveVariant } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
-import { GalleryFeature } from "./gallery-feature";
+import { GalleryFeature, GalleryHeading } from "./gallery-feature";
 import LookGallery from "./gallery-look";
 import type { LookbookLinked } from "./gallery-lookbook";
 import GalleryLookbook from "./gallery-lookbook";
+import { said } from "./look-front";
 
 /**
  * `gallery` v1 — an ordered set of images. `carousel` degrades to a horizontal
@@ -82,10 +83,18 @@ export default function GallerySection({
     const figure = over
         ? "relative overflow-hidden rounded-[var(--site-radius)]"
         : null;
+    // The title and its line, only where the owner wrote them (FTT-Gallery).
+    const heading = (
+        <GalleryHeading
+            title={said(content.title)}
+            intro={said(content.intro)}
+        />
+    );
 
     if (layout === "carousel") {
         return (
             <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                {heading}
                 <div className="flex snap-x snap-mandatory gap-[var(--site-grid-gap)] overflow-x-auto pb-4">
                     {images.map((img, i) =>
                         captioned ? (
@@ -134,6 +143,7 @@ export default function GallerySection({
 
     return (
         <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+            {heading}
             <div
                 className={cn(
                     layout === "masonry"

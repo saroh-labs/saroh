@@ -94,7 +94,7 @@ export function ListRows({
                         {show.photo ? <Photo product={p} href={href} /> : null}
                         <div className="grid min-w-0 content-start gap-1">
                             {eyebrow ? (
-                                <span className="text-site-muted text-[12px] font-semibold uppercase tracking-[0.08em]">
+                                <span className="text-site-muted text-[14px] font-medium">
                                     {eyebrow}
                                 </span>
                             ) : null}

@@ -563,6 +563,7 @@ function PlanCards({
         return (
             <PlansClub
                 content={content}
+                look={look}
                 title={title}
                 intro={said(content.intro)}
                 plans={feed.plans}
