@@ -35,7 +35,7 @@ export function useBookingFlow(
     props: BookingFlowProps,
     /** The flow's root and the open screen's heading, for focus. */
     refs: {
-        root: React.RefObject<HTMLDivElement | null>;
+        root: React.RefObject<HTMLElement | null>;
         heading: React.RefObject<HTMLHeadingElement | null>;
     },
 ) {
@@ -119,10 +119,10 @@ export function useBookingFlow(
         waitMode,
     });
 
-    // How to pay is a step of its own (U10, KD8): only where there is a
-    // way to pay to choose.
+    // How to pay is a step of its own (U10, KD8): only where there are
+    // ways to pay to choose between. One way is said on Your details.
     const lookPay =
-        !words.waiting && !words.unpayable && words.choices.length > 0;
+        !words.waiting && !words.unpayable && words.choices.length > 1;
 
     const asks = asksWhere(service);
     // A time only one way can have (DEC-087) settles Where.

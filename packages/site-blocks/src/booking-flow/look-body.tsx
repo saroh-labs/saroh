@@ -33,6 +33,7 @@ export function LookStepBody({
     account,
     callReach,
     codeRef,
+    onCanSend,
     choose,
     errorAbove = false,
 }: {
@@ -44,6 +45,8 @@ export function LookStepBody({
     account: BookingAccount;
     callReach: BusinessReach;
     codeRef: RefObject<InlineCodeHandle | null>;
+    /** Whether Your details' code field would send a code now. */
+    onCanSend?: (can: boolean) => void;
     choose: {
         service: (id: string) => void;
         person: (id: string | null) => void;
@@ -172,6 +175,7 @@ export function LookStepBody({
                             api: account.signIn,
                         }}
                         codeRef={codeRef}
+                        onCanSend={onCanSend}
                         onSignedIn={(who) => void act.signedInHere(who)}
                         phone={s.phoneNo}
                         onPhone={s.setPhoneNo}
@@ -185,6 +189,23 @@ export function LookStepBody({
                         }}
                         forWaitlist={words.waiting}
                     />
+                    {!flow.lookPay && words.choices.length === 1 ? (
+                        <div className="mt-4">
+                            <LookPay
+                                look={look}
+                                choices={words.choices}
+                                pay={words.pay}
+                                onPick={pick.pay}
+                                service={service}
+                                time={
+                                    chosen
+                                        ? timeWords(chosen.startAt, zone)
+                                        : ""
+                                }
+                                rules={words.rules}
+                            />
+                        </div>
+                    ) : null}
                     {words.unpayable ? (
                         <div className="mt-4">
                             <p className="text-site-fg text-[15px]">

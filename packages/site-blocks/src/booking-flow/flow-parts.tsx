@@ -79,15 +79,14 @@ export function FlowNote({
     return (
         <p
             data-booking-note=""
-            className="text-site-muted flex flex-wrap items-center gap-x-1.5 text-[14px] [overflow-wrap:anywhere]"
+            className="text-site-muted flex flex-wrap items-center gap-x-4 text-[14px] [overflow-wrap:anywhere]"
         >
+            {/* A gap, not a dot, between the two: a dot ends the line when
+            the zone wraps under the phone at 320px (audit 8 Dec). */}
             {phone ? (
-                <>
-                    <a href={`tel:${phone}`} className={cn(link, "min-h-11")}>
-                        {phoneText(phone)}
-                    </a>
-                    <span aria-hidden="true">·</span>
-                </>
+                <a href={`tel:${phone}`} className={cn(link, "min-h-11")}>
+                    {phoneText(phone)}
+                </a>
             ) : null}
             <span>Times are in {zoneName(timezone)}</span>
         </p>

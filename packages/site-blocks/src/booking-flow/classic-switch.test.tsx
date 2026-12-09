@@ -466,7 +466,10 @@ describe("the flow's short header (DEC-289, 8 Dec; was E6)", () => {
             expect(call).toHaveAttribute("href", "tel:+918040992210");
             expect(call.className).toMatch(/min-h-11/);
             expect(note).toHaveTextContent(/Times are in India Standard Time$/);
-            expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+            // No page title: the page's one h1 is the step's question.
+            expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+                "What would you like to book?",
+            );
             // The address stays under Where in Your booking, not here.
             expect(note).not.toHaveTextContent(/12th Main/);
         });

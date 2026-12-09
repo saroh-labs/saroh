@@ -85,6 +85,7 @@ export function InlineCode({
     api,
     onSignedIn,
     onSent,
+    onCanSend,
     handle,
     shape = LOOK_FIELDS,
 }: {
@@ -98,6 +99,12 @@ export function InlineCode({
      * sign-in page (U12) hides its "Send me a code" then.
      */
     onSent?: (sent: boolean) => void;
+    /**
+     * Whether `press` would send a code now: a whole address, the check
+     * passed where one is asked, and none on its way yet. A step's button
+     * looks live exactly then.
+     */
+    onCanSend?: (can: boolean) => void;
     handle?: Ref<InlineCodeHandle>;
     /** Its fields and links: the looks' unless given (Classic's, plan U16). */
     shape?: Pick<BookStyles, "field" | "fieldBad" | "link">;
@@ -165,6 +172,12 @@ export function InlineCode({
     }, [sentTo, resendAt, now]);
 
     const ready = looksLikeEmail(email) && (!siteKey || token !== null);
+    const canSend = ready && sentTo === null;
+    useEffect(() => {
+        onCanSend?.(canSend);
+        // Told when it changes, not when the caller's function does.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [canSend]);
 
     async function send(force = false) {
         const address = email.trim();

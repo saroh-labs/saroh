@@ -42,13 +42,13 @@ export function BookedCard({
         </button>
     );
     const heading = (text: string) => (
-        <h2
+        <h1
             ref={headingRef}
             tabIndex={-1}
             className="font-site-heading text-site-fg text-[calc(1.5rem*var(--site-heading-scale,1))] font-semibold leading-[1.15] tracking-[-0.03em] outline-none [text-wrap:balance]"
         >
             {text}
-        </h2>
+        </h1>
     );
 
     if (lookup === null) {

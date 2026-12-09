@@ -30,13 +30,13 @@ export function ExpiredCard({
 }) {
     return (
         <div className={cn(card, "px-[26px] py-7")}>
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className="font-site-heading text-site-fg text-[26px] font-semibold tracking-[-0.03em] outline-none"
             >
                 The time held for you ran out
-            </h2>
+            </h1>
             <p className="text-site-body mt-2 text-[15px] leading-relaxed">
                 {checkoutPaid
                     ? `${when} went back on the calendar before your payment was confirmed. If money left your account, get in touch with ${business} and they can refund it.`

@@ -26,14 +26,14 @@ export function WaitlistCard({
             >
                 ✓
             </div>
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className="font-site-heading text-site-fg mb-1.5 mt-4 text-[32px] font-semibold tracking-[-0.03em] outline-none"
             >
                 You&apos;re on the waitlist
                 {phase.first ? `, ${phase.first}` : ""}.
-            </h2>
+            </h1>
             <p className="text-site-fg text-[15px] leading-[1.55] opacity-90">
                 {[phase.serviceName, phase.when].filter(Boolean).join(" · ")}
             </p>
