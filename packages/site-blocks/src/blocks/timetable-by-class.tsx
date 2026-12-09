@@ -40,7 +40,9 @@ export function classesOf(sessions: readonly TimetableSession[]): ClassCard[] {
         const entry = byId.get(s.serviceId) ?? {
             id: s.serviceId,
             name: s.serviceName,
-            description: s.serviceDescription?.trim() || null,
+            description: s.serviceDescription?.trim()
+                ? s.serviceDescription.trim()
+                : null,
             staff: [],
             next: [],
         };

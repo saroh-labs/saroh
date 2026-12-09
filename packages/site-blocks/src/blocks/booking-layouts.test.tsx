@@ -47,6 +47,10 @@ afterEach(() => {
     globalThis.fetch = realFetch;
 });
 
+/** A fetch's address, as text. */
+const href = (url: RequestInfo | URL): string =>
+    typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
+
 /** The booked service, as the public services read answers. */
 const SERVICE = {
     id: "fixture-service",
@@ -60,7 +64,7 @@ const SERVICE = {
 async function draw(variant: string, body: unknown = WEEK, status = 200) {
     globalThis.fetch = vi.fn((url: RequestInfo | URL) =>
         Promise.resolve(
-            String(url).includes("/services?ids=")
+            href(url).includes("/services?ids=")
                 ? new Response(JSON.stringify([SERVICE]), {
                       headers: { "content-type": "application/json" },
                   })
@@ -157,7 +161,7 @@ describe("booking layouts (U6)", () => {
         await draw("picker");
         const urls = vi
             .mocked(globalThis.fetch)
-            .mock.calls.map(([url]) => String(url));
+            .mock.calls.map(([url]) => href(url));
         expect(urls.some((u) => u.includes("/services?ids="))).toBe(false);
         expect(document.querySelector("[data-booking-meta]")).toBeNull();
     });

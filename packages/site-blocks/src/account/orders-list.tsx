@@ -82,7 +82,9 @@ export function AccountOrders({
         </Link>
     ) : undefined;
     // Under a look, an empty list asks about an order placed by phone.
-    const ask = look && (reach?.phone || reach?.whatsapp || messagesHref);
+    const ask = Boolean(
+        look && (reach?.phone ?? reach?.whatsapp ?? messagesHref),
+    );
     const askWays = ask ? (
         <>
             {reach?.phone ? (
