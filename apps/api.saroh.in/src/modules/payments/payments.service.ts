@@ -531,7 +531,11 @@ async function assertCustomerCanPayOnline(
 
 /** Test or live, read from a key's own prefix; "" when it says neither. */
 function keyMode(key: string): string {
-    return /_test_/.test(key) ? "test" : /_live_/.test(key) ? "live" : "";
+    return key.includes("_test_")
+        ? "test"
+        : key.includes("_live_")
+          ? "live"
+          : "";
 }
 
 @Injectable()
@@ -910,7 +914,7 @@ export class PaymentsService {
         });
         // A disconnected row's secret may belong to another account: only a
         // live connection's is kept, and only for keys in the same mode.
-        if (!row || row.status !== "CONNECTED") return null;
+        if (row?.status !== "CONNECTED") return null;
         try {
             const creds = JSON.parse(
                 decryptSecret({
