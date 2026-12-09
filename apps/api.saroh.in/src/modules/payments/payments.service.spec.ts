@@ -3210,6 +3210,31 @@ describe("PaymentsService — the webhook secret and the keys change apart", () 
             expect(JSON.stringify(result)).not.toContain("kept-webhook-secret");
         });
 
+        it("asks for the secret again after a disconnect, or when test keys become live ones", async () => {
+            const { service } = makeService();
+            const old = {
+                keyId: "rzp_test_Old123",
+                keySecret: "old-key-secret",
+                webhookSecret: "another-accounts-secret",
+            };
+            // Disconnected: the stored secret may belong to another account.
+            providerFindUnique.mockResolvedValue(
+                sealedRow(old, { status: "DISABLED" }),
+            );
+            await expect(
+                service.connectProvider(ctx(), RAZORPAY_KEYS),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            // Connected, but the new keys are live and the stored ones test.
+            providerFindUnique.mockResolvedValue(sealedRow(old));
+            await expect(
+                service.connectProvider(ctx(), {
+                    ...RAZORPAY_KEYS,
+                    keyId: "rzp_live_New123",
+                }),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            expect(providerUpsert).not.toHaveBeenCalled();
+        });
+
         it("keeps Cashfree's stored secret too (it used to be dropped)", async () => {
             const { service } = makeService();
             providerFindUnique.mockResolvedValue(

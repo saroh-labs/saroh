@@ -203,10 +203,24 @@ export class SessionsService {
             where: {
                 id: context.contactId,
                 organizationId: context.organizationId,
+                // Fills an empty name only: with the account area off this
+                // route must not become a way to rename a named contact.
+                AND: [
+                    { OR: [{ firstName: null }, { firstName: "" }] },
+                    { OR: [{ lastName: null }, { lastName: "" }] },
+                ],
             },
             data: contactNameParts(name),
         });
-        if (updated.count === 0) throw new NotFoundException();
+        if (updated.count === 0) {
+            const there = await prisma.contact.count({
+                where: {
+                    id: context.contactId,
+                    organizationId: context.organizationId,
+                },
+            });
+            if (there === 0) throw new NotFoundException();
+        }
         return this.describe(context);
     }
 

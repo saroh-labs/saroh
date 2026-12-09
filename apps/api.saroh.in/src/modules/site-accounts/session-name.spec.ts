@@ -1,9 +1,11 @@
 const updateMany = jest.fn();
+const countContacts = jest.fn();
 const findAccount = jest.fn();
 jest.mock("@saroh/database", () => ({
     prisma: {
         contact: {
             updateMany: (...a: unknown[]) => updateMany(...a) as unknown,
+            count: (...a: unknown[]) => countContacts(...a) as unknown,
         },
         customerAccount: {
             findFirstOrThrow: (...a: unknown[]) => findAccount(...a) as unknown,
@@ -42,6 +44,7 @@ async function problems(body: unknown) {
 describe("the name after a first sign-in", () => {
     beforeEach(() => {
         updateMany.mockReset().mockResolvedValue({ count: 1 });
+        countContacts.mockReset().mockResolvedValue(1);
         findAccount.mockReset().mockResolvedValue({
             email: "asha@example.com",
             phoneE164: null,
@@ -55,7 +58,10 @@ describe("the name after a first sign-in", () => {
             "Asha  Rao Iyer",
         );
         expect(updateMany).toHaveBeenCalledWith({
-            where: { id: "contact_1", organizationId: "org_kavi" },
+            where: expect.objectContaining({
+                id: "contact_1",
+                organizationId: "org_kavi",
+            }) as unknown,
             data: { firstName: "Asha", lastName: "Rao Iyer" },
         });
         expect(customer).toEqual({
@@ -77,9 +83,19 @@ describe("the name after a first sign-in", () => {
 
     it("is a 404 when the contact isn't in the session's business", async () => {
         updateMany.mockResolvedValue({ count: 0 });
+        countContacts.mockResolvedValue(0);
         await expect(
             new SessionsService().saveName(CUSTOMER, "Asha"),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("never renames a contact that already has a name", async () => {
+        updateMany.mockResolvedValue({ count: 0 });
+        await new SessionsService().saveName(CUSTOMER, "Someone Else");
+        const where = (
+            updateMany.mock.calls[0] as [{ where: { AND: unknown[] } }]
+        )[0].where;
+        expect(where.AND).toHaveLength(2);
     });
 
     it("refuses an empty, blank or too long name, in the sheet's words", async () => {

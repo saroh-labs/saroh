@@ -529,6 +529,11 @@ async function assertCustomerCanPayOnline(
     });
 }
 
+/** Test or live, read from a key's own prefix; "" when it says neither. */
+function keyMode(key: string): string {
+    return /_test_/.test(key) ? "test" : /_live_/.test(key) ? "live" : "";
+}
+
 @Injectable()
 export class PaymentsService {
     private readonly logger = new Logger(PaymentsService.name);
@@ -589,7 +594,11 @@ export class PaymentsService {
         const webhookSecret =
             sent !== ""
                 ? sent
-                : await this.storedWebhookSecret(ctx.organizationId, provider);
+                : await this.storedWebhookSecret(
+                      ctx.organizationId,
+                      provider,
+                      input.keyId,
+                  );
         if (!webhookSecret && needsWebhookSecret(provider)) {
             throw new BadRequestException({
                 message: webhookSecretRequired(provider),
@@ -894,11 +903,14 @@ export class PaymentsService {
     private async storedWebhookSecret(
         organizationId: string,
         provider: string,
+        newKeyId: string,
     ): Promise<string | null> {
         const row = await prisma.merchantPaymentProvider.findUnique({
             where: { organizationId_provider: { organizationId, provider } },
         });
-        if (!row) return null;
+        // A disconnected row's secret may belong to another account: only a
+        // live connection's is kept, and only for keys in the same mode.
+        if (!row || row.status !== "CONNECTED") return null;
         try {
             const creds = JSON.parse(
                 decryptSecret({
@@ -906,7 +918,8 @@ export class PaymentsService {
                     iv: row.credentialsIv,
                     authTag: row.credentialsAuthTag,
                 }),
-            ) as SealedCredentials | null;
+            ) as (SealedCredentials & { keyId?: string }) | null;
+            if (keyMode(creds?.keyId ?? "") !== keyMode(newKeyId)) return null;
             const stored = creds?.webhookSecret?.trim() ?? "";
             return stored === "" ? null : stored;
         } catch {
