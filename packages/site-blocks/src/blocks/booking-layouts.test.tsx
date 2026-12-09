@@ -47,13 +47,27 @@ afterEach(() => {
     globalThis.fetch = realFetch;
 });
 
+/** The booked service, as the public services read answers. */
+const SERVICE = {
+    id: "fixture-service",
+    name: "Tasting flight",
+    description: null,
+    durationMinutes: 45,
+    priceCents: 90000,
+    currency: "INR",
+};
+
 async function draw(variant: string, body: unknown = WEEK, status = 200) {
-    globalThis.fetch = vi.fn(() =>
+    globalThis.fetch = vi.fn((url: RequestInfo | URL) =>
         Promise.resolve(
-            new Response(JSON.stringify(body), {
-                status,
-                headers: { "content-type": "application/json" },
-            }),
+            String(url).includes("/services?ids=")
+                ? new Response(JSON.stringify([SERVICE]), {
+                      headers: { "content-type": "application/json" },
+                  })
+                : new Response(JSON.stringify(body), {
+                      status,
+                      headers: { "content-type": "application/json" },
+                  }),
         ),
     );
     const content = (BLOCK_META.booking.fixtures as Record<string, unknown>)[
@@ -116,6 +130,36 @@ describe("booking layouts (U6)", () => {
         expect(time.getAttribute("href")).toContain("date=2026-12-05");
         expect(screen.getByText("Morning")).toBeInTheDocument();
         expect(screen.getByText("Afternoon")).toBeInTheDocument();
+    });
+
+    it("month strip: the service's length and price, the month and span, tiles one size", async () => {
+        await draw("monthStrip");
+        const meta = document.querySelector("[data-booking-meta]");
+        expect(meta?.textContent).toContain("45 min");
+        expect(meta?.textContent).toContain("900");
+        expect(
+            document.querySelector("[data-booking-range]")?.textContent,
+        ).toBe("December 2026, next two weeks");
+        // A tile never stretches to fill the row when few days are open.
+        const tile = screen.getByRole("button", { name: /2 times/ });
+        expect(tile.className).toContain("w-[76px]");
+        expect(tile.className).not.toContain("flex-1");
+    });
+
+    it("photo: the service's length and price under the heading", async () => {
+        await draw("photo");
+        expect(
+            document.querySelector("[data-booking-meta]")?.textContent,
+        ).toContain("45 min");
+    });
+
+    it("picker and one line read no service", async () => {
+        await draw("picker");
+        const urls = vi
+            .mocked(globalThis.fetch)
+            .mock.calls.map(([url]) => String(url));
+        expect(urls.some((u) => u.includes("/services?ids="))).toBe(false);
+        expect(document.querySelector("[data-booking-meta]")).toBeNull();
     });
 
     it("one line and photo: the soonest time, Book at it", async () => {

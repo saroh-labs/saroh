@@ -23,6 +23,7 @@ import { useQrSource, withQrSource } from "../qr-source";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
 import type { BookingLayoutProps } from "./booking-layout";
+import { useBookingService } from "./booking-layout";
 import { BookingMonthStrip } from "./booking-month-strip";
 import type { OpenDay } from "./booking-next-open";
 import { BeforeYouBook, BookingNextOpen } from "./booking-next-open";
@@ -30,6 +31,7 @@ import { BookingOneLine } from "./booking-one-line";
 import { BookingPhoto } from "./booking-photo";
 import { BookingPicker } from "./booking-picker";
 import { ctaClasses } from "./cta";
+import type { PublicService } from "./service-words";
 
 /**
  * `booking` v1 — a service's next free times on a page (S4-003), each one a
@@ -128,6 +130,7 @@ export default function BookingSection({
     apiUrl = DEFAULT_API_URL,
     siteId,
     slots: givenSlots,
+    service: givenService,
     bookHref,
     reach = null,
     askHref = null,
@@ -156,6 +159,11 @@ export default function BookingSection({
      */
     slots?: Slot[];
     /**
+     * A sample service for the meta row's length and price (previews);
+     * absent, the month strip and photo layouts read the service itself.
+     */
+    service?: PublicService;
+    /**
      * How to reach the business (the public contact read), for when no
      * time is free or booking is closed. Null draws no link.
      */
@@ -171,6 +179,15 @@ export default function BookingSection({
     );
 
     const serviceId = content.serviceId;
+    const variant = resolveVariant("booking", content);
+    // Only the layouts with a meta row read the service (boards B and D).
+    const service = useBookingService({
+        apiUrl,
+        siteId,
+        serviceId,
+        given: givenService,
+        wanted: variant === "monthStrip" || variant === "photo",
+    });
 
     // Pure fetcher: resolves to the next slots state and never touches React
     // state itself, so it's safe to call from an effect (state is only ever set
@@ -286,7 +303,6 @@ export default function BookingSection({
             : undefined;
     const beforeYouBook = said(content.beforeYouBook);
 
-    const variant = resolveVariant("booking", content);
     if (variant !== "default") {
         const dayHref = (date: string) =>
             bookHref
@@ -325,6 +341,7 @@ export default function BookingSection({
             timeHref: (_date, slot) => timeUrl(slot),
             askHref,
             reach,
+            service,
         };
         switch (variant) {
             case "monthStrip":

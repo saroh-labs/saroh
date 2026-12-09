@@ -9,6 +9,7 @@ import { cn } from "../lib/utils";
 import type { BookingLayoutProps } from "./booking-layout";
 import {
     BookingLayoutState,
+    BookingMeta,
     dayWord,
     firstOpen,
     TIME_PILL,
@@ -18,18 +19,41 @@ import {
 import { BeforeYouBook } from "./booking-next-open";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 
+/** "December 2026" for a `YYYY-MM-DD`, or "" for a date that isn't one. */
+function monthOf(date: string): string {
+    const d = new Date(`${date}T12:00:00Z`);
+    return Number.isNaN(d.getTime())
+        ? ""
+        : new Intl.DateTimeFormat("en-GB", {
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+          }).format(d);
+}
+
 /**
  * Book's `monthStrip` layout (5 Dec board FTB-BookingBlock B): the two
  * weeks as day tiles, each saying how many times are open (or Closed,
  * Full, No times), and the chosen day's times split Morning, Afternoon
  * and Evening. A time is a link into the booking page at that day and
  * time; See every time opens it for the service. Tiles scroll sideways on
- * a phone. For a business with many times a day.
+ * a phone. For a business with many times a day. Under the heading, the
+ * service's length and price; across from them, the month and the span
+ * ("December 2026, next two weeks", the span the merchant's words).
  */
 export function BookingMonthStrip(props: BookingLayoutProps) {
-    const { look, title, description, beforeYouBook, state, bookUrl, words } =
-        props;
+    const {
+        look,
+        title,
+        description,
+        beforeYouBook,
+        state,
+        bookUrl,
+        words,
+        service,
+    } = props;
     const days = state.kind === "ready" ? state.days : [];
+    const month = days[0] ? monthOf(days[0].date) : "";
     const first = firstOpen(days);
     const [picked, setPicked] = useState<string | null>(null);
     const chosen =
@@ -42,14 +66,25 @@ export function BookingMonthStrip(props: BookingLayoutProps) {
             data-booking-month-strip=""
             className={cn(LAYOUT_SECTION, "text-site-fg grid gap-8")}
         >
-            <div className="grid max-w-[60ch] gap-3">
+            <div className="grid gap-3">
                 {title ? (
                     <h2 data-site-title="" className={layoutH2(look)}>
                         {title}
                     </h2>
                 ) : null}
+                <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+                    <BookingMeta service={service} look={look} />
+                    {chosen && month ? (
+                        <p
+                            data-booking-range=""
+                            className="text-site-muted ml-auto text-[14px]"
+                        >
+                            {`${month}, ${wordOr(words, "rangeLabel", "next two weeks")}`}
+                        </p>
+                    ) : null}
+                </div>
                 {description ? (
-                    <p className="text-site-body text-[17px] leading-relaxed">
+                    <p className="text-site-body max-w-[60ch] text-[17px] leading-relaxed">
                         {description}
                     </p>
                 ) : null}
@@ -103,9 +138,9 @@ export function BookingMonthStrip(props: BookingLayoutProps) {
                                 </>
                             );
                             const tile =
-                                "grid min-h-[96px] min-w-[76px] flex-1 content-start justify-items-start gap-1 rounded-[calc(var(--site-radius)*1.4)] border px-3 py-3 text-left";
+                                "grid min-h-[96px] w-[76px] flex-none content-start justify-items-start gap-1 rounded-[calc(var(--site-radius)*1.4)] border px-3 py-3 text-left";
                             return (
-                                <li key={day.date} className="flex flex-1">
+                                <li key={day.date} className="flex flex-none">
                                     {open ? (
                                         <button
                                             type="button"

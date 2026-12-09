@@ -597,6 +597,7 @@ export interface BookingContent {
     pickDayLabel?: string;
     pickTimeLabel?: string;
     nextLabel?: string;
+    rangeLabel?: string;
     callLabel?: string;
     whatsappLabel?: string;
     messageLabel?: string;

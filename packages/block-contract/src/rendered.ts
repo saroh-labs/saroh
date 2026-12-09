@@ -317,6 +317,7 @@ const renderedBooking = z.object({
     pickDayLabel: z.string().optional(),
     pickTimeLabel: z.string().optional(),
     nextLabel: z.string().optional(),
+    rangeLabel: z.string().optional(),
     callLabel: z.string().optional(),
     whatsappLabel: z.string().optional(),
     messageLabel: z.string().optional(),

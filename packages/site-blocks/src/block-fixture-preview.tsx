@@ -383,6 +383,7 @@ const LIVE_DATA_PREVIEWS: Partial<
         <BookingSection
             content={content as RenderedBooking}
             slots={sampleSlots()}
+            service={SAMPLE_SERVICES[0]}
         />
     ),
     servicesList: (content) => (

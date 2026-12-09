@@ -1858,8 +1858,8 @@ const bookingV1 = z.object({
      * The 5 Dec layouts' words, each ABSENT its default: "Next open" before
      * the soonest time, "Book" before a time, the way to every time ("See
      * every time"; Photo, "Other times"), the picker's "Pick a day", "Pick
-     * a time on" and "Next: your details", and the ways to ask when nothing
-     * is open.
+     * a time on" and "Next: your details", the month strip's span after its
+     * month ("next two weeks"), and the ways to ask when nothing is open.
      */
     nextOpenLabel: layoutLabel,
     bookLabel: layoutLabel,
@@ -1867,6 +1867,7 @@ const bookingV1 = z.object({
     pickDayLabel: layoutLabel,
     pickTimeLabel: layoutLabel,
     nextLabel: layoutLabel,
+    rangeLabel: layoutLabel,
     ...askLabels,
 });
 
