@@ -385,6 +385,7 @@ export type { PayInstructionsCardProps } from "./pay-instructions/pay-instructio
 export { UNAVAILABLE_TEXT, retryText, sheetWays } from "./account/api";
 export type {
     CodeRequestResult,
+    NameResult,
     SignInApi,
     SignInOptions,
     SignInWay,

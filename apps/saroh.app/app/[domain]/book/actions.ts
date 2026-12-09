@@ -196,8 +196,13 @@ export async function joinWaitlist(
         return { ok: false, status: 403, message: TROUBLE };
     }
     if (await testMode()) return TEST_REFUSAL;
-    const body = sessionOf(request);
-    if (!body) return { ok: false, status: 400, message: TROUBLE };
+    const session = sessionOf(request);
+    if (!session) return { ok: false, status: 400, message: TROUBLE };
+    // The name typed in Your details fills a contact that has none.
+    const typed = (request as { bookerName?: unknown }).bookerName;
+    const bookerName =
+        typeof typed === "string" ? typed.trim().slice(0, 128) : "";
+    const body = bookerName ? { ...session, bookerName } : session;
     const call = await accountFetch("waitlist", { method: "POST", body });
     if (!call) {
         return {

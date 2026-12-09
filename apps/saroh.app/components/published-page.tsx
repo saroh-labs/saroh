@@ -17,6 +17,7 @@ import {
 import {
     requestPhoneSignInCode,
     requestSignInCode,
+    saveSignInName,
     verifyPhoneSignInCode,
     verifySignInCode,
 } from "@/app/[domain]/account/actions";
@@ -197,6 +198,7 @@ async function pricesActions(
             verifyCode: verifySignInCode,
             requestPhoneCode: requestPhoneSignInCode,
             verifyPhoneCode: verifyPhoneSignInCode,
+            updateName: saveSignInName,
         },
         join: {
             join: joinPlan,

@@ -8,7 +8,12 @@ import { useSession } from "../fixtures/sessions";
 import { overrideNorthwindFlag, setNorthwindLook } from "../fixtures/site-look";
 import { takeProduct } from "../fixtures/throwaway-products";
 import { ignoreHTTPSErrors, NORTHWIND_ORG, urls } from "../playwright.config";
-import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
+import {
+    asNewVisitor,
+    expectNoZoomOnFocus,
+    giveNameInline,
+    readSiteCode,
+} from "./site-codes";
 
 /**
  * The shop in each look (DEC-172, plan U11, #1102), on Northwind's own
@@ -216,6 +221,8 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                     "one-time-code",
                 );
                 await codeField.fill(code);
+                // New here: their name, asked once.
+                await giveNameInline(page, "Asha Sample");
                 await expect(page.getByText(/^Ordering as/)).toBeVisible({
                     timeout: 15_000,
                 });

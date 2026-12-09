@@ -1,6 +1,7 @@
 import { isPaperStyle, paperColourOf } from "@saroh/block-contract";
 
 import { toMoneyString } from "../../common/money";
+import { contactEmailForDisplay } from "../contacts/contact-email";
 import type { PayInstructionsView } from "../organizations/business-pay-instructions";
 import type { AddedLine } from "./added-line";
 import { addedLine } from "./added-line";
@@ -539,14 +540,24 @@ export interface InvoiceOnlineView {
     onlineBlocker: InvoiceOnlineBlocker | null;
 }
 
-/** "Asha Rao", or the email when the contact has no name. */
+/** "Asha Rao", or null when the contact has no name. */
+export function contactFullName(c: {
+    firstName: string | null;
+    lastName: string | null;
+}): string | null {
+    return [c.firstName, c.lastName].filter(Boolean).join(" ").trim() || null;
+}
+
+/**
+ * "Asha Rao", or the email when the contact has no name; never a reserved
+ * placeholder address (DEC-049), for which it says "No name" as the app does.
+ */
 export function contactName(c: {
     firstName: string | null;
     lastName: string | null;
     email: string;
 }): string {
-    const name = [c.firstName, c.lastName].filter(Boolean).join(" ").trim();
-    return name || c.email;
+    return contactFullName(c) ?? contactEmailForDisplay(c.email) ?? "No name";
 }
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);

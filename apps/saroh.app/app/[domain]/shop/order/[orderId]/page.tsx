@@ -12,6 +12,7 @@ import {
     loadSignInOptions,
     requestPhoneSignInCode,
     requestSignInCode,
+    saveSignInName,
     verifyPhoneSignInCode,
     verifySignInCode,
 } from "@/app/[domain]/account/actions";
@@ -86,6 +87,7 @@ export default async function ShopOrderPage({
                         verifyCode: verifySignInCode,
                         requestPhoneCode: requestPhoneSignInCode,
                         verifyPhoneCode: verifyPhoneSignInCode,
+                        updateName: saveSignInName,
                     }}
                     loadOptions={loadSignInOptions}
                 />

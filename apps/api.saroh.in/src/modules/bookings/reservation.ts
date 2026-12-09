@@ -981,15 +981,15 @@ async function emailContactInTx(
  * (UX-049); what the business already has is never replaced from the
  * booking page.
  */
-async function fillEmptyInTx(
-    tx: Prisma.TransactionClient,
+export async function fillEmptyInTx(
+    tx: Pick<Prisma.TransactionClient, "contact">,
     contact: {
         id: string;
         firstName: string | null;
         lastName: string | null;
         phone: string | null;
     },
-    input: BookInput,
+    input: Pick<BookInput, "bookerName" | "bookerPhone">,
 ): Promise<void> {
     const { first, last } = splitName(input.bookerName);
     const data: Prisma.ContactUpdateInput = {};

@@ -71,6 +71,13 @@ async function leaveWith(email: string) {
     });
 }
 
+/** The form a field submits when Enter is pressed in it. */
+function formOf(field: HTMLElement): HTMLFormElement {
+    const form = field.closest("form");
+    if (!form) throw new Error("the field is not in a form");
+    return form;
+}
+
 afterEach(() => vi.useRealTimers());
 
 describe("the code inside Your details", () => {
@@ -204,6 +211,64 @@ describe("the code inside Your details", () => {
         const kept = window.sessionStorage.getItem("saroh.sign-in") ?? "";
         expect(kept).toContain("asha.kumar@example.com");
         expect(kept).not.toContain("1234");
+    });
+
+    it("asks a new customer's name before handing them over, only where told to", async () => {
+        const nameless = { email: "new.person@example.com", name: null };
+        const a = api({ ok: true, customer: nameless });
+        const updateName = vi.fn(() =>
+            Promise.resolve({
+                ok: true as const,
+                customer: { ...nameless, name: "Nia Rao" },
+            }),
+        );
+        a.sheet.updateName = updateName;
+        const onSignedIn = vi.fn();
+        render(
+            <InlineCode
+                ids="t"
+                options={OPTIONS}
+                api={a.sheet}
+                onSignedIn={onSignedIn}
+                askName
+            />,
+        );
+        await leaveWith("new.person@example.com");
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText("Code"), {
+                target: { value: "123456" },
+            });
+            await Promise.resolve();
+        });
+        expect(onSignedIn).not.toHaveBeenCalled();
+        const name = screen.getByLabelText("Your name");
+        expect(name).toHaveFocus();
+        fireEvent.change(name, { target: { value: "Nia Rao" } });
+        await act(async () => {
+            fireEvent.submit(formOf(name));
+            await Promise.resolve();
+        });
+        expect(updateName).toHaveBeenCalledWith("Nia Rao");
+        expect(onSignedIn).toHaveBeenCalledWith({
+            ...nameless,
+            name: "Nia Rao",
+        });
+    });
+
+    it("leaves the name to booking's Your details: no step without askName", async () => {
+        const nameless = { email: "new.person@example.com", name: null };
+        const a = api({ ok: true, customer: nameless });
+        a.sheet.updateName = vi.fn();
+        const { onSignedIn } = draw(a);
+        await leaveWith("new.person@example.com");
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText("Code"), {
+                target: { value: "123456" },
+            });
+            await Promise.resolve();
+        });
+        expect(onSignedIn).toHaveBeenCalledWith(nameless);
+        expect(screen.queryByLabelText("Your name")).toBeNull();
     });
 
     it("writes the wait as a clock", () => {

@@ -286,6 +286,33 @@ describe("a full class on the booking page (A12)", () => {
         ).toBeInTheDocument();
     });
 
+    it("sends the name Your details asked a nameless customer for", async () => {
+        const wl = waitlist();
+        render(
+            <BookingFlow
+                siteId="site_1"
+                page={PAGE}
+                account={account({
+                    customer: { ...ASHA, name: null },
+                    waitlist: wl,
+                })}
+                apiUrl="x"
+            />,
+        );
+        await pickFullSession();
+        fireEvent.change(screen.getByLabelText(/name/i), {
+            target: { value: " Asha Rao " },
+        });
+        fireEvent.click(confirmButton(/Join the waitlist/));
+        await waitFor(() =>
+            expect(wl.join).toHaveBeenCalledWith({
+                serviceId: "svc_hiit",
+                startAt: START,
+                bookerName: "Asha Rao",
+            }),
+        );
+    });
+
     it("signs in first, then joins", async () => {
         const wl = waitlist();
         render(

@@ -198,6 +198,18 @@ export class AccountCreditQueryDto {
     startAt!: string;
 }
 
+/**
+ * The name asked once, right after a first sign-in: the rules and
+ * words of `UpdateDetailsDto.name`, but never optional.
+ */
+export class SessionNameDto {
+    @Transform(trim)
+    @IsString()
+    @MinLength(1, { message: "Enter your name" })
+    @MaxLength(128)
+    name!: string;
+}
+
 // ---- The account area (A5) --------------------------------------------------
 
 /**
@@ -325,6 +337,13 @@ export class WaitlistSessionDto {
 
     @IsISO8601()
     startAt!: string;
+
+    /** The name typed on the booking page, as booking's: joining only. */
+    @IsOptional()
+    @Transform(trim)
+    @IsString()
+    @MaxLength(128)
+    bookerName?: string;
 }
 
 /** The customer's places in line for one service's classes. */

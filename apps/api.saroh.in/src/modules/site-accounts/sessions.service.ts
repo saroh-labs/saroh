@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
@@ -55,6 +55,18 @@ export interface SignedInCustomer {
 }
 
 type Db = Pick<Prisma.TransactionClient, "customerSession">;
+
+/** A typed name as a contact keeps it: the first word, then the rest. */
+export function contactNameParts(name: string): {
+    firstName: string | null;
+    lastName: string | null;
+} {
+    const words = name.split(/\s+/).filter(Boolean);
+    return {
+        firstName: words.length ? words[0] : null,
+        lastName: words.length > 1 ? words.slice(1).join(" ") : null,
+    };
+}
 
 @Injectable()
 export class SessionsService {
@@ -177,6 +189,25 @@ export class SessionsService {
             name: name || null,
             phone: phone === undefined || phone === "" ? null : phone,
         };
+    }
+
+    /**
+     * The name a customer gives right after their first sign-in. Only
+     * the session's own contact, in its own business: the body names nobody.
+     */
+    async saveName(
+        context: CustomerContext,
+        name: string,
+    ): Promise<SignedInCustomer> {
+        const updated = await prisma.contact.updateMany({
+            where: {
+                id: context.contactId,
+                organizationId: context.organizationId,
+            },
+            data: contactNameParts(name),
+        });
+        if (updated.count === 0) throw new NotFoundException();
+        return this.describe(context);
     }
 
     /** Sign out: this session only. */

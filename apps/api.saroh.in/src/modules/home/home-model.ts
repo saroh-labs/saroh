@@ -1,5 +1,6 @@
 import type { Edition } from "@saroh/edition";
 import type { OrgRole } from "../../common/types/organization-context";
+import { contactEmailForDisplay } from "../contacts/contact-email";
 import { daysLate } from "../invoices/overdue-bills";
 import type { OrgAction } from "../organizations/organization-actions";
 import { can } from "../organizations/organization-policy";
@@ -494,7 +495,7 @@ export function holds(input: HomeInput, action: OrgAction): boolean {
         : can(input.organizationRole, action);
 }
 
-/** A person's display name from optional name parts, falling back to email. */
+/** A person's display name from optional name parts, falling back to a real email. */
 export function personName(person: {
     firstName?: string | null;
     lastName?: string | null;
@@ -505,11 +506,9 @@ export function personName(person: {
         .join(" ")
         .trim();
     if (full) return full;
-    // NOT `?? null`: an email of "" is not nullish, so `??` would return the
-    // empty string and the caller would render a blank line where it expects
-    // either a name or a deliberate absence.
-    const email = person.email?.trim();
-    return email !== undefined && email.length > 0 ? email : null;
+    // Null for a blank email and for a reserved placeholder (DEC-049): the
+    // caller expects either a name or a deliberate absence.
+    return contactEmailForDisplay(person.email?.trim());
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

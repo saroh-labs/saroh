@@ -26,6 +26,7 @@ import {
     loadSignInOptions,
     requestPhoneSignInCode,
     requestSignInCode,
+    saveSignInName,
     signOut,
     verifyPhoneSignInCode,
     verifySignInCode,
@@ -158,6 +159,7 @@ export default async function AccountLayout({
                                                 requestPhoneSignInCode,
                                             verifyPhoneCode:
                                                 verifyPhoneSignInCode,
+                                            updateName: saveSignInName,
                                         }}
                                         loadOptions={loadSignInOptions}
                                     />
@@ -251,6 +253,7 @@ async function LookAccount({
                             verifyCode: verifySignInCode,
                             requestPhoneCode: requestPhoneSignInCode,
                             verifyPhoneCode: verifyPhoneSignInCode,
+                            updateName: saveSignInName,
                         }}
                         lead={`Sign in to see your bookings, orders, messages and receipts with ${businessName}.`}
                     />

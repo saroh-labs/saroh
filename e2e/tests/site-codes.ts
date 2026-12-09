@@ -102,7 +102,12 @@ export async function expectNoZoomOnFocus(field: Locator): Promise<void> {
  * The sheet checks the code as its sixth digit lands, so there is no
  * button to press: it closes by itself once signed in.
  */
-export async function signInOnSheet(page: Page, email: string): Promise<void> {
+export async function signInOnSheet(
+    page: Page,
+    email: string,
+    /** The name a new customer gives when asked; none closes the question. */
+    name?: string,
+): Promise<void> {
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     const before = lastCode(email);
@@ -116,7 +121,43 @@ export async function signInOnSheet(page: Page, email: string): Promise<void> {
     await expect(field).toHaveAttribute("autocomplete", "one-time-code");
     await expectNoZoomOnFocus(field);
     await field.fill(code);
+    // A new customer is asked their name once, on every page but the
+    // booking page, which asks it in Your details. Closed without one they
+    // are signed in all the same, with no name, as these tests began.
+    const nameField = sheet.getByLabel("Your name");
+    await expect
+        .poll(
+            async () =>
+                (await nameField.isVisible()) || (await sheet.isHidden()),
+            { timeout: 15_000 },
+        )
+        .toBe(true);
+    if (await nameField.isVisible()) {
+        if (name) {
+            await expectNoZoomOnFocus(nameField);
+            await nameField.fill(name);
+            await sheet
+                .getByRole("button", { name: "Save and continue" })
+                .click();
+        } else {
+            await sheet.getByRole("button", { name: "Close" }).click();
+        }
+    }
     await expect(sheet).toBeHidden({ timeout: 15_000 });
+}
+
+/**
+ * The name a look's inline sign-in asks a new customer for, on the
+ * account's sign-in page and the checkout: given, then saved.
+ */
+export async function giveNameInline(
+    scope: Page | Locator,
+    name: string,
+): Promise<void> {
+    const field = scope.getByLabel("Your name");
+    await expect(field).toBeVisible({ timeout: 15_000 });
+    await field.fill(name);
+    await scope.getByRole("button", { name: "Save and continue" }).click();
 }
 
 /**

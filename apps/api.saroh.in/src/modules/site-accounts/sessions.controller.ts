@@ -1,16 +1,19 @@
 import {
+    Body,
     Controller,
     Delete,
     Get,
     Header,
     HttpCode,
     HttpStatus,
+    Patch,
     UseGuards,
 } from "@nestjs/common";
 
 import type { CustomerContext } from "./customer-context.decorator";
 import { CurrentCustomer } from "./customer-context.decorator";
 import { CustomerSessionGuard } from "./customer-session.guard";
+import { SessionNameDto } from "./dto";
 import type { SignedInCustomer } from "./sessions.service";
 import { SessionsService } from "./sessions.service";
 
@@ -34,6 +37,20 @@ export class SessionsController {
         @CurrentCustomer() customer: CustomerContext,
     ): Promise<SignedInCustomer> {
         return this.sessions.describe(customer);
+    }
+
+    /**
+     * Their name, asked once after a first sign-in. Not under the
+     * account area's guard: a booking or waitlist sign-in asks it too, on a
+     * site whose account area is off. Answers as `session` does.
+     */
+    @Patch("me/name")
+    @Header("Cache-Control", "no-store")
+    saveName(
+        @CurrentCustomer() customer: CustomerContext,
+        @Body() dto: SessionNameDto,
+    ): Promise<SignedInCustomer> {
+        return this.sessions.saveName(customer, dto.name);
     }
 
     /** Sign out of this session. */
