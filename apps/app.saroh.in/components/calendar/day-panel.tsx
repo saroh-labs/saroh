@@ -263,12 +263,12 @@ export function DayPanel({
                                     <li key={item.id}>
                                         <IntentLink
                                             href={row.href}
-                                            className="flex min-h-[52px] items-center gap-2.5 border-b border-border/70 py-2 text-foreground transition-colors duration-fast hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-muted/70 min-[760px]:min-h-0 min-[760px]:gap-3"
+                                            className="flex min-h-[52px] flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-border/70 py-2 text-foreground transition-colors duration-fast hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-muted/70 min-[760px]:min-h-0 min-[760px]:gap-x-3"
                                         >
                                             <span className="w-[62px] flex-none text-[13px] font-semibold tabular-nums min-[760px]:font-normal min-[760px]:text-muted-foreground">
                                                 {row.time}
                                             </span>
-                                            <span className="min-w-0 flex-1">
+                                            <span className="min-w-32 flex-1">
                                                 <span className="block truncate text-[14px] font-semibold min-[760px]:text-[13.5px]">
                                                     {row.title}
                                                 </span>

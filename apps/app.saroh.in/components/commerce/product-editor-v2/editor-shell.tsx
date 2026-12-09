@@ -471,54 +471,60 @@ function EditorBody({
                     <PhotosSection product={product} />
                 </div>
                 <div className="flex min-w-[300px] flex-[1_1_380px] flex-col gap-4 border-l border-border px-5 pb-[30px] pt-5 max-desk:min-w-0 max-desk:border-l-0 max-desk:border-t max-[480px]:px-4">
-                    <VisibilitySection
-                        product={product}
-                        storeId={storeId}
-                        value={createStatus}
-                        onChange={setCreateStatus}
-                        shopLive={shopLive}
-                        paused={paused}
-                    />
-                    {product ? (
-                        <>
-                            <VariantsSection
-                                product={product}
-                                storeId={storeId}
-                                currency={currency}
-                                options={options}
-                                sku={sku}
-                                stores={stores}
-                                listings={listings}
-                                gstRegistered={gstRateNeeded}
-                                businessPriceMode={businessPriceMode}
-                                variantCap={variantCap}
-                            />
-                            {businessTracks ? (
-                                <StockSection
+                    {/* Stays beside the long left column, under the header
+                        and jumps (the sections' scroll-mt), with its own
+                        scroll. */}
+                    <div className="flex flex-col gap-4 desk:sticky desk:top-[190px] desk:max-h-[calc(100dvh-206px)] desk:overflow-y-auto">
+                        <VisibilitySection
+                            product={product}
+                            storeId={storeId}
+                            value={createStatus}
+                            onChange={setCreateStatus}
+                            shopLive={shopLive}
+                            paused={paused}
+                        />
+                        {product ? (
+                            <>
+                                <VariantsSection
                                     product={product}
                                     storeId={storeId}
-                                    countedAt={
-                                        stores.length > 1 ? storeName : null
-                                    }
-                                    elsewhere={elsewhere}
-                                    defaultWarn={
-                                        defaults?.lowStockAlert ?? null
-                                    }
-                                    control={trackingControl({
-                                        canWrite,
-                                        canStock,
-                                    })}
-                                    opt={(
-                                        options.find(
-                                            (o) => o.id === product.optionId,
-                                        ) ?? options.at(0)
-                                    )?.name.toLowerCase()}
+                                    currency={currency}
+                                    options={options}
+                                    sku={sku}
+                                    stores={stores}
+                                    listings={listings}
+                                    gstRegistered={gstRateNeeded}
+                                    businessPriceMode={businessPriceMode}
+                                    variantCap={variantCap}
                                 />
-                            ) : null}
-                        </>
-                    ) : (
-                        <NextSteps />
-                    )}
+                                {businessTracks ? (
+                                    <StockSection
+                                        product={product}
+                                        storeId={storeId}
+                                        countedAt={
+                                            stores.length > 1 ? storeName : null
+                                        }
+                                        elsewhere={elsewhere}
+                                        defaultWarn={
+                                            defaults?.lowStockAlert ?? null
+                                        }
+                                        control={trackingControl({
+                                            canWrite,
+                                            canStock,
+                                        })}
+                                        opt={(
+                                            options.find(
+                                                (o) =>
+                                                    o.id === product.optionId,
+                                            ) ?? options.at(0)
+                                        )?.name.toLowerCase()}
+                                    />
+                                ) : null}
+                            </>
+                        ) : (
+                            <NextSteps />
+                        )}
+                    </div>
                 </div>
             </div>
 

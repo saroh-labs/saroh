@@ -34,6 +34,9 @@ const PHONE_EDGE = "border-t border-foreground/[0.06] min-[760px]:border-t-0";
 const DESK_EDGE =
     "min-[760px]:border-b min-[760px]:border-r min-[760px]:border-foreground/10";
 
+/** Beside the day panel a week is an equal share of the height; a full day clips. */
+const DESK_FILL = "min-[1100px]:min-h-0 min-[1100px]:overflow-hidden";
+
 /**
  * A day a key moved to in another month: that month loads as a new page, and
  * its grid takes focus back on this day when it mounts (E28).
@@ -134,13 +137,16 @@ export function MonthGrid({
             className={cn(
                 PHONE_EDGE,
                 "h-[52px] min-[760px]:h-auto min-[760px]:min-h-[104px] min-[760px]:bg-neutral-50 dark:min-[760px]:bg-muted",
+                DESK_FILL,
                 DESK_EDGE,
             )}
         />
     );
 
     return (
-        <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+        // Beside the day panel the month stays put under the top bar and
+        // fills the screen; only the panel scrolls.
+        <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card min-[1100px]:sticky min-[1100px]:top-[77px] min-[1100px]:flex min-[1100px]:h-[calc(100dvh-196px)] min-[1100px]:min-h-[420px] min-[1100px]:flex-col">
             <div
                 aria-hidden
                 className="grid grid-cols-7 pb-1 pt-1.5 min-[760px]:border-b min-[760px]:border-border min-[760px]:p-0"
@@ -160,7 +166,7 @@ export function MonthGrid({
                 role="grid"
                 aria-label={monthTitle(month)}
                 onKeyDown={onKeyDown}
-                className="grid grid-cols-7"
+                className="grid grid-cols-7 min-[1100px]:min-h-0 min-[1100px]:flex-1 min-[1100px]:auto-rows-[minmax(0,1fr)]"
             >
                 {weeks([
                     ...Array.from({ length: blanks }, (_, i) => blank(`b${i}`)),
@@ -215,6 +221,7 @@ export function MonthGrid({
                                     // The desk: the date, the day's money and
                                     // a line per layer (BKDCalMonth).
                                     "min-[760px]:h-auto min-[760px]:min-h-[104px] min-[760px]:items-stretch min-[760px]:gap-[3px] min-[760px]:p-2 min-[760px]:text-left",
+                                    DESK_FILL,
                                     outside
                                         ? "cursor-default min-[760px]:bg-neutral-50 dark:min-[760px]:bg-muted"
                                         : on

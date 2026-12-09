@@ -245,7 +245,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
                     <div
                         id="main-content"
                         tabIndex={-1}
-                        className="flex flex-1 flex-col pb-[var(--tab-bar-inset)] outline-none"
+                        // --sticky-top: where a sticky piece stops, under the top bar.
+                        className="flex flex-1 flex-col pb-[var(--tab-bar-inset)] outline-none [--sticky-top:61px]"
                     >
                         {/*
                          * The business's zone (UX-008): every time a page

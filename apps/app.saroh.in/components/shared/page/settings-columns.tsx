@@ -72,10 +72,10 @@ export function SettingsColumns({
 const WIDE_ALONE = {
     frame: "min-[1440px]:max-w-none min-[1440px]:flex-row min-[1440px]:items-start min-[1440px]:gap-8",
     main: "min-[1440px]:flex min-[1440px]:min-w-0 min-[1440px]:max-w-[1040px] min-[1440px]:flex-1 min-[1440px]:flex-col min-[1440px]:gap-4",
-    aside: "min-[1440px]:sticky min-[1440px]:top-6 min-[1440px]:order-last min-[1440px]:w-[400px] min-[1440px]:shrink-0",
+    aside: "min-[1440px]:sticky min-[1440px]:top-[calc(var(--sticky-top,61px)+24px)] min-[1440px]:order-last min-[1440px]:w-[400px] min-[1440px]:shrink-0",
 };
 const WIDE_BESIDE = {
     frame: "min-[1440px]:max-w-[1040px] min-[1760px]:max-w-none min-[1760px]:flex-row min-[1760px]:items-start min-[1760px]:gap-8",
     main: "min-[1760px]:flex min-[1760px]:min-w-0 min-[1760px]:max-w-[1040px] min-[1760px]:flex-1 min-[1760px]:flex-col min-[1760px]:gap-4",
-    aside: "min-[1760px]:sticky min-[1760px]:top-6 min-[1760px]:order-last min-[1760px]:w-[400px] min-[1760px]:shrink-0",
+    aside: "min-[1760px]:sticky min-[1760px]:top-[calc(var(--sticky-top,61px)+24px)] min-[1760px]:order-last min-[1760px]:w-[400px] min-[1760px]:shrink-0",
 };

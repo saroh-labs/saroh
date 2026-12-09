@@ -228,4 +228,22 @@ describe("ScrollX", () => {
         });
         expect(screen.queryByText(/for more/)).toBeNull();
     });
+
+    it("scrolls down too only when asked (a table with a sticky head)", () => {
+        const { rerender } = render(
+            <ScrollX label="Audit events">
+                <table />
+            </ScrollX>,
+        );
+        const region = screen.getByRole("region", { name: "Audit events" });
+        // A sticky head inside measures from the box, not the page's bar.
+        expect(region.className).toContain("[--sticky-top:0px]");
+        expect(region.className).not.toContain("overflow-y-auto");
+        rerender(
+            <ScrollX tall label="Audit events">
+                <table />
+            </ScrollX>,
+        );
+        expect(region.className).toContain("min-[760px]:overflow-y-auto");
+    });
 });

@@ -279,7 +279,7 @@ export function DataView<TRow>({
         m === "table" ? (
             // Horizontal scroll is on the wrapper, never the page: a table
             // that widens the document breaks every other element on it.
-            <ScrollX label={regionLabel} className={listTable.frame}>
+            <ScrollX tall label={regionLabel} className={listTable.frame}>
                 <table
                     data-list-table=""
                     className="w-full border-collapse text-[13.5px]"
@@ -287,7 +287,13 @@ export function DataView<TRow>({
                     {/* Column names are Saroh's own words, and a recording
                         may read them; every row below is a record's data
                         and is masked whatever a cell draws. */}
-                    <thead data-ph-unmask="">
+                    <thead
+                        data-ph-unmask=""
+                        // The head stays while the rows scroll under it. A
+                        // stuck cell loses its collapsed rule: a shadow
+                        // draws it.
+                        className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-muted [&_th]:shadow-[inset_0_-1px_0_hsl(var(--border))]"
+                    >
                         {/* A faint head fill and a stronger rule, as the
                                 applied Products screen draws it. */}
                         <tr className={listTable.headRow}>

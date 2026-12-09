@@ -852,6 +852,18 @@ results), mark it `data-ph-mask`; a picture inside it is left out too, and
 
 ## Touch, reflow and accessibility
 
+- **Current** (9 Dec 2026) — **A sticky piece stops at `--sticky-top`.** The
+  merchant app's page scrolls the document under a 61px top bar, so
+  `#main-content` sets `--sticky-top: 61px`; a box that scrolls its own
+  content (Settings' panel from 760px, `ScrollX`, a list's sideways
+  scroller) sets it to `0px`. A side panel is
+  `top-[calc(var(--sticky-top,61px)+16px)]`, with a `max-h` and its own
+  scroll when it can outgrow the screen. `ListTableHead` sticks at it and
+  never sticks where it is unset (a dialog, another app); its card clips
+  with `overflow-clip`, since `overflow-hidden` would trap the head. A new
+  scroller round a `ListTableHead` sets the variable to `0px`, or the head
+  sits 61px down inside it. `DataView`'s table scrolls inside its own box
+  from 760px (`ScrollX tall`), its head stuck to the box.
 - **Current** — **A sticky bottom bar reports its height.** Anything stuck to
   the foot of the screen (an editor's phone bar, a count's Save, a settings
   Save) calls `useBottomBarInset(ref)` (`lib/hooks/use-bottom-bar-inset.ts`);

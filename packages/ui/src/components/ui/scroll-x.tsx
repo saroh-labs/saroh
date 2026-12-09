@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "../../lib/utils";
 
 /** Remembers, per browser, that the "for more →" hint has been shown once. */
 export const SCROLL_HINT_KEY = "saroh-scroll-x-hint-seen";
@@ -195,6 +196,12 @@ export interface ScrollXProps extends React.HTMLAttributes<HTMLDivElement> {
      * and the hint still say there is more.
      */
     bare?: boolean;
+    /**
+     * For a table with a sticky head (DataView): from 760px the box is no
+     * taller than the screen under the top bar and scrolls down too, since
+     * a sideways scroller's head cannot stick to the page.
+     */
+    tall?: boolean;
 }
 
 /**
@@ -227,6 +234,7 @@ export function ScrollX({
     current,
     revealKey,
     bare = false,
+    tall = false,
     children,
     ...props
 }: ScrollXProps) {
@@ -234,11 +242,14 @@ export function ScrollX({
     useReveal(ref, current, revealKey);
     const [edges, setEdges] = React.useState({ left: false, right: false });
     const [hint, setHint] = React.useState(false);
+    // More below: a keyboard needs the focus stop to scroll down as well.
+    const [below, setBelow] = React.useState(false);
 
     React.useEffect(() => {
         const el = ref.current;
         if (!el) return;
         const measure = () => {
+            setBelow(el.scrollHeight - el.clientHeight > 1);
             const next = overflowEdges(el);
             setEdges((prev) =>
                 prev.left === next.left && prev.right === next.right
@@ -278,7 +289,7 @@ export function ScrollX({
                     role={bare ? undefined : "region"}
                     aria-label={bare ? undefined : label}
                     data-scroll-x=""
-                    tabIndex={overflowing && !bare ? 0 : undefined}
+                    tabIndex={(overflowing || below) && !bare ? 0 : undefined}
                     style={
                         mask
                             ? { maskImage: mask, WebkitMaskImage: mask }
@@ -287,11 +298,16 @@ export function ScrollX({
                     // relative: an absolutely placed child (a count badge's
                     // sr-only words) is clipped here too; without it, it
                     // escaped and widened the whole page on a phone.
-                    className={
+                    // --sticky-top: a sticky head inside measures from this
+                    // box, not from the page's top bar.
+                    className={cn(
+                        "relative overflow-x-auto [--sticky-top:0px]",
                         bare
-                            ? "relative overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                            : "relative overflow-x-auto rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                    }
+                            ? "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                            : "rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        tall &&
+                            "min-[760px]:max-h-[calc(100dvh-93px)] min-[760px]:overflow-y-auto",
+                    )}
                 >
                     {children}
                 </div>
