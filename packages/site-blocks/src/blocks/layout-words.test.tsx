@@ -97,6 +97,26 @@ describe("questions' ways to ask", () => {
             ),
         ).toContain("Message us");
     });
+
+    it("band: Ask on WhatsApp is filled in the band's text colour, with the mark", () => {
+        const { container } = render(<FaqBand content={faq()} reach={reach} />);
+        const ask = container.querySelector('a[href^="https://wa.me"]');
+        expect(ask?.className).toContain("bg-site-cta-fg");
+        expect(ask?.className).toContain("text-site-cta-bg");
+        expect(ask?.querySelector("svg")).not.toBeNull();
+    });
+
+    it("questions: a closed row shows a plus, an open one a minus", () => {
+        const { container } = render(<FaqBand content={faq()} reach={reach} />);
+        // The upright stroke is hidden once open, leaving the minus.
+        const upright = container.querySelectorAll(
+            "summary path.group-open\\:hidden",
+        );
+        expect(upright.length).toBe(
+            container.querySelectorAll("summary").length,
+        );
+        expect(container.textContent).not.toContain("×");
+    });
 });
 
 describe("booking layouts' words", () => {

@@ -71,7 +71,8 @@ export function FaqSplit({
 
 /**
  * The questions as rows of `<details>`, the first open so the pattern
- * reads; each row at least 64px tall, its whole width the tap target.
+ * reads; each row at least 64px tall, its whole width the tap target. A
+ * closed row's circle holds a plus, an open one's a minus.
  * `onBand`: drawn on the band colour, the questions in the heading type.
  */
 export function QuestionList({
@@ -104,13 +105,26 @@ export function QuestionList({
                         <span
                             aria-hidden="true"
                             className={cn(
-                                "inline-flex size-10 shrink-0 items-center justify-center rounded-full border text-[20px] leading-none transition-transform group-open:rotate-45",
+                                "inline-flex size-10 shrink-0 items-center justify-center rounded-full border",
                                 onBand
                                     ? "border-site-cta-fg/50"
                                     : "border-site-border text-site-muted",
                             )}
                         >
-                            +
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth={1.5}
+                                strokeLinecap="round"
+                                className="size-4"
+                            >
+                                <path d="M5 12h14" />
+                                <path
+                                    d="M12 5v14"
+                                    className="group-open:hidden"
+                                />
+                            </svg>
                         </span>
                     </summary>
                     <p
