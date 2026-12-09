@@ -730,7 +730,7 @@ describe("the place button follows the choice", () => {
                 total: "₹560",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹560 at pick-up");
+        ).toBe("Place order, pay ₹560 at pick-up");
         expect(
             lookPlaceLabel({
                 pay: "ON_HANDOVER",
@@ -738,7 +738,7 @@ describe("the place button follows the choice", () => {
                 total: "₹600",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹600 on delivery");
+        ).toBe("Place order, pay ₹600 on delivery");
         expect(chargeWords("ON_HANDOVER", "PICKUP")).toBe(
             "Nothing is charged now. Pay at the counter when you pick it up.",
         );
@@ -914,7 +914,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             within(pays).getByRole("radio", { name: /Pay at pick-up/ }),
         );
         const place = placeButton();
-        expect(place).toHaveTextContent("Place order · pay ₹560 at pick-up");
+        expect(place).toHaveTextContent("Place order, pay ₹560 at pick-up");
         await act(async () => {
             fireEvent.click(place);
             await Promise.resolve();

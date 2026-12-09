@@ -316,7 +316,7 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 await expect(collect).toHaveAttribute("aria-checked", "true");
                 const place = visible(page, "[data-place-order]");
                 await expect(place).toHaveText(
-                    /^Place order · pay .+ at pick-up$/,
+                    /^Place order, pay .+ at pick-up$/,
                 );
                 // Nothing here may open a provider's window.
                 await page.route("https://checkout.razorpay.com/**", (r) =>

@@ -272,6 +272,31 @@ describe.each<LookId | undefined>(["folio", "quiet", "live", undefined])(
             );
         });
 
+        it("sets the order in a card: each line's name and Qty, then the subtotal (Checkout A)", async () => {
+            const { api } = makeApi();
+            draw({ look, api });
+            const order = await screen.findByRole("complementary", {
+                name: "Your order",
+            });
+            const [line] = within(order).getAllByRole("listitem");
+            if (look) {
+                expect(order.className).toContain("border-site-border");
+                expect(order.className).not.toContain("border-t");
+                expect(line).toHaveTextContent(/Cedar candle\s*Qty 2/);
+                expect(within(order).getByText("Subtotal")).toBeVisible();
+                expect(
+                    within(order).getByRole("heading", { level: 2 }).className,
+                ).toContain("1.625rem");
+                expect(
+                    screen.getByRole("heading", { level: 1 }).className,
+                ).toContain("min-[700px]:text-left");
+            } else {
+                // Classic's order reads as it did.
+                expect(line).toHaveTextContent("2 × Cedar candle");
+                expect(within(order).queryByText("Subtotal")).toBeNull();
+            }
+        });
+
         it("pick-up with a phone: Pay ₹560, paid in the window, placed", async () => {
             const { api, start } = makeApi("placed");
             const pay = fakeWindow();
@@ -380,9 +405,7 @@ describe("your details", () => {
         expect(button()).toBeDisabled();
         fireEvent.change(field, { target: { value: "29abcde1234f1z5" } });
         await waitFor(() => expect(button()).toBeEnabled());
-        expect(button()).toHaveTextContent(
-            "Place order · pay ₹600 on delivery",
-        );
+        expect(button()).toHaveTextContent("Place order, pay ₹600 on delivery");
         await press(placeIt());
         const sent = start.mock.calls.at(0) as unknown[] | undefined;
         const body = sent?.[0] as Record<string, unknown> | undefined;
@@ -447,7 +470,7 @@ describe("paying", () => {
         );
         await waitFor(() =>
             expect(button()).toHaveTextContent(
-                "Place order · pay ₹560 at pick-up",
+                "Place order, pay ₹560 at pick-up",
             ),
         );
     });
@@ -532,7 +555,7 @@ describe("what an earlier page left", () => {
         draw({ look: "folio", api });
         await waitFor(() =>
             expect(button()).toHaveTextContent(
-                "Place order · pay ₹560 at pick-up",
+                "Place order, pay ₹560 at pick-up",
             ),
         );
         expect(button()).toBeEnabled();
