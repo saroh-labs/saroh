@@ -445,7 +445,12 @@ export default function ProductPage({
     // returns words under the buy column (Product A), not under the price.
     const deliveryAndReturns =
         look && !preview && (facts || product.returns?.trim())
-            ? { facts, returns: product.returns?.trim() || null }
+            ? {
+                  facts,
+                  returns: product.returns?.trim()
+                      ? product.returns.trim()
+                      : null,
+              }
             : null;
     const firstAvailable =
         product.variants.find((v) => v.stock !== "SOLD_OUT") ??

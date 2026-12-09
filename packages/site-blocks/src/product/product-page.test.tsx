@@ -539,7 +539,7 @@ describe("a look's way back and its delivery and returns (Product A)", () => {
         );
         const navs = screen.getAllByRole("navigation", { name: "Breadcrumb" });
         expect(navs).toHaveLength(1);
-        const crumbs = within(navs[0] as HTMLElement);
+        const crumbs = within(navs[0]);
         expect(crumbs.getByRole("link", { name: "Shop" })).toHaveAttribute(
             "href",
             "/shop",
