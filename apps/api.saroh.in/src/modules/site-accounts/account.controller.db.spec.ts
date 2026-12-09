@@ -651,6 +651,9 @@ describe("Home", () => {
                     timezone: "Asia/Kolkata",
                     staff: null,
                     online: null,
+                    // No price and no video link: nothing due, nothing to join.
+                    due: null,
+                    meetingUrl: null,
                 },
             },
             classes: {

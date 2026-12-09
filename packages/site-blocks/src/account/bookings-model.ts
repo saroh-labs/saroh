@@ -82,14 +82,30 @@ export function paidText(
     return money ? `Paid ${money} ${how}` : `Paid ${how}`;
 }
 
-/** "₹800 due at the desk": what is still to pay (U13); null when nothing is. */
+/**
+ * What is still to pay (U13), on a line of its own; null when nothing is.
+ * Before an in-person visit it names where they pay ("₹800 to pay at the
+ * salon", the merchant's `payInPersonWords`). A video call has no desk,
+ * and after the visit it is simply owed (DEC-273): "₹800 still to pay".
+ * Cancelled or missed is not owed.
+ */
 export function dueText(
-    row: AccountBookingRow,
+    row: Pick<AccountBookingRow, "due" | "online"> & {
+        state?: AccountBookingState;
+    },
     /** Where the business is paid in person (`payInPersonWords`). */
     place?: string | null,
+    /** Its time has passed. */
+    over = false,
 ): string | null {
-    if (row.state === "cancelled" || !row.due) return null;
-    return `${accountMoney(row.due.amount, row.due.currency)} due ${payInPersonWords(place)}`;
+    if (!row.due || row.state === "cancelled" || row.state === "missed") {
+        return null;
+    }
+    const money = accountMoney(row.due.amount, row.due.currency);
+    if (over || row.state === "attended" || row.online === true) {
+        return `${money} still to pay`;
+    }
+    return `${money} to pay ${payInPersonWords(place)}`;
 }
 
 export interface AccountTreatmentVisit {
@@ -202,10 +218,11 @@ export function bookingWhere(
 }
 
 /**
- * A row's second line (board C): the visit, what's paid or due, where, a
- * late cancel. "Paid ₹900 online. 12 MG Road, Bengaluru".
+ * A row's line under its time (board C): the visit, what's paid, where, a
+ * late cancel. "Paid ₹900 online. 12 MG Road, Bengaluru". What is still
+ * due has a line of its own (`dueText`).
  */
-export function bookingDueWhere(
+export function bookingRowLine(
     row: AccountBookingRow,
     place?: string | null,
     where?: string | null,
@@ -213,7 +230,6 @@ export function bookingDueWhere(
     return [
         row.visit ? `Visit ${row.visit.number} of ${row.visit.of}` : null,
         row.state === "cancelled" ? null : paidText(row.paid, place),
-        dueText(row, place),
         bookingWhere(row, where),
         row.cancelledLate ? "Cancelled late" : null,
     ]

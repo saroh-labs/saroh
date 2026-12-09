@@ -27,6 +27,7 @@ import {
     isTestReleaseRefusal,
 } from "@saroh/site-blocks";
 
+import { isDue, isMeetingUrl } from "./account-bookings-shape";
 import { homeDetails } from "./account-details-shape";
 
 /**
@@ -101,7 +102,10 @@ function isBooking(v: unknown): v is AccountBooking {
         isString(v.endAt) &&
         isString(v.timezone) &&
         isNullableString(v.staff) &&
-        (v.online === null || isBoolean(v.online))
+        (v.online === null || isBoolean(v.online)) &&
+        // As a Bookings row checks them: absent from an older API.
+        isDue(v.due) &&
+        isMeetingUrl(v.meetingUrl)
     );
 }
 
