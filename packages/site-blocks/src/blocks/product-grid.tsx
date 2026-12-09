@@ -24,6 +24,7 @@ import { formatAmount } from "../product/product-page";
 import type { ShopListingCard } from "../product/shop-listing";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
+import { layoutH2 } from "./layout-kit";
 import { cardLink, listCard, listPhoto } from "./list-layout";
 import { LeadGrid } from "./product-grid-lead";
 import { ListRows } from "./product-grid-list";
@@ -207,7 +208,14 @@ export default function ProductGridSection({
         return <FeedFailed title={title} things="our products" look={look} />;
     }
     if (feed) {
-        return <ProductCards content={content} title={title} feed={feed} />;
+        return (
+            <ProductCards
+                content={content}
+                title={title}
+                feed={feed}
+                siteLook={look}
+            />
+        );
     }
     if (siteId === null) return null;
     if (siteId === undefined) {
@@ -280,6 +288,7 @@ export default function ProductGridSection({
         <ProductCards
             content={content}
             title={title}
+            siteLook={look}
             // The canvas draws the cards; clicking one selects the block.
             feed={{ products: state.products, basePath: null }}
             canvas
@@ -297,6 +306,7 @@ const textButton = cn(
 
 function GridFrame({
     title,
+    titleClass,
     more,
     count = null,
     note = null,
@@ -305,6 +315,8 @@ function GridFrame({
 }: {
     title: string;
     more?: React.ReactNode;
+    /** The heading's classes, where a layout sets its own (the 5 Dec list). */
+    titleClass?: string;
     /** What is left, beside the title (template polish). */
     count?: string | null;
     /** The merchant's line under the grid (template polish). */
@@ -326,7 +338,11 @@ function GridFrame({
             >
                 <h2
                     data-site-title=""
-                    className="font-site-heading text-site-fg flex-1 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em] [overflow-wrap:break-word]"
+                    className={
+                        titleClass
+                            ? cn("flex-1", titleClass)
+                            : "font-site-heading text-site-fg flex-1 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em] [overflow-wrap:break-word]"
+                    }
                 >
                     {title}
                 </h2>
@@ -391,11 +407,14 @@ function ProductCards({
     content,
     title,
     feed,
+    siteLook,
     canvas = false,
 }: {
     content: RenderedProductGrid;
     title: string;
     feed: ProductGridFeed;
+    /** The site's look, for the list layout's heading. */
+    siteLook?: LookProps["look"];
     /** The editor's canvas: Add is drawn, not pressed. */
     canvas?: boolean;
 }) {
@@ -454,6 +473,7 @@ function ProductCards({
     return (
         <GridFrame
             title={title}
+            titleClass={look === "list" ? layoutH2(siteLook) : undefined}
             count={content.showAvailability ? availabilityLine(products) : null}
             note={said(content.note)}
             cutOff={said(content.cutOff)}

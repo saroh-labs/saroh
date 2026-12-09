@@ -1,8 +1,9 @@
-import type { RenderedPlans } from "@saroh/block-contract";
+import type { LookId, RenderedPlans } from "@saroh/block-contract";
 
 import type { PublicPlan } from "../lib/plans-read";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
+import { layoutH2 } from "./layout-kit";
 
 /**
  * The `club` layout (5 Dec boards, Plans D "Club feature"): one plan
@@ -39,8 +40,11 @@ export function PlansClub({
     price,
     action,
     children,
+    look,
 }: {
     content: RenderedPlans;
+    /** The site's look, for the section heading; absent, Classic. */
+    look?: LookId;
     title: string;
     intro: string | null;
     plans: PublicPlan[];
@@ -67,10 +71,7 @@ export function PlansClub({
             data-plans-club=""
             className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
         >
-            <h2
-                data-site-title=""
-                className="font-site-heading mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
+            <h2 data-site-title="" className={cn("mb-3.5", layoutH2(look))}>
                 {title}
             </h2>
             {intro ? (
@@ -105,7 +106,7 @@ export function PlansClub({
                 <div className="grid content-center gap-4 p-6 sm:p-10 lg:p-16">
                     <p className="flex flex-wrap items-center gap-2">
                         {eyebrow(lead) ? (
-                            <span className="text-site-muted text-[12px] font-bold uppercase tracking-[0.08em]">
+                            <span className="text-site-muted text-[14px] font-medium">
                                 {eyebrow(lead)}
                             </span>
                         ) : null}

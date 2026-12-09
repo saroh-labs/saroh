@@ -16,8 +16,11 @@ export interface EnquiryFrameProps {
 }
 
 /** The form's card: the form's own top margin dropped inside it. */
-export const FORM_CARD =
-    "border-site-border bg-site-surface rounded-[calc(var(--site-radius)*1.4)] border p-5 min-[700px]:p-10 [&>form]:mt-0";
+/** Send at the 5 Dec layouts' button size (48px, 16px), as the boards draw it. */
+export const LAYOUT_SEND =
+    "[&_button[type=submit]]:min-h-12 [&_button[type=submit]]:px-6 [&_button[type=submit]]:text-base";
+
+export const FORM_CARD = `border-site-border bg-site-surface rounded-[calc(var(--site-radius)*1.4)] border p-5 min-[700px]:p-10 [&>form]:mt-0 ${LAYOUT_SEND}`;
 
 /** The heading and its line, as every layout opens. */
 export function EnquiryHeading({
