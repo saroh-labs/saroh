@@ -615,6 +615,25 @@ describe("/cart, the bag opened on arrival (KTD-3)", () => {
         }
     });
 
+    it("titles a look's bag large with its count beside it, and Keep shopping closes it (Bag A)", async () => {
+        fillBag();
+        const leave = vi.fn();
+        render(bag());
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        const title = within(sheet).getByRole("heading", { level: 2 });
+        expect(title).toHaveTextContent(/^Your bag 3 items$/);
+        expect(title.className).toContain("2.125rem");
+        expect(title.textContent).not.toContain("·");
+        fireEvent.click(
+            await within(sheet).findByRole("button", {
+                name: "Keep shopping",
+            }),
+        );
+        expect(leave).toHaveBeenCalledTimes(1);
+        stop();
+    });
+
     it("offers the shop from an empty bag", async () => {
         const leave = vi.fn();
         render(bag());
