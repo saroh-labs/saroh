@@ -87,6 +87,8 @@ export interface HomeWords {
 export interface NewsWords {
     title: string;
     lede: string;
+    /** The lede while the Share card is off: it names no posting. */
+    ledeNoShare: string;
     row: string;
     askAi: {
         title: string;

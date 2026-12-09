@@ -19,7 +19,7 @@ import type { PlanTeaser } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-06";
+export const UPDATED = "2026-12-09";
 
 export const home = {
     /**
@@ -66,7 +66,7 @@ export const home = {
     },
     site: {
         title: "A website that looks like your shop, not like a template.",
-        lede: "Pick a template, add your menu or services, and go live at yourname.saroh.app or your own domain. The shop, the booking page and being found on search come built in.",
+        lede: "Add your menu or services, pick your colours, and go live at yourname.saroh.app or your own domain. The shop, the booking page and being found on search come built in.",
         short: "Go live at yourname.saroh.app or your own domain. Shop, booking page and search come built in.",
         builder: "How the website builder works",
         templates: "Browse all templates",
@@ -133,6 +133,8 @@ export const home = {
     news: {
         title: "New in Saroh",
         lede: "Ask your business a question, post in your own look, run it from your own AI assistant, and connect your own tools.",
+        ledeNoShare:
+            "Ask your business a question, run it from your own AI assistant, and connect your own tools.",
         row: "New in Saroh",
         askAi: {
             title: "Ask AI",

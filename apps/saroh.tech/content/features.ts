@@ -27,7 +27,7 @@ import { featuresOff } from "@/lib/feature-switches";
 export { NOT_AVAILABLE_YET } from "./coming";
 
 /** The day this module's words last changed: its pages' `updated`. */
-export const UPDATED = "2026-12-08";
+export const UPDATED = "2026-12-09";
 
 export const features: Record<FeatureSlug, StatedFeature> = {
     dashboard: {
@@ -381,6 +381,10 @@ export const features: Record<FeatureSlug, StatedFeature> = {
             {
                 title: "Check-in and no-shows",
                 body: "Mark who came. No-shows are counted on their record.",
+            },
+            {
+                title: "A waitlist for full classes",
+                body: "When a place frees up, the next person in line is offered it.",
             },
         ],
         worksLead:
