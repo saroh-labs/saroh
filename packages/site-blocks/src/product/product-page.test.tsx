@@ -537,7 +537,7 @@ describe("a look's gallery tiles stay in place (UX audit 8 Dec)", () => {
         expect(tiles[0]).toHaveAttribute("aria-current", "true");
         expect(tiles[0]?.className).not.toContain("md:hidden");
         tiles[1]?.focus();
-        fireEvent.click(tiles[1]!);
+        fireEvent.click(tiles[1]);
         expect(photos.getAllByRole("button")).toEqual(tiles);
         expect(tiles[1]).toHaveAttribute("aria-current", "true");
         expect(tiles[0]).not.toHaveAttribute("aria-current");
