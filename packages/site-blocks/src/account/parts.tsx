@@ -206,6 +206,43 @@ export const smallButton = cn(
     focusRing,
 );
 
+/**
+ * Join video call (U13): the booking's main thing while an online one is
+ * to come. It opens a new tab, so it shows lucide's ExternalLink and says
+ * so to a screen reader. `className` is the button's look.
+ */
+export function JoinCallLink({
+    href,
+    className,
+}: {
+    href: string;
+    className: string;
+}) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(className, "gap-1.5")}
+        >
+            Join video call
+            <span className="sr-only"> (opens in a new tab)</span>
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="size-4 shrink-0"
+            >
+                <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+        </a>
+    );
+}
+
 /** A row's one main thing to do ("Pay now", "Book this place"). */
 export const smallPrimaryButton = cn(
     "bg-site-accent text-site-accent-fg inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-[calc(var(--site-radius)+6px)] px-3.5 text-[13.5px] font-semibold hover:opacity-90 active:translate-y-px active:opacity-80 disabled:cursor-default disabled:opacity-60 disabled:active:translate-y-0 md:h-9 md:px-3",

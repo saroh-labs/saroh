@@ -15,14 +15,29 @@ import {
     moveClassHref,
     paidText,
 } from "./bookings-model";
-import { AccountCard, buttonClasses, Tag } from "./parts";
+import { AccountCard, buttonClasses, JoinCallLink, Tag } from "./parts";
+
+/**
+ * What is still to pay (`dueText`) for a page drawn on the server, which
+ * can't read the business's pay-in-person words itself: Home's Next up.
+ */
+export function BookingDue({
+    row,
+    className,
+}: {
+    row: Parameters<typeof dueText>[0];
+    className?: string;
+}) {
+    const due = dueText(row, usePayInPerson());
+    return due ? <span className={className}>{due}</span> : null;
+}
 
 /**
  * One booking, open (board FTA-Bookings C; plan 2026-12-07-001 U13): the
  * service, its day and time, with whom, where, what was paid and what is
- * still due, Join video call while an online one is to come, the free
- * cancel time, then Move first, Add to calendar, Send a message and
- * Cancel booking. The Bookings tab draws it beside the list on a desk; the
+ * still due, the free cancel time, then Join video call first while an
+ * online one is to come (the one filled button), Move, Add to calendar,
+ * Send a message and Cancel booking. The Bookings tab draws it beside the list on a desk; the
  * booking's own page draws it alone. Its sheets belong to whoever draws it.
  *
  * Move and Cancel keep the row's names (`Move ‹service · time›`) for a
@@ -56,15 +71,17 @@ export function BookingDetail({
         row.staff ? `With ${row.staff}` : null,
         bookingWhere(row, where),
         row.state === "cancelled" ? null : paidText(row.paid, place),
-        dueText(row, place),
         row.cancelledLate ? "Cancelled late" : null,
     ].filter((f): f is string => Boolean(f));
+    const due = dueText(row, place, over);
     const name = bookingTitle(row);
+    // Join leads while there is a call to join; Move is then secondary.
+    const join = live && row.meetingUrl ? row.meetingUrl : null;
 
     const move = !live ? null : row.move === "page" ? (
         <Link
             href={moveClassHref(row.ref)}
-            className={buttonClasses(true)}
+            className={buttonClasses(!join)}
             aria-label={`Move ${name}`}
         >
             Move
@@ -72,7 +89,7 @@ export function BookingDetail({
     ) : row.move ? (
         <button
             type="button"
-            className={buttonClasses(true)}
+            className={buttonClasses(!join)}
             onClick={onMove}
             aria-label={`Move ${name}`}
         >
@@ -92,6 +109,12 @@ export function BookingDetail({
             actions={
                 live ? (
                     <>
+                        {join ? (
+                            <JoinCallLink
+                                href={join}
+                                className={buttonClasses(true)}
+                            />
+                        ) : null}
                         {move}
                         <a
                             href={calendarHref(row.ref)}
@@ -128,17 +151,8 @@ export function BookingDetail({
                         {fact}
                     </li>
                 ))}
+                {due ? <li className="font-semibold">{due}</li> : null}
             </ul>
-            {live && row.meetingUrl ? (
-                <a
-                    href={row.meetingUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`${buttonClasses(true)} mt-3`}
-                >
-                    Join video call
-                </a>
-            ) : null}
             {live && row.cancel ? (
                 <p className="text-site-body mt-3 max-w-[60ch] text-[14px] leading-normal">
                     {cancelNote(row.cancel, row.timezone)}

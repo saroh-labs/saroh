@@ -62,7 +62,7 @@ function isPaid(v: unknown): boolean {
 }
 
 /** Still to pay (U13): a decimal amount; absent from an older API. */
-function isDue(v: unknown): boolean {
+export function isDue(v: unknown): boolean {
     return (
         v === undefined ||
         v === null ||
@@ -74,7 +74,7 @@ function isDue(v: unknown): boolean {
 }
 
 /** The video link (U13): https only, so a page never links elsewhere. */
-function isMeetingUrl(v: unknown): boolean {
+export function isMeetingUrl(v: unknown): boolean {
     if (v === undefined || v === null) return true;
     if (!isString(v)) return false;
     try {

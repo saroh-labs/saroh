@@ -17,10 +17,11 @@ import type {
     AccountTreatmentVisit,
 } from "./bookings-model";
 import {
-    bookingDueWhere,
+    bookingRowLine,
     bookingSub,
     cancelledText,
     cancelNote,
+    dueText,
     moveClassHref,
     movedText,
     treatmentLead,
@@ -631,19 +632,26 @@ describe("the Bookings tab (A6)", () => {
             />,
         );
         const up = screen.getByRole("region", { name: "Coming up" });
+        // A video call has no desk: what's due says no place, on its own line.
+        expect(within(up).getByText("₹800 still to pay")).toHaveClass(
+            "font-semibold",
+        );
         expect(
-            within(up).getByText(
-                "Paid ₹400 online. ₹800 due at the desk. Video call",
-            ),
+            within(up).getByText("Paid ₹400 online. Video call"),
         ).toBeInTheDocument();
         const open = screen.getByRole("region", { name: "Check-up" });
         const join = within(open).getByRole("link", {
-            name: "Join video call",
+            name: "Join video call (opens in a new tab)",
         });
         expect(join).toHaveAttribute("href", LINK);
         expect(join).toHaveAttribute("target", "_blank");
         expect(join).toHaveAttribute("rel", "noreferrer");
-        expect(within(open).getByText("₹800 due at the desk")).toBeVisible();
+        expect(within(open).getByText("₹800 still to pay")).toBeVisible();
+        // Join is the one filled button; Move is outlined beside it.
+        expect(join).toHaveClass("bg-site-accent");
+        expect(
+            within(open).getByRole("button", { name: /^Move / }),
+        ).not.toHaveClass("bg-site-accent");
     });
 
     it("on a phone a row opens the booking's own page", () => {
@@ -758,23 +766,34 @@ describe("the Bookings words (A6)", () => {
         expect(bookingSub({ ...CHECK_UP, paid: null })).toBe("With Dr. Rao");
     });
 
-    it("a row's line says what is still due, where they pay in person (U13)", () => {
+    it("what is still due: where they pay in person, else still to pay (U13)", () => {
         const due = { amount: "800.00", currency: "INR" };
-        expect(bookingDueWhere({ ...CHECK_UP, due })).toBe(
-            "₹800 due at the desk",
+        expect(dueText({ ...CHECK_UP, due })).toBe("₹800 to pay at the desk");
+        expect(dueText({ ...CHECK_UP, due }, "at the salon")).toBe(
+            "₹800 to pay at the salon",
         );
+        // A video call has no desk; after the visit it is simply owed.
         expect(
-            bookingDueWhere(
+            dueText({ ...CHECK_UP, online: true, due }, "at the salon"),
+        ).toBe("₹800 still to pay");
+        expect(dueText({ ...CHECK_UP, due }, "at the salon", true)).toBe(
+            "₹800 still to pay",
+        );
+        expect(dueText({ ...CHECK_UP, state: "attended", due })).toBe(
+            "₹800 still to pay",
+        );
+        // Cancelled, missed (not owed, DEC-273) or nothing due: nothing said.
+        expect(dueText({ ...CHECK_UP, state: "cancelled", due })).toBeNull();
+        expect(dueText({ ...CHECK_UP, state: "missed", due })).toBeNull();
+        expect(dueText({ ...CHECK_UP, due: null })).toBeNull();
+        // The row's other line no longer carries it.
+        expect(
+            bookingRowLine(
                 { ...CHECK_UP, due },
                 "at the salon",
                 "12 MG Road, Bengaluru",
             ),
-        ).toBe("₹800 due at the salon. 12 MG Road, Bengaluru");
-        // Cancelled, or nothing due: nothing said.
-        expect(bookingDueWhere({ ...CHECK_UP, state: "cancelled", due })).toBe(
-            "",
-        );
-        expect(bookingDueWhere({ ...CHECK_UP, due: null })).toBe("");
+        ).toBe("12 MG Road, Bengaluru");
     });
 
     it("the cancel sheet's note follows the terms, and never names a way to pay", () => {

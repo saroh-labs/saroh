@@ -14,12 +14,13 @@ import type {
     AccountTreatment,
 } from "./bookings-model";
 import {
-    bookingDueWhere,
+    bookingRowLine,
     BOOKINGS_HREF,
     bookingTag,
     bookingTitle,
     bookingWhenLine,
     cancelledText,
+    dueText,
     moveClassHref,
     movedText,
     treatmentLead,
@@ -438,7 +439,8 @@ function BookingListRow({
 }) {
     const place = usePayInPerson();
     const tag = bookingTag(row, past);
-    const line = bookingDueWhere(row, place, where);
+    const due = dueText(row, place, past);
+    const line = bookingRowLine(row, place, where);
     return (
         <Link
             href={bookingHref(row.ref)}
@@ -457,6 +459,11 @@ function BookingListRow({
                 <span className="text-site-body mt-0.5 block text-[13.5px] leading-normal">
                     {bookingWhenLine(row)}
                 </span>
+                {due ? (
+                    <span className="block break-words text-[13.5px] font-semibold leading-normal">
+                        {due}
+                    </span>
+                ) : null}
                 {line ? (
                     <span className="text-site-body block break-words text-[13.5px] leading-normal">
                         {line}

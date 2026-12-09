@@ -99,6 +99,24 @@ describe("homeResult", () => {
         });
         expect(homeResult(null)).toBe(null);
     });
+
+    it("reads Next up's due and video link only as a Bookings row does", () => {
+        const next = (extra: object) =>
+            homeResult({
+                nextBooking: { ok: true, value: { ...booking, ...extra } },
+                classes: { ok: true, value: null },
+                orders: { ok: true, value: [] },
+                plan: { ok: true, value: null },
+            })?.nextBooking?.ok;
+        expect(
+            next({
+                due: { amount: "800.00", currency: "INR" },
+                meetingUrl: "https://meet.google.com/abc-defg-hij",
+            }),
+        ).toBe(true);
+        expect(next({ meetingUrl: "javascript:alert(1)" })).toBe(false);
+        expect(next({ due: { amount: "lots", currency: "INR" } })).toBe(false);
+    });
 });
 
 describe("orders and Track (A7)", () => {

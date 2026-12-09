@@ -282,7 +282,7 @@ export function dueView(
 }
 
 /** The link to join — see {@link AccountBookingRow.meetingUrl}. */
-function meetingView(row: BookingRowInput, now: Date): string | null {
+export function meetingView(row: BookingRowInput, now: Date): string | null {
     if (stateOf(row) !== "booked") return null;
     if (row.endAt.getTime() <= now.getTime()) return null;
     return bookingMeetingUrl({

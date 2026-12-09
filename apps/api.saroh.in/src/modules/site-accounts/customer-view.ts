@@ -106,6 +106,10 @@ export interface AccountBooking {
     staff: string | null;
     /** Video call rather than in person; null when the service says neither. */
     online: boolean | null;
+    /** Still to pay, as its Bookings row says it (`dueView`); Home only. */
+    due?: { amount: string; currency: string } | null;
+    /** The video link to join, as its Bookings row has it (`meetingView`). */
+    meetingUrl?: string | null;
 }
 
 export interface AccountOrder {

@@ -74,6 +74,10 @@ export interface AccountBooking {
     timezone: string;
     staff: string | null;
     online: boolean | null;
+    /** Still to pay, as a Bookings row has it; absent from an older API. */
+    due?: { amount: string; currency: string } | null;
+    /** The video link to join, as a Bookings row has it; absent from an older API. */
+    meetingUrl?: string | null;
 }
 
 export interface AccountOrder {
