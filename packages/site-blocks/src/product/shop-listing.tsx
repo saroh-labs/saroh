@@ -127,6 +127,20 @@ export function categoriesOf(
 }
 
 /**
+ * The visitor's category (`?category=`), when it names one the shop files
+ * something under; null otherwise. The server draws the shop with it, so
+ * the first paint already shows the chip's products.
+ */
+export function shopCategoryOf(
+    value: unknown,
+    products: readonly Pick<ShopListingCard, "categoryName">[],
+): string | null {
+    return typeof value === "string" && categoriesOf(products).includes(value)
+        ? value
+        : null;
+}
+
+/**
  * The shop, or one of its products, when the catalogue could not be read:
  * said plainly, in the site's palette, with a way to ask again and the ways
  * to reach the business. A shop that isn't open is a 404, never this.

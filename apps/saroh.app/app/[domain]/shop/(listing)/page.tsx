@@ -8,6 +8,7 @@ import {
     ModulePageUnavailable,
     NotTakingOrders,
     reachOf,
+    shopCategoryOf,
     shopFactsLine,
     shopLeadLine,
     shopSortOf,
@@ -179,11 +180,12 @@ export default async function ShopPage({
     params: Promise<{ domain: string }>;
     searchParams: Promise<{
         all?: string | string[];
+        category?: string | string[];
         sort?: string | string[];
     }>;
 }) {
     const { domain } = await params;
-    const { all, sort: asked } = await searchParams;
+    const { all, category: askedCategory, sort: asked } = await searchParams;
     // The visitor's sort (KTD-8). An unknown one leaves the address with a
     // 307, which the page cache never keeps, so only a valid sort (or none)
     // is ever kept as a page of its own.
@@ -269,6 +271,17 @@ export default async function ShopPage({
         );
     }
     const products = lookup.ok ? lookup.data.products : [];
+    // The visitor's category chip, drawn on the server so the first paint
+    // shows its products. One the shop files nothing under leaves with a
+    // 307, which the page cache never keeps, as an unknown sort does.
+    const category = shopCategoryOf(askedCategory, products);
+    if (askedCategory !== undefined && !category) {
+        const kept = new URLSearchParams();
+        if (all !== undefined) kept.set("all", "1");
+        if (sort) kept.set("sort", sort);
+        const query = kept.toString();
+        redirect(query ? `/shop?${query}` : "/shop");
+    }
     // Every listed product's price and stock is on this page (#863).
     listsProducts(siteId);
     // Each card's Add to bag (the design's shop), only where the site takes
@@ -302,6 +315,7 @@ export default async function ShopPage({
                 business={snapshot.site.name}
                 reach={reach}
                 sort={sort}
+                category={category}
             />
         </main>
     );

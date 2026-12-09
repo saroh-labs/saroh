@@ -4,6 +4,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -523,6 +524,24 @@ describe("the way back to the shop", () => {
         expect(screen.queryByRole("navigation")).toBeNull();
         rerender(<ProductPage product={dress} preview={false} />);
         expect(screen.queryByRole("navigation")).toBeNull();
+    });
+});
+
+describe("a look's gallery tiles stay in place (UX audit 8 Dec)", () => {
+    it("marks the photo shown big, keeps every tile and keeps focus on the tapped one", () => {
+        render(<ProductPage product={dress} look="quiet" />);
+        const photos = within(screen.getByRole("group", { name: "Photos" }));
+        const tiles = photos.getAllByRole("button");
+        // Two photos: two tiles filling the desk's row, none left alone.
+        expect(tiles).toHaveLength(2);
+        expect(tiles[0]).toHaveAttribute("aria-current", "true");
+        expect(tiles[0]?.className).not.toContain("md:hidden");
+        tiles[1]?.focus();
+        fireEvent.click(tiles[1]!);
+        expect(photos.getAllByRole("button")).toEqual(tiles);
+        expect(tiles[1]).toHaveAttribute("aria-current", "true");
+        expect(tiles[0]).not.toHaveAttribute("aria-current");
+        expect(tiles[1]).toHaveFocus();
     });
 });
 

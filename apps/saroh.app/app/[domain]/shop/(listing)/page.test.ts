@@ -15,7 +15,7 @@ import ShopPage, { generateMetadata } from "./page";
 interface Lookup {
     ok: boolean;
     reason?: string;
-    data?: { products: { name: string }[] };
+    data?: { products: { name: string; categoryName?: string }[] };
 }
 
 interface Drawn {
@@ -88,6 +88,8 @@ vi.mock("@saroh/site-blocks", () => ({
     lookOf: () => site.look,
     modulePageTopOf: () => null,
     reachOf: () => null,
+    shopCategoryOf: (v: unknown, products: { categoryName?: string }[]) =>
+        products.some((p) => p.categoryName === v) ? v : null,
     shopFactsLine: () => null,
     shopLeadLine: () => null,
     shopSortOf: (v: unknown) =>
@@ -335,6 +337,25 @@ describe("the shop's sort in the address (KTD-8)", () => {
         await expect(open({ sort: "" })).rejects.toThrow("NEXT_REDIRECT");
         expect(redirect).toHaveBeenCalledTimes(3);
         expect(getCatalogue).not.toHaveBeenCalled();
+    });
+
+    it("draws the visitor's category on the server, so the first paint shows its products", async () => {
+        site.lookup = {
+            ok: true,
+            data: { products: [{ name: "Crates", categoryName: "Boxes" }] },
+        };
+        const element = listing(await open({ category: "Boxes" }));
+        expect(element.props.category).toBe("Boxes");
+        expect(listing(await open()).props.category).toBeNull();
+    });
+
+    it("sends a category the shop has none of away, keeping the sort", async () => {
+        await expect(
+            open({ category: "Nothing", sort: "newest", all: "1" }),
+        ).rejects.toThrow("NEXT_REDIRECT /shop?all=1&sort=newest");
+        await expect(open({ category: "" })).rejects.toThrow(
+            "NEXT_REDIRECT /shop",
+        );
     });
 
     it("keeps the shop's own order with no sort", async () => {

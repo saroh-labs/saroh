@@ -984,7 +984,7 @@ export default function ProductPage({
                                 className={cn(
                                     "mt-2.5 grid grid-cols-5 gap-2",
                                     // A look's desk gallery (board A): the
-                                    // other photos two by two under the big one.
+                                    // photos two by two under the big one.
                                     look && "md:mt-3 md:grid-cols-2 md:gap-3",
                                 )}
                             >
@@ -999,17 +999,21 @@ export default function ProductPage({
                                             type="button"
                                             onClick={() => setImageIndex(i)}
                                             aria-label={`Show ${video ? "video" : "photo"} ${i + 1}: ${img.alt || product.name}${length ? `, ${length}` : ""}`}
-                                            aria-pressed={i === imageIndex}
+                                            // Every tile stays in place, the one
+                                            // shown big marked (UX audit 8 Dec):
+                                            // hiding it moved the others and
+                                            // dropped a keyboard user's focus.
+                                            aria-current={
+                                                i === imageIndex
+                                                    ? "true"
+                                                    : undefined
+                                            }
                                             className={cn(
                                                 "relative cursor-pointer overflow-hidden rounded-[calc(var(--site-radius,2px)+4px)] border transition-[border-color,opacity] duration-100 ease-out hover:opacity-90 active:opacity-80",
                                                 focusRing,
                                                 i === imageIndex
                                                     ? "border-site-fg shadow-[inset_0_0_0_1px_hsl(var(--site-fg))]"
                                                     : "border-site-border",
-                                                // The big photo already shows it.
-                                                look &&
-                                                    i === imageIndex &&
-                                                    "md:hidden",
                                             )}
                                         >
                                             {video && !img.posterUrl ? (

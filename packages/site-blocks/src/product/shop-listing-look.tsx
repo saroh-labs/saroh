@@ -175,19 +175,34 @@ export function sortHref(current: string, value: string): string {
 }
 
 /**
- * The picked category, kept in the address's `#category=` so a sort (a new
- * page load through `sortHref`, which keeps the hash) doesn't drop it. A
- * hash never reaches the server, so the page cache never keys on it.
+ * A category from an older shared link, kept in the address's
+ * `#category=` before the server read `?category=`. Still honoured in the
+ * browser, so those links open on their chip.
  */
 export function categoryOfHash(hash: string): string | null {
     const value = new URLSearchParams(hash.replace(/^#/, "")).get("category");
     return value?.trim() ? value.trim() : null;
 }
 
+/**
+ * The address with the picked category in it (`?category=`), which the
+ * server reads on the next load so the first paint shows the chip's
+ * products; a sort (`sortHref`) keeps it. An old `#category=` is dropped.
+ */
+export function categoryHref(current: string, name: string | null): string {
+    const url = new URL(current);
+    if (name) url.searchParams.set("category", name);
+    else url.searchParams.delete("category");
+    if (categoryOfHash(url.hash)) url.hash = "";
+    return `${url.pathname}${url.search}${url.hash}`;
+}
+
 function keepCategory(name: string | null) {
-    const url = new URL(window.location.href);
-    url.hash = name ? new URLSearchParams({ category: name }).toString() : "";
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(
+        null,
+        "",
+        categoryHref(window.location.href, name),
+    );
 }
 
 const NO_HASH_CHANGES = () => () => undefined;
@@ -257,6 +272,7 @@ export function LookShopListing({
     askAbout = false,
     apiUrl = null,
     sort = null,
+    category: drawn = null,
 }: {
     look?: LookId;
     title?: string;
@@ -284,18 +300,21 @@ export function LookShopListing({
     apiUrl?: string | null;
     /** The visitor's sort, from the address; null: the shop's own order. */
     sort?: ShopSort | null;
+    /** The visitor's category, from `?category=`; null: everything. */
+    category?: string | null;
 }) {
     const shape = shopStyles(look);
     const site = useSiteBusiness();
     const categories = categoriesOf(products);
-    // Undefined until a chip is tapped: the address's category leads.
+    // Undefined until a chip is tapped: the address's category leads, an
+    // old link's `#category=` before the server's `?category=`.
     const [tapped, setTapped] = useState<string | null | undefined>();
     const fromHash = useSyncExternalStore(
         NO_HASH_CHANGES,
         () => categoryOfHash(window.location.hash),
         () => null,
     );
-    const category = tapped === undefined ? fromHash : tapped;
+    const category = tapped === undefined ? (fromHash ?? drawn) : tapped;
     const picked = categories.includes(category ?? "") ? category : null;
     const shown = picked
         ? products.filter((p) => p.categoryName?.trim() === picked)

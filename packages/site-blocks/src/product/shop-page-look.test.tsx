@@ -93,7 +93,20 @@ describe.each(LOOKS)("the shop page under %s", (look) => {
         expect(screen.getByRole("list")).toHaveClass(...SHOP_GRID.split(" "));
     });
 
-    it("keeps the picked chip in the address, so a sort doesn't drop it", () => {
+    it("draws the server's ?category= chip on the first paint", () => {
+        render(
+            <LookShopListing
+                look={look}
+                products={[card(), { ...SIZED, categoryName: "Kurtas" }]}
+                bagSite={SITE}
+                category="Kurtas"
+            />,
+        );
+        expect(screen.getByRole("radio", { name: "Kurtas" })).toBeChecked();
+        expect(screen.getByText("1 item")).toBeInTheDocument();
+    });
+
+    it("keeps the picked chip in ?category=, and still opens an old #category= link", () => {
         window.history.replaceState(null, "", "/shop#category=Kurtas");
         render(
             <LookShopListing
@@ -105,9 +118,10 @@ describe.each(LOOKS)("the shop page under %s", (look) => {
         expect(screen.getByRole("radio", { name: "Kurtas" })).toBeChecked();
         expect(screen.getByText("1 item")).toBeInTheDocument();
         fireEvent.click(screen.getByRole("radio", { name: "Shirts" }));
-        expect(window.location.hash).toBe("#category=Shirts");
-        fireEvent.click(screen.getByRole("radio", { name: "Everything" }));
+        expect(window.location.search).toBe("?category=Shirts");
         expect(window.location.hash).toBe("");
+        fireEvent.click(screen.getByRole("radio", { name: "Everything" }));
+        expect(window.location.search).toBe("");
         expect(screen.getByText("2 items")).toBeInTheDocument();
         window.history.replaceState(null, "", "/");
     });
