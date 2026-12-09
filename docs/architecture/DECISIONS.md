@@ -3748,3 +3748,13 @@ yearly offer price
 
 - Decision: **the "Membership plans" row is removed from What you offer.** Memberships under Money keeps the Plans tab, the same page, and a plan's own pages light Memberships. Breadcrumbs and links to `?tab=plans` are unchanged.
 - Rules: `apps/app.saroh.in/components/shared/navigation/nav-items.tsx` (`NAV_GROUPS`, `NAV_HOMES`).
+
+## DEC-294 A site customer gives their name once, right after signing in
+
+**Status: Accepted — 2026-12-09** · owner (8 Dec 2026: "yes we should add the name too"; 9 Dec 2026: ask after sign-in, and save it)
+
+- Context: no sign-in on a business's site asked for a name, so someone who signed in by code and then joined a membership, bought a class pack, ordered for pick-up or sent an enquiry reached the business as an email address.
+- Decision: **a customer whose contact has no name is asked for it in one step right after signing in, and it is saved to their contact.** A customer who already has a name is never asked. Closing the step carries on without a name, and they are asked at their next sign-in.
+- Unchanged: the booking page keeps its own Your details step, which already asks for a missing name, so it does not show this step.
+- With it: the waitlist saves the name it asks for, a join or pack purchase never stores an email as the bill-to name, and a placeholder address never shows as a name in the merchant app.
+- Rules: `packages/site-blocks/src/account/name-step.tsx`, `apps/api.saroh.in/src/modules/site-accounts` (`PATCH public/site-accounts/me/name`), `apps/api.saroh.in/src/modules/invoices/serialize.ts` (`contactName`).
