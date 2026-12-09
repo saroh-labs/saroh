@@ -307,8 +307,12 @@ describe.each([undefined, "folio", "quiet", "live"] as const)(
 describe.each([undefined, "quiet", "live"] as const)(
     "Your details' button under %s (audit 8 Dec)",
     (look) => {
+        const sent = vi.fn(() =>
+            Promise.resolve({ ok: true as const, resendAfterSeconds: 30 }),
+        );
         const toDetails = async (customer: SignedInCustomer | null) => {
             const flow = account(customer);
+            flow.signIn = { ...flow.signIn, requestCode: sent };
             render(
                 <BookingFlow
                     siteId="site_1"
@@ -332,7 +336,7 @@ describe.each([undefined, "quiet", "live"] as const)(
         };
 
         it("signed out, is live exactly once a press would send the code", async () => {
-            const flow = await toDetails(null);
+            await toDetails(null);
             expect(action()).toHaveAttribute("aria-disabled", "true");
             fireEvent.change(screen.getByLabelText("Your name"), {
                 target: { value: "Asha" },
@@ -349,7 +353,7 @@ describe.each([undefined, "quiet", "live"] as const)(
             );
             fireEvent.click(action());
             await waitFor(() =>
-                expect(flow.signIn.requestCode).toHaveBeenCalledWith(
+                expect(sent).toHaveBeenCalledWith(
                     "asha.kumar@example.com",
                     undefined,
                 ),
