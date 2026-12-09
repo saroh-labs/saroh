@@ -2,6 +2,7 @@ import type {
     ContractVersion,
     FontPairKey,
     SectionType,
+    SiteChrome,
     SitePaletteInput,
     SiteTypeScale,
 } from "@saroh/block-contract";
@@ -221,6 +222,11 @@ export interface TemplateStyle {
      * Website › Style control.
      */
     type?: Readonly<SiteTypeScale>;
+    /**
+     * The design's header and footer layouts (KTD-6), carried onto a new
+     * site by `presetSiteStyle` / `parseSiteStyle`. Absent: today's chrome.
+     */
+    chrome?: Readonly<SiteChrome>;
 }
 
 /** One named colourway of a template, e.g. "Original" or "Night". */

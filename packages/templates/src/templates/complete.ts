@@ -137,6 +137,17 @@ const hero = (ctx: TemplateContext) => {
         heading: ctx.organizationName,
         ...(line ? { subheading: line } : {}),
         cta: { label: action.label, href: action.href, style: "primary" },
+        // The other way in, when the business both books and sells (FTF-Home 2).
+        ...(starterBooks(ctx) && starterSells(ctx)
+            ? {
+                  secondaryCta:
+                      action.kind === "book"
+                          ? { label: "Browse the shop", href: "/shop" }
+                          : { label: "Book a time", href: "/book" },
+              }
+            : {}),
+        // Open now, Directions and Call, read live (FTF-Home 2).
+        answerRow: true,
         imageBrief: briefs(ctx).hero,
     };
 };
@@ -155,6 +166,9 @@ const story: TemplateSection = {
         const name = escapeHtml(ctx.organizationName);
         return {
             variant: "default",
+            // The story beside a portrait photo, the photo first (FTF-Home 10).
+            imageBrief: briefs(ctx).story,
+            imageSide: "left",
             format: "html",
             value:
                 `<h2>About ${name}</h2>` +
@@ -230,7 +244,20 @@ const HOME: TemplatePage = {
         {
             type: "features",
             contractVersion: 1,
-            content: { variant: "band", items: BAND.map((i) => ({ ...i })) },
+            content: (ctx: TemplateContext) => {
+                const action = starterPrimaryAction(ctx);
+                return {
+                    variant: "band",
+                    heading: "Good to know",
+                    items: BAND.map((i) => ({ ...i })),
+                    // The band's own way on (FTF-Home 4; owner question Q10).
+                    button: {
+                        label: action.label,
+                        action: { kind: "url", href: action.href },
+                        style: "secondary",
+                    },
+                };
+            },
         },
         {
             type: "servicesList",
@@ -257,12 +284,18 @@ const HOME: TemplatePage = {
             type: "plans",
             contractVersion: 1,
             when: plansOn,
-            content: { variant: "default", title: "Plans" },
+            // The plans with the class pack row under them (FTF-Home 8).
+            content: (ctx: TemplateContext) => ({
+                variant: "default",
+                title: "Plans",
+                ...(packsOn(ctx) ? { show: "both" } : {}),
+            }),
         },
         {
             type: "packs",
             contractVersion: 1,
-            when: packsOn,
+            // On its own only without plans: with them, the plans show both.
+            when: (ctx: TemplateContext) => packsOn(ctx) && !plansOn(ctx),
             content: { variant: "default", title: "Packs" },
         },
         quotes,
@@ -273,6 +306,7 @@ const HOME: TemplatePage = {
             contractVersion: 2,
             content: (ctx: TemplateContext) => ({
                 variant: "lookbook",
+                title: "A look inside",
                 images: [],
                 imageBrief: briefs(ctx).gallery,
             }),
@@ -332,15 +366,22 @@ const HOME: TemplatePage = {
 };
 
 /**
+ * The full template's header and footer (FTF-Home 1 / 19): the name left,
+ * the menu centred, Sign in and the bag right; the footer in columns.
+ */
+const CHROME = { header: "split", footer: "columns" } as const;
+
+/**
  * One colourway per profile, ids the profiles' own. Each palette holds a
  * card's link to 4.5:1 on its surface (`palette-card-links.test.ts`).
+ * Every one carries the full template's header and footer.
  */
 function colourway(
     id: CompleteProfileId,
     name: string,
     style: TemplateStyle,
 ): { id: string; name: string; style: TemplateStyle } {
-    return { id, name, style };
+    return { id, name, style: { ...style, chrome: CHROME } };
 }
 
 export const completeTemplate: TemplateManifest = {

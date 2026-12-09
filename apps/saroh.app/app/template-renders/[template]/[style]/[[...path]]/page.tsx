@@ -97,6 +97,7 @@ export default async function TemplateRenderPage({
                         look={look}
                         name={render.name}
                         navigation={render.navigation}
+                        chrome={render.chrome}
                         action={render.action}
                         shopServes={render.shopServes}
                     />
@@ -104,6 +105,8 @@ export default async function TemplateRenderPage({
                 footer={
                     <SiteFooter
                         look={look}
+                        chrome={render.chrome}
+                        navigation={render.navigation}
                         footer={render.footer}
                         name={render.name}
                     />
@@ -119,6 +122,7 @@ export default async function TemplateRenderPage({
                     productGrids={render.productGrids}
                     fixtures={render.fixtures}
                     frontDoor={render.frontDoor}
+                    reach={render.reach}
                     look={look}
                 />
             </SiteChromeFrame>
