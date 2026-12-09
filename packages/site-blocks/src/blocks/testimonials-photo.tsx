@@ -1,8 +1,9 @@
 import type { LookId, RenderedTestimonials } from "@saroh/block-contract";
+import { isSafeHref } from "@saroh/block-contract";
 
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
-import { LayoutPhoto, layoutH2, said } from "./layout-kit";
+import { layoutButton, layoutH2, LayoutPhoto, said } from "./layout-kit";
 import { OwnerPhotoNote } from "./no-photo";
 import { Quote } from "./testimonials-lead";
 
@@ -10,7 +11,8 @@ import { Quote } from "./testimonials-lead";
  * What customers say, `photo` layout (5 Dec board FTB-Proof C): one quote
  * beside a photo of what it praises, the photo first on a phone. Only the
  * first quote shows. With no photo the quote stands alone, and only the
- * owner's preview says a photo is missing.
+ * owner's preview says a photo is missing. With a link and its words set,
+ * an outline button under the quote goes to what it praises.
  */
 export function TestimonialsPhoto({
     content,
@@ -24,6 +26,9 @@ export function TestimonialsPhoto({
     if (content.items.length === 0) return null;
     const item = content.items[0];
     const hasPhoto = !!content.image?.src;
+    const href = said(content.link);
+    const linkLabel = said(content.linkLabel);
+    const link = href && linkLabel && isSafeHref(href) ? href : null;
     return (
         <section
             data-testimonials-photo=""
@@ -63,6 +68,17 @@ export function TestimonialsPhoto({
                     </h2>
                 ) : null}
                 <Quote item={item} lead />
+                {link ? (
+                    <p>
+                        <a
+                            data-testimonials-link=""
+                            href={link}
+                            className={layoutButton(look, "outline")}
+                        >
+                            {linkLabel}
+                        </a>
+                    </p>
+                ) : null}
             </div>
         </section>
     );

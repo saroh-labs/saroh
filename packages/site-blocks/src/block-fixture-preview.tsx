@@ -262,6 +262,13 @@ const [MON, TUE, WED, , FRI, SAT] = [
 ] as const;
 const WEEK_DATES = [MON, TUE, WED, "2026-10-08", FRI, SAT, "2026-10-11"];
 
+/** Each sample class's line, as its service's description would say it. */
+const SAMPLE_CLASS_LINES: Record<string, string> = {
+    Strength: "Barbell basics in a small group, coached rep by rep.",
+    Conditioning: "Intervals that build your engine. Bring water.",
+    Mobility: "Slow, guided stretching for hips, back and shoulders.",
+};
+
 function sampleSession(
     date: string,
     time: string,
@@ -272,6 +279,7 @@ function sampleSession(
     return {
         serviceId: `sample-${name.toLowerCase().replace(/\W+/g, "-")}`,
         serviceName: name,
+        serviceDescription: SAMPLE_CLASS_LINES[name] ?? null,
         durationMinutes: 45,
         startAt: `${date}T${time}:00.000Z`,
         date,
@@ -308,7 +316,11 @@ export const SAMPLE_REACH: BusinessReach = {
 };
 
 /** The reviews layout's average and count in a picture (U6): a sample. */
-export const SAMPLE_REVIEW_SUMMARY = { average: 4.8, count: 126 };
+export const SAMPLE_REVIEW_SUMMARY = {
+    average: 4.8,
+    count: 126,
+    byStar: [1, 1, 4, 17, 103],
+};
 
 /**
  * Open times for previewing `booking`: tomorrow and the day after, mornings,
@@ -379,6 +391,7 @@ const LIVE_DATA_PREVIEWS: Partial<
         <BookingSection
             content={content as RenderedBooking}
             slots={sampleSlots()}
+            service={SAMPLE_SERVICES[0]}
         />
     ),
     servicesList: (content) => (

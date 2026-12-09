@@ -108,11 +108,50 @@ export function EnquiryFields({
             ) : null}
             {/* The Split layout's ways to reach (5 Dec). */}
             {c.variant === "split" ? (
-                <AskWordFields
-                    value={c}
-                    onChange={patch}
-                    only={["callLabel", "whatsappLabel"]}
-                />
+                <>
+                    <AskWordFields
+                        value={c}
+                        onChange={patch}
+                        only={["callLabel", "whatsappLabel"]}
+                    />
+                    <Field optional label="Note beside Call">
+                        <Input
+                            value={c.callNote ?? ""}
+                            onChange={(e) =>
+                                patch({ callNote: e.target.value || undefined })
+                            }
+                            maxLength={160}
+                            placeholder="Tue to Sun, 10 am to 8 pm"
+                        />
+                    </Field>
+                    <Field optional label="Note beside WhatsApp">
+                        <Input
+                            value={c.whatsappNote ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    whatsappNote: e.target.value || undefined,
+                                })
+                            }
+                            maxLength={160}
+                            placeholder="Usually within an hour"
+                        />
+                    </Field>
+                </>
+            ) : null}
+            {/* Every 5 Dec layout's line beside Send. */}
+            {c.variant === "split" ||
+            c.variant === "photo" ||
+            c.variant === "reason" ? (
+                <Field optional label="Line beside Send">
+                    <Input
+                        value={c.replyLine ?? ""}
+                        onChange={(e) =>
+                            patch({ replyLine: e.target.value || undefined })
+                        }
+                        maxLength={160}
+                        placeholder="We reply within a day."
+                    />
+                </Field>
             ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>

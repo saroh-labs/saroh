@@ -1213,7 +1213,7 @@ describe("bookings, reviews and contact layouts (U6)", () => {
             "data-testimonials-reviews",
             /from 126 reviews/,
         ],
-        ["enquiry", "split", "data-enquiry-split", /Call \+44 113 496 0000/],
+        ["enquiry", "split", "data-enquiry-split", /Call us/],
         ["enquiry", "photo", "data-enquiry-photo", /Gifts for a crowd/],
         ["enquiry", "reason", "data-enquiry-reason", /A group booking/],
         ["visitUs", "headline", "data-visit-headline", /Riverside Trade Park/],
@@ -1248,6 +1248,10 @@ describe("bookings, reviews and contact layouts (U6)", () => {
         ).toHaveAttribute("href", expect.stringContaining("step=details"));
         // Each class once, its next three dates at most.
         expect(container.querySelectorAll("h3")).toHaveLength(4);
+        // The class's own line under its name (board FTB-Timetable E).
+        expect(container.textContent).toContain(
+            "Intervals that build your engine.",
+        );
     });
 
     it("reviews: the average and count; none is a note to the owner, nothing to a customer", () => {
@@ -1276,6 +1280,74 @@ describe("bookings, reviews and contact layouts (U6)", () => {
             drawn({}, true).querySelector("[data-reviews-empty]"),
         ).not.toBeNull();
         expect(drawn({}, false).innerHTML).toBe("");
+    });
+
+    it("photo: a link under the quote only with its words and a safe address", () => {
+        const items = [
+            { quote: "The chai class changed my mornings.", name: "Arjun" },
+        ];
+        const link = (extra: object) =>
+            render(
+                <TestimonialsSection
+                    content={{ variant: "photo", items, ...extra }}
+                />,
+            ).container.querySelector("[data-testimonials-link]");
+        const shown = link({
+            link: "/classes/chai",
+            linkLabel: "See the chai class",
+        });
+        expect(shown?.getAttribute("href")).toBe("/classes/chai");
+        expect(shown?.textContent).toBe("See the chai class");
+        expect(link({ link: "/classes/chai" })).toBeNull();
+        expect(
+            link({ link: "javascript:alert(1)", linkLabel: "Go" }),
+        ).toBeNull();
+    });
+
+    it("reviews: bars per star, and a copied review's date, product and reply", () => {
+        const { container } = render(
+            <TestimonialsSection
+                content={{
+                    variant: "reviews",
+                    items: [
+                        {
+                            quote: "Strong enough for a long boil.",
+                            name: "Ritika",
+                            rating: 5,
+                            reviewedAt: "2026-12-02T10:00:00.000Z",
+                            productName: "Mangalam Assam, 250 g",
+                            reply: "Thank you, Ritika.",
+                        },
+                        { quote: "Typed by hand.", name: "Arjun K." },
+                    ],
+                    reviewSummary: {
+                        average: 4.8,
+                        count: 5,
+                        byStar: [0, 0, 0, 1, 4],
+                    },
+                }}
+            />,
+        );
+        const bars = container.querySelectorAll("[data-review-bars] li");
+        expect(Array.from(bars).map((li) => li.textContent)).toEqual([
+            "5 stars4",
+            "4 stars1",
+            "3 stars0",
+            "2 stars0",
+            "1 star0",
+        ]);
+        expect(container.querySelector("time")?.textContent).toBe("2 Dec");
+        expect(
+            container.querySelector("[data-review-product]")?.textContent,
+        ).toBe("Mangalam Assam, 250 g");
+        expect(container.textContent).toContain("Ritika bought");
+        expect(
+            container.querySelector("[data-review-reply]")?.textContent,
+        ).toBe("Reply: Thank you, Ritika.");
+        // Only the copied review carries them.
+        expect(
+            container.querySelectorAll("[data-review-product]"),
+        ).toHaveLength(1);
     });
 
     it("questions, split: Call, WhatsApp and Message only when asked to show them", () => {

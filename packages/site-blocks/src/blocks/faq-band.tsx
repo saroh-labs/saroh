@@ -3,6 +3,7 @@ import type { LookId, RenderedFaq } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
 import type { BusinessReach } from "../reach-links";
+import { SocialIcon } from "../social-icons";
 import { ctaClasses } from "./cta";
 import { QuestionList } from "./faq-split";
 import { LAYOUT_BUTTON_SIZE, LAYOUT_H2_SIZE, said } from "./layout-kit";
@@ -12,7 +13,8 @@ import { LAYOUT_BUTTON_SIZE, LAYOUT_H2_SIZE, said } from "./layout-kit";
  * the closing band uses, so every word is drawn in the band's own text
  * colour; the heading and its line on the left, the questions set in the
  * heading type on the right. When the section shows ways to ask and the
- * business has WhatsApp, "Ask on WhatsApp" sits under the heading.
+ * business has WhatsApp, "Ask on WhatsApp" sits under the heading, filled
+ * in the band's text colour with the WhatsApp mark.
  */
 export function FaqBand({
     content,
@@ -50,11 +52,15 @@ export function FaqBand({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                                ctaClasses("secondary", "band"),
+                                ctaClasses("primary", "band"),
                                 LAYOUT_BUTTON_SIZE,
-                                "justify-self-start",
+                                "gap-2 justify-self-start",
                             )}
                         >
+                            <SocialIcon
+                                network="whatsapp"
+                                className="size-[18px]"
+                            />
                             {said(content.whatsappLabel) ?? "Ask on WhatsApp"}
                         </a>
                     ) : null}

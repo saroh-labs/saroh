@@ -2,7 +2,10 @@ import type { LookId, RenderedEnquiry } from "@saroh/block-contract";
 
 import { phoneText } from "../lib/phone";
 import { cn } from "../lib/utils";
+import { LookIcon } from "../look-icons";
 import type { BusinessReach } from "../reach-links";
+import { SocialIcon } from "../social-icons";
+import { FeatureIconMark } from "./feature-icon";
 import { LAYOUT_SECTION, layoutH2, said } from "./layout-kit";
 
 /** The props every enquiry layout frame takes (U6). */
@@ -58,7 +61,8 @@ const REACH_ROW =
  * its line and the ways to reach the business (Call, WhatsApp, its email,
  * from the public contact read) on the left, so "can I just call?" is
  * answered before the form; the form on a card on the right. Stacked on a
- * phone, the ways to reach first.
+ * phone, the ways to reach first. Each way has its mark before it and, when
+ * the merchant wrote one, a note after it ("Usually within an hour").
  */
 export function EnquirySplit({
     content,
@@ -70,7 +74,11 @@ export function EnquirySplit({
         reach?.phone
             ? {
                   href: `tel:${reach.phone}`,
-                  label: `${said(content.callLabel) ?? "Call"} ${phoneText(reach.phone)}`,
+                  label: said(content.callLabel) ?? "Call us",
+                  // The number, for a screen reader; the row says "Call us".
+                  aria: `${said(content.callLabel) ?? "Call us"} ${phoneText(reach.phone)}`,
+                  icon: <LookIcon name="call" look={look} size={18} />,
+                  note: said(content.callNote),
               }
             : null,
         reach?.whatsapp
@@ -78,10 +86,25 @@ export function EnquirySplit({
                   href: reach.whatsapp,
                   label: said(content.whatsappLabel) ?? "WhatsApp",
                   external: true,
+                  icon: (
+                      <SocialIcon network="whatsapp" className="size-[18px]" />
+                  ),
+                  note: said(content.whatsappNote),
               }
             : null,
         reach?.email
-            ? { href: `mailto:${reach.email}`, label: reach.email }
+            ? {
+                  href: `mailto:${reach.email}`,
+                  label: reach.email,
+                  icon: (
+                      <FeatureIconMark
+                          name="mail"
+                          size={18}
+                          className="shrink-0"
+                      />
+                  ),
+                  note: null,
+              }
             : null,
     ].filter((w) => w !== null);
     return (
@@ -107,12 +130,21 @@ export function EnquirySplit({
                                               rel: "noopener noreferrer",
                                           }
                                         : {})}
+                                    {...("aria" in way
+                                        ? { "aria-label": way.aria }
+                                        : {})}
                                     className={cn(
                                         REACH_ROW,
                                         "[overflow-wrap:anywhere]",
                                     )}
                                 >
-                                    {way.label}
+                                    {way.icon}
+                                    <span className="min-w-0">{way.label}</span>
+                                    {way.note ? (
+                                        <span className="text-site-muted ml-auto text-[14px] font-normal">
+                                            {way.note}
+                                        </span>
+                                    ) : null}
                                 </a>
                             </li>
                         ))}

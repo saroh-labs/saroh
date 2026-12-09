@@ -244,6 +244,9 @@ export interface TestimonialsContent {
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image?: ImageValue;
     imageBrief?: string;
+    /** The photo layout's link under the quote, and its words. */
+    link?: string;
+    linkLabel?: string;
     /** The reviews layout's line under the average (5 Dec). */
 }
 
@@ -339,6 +342,7 @@ export interface VisitUsContent {
     /** The headline layout's button words (5 Dec). */
     directionsLabel?: string;
     callLabel?: string;
+    whatsappLabel?: string;
 }
 
 /**
@@ -566,6 +570,10 @@ export interface EnquiryContent {
     /** The split layout's Call and WhatsApp words (5 Dec). */
     callLabel?: string;
     whatsappLabel?: string;
+    /** The split layout's notes beside them, and the line beside Send. */
+    callNote?: string;
+    whatsappNote?: string;
+    replyLine?: string;
 }
 
 /**
@@ -597,6 +605,7 @@ export interface BookingContent {
     pickDayLabel?: string;
     pickTimeLabel?: string;
     nextLabel?: string;
+    rangeLabel?: string;
     callLabel?: string;
     whatsappLabel?: string;
     messageLabel?: string;

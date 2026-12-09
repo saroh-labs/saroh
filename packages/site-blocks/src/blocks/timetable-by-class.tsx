@@ -22,14 +22,17 @@ import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
  * few classes a week; the week grid stays for a busy one.
  */
 
+interface ClassCard {
+    id: string;
+    name: string;
+    description: string | null;
+    staff: string[];
+    next: TimetableSession[];
+}
+
 /** Each class once, in the order its first session comes. */
-export function classesOf(
-    sessions: readonly TimetableSession[],
-): { id: string; name: string; staff: string[]; next: TimetableSession[] }[] {
-    const byId = new Map<
-        string,
-        { id: string; name: string; staff: string[]; next: TimetableSession[] }
-    >();
+export function classesOf(sessions: readonly TimetableSession[]): ClassCard[] {
+    const byId = new Map<string, ClassCard>();
     const sorted = [...sessions].sort((a, b) =>
         a.startAt.localeCompare(b.startAt),
     );
@@ -37,6 +40,9 @@ export function classesOf(
         const entry = byId.get(s.serviceId) ?? {
             id: s.serviceId,
             name: s.serviceName,
+            description: s.serviceDescription?.trim()
+                ? s.serviceDescription.trim()
+                : null,
             staff: [],
             next: [],
         };
@@ -88,6 +94,11 @@ export function TimetableByClass({
                             <h3 className="font-site-heading text-[22px] font-semibold leading-snug [overflow-wrap:anywhere]">
                                 {c.name}
                             </h3>
+                            {c.description ? (
+                                <p className="text-site-body line-clamp-3 text-[15px] leading-relaxed">
+                                    {c.description}
+                                </p>
+                            ) : null}
                             {show.trainer && c.staff.length > 0 ? (
                                 <p className="text-site-muted text-[15px]">
                                     with {c.staff.join(" and ")}

@@ -97,6 +97,26 @@ describe("questions' ways to ask", () => {
             ),
         ).toContain("Message us");
     });
+
+    it("band: Ask on WhatsApp is filled in the band's text colour, with the mark", () => {
+        const { container } = render(<FaqBand content={faq()} reach={reach} />);
+        const ask = container.querySelector('a[href^="https://wa.me"]');
+        expect(ask?.className).toContain("bg-site-cta-fg");
+        expect(ask?.className).toContain("text-site-cta-bg");
+        expect(ask?.querySelector("svg")).not.toBeNull();
+    });
+
+    it("questions: a closed row shows a plus, an open one a minus", () => {
+        const { container } = render(<FaqBand content={faq()} reach={reach} />);
+        // The upright stroke is hidden once open, leaving the minus.
+        const upright = container.querySelectorAll(
+            "summary path.group-open\\:hidden",
+        );
+        expect(upright.length).toBe(
+            container.querySelectorAll("summary").length,
+        );
+        expect(container.textContent).not.toContain("×");
+    });
 });
 
 describe("booking layouts' words", () => {
@@ -261,7 +281,7 @@ describe("enquiry split's ways to reach", () => {
                 </EnquirySplit>,
             ),
         );
-        expect(before).toMatch(/Call \+44/);
+        expect(before).toContain("Call us");
         expect(before).toContain("WhatsApp");
         const after = text(
             render(
@@ -276,9 +296,28 @@ describe("enquiry split's ways to reach", () => {
                 </EnquirySplit>,
             ),
         );
-        expect(after).toMatch(/Ring \+44/);
+        expect(after).toContain("Ring");
         expect(after).toContain("Chat");
         expect(after).not.toContain("WhatsApp");
+    });
+
+    it("each way has its mark, the number for a screen reader, and the merchant's notes", () => {
+        const { container } = render(
+            <EnquirySplit
+                content={content({
+                    callNote: "Tue to Sun, 10 am to 8 pm",
+                    whatsappNote: "Usually within an hour",
+                })}
+                reach={reach}
+            >
+                form
+            </EnquirySplit>,
+        );
+        const rows = Array.from(container.querySelectorAll("li a"));
+        expect(rows.every((a) => a.querySelector("svg"))).toBe(true);
+        expect(rows[0]?.getAttribute("aria-label")).toMatch(/^Call us \+44/);
+        expect(rows[0]?.textContent).toContain("Tue to Sun, 10 am to 8 pm");
+        expect(rows[1]?.textContent).toContain("Usually within an hour");
     });
 });
 
@@ -303,6 +342,46 @@ describe("visit us headline's buttons", () => {
     it("Directions and Call, or the merchant's words", () => {
         expect(draw()).toMatch(/DirectionsCall \+44/);
         expect(draw("Find us", "Ring")).toMatch(/Find usRing \+44/);
+    });
+
+    it("marks each button, adds WhatsApp when there is one, and joins the hours with commas", () => {
+        const { container } = render(
+            <VisitUsHeadline
+                title="Visit"
+                address="1 High St"
+                extraLine={null}
+                week={[
+                    {
+                        day: "MON",
+                        open: "10:00",
+                        close: "18:00",
+                        closed: false,
+                    },
+                    {
+                        day: "SAT",
+                        open: "10:00",
+                        close: "14:00",
+                        closed: false,
+                    },
+                ]}
+                timeZone="UTC"
+                closedDates={[]}
+                phone="+441134960000"
+                directions="https://maps.example.com"
+                whatsapp="https://wa.me/441134960000"
+                whatsappLabel="Message us"
+            />,
+        );
+        const buttons = Array.from(container.querySelectorAll("a"));
+        expect(buttons.map((a) => a.textContent)).toEqual([
+            "Directions",
+            "Call +44 113 496 0000",
+            "Message us",
+        ]);
+        expect(buttons.every((a) => a.querySelector("svg"))).toBe(true);
+        const hours = container.querySelector("[data-visit-hours]");
+        expect(hours?.textContent).toContain(", ");
+        expect(hours?.textContent).not.toContain("·");
     });
 });
 

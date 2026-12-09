@@ -930,6 +930,12 @@ const testimonialsV1 = z.object({
     /** The photo this block wants, until it has one (KTD-5). */
     imageBrief,
     /**
+     * The photo layout's link under the quote, to what it praises ("See the
+     * chai class", board FTB-Proof C). Drawn only with both set.
+     */
+    link: linkHref.optional(),
+    linkLabel: layoutLabel,
+    /**
      * The reviews layout's line under the average. ABSENT, "Only
      * customers who bought can review."
      */
@@ -1119,9 +1125,10 @@ const visitUsV1 = z.object({
     showHours: z.boolean().optional(),
     /** A line of the owner's own under the address, "Parking at the back". */
     extraLine: z.string().trim().max(160).optional(),
-    /** The headline layout's buttons: "Directions" and "Call" (5 Dec). */
+    /** The headline layout's buttons: "Directions", "Call" and "WhatsApp" (5 Dec). */
     directionsLabel: layoutLabel,
     callLabel: layoutLabel,
+    whatsappLabel: layoutLabel,
 });
 
 /**
@@ -1793,6 +1800,14 @@ const enquiryV1 = z
         /** The split layout's Call and WhatsApp words (5 Dec). */
         callLabel: layoutLabel,
         whatsappLabel: layoutLabel,
+        /**
+         * The split layout's notes beside Call and WhatsApp ("Tue to Sun,
+         * 10 am to 8 pm", "Usually within an hour"), and the line beside
+         * Send on every 5 Dec layout ("We reply within a day"). ABSENT, none.
+         */
+        callNote: layoutLine,
+        whatsappNote: layoutLine,
+        replyLine: layoutLine,
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();
@@ -1858,8 +1873,8 @@ const bookingV1 = z.object({
      * The 5 Dec layouts' words, each ABSENT its default: "Next open" before
      * the soonest time, "Book" before a time, the way to every time ("See
      * every time"; Photo, "Other times"), the picker's "Pick a day", "Pick
-     * a time on" and "Next: your details", and the ways to ask when nothing
-     * is open.
+     * a time on" and "Next: your details", the month strip's span after its
+     * month ("next two weeks"), and the ways to ask when nothing is open.
      */
     nextOpenLabel: layoutLabel,
     bookLabel: layoutLabel,
@@ -1867,6 +1882,7 @@ const bookingV1 = z.object({
     pickDayLabel: layoutLabel,
     pickTimeLabel: layoutLabel,
     nextLabel: layoutLabel,
+    rangeLabel: layoutLabel,
     ...askLabels,
 });
 

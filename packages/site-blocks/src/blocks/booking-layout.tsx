@@ -1,14 +1,22 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { useEffect, useState } from "react";
 
-import type { RenderedBooking } from "@saroh/block-contract";
+import type { LookId, RenderedBooking } from "@saroh/block-contract";
 
 import { dateText } from "../booking-flow/model";
 import { cn } from "../lib/utils";
+import { LookIcon } from "../look-icons";
 import type { BookingNextOpen, OpenDay, OpenSlot } from "./booking-next-open";
 import { nextOpenDays } from "./booking-next-open";
 import { AskRow, layoutButton, said } from "./layout-kit";
+import type { PublicService } from "./service-words";
+import {
+    formatDuration,
+    isPublicService,
+    servicePriceWords,
+} from "./service-words";
 
 /**
  * What the 5 Dec booking layouts (U6: Month strip, Picker, Photo, One
@@ -20,7 +28,88 @@ import { AskRow, layoutButton, said } from "./layout-kit";
 export type BookingLayoutProps = ComponentProps<typeof BookingNextOpen> & {
     /** The section's own words (5 Dec); each absent, the layout's default. */
     words?: RenderedBooking;
+    /**
+     * The service booked, for the meta row's length and price (boards
+     * FTB-BookingBlock B and D). Null until read, or when it can't be.
+     */
+    service?: PublicService | null;
 };
+
+/**
+ * The booked service as the public services read gives it, for the layouts
+ * that draw its length and price. Only read when `wanted`, once, and never
+ * for a given sample; a failed read draws no meta row, never an error.
+ */
+export function useBookingService({
+    apiUrl,
+    siteId,
+    serviceId,
+    given,
+    wanted,
+}: {
+    apiUrl: string;
+    siteId?: string | null;
+    serviceId?: string;
+    given?: PublicService;
+    wanted: boolean;
+}): PublicService | null {
+    const [read, setRead] = useState<PublicService | null>(null);
+    const ask = wanted && !given && typeof siteId === "string" && !!serviceId;
+    useEffect(() => {
+        if (!ask || !serviceId || typeof siteId !== "string") return;
+        let active = true;
+        fetch(
+            `${apiUrl}/public/sites/${encodeURIComponent(siteId)}/services?ids=${encodeURIComponent(serviceId)}`,
+            { headers: { accept: "application/json" } },
+        )
+            .then((res) => (res.ok ? res.json() : null))
+            .then((body: unknown) => {
+                const found = Array.isArray(body)
+                    ? body.find(
+                          (s): s is PublicService =>
+                              isPublicService(s) && s.id === serviceId,
+                      )
+                    : undefined;
+                if (active) setRead(found ?? null);
+            })
+            // The meta row is extra: without it the times still book.
+            .catch(() => undefined);
+        return () => {
+            active = false;
+        };
+    }, [ask, apiUrl, siteId, serviceId]);
+    if (!wanted) return null;
+    return given ?? read;
+}
+
+/**
+ * The service's length, with a clock, and its price, under a booking
+ * layout's heading. Nothing until the service is known.
+ */
+export function BookingMeta({
+    service,
+    look,
+}: {
+    service: PublicService | null | undefined;
+    look?: LookId;
+}) {
+    if (!service) return null;
+    const price = servicePriceWords(service);
+    return (
+        <p
+            data-booking-meta=""
+            className="text-site-body flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px]"
+        >
+            {service.durationMinutes > 0 ? (
+                <span className="inline-flex items-center gap-2">
+                    <LookIcon name="clock" look={look} size={18} />
+                    {formatDuration(service.durationMinutes)}
+                </span>
+            ) : null}
+            {price ? <span className="tabular-nums">{price}</span> : null}
+        </p>
+    );
+}
 
 /**
  * A day's word under its date: "3 times", or Closed (the business is),
@@ -65,7 +154,8 @@ export function wordOr(
         | "allTimesLabel"
         | "pickDayLabel"
         | "pickTimeLabel"
-        | "nextLabel",
+        | "nextLabel"
+        | "rangeLabel",
     fallback: string,
 ): string {
     return said(words?.[key]) ?? fallback;

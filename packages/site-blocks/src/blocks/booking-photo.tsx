@@ -7,6 +7,7 @@ import { cn } from "../lib/utils";
 import type { BookingLayoutProps } from "./booking-layout";
 import {
     BookingLayoutState,
+    BookingMeta,
     firstOpen,
     whenWords,
     wordOr,
@@ -32,8 +33,16 @@ export function BookingPhoto({
     imageBrief: string | null;
     isOwnerPreview?: boolean;
 }) {
-    const { look, title, description, beforeYouBook, state, bookUrl, words } =
-        props;
+    const {
+        look,
+        title,
+        description,
+        beforeYouBook,
+        state,
+        bookUrl,
+        words,
+        service,
+    } = props;
     const first = state.kind === "ready" ? firstOpen(state.days) : null;
     const when =
         first && state.kind === "ready"
@@ -73,6 +82,7 @@ export function BookingPhoto({
                         {title}
                     </h2>
                 ) : null}
+                <BookingMeta service={service} look={look} />
                 {description ? (
                     <p className="text-site-body text-[17px] leading-relaxed">
                         {description}

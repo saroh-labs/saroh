@@ -24,6 +24,40 @@ function type(label: string, value: string) {
 }
 
 describe("enquiry layouts (U6)", () => {
+    it("sets name and email side by side, says (needed), and the line beside Send", () => {
+        const { container } = render(
+            <EnquirySection
+                content={{
+                    variant: "split",
+                    formId: "form_1",
+                    replyLine: "We reply within a day.",
+                    fields: [
+                        { name: "name", label: "Your name", type: "text" },
+                        {
+                            name: "email",
+                            label: "Email",
+                            type: "email",
+                            required: true,
+                        },
+                        { name: "message", label: "Message", type: "textarea" },
+                    ],
+                }}
+            />,
+        );
+        const form = container.querySelector("form");
+        expect(form?.className).toContain("sm:grid-cols-2");
+        const box = (label: RegExp) =>
+            screen.getByLabelText(label).closest("div")?.className ?? "";
+        expect(box(/^Your name/)).not.toContain("sm:col-span-full");
+        expect(box(/^Email/)).not.toContain("sm:col-span-full");
+        expect(box(/^Message/)).toContain("sm:col-span-full");
+        expect(form?.textContent).toContain("Email (needed)");
+        expect(form?.textContent).not.toContain("*");
+        expect(
+            container.querySelector("[data-enquiry-reply-line]")?.textContent,
+        ).toBe("We reply within a day.");
+    });
+
     it("says each box's problem under it, and sends nothing", async () => {
         const fetch = vi.fn();
         globalThis.fetch = fetch;

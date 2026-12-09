@@ -7,6 +7,8 @@ import { weekSummary } from "../lib/opening-hours";
 import { phoneText } from "../lib/phone";
 import type { PublicVisit } from "../lib/public-visit";
 import { cn } from "../lib/utils";
+import { LookIcon } from "../look-icons";
+import { SocialIcon } from "../social-icons";
 import { LAYOUT_SECTION, layoutButton } from "./layout-kit";
 import { OpenLine } from "./visit-us-map";
 
@@ -15,7 +17,8 @@ const noPage = () => undefined;
 /**
  * Visit us's `headline` layout (5 Dec board FTB-VisitUs E): the address
  * set as the headline, the section's title in a small line over it, Open
- * now and the week's hours in a line under it, then Directions and Call.
+ * now and the week's hours in a line under it, then Directions, Call and,
+ * when the business has it, WhatsApp, each with its mark.
  * The place is read from the storefront as the map layout reads it.
  *
  * OPEN NOW IS THE BROWSER'S (DEC-172 live facts): the cached page carries
@@ -36,6 +39,8 @@ export function VisitUsHeadline({
     directions,
     directionsLabel = null,
     callLabel = null,
+    whatsapp = null,
+    whatsappLabel = null,
 }: {
     look?: LookId;
     title: string;
@@ -50,8 +55,11 @@ export function VisitUsHeadline({
     /** The section's own button words (5 Dec); null, the defaults. */
     directionsLabel?: string | null;
     callLabel?: string | null;
+    /** The business's WhatsApp link (the public contact read); null, none. */
+    whatsapp?: string | null;
+    whatsappLabel?: string | null;
 }) {
-    const hours = weekSummary(week);
+    const hours = weekSummary(week, ", ");
     const big =
         "font-site-heading whitespace-pre-line text-[calc(2.75rem*var(--site-heading-scale))] leading-[1.02] tracking-[-0.01em] [overflow-wrap:anywhere] min-[900px]:text-[calc(5.5rem*var(--site-heading-scale))]";
     return (
@@ -102,7 +110,7 @@ export function VisitUsHeadline({
                     {extraLine}
                 </p>
             ) : null}
-            {directions || phone ? (
+            {directions || phone || whatsapp ? (
                 <p className="flex flex-wrap gap-3">
                     {directions ? (
                         <a
@@ -112,9 +120,10 @@ export function VisitUsHeadline({
                             className={layoutButton(
                                 look,
                                 "fill",
-                                "max-[479px]:w-full",
+                                "gap-2 max-[479px]:w-full",
                             )}
                         >
+                            <LookIcon name="pin" look={look} size={18} />
                             {directionsLabel ?? "Directions"}
                         </a>
                     ) : null}
@@ -124,10 +133,27 @@ export function VisitUsHeadline({
                                 { kind: "call", number: phone },
                                 noPage,
                             )}
-                            className={layoutButton(look, "outline")}
+                            className={layoutButton(look, "outline", "gap-2")}
                         >
-                            {`${callLabel ?? "Call"} `}
-                            {phoneText(phone)}
+                            <LookIcon name="call" look={look} size={18} />
+                            <span>
+                                {`${callLabel ?? "Call"} `}
+                                {phoneText(phone)}
+                            </span>
+                        </a>
+                    ) : null}
+                    {whatsapp ? (
+                        <a
+                            href={whatsapp}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={layoutButton(look, "outline", "gap-2")}
+                        >
+                            <SocialIcon
+                                network="whatsapp"
+                                className="size-[18px]"
+                            />
+                            {whatsappLabel ?? "WhatsApp"}
                         </a>
                     ) : null}
                 </p>

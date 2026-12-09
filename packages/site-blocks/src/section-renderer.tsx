@@ -367,6 +367,7 @@ export default function SectionRenderer({
                     siteId={siteId}
                     visit={fixtures?.visit}
                     now={now}
+                    reach={reach}
                 />
             );
         case "journal":
@@ -460,6 +461,12 @@ export default function SectionRenderer({
                     reach={reach}
                     askHref={askHref}
                     slots={fixtures?.slots}
+                    service={
+                        fixtures?.services?.find(
+                            (s) =>
+                                s.id === (content as RenderedBooking).serviceId,
+                        ) ?? fixtures?.services?.[0]
+                    }
                 />
             );
         default:

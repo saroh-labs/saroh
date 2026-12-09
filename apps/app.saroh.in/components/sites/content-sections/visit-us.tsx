@@ -220,6 +220,12 @@ export function VisitUsFields({
                         fallback="Call"
                         onChange={(callLabel) => patch({ callLabel })}
                     />
+                    <LayoutWordField
+                        label="WhatsApp button"
+                        value={c.whatsappLabel}
+                        fallback="WhatsApp"
+                        onChange={(whatsappLabel) => patch({ whatsappLabel })}
+                    />
                 </>
             ) : null}
 

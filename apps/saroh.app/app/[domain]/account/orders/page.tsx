@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import type { TrackLookup } from "@saroh/site-blocks";
-import { ACCOUNT_TAB_HREF, AccountOrders, lookOf } from "@saroh/site-blocks";
+import {
+    ACCOUNT_TAB_HREF,
+    AccountOrders,
+    lookOf,
+    reachOf,
+} from "@saroh/site-blocks";
 
 import { getAccount, getOrder, getOrders } from "@/lib/account-area";
 import { accountTitle, getAccountSite } from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES } from "@/lib/account-title";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
+import { getSiteContact } from "@/lib/site-contact";
 
 import { orderAgainItems } from "./actions";
 
@@ -46,9 +52,15 @@ export default async function AccountOrdersPage({
         getAccountSite(domain),
     ]);
     // "Go to the shop" only while the shop takes orders (G13).
-    const options = site?.siteId
-        ? await getCheckoutOptions(site.siteId).catch(() => null)
-        : null;
+    const [options, contact] = site?.siteId
+        ? await Promise.all([
+              getCheckoutOptions(site.siteId).catch(() => null),
+              // Call and WhatsApp on an empty list, under a look (FTA-Orders).
+              orders.ok && orders.value.length === 0
+                  ? getSiteContact(site.siteId).catch(() => null)
+                  : null,
+          ])
+        : [null, null];
 
     return (
         <AccountOrders
@@ -66,6 +78,7 @@ export default async function AccountOrdersPage({
             // Order again fills the bag while the shop takes orders (U13).
             bagSite={options?.canOrder ? (site?.siteId ?? null) : null}
             orderAgain={orderAgainItems}
+            reach={contact ? reachOf(contact) : null}
         />
     );
 }

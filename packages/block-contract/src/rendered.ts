@@ -295,6 +295,10 @@ const renderedEnquiry = z.object({
     /** The split layout's Call and WhatsApp words (5 Dec). */
     callLabel: z.string().optional(),
     whatsappLabel: z.string().optional(),
+    /** The split layout's notes beside them, and the line beside Send. */
+    callNote: z.string().optional(),
+    whatsappNote: z.string().optional(),
+    replyLine: z.string().optional(),
 });
 
 const renderedBooking = z.object({
@@ -317,6 +321,7 @@ const renderedBooking = z.object({
     pickDayLabel: z.string().optional(),
     pickTimeLabel: z.string().optional(),
     nextLabel: z.string().optional(),
+    rangeLabel: z.string().optional(),
     callLabel: z.string().optional(),
     whatsappLabel: z.string().optional(),
     messageLabel: z.string().optional(),
@@ -387,18 +392,34 @@ const renderedTestimonials = z.object({
                 name: z.string(),
                 role: z.string().optional(),
                 rating: z.number().int().min(1).max(5).optional(),
+                /**
+                 * A copied review's date, product and the merchant's reply,
+                 * added by the API's live read for the reviews layout
+                 * (`review-live.ts`); never stored.
+                 */
+                reviewedAt: z.string().optional(),
+                productName: z.string().optional(),
+                reply: z.string().optional(),
             }),
         )
         .min(1),
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /** The photo layout's link under the quote; the block re-checks it. */
+    link: z.string().optional(),
+    linkLabel: z.string().optional(),
     /**
      * The reviews layout's average and count, added by the API's live read
      * (U3, `review-live.ts`); never stored. Absent: no published review.
      */
     reviewSummary: z
-        .object({ average: z.number(), count: z.number().int() })
+        .object({
+            average: z.number(),
+            count: z.number().int(),
+            /** How many at one to five stars; absent from an older API. */
+            byStar: z.array(z.number().int().min(0)).length(5).optional(),
+        })
         .optional(),
     /** The reviews layout's line under the average (5 Dec). */
 });
@@ -460,6 +481,7 @@ const renderedVisitUs = z.object({
     /** The headline layout's button words (5 Dec). */
     directionsLabel: z.string().optional(),
     callLabel: z.string().optional(),
+    whatsappLabel: z.string().optional(),
 });
 
 /**

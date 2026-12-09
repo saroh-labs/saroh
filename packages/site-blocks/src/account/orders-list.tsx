@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
+import type { BusinessReach } from "../reach-links";
 import { orderHref } from "./details-model";
 import { ORDERS_HREF, trackHref } from "./hrefs";
 import { LinePhoto } from "./line-photo";
@@ -39,7 +40,9 @@ import { TrackSheet } from "./track-sheet";
  * Under a look, board FTA-Orders C (plan 2026-12-07-001 U13): each row is
  * one target to the order's page, with its first item's photo, and a
  * finished order has Order again beside Details. Classic keeps its rows
- * (pinned) and gains Order again on a finished order.
+ * (pinned) and gains Order again on a finished order. With none yet, a
+ * look also asks about an order placed by phone, with Call and WhatsApp
+ * beside Send a message (board FTA-Orders "No orders yet").
  */
 
 // Kept here for the callers that read them from the Orders tab.
@@ -54,6 +57,7 @@ export function AccountOrders({
     look,
     bagSite = null,
     orderAgain,
+    reach = null,
 }: {
     orders: Block<AccountOrder[]>;
     /** The order whose Track is open, or null. */
@@ -68,6 +72,8 @@ export function AccountOrders({
     bagSite?: string | null;
     /** Reads an order's lines still on sale (the site's server action). */
     orderAgain?: (ref: string) => Promise<OrderAgainPick | null>;
+    /** The business's phone and WhatsApp, for an empty list under a look. */
+    reach?: BusinessReach | null;
 }) {
     const router = useRouter();
     const shop = shopHref ? (
@@ -75,6 +81,29 @@ export function AccountOrders({
             Go to the shop
         </Link>
     ) : undefined;
+    // Under a look, an empty list asks about an order placed by phone.
+    const ask = Boolean(
+        look && (reach?.phone ?? reach?.whatsapp ?? messagesHref),
+    );
+    const askWays = ask ? (
+        <>
+            {reach?.phone ? (
+                <a href={`tel:${reach.phone}`} className={buttonClasses(false)}>
+                    Call
+                </a>
+            ) : null}
+            {reach?.whatsapp ? (
+                <a
+                    href={reach.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses(false)}
+                >
+                    WhatsApp
+                </a>
+            ) : null}
+        </>
+    ) : null;
 
     return (
         <div className="grid gap-3.5">
@@ -85,19 +114,22 @@ export function AccountOrders({
                     sub={String(orders.value.length)}
                     lead={
                         orders.value.length === 0
-                            ? `No orders yet. What you buy from ${businessName} shows here, with where it is.`
+                            ? `No orders yet. What you buy from ${businessName} shows here, with where it is.${ask ? " Looking for an order you placed by phone? Ask the team." : ""}`
                             : undefined
                     }
                     actions={
-                        orders.value.length === 0 && messagesHref ? (
+                        orders.value.length === 0 && (messagesHref || ask) ? (
                             <>
                                 {shop}
-                                <Link
-                                    href={messagesHref}
-                                    className={buttonClasses(!shop)}
-                                >
-                                    Send a message
-                                </Link>
+                                {askWays}
+                                {messagesHref ? (
+                                    <Link
+                                        href={messagesHref}
+                                        className={buttonClasses(!shop)}
+                                    >
+                                        Send a message
+                                    </Link>
+                                ) : null}
                             </>
                         ) : (
                             shop

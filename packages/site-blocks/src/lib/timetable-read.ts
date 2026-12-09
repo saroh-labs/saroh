@@ -12,6 +12,8 @@ import type { GstOnPrice } from "./gst-price";
 export interface TimetableSession {
     serviceId: string;
     serviceName: string;
+    /** The class's description; null for none, absent from an older API. */
+    serviceDescription?: string | null;
     durationMinutes: number;
     startAt: string;
     /** `YYYY-MM-DD` in the business's zone. */

@@ -105,6 +105,14 @@ describe("PostArticle (board FTB-Journal-Post)", () => {
         expect(html).not.toContain("Not published");
     });
 
+    it("names the way back by the journal page's title", () => {
+        const html = renderToStaticMarkup(
+            <PostArticle post={post} basePath="/journal" backLabel="Journal" />,
+        );
+        expect(html).toContain("Journal</a>");
+        expect(html).not.toContain("All posts");
+    });
+
     it("draws no cover, author mark or way back when there are none", () => {
         const html = renderToStaticMarkup(
             <PostArticle

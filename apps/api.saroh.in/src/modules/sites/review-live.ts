@@ -11,9 +11,11 @@ import { ratingSummary } from "../products/product-overview";
  * `reviewId`) is drawn as written. A snapshot with no copied review is
  * returned untouched, the same object, and costs no read.
  *
- * A section in the `reviews` layout also gets `reviewSummary` (average and
- * count of every published review of the products its picked reviews are
- * of), read in the same pass: no publish, no revalidation.
+ * A section in the `reviews` layout also gets `reviewSummary` (average,
+ * count and how many at each star, of every published review of the
+ * products its picked reviews are of), and each picked review its date, the
+ * product's name and the merchant's public reply (5 Dec board FTB-Proof D),
+ * read in the same pass: no publish, no revalidation.
  */
 
 type Obj = Record<string, unknown>;
@@ -110,6 +112,16 @@ export function withLiveReviews(snapshot: unknown, live: Set<string>): unknown {
 export interface ReviewSummary {
     average: number;
     count: number;
+    /** How many at one to five stars, in that order. */
+    byStar: number[];
+}
+
+/** What a `reviews` layout shows beside one picked review, all public. */
+export interface ReviewFacts {
+    productId: string | null;
+    createdAt: Date;
+    productName: string;
+    reply: string | null;
 }
 
 /**
@@ -117,6 +129,7 @@ export interface ReviewSummary {
  * the products its (live) picked reviews are of. `productOf` maps a live
  * review id to its product; `stars` is the published count per product and
  * star. A section whose products have no published review gets none.
+ * `facts`, when given, adds each picked review's date, product and reply.
  */
 export function withReviewSummaries(
     snapshot: unknown,
@@ -126,6 +139,7 @@ export function withReviewSummaries(
         rating: number;
         _count: { _all: number };
     }[],
+    facts = new Map<string, ReviewFacts>(),
 ): unknown {
     if (!isObj(snapshot) || !Array.isArray(snapshot.pages)) return snapshot;
     const pages = snapshot.pages.map((page: unknown) => {
@@ -135,12 +149,26 @@ export function withReviewSummaries(
             const products = new Set(
                 itemsOf(s).map((it) => productOf.get(reviewIdOf(it) ?? "")),
             );
-            const { average, count } = ratingSummary(
+            const { average, count, distribution } = ratingSummary(
                 stars.filter((r) => r.productId && products.has(r.productId)),
             );
             if (average === null || count === 0) return s;
-            const reviewSummary: ReviewSummary = { average, count };
-            return { ...s, content: { ...s.content, reviewSummary } };
+            const reviewSummary: ReviewSummary = {
+                average,
+                count,
+                byStar: [...distribution],
+            };
+            const items = itemsOf(s).map((it) => {
+                const fact = facts.get(reviewIdOf(it) ?? "");
+                if (!fact || !isObj(it)) return it;
+                return {
+                    ...it,
+                    reviewedAt: fact.createdAt.toISOString(),
+                    productName: fact.productName,
+                    ...(fact.reply?.trim() ? { reply: fact.reply.trim() } : {}),
+                };
+            });
+            return { ...s, content: { ...s.content, items, reviewSummary } };
         });
         return { ...page, sections };
     });
@@ -156,11 +184,19 @@ export async function liveReviewSnapshot(
     if (ids.size === 0) return snapshot;
     const rows = await prisma.productReview.findMany({
         where: { organizationId, status: "PUBLISHED", id: { in: [...ids] } },
-        select: { id: true, productId: true },
+        // Public facts only: the product page shows the same reply and date.
+        select: {
+            id: true,
+            productId: true,
+            createdAt: true,
+            productName: true,
+            reply: true,
+        },
     });
     const live = withLiveReviews(snapshot, new Set(rows.map((r) => r.id)));
     const productOf = new Map<string, string>();
     for (const r of rows) if (r.productId) productOf.set(r.id, r.productId);
+    const facts = new Map(rows.map((r) => [r.id, r]));
     const wanted = summaryProducts(live, productOf);
     if (wanted.size === 0) return live;
     const stars = await prisma.productReview.groupBy({
@@ -172,7 +208,7 @@ export async function liveReviewSnapshot(
         },
         _count: { _all: true },
     });
-    return withReviewSummaries(live, productOf, stars);
+    return withReviewSummaries(live, productOf, stars, facts);
 }
 
 /** The products whose average a `reviews`-layout section will show. */

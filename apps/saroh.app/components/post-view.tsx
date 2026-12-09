@@ -88,15 +88,19 @@ function initials(name: string): string {
  * One post, read top to bottom (board FTB-Journal-Post): the way back to all
  * posts, the title and its short description, who wrote it and when with the
  * minutes it takes, the cover wider than the text, then the body at the
- * site's reading measure. `basePath` draws the way back; the preview leaves
+ * site's reading measure. `basePath` draws the way back, named by the
+ * journal page's own title (`backLabel`, the merchant's); the preview leaves
  * it out.
  */
 export function PostArticle({
     post,
     basePath,
+    backLabel,
 }: {
     post: PostViewModel;
     basePath?: string;
+    /** The journal page's title; absent or blank, "All posts". */
+    backLabel?: string | null;
 }) {
     const column =
         "mx-auto w-full max-w-[var(--site-measure,68ch)] px-5 sm:px-[var(--site-page-margin)]";
@@ -120,7 +124,7 @@ export function PostArticle({
                         >
                             <path d="M19 12H5M11 6l-6 6 6 6" />
                         </svg>
-                        All posts
+                        {backLabel?.trim() ? backLabel.trim() : "All posts"}
                     </Link>
                 ) : null}
                 {post.category ? (
@@ -128,7 +132,7 @@ export function PostArticle({
                         {post.category.name}
                     </p>
                 ) : null}
-                <h1 className="font-site-heading text-[calc(clamp(2.25rem,6vw_+_0.75rem,var(--site-display-size,3.75rem))*var(--site-heading-scale))] font-bold leading-[1.05] tracking-tight text-site-fg [overflow-wrap:anywhere]">
+                <h1 className="font-site-heading text-[calc(clamp(2.25rem,6vw_+_0.75rem,4rem)*var(--site-heading-scale))] font-bold leading-[1.05] tracking-tight text-site-fg [overflow-wrap:anywhere]">
                     {post.title}
                 </h1>
                 {post.excerpt ? (

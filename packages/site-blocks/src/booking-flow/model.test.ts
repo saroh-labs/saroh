@@ -77,7 +77,13 @@ describe("the words on the booking page (U19)", () => {
         const three = day({
             starts: [1, 2, 3].map(() => start("2026-09-20T03:30:00Z")),
         });
-        expect(dayCountLabel(three, false)).toBe("3 free");
+        expect(dayCountLabel(three, false)).toBe("3 times");
+        expect(
+            dayCountLabel(
+                day({ starts: [start("2026-09-20T03:30:00Z")] }),
+                false,
+            ),
+        ).toBe("1 time");
         expect(dayCountLabel(three, true)).toBe("3");
         expect(dayCountLabel(day({}), false)).toBe("Full");
         // The business is closed that day: Closed, on both (UX-054).
@@ -174,7 +180,7 @@ describe("the words on the booking page (U19)", () => {
             ["2026-09-20T04:30:00.000Z", "CONFIRMED"],
             ["2026-09-20T05:00:00.000Z", undefined],
         ]);
-        expect(dayCountLabel(sunday, false)).toBe("2 free");
+        expect(dayCountLabel(sunday, false)).toBe("2 times");
         expect(dayAria(sunday)).toBe("Sun 20 Sep: 2 times free");
         expect(dayCountLabel(monday, false)).toBe("Held");
         expect(dayAria(monday)).toBe("Mon 21 Sep: held for you");

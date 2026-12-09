@@ -17,7 +17,11 @@ import type { Slot } from "./booking";
 import { CtaButton, ctaClasses } from "./cta";
 import { layoutH2 } from "./layout-kit";
 import type { PublicService, ServicesFeed } from "./service-words";
-import { formatDuration, servicePriceWords } from "./service-words";
+import {
+    formatDuration,
+    isPublicService,
+    servicePriceWords,
+} from "./service-words";
 import { focusRing, ServiceCards, serviceHref } from "./services-cards";
 import LookServices, { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
@@ -62,19 +66,6 @@ type LoadState =
     | { kind: "loading" }
     | { kind: "ready"; services: PublicService[] }
     | { kind: "error" };
-
-function isPublicService(value: unknown): value is PublicService {
-    if (typeof value !== "object" || value === null) return false;
-    const v = value as Record<string, unknown>;
-    return (
-        typeof v.id === "string" &&
-        typeof v.name === "string" &&
-        (v.description === null || typeof v.description === "string") &&
-        typeof v.durationMinutes === "number" &&
-        (v.priceCents === null || typeof v.priceCents === "number") &&
-        (v.currency === null || typeof v.currency === "string")
-    );
-}
 
 /** How long the first failed read waits before its one quiet retry. */
 const RETRY_AFTER_MS = 800;
