@@ -1,5 +1,6 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { CtaAction, LookId, SiteChrome } from "@saroh/block-contract";
 import {
+    ctaHref,
     defaultLookForTemplate,
     inPageNavigation,
     siteStyleVariables,
@@ -395,6 +396,16 @@ export function templateRender(
         // without one, so the sample names a form that is never sent.
         if (s.type === "enquiry" && !content.formId) {
             content.formId = "sample-form";
+        }
+        // A button by its action (a v2 button, the band's) is given its
+        // address as publishing gives it; a sample has no pages to resolve.
+        const button = content.button as
+            { action?: CtaAction; href?: unknown } | undefined;
+        if (button?.action && typeof button.href !== "string") {
+            content.button = {
+                ...button,
+                href: ctaHref(button.action, () => undefined),
+            };
         }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
