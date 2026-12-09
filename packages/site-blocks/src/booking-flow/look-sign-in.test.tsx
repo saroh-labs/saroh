@@ -303,3 +303,77 @@ describe.each([undefined, "folio", "quiet", "live"] as const)(
         });
     },
 );
+
+describe.each([undefined, "quiet", "live"] as const)(
+    "Your details' button under %s (audit 8 Dec)",
+    (look) => {
+        const toDetails = async (customer: SignedInCustomer | null) => {
+            const flow = account(customer);
+            render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl={API}
+                    account={flow}
+                    look={look}
+                />,
+            );
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Private session/ }),
+            );
+            fireEvent.click(action());
+            fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("details"));
+            return flow;
+        };
+
+        it("signed out, is live exactly once a press would send the code", async () => {
+            const flow = await toDetails(null);
+            expect(action()).toHaveAttribute("aria-disabled", "true");
+            fireEvent.change(screen.getByLabelText("Your name"), {
+                target: { value: "Asha" },
+            });
+            fireEvent.change(screen.getByLabelText("Email"), {
+                target: { value: "asha.kumar@" },
+            });
+            expect(action()).toHaveAttribute("aria-disabled", "true");
+            fireEvent.change(screen.getByLabelText("Email"), {
+                target: { value: "asha.kumar@example.com" },
+            });
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() =>
+                expect(flow.signIn.requestCode).toHaveBeenCalledWith(
+                    "asha.kumar@example.com",
+                    undefined,
+                ),
+            );
+            // A code on its way: the press now only goes to the code field.
+            await waitFor(() =>
+                expect(action()).toHaveAttribute("aria-disabled", "true"),
+            );
+        });
+
+        it("with one way to pay, says it there and books from Your details", async () => {
+            await toDetails(ASHA);
+            expect(
+                screen.queryByRole("radiogroup", {
+                    name: "How would you like to pay?",
+                }),
+            ).toBeNull();
+            expect(
+                document.querySelector("[data-booking-one-pay]"),
+            ).toHaveTextContent(/^Pay at the desk/);
+            expect(action()).toHaveTextContent("Confirm booking");
+            expect(screen.getByRole("main")).toContainElement(
+                screen.getByRole("heading", { level: 1, name: "Your details" }),
+            );
+        });
+    },
+);

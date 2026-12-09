@@ -80,9 +80,11 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
     const apiUrl = props.apiUrl ?? DEFAULT_API_URL;
     const taxName = taxWordOf(useSiteBusiness());
     const ids = useId();
-    const rootRef = useRef<HTMLDivElement>(null);
+    const rootRef = useRef<HTMLElement>(null);
     const headingRef = useRef<HTMLHeadingElement>(null);
     const codeRef = useRef<InlineCodeHandle>(null);
+    // Whether a press of Your details' button would send the code now.
+    const [codeReady, setCodeReady] = useState(false);
     const flow = useBookingFlow(
         { ...props, apiUrl },
         { root: rootRef, heading: headingRef },
@@ -233,6 +235,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
                     ? null
                     : lookGstText(service, taxName),
         },
+        codeReady,
     });
     const bar = step.bar && {
         ...step.bar,
@@ -276,13 +279,13 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         onClose: close,
         top,
         heading: view ? (
-            <h2
+            <h1
                 data-look-step={view}
                 tabIndex={-1}
                 className={cn(shape.heading, "text-site-fg outline-none")}
             >
                 {stepTitle(view, service)}
-            </h2>
+            </h1>
         ) : null,
         children: view ? (
             <LookStepBody
@@ -294,6 +297,7 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
                 account={account}
                 callReach={callReach}
                 codeRef={codeRef}
+                onCanSend={setCodeReady}
                 choose={choose}
                 errorAbove={!!step.bar?.action}
             />
@@ -448,8 +452,9 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
         drawn = <Frame {...frameBase} />;
     }
 
+    // The page's main landmark: the booking is all /book is (audit 8 Dec).
     return (
-        <div
+        <main
             ref={rootRef}
             {...NO_CAPTURE_ATTRS}
             data-booking-step={flow.step}
@@ -484,6 +489,6 @@ export function LookBookingFlow(props: BookingFlowProps & { look?: LookId }) {
                 back="Back"
                 onClose={() => s.setTestStop(false)}
             />
-        </div>
+        </main>
     );
 }

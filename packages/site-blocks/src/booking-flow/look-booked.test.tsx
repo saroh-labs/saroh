@@ -70,7 +70,7 @@ describe("booked, in a look", () => {
         const { container } = draw();
         expect(
             screen.getByRole("heading", {
-                level: 2,
+                level: 1,
                 name: "You're booked, Asha.",
             }),
         ).toBeVisible();

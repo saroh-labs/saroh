@@ -220,7 +220,7 @@ export function LookBooked({
                     </svg>
                 </span>
             ) : null}
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className={cn(
@@ -231,7 +231,7 @@ export function LookBooked({
                 )}
             >
                 You&apos;re booked{phase.first ? `, ${phase.first}` : ""}.
-            </h2>
+            </h1>
             {quiet ? (
                 <>
                     <p className="font-site-heading text-site-fg mt-5 text-[28px] font-normal leading-[1.15] min-[700px]:text-[34px]">

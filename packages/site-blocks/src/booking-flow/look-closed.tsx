@@ -42,11 +42,11 @@ export function LookClosedCard({
             data-site-booking-closed={paused ? "paused" : "closed"}
             className={cn("grid gap-4", centred && "justify-items-center")}
         >
-            <h2 className={cn("text-site-fg", shape.heading)}>
+            <h1 className={cn("text-site-fg", shape.heading)}>
                 {paused
                     ? "We’re not taking bookings online right now."
                     : "Online booking isn’t open right now."}
-            </h2>
+            </h1>
             <p
                 className={cn(
                     "text-site-body max-w-[52ch] text-[15px] leading-[1.55] [text-wrap:pretty]",

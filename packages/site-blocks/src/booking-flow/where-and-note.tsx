@@ -95,14 +95,14 @@ export function WhereAndNote({
                     id={`${noteId}-hint`}
                     className="text-site-muted mt-0.5 text-[12.5px]"
                 >
-                    Medicines, allergies, pregnancy, or if you&apos;re nervous.
+                    {/* No trade's example: a clinic's words read wrong on a
+                    pottery site, and the merchant can't change them here. */}
                     Only {business}&apos;s team sees this.
                 </p>
                 <textarea
                     id={noteId}
                     rows={3}
                     maxLength={MAX_INTAKE_NOTE}
-                    placeholder="e.g. I take blood thinners"
                     value={note}
                     onChange={(e) => onNote(e.target.value)}
                     aria-describedby={`${noteId}-hint`}

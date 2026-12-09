@@ -230,7 +230,7 @@ describe.each(LOOKS)("booking in %s", (look) => {
         ).not.toBeNull();
         expect(
             screen.getByRole("heading", {
-                level: 2,
+                level: 1,
                 name: "What would you like to book?",
             }),
         ).toBeVisible();
@@ -323,12 +323,14 @@ describe.each(LOOKS)("booking in %s", (look) => {
         });
         expect(await screen.findByText("Booking as Asha Kumar")).toBeVisible();
 
-        // How to pay is its own step; its button says what happens.
-        fireEvent.click(action()[0]);
-        await waitFor(() => expect(here().get("step")).toBe("pay"));
+        // One way to pay is said on Your details, not asked as a step; its
+        // button says what happens (audit 8 Dec).
         expect(
-            screen.getByRole("radio", { name: /Pay at the desk/ }),
-        ).toHaveAttribute("aria-checked", "true");
+            document.querySelector("[data-booking-one-pay]"),
+        ).toHaveTextContent(/^Pay at the desk/);
+        expect(
+            screen.queryByRole("radio", { name: /Pay at the desk/ }),
+        ).toBeNull();
         expect(action()[0]).toHaveTextContent("Confirm booking");
         await act(async () => {
             fireEvent.click(action()[0]);
@@ -360,7 +362,7 @@ describe("board C on a desk (U11)", () => {
     it("keeps the steps answered above the question, each with Change, and the step's line", async () => {
         draw("folio", { customer: ASHA }, AT_DETAILS);
         await screen.findByText("Booking as Asha Kumar");
-        expect(screen.getByText("Step 1 of 2: Your details")).toBeVisible();
+        expect(screen.getByText("Last step: Your details")).toBeVisible();
         expect(
             screen.getByRole("button", {
                 name: "Change what, Private session",
@@ -383,8 +385,6 @@ describe("board C on a desk (U11)", () => {
         await waitFor(() =>
             expect(action()[0]).not.toHaveAttribute("aria-disabled"),
         );
-        fireEvent.click(action()[0]);
-        await waitFor(() => expect(here().get("step")).toBe("pay"));
         globalThis.fetch = vi.fn((url: string) =>
             Promise.resolve(url.endsWith("/book") ? json({}, 500) : json(DAYS)),
         ) as unknown as typeof fetch;
@@ -411,9 +411,9 @@ describe("board C on a phone (U11)", () => {
         viewport("phone");
         draw("live", { customer: ASHA }, AT_DETAILS);
         await screen.findByText("Booking as Asha Kumar");
-        expect(screen.getByText("Step 1 of 2: Your details")).toBeVisible();
+        expect(screen.getByText("Last step: Your details")).toBeVisible();
         // Only this step's question, with the choices so far as chips.
-        expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
         await waitFor(() =>
             expect(
                 within(screen.getByRole("list", { name: "Chosen so far" }))
@@ -737,8 +737,6 @@ describe.each([undefined, "quiet"] as const)(
             );
         }
         async function book() {
-            fireEvent.click(action()[0]);
-            await waitFor(() => expect(here().get("step")).toBe("pay"));
             await act(async () => {
                 fireEvent.click(action()[0]);
                 await Promise.resolve();
@@ -844,7 +842,7 @@ describe.each([undefined, "quiet"] as const)(
             });
             await waitFor(() => expect(here().get("step")).toBe("done"));
             expect(here().get("ref")).toBe("PY-24117");
-            await traverse(() => window.history.back(), "pay");
+            await traverse(() => window.history.back(), "details");
             await traverse(() => window.history.forward(), "done");
             expect(
                 await screen.findByRole("heading", {
@@ -897,8 +895,6 @@ describe.each([undefined, "quiet"] as const)(
 
         it("a second press while Book is under way books nothing more", async () => {
             await atDetails();
-            fireEvent.click(action()[0]);
-            await waitFor(() => expect(here().get("step")).toBe("pay"));
             const served = globalThis.fetch;
             let answer: () => void = () => undefined;
             globalThis.fetch = vi.fn((url: string, init?: RequestInit) =>
@@ -955,8 +951,6 @@ describe.each([undefined, "quiet"] as const)(
             await waitFor(() =>
                 expect(action()[0]).not.toHaveAttribute("aria-disabled"),
             );
-            fireEvent.click(action()[0]);
-            await waitFor(() => expect(here().get("step")).toBe("pay"));
             await act(async () => {
                 fireEvent.click(action()[0]);
                 await Promise.resolve();
@@ -1232,8 +1226,6 @@ describe.each([undefined, "quiet"] as const)(
             await waitFor(() =>
                 expect(action()[0]).not.toHaveAttribute("aria-disabled"),
             );
-            fireEvent.click(action()[0]);
-            await waitFor(() => expect(here().get("step")).toBe("pay"));
             await act(async () => {
                 fireEvent.click(action()[0]);
                 await Promise.resolve();

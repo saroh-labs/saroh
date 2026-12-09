@@ -280,36 +280,46 @@ export function LookPay({
         : null;
     const holds = choices.some((c) => c.pay === "NOW" || c.pay === "DEPOSIT");
     const style = bookStyles(look).choice;
+    // One way to pay is said, not asked: a plain line on Your details,
+    // where the step's button books (audit 8 Dec).
+    const only = choices.length === 1 ? choices[0] : null;
     return (
         <div>
-            <div
-                role="radiogroup"
-                aria-label="How would you like to pay?"
-                className={style.list}
-            >
-                {choices.map((choice) => (
-                    <Choice
-                        key={choice.pay}
-                        look={look}
-                        on={choice.pay === pay}
-                        onPick={() => onPick(choice.pay)}
-                        end={
-                            choice.tag ? (
-                                <span className="bg-site-accent text-site-accent-fg rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    {choice.tag}
-                                </span>
-                            ) : (
-                                <span className={style.price}>
-                                    {choice.amount}
-                                </span>
-                            )
-                        }
-                    >
-                        <span className={style.name}>{choice.label}</span>
-                        <span className={style.meta}>{choice.sub}</span>
-                    </Choice>
-                ))}
-            </div>
+            {only ? (
+                <p data-booking-one-pay="">
+                    <span className={style.name}>{only.label}</span>
+                    <span className={style.meta}>{only.sub}</span>
+                </p>
+            ) : (
+                <div
+                    role="radiogroup"
+                    aria-label="How would you like to pay?"
+                    className={style.list}
+                >
+                    {choices.map((choice) => (
+                        <Choice
+                            key={choice.pay}
+                            look={look}
+                            on={choice.pay === pay}
+                            onPick={() => onPick(choice.pay)}
+                            end={
+                                choice.tag ? (
+                                    <span className="bg-site-accent text-site-accent-fg rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                                        {choice.tag}
+                                    </span>
+                                ) : (
+                                    <span className={style.price}>
+                                        {choice.amount}
+                                    </span>
+                                )
+                            }
+                        >
+                            <span className={style.name}>{choice.label}</span>
+                            <span className={style.meta}>{choice.sub}</span>
+                        </Choice>
+                    ))}
+                </div>
+            )}
             {gst ? (
                 <p
                     data-booking-gst=""

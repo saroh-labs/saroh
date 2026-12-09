@@ -188,13 +188,13 @@ export function LookPaying({
 
     return (
         <div data-look-paying="">
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className={cn(shape.heading, "text-site-fg outline-none")}
             >
                 {words.title}
-            </h2>
+            </h1>
             <p
                 role={words.problem ? "alert" : "status"}
                 className="text-site-body mt-2 text-[15px] leading-normal"

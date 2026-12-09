@@ -37,6 +37,7 @@ export function LookDetails({
     onNotYou,
     signIn,
     codeRef,
+    onCanSend,
     onSignedIn,
     phone,
     onPhone,
@@ -54,6 +55,8 @@ export function LookDetails({
     onNotYou: () => void;
     signIn: { options: SignInOptions; api: SignInApi };
     codeRef: Ref<InlineCodeHandle>;
+    /** Whether the code field would send a code now (`InlineCode`). */
+    onCanSend?: (can: boolean) => void;
     onSignedIn: (who: SignedInCustomer) => void;
     phone: string;
     onPhone: (phone: string) => void;
@@ -153,6 +156,7 @@ export function LookDetails({
                     api={signIn.api}
                     onSignedIn={onSignedIn}
                     handle={codeRef}
+                    onCanSend={onCanSend}
                     shape={shape}
                 />
             )}
@@ -175,7 +179,7 @@ export function LookDetails({
                             box={cn(shape.field, "w-full")}
                             value={phone}
                             onValueChange={onPhone}
-                            placeholder={`So ${business} can call you`}
+                            placeholder="So we can call you"
                             invalid={Boolean(phoneError)}
                             describedBy={
                                 phoneError ? `${ids}-phone-error` : undefined

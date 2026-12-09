@@ -4,7 +4,6 @@ import {
     render,
     screen,
     waitFor,
-    within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -398,6 +397,12 @@ describe.each([undefined, "quiet"] as const)(
 
         /** Signed in, on How would you like to pay?, for this page. */
         async function toPay(page: BookingPageData = PAGE) {
+            await toDetails(page);
+            fireEvent.click(action());
+            await waitFor(() => expect(step()).toBe("pay"));
+        }
+        /** On Your details, signed in, its button live. */
+        async function toDetails(page: BookingPageData = PAGE) {
             render(
                 <BookingFlow
                     siteId="site_1"
@@ -415,8 +420,6 @@ describe.each([undefined, "quiet"] as const)(
             await waitFor(() =>
                 expect(action()).not.toHaveAttribute("aria-disabled"),
             );
-            fireEvent.click(action());
-            await waitFor(() => expect(step()).toBe("pay"));
         }
         /** Pay now pressed, the window opened. */
         async function paying() {
@@ -709,13 +712,13 @@ describe.each([undefined, "quiet"] as const)(
         });
 
         it("no provider connected: no paying online, and no window opens", async () => {
-            await toPay({ ...PAGE, payOnline: false });
+            // One way to pay is said on Your details, not asked (audit 8 Dec).
+            await toDetails({ ...PAGE, payOnline: false });
+            expect(screen.queryByRole("radio")).toBeNull();
             expect(
-                screen.queryByRole("radio", { name: /Pay ₹2,500 now/ }),
-            ).toBeNull();
-            expect(
-                screen.getByRole("radio", { name: /Pay at the desk/ }),
-            ).toHaveAttribute("aria-checked", "true");
+                document.querySelector("[data-booking-one-pay]"),
+            ).toHaveTextContent(/^Pay at the desk/);
+            expect(action()).toHaveTextContent("Confirm booking");
             expect(checkouts.opened).toHaveLength(0);
         });
     },
@@ -846,6 +849,15 @@ describe.each([undefined, "quiet"] as const)(
             page: BookingPageData = PAGE,
             account_ = account(),
         ) {
+            await toDetails(page, account_);
+            fireEvent.click(action());
+            await waitFor(() => expect(step()).toBe("pay"));
+        }
+        /** On Your details, signed in, its button live. */
+        async function toDetails(
+            page: BookingPageData = PAGE,
+            account_ = account(),
+        ) {
             render(
                 <BookingFlow
                     siteId="site_1"
@@ -863,8 +875,6 @@ describe.each([undefined, "quiet"] as const)(
             await waitFor(() =>
                 expect(action()).not.toHaveAttribute("aria-disabled"),
             );
-            fireEvent.click(action());
-            await waitFor(() => expect(step()).toBe("pay"));
         }
         async function holding(account_ = account()) {
             await toPay(PAGE, account_);
@@ -1046,18 +1056,16 @@ describe.each([undefined, "quiet"] as const)(
         });
 
         it("a full-price deposit is paying now, with no other way", async () => {
-            await toPay(priced({ depositCents: 250_000 }));
-            const group = screen.getByRole("radiogroup", {
-                name: "How would you like to pay?",
-            });
-            expect(within(group).getAllByRole("radio")).toHaveLength(1);
+            await toDetails(priced({ depositCents: 250_000 }));
+            expect(screen.queryByRole("radiogroup")).toBeNull();
             expect(
-                within(group).getByRole("radio", { name: /^Pay ₹2,500 now/ }),
-            ).toBeVisible();
+                document.querySelector("[data-booking-one-pay]"),
+            ).toHaveTextContent(/^Pay ₹2,500 now/);
+            expect(action()).toHaveTextContent("Pay ₹2,500 and book");
         });
 
         it("a deposit the business can't take online is booked to pay at the desk, never a deposit (DEC-089)", async () => {
-            await toPay(
+            await toDetails(
                 priced({ depositCents: 125_000 }, { payOnline: false }),
             );
             expect(document.body.textContent).not.toMatch(/deposit/i);
@@ -1073,16 +1081,15 @@ describe.each([undefined, "quiet"] as const)(
         ] as const)(
             "a business that takes payment %s only offers that alone (DEC-088)",
             async (bookingPayment, only) => {
-                await toPay({
+                await toDetails({
                     ...PAGE,
                     rules: { ...PAGE.rules, bookingPayment },
                 });
-                const group = screen.getByRole("radiogroup", {
-                    name: "How would you like to pay?",
-                });
-                const ways = within(group).getAllByRole("radio");
-                expect(ways).toHaveLength(1);
-                expect(ways[0]).toHaveAccessibleName(only);
+                // Said on Your details, with nothing to choose.
+                expect(screen.queryByRole("radiogroup")).toBeNull();
+                expect(
+                    document.querySelector("[data-booking-one-pay]"),
+                ).toHaveTextContent(only);
             },
         );
 

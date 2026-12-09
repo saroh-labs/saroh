@@ -11,7 +11,8 @@ import type { BookingFlowEngine } from "./use-booking-flow";
  * card says what to do, and a phone shows no bar. A step that can't go
  * yet draws it quiet, and pressing it says what is missing instead
  * (`onNudge`); on Your details before the code, pressing it sends the
- * code or asks for it (`pressCode`, given by the frame's owner). Nothing
+ * code or asks for it (`pressCode`, given by the frame's owner), and it
+ * is live exactly while a press would send one (`codeReady`). Nothing
  * here books but `act.confirm`, Classic's own.
  */
 export function stepBar({
@@ -22,6 +23,7 @@ export function stepBar({
     onNudge,
     go,
     card,
+    codeReady = false,
 }: {
     view: LookStep | null;
     flow: BookingFlowEngine;
@@ -39,6 +41,8 @@ export function stepBar({
         /** The tax in the price, in whole words (`lookGstText`). */
         gst: string | null;
     };
+    /** Signed out on Your details: a press would send the code now. */
+    codeReady?: boolean;
 }): {
     bar: FrameBarProps | null;
     /** The button's press; `pressCode` sends or asks for the code. */
@@ -101,11 +105,12 @@ export function stepBar({
               ? "Pick a time to go on."
               : null;
     // Signed out on a test release, the press goes on to its stop (as in
-    // `press`), so the button is live there.
+    // `press`), so the button is live there; else it is live once a press
+    // sends the code, so a filled form never looks switched off.
     const blocked =
         view === "details"
             ? !customer
-                ? !flow.testRelease
+                ? !flow.testRelease && !codeReady
                 : !!flow.block
             : view === "pay"
               ? !!flow.block
@@ -117,7 +122,8 @@ export function stepBar({
         ...(card.who !== null ? [["Who", card.who] as [string, string]] : []),
         ["When", flow.whenText || "Not picked yet"],
         ...(card.where ? [["Where", card.where] as [string, string]] : []),
-        ...(view === "pay" && words.chosenPay
+        ...((view === "pay" || (view === "details" && !flow.lookPay)) &&
+        words.chosenPay
             ? [["Paying", words.chosenPay.label] as [string, string]]
             : []),
     ];
