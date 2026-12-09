@@ -429,15 +429,17 @@ describe("the groups, from a side list (owner, 9 Oct)", () => {
         ]);
     });
 
-    it("offers Change for the web address only where the owner may", () => {
+    it("offers Change for the web address only where the owner may, in place", () => {
         const can = renderToStaticMarkup(
             <SiteSettings site={site} address={address} canChangeAddress />,
         );
-        expect(can).toContain('href="/settings/organization#web-address"');
+        // A button that opens the dialog here, never a link to Settings.
+        expect(can).toMatch(/<button[^>]*data-change-address/);
+        expect(can).not.toContain("/settings/organization");
         const cannot = renderToStaticMarkup(
             <SiteSettings site={site} address={address} />,
         );
-        expect(cannot).not.toContain("/settings/organization#web-address");
+        expect(cannot).not.toContain("data-change-address");
     });
 
     it("groups the read-only view the same way, with no controls", () => {

@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { northwind } from "../fixtures/own-data";
 import { onPhone } from "../fixtures/reviewer-editor";
 import { useSession } from "../fixtures/sessions";
+import { websiteAreaOn } from "../fixtures/website-area";
 import { NORTHWIND_ORG } from "../playwright.config";
 
 /**
@@ -72,16 +73,12 @@ test.describe("a site's Overview", () => {
         page,
     }) => {
         await useSession(page, "reviewer");
-        await page.goto("/sites");
         test.skip(
-            new URL(page.url()).pathname !== "/sites",
+            !(await websiteAreaOn(page)),
             "The Website area is off: /sites forwards to the editor",
         );
-        await page
-            .getByRole("list", { name: "Your sites" })
-            .getByRole("link")
-            .first()
-            .click();
+        // Their one site opens straight away (DEC-292).
+        await page.goto("/sites");
         await expect(page).toHaveURL(/\/overview$/);
         const o = overview(page);
         await expect(

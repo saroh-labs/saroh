@@ -46,6 +46,12 @@ import { ShareChecklist } from "./share-checklist";
  * place (`onJump`); for a reader who can't, it shows the row and puts
  * focus on it.
  *
+ * In the Website area the area's own menu lists the groups (`inMenu`,
+ * owner 9 Dec 2026: one menu, not two): no list and no select is drawn
+ * here, and the open group follows the address the menu's rows link to.
+ * Today's screens, and someone the menu offers no Settings rows, keep the
+ * list.
+ *
  * A link that opens a row's sheet lands on that row's group too: `?edit=`
  * names it before the first paint (`startOn`), and the readiness step's
  * `#sells-from` once the browser has the address (`onArrive`).
@@ -60,6 +66,7 @@ export function SettingsSections({
     startOn = null,
     onArrive,
     footer,
+    inMenu = false,
 }: {
     groups: readonly { id: SettingsGroupId; label: string }[];
     panels: Partial<Record<SettingsGroupId, React.ReactNode>>;
@@ -74,6 +81,8 @@ export function SettingsSections({
     onArrive?: (sheet: SettingsSheet) => void;
     /** The publish bar. */
     footer?: React.ReactNode;
+    /** The Website area's menu holds the groups: none is listed here. */
+    inMenu?: boolean;
 }) {
     const ids = groups.map((g) => g.id);
     const [inAddress, setInAddress] = useTabParam(
@@ -87,6 +96,12 @@ export function SettingsSections({
     const [landed, setLanded] = useState<SettingsGroupId | null>(
         startOn && ids.includes(startOn) ? startOn : null,
     );
+    // The area's menu moved the address: the landing gives way to it.
+    const [was, setWas] = useState(inAddress);
+    if (was !== inAddress) {
+        setWas(inAddress);
+        setLanded(null);
+    }
     const open = landed ?? inAddress;
     const setOpen = (id: SettingsGroupId) => {
         setLanded(null);
@@ -155,30 +170,16 @@ export function SettingsSections({
         />
     );
 
-    return (
-        <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-10 min-[1440px]:grid-cols-[220px_minmax(0,1fr)]">
-            <SectionList
-                label="Settings sections"
-                idPrefix="settings-tab"
-                phone="hidden"
-                value={open}
-                onValueChange={setOpen}
-                className="sticky top-20"
-                items={groups.map((g) => ({
-                    value: g.id,
-                    label: g.label,
-                    controls: `settings-panel-${g.id}`,
-                }))}
-            />
-
-            <SettingsColumns
-                beside
-                className="gap-6"
-                aside={allSet ? undefined : checklist}
-                before={allSet ? checklist : undefined}
-            >
-                <div className="flex min-w-0 flex-col gap-6">
-                    {/* Below 1024px: the same choice, as a select. */}
+    const content = (
+        <SettingsColumns
+            beside
+            className="gap-6"
+            aside={allSet ? undefined : checklist}
+            before={allSet ? checklist : undefined}
+        >
+            <div className="flex min-w-0 flex-col gap-6">
+                {/* Below 1024px: the same choice, as a select. */}
+                {inMenu ? null : (
                     <div className="flex items-center gap-3 lg:hidden">
                         <Label
                             htmlFor={selectId}
@@ -197,9 +198,19 @@ export function SettingsSections({
                             className="w-full max-w-xs"
                         />
                     </div>
+                )}
 
-                    <div>
-                        {groups.map((g) => (
+                <div>
+                    {groups.map((g) =>
+                        inMenu ? (
+                            <div
+                                key={g.id}
+                                id={`settings-panel-${g.id}`}
+                                hidden={g.id !== open}
+                            >
+                                {panels[g.id]}
+                            </div>
+                        ) : (
                             <div
                                 key={g.id}
                                 id={`settings-panel-${g.id}`}
@@ -211,12 +222,33 @@ export function SettingsSections({
                             >
                                 {panels[g.id]}
                             </div>
-                        ))}
-                    </div>
-
-                    {footer}
+                        ),
+                    )}
                 </div>
-            </SettingsColumns>
+
+                {footer}
+            </div>
+        </SettingsColumns>
+    );
+    if (inMenu) return content;
+
+    return (
+        <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start lg:gap-10 min-[1440px]:grid-cols-[220px_minmax(0,1fr)]">
+            <SectionList
+                label="Settings sections"
+                idPrefix="settings-tab"
+                phone="hidden"
+                value={open}
+                onValueChange={setOpen}
+                className="sticky top-20"
+                items={groups.map((g) => ({
+                    value: g.id,
+                    label: g.label,
+                    controls: `settings-panel-${g.id}`,
+                }))}
+            />
+
+            {content}
         </div>
     );
 }

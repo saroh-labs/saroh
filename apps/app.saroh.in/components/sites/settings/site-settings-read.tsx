@@ -25,6 +25,7 @@ import { SellsFromRow } from "./sells-from-row";
 import { AddressGroup } from "@/components/sites/contact/address-group";
 import { ContactSocialGroup } from "@/components/sites/contact/contact-social-group";
 import { SiteIconSummary } from "@/components/sites/site-icon/site-icon-summary";
+import { useWebsiteArea } from "@/components/sites/website-area";
 import { PublishBar } from "./publish-bar";
 import { SettingsSections } from "./settings-sections";
 
@@ -61,6 +62,9 @@ export function SiteSettingsRead({
         shop: Boolean(site.sellsFrom),
         advanced: approval !== null,
     });
+    // The area's menu holds these groups for whoever it offers them to
+    // (`siteGroups`: `site.can.edit`); a reader keeps the list here.
+    const inMenu = useWebsiteArea() && site.can.edit;
     const pagesById = new Map(site.pages.map((p) => [p.id, p]));
     const automatic = automaticMenu(site);
     const icon = siteIconOf(site);
@@ -77,6 +81,7 @@ export function SiteSettingsRead({
                 steps={shareReadiness(site)}
                 live={live}
                 canEdit={false}
+                inMenu={inMenu}
                 panels={{
                     address: (
                         <AddressGroup

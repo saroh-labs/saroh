@@ -21,7 +21,6 @@ import {
     Plug,
     QrCode,
     ReceiptText,
-    Repeat,
     ShoppingBag,
     SlidersHorizontal,
     Tag,
@@ -452,8 +451,6 @@ const INVOICES_HREF = "/billing/invoices";
 const CUSTOMERS_HREF = "/commerce/customers";
 const LEADS_HREF = "/leads";
 const PIPELINE_HREF = "/pipeline";
-/** Plans are a tab of Memberships (D3); the menu names them on their own. */
-export const MEMBERSHIP_PLANS_HREF = "/billing/subscriptions?tab=plans";
 
 /**
  * The modules a business takes money with (DEC-264): with any of them on,
@@ -609,13 +606,6 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: Ticket,
                 moduleKey: "CLASS_PACKS",
                 action: "pack:read",
-            },
-            {
-                href: MEMBERSHIP_PLANS_HREF,
-                label: "Membership plans",
-                icon: Repeat,
-                moduleKey: "PAYMENTS",
-                action: "subscription:read",
             },
             {
                 href: "/commerce/discounts",
@@ -1204,16 +1194,13 @@ export function isNavChildCurrent(
  * page (`/contacts/:contactId`, #869) is Contacts' or Customers': the one
  * the person came from when they came from either (`from`), else the first
  * of them the actor's rail holds. Leads' board (`/pipeline`) is Leads'
- * (DEC-262). A plan's pages (`/billing/plans/:planId`) are Membership
- * plans'. Every other address is its own.
+ * (DEC-262). A plan's pages (`/billing/plans/:planId`) are Memberships',
+ * whose Plans tab lists them (DEC-293). Every other address is its own.
  */
 const NAV_HOMES: readonly { prefix: string; homes: readonly string[] }[] = [
     { prefix: "/contacts/", homes: ["/contacts", CUSTOMERS_HREF] },
     { prefix: PIPELINE_HREF, homes: [LEADS_HREF, PIPELINE_HREF] },
-    {
-        prefix: "/billing/plans/",
-        homes: [MEMBERSHIP_PLANS_HREF, "/billing/subscriptions"],
-    },
+    { prefix: "/billing/plans/", homes: ["/billing/subscriptions"] },
 ];
 
 /** Is `pathname` this address or a page beneath it? */
@@ -1261,8 +1248,7 @@ export function isNavItemActive(pathname: string, href: string): boolean {
  * Is this row — or, for a section, any page in it — where you are?
  *
  * `rows` are the rail's other rows: the deepest match wins, so on Hours
- * and time off (`/bookings/availability`) Bookings is not lit too, and on
- * Membership plans Memberships isn't.
+ * and time off (`/bookings/availability`) Bookings is not lit too.
  */
 export function isNavSectionActive(
     pathname: string,

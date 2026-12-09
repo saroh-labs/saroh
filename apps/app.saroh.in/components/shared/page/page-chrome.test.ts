@@ -64,6 +64,7 @@ const DRAWN_ELSEWHERE: Record<string, string> = {
     "sites/[siteId]/(tabs)/overview": "full",
     "sites/[siteId]/(tabs)/writing": "full",
     "sites/[siteId]/(tabs)/reach/links": "full",
+    "sites/[siteId]/(tabs)/look": "full",
     // API and AI apps' layout draws the panel, the header and its tabs.
     "settings/(sections)/developers": "full",
     "settings/(sections)/developers/ai": "full",

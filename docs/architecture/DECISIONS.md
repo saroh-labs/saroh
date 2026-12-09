@@ -3731,3 +3731,20 @@ yearly offer price
 - Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
 - Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
 - Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).
+
+## DEC-292 Website opens a business's only site straight away
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · an exception to DEC-259's "never a redirect", for `/sites` only
+
+- Context: with the Website area on, `/sites` was All sites for everyone, read in the browser. A business has one site (DEC-230), so the list was one card to press before every visit.
+- Decision: **with exactly one site, `/sites` redirects on the server to that site's Overview.** With none or with two or more, All sites shows as before. A list that can't be read is never a redirect: All sites says so in its place.
+- Unchanged: links to `/sites` from inside the area (breadcrumbs, "Back to the website") land on the Overview for a one-site business; the switcher's All sites row is only drawn with several sites. With the area off, `/sites` forwards to Pages as it did.
+- With it (owner, 9 Dec 2026: an option does its job on its screen): the area has one menu. Settings' seven groups are rows in the area's own list (Web address, Search and sharing and Social under Reach; Menu and footer, Shop, Tracking and Advanced under People and settings) and Settings draws no list of its own there; Look and colours and Logo open the site's Look screen, and the web address's Change opens its dialog on Settings' Web address group, in place.
+- Rules: `apps/app.saroh.in/app/(shell)/sites/page.tsx`, `lib/sites/default-site.ts` (`onlySite`), `components/sites/shell/group-map.ts`, `components/sites/settings/settings-sections.tsx` (`inMenu`).
+
+## DEC-293 Membership plans leaves the menu's What you offer
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · amends DEC-262
+
+- Decision: **the "Membership plans" row is removed from What you offer.** Memberships under Money keeps the Plans tab, the same page, and a plan's own pages light Memberships. Breadcrumbs and links to `?tab=plans` are unchanged.
+- Rules: `apps/app.saroh.in/components/shared/navigation/nav-items.tsx` (`NAV_GROUPS`, `NAV_HOMES`).

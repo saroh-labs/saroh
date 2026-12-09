@@ -152,6 +152,8 @@ function FindSettingsSheetBody({
                     address={read.data.address}
                     live={read.data.live}
                     canChangeAddress={read.data.canChangeAddress}
+                    // Changed here: the sheet reads the address again.
+                    onAddressChanged={() => setAttempt((n) => n + 1)}
                 />
             )}
         </FormSheet>

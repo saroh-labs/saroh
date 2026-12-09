@@ -62,7 +62,8 @@ components/shared/             app shell, navigation, command menu
   per thing** (DEC-262, 26 Nov 2026). Today (Home, Business calendar,
   Orders, Bookings) · People (Customers, Leads, Contacts) · Money (Invoices,
   Memberships) · What you offer (Products, Stock, Services, Courses, Class
-  packs, Membership plans, Discount codes) · Online (Website, Social) ·
+  packs, Discount codes; membership plans are Memberships' Plans tab,
+  DEC-293) · Online (Website, Social) ·
   Insights · Setup (Location, Hours and time off, Settings) at the foot.
   Every destination is one flat row in one group, whatever module built it;
   daily work comes before setup. Groups are never chosen by trade: a row
