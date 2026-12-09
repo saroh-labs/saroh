@@ -402,6 +402,9 @@ const renderedTestimonials = z.object({
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image: renderedImageSchema.optional(),
     imageBrief: z.string().optional(),
+    /** The photo layout's link under the quote; the block re-checks it. */
+    link: z.string().optional(),
+    linkLabel: z.string().optional(),
     /**
      * The reviews layout's average and count, added by the API's live read
      * (U3, `review-live.ts`); never stored. Absent: no published review.

@@ -1278,6 +1278,28 @@ describe("bookings, reviews and contact layouts (U6)", () => {
         expect(drawn({}, false).innerHTML).toBe("");
     });
 
+    it("photo: a link under the quote only with its words and a safe address", () => {
+        const items = [
+            { quote: "The chai class changed my mornings.", name: "Arjun" },
+        ];
+        const link = (extra: object) =>
+            render(
+                <TestimonialsSection
+                    content={{ variant: "photo", items, ...extra }}
+                />,
+            ).container.querySelector("[data-testimonials-link]");
+        const shown = link({
+            link: "/classes/chai",
+            linkLabel: "See the chai class",
+        });
+        expect(shown?.getAttribute("href")).toBe("/classes/chai");
+        expect(shown?.textContent).toBe("See the chai class");
+        expect(link({ link: "/classes/chai" })).toBeNull();
+        expect(
+            link({ link: "javascript:alert(1)", linkLabel: "Go" }),
+        ).toBeNull();
+    });
+
     it("reviews: bars per star, and a copied review's date, product and reply", () => {
         const { container } = render(
             <TestimonialsSection

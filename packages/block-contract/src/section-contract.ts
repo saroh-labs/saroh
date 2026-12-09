@@ -930,6 +930,12 @@ const testimonialsV1 = z.object({
     /** The photo this block wants, until it has one (KTD-5). */
     imageBrief,
     /**
+     * The photo layout's link under the quote, to what it praises ("See the
+     * chai class", board FTB-Proof C). Drawn only with both set.
+     */
+    link: linkHref.optional(),
+    linkLabel: layoutLabel,
+    /**
      * The reviews layout's line under the average. ABSENT, "Only
      * customers who bought can review."
      */

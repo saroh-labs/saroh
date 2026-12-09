@@ -44,6 +44,31 @@ export function TestimonialsFields({
                     onChange={({ image }) => patch({ image })}
                 />
             ) : null}
+            {c.variant === "photo" ? (
+                <>
+                    <Field label="Link under the quote">
+                        <Input
+                            value={c.link ?? ""}
+                            onChange={(e) =>
+                                patch({ link: e.target.value || undefined })
+                            }
+                            placeholder="/book or https://…"
+                        />
+                    </Field>
+                    <Field label="Its words">
+                        <Input
+                            value={c.linkLabel ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    linkLabel: e.target.value || undefined,
+                                })
+                            }
+                            placeholder="See the class"
+                            maxLength={40}
+                        />
+                    </Field>
+                </>
+            ) : null}
             <RepeatedItems
                 items={c.items}
                 onChange={(items) => patch({ items })}

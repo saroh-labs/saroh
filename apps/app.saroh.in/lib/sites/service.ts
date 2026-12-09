@@ -244,6 +244,9 @@ export interface TestimonialsContent {
     /** A photo for the photo layouts (U2), and its brief until it has one. */
     image?: ImageValue;
     imageBrief?: string;
+    /** The photo layout's link under the quote, and its words. */
+    link?: string;
+    linkLabel?: string;
     /** The reviews layout's line under the average (5 Dec). */
 }
 
