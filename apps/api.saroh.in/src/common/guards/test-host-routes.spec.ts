@@ -65,6 +65,7 @@ const REFUSED = [
     "POST public/site-accounts/verifications/:id/check",
     // The customer's account.
     "PATCH public/site-accounts/me",
+    "PATCH public/site-accounts/me/name",
     "POST public/site-accounts/me/email",
     "POST public/site-accounts/me/email/code",
     // A WhatsApp number to sign in with (DEC-196): it costs the business.
