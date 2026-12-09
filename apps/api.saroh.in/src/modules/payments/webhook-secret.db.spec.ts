@@ -3,8 +3,9 @@
  * a real Postgres. Found in a live test: Razorpay connected without one,
  * every webhook refused, a customer's ₹500 booking left "Awaiting payment".
  *
- * - The connect body without it is a 400 with words a merchant can act on
- *   (the global ValidationPipe, as `main.ts` builds it).
+ * - A first connect without it is a 400 with words a merchant can act on
+ *   (the service: only it knows whether one is already stored).
+ * - The keys and the secret each change without the other.
  * - With it, the secret is sealed, never on the row in plain text, and a
  *   webhook Razorpay signs with it verifies.
  * - A connection saved before this rule is flagged in the providers list,
@@ -24,7 +25,11 @@ jest.mock("../../env", () => ({
 
 import { createHmac } from "node:crypto";
 
-import { BadRequestException, ValidationPipe } from "@nestjs/common";
+import {
+    BadRequestException,
+    NotFoundException,
+    ValidationPipe,
+} from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import { giveBusinessDetails } from "../../../test/business-details";
@@ -59,17 +64,28 @@ const body = (value: unknown) =>
     pipe.transform(value, { type: "body", metatype: ConnectProviderDto });
 
 describe("connect needs the webhook signing secret (DEC-063)", () => {
-    it("refuses a Razorpay connect without it — 400, the merchant's words", async () => {
-        const refused = await body({
+    it("refuses a first Razorpay connect without it — 400, the merchant's words", async () => {
+        const ctx = await business("Refused");
+        // The body passes: only the service knows whether one is stored.
+        const dto = (await body({
             provider: "RAZORPAY",
             keyId: "rzp_test_AbC123",
             keySecret: "super-secret-value",
-        }).catch((e: unknown) => e);
+        })) as ConnectProviderDto;
+
+        const refused = await payments
+            .connectProvider(ctx, dto)
+            .catch((e: unknown) => e);
 
         expect(refused).toBeInstanceOf(BadRequestException);
         expect(
             JSON.stringify((refused as BadRequestException).getResponse()),
         ).toContain(WEBHOOK_SECRET_REQUIRED);
+        expect(
+            await prisma.merchantPaymentProvider.count({
+                where: { organizationId: ctx.organizationId },
+            }),
+        ).toBe(0);
     });
 
     it("seals it, and a webhook Razorpay signs with it verifies", async () => {
@@ -170,6 +186,99 @@ describe("a connection saved without it", () => {
             { organizationId: ctx.organizationId },
         );
         expect(readiness.readiness).toBe("ACTIVE");
+    });
+});
+
+describe("the secret and the keys change apart", () => {
+    const connect = (ctx: OrganizationContext, webhookSecret?: string) =>
+        payments.connectProvider(ctx, {
+            provider: "RAZORPAY",
+            keyId: "rzp_test_AbC123",
+            keySecret: "super-secret-value",
+            webhookSecret,
+        });
+
+    it("a change of keys alone keeps the stored secret", async () => {
+        const ctx = await business("KeysOnly");
+        await connect(ctx, "whsec_first");
+
+        const view = await payments.connectProvider(ctx, {
+            provider: "RAZORPAY",
+            keyId: "rzp_test_New456",
+            keySecret: "new-secret-value",
+        });
+
+        expect(view.publicKey).toBe("rzp_test_New456");
+        expect(view.webhookSecretMissing).toBe(false);
+        expect(
+            await payments.getWebhookSecret(ctx.organizationId, "RAZORPAY"),
+        ).toBe("whsec_first");
+    });
+
+    it("the secret changes alone, in the caller's business only", async () => {
+        const mine = await business("SecretOnly");
+        const theirs = await business("SecretOther");
+        await connect(mine, "whsec_mine");
+        await connect(theirs, "whsec_theirs");
+        const before = await prisma.merchantPaymentProvider.findUniqueOrThrow({
+            where: {
+                organizationId_provider: {
+                    organizationId: mine.organizationId,
+                    provider: "RAZORPAY",
+                },
+            },
+        });
+
+        const view = await payments.setWebhookSecret(
+            mine,
+            "razorpay",
+            "whsec_changed",
+        );
+
+        expect(JSON.stringify(view)).not.toContain("whsec_changed");
+        expect(view.publicKey).toBe(before.publicKey);
+        const after = await prisma.merchantPaymentProvider.findUniqueOrThrow({
+            where: { id: before.id },
+        });
+        expect(JSON.stringify(after)).not.toContain("whsec_changed");
+        expect(after.status).toBe("CONNECTED");
+        expect(
+            await payments.getWebhookSecret(mine.organizationId, "RAZORPAY"),
+        ).toBe("whsec_changed");
+        expect(
+            await payments.getWebhookSecret(theirs.organizationId, "RAZORPAY"),
+        ).toBe("whsec_theirs");
+    });
+
+    it("fixes a connection saved without it, and is a 404 with no connection", async () => {
+        const ctx = await business("SecretLegacy");
+        await expect(
+            payments.setWebhookSecret(ctx, "RAZORPAY", "whsec_none"),
+        ).rejects.toBeInstanceOf(NotFoundException);
+
+        const sealed = encryptSecret(
+            JSON.stringify({
+                keyId: "rzp_live_Old123",
+                keySecret: "old-secret-value",
+            }),
+        );
+        await prisma.merchantPaymentProvider.create({
+            data: {
+                organizationId: ctx.organizationId,
+                provider: "RAZORPAY",
+                status: "CONNECTED",
+                publicKey: "rzp_live_Old123",
+                encryptedCredentials: sealed.ciphertext,
+                credentialsIv: sealed.iv,
+                credentialsAuthTag: sealed.authTag,
+            },
+        });
+        const view = await payments.setWebhookSecret(
+            ctx,
+            "RAZORPAY",
+            "whsec_added",
+        );
+        expect(view.webhookSecretMissing).toBe(false);
     });
 });
 

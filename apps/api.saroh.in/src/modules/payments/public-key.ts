@@ -42,6 +42,16 @@ function refuse(message: string, field: string): never {
     throw new BadRequestException({ message, field });
 }
 
+/** Refuses (400) what isn't a Stripe endpoint's signing secret. */
+export function assertStripeWebhookSecret(secret: string | undefined): void {
+    if (!STRIPE_WEBHOOK_SECRET.test(secret?.trim() ?? "")) {
+        refuse(
+            "That isn't a Stripe signing secret. It starts whsec_. Find it on your endpoint in Stripe › Developers › Webhooks.",
+            "webhookSecret",
+        );
+    }
+}
+
 /**
  * Stripe's three values, checked before any call (DEC-208): the
  * publishable key, a restricted key in the same mode, and the endpoint's
@@ -78,12 +88,7 @@ function stripePublicKey(input: {
             "keySecret",
         );
     }
-    if (!STRIPE_WEBHOOK_SECRET.test(input.webhookSecret?.trim() ?? "")) {
-        refuse(
-            "That isn't a Stripe signing secret. It starts whsec_. Find it on your endpoint in Stripe › Developers › Webhooks.",
-            "webhookSecret",
-        );
-    }
+    assertStripeWebhookSecret(input.webhookSecret);
     return keyId;
 }
 

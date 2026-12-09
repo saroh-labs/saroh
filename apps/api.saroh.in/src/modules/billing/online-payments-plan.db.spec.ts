@@ -235,6 +235,7 @@ describe("new online payments on a plan without them (DB)", () => {
                 provider: "RAZORPAY",
                 keyId: "rzp_test_First1",
                 keySecret: "first-secret",
+                webhookSecret: "wh-secret-value",
             }),
             "payments",
         );
@@ -254,6 +255,7 @@ describe("new online payments on a plan without them (DB)", () => {
                 provider: "RAZORPAY",
                 keyId: "rzp_test_Again1",
                 keySecret: "again-secret",
+                webhookSecret: "wh-secret-value",
             }),
         ).resolves.toMatchObject({ publicKey: "rzp_test_Again1" });
     });
@@ -389,6 +391,7 @@ describe("subscriptions on a plan without online payments (DB)", () => {
                 provider: "RAZORPAY",
                 keyId: "rzp_test_Keep1",
                 keySecret: "keep-secret",
+                webhookSecret: "wh-secret-value",
             }),
         ).resolves.toHaveProperty("publicKey");
     });

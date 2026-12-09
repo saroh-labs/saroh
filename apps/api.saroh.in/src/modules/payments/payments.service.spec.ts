@@ -107,7 +107,7 @@ import { planMeter } from "../billing/metering.service";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
 import { assertBusinessDetails } from "../invoices/business-details";
-import { encryptSecret } from "./crypto";
+import { decryptSecret, encryptSecret } from "./crypto";
 import { PaymentsService } from "./payments.service";
 import { PROVIDER_FAILED_MESSAGE } from "./provider-keys";
 import {
@@ -122,6 +122,10 @@ import {
     prepareStripeWindow,
     storeAccountCountry,
 } from "./stripe-checkout";
+import {
+    STRIPE_WEBHOOK_SECRET_REQUIRED,
+    WEBHOOK_SECRET_REQUIRED,
+} from "./webhook-secret";
 
 const providerUpsert = prisma.merchantPaymentProvider.upsert as jest.Mock;
 const providerFindMany = prisma.merchantPaymentProvider.findMany as jest.Mock;
@@ -198,6 +202,7 @@ describe("PaymentsService.connectProvider", () => {
             publicKey: "rzp_test_Key123",
             keyId: "rzp_test_Key123",
             keySecret: "super-secret-value",
+            webhookSecret: "wh-secret-value",
         });
 
         // The persisted payload carries encrypted blob fields, NOT the secret.
@@ -222,8 +227,7 @@ describe("PaymentsService.connectProvider", () => {
             provider: "RAZORPAY",
             status: "CONNECTED",
             publicKey: "rzp_test_Key123",
-            // Saved without one: the list flags it (DEC-063).
-            webhookSecretMissing: true,
+            webhookSecretMissing: false,
             // Keys that passed the check need no attention (UX-012).
             attention: null,
             // Only Stripe chooses where its customers pay (DEC-208).
@@ -316,6 +320,7 @@ describe("PaymentsService.connectProvider — the public key (DEC-054)", () => {
             provider: "RAZORPAY",
             keyId: "rzp_live_AbC123",
             keySecret: "super-secret-value",
+            webhookSecret: "wh-secret-value",
         });
         const call = providerUpsert.mock.calls[0][0];
         expect(call.create.publicKey).toBe("rzp_live_AbC123");
@@ -331,6 +336,7 @@ describe("PaymentsService.connectProvider — the public key (DEC-054)", () => {
             publicKey: "rzp_test_AbC123",
             keyId: "rzp_test_AbC123",
             keySecret: "s3cret",
+            webhookSecret: "wh-secret-value",
         });
         expect(result.publicKey).toBe("rzp_test_AbC123");
     });
@@ -343,6 +349,7 @@ describe("PaymentsService.connectProvider — the public key (DEC-054)", () => {
                 publicKey: "rzp_live_Other",
                 keyId: "rzp_live_AbC123",
                 keySecret: "s3cret",
+                webhookSecret: "wh-secret-value",
             }),
         ).rejects.toThrow(/are different/);
         expect(providerUpsert).not.toHaveBeenCalled();
@@ -360,6 +367,7 @@ describe("PaymentsService.connectProvider — the public key (DEC-054)", () => {
                 provider: "RAZORPAY",
                 keyId,
                 keySecret: "s3cret",
+                webhookSecret: "wh-secret-value",
             }),
         ).rejects.toBeInstanceOf(BadRequestException);
         expect(providerUpsert).not.toHaveBeenCalled();
@@ -372,6 +380,7 @@ describe("PaymentsService.connectProvider — the public key (DEC-054)", () => {
                 provider: "RAZORPAY",
                 keyId: "rzp_live_AbC123", // gitleaks:allow
                 keySecret: "rzp_live_AbC123", // gitleaks:allow
+                webhookSecret: "wh-secret-value",
             }),
         ).rejects.toThrow(/secret is the key id/);
         expect(providerUpsert).not.toHaveBeenCalled();
@@ -402,6 +411,7 @@ describe("PaymentsService on a plan without online payments", () => {
         publicKey: "rzp_test_Key123",
         keyId: "rzp_test_Key123",
         keySecret: "super-secret-value",
+        webhookSecret: "wh-secret-value",
     };
 
     beforeEach(() => {
@@ -1540,6 +1550,7 @@ describe("PaymentsService — keys checked on connect (UX-012)", () => {
         provider: "razorpay",
         keyId: "rzp_test_Fake123",
         keySecret: "fake-secret-typo",
+        webhookSecret: "wh-secret-value",
     };
 
     it("refuses keys the provider rejects: 400 under the secret, nothing stored", async () => {
@@ -2084,7 +2095,7 @@ describe("PaymentsService — Stripe on a Global business (DEC-208)", () => {
             "no webhook secret",
             { webhookSecret: undefined },
             "webhookSecret",
-            /starts whsec_/,
+            /Add the signing secret from Stripe/,
         ],
         [
             "a webhook secret that isn't Stripe's",
@@ -2167,6 +2178,7 @@ describe("PaymentsService — Stripe on a Global business (DEC-208)", () => {
             keyId: "rzp_test_Key123",
             keySecret: "super-secret-value",
             checkoutStyle: "WINDOW",
+            webhookSecret: "wh-secret-value",
         });
         const call = providerUpsert.mock.calls[0][0] as {
             create: Record<string, unknown>;
@@ -2948,6 +2960,359 @@ describe("PaymentsService — Stripe on a Global business (DEC-208)", () => {
             await service.cancelHoldIntents("bk_1");
 
             expect(providerFindUnique).not.toHaveBeenCalled();
+        });
+    });
+});
+
+describe("PaymentsService — the webhook secret and the keys change apart", () => {
+    const providerUpdateMany = prisma.merchantPaymentProvider
+        .updateMany as jest.Mock;
+
+    /** A stored row whose blob opens to these three values. */
+    function sealedRow(
+        creds: { keyId: string; keySecret: string; webhookSecret?: string },
+        over: { provider?: string; status?: string } = {},
+    ) {
+        const sealed = encryptSecret(JSON.stringify(creds));
+        return {
+            ...connectedRow(over),
+            encryptedCredentials: sealed.ciphertext,
+            credentialsIv: sealed.iv,
+            credentialsAuthTag: sealed.authTag,
+        };
+    }
+    /** What a write sealed, opened again through the service. */
+    async function opened(
+        service: PaymentsService,
+        blob: Record<string, unknown>,
+        provider = "RAZORPAY",
+    ) {
+        providerFindUnique.mockResolvedValue(blob);
+        return service.getWebhookSecret("org_1", provider);
+    }
+    async function refusal(promise: Promise<unknown>) {
+        const err = await promise.then(
+            () => {
+                throw new Error("expected a refusal");
+            },
+            (e: unknown) => e,
+        );
+        expect(err).toBeInstanceOf(BadRequestException);
+        return (err as BadRequestException).getResponse() as {
+            message: string;
+            field?: string;
+        };
+    }
+
+    let isEnabled: jest.SpyInstance;
+    beforeEach(() => {
+        jest.clearAllMocks();
+        isEnabled = jest
+            .spyOn(FeatureFlagService.prototype, "isEnabled")
+            .mockResolvedValue(true);
+        providerFindUnique.mockResolvedValue(null);
+        providerUpdateMany.mockResolvedValue({ count: 1 });
+        providerUpsert.mockImplementation(
+            ({ create }: { create: Record<string, unknown> }) =>
+                Promise.resolve({
+                    id: "mpp_1",
+                    createdAt: new Date("2026-01-01"),
+                    updatedAt: new Date("2026-01-01"),
+                    ...create,
+                }),
+        );
+    });
+    afterEach(() => isEnabled.mockRestore());
+
+    describe("setWebhookSecret", () => {
+        it("seals the new secret beside the stored keys, asks the provider nothing, and returns nothing secret", async () => {
+            const { service, fake } = makeService();
+            const verify = jest.spyOn(fake, "verifyCredentials");
+            const row = sealedRow({
+                keyId: "rzp_key_123",
+                keySecret: "super-secret-value",
+                webhookSecret: "old-webhook-secret",
+            });
+            providerFindUnique.mockResolvedValue(row);
+
+            const result = await service.setWebhookSecret(
+                ctx(),
+                "razorpay",
+                "  new-webhook-secret  ",
+            );
+
+            expect(verify).not.toHaveBeenCalled();
+            expect(providerUpsert).not.toHaveBeenCalled();
+            const call = providerUpdateMany.mock.calls[0][0] as {
+                where: Record<string, unknown>;
+                data: Record<string, string>;
+            };
+            // Scoped to the caller's business and the blob that was read.
+            expect(call.where).toMatchObject({
+                id: "mpp_1",
+                organizationId: "org_1",
+                encryptedCredentials: row.encryptedCredentials,
+            });
+            expect(Object.keys(call.data).sort()).toEqual([
+                "credentialsAuthTag",
+                "credentialsIv",
+                "encryptedCredentials",
+            ]);
+            expect(JSON.stringify(call)).not.toContain("new-webhook-secret");
+            // The keys are the stored ones, the secret the new one.
+            const blob = JSON.parse(
+                decryptSecret({
+                    ciphertext: call.data.encryptedCredentials,
+                    iv: call.data.credentialsIv,
+                    authTag: call.data.credentialsAuthTag,
+                }),
+            );
+            expect(blob).toEqual({
+                keyId: "rzp_key_123",
+                keySecret: "super-secret-value",
+                webhookSecret: "new-webhook-secret",
+            });
+
+            expect(result.webhookSecretMissing).toBe(false);
+            const json = JSON.stringify(result);
+            expect(json).not.toContain("new-webhook-secret");
+            expect(json).not.toContain("super-secret-value");
+            expect(result).not.toHaveProperty("encryptedCredentials");
+        });
+
+        it("adds one to a connection saved without it, and to Cashfree", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(
+                connectedRow({ provider: "CASHFREE" }),
+            );
+            const result = await service.setWebhookSecret(
+                ctx(),
+                "CASHFREE",
+                "cf-webhook-secret",
+            );
+            expect(result.provider).toBe("CASHFREE");
+            const { data } = providerUpdateMany.mock.calls[0][0];
+            await expect(opened(service, data, "CASHFREE")).resolves.toBe(
+                "cf-webhook-secret",
+            );
+        });
+
+        it("refuses a Stripe secret that isn't whsec_, and an empty one, before any write", async () => {
+            const { service } = makeService(new FakeMerchantProvider("STRIPE"));
+            providerFindUnique.mockResolvedValue(
+                sealedRow(
+                    {
+                        keyId: "pk_test_Madeup1",
+                        keySecret: "rk_test_Madeup1",
+                        webhookSecret: "whsec_Old1",
+                    },
+                    { provider: "STRIPE" },
+                ),
+            );
+            const said = await refusal(
+                service.setWebhookSecret(
+                    ctx({ edition: "GLOBAL" }),
+                    "stripe",
+                    "rzp_webhook_secret",
+                ),
+            );
+            expect(said.field).toBe("webhookSecret");
+            expect(said.message).toMatch(/starts whsec_/);
+            expect(said.message).not.toContain("rzp_webhook_secret");
+
+            const empty = await refusal(
+                service.setWebhookSecret(
+                    ctx({ edition: "GLOBAL" }),
+                    "stripe",
+                    "   ",
+                ),
+            );
+            expect(empty.field).toBe("webhookSecret");
+            expect(providerUpdateMany).not.toHaveBeenCalled();
+        });
+
+        it("is a 404 with no connection and a 409 for a disconnected one", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(null);
+            await expect(
+                service.setWebhookSecret(ctx(), "razorpay", "s"),
+            ).rejects.toBeInstanceOf(NotFoundException);
+
+            providerFindUnique.mockResolvedValue(
+                connectedRow({ status: "DISABLED" }),
+            );
+            await expect(
+                service.setWebhookSecret(ctx(), "razorpay", "s"),
+            ).rejects.toBeInstanceOf(ConflictException);
+            expect(providerUpdateMany).not.toHaveBeenCalled();
+        });
+
+        it("refuses (409) when the keys changed meanwhile, or the stored blob can't be opened", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(connectedRow());
+            providerUpdateMany.mockResolvedValue({ count: 0 });
+            await expect(
+                service.setWebhookSecret(ctx(), "razorpay", "s"),
+            ).rejects.toBeInstanceOf(ConflictException);
+
+            providerUpdateMany.mockClear();
+            providerFindUnique.mockResolvedValue({
+                ...connectedRow(),
+                credentialsAuthTag: Buffer.alloc(16).toString("base64"),
+            });
+            await expect(
+                service.setWebhookSecret(ctx(), "razorpay", "s"),
+            ).rejects.toBeInstanceOf(ConflictException);
+            expect(providerUpdateMany).not.toHaveBeenCalled();
+        });
+
+        it("needs payment:manage, before any read", async () => {
+            const { service } = makeService();
+            await expect(
+                service.setWebhookSecret(
+                    ctx({ role: "MEMBER" }),
+                    "razorpay",
+                    "s",
+                ),
+            ).rejects.toBeInstanceOf(ForbiddenException);
+            expect(providerFindUnique).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("connectProvider without a webhook secret", () => {
+        const RAZORPAY_KEYS = {
+            provider: "razorpay",
+            keyId: "rzp_test_New123",
+            keySecret: "new-key-secret",
+        };
+
+        it("keeps the stored secret when only the keys change", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(
+                sealedRow({
+                    keyId: "rzp_test_Old123",
+                    keySecret: "old-key-secret",
+                    webhookSecret: "kept-webhook-secret",
+                }),
+            );
+
+            const result = await service.connectProvider(ctx(), {
+                ...RAZORPAY_KEYS,
+                webhookSecret: "",
+            });
+
+            const { create } = providerUpsert.mock.calls[0][0];
+            expect(JSON.stringify(create)).not.toContain("kept-webhook-secret");
+            await expect(opened(service, create)).resolves.toBe(
+                "kept-webhook-secret",
+            );
+            expect(result.webhookSecretMissing).toBe(false);
+            expect(JSON.stringify(result)).not.toContain("kept-webhook-secret");
+        });
+
+        it("keeps Cashfree's stored secret too (it used to be dropped)", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(
+                sealedRow(
+                    {
+                        keyId: "TEST1234app",
+                        keySecret: "cf-old",
+                        webhookSecret: "cf-kept-secret",
+                    },
+                    { provider: "CASHFREE" },
+                ),
+            );
+            await service.connectProvider(ctx(), {
+                provider: "CASHFREE",
+                keyId: "TEST1234app",
+                keySecret: "cf-new",
+            });
+            const { create } = providerUpsert.mock.calls[0][0];
+            await expect(opened(service, create, "CASHFREE")).resolves.toBe(
+                "cf-kept-secret",
+            );
+        });
+
+        it("takes a new secret over the stored one", async () => {
+            const { service } = makeService();
+            providerFindUnique.mockResolvedValue(
+                sealedRow({
+                    keyId: "rzp_test_Old123",
+                    keySecret: "old-key-secret",
+                    webhookSecret: "kept-webhook-secret",
+                }),
+            );
+            await service.connectProvider(ctx(), {
+                ...RAZORPAY_KEYS,
+                webhookSecret: "replacing-secret",
+            });
+            const { create } = providerUpsert.mock.calls[0][0];
+            await expect(opened(service, create)).resolves.toBe(
+                "replacing-secret",
+            );
+        });
+
+        it.each([
+            ["a new Razorpay connection", null],
+            [
+                "a Razorpay connection stored without one",
+                { keyId: "rzp_test_Old123", keySecret: "old-key-secret" },
+            ],
+        ])("still refuses %s", async (_label, stored) => {
+            const { service, fake } = makeService();
+            const verify = jest.spyOn(fake, "verifyCredentials");
+            providerFindUnique.mockResolvedValue(
+                stored ? sealedRow(stored) : null,
+            );
+
+            const said = await refusal(
+                service.connectProvider(ctx(), RAZORPAY_KEYS),
+            );
+
+            expect(said).toEqual({
+                message: WEBHOOK_SECRET_REQUIRED,
+                field: "webhookSecret",
+            });
+            expect(verify).not.toHaveBeenCalled();
+            expect(providerUpsert).not.toHaveBeenCalled();
+        });
+
+        it("still refuses a new Stripe connection, and runs Stripe's checks on the stored secret", async () => {
+            const { service } = makeService(new FakeMerchantProvider("STRIPE"));
+            const stripe = {
+                provider: "stripe",
+                keyId: "pk_test_Madeup1",
+                keySecret: "rk_test_Madeup1",
+            };
+            const global = ctx({ edition: "GLOBAL" });
+
+            const said = await refusal(service.connectProvider(global, stripe));
+            expect(said).toEqual({
+                message: STRIPE_WEBHOOK_SECRET_REQUIRED,
+                field: "webhookSecret",
+            });
+
+            // Keys alone, in mixed modes: refused on the keys.
+            providerFindUnique.mockResolvedValue(
+                sealedRow(
+                    { ...stripe, webhookSecret: "whsec_Kept1" },
+                    { provider: "STRIPE" },
+                ),
+            );
+            const mixed = await refusal(
+                service.connectProvider(global, {
+                    ...stripe,
+                    keySecret: "rk_live_Madeup1",
+                }),
+            );
+            expect(mixed.field).toBe("keySecret");
+            expect(providerUpsert).not.toHaveBeenCalled();
+
+            await service.connectProvider(global, stripe);
+            const { create } = providerUpsert.mock.calls[0][0];
+            await expect(opened(service, create, "STRIPE")).resolves.toBe(
+                "whsec_Kept1",
+            );
         });
     });
 });

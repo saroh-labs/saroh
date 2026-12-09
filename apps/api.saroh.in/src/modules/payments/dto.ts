@@ -1,5 +1,4 @@
 import { Transform, Type } from "class-transformer";
-import type { ValidationArguments } from "class-validator";
 import {
     ArrayMinSize,
     IsArray,
@@ -20,19 +19,13 @@ import { ORDER_LINE_QUANTITY_MAX } from "../orders/dto";
 import { SUPPORTED_PROVIDERS } from "./providers/provider.port";
 import type { StripeCheckoutStyle } from "./stripe-checkout-style";
 import { STRIPE_CHECKOUT_STYLES } from "./stripe-checkout-style";
-import { needsWebhookSecret, webhookSecretRequired } from "./webhook-secret";
+import { WEBHOOK_SECRET_EMPTY } from "./webhook-secret";
 
 const trim = ({ value }: { value: unknown }) =>
     typeof value === "string" ? value.trim() : value;
 
 const upper = ({ value }: { value: unknown }) =>
     typeof value === "string" ? value.trim().toUpperCase() : value;
-
-/** The missing-secret message in the provider's own words. */
-const secretRequiredFor = (args: ValidationArguments): string =>
-    webhookSecretRequired(
-        String((args.object as { provider?: unknown }).provider),
-    );
 
 /**
  * Connect (or re-connect) a merchant payment provider for the org.
@@ -72,17 +65,14 @@ export class ConnectProviderDto {
      * INBOUND-ONLY: sealed into the same encrypted credentials blob and NEVER
      * echoed back. Used server-side to HMAC-verify inbound webhooks for this org.
      *
-     * Required where the provider signs with a secret of its own — Razorpay
-     * (DEC-063): without it every webhook is refused and a payment is never
-     * confirmed. Cashfree signs with the key secret, so it stays optional.
+     * Absent or empty keeps the one already stored. Where the provider
+     * signs with a secret of its own (Razorpay, Stripe; DEC-063) and none is
+     * stored, the service refuses the connect: only it knows what is stored.
+     * Cashfree signs with the key secret, so it stays optional.
      */
-    @ValidateIf(
-        (o: ConnectProviderDto, v: unknown) =>
-            needsWebhookSecret(String(o.provider)) || (v != null && v !== ""),
-    )
+    @ValidateIf((_o: ConnectProviderDto, v: unknown) => v != null && v !== "")
     @Transform(trim)
-    @IsString({ message: secretRequiredFor })
-    @MinLength(1, { message: secretRequiredFor })
+    @IsString()
     @MaxLength(1024)
     webhookSecret?: string;
 
@@ -97,6 +87,18 @@ export class ConnectProviderDto {
         message: `checkoutStyle must be one of: ${STRIPE_CHECKOUT_STYLES.join(", ")}`,
     })
     checkoutStyle?: StripeCheckoutStyle;
+}
+
+/**
+ * A connection's webhook signing secret, changed on its own. INBOUND-ONLY
+ * like the keys: sealed, never echoed.
+ */
+export class WebhookSecretDto {
+    @Transform(trim)
+    @IsString({ message: WEBHOOK_SECRET_EMPTY })
+    @MinLength(1, { message: WEBHOOK_SECRET_EMPTY })
+    @MaxLength(1024)
+    webhookSecret!: string;
 }
 
 /** Where a Stripe connection's customers pay (DEC-208, 8 Nov). */

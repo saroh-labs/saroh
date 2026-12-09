@@ -6,6 +6,7 @@ import { Label } from "@saroh/ui/label";
 import { RefreshCw } from "lucide-react";
 import { useId, useState } from "react";
 
+import { PROFILE } from "@/lib/edition";
 import { providerName } from "@/lib/payments/providers";
 import type {
     PaymentProviderName,
@@ -122,12 +123,23 @@ export function WebhookAddressStep({
                         </div>
                     </div>
                     <div className="grid gap-1.5">
-                        <p
-                            data-ph-unmask=""
-                            className="text-[12.5px] font-medium"
-                        >
-                            Tick these events
-                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <p
+                                data-ph-unmask=""
+                                className="text-[12.5px] font-medium"
+                            >
+                                {setup.events.length === 1
+                                    ? "Tick this event"
+                                    : `Tick these ${setup.events.length} events`}
+                            </p>
+                            <CopyButton
+                                value={setup.events.join("\n")}
+                                label="Copy all"
+                                thing="events"
+                                icon={false}
+                                aria-label="Copy all events"
+                            />
+                        </div>
                         <ul
                             aria-label="Events to tick"
                             className="flex flex-wrap gap-1.5"
@@ -154,7 +166,14 @@ export function WebhookAddressStep({
                 </>
             ) : setup ? (
                 <p className="rounded-[10px] border border-dashed border-border-strong px-3 py-2.5 text-[12.5px] leading-[1.45] text-muted-foreground">
-                    {`Saroh hasn't set the address ${name} should send payment updates to yet, so it can't be shown. Contact Saroh support before connecting. ${name} needs it to confirm payments.`}
+                    {`Saroh hasn't set the address ${name} should send payment updates to yet, so it can't be shown. Contact `}
+                    <a
+                        href={`mailto:${PROFILE.supportEmail}`}
+                        className="text-foreground underline underline-offset-2 hover:text-muted-foreground active:text-foreground"
+                    >
+                        Saroh support
+                    </a>
+                    {` before connecting. ${name} needs it to confirm payments.`}
                 </p>
             ) : (
                 <FailedRead
@@ -167,26 +186,37 @@ export function WebhookAddressStep({
 }
 
 /**
- * Step 3, Razorpay only: the webhook signing secret, required. "Generate
- * one" makes a strong one in the browser to paste into Razorpay too; it is
- * shown once made so it can be copied, and leaves the browser only in the
- * connect call.
+ * The webhook signing secret. "Generate one" makes a strong one in the
+ * browser to paste into Razorpay too; it is shown once made so it can be
+ * copied, and leaves the browser only in the save. Stripe makes its own
+ * (`issued`), so there is nothing to generate. With one already saved
+ * (`kept`), an empty field keeps it.
  */
 export function WebhookSecretStep({
     n,
     provider,
     value,
     onChange,
+    kept = false,
+    issued = false,
+    error,
 }: {
     n: number;
     provider: PaymentProviderName;
     value: string;
     onChange: (value: string) => void;
+    /** A secret is already saved: leaving this empty keeps it. */
+    kept?: boolean;
+    /** The provider makes the secret (Stripe): it is pasted, never generated. */
+    issued?: boolean;
+    /** What is wrong with it, said under it. */
+    error?: string;
 }) {
     const name = providerName(provider);
     const headingId = useId();
     const fieldId = useId();
     const hintId = useId();
+    const errorId = useId();
     // Shown once generated, so it can be read and copied into the provider.
     const [shown, setShown] = useState(false);
     return (
@@ -202,43 +232,62 @@ export function WebhookSecretStep({
                         type={shown ? "text" : "password"}
                         autoComplete="off"
                         spellCheck={false}
-                        required
-                        aria-required
-                        aria-describedby={hintId}
+                        required={!kept}
+                        aria-required={!kept}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={
+                            error ? `${errorId} ${hintId}` : hintId
+                        }
                         value={value}
                         className="min-w-0 flex-[1_1_180px] font-mono"
                         onChange={(e) => onChange(e.target.value)}
                     />
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="cursor-pointer"
-                        aria-label="Generate a webhook signing secret"
-                        onClick={() => {
-                            onChange(generateWebhookSecret());
-                            setShown(true);
-                        }}
-                    >
-                        <RefreshCw aria-hidden className="size-4" />
-                        Generate one
-                    </Button>
-                    <CopyButton
-                        value={() => value.trim()}
-                        label="Copy"
-                        thing="webhook secret"
-                        aria-label="Copy webhook signing secret"
-                        disabled={!value.trim()}
-                    />
+                    {issued ? null : (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="cursor-pointer"
+                                aria-label="Generate a webhook signing secret"
+                                onClick={() => {
+                                    onChange(generateWebhookSecret());
+                                    setShown(true);
+                                }}
+                            >
+                                <RefreshCw aria-hidden className="size-4" />
+                                Generate one
+                            </Button>
+                            <CopyButton
+                                value={() => value.trim()}
+                                label="Copy"
+                                thing="webhook secret"
+                                aria-label="Copy webhook signing secret"
+                                disabled={!value.trim()}
+                            />
+                        </>
+                    )}
                 </div>
+                {error ? (
+                    <p
+                        id={errorId}
+                        className="text-[11.5px] leading-[1.45] text-destructive"
+                    >
+                        {error}
+                    </p>
+                ) : null}
                 <p
                     id={hintId}
                     className="text-pretty text-[11.5px] leading-[1.45] text-muted-foreground"
                 >
-                    Use the same secret here and in {name}: type the one you set
-                    there, or generate one and paste it into {name}&apos;s
-                    webhook form. It lets Saroh check that each payment update
-                    really came from {name}.
+                    {kept
+                        ? "A secret is already saved. Leave this empty to keep it. "
+                        : null}
+                    {issued
+                        ? `${name} shows the signing secret on your endpoint. Reveal it and paste it here.`
+                        : `Use the same secret here and in ${name}: type the one you set there, or generate one and paste it into ${name}'s webhook form.`}{" "}
+                    It lets Saroh check that each payment update really came
+                    from {name}.
                 </p>
             </div>
         </section>

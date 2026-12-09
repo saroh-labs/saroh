@@ -168,9 +168,12 @@ a note saying so.
   against the raw body before anything in it is trusted; a missing secret or a
   bad signature is a 401 and writes nothing.
 - **Current** — **A payment connection holds the secret its webhooks are
-  signed with** (DEC-063). Connecting Razorpay requires its own webhook secret
-  (a 400 without it). Cashfree signs with the key secret, so it needs nothing
-  more. `payments/webhook-secret.ts` says which, and
+  signed with** (DEC-063). Connecting Razorpay or Stripe requires its own
+  webhook secret (a 400 from the service when none is sent and none is
+  stored). Cashfree signs with the key secret, so it needs nothing more. A
+  change of keys that sends no secret keeps the stored one, and the secret
+  changes alone at `PATCH /payment-providers/:provider/webhook-secret`
+  (`setWebhookSecret`), which keeps the keys and asks the provider nothing. `payments/webhook-secret.ts` says which, and
   `payments/webhook-setup.ts` flags a connection saved without one
   (`webhookSecretMissing`, readiness `PAYMENTS_WEBHOOK_SECRET_MISSING`) and
   builds the webhook URL setup shows. A new provider declares its signing

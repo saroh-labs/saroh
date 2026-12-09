@@ -114,6 +114,7 @@ describe("Razorpay public key id (D22)", () => {
             provider: "RAZORPAY",
             keyId: "rzp_test_Setup1",
             keySecret: "setup-secret",
+            webhookSecret: "wh-secret-value",
         });
         expect(view.publicKey).toBe("rzp_test_Setup1");
         expect(await takesOnlinePayment(ctx.organizationId)).toBe(true);

@@ -256,6 +256,7 @@ function PaymentsForm({
     // Razorpay's key id is its public key (DEC-054): asked for once, checked
     // here and again by the API, and never asked for a second time.
     const razorpay = provider === "RAZORPAY";
+    const stripe = provider === "STRIPE";
     const keyIdWrong =
         razorpay && keyId.trim() !== "" && !RAZORPAY_KEY_ID.test(keyId.trim());
     const missingKey = current ? needsPublicKey(current) : false;
@@ -265,12 +266,15 @@ function PaymentsForm({
     // Cashfree signs with the key secret, so it isn't asked for.
     const hook = webhookFor(webhooks, provider);
     const secretRequired = hook?.secretRequired ?? razorpay;
+    // Changing the keys of a connection that has its secret: left empty,
+    // the API keeps the saved one.
+    const secretKept =
+        Boolean(current) && !missingSecret && (secretRequired || stripe);
     const [webhookSecret, setWebhookSecret] = useState("");
     // What is missing is said once the button is pressed.
     const [tried, setTried] = useState(false);
     // Stripe: a publishable key, a restricted key and the endpoint's signing
     // secret, each checked as typed; the API's refusal goes under its field.
-    const stripe = provider === "STRIPE";
     const [publishable, setPublishable] = useState("");
     const [restricted, setRestricted] = useState("");
     const [refused, setRefused] = useState<{
@@ -308,7 +312,9 @@ function PaymentsForm({
         // Only this tab draws it.
         save.saved();
     }
-    const stripeErrors = stripe ? stripeKeyProblems(stripeKeys, tried) : {};
+    const stripeErrors = stripe
+        ? stripeKeyProblems(stripeKeys, tried, secretKept)
+        : {};
     const stripeError = (field: keyof StripeKeys) =>
         stripeErrors[field] ??
         (refused?.field === field ? refused.error : undefined);
@@ -335,11 +341,12 @@ function PaymentsForm({
     };
 
     const incomplete = stripe
-        ? Object.keys(stripeKeyProblems(stripeKeys, true)).length > 0
+        ? Object.keys(stripeKeyProblems(stripeKeys, true, secretKept)).length >
+          0
         : !keyId.trim() ||
           !keySecret.trim() ||
           keyIdWrong ||
-          (secretRequired && !webhookSecret.trim());
+          (secretRequired && !secretKept && !webhookSecret.trim());
 
     async function submit() {
         setTried(true);
@@ -358,7 +365,9 @@ function PaymentsForm({
                                   keyId: publishable.trim(),
                                   keySecret: restricted.trim(),
                                   publicKey: publishable.trim(),
-                                  webhookSecret: webhookSecret.trim(),
+                                  ...(webhookSecret.trim()
+                                      ? { webhookSecret: webhookSecret.trim() }
+                                      : {}),
                                   checkoutStyle,
                               }
                             : {
@@ -413,7 +422,7 @@ function PaymentsForm({
                                 ? "No publishable key yet. Enter the keys again below."
                                 : "No key id yet. Enter the keys again below."
                             : needsWebhookSecret(c)
-                              ? "No webhook signing secret. Enter the keys again below."
+                              ? "No webhook signing secret yet."
                               : c.publicKey,
                         status: c.status,
                     }))}
@@ -447,7 +456,9 @@ function PaymentsForm({
                         This connection was saved without its webhook signing
                         secret, so {labelOfPayment(provider)}&apos;s payment
                         updates are refused and payments can&apos;t be
-                        confirmed. Enter the keys again with the secret below.
+                        confirmed. Enter the secret below with the keys, or
+                        close this and use Add webhook secret to add it on its
+                        own.
                     </p>
                 ) : null}
 
@@ -467,6 +478,7 @@ function PaymentsForm({
                             setWebhookSecret,
                         )}
                         hook={hook}
+                        secretKept={secretKept}
                         checkoutStyle={checkoutStyle}
                         onCheckoutStyle={pickCheckoutStyle}
                         savingStyle={savingStyle}
@@ -544,6 +556,7 @@ function PaymentsForm({
                                 provider={provider}
                                 value={webhookSecret}
                                 onChange={setWebhookSecret}
+                                kept={secretKept}
                             />
                         ) : (
                             <p className="text-pretty text-[11.5px] leading-[1.45] text-muted-foreground">
@@ -573,7 +586,7 @@ function PaymentsForm({
                                 ? "Check the keys marked above to connect."
                                 : keyIdWrong
                                   ? "Fix the key ID to connect."
-                                  : secretRequired
+                                  : secretRequired && !secretKept
                                     ? "Enter the key ID, the key secret and the webhook signing secret to connect."
                                     : "Enter the key ID and the key secret to connect."}
                         </p>
@@ -948,6 +961,7 @@ function StripeSteps({
     onRestricted,
     onWebhookSecret,
     hook,
+    secretKept,
     checkoutStyle,
     onCheckoutStyle,
     savingStyle,
@@ -959,6 +973,8 @@ function StripeSteps({
     onRestricted: (value: string) => void;
     onWebhookSecret: (value: string) => void;
     hook: PaymentWebhookSetup | null;
+    /** A secret is already saved: an empty field keeps it. */
+    secretKept: boolean;
     checkoutStyle: StripeCheckoutStyle;
     onCheckoutStyle: (style: StripeCheckoutStyle) => void;
     savingStyle: boolean;
@@ -1021,7 +1037,8 @@ function StripeSteps({
                     value={keys.webhookSecret}
                     onChange={onWebhookSecret}
                     error={errors.webhookSecret}
-                    hint="Once the endpoint is added, Stripe shows its signing secret. Reveal it and paste it here. It lets Saroh check that each payment update really came from Stripe."
+                    optional={secretKept}
+                    hint={`${secretKept ? "A secret is already saved. Leave this empty to keep it. " : ""}Once the endpoint is added, Stripe shows its signing secret. Reveal it and paste it here. It lets Saroh check that each payment update really came from Stripe.`}
                     secret
                 />
             </section>
