@@ -5,6 +5,7 @@ import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { SiteLink } from "../site-link";
+import { layoutH2 } from "./layout-kit";
 import { listCard, listPhoto } from "./list-layout";
 import { ProjectCaseRows } from "./projects-case-rows";
 import { RhythmGallery } from "./projects-rhythm";
@@ -42,6 +43,9 @@ import { ProjectRows, projectsCount } from "./projects-rows";
 /** The words on a project's link. */
 export const PROJECTS_LINK = "View project";
 
+/** The case rows' link words (board FTT-Projects E); editable too. */
+export const CASE_ROWS_LINK = "Read about it";
+
 const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
@@ -66,6 +70,7 @@ function safeLink(value: string | undefined): string | null {
 
 export default function ProjectsSection({
     content,
+    look: siteLook,
 }: LookProps & {
     content: RenderedProjects;
 }) {
@@ -75,7 +80,9 @@ export default function ProjectsSection({
     if (items.length === 0) return null;
     const look = resolveVariant("projects", content);
     const list = look === "list";
-    const linkWords = said(content.linkLabel) ?? PROJECTS_LINK;
+    const linkWords =
+        said(content.linkLabel) ??
+        (look === "caseRows" ? CASE_ROWS_LINK : PROJECTS_LINK);
     const title = said(content.title);
     // Words over the photo (DEC-090): the cards look only; a row keeps its
     // words beside the photo, where there is room for them.
@@ -86,9 +93,11 @@ export default function ProjectsSection({
         <h2
             data-site-title=""
             className={
-                count
-                    ? "font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-                    : "font-site-heading text-site-fg mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
+                look === "caseRows"
+                    ? cn(!count && "mb-3.5", layoutH2(siteLook))
+                    : count
+                      ? "font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
+                      : "font-site-heading text-site-fg mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
             }
         >
             {title}

@@ -14,6 +14,39 @@ import { layoutH2, said } from "./layout-kit";
  */
 type Image = RenderedGallery["images"][number];
 
+/**
+ * A gallery's title and the line under it (the FTT gallery boards), drawn
+ * only when the owner wrote one: a gallery with neither draws exactly what
+ * it did.
+ */
+export function GalleryHeading({
+    title,
+    intro,
+    look,
+    className,
+}: {
+    title: string | null;
+    intro: string | null;
+    look?: LookId;
+    className?: string;
+}) {
+    if (!title && !intro) return null;
+    return (
+        <div className={cn("mb-8 grid max-w-[60ch] gap-3", className)}>
+            {title ? (
+                <h2 data-site-title="" className={layoutH2(look)}>
+                    {title}
+                </h2>
+            ) : null}
+            {intro ? (
+                <p className="text-site-body text-[17px] leading-relaxed">
+                    {intro}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
 export function GalleryFeature({
     content,
     look,
@@ -56,47 +89,42 @@ export function GalleryFeature({
             data-gallery-layout="feature"
             className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
         >
-            {title || intro ? (
-                <div className="mb-8 grid max-w-[60ch] gap-3">
-                    {title ? (
-                        <h2 data-site-title="" className={layoutH2(look)}>
-                            {title}
-                        </h2>
-                    ) : null}
-                    {intro ? (
-                        <p className="text-site-body text-[17px] leading-relaxed">
-                            {intro}
-                        </p>
-                    ) : null}
-                </div>
+            {beside.length === 0 ? (
+                <GalleryHeading title={title} intro={intro} look={look} />
             ) : null}
             <div
                 className={cn(
                     "grid gap-[var(--site-grid-gap)]",
+                    // On a desk the words head the right column, above the
+                    // two smaller photos (FTT-Gallery E); on a phone, first.
                     beside.length > 0 &&
-                        "md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+                        "md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:grid-rows-[auto_1fr_1fr]",
                 )}
             >
+                {beside.length > 0 ? (
+                    <GalleryHeading
+                        title={title}
+                        intro={intro}
+                        look={look}
+                        className="mb-0 md:col-start-2 md:row-start-1 md:mb-2"
+                    />
+                ) : null}
                 {photo(
                     lead,
                     "(min-width: 768px) 58vw, 100vw",
                     beside.length > 0
-                        ? "aspect-[4/5] md:aspect-auto md:h-full md:min-h-[480px]"
+                        ? "aspect-[4/5] md:col-start-1 md:row-span-3 md:row-start-1 md:aspect-auto md:h-full md:min-h-[560px]"
                         : "aspect-[16/9]",
                 )}
-                {beside.length > 0 ? (
-                    <div className="grid gap-[var(--site-grid-gap)] md:grid-rows-2">
-                        {beside.map((img, i) => (
-                            <div key={i} className="min-h-0">
-                                {photo(
-                                    img,
-                                    "(min-width: 768px) 42vw, 100vw",
-                                    "aspect-[4/3] md:aspect-auto md:h-full md:min-h-[220px]",
-                                )}
-                            </div>
-                        ))}
+                {beside.map((img, i) => (
+                    <div key={i} className="min-h-0 md:col-start-2">
+                        {photo(
+                            img,
+                            "(min-width: 768px) 42vw, 100vw",
+                            "aspect-[4/3] md:aspect-auto md:h-full md:min-h-[220px]",
+                        )}
                     </div>
-                ) : null}
+                ))}
             </div>
             {rest.length > 0 ? (
                 <div className="mt-[var(--site-grid-gap)] grid grid-cols-2 gap-[var(--site-grid-gap)] lg:grid-cols-3">

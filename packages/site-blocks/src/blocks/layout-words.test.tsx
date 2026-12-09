@@ -409,7 +409,7 @@ describe("projects case rows' labels and link", () => {
         const before = text(
             render(<ProjectCaseRows items={items} linkWords="View project" />),
         );
-        expect(before).toContain("What we didDesignForA hotelSize40 rooms");
+        expect(before).toContain("What we didDesignForA hotel, 40 rooms");
         const after = text(
             render(
                 <ProjectCaseRows
@@ -423,7 +423,18 @@ describe("projects case rows' labels and link", () => {
                 />,
             ),
         );
-        expect(after).toContain("Our partDesignClientA hotelScale40 rooms");
+        expect(after).toContain("Our partDesignClientA hotel, 40 rooms");
+        // With no client, the size keeps its own row and words.
+        const sizeOnly = text(
+            render(
+                <ProjectCaseRows
+                    items={[{ title: "Hotel menu", size: "40 rooms" }]}
+                    linkWords="Read the case"
+                    labels={{ sizeLabel: "Scale" }}
+                />,
+            ),
+        );
+        expect(sizeOnly).toContain("Scale40 rooms");
         expect(after).toContain("Read the case");
     });
 });
@@ -440,7 +451,10 @@ describe("projects' link words on every layout", () => {
                     />,
                 ),
             );
-            expect(before).toContain("View project");
+            // Case rows say "Read about it" (FTT-Projects E).
+            const word =
+                variant === "caseRows" ? "Read about it" : "View project";
+            expect(before).toContain(word);
             const after = text(
                 render(
                     <ProjectsSection
@@ -454,7 +468,7 @@ describe("projects' link words on every layout", () => {
                 ),
             );
             expect(after).toContain("Read the case");
-            expect(after).not.toContain("View project");
+            expect(after).not.toContain(word);
         },
     );
 });

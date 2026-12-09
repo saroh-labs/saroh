@@ -30,7 +30,7 @@ export function CtaSplit({
                         {heading}
                     </h2>
                     {text ? (
-                        <p className="mt-3 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[19px]">
+                        <p className="text-site-cta-fg/80 mt-3 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[20px]">
                             {text}
                         </p>
                     ) : null}

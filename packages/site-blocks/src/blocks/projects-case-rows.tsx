@@ -57,10 +57,16 @@ function CaseRow({
 }) {
     const src = said(item.image?.src);
     const title = said(item.title) ?? "";
+    const client = said(item.client);
+    const size = said(item.size);
+    // Who it was for and how big, on one row when both are set (FTT-Projects E).
     const facts = [
         [said(labels?.roleLabel) ?? "What we did", said(item.role)],
-        [said(labels?.clientLabel) ?? "For", said(item.client)],
-        [said(labels?.sizeLabel) ?? "Size", said(item.size)],
+        [
+            said(labels?.clientLabel) ?? "For",
+            client && size ? `${client}, ${size}` : client,
+        ],
+        [said(labels?.sizeLabel) ?? "Size", client ? null : size],
     ].filter((f): f is [string, string] => f[1] !== null);
     const link = said(item.link);
     const href = link && isSafeHref(link) ? link : null;
@@ -72,18 +78,22 @@ function CaseRow({
             )}
         >
             {src ? (
-                <img
-                    src={src}
-                    alt={item.image?.alt ?? ""}
-                    {...siteImage("below", {
-                        src,
-                        width: item.image?.width,
-                        placeholder: item.image?.placeholder,
-                        widths: item.image?.widths,
-                        sizes: "(min-width: 768px) 58vw, 100vw",
-                    })}
-                    className="bg-site-bg aspect-[16/10] h-full w-full object-cover md:order-last md:aspect-auto md:min-h-[360px]"
-                />
+                // The photo covers its column, so every card is as tall as
+                // its words (or 360px), whatever the photo's own shape.
+                <div className="bg-site-bg relative aspect-[16/10] md:order-last md:aspect-auto md:min-h-[360px]">
+                    <img
+                        src={src}
+                        alt={item.image?.alt ?? ""}
+                        {...siteImage("below", {
+                            src,
+                            width: item.image?.width,
+                            placeholder: item.image?.placeholder,
+                            widths: item.image?.widths,
+                            sizes: "(min-width: 768px) 58vw, 100vw",
+                        })}
+                        className="absolute inset-0 h-full w-full object-cover"
+                    />
+                </div>
             ) : null}
             <div className="flex min-w-0 flex-col p-5 sm:p-8 lg:p-12">
                 {said(item.year) ? (

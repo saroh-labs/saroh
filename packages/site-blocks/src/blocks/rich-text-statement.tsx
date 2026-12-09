@@ -16,11 +16,11 @@ import { DESK_ONLY, PHONE_ONLY, phoneVersion } from "./phone-text";
 const STATEMENT =
     "text-site-fg grid gap-x-12 md:grid-cols-2 " +
     // A heading leading the text: the small label over the statement.
-    "[&>:is(h1,h2,h3):first-child]:col-span-full [&>:is(h1,h2,h3):first-child]:font-site-body [&>:is(h1,h2,h3):first-child]:text-site-muted [&>:is(h1,h2,h3):first-child]:text-[15px] [&>:is(h1,h2,h3):first-child]:font-normal [&>:is(h1,h2,h3):first-child]:mb-3 " +
+    "[&>:is(h1,h2,h3):first-child]:col-span-full [&>:is(h1,h2,h3):first-child]:font-site-body [&>:is(h1,h2,h3):first-child]:text-site-muted [&>:is(h1,h2,h3):first-child]:text-[17px] [&>:is(h1,h2,h3):first-child]:font-normal [&>:is(h1,h2,h3):first-child]:mb-3 " +
     // The first paragraph: the statement, across the page, ruled under.
     "[&>p:first-of-type]:col-span-full [&>p:first-of-type]:font-site-heading [&>p:first-of-type]:max-w-[22ch] [&>p:first-of-type]:text-balance [&>p:first-of-type]:text-[calc(clamp(1.875rem,3.4vw_+_1rem,3.625rem)*var(--site-heading-scale))] [&>p:first-of-type]:leading-[1.14] [&>p:first-of-type]:tracking-[-0.01em] [&>p:first-of-type]:text-site-fg [&>p:first-of-type]:mb-8 [&>p:first-of-type]:pb-8 md:[&>p:first-of-type]:mb-14 [&>p:first-of-type]:border-b [&>p:first-of-type]:border-site-border " +
     // The rest: quiet body text in the columns.
-    "[&>*]:min-w-0 [&_p]:text-site-body [&_p]:text-[length:var(--site-body-size,1.0625rem)] [&_p]:leading-[1.65] [&>p+p]:mt-4 md:[&>p+p]:mt-0 [&_a]:text-site-accent-text [&_a]:underline [&_a]:underline-offset-4";
+    "[&>*]:min-w-0 [&_p]:text-site-body [&_p]:text-[length:var(--site-body-size,1.125rem)] [&_p]:leading-[1.65] [&>p+p]:mt-4 md:[&>p+p]:mt-0 [&_a]:text-site-accent-text [&_a]:underline [&_a]:underline-offset-4";
 
 export function RichTextStatement({ content }: { content: RenderedRichText }) {
     const body = (value: string, only?: string) =>

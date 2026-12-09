@@ -801,9 +801,9 @@ describe("the top and about layouts (U4)", () => {
             />,
         );
         expect(container.innerHTML).toMatchSnapshot();
-        expect(screen.getByText("A physio clinic")).toBeInTheDocument();
+        // Who it was for and how big, on one row (FTT-Projects E).
         expect(
-            screen.getByText("3 clinics, 1 booking page"),
+            screen.getByText("A physio clinic, 3 clinics, 1 booking page"),
         ).toBeInTheDocument();
     });
 });
