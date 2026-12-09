@@ -1,4 +1,4 @@
-import type { LookId, RenderedPlans } from "@saroh/block-contract";
+import type { RenderedPlans } from "@saroh/block-contract";
 
 import type { PublicPlan } from "../lib/plans-read";
 import { siteImage } from "../lib/site-image";
@@ -39,11 +39,8 @@ export function PlansClub({
     price,
     action,
     children,
-    look,
 }: {
     content: RenderedPlans;
-    /** The site's look, for the section heading; absent, Classic. */
-    look?: LookId;
     title: string;
     intro: string | null;
     plans: PublicPlan[];
