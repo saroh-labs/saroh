@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as ModulePages from "@/lib/module-pages";
@@ -386,5 +388,44 @@ describe("the shop's sort in the address (KTD-8)", () => {
         expect(element.type).toBe(LookShopListing);
         expect(element.props.look).toBeUndefined();
         expect(element.props.sort).toBe("newest");
+    });
+});
+
+describe("the helpers the shop calls on the server", () => {
+    // D46 (9 Dec): `shopCategoryOf` lived in a "use client" module. On the
+    // server every export of one is a client reference, so calling it threw
+    // and `/shop?all=1` drew "This page didn't load". The mock above hides
+    // that, so this reads where each called helper really lives.
+    it('calls no function from a "use client" module of @saroh/site-blocks', () => {
+        const src = join(
+            import.meta.dirname,
+            "../../../../../../packages/site-blocks/src",
+        );
+        const index = readFileSync(join(src, "index.ts"), "utf8");
+        const page = readFileSync(
+            join(import.meta.dirname, "page.tsx"),
+            "utf8",
+        );
+        const imported = /import\s*\{([^}]*)\}\s*from\s*"@saroh\/site-blocks"/
+            .exec(page)?.[1]
+            ?.split(",")
+            .map((n) => n.trim())
+            .filter((n) => /^[a-z]/.test(n) && page.includes(`${n}(`));
+        expect(imported).toContain("shopCategoryOf");
+        for (const name of imported ?? []) {
+            const from = new RegExp(
+                `export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*"(\\.[^"]+)"`,
+            ).exec(index)?.[1];
+            const file = [".ts", ".tsx"]
+                .map((ext) => join(src, `${from}${ext}`))
+                .find((f) => existsSync(f));
+            expect(file, name).toBeDefined();
+            expect(
+                /^\s*["']use client["']/m.test(
+                    readFileSync(file ?? "", "utf8"),
+                ),
+                `${name} is in a "use client" module`,
+            ).toBe(false);
+        }
     });
 });

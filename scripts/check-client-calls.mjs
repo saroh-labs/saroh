@@ -31,6 +31,28 @@ function isClientModule(sub) {
     return clientModule.get(sub);
 }
 
+// @saroh/site-blocks: one entry (src/index.ts) re-exports every module, so
+// each name resolves through its `export { … } from "./path"` line. The
+// shop's `shopCategoryOf` sat in a "use client" file and `/shop?all=1`
+// answered its error state (D46, 9 Dec 2026).
+const blocksSrc = join(root, "packages/site-blocks/src");
+const blocksClient = new Map();
+for (const m of readFileSync(join(blocksSrc, "index.ts"), "utf8").matchAll(
+    /export\s*\{([^}]*)\}\s*from\s*["'](\.[^"']+)["']/g,
+)) {
+    const file = [".ts", ".tsx", "/index.ts"]
+        .map((ext) => join(blocksSrc, `${m[2]}${ext}`))
+        .find((f) => existsSync(f));
+    const client = !!file && CLIENT.test(readFileSync(file, "utf8"));
+    for (const raw of m[1].split(",")) {
+        if (/^\s*type\s/.test(raw)) continue;
+        const name = raw.split(/\s+as\s+/).pop()?.trim();
+        if (name) blocksClient.set(name, client);
+    }
+}
+const BLOCKS_IMPORT =
+    /import\s*\{([^}]*)\}\s*from\s*["']@saroh\/site-blocks["']/g;
+
 let checked = 0;
 for (const app of readdirSync(join(root, "apps"))) {
     for (const part of ["app", "components"]) {
@@ -43,6 +65,19 @@ for (const app of readdirSync(join(root, "apps"))) {
             const src = readFileSync(join(root, rel), "utf8");
             if (CLIENT.test(src)) continue;
             checked += 1;
+            for (const m of src.matchAll(BLOCKS_IMPORT)) {
+                for (const raw of m[1].split(",")) {
+                    if (/^\s*type\s/.test(raw)) continue;
+                    const name = raw.split(/\s+as\s+/).pop()?.trim() ?? "";
+                    if (!/^[a-z]/.test(name) || !blocksClient.get(name))
+                        continue;
+                    if (!new RegExp(`\\b${name}\\s*\\(`).test(src)) continue;
+                    console.error(
+                        `${rel}: calls ${name}() from a "use client" module of @saroh/site-blocks in a server component. Move it to a module with no "use client".`,
+                    );
+                    process.exitCode = 1;
+                }
+            }
             for (const m of src.matchAll(IMPORT)) {
                 if (!isClientModule(m[2])) continue;
                 const names = m[1]

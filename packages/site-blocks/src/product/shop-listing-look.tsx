@@ -21,8 +21,9 @@ import { NamePlate } from "./name-plate";
 import { chooseLabel } from "./option-summary";
 import { formatAmount } from "./product-page";
 import { QuickAdd } from "./quick-add";
+import { categoriesOf } from "./shop-category";
 import type { ShopListingCard } from "./shop-listing";
-import { cardSaving, categoriesOf } from "./shop-listing";
+import { cardSaving } from "./shop-listing";
 import type { ShopSort } from "./shop-sort";
 import { SHOP_GRID, SHOP_SORTS } from "./shop-sort";
 
