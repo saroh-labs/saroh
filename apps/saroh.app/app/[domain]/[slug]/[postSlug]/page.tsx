@@ -9,6 +9,7 @@ import {
 import { resolvePostEmbeds } from "@/lib/post-embeds";
 import { postMovedTo } from "@/lib/post-moved";
 import {
+    findPageByPath,
     findRedirect,
     getPublishedPost,
     getSiteForHost,
@@ -124,7 +125,11 @@ export default async function PostPage({
 
     return (
         <>
-            <PostArticle post={{ ...post, content }} basePath={`/${slug}`} />
+            <PostArticle
+                post={{ ...post, content }}
+                basePath={`/${slug}`}
+                backLabel={findPageByPath(resolved.snapshot, slug)?.title}
+            />
             <PostNeighbours
                 {...postNeighbours(posts ?? [], post.slug)}
                 basePath={`/${slug}`}

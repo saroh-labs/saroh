@@ -845,7 +845,8 @@ export function dateIn(iso: string, zone: string): string {
 }
 
 /**
- * What a day button says under its date: how many times are free, or Full
+ * What a day button says under its date: how many times are open ("3
+ * times", "1 time"; slot words never say free), or Full
  * (it is open and all taken), Closed (the business is closed that day), or
  * No times (it is open, but nobody takes this service then) — UX-054: never
  * Closed on a day the header says it's open. On a phone the count stands
@@ -853,7 +854,7 @@ export function dateIn(iso: string, zone: string): string {
  */
 export function dayCountLabel(day: BookingDay, phone: boolean): string {
     const n = freeStarts(day).length;
-    if (n > 0) return phone ? String(n) : `${n} free`;
+    if (n > 0) return phone ? String(n) : `${n} ${n === 1 ? "time" : "times"}`;
     const own = ownOn(day);
     if (own) return own === "HELD" ? "Held" : "Booked";
     return { full: "Full", closed: "Closed", none: "No times" }[noneOf(day)];
