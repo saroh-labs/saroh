@@ -10,6 +10,8 @@
  * Pure and client-safe: the setup form, Home and Settings all read it.
  */
 
+import { COMPLETE_TEMPLATE_ID } from "@saroh/templates";
+
 /** BUSINESS: today's flow. SOLO: "Just me". WORK: "A site for my work". */
 export const ORGANIZATION_KINDS = ["BUSINESS", "SOLO", "WORK"] as const;
 export type OrganizationKind = (typeof ORGANIZATION_KINDS)[number];
@@ -121,7 +123,7 @@ export interface KindDefaults {
     firstRunOrder: readonly string[];
     /** The module `/onboarding/modules` pre-selects, if any. */
     preselect: string | null;
-    /** The site template a new site starts from (K15). */
+    /** The site template a new site starts from (K15): Complete (DEC-295). */
     starterTemplate: string;
     /** The setup name field's example. */
     namePlaceholder: string;
@@ -131,7 +133,7 @@ const DEFAULTS: Record<OrganizationKind, KindDefaults> = {
     BUSINESS: {
         firstRunOrder: ["COMMERCE", "APPOINTMENTS", "WEBSITE", "CRM"],
         preselect: "COMMERCE",
-        starterTemplate: "starter",
+        starterTemplate: COMPLETE_TEMPLATE_ID,
         namePlaceholder: "Rye & Co. Bakery",
     },
     SOLO: {
@@ -143,13 +145,13 @@ const DEFAULTS: Record<OrganizationKind, KindDefaults> = {
             "COMMERCE",
         ],
         preselect: null,
-        starterTemplate: "personal",
+        starterTemplate: COMPLETE_TEMPLATE_ID,
         namePlaceholder: "Asha Rao",
     },
     WORK: {
         firstRunOrder: ["WEBSITE", "CRM", "APPOINTMENTS", "COMMERCE"],
         preselect: "WEBSITE",
-        starterTemplate: "portfolio",
+        starterTemplate: COMPLETE_TEMPLATE_ID,
         namePlaceholder: "Asha Rao Studio",
     },
 };

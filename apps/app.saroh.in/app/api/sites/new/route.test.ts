@@ -499,3 +499,17 @@ describe("/api/sites close-out routes", () => {
         }
     });
 });
+
+describe("New site's catalogue (DEC-295)", () => {
+    it("offers Complete only, whatever else the catalogue names", async () => {
+        h.templates.mockImplementation(() =>
+            Promise.resolve([
+                { id: "starter", name: "Starter" },
+                { id: "bakery", name: "Bakery" },
+                { id: "complete", name: "Complete" },
+            ]),
+        );
+        const read = await newSiteServer.service({});
+        expect(read?.templates?.map((t) => t.id)).toEqual(["complete"]);
+    });
+});

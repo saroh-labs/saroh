@@ -357,7 +357,12 @@ describe("SitesService.createFromTemplate", () => {
     });
 
     it("creates a Site + Pages + DRAFT PageVersions + Sections in one org-scoped transaction from the real starter template", async () => {
-        const dto: CreateSiteFromTemplateDto = { name: "Acme" };
+        // Asked for by id: a new site's default is Complete (DEC-295), and
+        // the service still builds every template for staff and tests.
+        const dto: CreateSiteFromTemplateDto = {
+            name: "Acme",
+            templateId: STARTER_TEMPLATE_ID,
+        };
 
         const result = await service.createFromTemplate(ctx(), dto);
 
@@ -374,10 +379,10 @@ describe("SitesService.createFromTemplate", () => {
                 slug: "acme",
                 // Never without an address (L5): the business's own.
                 subdomain: "acme",
-                // The template it came from (KTD-7): the kind's default, in
-                // the first of its colourways (DEC-141).
+                // The template it came from (KTD-7), in the first of its
+                // colourways (DEC-141).
                 templateId: STARTER_TEMPLATE_ID,
-                templateVersion: 5, // starter@5 (U10): what new sites start from
+                templateVersion: 5, // starter@5 (U10)
                 templateStyleId: "stone",
                 storefrontId: null,
                 style: expect.objectContaining({

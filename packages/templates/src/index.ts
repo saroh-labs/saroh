@@ -126,7 +126,14 @@ export {
 export type { LookId, SafeColours, SiteLook } from "@saroh/block-contract";
 
 // Registry
-export { getTemplate, listTemplates } from "./registry";
+export {
+    HIDDEN_FOR_NEW_SITES,
+    TEMPLATE_NOT_OFFERED,
+    getTemplate,
+    isOfferedForNewSites,
+    listTemplates,
+    templatesForNewSites,
+} from "./registry";
 
 // Instantiation (validates through the section contract)
 export { TemplateInstantiationError, instantiateTemplate } from "./instantiate";

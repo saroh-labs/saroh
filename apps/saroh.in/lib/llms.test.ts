@@ -135,10 +135,11 @@ describe("llmsText", () => {
         const paths = linked(text);
         expect(paths).toContain("/templates");
         expect(text).toContain("## Templates");
+        // What a new site starts from, Complete only (DEC-295).
         for (const t of galleryTemplates()) {
-            expect(text).toContain(
-                `- [${t.name}](${BASE}/templates/${t.slug}): ${t.description}`,
-            );
+            const entry = `- [${t.name}](${BASE}/templates/${t.slug}): ${t.description}`;
+            if (t.id === "complete") expect(text).toContain(entry);
+            else expect(text).not.toContain(entry);
         }
         // Not built in this build: neither the page nor its templates.
         expect(

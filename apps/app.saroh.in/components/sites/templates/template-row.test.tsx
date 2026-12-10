@@ -30,6 +30,17 @@ vi.mock("@/lib/sites/actions", () => ({
             facts: { team: [{ name: "Farah" }, { name: "Imran" }] },
         }),
 }));
+// The row's mechanics are tested with every template offered; the last
+// test puts the real rule back (DEC-295: Complete only for new sites).
+const rule = vi.hoisted(() => ({ real: false }));
+vi.mock("@saroh/templates", async (actual) => {
+    const mod = await actual<typeof import("@saroh/templates")>();
+    return {
+        ...mod,
+        isOfferedForNewSites: (id: string) =>
+            !rule.real || mod.isOfferedForNewSites(id),
+    };
+});
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ refresh }),
@@ -122,6 +133,7 @@ beforeEach(() => {
     ).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("ResizeObserver", NoResize);
     refresh.mockClear();
+    rule.real = false;
     host = document.createElement("div");
     document.body.appendChild(host);
     root = createRoot(host);
@@ -314,5 +326,25 @@ describe("the Template row (DEC-216)", () => {
             null,
             true,
         );
+    });
+
+    it("names a site's hidden template and offers only Complete in its place (DEC-295)", async () => {
+        rule.real = true;
+        await render({
+            source: {
+                ...SOURCE,
+                current: "salon",
+                templates: [...TEMPLATES, t("complete", "Complete")],
+            },
+        });
+        expect(host.textContent).toContain("Salon");
+        expect(host.textContent).toContain("Your site started from it");
+        await click(button("See templates"));
+        const picks = Array.from(
+            document.querySelectorAll("[data-template-preview-pick]"),
+        ).map((p) => p.getAttribute("data-template-preview-pick"));
+        expect(picks).not.toContain("starter");
+        expect(picks).not.toContain("personal");
+        expect(picks).toContain("complete");
     });
 });

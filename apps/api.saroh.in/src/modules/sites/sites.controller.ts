@@ -37,6 +37,7 @@ import {
     UpdateSiteSettingsDto,
 } from "./dto";
 import { SitePreviewLinksService } from "./site-preview-links.service";
+import { assertOfferedForNewSites } from "./site-template";
 import { SitesService } from "./sites.service";
 import type { CatalogueTemplate } from "./template-catalogue";
 import { templateCatalogue } from "./template-catalogue";
@@ -68,6 +69,7 @@ export class SitesController {
         @OrgContext() ctx: OrganizationContext,
         @Body() dto: CreateSiteFromTemplateDto,
     ) {
+        assertOfferedForNewSites(dto.templateId);
         return this.sites.createFromTemplate(ctx, dto);
     }
 

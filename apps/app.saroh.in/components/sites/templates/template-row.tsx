@@ -1,6 +1,7 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
+import { isOfferedForNewSites } from "@saroh/templates";
 import { Button } from "@saroh/ui/button";
 import { Checkbox } from "@saroh/ui/checkbox";
 import { PartialRead } from "@saroh/ui/failed-read";
@@ -71,10 +72,12 @@ export function TemplateRow({
     const router = useRouter();
     const templates = source.templates ?? [];
     const current = templates.find((t) => t.id === source.current) ?? null;
-    const others = templateGroups(
-        templates.filter((t) => t.id !== current?.id),
-        source.basis,
+    // The site's own template is named whatever it is; the others offered
+    // are only those a new site may start from (DEC-295).
+    const offered = templates.filter(
+        (t) => t.id !== current?.id && isOfferedForNewSites(t.id),
     );
+    const others = templateGroups(offered, source.basis);
     const groups: TemplateGroup<Template>[] = current
         ? [
               { key: "yours", title: "Your site", templates: [current] },
@@ -146,7 +149,7 @@ export function TemplateRow({
                         Preview
                     </Button>
                 ) : null}
-                {starter && templates.length > (current ? 1 : 0) ? (
+                {starter && offered.length > 0 ? (
                     <Button
                         type="button"
                         variant="outline"

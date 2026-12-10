@@ -12,6 +12,7 @@ import { resourcesContext } from "@/lib/resources-context";
 import { pageMetadata } from "@/lib/seo";
 import { templatesLive } from "@/lib/templates-live";
 import { TemplatesIndex } from "@saroh/marketing/templates/templates-index";
+import { isOfferedForNewSites } from "@saroh/templates";
 
 export const metadata: Metadata = pageMetadata({
     title: page.seo.title,
@@ -35,7 +36,11 @@ export const metadata: Metadata = pageMetadata({
 export default function TemplatesPage() {
     const ctx = resourcesContext();
     if (!templatesLive(ctx)) notFound();
-    const templates = galleryTemplates();
+    // What a new site can start from: Complete only (DEC-295). The other
+    // templates' pages stay, unlisted.
+    const templates = galleryTemplates().filter((t) =>
+        isOfferedForNewSites(t.id),
+    );
     const open = earlyAccessOpen(ctx.now);
     return (
         <>

@@ -90,8 +90,9 @@ describe("kind defaults (KTD-6)", () => {
     });
 
     it("picks each kind's starter template", () => {
-        expect(kindDefaults("BUSINESS").starterTemplate).toBe("starter");
-        expect(kindDefaults("SOLO").starterTemplate).toBe("personal");
-        expect(kindDefaults("WORK").starterTemplate).toBe("portfolio");
+        // Complete for every kind (DEC-295).
+        expect(kindDefaults("BUSINESS").starterTemplate).toBe("complete");
+        expect(kindDefaults("SOLO").starterTemplate).toBe("complete");
+        expect(kindDefaults("WORK").starterTemplate).toBe("complete");
     });
 });

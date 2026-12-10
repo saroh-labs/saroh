@@ -69,11 +69,16 @@ async function business(
     return { organizationId: org.id, userId: user.id, role: "OWNER" };
 }
 
-/** Turn Website on: the starter site, on an address of its own. */
+/**
+ * Turn Website on: the starter site, on an address of its own. Asked for
+ * by id: a new site's default is Complete since DEC-295, and the starter
+ * is kept for the booking page and the sites built from it.
+ */
 async function website(ctx: OrganizationContext, name: string) {
     const out = await setup.enable(ctx, "WEBSITE", {
         siteName: name,
         address: `k10-${seq}-${tag}`,
+        templateId: STARTER_TEMPLATE_ID,
     });
     // Bookings turned on first has made it already: the booking page is
     // this same starter on the business's address (DEC-175).
