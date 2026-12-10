@@ -344,22 +344,25 @@ describe("serializeOrderRead", () => {
             ).deliveryAddress,
         ).toBeNull();
         // A pick-up keeps only its phone (U1): no address, its phone apart.
-        const pickup = serializeOrderRead(
-            {
-                ...base,
-                deliveryName: null,
-                deliveryPhone: "9811122233",
-                deliveryLine1: null,
-                deliveryLine2: null,
-                deliveryCity: null,
-                deliveryState: null,
-                deliveryPostalCode: null,
-                deliveryCountry: null,
-            },
-            opts(false),
-        );
+        const pickupOrder = {
+            ...base,
+            deliveryName: null,
+            deliveryPhone: "9811122233",
+            deliveryLine1: null,
+            deliveryLine2: null,
+            deliveryCity: null,
+            deliveryState: null,
+            deliveryPostalCode: null,
+            deliveryCountry: null,
+        };
+        const pickup = serializeOrderRead(pickupOrder, opts(false));
         expect(pickup.deliveryAddress).toBeNull();
         expect(pickup.pickupPhone).toBe("9811122233");
+        // Usually the customer's own number: only with contact:read.
+        expect(
+            serializeOrderRead(pickupOrder, { ...opts(false), contact: false })
+                .pickupPhone,
+        ).toBeNull();
         // A delivery's phone stays on its address, never as a pick-up's.
         expect(serializeOrderRead(base, opts(false)).pickupPhone).toBeNull();
     });
