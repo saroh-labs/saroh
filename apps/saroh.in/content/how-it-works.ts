@@ -30,7 +30,7 @@ import type {
 } from "@saroh/marketing/how-it-works/words";
 
 /** The day these words last changed (`pnpm check:content-dates`). */
-export const UPDATED = "2026-12-06";
+export const UPDATED = "2026-12-09";
 
 // The shapes live with the shared page (`@saroh/marketing/how-it-works`).
 export type {
@@ -163,13 +163,18 @@ export const HOW_IT_WORKS = {
             line: "A website in your look, live today",
             chip: "Your site",
             lead: {
-                text: "A website builder that starts from **a template made for your trade**, in your colours, live at a saroh.app address from the first day, or at a domain you own on a paid plan. Your shop and booking page are already in it, and prices and hours come from where you keep them.",
+                text: "A website builder that starts **in your own colours**, live at a saroh.app address from the first day, or at a domain you own on a paid plan. Your shop and booking page are already in it, and prices and hours come from where you keep them.",
             },
             captions: [
                 {
                     title: "Pick your trade's template.",
                     body: {
                         text: "See it with your own name, menu and photos before you choose.",
+                    },
+                    off: {
+                        gate: { release: "templates" },
+                        title: "Make it yours.",
+                        body: "Choose a colourway, a pair of typefaces and the spacing, and every page follows.",
                     },
                 },
                 {
@@ -397,6 +402,8 @@ export const HOW_IT_WORKS = {
         },
         template: {
             title: "Pick a template",
+            /** The drawing's title while templates are off: the colourways. */
+            offTitle: "Pick your colours",
             meta: (trade: string) => `For ${trade}`,
             /** The trade, as "For bakeries" names it. */
             plural: {

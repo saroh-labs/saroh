@@ -503,7 +503,7 @@ export function NewInSaroh({
                         />
                     </h2>
                     <p className="m-0 text-[16px] leading-normal text-mk-on-ink min-[760px]:text-mk-kit-lead">
-                        {N.lede}
+                        {on.share ? N.lede : N.ledeNoShare}
                     </p>
                 </div>
                 <SwipeRow

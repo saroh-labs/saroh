@@ -9,7 +9,7 @@
  * Free leaves out. `tools` is the one section saroh.in's home doesn't have.
  *
  * Kept from the page before (rule 15): the SAROH acronym headline is the
- * share card's title (`headlineLabel`), the old sub is the lead and the
+ * waitlist-era headline (`headlineLabel`; the share card carries the h1), the old sub is the lead and the
  * orders chapter, the feature grid folds under "Everything in Saroh", the
  * solution cards under the door, the plan cards are /pricing's.
  */
@@ -21,7 +21,7 @@ import { featureList } from "./features";
 import { planWords } from "./plan-words";
 
 /** The day this module's words last changed: Home's `updated`. */
-export const UPDATED = "2026-11-15";
+export const UPDATED = "2026-12-09";
 
 export interface HeroWord {
     /** The saffron initial. */
@@ -72,7 +72,7 @@ export const home = {
     },
     site: {
         title: "A website that looks like your place, not like a template.",
-        lede: "Pick a template made for your trade, add your services or what you sell, and go live at yourname.saroh.app. Your booking page and being found on search come built in, and prices and hours come from where you keep them.",
+        lede: "Add your services or what you sell, pick your colours, and go live at yourname.saroh.app. Your booking page and being found on search come built in, and prices and hours come from where you keep them.",
         short: "Go live at yourname.saroh.app. Booking page and search come built in.",
         builder: "How the website builder works",
         templates: "Browse all templates",
@@ -137,6 +137,8 @@ export const home = {
     news: {
         title: "New in Saroh",
         lede: "Ask your business a question, post in your own look, run it from your own AI assistant, and connect your own tools.",
+        ledeNoShare:
+            "Ask your business a question, run it from your own AI assistant, and connect your own tools.",
         row: "New in Saroh",
         askAi: {
             title: "Ask AI",
