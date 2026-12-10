@@ -62,6 +62,7 @@ export function PlansFields({
             </Field>
             <Field optional label="A line under it">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={(e) =>
                         patch({ intro: e.target.value || undefined })
@@ -127,6 +128,7 @@ export function PlansFields({
             {c.variant === "club" ? (
                 <LayoutWordField
                     label="Line under the featured plan's button"
+                    field="leadNote"
                     value={c.leadNote}
                     fallback=""
                     maxLength={160}

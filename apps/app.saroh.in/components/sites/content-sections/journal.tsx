@@ -50,6 +50,7 @@ export function JournalFields({
             {look === "leadTwo" ? (
                 <LayoutWordField
                     label="Link to every post"
+                    field="indexLabel"
                     value={c.indexLabel}
                     fallback="All posts"
                     onChange={(indexLabel) => patch({ indexLabel })}

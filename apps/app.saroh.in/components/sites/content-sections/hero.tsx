@@ -23,6 +23,7 @@ import {
 import { Switch } from "@saroh/ui/switch";
 import { useId, useRef } from "react";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { buildImage } from "@/components/sites/section-fields/build-image";
 import {
     actionOf,
@@ -135,7 +136,9 @@ export function HeroFields({
                 </div>
             ) : null}
             <Field label="Subheading">
-                <Input
+                <BlockText
+                    block="hero"
+                    field="subheading"
                     value={c.subheading ?? ""}
                     onChange={(e) => patch({ subheading: e.target.value })}
                     placeholder="A short tagline"
@@ -143,6 +146,7 @@ export function HeroFields({
             </Field>
             {c.subheading?.trim() ? (
                 <PhoneTextField
+                    field="phoneLine"
                     label="Subheading"
                     value={c.phoneLine}
                     fallback={c.subheading}
@@ -358,6 +362,7 @@ export function HeroFields({
                         <LayoutWordField
                             key={key}
                             label={label}
+                            field={key}
                             value={panel[key]}
                             fallback={fallback}
                             maxLength={max}

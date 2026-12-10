@@ -67,6 +67,7 @@ export function CtaFields({
             </Field>
             <Field optional label="Line under the heading">
                 <Textarea
+                    grow
                     value={c.text ?? ""}
                     onChange={(e) =>
                         patch({ text: e.target.value || undefined })

@@ -1,7 +1,8 @@
 "use client";
 
 import { Field } from "@saroh/ui/field";
-import { Input } from "@saroh/ui/input";
+
+import { BlockText } from "./block-text";
 
 /**
  * One of a layout's own words (owner, 5 Dec: every word a site shows is the
@@ -9,12 +10,15 @@ import { Input } from "@saroh/ui/input";
  * nothing, so the site keeps the default.
  */
 export function LayoutWordField({
+    field,
     label,
     value,
     fallback,
     onChange,
     maxLength = 40,
 }: {
+    /** The content key it writes, which says whether it is long text. */
+    field: string;
     label: string;
     value: string | undefined;
     /** The words the site shows when this is empty. */
@@ -24,7 +28,8 @@ export function LayoutWordField({
 }) {
     return (
         <Field optional label={label}>
-            <Input
+            <BlockText
+                field={field}
                 value={value ?? ""}
                 onChange={(e) => onChange(e.target.value || undefined)}
                 maxLength={maxLength}
@@ -69,6 +74,7 @@ export function AskWordFields({
                     <LayoutWordField
                         key={key}
                         label={label}
+                        field={key}
                         value={value[key]}
                         fallback={fallback}
                         onChange={(next) => onChange({ [key]: next })}

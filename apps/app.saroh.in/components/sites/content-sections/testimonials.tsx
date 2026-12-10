@@ -74,18 +74,21 @@ export function TestimonialsFields({
             {c.variant === "reviews" ? (
                 <>
                     <LayoutWordField
+                        field="boughtLabel"
                         label="Word after a name"
                         value={c.boughtLabel}
                         fallback="bought"
                         onChange={(boughtLabel) => patch({ boughtLabel })}
                     />
                     <LayoutWordField
+                        field="replyLabel"
                         label="Word before your reply"
                         value={c.replyLabel}
                         fallback="Reply:"
                         onChange={(replyLabel) => patch({ replyLabel })}
                     />
                     <LayoutWordField
+                        field="starsLabel"
                         label="Beside each star bar ({n} is the stars)"
                         value={c.starsLabel}
                         fallback="{n} stars"
@@ -106,6 +109,7 @@ export function TestimonialsFields({
                     <>
                         <Field label="Quote">
                             <Textarea
+                                grow
                                 value={item.quote}
                                 onChange={(e) => set({ quote: e.target.value })}
                                 rows={3}

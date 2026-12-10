@@ -1,9 +1,9 @@
 "use client";
 
 import { Field } from "@saroh/ui/field";
-import { Input } from "@saroh/ui/input";
 import type { ReactNode } from "react";
 
+import { BlockText } from "./block-text";
 import { ChoiceField } from "./choice-field";
 
 /** The board's two answers (DEC-237): absent is the same words. */
@@ -26,6 +26,7 @@ export const PHONE_SEARCH_HINT =
  * written in its own editor).
  */
 export function PhoneTextField({
+    field = "label",
     label,
     value,
     fallback,
@@ -34,6 +35,8 @@ export function PhoneTextField({
     maxLength,
     children,
 }: {
+    /** The phone words' content key (`phoneLine`), which says if it is long. */
+    field?: string;
     /** The desk field's name: "Intro", "Main button". */
     label: string;
     value: string | undefined;
@@ -63,7 +66,8 @@ export function PhoneTextField({
                           label={`${label}, on phone`}
                           hint={fallback.trim() ? empty : undefined}
                       >
-                          <Input
+                          <BlockText
+                              field={field}
                               value={value}
                               onChange={(e) => onChange(e.target.value)}
                               maxLength={maxLength}

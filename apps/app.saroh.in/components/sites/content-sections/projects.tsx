@@ -15,6 +15,7 @@ import { MediaPicker } from "@/components/shared/fields/media-picker";
 import { pickedSizes } from "@/components/shared/fields/picked-image";
 import type { ProjectItem, ProjectsContent } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { ImageBrief } from "@/components/sites/section-fields/image-brief";
 import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
@@ -51,6 +52,7 @@ export function ProjectsFields({
             </Field>
             <LayoutWordField
                 label="Link words"
+                field="linkLabel"
                 value={c.linkLabel}
                 fallback="View project"
                 onChange={(linkLabel) => patch({ linkLabel })}
@@ -60,6 +62,7 @@ export function ProjectsFields({
                 <>
                     <LayoutWordField
                         label="Line under the title"
+                        field="intro"
                         value={c.intro}
                         fallback=""
                         maxLength={600}
@@ -79,6 +82,7 @@ export function ProjectsFields({
                         <LayoutWordField
                             key={key}
                             label={label}
+                            field={key}
                             value={c[key]}
                             fallback={fallback}
                             onChange={(next) => patch({ [key]: next })}
@@ -193,6 +197,7 @@ function ProjectFields({
             ) : null}
             <Field optional label="About it">
                 <Textarea
+                    grow
                     value={item.summary ?? ""}
                     onChange={(e) =>
                         set({ summary: e.target.value || undefined })
@@ -202,7 +207,9 @@ function ProjectFields({
                 />
             </Field>
             <Field optional label="Details">
-                <Input
+                <BlockText
+                    block="projects"
+                    field="items.meta"
                     value={item.meta ?? ""}
                     onChange={(e) => set({ meta: e.target.value || undefined })}
                     maxLength={160}
@@ -327,7 +334,9 @@ function ProjectPhoto({
             ) : null}
             {image ? (
                 <Field optional label="Caption">
-                    <Input
+                    <BlockText
+                        block="projects"
+                        field="items.caption"
                         value={item.caption ?? ""}
                         onChange={(e) =>
                             set({ caption: e.target.value || undefined })

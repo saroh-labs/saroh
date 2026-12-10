@@ -29,6 +29,7 @@ import type {
 } from "@/lib/sites/service";
 import { CheckRow } from "@saroh/ui/check-row";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { TextPhotoFields } from "./text-photo";
 
 /**
@@ -66,6 +67,7 @@ export function EnquiryFields({
             </Field>
             <Field label="Description">
                 <Textarea
+                    grow
                     value={c.description ?? ""}
                     onChange={(e) => patch({ description: e.target.value })}
                     rows={2}
@@ -80,7 +82,9 @@ export function EnquiryFields({
                 />
             </Field>
             <Field label="Success message">
-                <Input
+                <BlockText
+                    block="enquiry"
+                    field="successMessage"
                     value={c.successMessage ?? ""}
                     onChange={(e) => patch({ successMessage: e.target.value })}
                     placeholder="Thanks, we'll be in touch soon."
@@ -99,7 +103,9 @@ export function EnquiryFields({
             {/* The Reason layout's line over its choices (U2). */}
             {c.variant === "reason" ? (
                 <Field optional label="Line over the reasons">
-                    <Input
+                    <BlockText
+                        block="enquiry"
+                        field="reasonLine"
                         value={c.reasonLine ?? ""}
                         onChange={(e) =>
                             patch({ reasonLine: e.target.value || undefined })
@@ -118,7 +124,9 @@ export function EnquiryFields({
                         only={["callLabel", "whatsappLabel"]}
                     />
                     <Field optional label="Note beside Call">
-                        <Input
+                        <BlockText
+                            block="enquiry"
+                            field="callNote"
                             value={c.callNote ?? ""}
                             onChange={(e) =>
                                 patch({ callNote: e.target.value || undefined })
@@ -128,7 +136,9 @@ export function EnquiryFields({
                         />
                     </Field>
                     <Field optional label="Note beside WhatsApp">
-                        <Input
+                        <BlockText
+                            block="enquiry"
+                            field="whatsappNote"
                             value={c.whatsappNote ?? ""}
                             onChange={(e) =>
                                 patch({
@@ -147,7 +157,9 @@ export function EnquiryFields({
             c.variant === "reason" ? (
                 <>
                     <Field optional label="Line beside Send">
-                        <Input
+                        <BlockText
+                            block="enquiry"
+                            field="replyLine"
                             value={c.replyLine ?? ""}
                             onChange={(e) =>
                                 patch({
@@ -159,6 +171,7 @@ export function EnquiryFields({
                         />
                     </Field>
                     <LayoutWordField
+                        field="neededLabel"
                         label="Mark on a box that must be filled"
                         value={c.neededLabel}
                         fallback="(needed)"
@@ -265,6 +278,7 @@ export function EnquiryFields({
                         {field.type === "choice" ? (
                             <Field label="Choices, one a line">
                                 <Textarea
+                                    grow
                                     value={(field.options ?? []).join("\n")}
                                     onChange={(e) =>
                                         patchField(i, {

@@ -76,6 +76,7 @@ function BookingWordFields({
                 <LayoutWordField
                     key={key}
                     label={label}
+                    field={key}
                     value={c[key]}
                     fallback={fallback}
                     onChange={(next) => patch({ [key]: next })}
@@ -166,6 +167,7 @@ export function BookingFields({
             </Field>
             <Field label="Description">
                 <Textarea
+                    grow
                     value={c.description ?? ""}
                     onChange={(e) => patch({ description: e.target.value })}
                     rows={2}
@@ -178,6 +180,7 @@ export function BookingFields({
                 hint="A note customers read before they choose a time."
             >
                 <Textarea
+                    grow
                     value={c.beforeYouBook ?? ""}
                     onChange={(e) =>
                         patch({ beforeYouBook: e.target.value || undefined })

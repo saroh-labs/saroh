@@ -16,6 +16,7 @@ import { pickedSizes } from "@/components/shared/fields/picked-image";
 import { TeamPeople } from "@/components/sites/editor/inspector/team-people";
 import type { PersonContent, PersonCredential } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     CtaActionFields,
     actionOf,
@@ -60,6 +61,7 @@ export function PersonFields({
             {c.variant === "statement" ? (
                 <Field optional label="A line under the heading">
                     <Textarea
+                        grow
                         value={c.intro ?? ""}
                         onChange={(e) =>
                             patch({ intro: e.target.value || undefined })
@@ -225,7 +227,9 @@ export function PersonFields({
                                                 Remove
                                             </Button>
                                         </div>
-                                        <Input
+                                        <BlockText
+                                            block="person"
+                                            field="credentials.detail"
                                             value={row.detail}
                                             aria-label={`Where qualification ${i + 1} is from`}
                                             onChange={(e) =>
@@ -286,6 +290,7 @@ export function PersonFields({
             {team ? null : (
                 <Field optional label="About them">
                     <Textarea
+                        grow
                         value={c.bio ?? ""}
                         onChange={(e) =>
                             patch({ bio: e.target.value || undefined })

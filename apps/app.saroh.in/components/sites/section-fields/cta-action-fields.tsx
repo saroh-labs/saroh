@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 import { BusinessPhoneInput } from "@/components/shared/fields/business-phone-input";
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { EXAMPLES } from "@/lib/edition";
 import type {
     CtaAction,
@@ -300,7 +301,8 @@ export function CtaActionFields({
             ) : null}
             {action.kind === "whatsapp" ? (
                 <Field label="Message to start with">
-                    <Input
+                    <BlockText
+                        field="message"
                         value={action.message ?? ""}
                         onChange={(e) =>
                             onChange({

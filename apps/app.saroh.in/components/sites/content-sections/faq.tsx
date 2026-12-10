@@ -6,6 +6,7 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { FaqContent } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     AskWordFields,
     LayoutWordField,
@@ -34,6 +35,7 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
             </Field>
             <Field label="Intro">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={(e) => patch({ intro: e.target.value })}
                     rows={2}
@@ -55,6 +57,7 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                 <>
                     <LayoutWordField
                         label="Line over the ways to ask"
+                        field="askLine"
                         value={c.askLine}
                         fallback="Not here? Ask us."
                         maxLength={160}
@@ -83,7 +86,9 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                 {(item, set) => (
                     <>
                         <Field label="Question">
-                            <Input
+                            <BlockText
+                                block="faq"
+                                field="items.question"
                                 value={item.question}
                                 onChange={(e) =>
                                     set({ question: e.target.value })
@@ -93,6 +98,7 @@ export function FaqFields({ section, onChange }: SectionFieldsProps<"faq">) {
                         </Field>
                         <Field label="Answer">
                             <Textarea
+                                grow
                                 value={item.answer}
                                 onChange={(e) =>
                                     set({ answer: e.target.value })
