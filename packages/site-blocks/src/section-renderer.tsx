@@ -26,6 +26,7 @@ import type {
 import {
     COMPONENT_VALUES,
     componentDefaults,
+    fieldStylesOf,
     isSectionType,
     resolveVariant,
     sectionFrameOf,
@@ -65,6 +66,7 @@ import VisitUsSection from "./blocks/visit-us";
 import type { CreditFor } from "./booking-flow/api";
 import { ownedKinds, sectionStyleRules } from "./component-theme";
 import { stylesMark } from "./element-theme";
+import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
 import type { ModulePageTopContent } from "./module-page-top";
@@ -73,6 +75,7 @@ import type { PricesActions } from "./prices/api";
 import type { BusinessReach } from "./reach-links";
 import { sectionRendersNothing } from "./section-empty";
 import type { SiteFixtures } from "./site-fixtures";
+import { levelTextRules } from "./text-theme";
 
 /**
  * One section of a published page, as the snapshot carries it.
@@ -100,8 +103,23 @@ export interface Section {
  * than throwing, so a snapshot published against a newer contract (with a
  * section type this build does not know) degrades gracefully instead of
  * crashing the whole page.
+ *
+ * A section with element styles (DEC-295, `content.fieldStyles`) hands
+ * them to the pieces that draw its fields (`field-styles.tsx`).
  */
-export default function SectionRenderer({
+export default function SectionRenderer(
+    props: React.ComponentProps<typeof SectionBlock>,
+) {
+    const fieldStyles = fieldStylesOf(props.section.content);
+    const block = <SectionBlock {...props} />;
+    return fieldStyles ? (
+        <FieldStylesProvider styles={fieldStyles}>{block}</FieldStylesProvider>
+    ) : (
+        block
+    );
+}
+
+function SectionBlock({
     section,
     apiUrl,
     bookHref,
@@ -758,7 +776,14 @@ export function PageSections({
                     const at = `[data-site-styled="${styled}"]`;
                     sectionSheets.set(
                         styled,
-                        sectionStyleRules(`${at}${at}`, lookId, styles),
+                        sectionStyleRules(`${at}${at}`, lookId, styles) +
+                            // Its text and box (DEC-295), outranking the site's.
+                            levelTextRules(
+                                `${at}${at}`,
+                                `${at}${at}[data-site-section]`,
+                                styles,
+                                { look: lookId },
+                            ),
                     );
                 }
                 // A feed-backed block with nothing to show (`section-empty`):

@@ -27,6 +27,7 @@ import { parseAccount } from "./site-account";
 import type { SiteChrome } from "./site-chrome";
 import { readChrome } from "./site-chrome";
 import type { BoxStyle, StyleGround, TextStyles } from "./text-styles";
+import { levelStyleVariables } from "./text-styles";
 import type { SiteTypeScale } from "./type-scale";
 import { parseTypeScale, typeScaleVariables } from "./type-scale";
 
@@ -454,6 +455,9 @@ export function siteStyleVariables(style: SiteStyle): Record<string, string> {
         ...typeScaleVariables(style.type),
         // Component choices, by word (DEC-237): none for a site with none.
         ...componentStyleVariables(style.components),
+        // Text and box (DEC-295), as JSON the renderer re-checks: none for a
+        // site with none.
+        ...levelStyleVariables(style),
     };
     // A look draws in safe colours (KD4); Classic keeps exactly these.
     return withLookColours(style, vars);

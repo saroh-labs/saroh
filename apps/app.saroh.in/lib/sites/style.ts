@@ -9,6 +9,7 @@
  */
 
 import type {
+    BoxStyle,
     ComponentKind,
     ComponentStyles,
     LookId,
@@ -23,6 +24,7 @@ import {
     componentDefaults,
     componentStyleVariables,
     fontPairVariables,
+    levelStyleVariables,
     paletteVariables,
     siteFontFamilyVariables,
     typeScaleVariables,
@@ -116,8 +118,9 @@ export interface SiteStyle {
     chrome?: SiteChrome;
     /** The customer account's layouts (KTD-8); the same rule. */
     account?: SiteAccountStyle;
-    /** Text by kind (DEC-295): a role's family, size, weight and more. */
+    /** The site's text by kind and its box (DEC-295); absent until set. */
     text?: TextStyles;
+    box?: BoxStyle;
 }
 
 /**
@@ -367,6 +370,8 @@ export function resolveStyleVariables(
     Object.assign(vars, typeScaleVariables(style.type));
     // Component choices, by word (DEC-237), as the API's resolver emits them.
     Object.assign(vars, componentStyleVariables(style.components));
+    // Text and box (DEC-295), as the API's resolver emits them.
+    Object.assign(vars, levelStyleVariables(style));
     // A look draws in safe colours, by the contract's one rule, as
     // publishing does (DEC-172, KD4). Classic's variables are unchanged.
     return withLookColours(style, vars);
