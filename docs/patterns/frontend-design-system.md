@@ -332,7 +332,7 @@ Keep them apart; each lives in one place and one stored key.
   ConfirmDialog, RadioCards/ChoiceGroup, CheckRow, SectionList, ListCard,
   FailedRead) live in `@saroh/ui` so both apps draw the same ones; its scan
   is `apps/accounts.saroh.in/lib/consistency/shared-pieces.test.ts`, and
-  `check:dupes` reads its `app`, `components` and `lib`. Every phone field
+  `check:dupes` reads its `app`, `components` and `lib`. **Merchant sites and the website editor joined on 10 Dec (DEC-295):** `packages/site-blocks/src`, `packages/block-contract/src`, saroh.app's `app`, `components` and `lib`, and `apps/app.saroh.in/components/sites`. A layout, helper or hook used twice lives once and is imported (`blocks/layout-kit.tsx` for block pieces, `@saroh/ui` for editor pieces). Every phone field
   in accounts is `PhoneInput lockCountry="IN"`.
 
     | Piece                                     | The one                                                                               | Don't hand-draw                                                               |
