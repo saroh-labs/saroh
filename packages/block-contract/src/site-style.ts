@@ -3,6 +3,7 @@ import {
     componentStyleVariables,
     pickComponentStyles,
 } from "./component-styles";
+import type { ColourRole } from "./element-styles";
 import type { FontPairKey } from "./fonts";
 import { DEFAULT_FONT_PAIR, fontPairVariables, isFontPairKey } from "./fonts";
 import type { LookId } from "./looks";
@@ -24,6 +25,7 @@ import type { SiteAccountStyle } from "./site-account";
 import { parseAccount } from "./site-account";
 import type { SiteChrome } from "./site-chrome";
 import { readChrome } from "./site-chrome";
+import type { BoxStyle, StyleGround, TextStyles } from "./text-styles";
 import type { SiteTypeScale } from "./type-scale";
 import { parseTypeScale, typeScaleVariables } from "./type-scale";
 
@@ -248,6 +250,41 @@ export interface SiteStyle {
      * `look` is; absent draws today's account.
      */
     account?: SiteAccountStyle;
+    /**
+     * The site's text by kind and its box (DEC-295, `text-styles.ts`).
+     * ABSENT until the owner sets one, for the reason `look` is.
+     */
+    text?: TextStyles;
+    box?: BoxStyle;
+}
+
+/** The variable each style colour role reads (as `component-theme.ts`). */
+const ROLE_VARIABLES: Record<ColourRole, string> = {
+    accent: "--site-accent",
+    tint: "--site-tint",
+    fg: "--site-fg",
+    surface: "--site-surface",
+    bg: "--site-bg",
+    rule: "--site-rule",
+};
+
+/**
+ * The page ground and each role's colour as `#RRGGBB`, for checking a
+ * site's text colours (`parseLevelStyles`) in the colours it publishes in.
+ */
+export function siteStyleGround(style: SiteStyle): StyleGround {
+    const vars = siteStyleVariables(style);
+    const hex = (name: string) => {
+        const triple = vars[name];
+        return triple ? (hslTripleToHex(triple) ?? undefined) : undefined;
+    };
+    const palette: StyleGround["palette"] = {};
+    for (const [role, name] of Object.entries(ROLE_VARIABLES)) {
+        const value =
+            hex(name) ?? (role === "rule" ? hex("--site-border") : undefined);
+        if (value) palette[role as ColourRole] = value;
+    }
+    return { ground: hex("--site-bg"), palette };
 }
 
 /** The look a site has before anyone chooses anything: today's appearance. */

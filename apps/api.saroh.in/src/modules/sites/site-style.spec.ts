@@ -625,3 +625,58 @@ describe("customer account layouts (KTD-8, KTD-6b)", () => {
         }
     });
 });
+
+describe("text and box styles (DEC-295)", () => {
+    function refusal(style: unknown): unknown {
+        try {
+            parseSiteStyle(style);
+        } catch (e) {
+            expect(e).toBeInstanceOf(BadRequestException);
+            return (e as BadRequestException).getResponse();
+        }
+        throw new Error("expected a refusal");
+    }
+
+    it("leaves a style without them byte for byte as it was", () => {
+        const saved = parseSiteStyle({ colours: { accent: "teal" } });
+        const again = parseSiteStyle({ ...saved, text: null, box: {} });
+        expect(JSON.stringify(again)).toBe(JSON.stringify(saved));
+        expect(again).not.toHaveProperty("text");
+        expect(again).not.toHaveProperty("box");
+    });
+
+    it("keeps the text and box that were set, and again when read back", () => {
+        const style = parseSiteStyle({
+            text: { heading: { size: "xl", weight: 600 } },
+            box: { margin: 0 },
+        });
+        expect(style.text).toEqual({ heading: { size: "xl", weight: 600 } });
+        expect(style.box).toEqual({ margin: 0 });
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("refuses a size below the floor in the house words, naming the field", () => {
+        expect(refusal({ text: { body: { size: 8 } } })).toMatchObject({
+            message: "A text size is one of the steps, or 12px to 120px",
+            details: { field: "text.body.size" },
+        });
+    });
+
+    it("refuses a text colour that doesn't read on the page, offering the nearest", () => {
+        expect(
+            refusal({ text: { body: { colour: "#CCCCCC" } } }),
+        ).toMatchObject({
+            message: expect.stringMatching(
+                /^This text colour is hard to read on its background; the nearest that reads is #[0-9A-F]{6}$/,
+            ),
+            details: { field: "text.body.colour" },
+        });
+    });
+
+    it("refuses margins past 240px", () => {
+        expect(refusal({ box: { margin: 300 } })).toMatchObject({
+            message: "Spacing is one of the steps, or 0px to 240px",
+            details: { field: "box.margin" },
+        });
+    });
+});

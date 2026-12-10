@@ -1,13 +1,10 @@
 import { z } from "zod";
 
 import { COMPONENT_STYLE_OPTIONS } from "./component-styles";
-import {
-    buttonElementStyleSchema,
-    imageStyleSchema,
-    sectionStylesSchema,
-} from "./element-styles";
+import { buttonElementStyleSchema, imageStyleSchema } from "./element-styles";
 import { imagePlaceholderSchema, imageWidthsSchema } from "./image-variants";
 import { parseSectionFrame } from "./section-frame";
+import { parseFieldStyles, sectionStylesSchema } from "./text-styles";
 
 /**
  * Versioned section contract (Stage 2 — S2-001).
@@ -2420,7 +2417,11 @@ export function parseSectionContent(
                     ...issue,
                     path: ["frame", ...issue.path],
                 })),
-                message: `Invalid frame for section "${type}" v${version}`,
+                // A style's own sentence when it has one (DEC-295).
+                message:
+                    settings.error.issues.find((i) => i.code === "custom")
+                        ?.message ??
+                    `Invalid frame for section "${type}" v${version}`,
             },
         };
     }
@@ -2431,10 +2432,43 @@ export function parseSectionContent(
 
     const parsed: unknown = result.data;
     const extra = { ...frame.frame, ...own };
-    const data: unknown =
+    const withFrame: unknown =
         Object.keys(extra).length > 0
             ? { ...(parsed as Record<string, unknown>), ...extra }
             : parsed;
+
+    /*
+     * Element styles (DEC-295), keyed by field path and read off the raw
+     * content like the frame. A path the content no longer has is dropped;
+     * a style that is not one is refused.
+     */
+    const fieldStyles = parseFieldStyles(
+        (content as { fieldStyles?: unknown }).fieldStyles,
+        withFrame,
+        settings?.success ? settings.data.styles?.box?.background : undefined,
+    );
+    if (!fieldStyles.ok) {
+        return {
+            success: false,
+            error: {
+                code: "INVALID_CONTENT",
+                type,
+                version,
+                issues: fieldStyles.problems.map((problem) => ({
+                    code: "custom",
+                    path: problem.field.split("."),
+                    message: problem.message,
+                })),
+                message: fieldStyles.problems[0].message,
+            },
+        };
+    }
+    const data: unknown = fieldStyles.fieldStyles
+        ? {
+              ...(withFrame as Record<string, unknown>),
+              fieldStyles: fieldStyles.fieldStyles,
+          }
+        : withFrame;
 
     return { success: true, data, contract };
 }

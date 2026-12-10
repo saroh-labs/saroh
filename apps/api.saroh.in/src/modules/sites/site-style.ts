@@ -7,6 +7,8 @@ import {
     isComponentOption,
     parseAccount,
     parseChrome,
+    parseLevelStyles,
+    siteStyleGround,
 } from "@saroh/block-contract";
 import type { SiteStyle, StyleRow, StyleScalar } from "@saroh/templates";
 import {
@@ -78,6 +80,8 @@ export function parseSiteStyle(input: unknown): SiteStyle {
         brandColour?: unknown;
         chrome?: unknown;
         account?: unknown;
+        text?: unknown;
+        box?: unknown;
     };
 
     if (raw.colours !== undefined) {
@@ -211,6 +215,17 @@ export function parseSiteStyle(input: unknown): SiteStyle {
         });
     }
     if (account.account) base.account = account.account;
+
+    // Text and box styles (DEC-295): refused with every field named, each
+    // text colour checked on the page ground this style publishes in.
+    // Null or `{}` is no key at all, so an untouched style stays byte for byte.
+    const level = parseLevelStyles(
+        { text: raw.text, box: raw.box },
+        siteStyleGround(base),
+    );
+    if (!level.ok) throw styleProblems(level.problems);
+    if (level.text) base.text = level.text;
+    if (level.box) base.box = level.box;
 
     return base;
 }
