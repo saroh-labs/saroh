@@ -511,6 +511,8 @@ const renderedJournal = z.object({
     shortDates: z.boolean().optional(),
     /** The lead-and-two layout's link to every post (5 Dec). */
     indexLabel: z.string().optional(),
+    /** The lead layout's button to the whole post (10 Dec). */
+    continueLabel: z.string().optional(),
 });
 
 /**

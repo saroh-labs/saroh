@@ -10,6 +10,7 @@ import { cn } from "../lib/utils";
 import { placesLeftWords } from "../live/live-words";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import { FRONT_TYPE, FRONT_WRAP, frontButton, LookEyebrow } from "./look-front";
+import { formatDuration } from "./service-words";
 import type { TimetableShow } from "./timetable-look";
 import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
 import { dateOn, nowWords, SessionRow } from "./timetable-week";
@@ -240,9 +241,12 @@ export function TimetableToday({
                                         {s.serviceName}
                                     </h3>
                                     <span className="text-site-muted text-[14px]">
-                                        {who
-                                            ? `${who} · ${s.durationMinutes} min`
-                                            : `${s.durationMinutes} min`}
+                                        {[
+                                            who,
+                                            formatDuration(s.durationMinutes),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
                                     </span>
                                     <span className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                         <span

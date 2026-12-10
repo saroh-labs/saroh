@@ -54,7 +54,7 @@ const WORDS: [SectionType, Record<string, unknown>][] = [
         },
     ],
     ["visitUs", { directionsLabel: "Find us", callLabel: "Ring" }],
-    ["journal", { indexLabel: "Every story" }],
+    ["journal", { indexLabel: "Every story", continueLabel: "Read on" }],
     ["plans", { leadNote: "Pause or stop any month" }],
     ["productGrid", { rowButton: true, buttonStyle: "soft" }],
     [

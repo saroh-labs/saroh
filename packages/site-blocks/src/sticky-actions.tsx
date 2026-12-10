@@ -13,7 +13,11 @@ import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
 import { SiteDock } from "./site-dock";
 import type { SiteHeaderAction } from "./site-header-menu";
 import { useCurrentPath } from "./site-header-menu";
-import { chromeActionShows, chromePageKind } from "./site-primary-action";
+import {
+    chromeActionShows,
+    chromePageKind,
+    isBookAction,
+} from "./site-primary-action";
 
 /**
  * ONE FIXED BAR ON A PHONE, and ONE FILLED BUTTON PER VIEW, kept in one
@@ -87,16 +91,6 @@ export function footTaken(doc: Document): boolean {
         doc.querySelector("[data-site-consent]") !== null ||
         doc.querySelector('[role="dialog"][aria-modal="true"]') !== null
     );
-}
-
-/** Whether the site's main action is its booking page. */
-function isBookAction(action: SiteHeaderAction, basePath: string): boolean {
-    if (action.kind) return action.kind === "book";
-    const own =
-        basePath && action.href.startsWith(basePath)
-            ? action.href.slice(basePath.length)
-            : action.href;
-    return own === "/book" || own.startsWith("/book?");
 }
 
 const BAR: Record<"folio" | "quiet", string> = {

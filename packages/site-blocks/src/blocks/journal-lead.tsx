@@ -33,10 +33,16 @@ export interface LeadPost {
 const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
+/** The lead's button words when the merchant set none (`continueLabel`). */
+export const CONTINUE_READING = "Continue reading";
+
 export function JournalLead({
     post,
     titled,
+    continueLabel = CONTINUE_READING,
 }: {
+    /** The button to the whole post, in the merchant's words. */
+    continueLabel?: string;
     post: LeadPost;
     /** True when the section draws a title of its own above, so this is h3. */
     titled: boolean;
@@ -99,7 +105,7 @@ export function JournalLead({
                     href={post.href}
                     className={layoutButton(undefined, "fill")}
                 >
-                    Continue reading
+                    {continueLabel}
                     <span className="sr-only">: {post.title}</span>
                 </SiteLink>
             </p>

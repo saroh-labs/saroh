@@ -4652,16 +4652,6 @@
         {
             "lines": 6,
             "files": [
-                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
-                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
-            ],
-            "windows": [
-                "7df6832f801a"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "apps/app.saroh.in/components/sites/test-releases/open-on-test-address.tsx",
                 "apps/app.saroh.in/components/sites/test-releases/release-screen.tsx"
             ],
@@ -5594,16 +5584,6 @@
             ],
             "windows": [
                 "7da0be3a4d9f"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/journal-lead-two.tsx",
-                "packages/site-blocks/src/blocks/journal-look.tsx"
-            ],
-            "windows": [
-                "7822efd835f9"
             ]
         },
         {

@@ -91,6 +91,23 @@ export function sitePrimaryAction({
     };
 }
 
+/**
+ * Whether the site's main action is its booking page: the Book bar's and
+ * the footer's Book read the same answer. An action with no kind is read
+ * by its address.
+ */
+export function isBookAction(
+    action: { href: string; kind?: SitePrimaryKind | null },
+    basePath = "",
+): boolean {
+    if (action.kind) return action.kind === "book";
+    const own =
+        basePath && action.href.startsWith(basePath)
+            ? action.href.slice(basePath.length)
+            : action.href;
+    return own === "/book" || own.startsWith("/book?");
+}
+
 /** A page or a menu entry: an address, and its module kind when it has one. */
 interface KindedEntry {
     href: string;

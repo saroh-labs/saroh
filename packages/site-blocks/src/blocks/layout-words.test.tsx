@@ -30,7 +30,9 @@ import { FaqBand } from "./faq-band";
 import { FaqSplit } from "./faq-split";
 import { GalleryFeature } from "./gallery-feature";
 import { ShelfPanel } from "./hero-shelf";
+import { JournalLead } from "./journal-lead";
 import { JournalLeadTwo } from "./journal-lead-two";
+import { LookLead } from "./journal-look";
 import { PlansClub } from "./plans-club";
 import ProductGridSection from "./product-grid";
 import { ProjectCaseRows } from "./projects-case-rows";
@@ -419,6 +421,36 @@ describe("journal lead and two's link", () => {
         );
         expect(after).toContain("Every story");
         expect(after).not.toContain("All posts");
+    });
+
+    it("the lead's Continue reading, or the merchant's words (Classic and a look)", () => {
+        const post = {
+            href: "/j/one",
+            title: "One",
+            image: null,
+            date: null,
+            dateTime: null,
+            dek: null,
+            minutes: null,
+            paragraphs: [],
+        };
+        expect(text(render(<JournalLead post={post} titled />))).toContain(
+            "Continue reading",
+        );
+        for (const drawn of [
+            <JournalLead key="c" post={post} titled continueLabel="Read on" />,
+            <LookLead
+                key="q"
+                look="quiet"
+                post={post}
+                titled
+                continueLabel="Read on"
+            />,
+        ]) {
+            const said = text(render(drawn));
+            expect(said).toContain("Read on");
+            expect(said).not.toContain("Continue reading");
+        }
     });
 });
 
