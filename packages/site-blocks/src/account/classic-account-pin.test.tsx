@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { AccountHeader, SiteChromeFrame } from "./account-header";
+import { SiteChromeFrame } from "./account-header";
 import { AccountHome } from "./account-home";
+import { AccountLayoutFrame } from "./account-layout";
 import type { AccountView, AccountHome as HomeData } from "./model";
 import { AccountOrders } from "./orders-list";
 import {
@@ -13,14 +14,15 @@ import {
     smallPrimaryButton,
     Tag,
 } from "./parts";
-import { AccountTabBar } from "./tab-bar";
 
 /**
  * Classic's account, pinned (DEC-172, plan U12).
  *
- * Written BEFORE the looks' account landed: a site with no look keeps its
- * account exactly as it was (the compact header, the tab bar fixed to a
- * phone's foot, the cards), so nothing a look adds may reach these.
+ * Written BEFORE the looks' account landed, so nothing a look adds may
+ * reach these. Moved once, with the owner's yes (10 Dec): Classic's frame
+ * is now the looks' account of U14 (`menu`, in the site's own header and
+ * footer, five tabs in a phone's bar, the way back over the title); the
+ * pages and cards stay as they were.
  */
 
 vi.mock("next/navigation", () => ({
@@ -85,11 +87,12 @@ const API = {
 };
 
 describe("Classic's account is pinned", () => {
-    it("the frame leaves the site's header and footer out", () => {
+    it("the frame keeps the site's header and footer", () => {
         expect(
             renderToStaticMarkup(
                 <SiteChromeFrame
                     account
+                    accountLayout
                     header={<header>site header</header>}
                     footer={<footer>site footer</footer>}
                 >
@@ -99,17 +102,20 @@ describe("Classic's account is pinned", () => {
         ).toMatchSnapshot();
     });
 
-    it("the compact header and the tab bar", () => {
+    it("the account's frame: the tabs, the way back and the title", () => {
         expect(
             renderToStaticMarkup(
-                <>
-                    <AccountHeader
-                        businessName="Prana Yoga"
-                        tabs={ACCOUNT.tabs}
-                        name={ACCOUNT.name}
-                    />
-                    <AccountTabBar tabs={ACCOUNT.tabs} unreadMessages={1} />
-                </>,
+                <AccountLayoutFrame
+                    layout="menu"
+                    businessName="Prana Yoga"
+                    tabs={ACCOUNT.tabs}
+                    name={ACCOUNT.name}
+                    email={ACCOUNT.email}
+                    unreadMessages={1}
+                    greeting="Good morning"
+                >
+                    <p>page</p>
+                </AccountLayoutFrame>,
             ),
         ).toMatchSnapshot();
     });

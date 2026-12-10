@@ -375,8 +375,10 @@ export default async function SiteLayout({
     // The owner's header and footer layouts (KTD-6); none is today's. A
     // Classic site with one is drawn in a look's parts, with its one bar.
     const chrome = chromeOf(snapshot.site.style?.chrome);
-    // The customer account's layouts (KTD-8); none is today's account.
-    const accountLayout = accountOf(snapshot.site.style?.account) !== undefined;
+    // The customer account's layouts (KTD-8). Classic always has one:
+    // `menu` when the owner picked none (owner, 10 Dec), in the site's chrome.
+    const accountLayout =
+        !look || accountOf(snapshot.site.style?.account) !== undefined;
     const barLook = headerLookOf(look, chrome);
     const drawnChrome = barLook ?? footerLookOf(look, chrome);
     const session: SiteSession | null =
