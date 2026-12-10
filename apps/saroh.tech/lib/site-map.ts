@@ -406,17 +406,17 @@ export const PAGES: SitePage[] = [
     legal(
         "privacy",
         "Privacy",
-        "What Saroh collects, where it is stored, and what stays in your browser.",
+        "Saroh's privacy notice: who is responsible for your data, what Saroh collects, where it is stored, and what stays in your browser.",
     ),
     legal(
         "cookies",
         "Cookies",
-        "The cookies and browser storage saroh.tech uses. No analytics cookies.",
+        "The two cookies saroh.tech can set, what each does and how long it lasts, and what the free tools keep in your browser. No analytics or ad cookies.",
     ),
     legal(
         "billing",
         "Billing",
-        "How paying for Saroh works, what happens to your customers' money, and how to leave.",
+        "How paying for Saroh works on saroh.tech: plans and renewals, what happens to your customers' money, and how to leave.",
     ),
     {
         ...hub(
@@ -472,7 +472,7 @@ export const PAGES: SitePage[] = [
         "late-fee-calculator",
         "Late fee calculator",
         "Late fee calculator for overdue invoices | Saroh",
-        "Work out the late fee on an overdue invoice in your browser. No sign-up.",
+        "Work out the late fee on an overdue invoice, as a flat fee or a % a month or year, and copy the line to add to the invoice. No sign-up.",
         "Late fee calculator",
     ),
     tool(
@@ -513,7 +513,7 @@ export const PAGES: SitePage[] = [
             "/guides",
             "guides",
             "Guides to quotes, invoices and getting paid | Saroh",
-            "Plain answers on writing invoices and quotes, asking for payment and setting your rate.",
+            "Plain guides to writing an invoice or a quote, asking for payment, payment terms, deposits and setting your rate, with examples to copy.",
             "Guides",
             "Guides",
         ),
