@@ -15,6 +15,7 @@ import type { SectionFieldsProps } from "@/components/sites/section-fields/props
 import { useGridCatalogue } from "@/components/sites/selling-sections/use-grid-catalogue";
 import type { GalleryContent, GalleryImage } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { LookbookItemFields } from "./lookbook-item-fields";
 
 /**
@@ -84,6 +85,7 @@ function GalleryFieldsView({
                 <>
                     <LayoutWordField
                         label="Heading"
+                        field="title"
                         value={c.title}
                         fallback=""
                         maxLength={160}
@@ -93,6 +95,7 @@ function GalleryFieldsView({
                     />
                     <LayoutWordField
                         label="Line under the heading"
+                        field="intro"
                         value={c.intro}
                         fallback=""
                         maxLength={600}
@@ -163,7 +166,9 @@ function GalleryFieldsView({
                             </Button>
                         </div>
                         {/* A line under the photo (U2), on the site under it. */}
-                        <Input
+                        <BlockText
+                            block="gallery"
+                            field="images.caption"
                             value={img.caption ?? ""}
                             onChange={(e) =>
                                 setCaptioned(

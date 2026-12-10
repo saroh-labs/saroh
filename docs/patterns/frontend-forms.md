@@ -519,6 +519,15 @@ preview under its fields, from the draft.
   text `<textarea>` or raw `<label>` is left but one (the autopay timing
   card, a radio card with a timeline in it). A label is `Field`, or
   `Label` with `htmlFor` where it sits beside its control in one row.
+- **Current** — **Long block text grows** (DEC-295, 10 Dec). A website
+  editor field is drawn by `BlockText`
+  (`components/sites/section-fields/block-text.tsx`): a `Textarea grow`
+  (2 to 10 lines, then it scrolls) when `isLongText` (`long-text.ts`) says
+  the field is long, else an `Input`. Long is a description, body, quote,
+  line, note, summary, intro, answer or message, or a contract max over 80
+  characters; headings, names, labels, links and prices stay one line.
+  Enter adds no line break there; a field whose site keeps line breaks is
+  already a `Textarea grow`.
 - **Current** — **A choice is one of five pieces, by what is chosen**
   (10 Oct). All but the tick are a radio group to a screen reader and a
   keyboard: one tab stop, and the arrows move the choice.

@@ -258,6 +258,7 @@ export function ProductGridFieldsView({
             />
             <Field optional label="A line under the products">
                 <Textarea
+                    grow
                     value={c.note ?? ""}
                     onChange={(e) =>
                         patch({ note: e.target.value || undefined })

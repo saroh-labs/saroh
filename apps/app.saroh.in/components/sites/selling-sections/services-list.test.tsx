@@ -82,9 +82,12 @@ function click(el: HTMLElement) {
     });
 }
 
-function type(input: HTMLInputElement, value: string) {
+/** Long words are a growing text box (DEC-295), short ones an input. */
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function type(input: TextField, value: string) {
     const descriptor = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
+        Object.getPrototypeOf(input) as object,
         "value",
     );
     act(() => {
@@ -153,9 +156,9 @@ describe("the services list's display options (G16)", () => {
 
     it("writes each service's button, and empty keeps its own Book", () => {
         const buttonField = () => {
-            const found = Array.from(host.querySelectorAll("input")).find(
-                (i) => i.placeholder === "Choose a time",
-            );
+            const found = Array.from(
+                host.querySelectorAll<TextField>("input, textarea"),
+            ).find((i) => i.placeholder === "Choose a time");
             if (!found) throw new Error("No button field");
             return found;
         };
@@ -205,9 +208,9 @@ describe("the menu look's headings (DEC-237)", () => {
 
 describe("the Next open look's words (5 Dec)", () => {
     const field = (placeholder: string) => {
-        const found = Array.from(host.querySelectorAll("input")).find(
-            (i) => i.placeholder === placeholder,
-        );
+        const found = Array.from(
+            host.querySelectorAll<TextField>("input, textarea"),
+        ).find((i) => i.placeholder === placeholder);
         if (!found) throw new Error(`No "${placeholder}" field`);
         return found;
     };

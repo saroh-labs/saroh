@@ -22,6 +22,7 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { TimetableContent } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     hiddenFlag,
     wordsOrAbsent,
@@ -96,6 +97,7 @@ export function TimetableFields({
             </Field>
             <Field optional label="A line under it">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={(e) =>
                         patch({ intro: e.target.value || undefined })
@@ -246,7 +248,9 @@ export function TimetableFields({
                         />
                     </Field>
                     <Field optional label="When no classes are left">
-                        <Input
+                        <BlockText
+                            block="timetable"
+                            field="emptyText"
                             value={c.emptyText ?? ""}
                             maxLength={160}
                             onChange={(e) =>

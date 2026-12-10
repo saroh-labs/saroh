@@ -24,6 +24,7 @@ import { usePickerRead } from "@/lib/sites/use-picker";
 import { visitPlaceChoice } from "@/lib/sites/visit-place";
 import type { VisitPlacesRead } from "@/lib/stores/storefronts";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { TextLink } from "@saroh/ui/text-link";
@@ -194,7 +195,9 @@ export function VisitUsFields({
                 />
             </div>
             <Field optional label="A line under the address">
-                <Input
+                <BlockText
+                    block="visitUs"
+                    field="extraLine"
                     value={c.extraLine ?? ""}
                     onChange={(e) =>
                         patch({ extraLine: e.target.value || undefined })
@@ -208,6 +211,7 @@ export function VisitUsFields({
                 <>
                     <LayoutWordField
                         label="Directions button"
+                        field="directionsLabel"
                         value={c.directionsLabel}
                         fallback="Directions"
                         onChange={(directionsLabel) =>
@@ -216,12 +220,14 @@ export function VisitUsFields({
                     />
                     <LayoutWordField
                         label="Call button"
+                        field="callLabel"
                         value={c.callLabel}
                         fallback="Call"
                         onChange={(callLabel) => patch({ callLabel })}
                     />
                     <LayoutWordField
                         label="WhatsApp button"
+                        field="whatsappLabel"
                         value={c.whatsappLabel}
                         fallback="WhatsApp"
                         onChange={(whatsappLabel) => patch({ whatsappLabel })}

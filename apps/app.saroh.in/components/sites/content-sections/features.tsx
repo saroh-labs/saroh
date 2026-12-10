@@ -62,6 +62,7 @@ export function FeaturesFields({
             </Field>
             <Field label="Intro">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={(e) => patch({ intro: e.target.value })}
                     rows={2}
@@ -110,6 +111,7 @@ export function FeaturesFields({
                         </Field>
                         <Field optional label="Detail">
                             <Textarea
+                                grow
                                 value={item.body ?? ""}
                                 onChange={(e) => set({ body: e.target.value })}
                                 rows={3}
@@ -152,6 +154,7 @@ export function FeaturesFields({
             ) : null}
             <Field optional label="Note under the points">
                 <Textarea
+                    grow
                     value={c.note ?? ""}
                     onChange={(e) =>
                         patch({ note: e.target.value || undefined })

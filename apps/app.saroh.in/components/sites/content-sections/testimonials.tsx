@@ -82,6 +82,7 @@ export function TestimonialsFields({
                     <>
                         <Field label="Quote">
                             <Textarea
+                                grow
                                 value={item.quote}
                                 onChange={(e) => set({ quote: e.target.value })}
                                 rows={3}

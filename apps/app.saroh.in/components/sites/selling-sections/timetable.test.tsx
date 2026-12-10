@@ -56,17 +56,20 @@ function toggle(label: string): HTMLElement {
     return found;
 }
 
-function field(placeholder: string): HTMLInputElement {
-    const found = Array.from(host.querySelectorAll("input")).find(
-        (i) => i.placeholder === placeholder,
-    );
+function field(placeholder: string): TextField {
+    const found = Array.from(
+        host.querySelectorAll<TextField>("input, textarea"),
+    ).find((i) => i.placeholder === placeholder);
     if (!found) throw new Error(`No "${placeholder}" field`);
     return found;
 }
 
-function type(input: HTMLInputElement, value: string) {
+/** Long words are a growing text box (DEC-295), short ones an input. */
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function type(input: TextField, value: string) {
     const descriptor = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
+        Object.getPrototypeOf(input) as object,
         "value",
     );
     act(() => {
