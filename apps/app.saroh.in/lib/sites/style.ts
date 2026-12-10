@@ -16,6 +16,7 @@ import type {
     SiteChrome,
     SitePalette,
     SiteTypeScale,
+    TextStyles,
 } from "@saroh/block-contract";
 import {
     COMPONENT_KINDS,
@@ -23,6 +24,7 @@ import {
     componentStyleVariables,
     fontPairVariables,
     paletteVariables,
+    siteFontFamilyVariables,
     typeScaleVariables,
     withLookColours,
 } from "@saroh/block-contract";
@@ -114,6 +116,8 @@ export interface SiteStyle {
     chrome?: SiteChrome;
     /** The customer account's layouts (KTD-8); the same rule. */
     account?: SiteAccountStyle;
+    /** Text by kind (DEC-295): a role's family, size, weight and more. */
+    text?: TextStyles;
 }
 
 /**
@@ -355,6 +359,8 @@ export function resolveStyleVariables(
     // The pair's KEY, as the API's resolver emits it: `SiteTheme` turns it
     // into stacks from its own list. None for the default pair, as there.
     Object.assign(vars, fontPairVariables(style.fontPair));
+    // A Google family a role's text sets wins its role (DEC-295), as the API resolves it.
+    Object.assign(vars, siteFontFamilyVariables(style.text));
     // A template's exact colours and type scale (DEC-090), by the contract's
     // one rule, as the API's resolver applies them.
     if (style.palette) Object.assign(vars, paletteVariables(style.palette));

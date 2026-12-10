@@ -131,6 +131,11 @@ export interface PublicationSite {
      */
     styleVariables?: Record<string, string> | null;
     /**
+     * The chosen Google families' files (DEC-295), on Saroh's storage:
+     * `SiteFontFiles[]`, re-checked by `SiteTheme` before any is written.
+     */
+    fonts?: unknown;
+    /**
      * The merchant's style choices as published. The renderer reads only
      * `chrome` from it (the header and footer layouts, KTD-6), re-checked
      * by `chromeOf`, and `account` (the customer account's layouts, KTD-8),

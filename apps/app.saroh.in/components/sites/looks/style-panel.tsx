@@ -1,6 +1,7 @@
 "use client";
 
 import type { LookId, SitePalette } from "@saroh/block-contract";
+import { PICKABLE_FONT_PAIRS } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { TabStrip } from "@saroh/ui/tabs";
@@ -34,6 +35,7 @@ import { ChromePicker, ChromeRow } from "./chrome-picker";
 import { Chip, ColourRow, SwatchGrid, unreadableWords } from "./colour-picker";
 import { ComponentStyleList, ComponentStylesRow } from "./component-styles";
 import { DraftTools } from "./draft-tools";
+import { FontPicker } from "./font-picker";
 import type { LookChanges } from "./look-changes";
 import { LookChangesPanel, ROW_NAMES } from "./look-changes";
 import type { LookChoices } from "./look-picker";
@@ -368,8 +370,42 @@ export function StylePanel({
                 {templateRow}
             </div>
         ) : null;
+    // Any Google family for headings and body (DEC-295), over the pair's:
+    // `style.text.<role>.family`. Needs the site, to fetch a family's files.
+    const siteId = siteIcon?.siteId;
+    function setRoleFamily(role: "heading" | "body", family: string | null) {
+        const { family: _previous, ...roleRest } = style.text?.[role] ?? {};
+        const roleStyle = family ? { ...roleRest, family } : roleRest;
+        const text = { ...style.text, [role]: roleStyle };
+        if (Object.keys(roleStyle).length === 0) delete text[role];
+        const { text: _text, ...rest } = style;
+        onChange(Object.keys(text).length > 0 ? { ...rest, text } : rest);
+    }
+    const roleFonts = siteId
+        ? (["heading", "body"] as const).map((role) => (
+              <FontPicker
+                  key={role}
+                  label={role === "heading" ? "Headings" : "Body"}
+                  value={style.text?.[role]?.family}
+                  presets={PICKABLE_FONT_PAIRS.map(
+                      (p) => p[role].family,
+                  ).filter(
+                      (f, i, all): f is string =>
+                          f !== null && all.indexOf(f) === i,
+                  )}
+                  onChoose={(family) => setRoleFamily(role, family)}
+                  prepare={async (family) => {
+                      // Loaded on use, as the site icon's save is.
+                      const { prepareSiteFont } =
+                          await import("@/lib/sites/actions");
+                      const r = await prepareSiteFont(siteId, family);
+                      return r.ok ? r.data : null;
+                  }}
+              />
+          ))
+        : null;
     // The pairing picker (DEC-046); an older API serving no pairs shows none.
-    const fontsGroup =
+    const pairPicker =
         fontPairs.length > 0 ? (
             <TypefacePicker
                 pairs={fontPairs}
@@ -383,6 +419,13 @@ export function StylePanel({
                         : undefined
                 }
             />
+        ) : null;
+    const fontsGroup =
+        pairPicker || roleFonts ? (
+            <>
+                {pairPicker}
+                {roleFonts}
+            </>
         ) : null;
     const logoGroup = siteIcon ? (
         <LogoGroup
