@@ -110,10 +110,11 @@ describe("a site made from a template with colourways (KTD-1)", () => {
         expect(site.style).toBeNull();
     });
 
-    it("starts a site with no template asked for in the starter's first colourway", async () => {
+    it("starts a starter site with no colourway asked for in its first colourway", async () => {
         const ctx = await business();
         const { siteId } = await sites.createFromTemplate(ctx, {
             name: "Crumb",
+            templateId: "starter",
         });
         const site = await prisma.site.findUniqueOrThrow({
             where: { id: siteId },

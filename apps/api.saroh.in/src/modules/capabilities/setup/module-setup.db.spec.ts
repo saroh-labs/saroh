@@ -1306,12 +1306,13 @@ describe("the Bookings prefill follows the kind (DEC-070, K8)", () => {
 });
 
 describe("Website starts from the kind's template (DEC-070, K15)", () => {
+    // Complete for every kind since DEC-295.
     it("the sheet names the template a new site starts from", async () => {
         for (const [kind, template] of [
-            ["BUSINESS", { id: "starter", name: "Starter" }],
-            [undefined, { id: "starter", name: "Starter" }],
-            ["SOLO", { id: "personal", name: "Personal" }],
-            ["WORK", { id: "portfolio", name: "Portfolio" }],
+            ["BUSINESS", { id: "complete", name: "Complete" }],
+            [undefined, { id: "complete", name: "Complete" }],
+            ["SOLO", { id: "complete", name: "Complete" }],
+            ["WORK", { id: "complete", name: "Complete" }],
         ] as const) {
             const ctx = await business("Asha Rao", kind);
             expect((await setup.defaults(ctx, "WEBSITE")).template).toEqual(
@@ -1333,20 +1334,18 @@ describe("Website starts from the kind's template (DEC-070, K15)", () => {
         expect((await setup.defaults(ctx, "WEBSITE")).template).toBeUndefined();
     });
 
-    it("offers the catalogue to choose from instead, with the kind (U12)", async () => {
+    it("offers the catalogue to choose from instead, with the kind (U12): Complete only (DEC-295)", async () => {
         const ctx = await business("Asha Rao", "WORK");
         const read = await setup.defaults(ctx, "WEBSITE");
         expect(read.kind).toBe("WORK");
         // The whole catalogue entry (DEC-216): pictures and colourways too.
-        expect(read.templates).toContainEqual(
+        expect(read.templates).toEqual([
             expect.objectContaining({
-                id: "bakery",
-                name: "Bakery",
-                kinds: ["food"],
-                uses: ["COMMERCE"],
+                id: "complete",
+                name: "Complete",
                 colourways: expect.any(Array),
             }),
-        );
+        ]);
     });
 
     it("starts the site from the template chosen in the sheet (U12)", async () => {
@@ -1363,24 +1362,19 @@ describe("Website starts from the kind's template (DEC-070, K15)", () => {
         expect(site.templateId).toBe("writing");
     });
 
-    it.each([
-        ["WORK", ["/", "/about", "/work"]],
-        // Nothing else on yet: Home and the Contact page (DEC-141).
-        ["BUSINESS", ["/", "/contact"]],
-    ] as const)(
-        "%s: turning Website on drafts the kind's pages",
-        async (kind, paths) => {
+    it.each(["WORK", "BUSINESS"] as const)(
+        "%s: turning Website on drafts Complete (DEC-295)",
+        async (kind) => {
             const ctx = await business("Asha Rao", kind);
             const out = await setup.enable(ctx, "WEBSITE", {
                 siteName: "Asha Rao",
                 address: `k15-${seq}-${tag}`,
             });
-            const pages = await prisma.page.findMany({
-                where: { siteId: out.created.siteId },
-                orderBy: { path: "asc" },
-                select: { path: true },
+            const site = await prisma.site.findUniqueOrThrow({
+                where: { id: out.created.siteId },
+                select: { templateId: true },
             });
-            expect(pages.map((p) => p.path)).toEqual(paths);
+            expect(site.templateId).toBe("complete");
         },
     );
 });

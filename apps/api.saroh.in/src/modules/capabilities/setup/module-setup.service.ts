@@ -40,7 +40,7 @@ import { organizationKind } from "../../organizations/organization-kind";
 import { authorize } from "../../organizations/organization-policy";
 import { siteDefaults } from "../../sites/site-address";
 import { kindTemplate } from "../../sites/site-template";
-import { templateCatalogue } from "../../sites/template-catalogue";
+import { newSiteCatalogue } from "../../sites/template-catalogue";
 import { ModuleLifecycleService } from "../module-lifecycle.service";
 import type { ModuleKey } from "../module-registry";
 import { MODULE_BY_KEY, moduleRolledOut } from "../module-registry";
@@ -340,7 +340,8 @@ export class ModuleSetupService {
                     template: kindTemplate(kind),
                     // The whole catalogue entry: the sheet draws the same
                     // picture cards and colourways as /sites/new (DEC-216).
-                    templates: templateCatalogue(),
+                    // Complete only (DEC-295).
+                    templates: newSiteCatalogue(),
                     kind,
                 };
             }

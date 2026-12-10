@@ -108,3 +108,38 @@ export function listTemplates(): TemplateManifest[] {
         return latest ? [latest] : [];
     });
 }
+
+/**
+ * The templates a NEW site may not start from (DEC-295): hidden, never
+ * removed. Each stays registered, rendered, tested and editable for the
+ * sites built from it; the owner will bring them back. Taking an id out of
+ * this list offers it again: the only place the rule is written.
+ */
+export const HIDDEN_FOR_NEW_SITES: readonly string[] = [
+    "starter",
+    "personal",
+    "portfolio",
+    "writing",
+    "blogs",
+    "ceramics",
+    "gym",
+    "bakery",
+    "studio",
+    "developer",
+    "dietician",
+    "salon",
+    "clinic",
+];
+
+/** Whether a new site may start from the template `id` (DEC-295). */
+export function isOfferedForNewSites(id: string): boolean {
+    return !HIDDEN_FOR_NEW_SITES.includes(id);
+}
+
+/** {@link listTemplates} less the ones hidden for new sites (DEC-295). */
+export function templatesForNewSites(): TemplateManifest[] {
+    return listTemplates().filter((t) => isOfferedForNewSites(t.id));
+}
+
+/** Said when a new site asks for a hidden template (DEC-295). */
+export const TEMPLATE_NOT_OFFERED = "That template isn't offered any more.";

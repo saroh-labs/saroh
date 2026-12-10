@@ -132,6 +132,31 @@ describe("CapabilitiesController", () => {
         });
     });
 
+    it("refuses Website's setup naming a template hidden for new sites (DEC-295)", async () => {
+        const { controller, setup } = build();
+        await expect(
+            controller.setStatus(CTX, "WEBSITE", {
+                status: "ENABLED",
+                setup: { templateId: "bakery" },
+            }),
+        ).rejects.toMatchObject({
+            status: 400,
+            response: {
+                message: "That template isn't offered any more.",
+                details: { field: "setup.templateId" },
+            },
+        });
+        expect(setup.enable).not.toHaveBeenCalled();
+
+        await controller.setStatus(CTX, "WEBSITE", {
+            status: "ENABLED",
+            setup: { templateId: "complete" },
+        });
+        expect(setup.enable).toHaveBeenCalledWith(CTX, "WEBSITE", {
+            templateId: "complete",
+        });
+    });
+
     it("refuses a setup with any status but ENABLED", async () => {
         const { controller, lifecycle, setup } = build();
         for (const status of ["DISABLED", "ARCHIVED"] as const) {

@@ -43,6 +43,8 @@ import type { TemplateFit } from "@saroh/templates";
 import {
     gatingModules,
     getTemplate,
+    isOfferedForNewSites,
+    TEMPLATE_NOT_OFFERED,
     templateModulePageKinds,
     templatesByFit,
 } from "@saroh/templates";
@@ -86,7 +88,10 @@ import {
 } from "../../sites/site-template";
 import { SitesService } from "../../sites/sites.service";
 import { restorePages } from "../../sites/starter-content";
-import { templateCatalogue } from "../../sites/template-catalogue";
+import {
+    newSiteCatalogue,
+    templateCatalogue,
+} from "../../sites/template-catalogue";
 import type { McpCall } from "../activity.service";
 import { siteTarget } from "../activity.service";
 import {
@@ -434,7 +439,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                 return [...new Set([...t.pages, ...added])];
             };
             const page = pageList(
-                templatesByFit(templateCatalogue(), fit),
+                templatesByFit(newSiteCatalogue(), fit),
                 { cursor, limit: 20 },
                 (t) => t.template.id,
                 ({ template: t, fit: where }) => ({
@@ -641,6 +646,13 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                 : kindTemplate(
                       await organizationKind(prisma, ctx.organizationId),
                   );
+            // Hidden for new sites (DEC-295): refused whatever the switch.
+            if (input.template_id && !isOfferedForNewSites(input.template_id)) {
+                throw new ToolError(
+                    TEMPLATE_NOT_OFFERED,
+                    "Call list_templates and use one of its template_id values.",
+                );
+            }
             if (
                 choice &&
                 input.template_id &&

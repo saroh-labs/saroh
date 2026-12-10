@@ -1,4 +1,5 @@
 import { TemplatesIndex } from "@saroh/marketing/templates/templates-index";
+import { isOfferedForNewSites } from "@saroh/templates";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/shared/json-ld";
@@ -24,7 +25,11 @@ export const metadata = entry ? pageMetadata(entry) : {};
  */
 export default function WebsiteTemplatesPage() {
     if (!entry || featuresOff().includes("templates")) notFound();
-    const templates = galleryTemplates();
+    // What a new site can start from: Complete only (DEC-295). The other
+    // templates' pages stay, unlisted.
+    const templates = galleryTemplates().filter((t) =>
+        isOfferedForNewSites(t.id),
+    );
     return (
         <>
             <JsonLd data={pageSchema(entry)} />
