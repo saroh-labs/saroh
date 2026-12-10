@@ -77,7 +77,7 @@ describe("one element's own style", () => {
 
     it("draws Soft as a tint with the page's words", () => {
         expect(ctaClasses("soft")).toContain("bg-site-accent/15");
-        expect(ctaClasses("soft")).toContain("coarse:min-h-11");
+        expect(ctaClasses("soft")).toContain("min-h-12");
     });
 
     it("is marked for the editor only when the canvas stamps it", () => {

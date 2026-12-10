@@ -67,15 +67,13 @@ export function ctaClasses(
     surface: CtaSurface = "page",
 ): string {
     /*
-     * `coarse:min-h-11`: 44px on a touch pointer, the target the design system
-     * sets (frontend-design-system.md). `text-sm` plus `py-2.5` is 40px, which
-     * is fine under a mouse and short under a thumb. `coarse:` is a pointer
-     * query, not a width, so a desk keeps today's size. Link-style buttons get
-     * the same height with no padding change: the tap area grows, the underline
-     * does not move.
+     * The boards' `.btn` (Q13, DEC-295): 48px tall, 16px words at 600, 24px
+     * each side, on every pointer, so it is past the 44px target everywhere
+     * (frontend-design-system.md). Link-style buttons get the same height
+     * with no padding: the tap area grows, the underline does not move.
      */
     const base =
-        "inline-flex cursor-pointer items-center justify-center rounded-[var(--site-radius)] text-sm font-semibold transition-[color,background-color,border-color,opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:cursor-default disabled:opacity-55 aria-disabled:pointer-events-none aria-disabled:cursor-default aria-disabled:opacity-55 coarse:min-h-11";
+        "inline-flex cursor-pointer items-center justify-center rounded-[var(--site-radius)] text-base font-semibold transition-[color,background-color,border-color,opacity,transform] duration-150 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] disabled:pointer-events-none disabled:cursor-default disabled:opacity-55 aria-disabled:pointer-events-none aria-disabled:cursor-default aria-disabled:opacity-55 min-h-12";
     const ring =
         surface === "band"
             ? "focus-visible:ring-site-cta-fg focus-visible:ring-offset-site-cta-bg"
@@ -96,13 +94,13 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "border-site-bg text-site-bg hover:bg-site-bg/15 border px-5 py-2.5 active:opacity-80",
+                    "border-site-bg text-site-bg hover:bg-site-bg/15 border px-6 py-2.5 active:opacity-80",
                 );
             case "soft":
                 return cn(
                     base,
                     ring,
-                    "bg-site-bg/15 text-site-bg hover:bg-site-bg/25 px-5 py-2.5 active:opacity-80",
+                    "bg-site-bg/15 text-site-bg hover:bg-site-bg/25 px-6 py-2.5 active:opacity-80",
                 );
             case "link":
                 return cn(
@@ -115,7 +113,7 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "bg-site-accent text-site-accent-fg px-5 py-2.5 hover:opacity-90 active:opacity-80",
+                    "bg-site-accent text-site-accent-fg px-6 py-2.5 hover:opacity-90 active:opacity-80",
                 );
         }
     }
@@ -126,13 +124,13 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "border-site-cta-fg text-site-cta-fg hover:bg-site-cta-fg/15 border px-5 py-2.5 active:opacity-80",
+                    "border-site-cta-fg text-site-cta-fg hover:bg-site-cta-fg/15 border px-6 py-2.5 active:opacity-80",
                 );
             case "soft":
                 return cn(
                     base,
                     ring,
-                    "bg-site-cta-fg/15 text-site-cta-fg hover:bg-site-cta-fg/25 px-5 py-2.5 active:opacity-80",
+                    "bg-site-cta-fg/15 text-site-cta-fg hover:bg-site-cta-fg/25 px-6 py-2.5 active:opacity-80",
                 );
             case "link":
                 return cn(
@@ -145,7 +143,7 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "bg-site-cta-fg text-site-cta-bg px-5 py-2.5 hover:opacity-90 active:opacity-80",
+                    "bg-site-cta-fg text-site-cta-bg px-6 py-2.5 hover:opacity-90 active:opacity-80",
                 );
         }
     }
@@ -156,13 +154,13 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "border-site-hero-fg text-site-hero-fg hover:bg-site-hero-fg/10 border px-5 py-2.5 active:opacity-80",
+                    "border-site-hero-fg text-site-hero-fg hover:bg-site-hero-fg/10 border px-6 py-2.5 active:opacity-80",
                 );
             case "soft":
                 return cn(
                     base,
                     ring,
-                    "bg-site-accent/15 text-site-hero-fg hover:bg-site-accent/25 px-5 py-2.5 active:opacity-80",
+                    "bg-site-accent/15 text-site-hero-fg hover:bg-site-accent/25 px-6 py-2.5 active:opacity-80",
                 );
             case "link":
                 return cn(
@@ -175,7 +173,7 @@ export function ctaClasses(
                 return cn(
                     base,
                     ring,
-                    "bg-site-accent text-site-accent-fg px-5 py-2.5 hover:opacity-90 active:opacity-80",
+                    "bg-site-accent text-site-accent-fg px-6 py-2.5 hover:opacity-90 active:opacity-80",
                 );
         }
     }
@@ -185,13 +183,13 @@ export function ctaClasses(
             return cn(
                 base,
                 ring,
-                "border-site-border text-site-fg hover:bg-site-border/40 active:bg-site-border/70 border px-5 py-2.5",
+                "border-site-border text-site-fg hover:bg-site-border/40 active:bg-site-border/70 border px-6 py-2.5",
             );
         case "soft":
             return cn(
                 base,
                 ring,
-                "bg-site-accent/15 text-site-fg hover:bg-site-accent/25 px-5 py-2.5 active:opacity-80",
+                "bg-site-accent/15 text-site-fg hover:bg-site-accent/25 px-6 py-2.5 active:opacity-80",
             );
         case "link":
             return cn(
@@ -204,7 +202,7 @@ export function ctaClasses(
             return cn(
                 base,
                 ring,
-                "bg-site-accent text-site-accent-fg px-5 py-2.5 hover:opacity-90 active:opacity-80",
+                "bg-site-accent text-site-accent-fg px-6 py-2.5 hover:opacity-90 active:opacity-80",
             );
     }
 }
@@ -290,9 +288,9 @@ export function CtaButton({
  * THE BAND ALWAYS HAS WORDS. Its content may give a heading and a line; a
  * band published with a button alone gets both composed from what the
  * button does and whose site it is (`ctaBandWords`), so the last thing on
- * a page never asks without saying what for. The words sit on the page's
- * left edge with the button beside them at the desk, and above it on a
- * phone: a row, not one more centred stack.
+ * a page never asks without saying what for. Board FTT-Cta A (Q4,
+ * DEC-295): one centred stack on the page's column, the heading at 56px
+ * on a desk (36px on a phone), the line under it, the button under that.
  *
  * Under a look (DEC-172, U6) the band is restyled by the look's tokens
  * only, and its filled button is marked as the band's main action.
@@ -358,18 +356,16 @@ export default function CtaSection({
             data-site-ground="cta"
             className="bg-site-cta-bg text-site-cta-fg w-full py-[var(--site-section-padding)]"
         >
-            <div className="mx-auto flex w-full max-w-screen-xl flex-col items-start gap-6 px-5 sm:px-[var(--site-page-margin)] md:flex-row md:items-center md:justify-between md:gap-12">
-                <div className="min-w-0">
-                    <h2 className="font-site-heading text-balance text-[calc(clamp(1.5rem,2.4vw_+_0.9rem,2.25rem)*var(--site-heading-scale))] font-semibold leading-[1.12] tracking-[-0.02em]">
-                        {heading}
-                    </h2>
-                    {text ? (
-                        <p className="mt-2 max-w-[52ch] text-pretty text-[length:var(--site-body-size,1rem)] leading-relaxed">
-                            {text}
-                        </p>
-                    ) : null}
-                </div>
-                <div className="shrink-0">
+            <div className="mx-auto flex w-full max-w-screen-xl flex-col items-center px-5 text-center sm:px-[var(--site-page-margin)]">
+                <h2 className="font-site-heading max-w-[20ch] text-balance text-[calc(clamp(2.25rem,2.4vw_+_1.4rem,3.5rem)*var(--site-heading-scale))] font-semibold leading-[1.08] tracking-[-0.02em] [overflow-wrap:anywhere]">
+                    {heading}
+                </h2>
+                {text ? (
+                    <p className="text-site-cta-fg/80 mt-4 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[18px]">
+                        {text}
+                    </p>
+                ) : null}
+                <div className="mt-8">
                     <CtaButton
                         content={content}
                         surface="band"

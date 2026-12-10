@@ -61,6 +61,39 @@ export function InitialsPlate({
 }
 
 /**
+ * A photo tile with no photo yet, drawn as its brief: the small
+ * "PHOTOGRAPH" label over the words saying what it should show, as the
+ * template renders draw a hero's brief (`showcase/brief-image.ts`). Fills
+ * its box, so a tile keeps its shape and is never a blank card.
+ */
+export function PhotoBrief({
+    brief,
+    className,
+}: {
+    brief?: string | null;
+    className?: string;
+}) {
+    return (
+        <span
+            data-photo-brief=""
+            className={cn(
+                "bg-site-surface text-site-muted flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center",
+                className,
+            )}
+        >
+            <span aria-hidden="true" className="text-[11px] tracking-[0.14em]">
+                PHOTOGRAPH
+            </span>
+            {brief ? (
+                <span className="text-site-body max-w-[24ch] text-[15px] italic leading-snug [overflow-wrap:anywhere]">
+                    {brief}
+                </span>
+            ) : null}
+        </span>
+    );
+}
+
+/**
  * The owner's note where a photo would be: "No photo yet", in the owner's
  * preview only, never on a page a customer can reach. Anywhere else it
  * draws nothing, and the block lays itself out without the photo.

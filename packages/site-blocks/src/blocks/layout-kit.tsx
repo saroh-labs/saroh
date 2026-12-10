@@ -34,8 +34,8 @@ export function layoutH2(look?: LookId): string {
 
 /**
  * Classic's button size on the 5 Dec layouts: 48px tall, 16px, 24px each
- * side (the boards' `.btn`). Today's `ctaClasses` (40px, 14px) stays as it
- * is for the variants that existed before them.
+ * side (the boards' `.btn`). `ctaClasses` draws the same size since Q13
+ * (DEC-295); this stays for the layouts that name it.
  */
 export const LAYOUT_BUTTON_SIZE = "min-h-12 px-6 text-base";
 

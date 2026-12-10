@@ -86,7 +86,11 @@ describe("PageSections on a module page", () => {
         const { container } = render(<PageSections sections={[intro]} />);
         expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
         const section = container.querySelector("section");
-        expect(section?.className).toContain("max-w-screen-md");
+        // The page's column, the words centred at a reading width in it.
+        expect(section?.className).toContain("max-w-screen-xl");
+        expect(section?.firstElementChild?.className).toContain(
+            "max-w-[42rem]",
+        );
     });
 
     it("lines the intro up without a top, as the editor's canvas draws it", () => {

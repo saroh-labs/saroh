@@ -167,7 +167,7 @@ describe("the hero with no photo", () => {
 
         const h1 = screen.getByRole("heading", { level: 1 });
         expect(h1).toHaveClass("font-site-heading", "text-balance");
-        expect(h1.className).toContain("var(--site-display-size,3.75rem)");
+        expect(h1.className).toContain("var(--site-display-size,5.5rem)");
         expect(h1.className).toContain("var(--site-heading-scale)");
         expect(h1.className).toContain("tracking-[-0.03em]");
 

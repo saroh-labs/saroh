@@ -200,10 +200,11 @@ describe("the closing band", () => {
         );
         expect(section).toHaveAttribute("data-site-ground", "cta");
         expect(container.innerHTML).not.toContain("site-accent");
-        // Words beside the button at the desk, above it on a phone.
+        // One centred stack in the page's column (FTT-Cta A, DEC-295).
         expect(section?.firstElementChild).toHaveClass(
             "flex-col",
-            "md:flex-row",
+            "items-center",
+            "text-center",
             "max-w-screen-xl",
         );
     });
@@ -245,8 +246,8 @@ describe("the states every shared button carries", () => {
                 expect(classes, at).toContain("disabled:opacity-55");
                 expect(classes, at).toContain("disabled:pointer-events-none");
                 expect(classes, at).toContain("aria-disabled:opacity-55");
-                // A full target under a thumb.
-                expect(classes, at).toContain("coarse:min-h-11");
+                // 48px on every pointer (Q13), past the 44px target.
+                expect(classes, at).toContain("min-h-12");
             }
         }
     });
