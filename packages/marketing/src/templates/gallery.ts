@@ -9,7 +9,7 @@ import {
     completeProfileContext,
     findFontPair,
     instantiateTemplate,
-    listTemplates,
+    templatesForNewSites,
     withCompleteProfileSample,
 } from "@saroh/templates";
 
@@ -469,7 +469,9 @@ const caches = new Map<string, GalleryTemplate[]>();
 export function galleryTemplates(site: GallerySite): GalleryTemplate[] {
     const hit = caches.get(site.base);
     if (hit) return hit;
-    const shown = listTemplates()
+    // Only what a new site can start from (DEC-295): a hidden template is
+    // not listed, named or given a page, on either site.
+    const shown = templatesForNewSites()
         .filter(isGalleryTemplate)
         .map((t) => toGallery(t, site))
         .filter((t) => t.kinds.length > 0);

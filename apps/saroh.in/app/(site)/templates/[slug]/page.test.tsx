@@ -20,6 +20,11 @@ const mocked = vi.hoisted(() => {
     return { env: ON, ON };
 });
 vi.mock("@/env", () => mocked);
+// The gallery's mechanics, on every template: DEC-295 hides all but
+// Complete from new sites, and `../templates/page.test.tsx` pins that.
+vi.mock("@saroh/templates", async (load) =>
+    (await import("@/lib/every-template.fixture")).everyTemplateOffered(load),
+);
 vi.mock("next/link", () => ({
     default: ({
         href,

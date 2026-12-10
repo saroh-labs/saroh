@@ -316,7 +316,7 @@ export const PAGES: SitePage[] = [
                       websiteTemplatesPage.title,
                       websiteTemplatesPage.name,
                   ),
-                  updated: "2026-11-16",
+                  updated: "2026-12-10",
               },
               ...galleryTemplates().map((t): SitePage => ({
                   path: t.href,

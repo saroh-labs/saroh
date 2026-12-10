@@ -18,7 +18,7 @@ import { numberWord } from "@/lib/format/number-words";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-16";
+export const UPDATED = "2026-12-10";
 
 export {
     GALLERY_KINDS,
@@ -96,7 +96,7 @@ export const templatesPage = {
         title: "Website templates for small businesses · Saroh",
         socialTitle: "Pick a site that looks like your business.",
         description:
-            "Website templates for a bakery, a salon, a gym, a clinic, a shop, a dietician, a writer, a studio and a developer, each with its own type and colours, built on your products, bookings and posts in Saroh.",
+            "A website template for a small business, shown as a florist, a café, a pottery and more, with its own type and colours, built on your products, bookings and posts in Saroh.",
     },
     intro(templates: readonly GalleryTemplate[]): string {
         const n = templates.length;

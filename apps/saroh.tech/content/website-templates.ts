@@ -61,7 +61,7 @@ export const websiteTemplatesPage = {
     name: "Templates",
     title: "Pick a site that looks like your business.",
     description:
-        "Website templates for a bakery, a salon, a gym, a clinic, a shop, a dietitian, a writer, a studio and a developer, each with its own type and colours, built on your products, bookings and posts in Saroh.",
+        "A website template for a small business, shown as a florist, a café, a pottery and more, with its own type and colours, built on your products, bookings and posts in Saroh.",
     intro(templates: readonly GalleryTemplate[]): string {
         const n = templates.length;
         return n === 1

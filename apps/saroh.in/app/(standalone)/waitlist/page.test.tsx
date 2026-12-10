@@ -98,7 +98,7 @@ describe("/waitlist", () => {
         vi.useFakeTimers({ toFake: ["Date"] });
         // 20 Oct: past the gallery's day.
         vi.setSystemTime(new Date("2026-10-20T06:00:00.000Z"));
-        window.history.replaceState(null, "", "/waitlist?template=gym");
+        window.history.replaceState(null, "", "/waitlist?template=complete");
 
         // Switch unset: the template in the address is ignored.
         await renderPage();
@@ -108,7 +108,7 @@ describe("/waitlist", () => {
         mocked.env = { NEXT_PUBLIC_TEMPLATES: "on" };
         await renderPage();
         expect(screen.getByTestId("waitlist-template").textContent).toBe(
-            "Saving the Gym template for your invite.",
+            "Saving the Complete template for your invite.",
         );
     });
 
