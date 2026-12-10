@@ -73,6 +73,7 @@ import type {
     UpdatePageDto,
     UpdateSiteSettingsDto,
 } from "./dto";
+import { FontMirrorService } from "./fonts/font-mirror.service";
 import { lockSite, putLive, readReviewStanding } from "./live-pointer";
 import {
     createModulePage,
@@ -1117,6 +1118,8 @@ export class SitesService {
         @Optional() private readonly activation?: ActivationEvents,
         /** The library photo a page's share image is chosen from (KTD-7). */
         @Optional() private readonly media?: MediaService,
+        /** Chosen Google families' files (DEC-295). */
+        @Optional() private readonly fonts?: FontMirrorService,
     ) {}
 
     /**
@@ -1941,6 +1944,9 @@ export class SitesService {
             select: { id: true },
         });
         await stampDraftEditors(prisma, siteId, ctx.userId, ["site:style"]);
+        // Its files are fetched in the background; the page sets the
+        // fallback stack until they are stored.
+        await this.fonts?.prepare(style.text);
         return { id: siteId, style };
     }
 
@@ -2748,6 +2754,7 @@ export class SitesService {
         );
 
         const publishedStyle = parseSiteStyle(site.style);
+        const fontFiles = this.fonts?.filesFor(publishedStyle.text) ?? [];
         const draftFooter = parseSiteFooter(site.footer);
         /*
          * The footer travels SANITIZED (#202).
@@ -2824,6 +2831,13 @@ export class SitesService {
                  * site's snapshot is byte for byte what it was.
                  */
                 ...(publishedStyle.look ? { look: publishedStyle.look } : {}),
+                /*
+                 * The chosen Google families' files on Saroh's storage
+                 * (DEC-295), for the renderer's `@font-face` rules. Only
+                 * when the site chose one: otherwise the snapshot is byte
+                 * for byte what it was.
+                 */
+                ...(fontFiles.length > 0 ? { fonts: fontFiles } : {}),
                 footer: publishedFooter,
                 /*
                  * The menu, RESOLVED (#206): page ids become paths and default

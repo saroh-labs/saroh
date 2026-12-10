@@ -952,6 +952,19 @@ the Privacy Policy states both.
   revision with the reason, and never retries; the last failed attempt
   records the same. Nobody is alerted yet (History shows it).
 
+## Google font mirror — **Current** (DEC-295)
+
+- `site.font.mirror` (`sites/fonts/font-mirror.service.ts`), payload
+  `{ family, weights }`: fetches a catalogue family's woff2 files from
+  `fonts.googleapis.com` / `fonts.gstatic.com` only (`strictFetch`, 10 s,
+  2 MB a file, `font/woff2` and the `wOF2` bytes) into the main media bucket
+  at `fonts/google/<family>/<weight>-<style>-<subset>.woff2`, shared by every
+  site. Queued after a style save names a family whose files aren't all
+  stored (never a no-op), and by the font picker when the inline fetch
+  fails. Throws while a file is missing, so the worker's backoff retries;
+  a stored file is never fetched again. Pages set the fallback stack until
+  the files are there; visitors and builds never call Google.
+
 ## Site page cache — **Current** (#863)
 
 - **`site.pages.revalidate`** tells the merchant sites' Worker which kept

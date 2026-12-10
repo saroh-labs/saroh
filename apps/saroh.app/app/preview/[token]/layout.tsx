@@ -100,6 +100,8 @@ export default async function PreviewLayout({
             <PreviewBar siteName={siteName} expiresAt={expiresAt} />
             <SiteTheme
                 variables={snapshot.site.styleVariables}
+                // Chosen Google families' files, from Saroh's storage (DEC-295).
+                fonts={snapshot.site.fonts}
                 faces={SITE_FACES}
                 // The draft's look (DEC-172), as publishing would draw it.
                 look={snapshot.site.look}

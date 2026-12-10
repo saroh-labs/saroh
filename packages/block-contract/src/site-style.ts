@@ -6,6 +6,7 @@ import {
 import type { ColourRole } from "./element-styles";
 import type { FontPairKey } from "./fonts";
 import { DEFAULT_FONT_PAIR, fontPairVariables, isFontPairKey } from "./fonts";
+import { siteFontFamilyVariables } from "./google-fonts";
 import type { LookId } from "./looks";
 import { LOOKS, parseLook } from "./looks";
 import type { PaletteRole, SitePalette } from "./palette";
@@ -439,6 +440,9 @@ export function siteStyleVariables(style: SiteStyle): Record<string, string> {
          * names it too (`--site-font-mono`), for its machine facts.
          */
         ...fontPairVariables(style.fontPair),
+        // A chosen family wins its role (DEC-295): `google:<family>`, turned
+        // into a stack by `SiteTheme`. Nothing for a site that chose none.
+        ...siteFontFamilyVariables(style.text),
         /*
          * A template's own colours replace the rows' (DEC-090). Already
          * checked to 4.5:1 per pairing, so none of the corrections above

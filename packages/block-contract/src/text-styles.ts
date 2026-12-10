@@ -96,12 +96,32 @@ export const PAIR_FONT_FAMILIES: readonly FontFamilyEntry[] = (() => {
 })();
 
 /**
+ * The families a site may set: the pairs' until the Google Fonts catalogue
+ * is registered ({@link registerFontFamilies}), the pairs' and every
+ * catalogue family after. The API registers it at boot and the editor when
+ * its font picker loads it; the renderer never loads the catalogue (a
+ * publication carries its families' files instead).
+ */
+let knownFamilies: readonly FontFamilyEntry[] = PAIR_FONT_FAMILIES;
+
+/** Add the Google Fonts catalogue's families to the ones a site may set. */
+export function registerFontFamilies(
+    families: readonly FontFamilyEntry[],
+): void {
+    const pairs = new Set(PAIR_FONT_FAMILIES.map((f) => f.family));
+    knownFamilies = [
+        ...PAIR_FONT_FAMILIES,
+        ...families.filter((f) => !pairs.has(f.family)),
+    ];
+}
+
+/**
  * The family as listed, or undefined. The one seam for which families a
- * site may set: U3 passes the Google Fonts catalogue as `families`.
+ * site may set: by default every registered family.
  */
 export function findFontFamily(
     family: unknown,
-    families: readonly FontFamilyEntry[] = PAIR_FONT_FAMILIES,
+    families: readonly FontFamilyEntry[] = knownFamilies,
 ): FontFamilyEntry | undefined {
     return typeof family === "string"
         ? families.find((f) => f.family === family)
@@ -110,7 +130,7 @@ export function findFontFamily(
 
 export function isKnownFontFamily(
     family: unknown,
-    families: readonly FontFamilyEntry[] = PAIR_FONT_FAMILIES,
+    families: readonly FontFamilyEntry[] = knownFamilies,
 ): boolean {
     return findFontFamily(family, families) !== undefined;
 }
@@ -183,7 +203,7 @@ function weightFits(style: TextStyleFields, ctx: z.RefinementCtx): void {
 export function weightProblem(
     family: string,
     weight: number,
-    families: readonly FontFamilyEntry[] = PAIR_FONT_FAMILIES,
+    families: readonly FontFamilyEntry[] = knownFamilies,
 ): string | null {
     const weights = findFontFamily(family, families)?.weights ?? [];
     if (weights.length === 0 || weights.includes(weight)) return null;

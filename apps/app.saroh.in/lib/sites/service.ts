@@ -4,6 +4,7 @@ import type { PlanRefusal } from "@/lib/billing/refusal";
 import { planRefusalOf } from "@/lib/billing/refusal";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import type { SiteStyleAccess } from "@/lib/sites/style-access";
+import type { SiteFontFiles } from "@saroh/block-contract";
 
 // Re-exported so callers keep one import site for "everything about a site",
 // while the pure half stays in a module a client component can reach.
@@ -2830,6 +2831,39 @@ export async function updateSiteFooter(
     } | null;
     if (res.ok && data?.id) return { ok: true, data: { id: data.id } };
     return { ok: false, ...readError(data, "Couldn't save the footer.") };
+}
+
+/** A Google family's files, as the font picker asks for them (DEC-295). */
+export interface PreparedSiteFont {
+    family: string;
+    /** False while Saroh is still fetching it: "Font is being prepared". */
+    ready: boolean;
+    files: SiteFontFiles | null;
+}
+
+export async function prepareSiteFont(
+    siteId: string,
+    family: string,
+): Promise<SitesResult<PreparedSiteFont>> {
+    const base = await sitesBase();
+    if (!base)
+        return {
+            ok: false,
+            error: "No business is open. Choose one and try again.",
+        };
+    const res = await apiFetch(`${base}/${siteId}/fonts`, {
+        method: "POST",
+        body: JSON.stringify({ family }),
+    });
+    const data = (await res.json().catch(() => null)) as
+        (PreparedSiteFont & { message?: string; error?: string }) | null;
+    if (res.ok && data?.family) {
+        return {
+            ok: true,
+            data: { family: data.family, ready: data.ready, files: data.files },
+        };
+    }
+    return { ok: false, ...readError(data, "Couldn't prepare that font.") };
 }
 
 export async function updateSiteStyle(

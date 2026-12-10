@@ -461,6 +461,8 @@ export default async function SiteLayout({
                     ) : null}
                     <SiteTheme
                         variables={snapshot.site.styleVariables}
+                        // Chosen Google families' files, from Saroh's storage (DEC-295).
+                        fonts={snapshot.site.fonts}
                         faces={SITE_FACES}
                         // Folio, Quiet or Live (DEC-172); absent is Classic,
                         // drawn exactly as before.

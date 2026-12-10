@@ -8,6 +8,7 @@ export * from "./examples";
 export * from "./first-photo";
 export * from "./fixtures";
 export * from "./fonts";
+export * from "./google-fonts";
 export * from "./image-variants";
 export * from "./invoice-paper";
 export * from "./looks";
