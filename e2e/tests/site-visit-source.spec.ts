@@ -8,7 +8,7 @@ import { useSession } from "../fixtures/sessions";
 import { overrideNorthwindFlag, setNorthwindLook } from "../fixtures/site-look";
 import { takeProduct } from "../fixtures/throwaway-products";
 import { ignoreHTTPSErrors, NORTHWIND_ORG, urls } from "../playwright.config";
-import { asNewVisitor, readSiteCode } from "./site-codes";
+import { asNewVisitor, giveNameInline, readSiteCode } from "./site-codes";
 
 /**
  * Where a visit came from, followed to its payment (U15, #1099; DEC-181),
@@ -308,6 +308,8 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
             await emailField.press("Tab");
             const code = await readSiteCode(email);
             await page.getByLabel("Code", { exact: true }).fill(code);
+            // New here: their name, asked once.
+            await giveNameInline(page, "Asha Sample");
             await expect(page.getByText(/^Ordering as/)).toBeVisible({
                 timeout: 15_000,
             });
