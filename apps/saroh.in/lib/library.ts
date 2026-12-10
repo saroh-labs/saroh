@@ -1,5 +1,6 @@
 import type {
     ComponentStyles,
+    LookChoice,
     LookId,
     SectionType,
 } from "@saroh/block-contract";
@@ -12,6 +13,7 @@ import {
     COMPONENT_OPTION_LABELS,
     COMPONENT_STYLE_OPTIONS,
     isLookId,
+    isLookOffered,
     isSectionType,
     LOOK_IDS,
     LOOKS,
@@ -52,6 +54,20 @@ const LOOK_ORDER: readonly LookId[] = (
     ["quiet", "folio", "live"] as const
 ).filter((id) => LOOK_IDS.includes(id));
 
+/** The looks the toolbar shows: the offered ones only (DEC-295), Quiet today. */
+const [FIRST_CHOICE = "quiet", ...MORE_CHOICES] = (
+    ["classic", ...LOOK_ORDER] as LookChoice[]
+).filter(isLookOffered);
+
+/** A preview's look when its address names none: the toolbar's first. */
+const FIRST_LOOK: LookId | undefined =
+    FIRST_CHOICE === "classic" ? undefined : FIRST_CHOICE;
+
+const lookOption = (id: LookChoice): LibraryOption => ({
+    value: id,
+    label: id === "classic" ? "Classic" : LOOKS[id].name,
+});
+
 const colourwayOption = (c: { id: string; name: string }): LibraryOption => ({
     value: c.id,
     label: c.name,
@@ -62,10 +78,7 @@ export const LIBRARY_CONTROLS: readonly LibraryControl[] = [
     {
         key: "look",
         label: LIBRARY.toolbar.look,
-        options: [
-            { value: "classic", label: "Classic" },
-            ...LOOK_ORDER.map((id) => ({ value: id, label: LOOKS[id].name })),
-        ],
+        options: [lookOption(FIRST_CHOICE), ...MORE_CHOICES.map(lookOption)],
     },
     {
         key: "palette",
@@ -202,7 +215,7 @@ export function previewChoice(
     return {
         type,
         variant: (variant ?? variants[0]).id,
-        look: isLookId(look) ? look : undefined,
+        look: isLookId(look) ? look : FIRST_LOOK,
         palette: colourway.id,
         components: pickComponentStyles(Object.fromEntries(q)),
     };

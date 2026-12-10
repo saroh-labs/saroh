@@ -9,9 +9,15 @@ import type { LookId } from "@saroh/block-contract";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { inLook, resolveStyleVariables } from "@/lib/sites/style";
 
+import { offered } from "./every-look-offered.test-kit";
 import type { LookChoices } from "./look-picker";
 import { lookChoices, LookPicker, lookStatus } from "./look-picker";
 import { StylePanel } from "./style-panel";
+
+// Every look offered here; DEC-295's rule is tested on its own.
+vi.mock("@saroh/block-contract", async (original) =>
+    (await import("./every-look-offered.test-kit")).everyLookOffered(original),
+);
 
 /**
  * Website › Style's Look row (DEC-172, plan U16): Classic, Quiet, Folio
@@ -418,5 +424,67 @@ describe("switching look after customising components (DEC-237)", () => {
         act(() => live.click());
         expect(dialog()).toBeNull();
         expect(onChoose).toHaveBeenCalledWith("live");
+    });
+});
+
+/**
+ * DEC-295 (owner, 10 Dec): Quiet is the only look offered; the others and
+ * Classic are hidden, never removed. A site keeps its own look, draft or
+ * live, and can switch to Quiet, never to another hidden one.
+ */
+describe("only Quiet is offered (DEC-295)", () => {
+    beforeEach(() => {
+        offered.all = false;
+    });
+    afterEach(() => {
+        offered.all = true;
+    });
+
+    it("offers a site in Quiet nothing else, Classic included", () => {
+        renderPicker(inLook(classic, "quiet"), { published: false });
+        expect(choices()).toEqual(["quiet"]);
+    });
+
+    it("keeps a Classic site's own Classic beside Quiet, never Folio or Live", () => {
+        const onChoose = renderPicker(classic);
+        expect(choices()).toEqual(["classic", "quiet"]);
+        expect(choice("classic").getAttribute("aria-checked")).toBe("true");
+        act(() => choice("quiet").click());
+        expect(onChoose).toHaveBeenLastCalledWith("quiet");
+    });
+
+    it("keeps a hidden look the draft or the live site has", () => {
+        renderPicker(inLook(classic, "folio"), { published: false });
+        expect(choices()).toEqual(["quiet", "folio"]);
+        expect(
+            lookChoices({
+                available: true,
+                draftLook: "quiet",
+                liveLook: "live",
+                published: true,
+            }),
+        ).toEqual(["quiet", "live"]);
+        // A Classic live site keeps Classic; one never published has none.
+        expect(
+            lookChoices({
+                available: true,
+                draftLook: "quiet",
+                liveLook: null,
+                published: true,
+            }),
+        ).toEqual(["classic", "quiet"]);
+        expect(
+            lookChoices({
+                available: true,
+                draftLook: "quiet",
+                liveLook: null,
+            }),
+        ).toEqual(["quiet"]);
+    });
+
+    it("still offers nothing while the flag is off for a Classic site", () => {
+        expect(
+            lookChoices({ available: false, draftLook: null, liveLook: null }),
+        ).toEqual([]);
     });
 });

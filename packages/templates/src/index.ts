@@ -117,9 +117,11 @@ export type {
 export {
     LOOKS,
     LOOK_IDS,
+    LOOK_NOT_OFFERED,
     defaultLookForTemplate,
     deriveSafeColours,
     isLookId,
+    isLookOffered,
     parseLook,
     siteStyleSafeColours,
 } from "@saroh/block-contract";

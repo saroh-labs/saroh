@@ -498,47 +498,6 @@
             ]
         },
         {
-            "lines": 37,
-            "files": [
-                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
-                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
-            ],
-            "windows": [
-                "4ecce479fcd2",
-                "ab7fccac290e",
-                "b0daad70030c",
-                "2d01959efb89",
-                "304267434154",
-                "defc3cac740a",
-                "94379fc012cd",
-                "be4c89e483df",
-                "015132add1ee",
-                "90f7873f3215",
-                "ef93e1b50177",
-                "53f1994ce763",
-                "00ecec6956f4",
-                "3bbffe7c820c",
-                "98646b5be6e4",
-                "f4e9fffbbeae",
-                "e9e3daeefdcc",
-                "8aec872443f9",
-                "d1a864038a26",
-                "a95e33c9377b",
-                "3444b096dec0",
-                "568ffc94962c",
-                "f035f612fcec",
-                "6521ea98ec82",
-                "266bbf99516f",
-                "5b2288e5de17",
-                "5e4bfc957e78",
-                "5139fe56a813",
-                "ff63e1dbde3a",
-                "6c5fcb24fdd3",
-                "b9dd8be3b570",
-                "2ca878f4d46e"
-            ]
-        },
-        {
             "lines": 32,
             "files": [
                 "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
@@ -1045,6 +1004,25 @@
         {
             "lines": 15,
             "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "f035f612fcec",
+                "6521ea98ec82",
+                "266bbf99516f",
+                "5b2288e5de17",
+                "5e4bfc957e78",
+                "5139fe56a813",
+                "ff63e1dbde3a",
+                "6c5fcb24fdd3",
+                "b9dd8be3b570",
+                "2ca878f4d46e"
+            ]
+        },
+        {
+            "lines": 15,
+            "files": [
                 "packages/site-blocks/src/account/buy-pack-sheet.tsx",
                 "packages/site-blocks/src/prices/join-sheet.tsx"
             ],
@@ -1361,10 +1339,10 @@
                 "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
             ],
             "windows": [
-                "b44b2bc54d21",
-                "7d6ebda29a4b",
-                "4ea81332de46",
-                "a5d8618993e7",
+                "91579e7daf4f",
+                "ccbcd7500567",
+                "fddc7a093f1f",
+                "6d6c8f914a05",
                 "bc3e4b80fdfe",
                 "e83f75498e05",
                 "af76c3c9997c"
@@ -4365,6 +4343,16 @@
             ],
             "windows": [
                 "93bfbf6844aa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "2d01959efb89"
             ]
         },
         {
