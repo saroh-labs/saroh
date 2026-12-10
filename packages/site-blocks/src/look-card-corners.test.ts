@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { shopPanel } from "./shop/look-shop";
+
 /**
  * Screens drawn for the looks (shop, booking flow, account, product) round a
  * card with `rounded-site-s` / `rounded-site-photo`, never with the BUTTON's
@@ -38,5 +40,10 @@ describe("look screens never draw a card on the button's radius", () => {
             }
         }
         expect(offenders).toEqual([]);
+    });
+
+    it("Quiet's panel is a top rule with square ends, so the rule never bends", () => {
+        expect(shopPanel("quiet")).not.toMatch(/rounded/);
+        expect(shopPanel("folio")).toContain("rounded-site-s");
     });
 });

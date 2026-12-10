@@ -71,14 +71,12 @@ export const SHOP_LABEL =
 
 /** A card or panel: the look's small corner, never a pill. */
 export const shopPanel = (look: LookId) =>
-    cn(
-        "rounded-site-s",
-        look === "live"
-            ? "bg-site-surface"
-            : look === "folio"
-              ? "border-site-border bg-site-surface border"
-              : "border-site-border border-t",
-    );
+    look === "live"
+        ? "rounded-site-s bg-site-surface"
+        : look === "folio"
+          ? "rounded-site-s border-site-border bg-site-surface border"
+          : // Quiet's panel is a top rule only: a rounded corner would bend it.
+            "border-site-border border-t";
 
 /** A field: 17px type, so a phone never zooms into it. */
 export const shopField = cn(
