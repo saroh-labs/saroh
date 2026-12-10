@@ -16,6 +16,7 @@ import {
     findFontPair,
     fontFaceKey,
     fontStack,
+    levelStylesOf,
     LOOKS,
 } from "@saroh/block-contract";
 
@@ -24,6 +25,7 @@ import { lookOf, lookScope } from "./look-context";
 import { lookRules, lookViewOf } from "./look-theme";
 import { craftRules } from "./site-craft";
 import { SITE_FONT_STACK } from "./tailwind-preset";
+import { levelTextRules } from "./text-theme";
 
 /**
  * The faces an app has loaded, by Google Fonts family name ("Fraunces"), each
@@ -162,6 +164,15 @@ export function SiteTheme({
     const lookTokens = look
         ? lookRules(at, look, fontPairStacks(LOOKS[look].fontPair, faces))
         : "";
+    // The site's text and box (DEC-295), last: nothing for a site with none.
+    const level = levelStylesOf(variables);
+    const text = level
+        ? levelTextRules(at, `${at} [data-site-section]`, level, {
+              look,
+              variables,
+              loaded: (face) => safeLoadedFamily(faces, face),
+          })
+        : "";
 
     return (
         <style>{`
@@ -247,7 +258,7 @@ ${
         : custom === null
           ? ""
           : `            ${at} {\n${custom}\n            }`
-}${lookTokens}${labels}${column}${sectionRules(at)}${craftRules(at, view, look)}${componentRules(at, look, variables)}
+}${lookTokens}${labels}${column}${sectionRules(at)}${craftRules(at, view, look)}${componentRules(at, look, variables)}${text}
         `}</style>
     );
 }

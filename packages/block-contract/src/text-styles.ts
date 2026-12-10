@@ -396,7 +396,7 @@ export function sectionStylesOf(value: unknown): SectionStyles | undefined {
     if (!parsed.success) return undefined;
     const kept: SectionStyles = Object.fromEntries(
         Object.entries(parsed.data).filter(
-            ([, v]) => Object.keys(v).length > 0,
+            ([, v]) => v !== undefined && Object.keys(v).length > 0,
         ),
     );
     return Object.keys(kept).length > 0 ? kept : undefined;
@@ -534,4 +534,54 @@ export function fieldStylesOf(content: unknown): FieldStyles | undefined {
         }
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Site styles in the publication: `styleVariables`
+// ---------------------------------------------------------------------------
+
+/**
+ * The variables carrying a site's text and box to the renderer, as JSON
+ * (U2). Like `--site-choice-*` words they are never written into CSS:
+ * `SiteTheme` re-checks them with {@link sectionStylesOf} and writes only
+ * its own rules. Absent for a site that set none, so its variables are
+ * what they always were.
+ */
+export const LEVEL_STYLE_VARIABLES = {
+    text: "--site-choice-text",
+    box: "--site-choice-box",
+} as const;
+
+/** A site's text and box as variables: nothing for a site with none. */
+export function levelStyleVariables(level: {
+    text?: TextStyles;
+    box?: BoxStyle;
+}): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (level.text)
+        out[LEVEL_STYLE_VARIABLES.text] = JSON.stringify(level.text);
+    if (level.box) out[LEVEL_STYLE_VARIABLES.box] = JSON.stringify(level.box);
+    return out;
+}
+
+/** The site's text and box a publication carries; bad ones dropped. */
+export function levelStylesOf(
+    variables: Readonly<Record<string, string>> | null | undefined,
+): Pick<SectionStyles, "text" | "box"> | undefined {
+    const read = (name: string): unknown => {
+        const raw = variables?.[name];
+        if (!raw) return undefined;
+        try {
+            return (JSON.parse(raw) as unknown) ?? undefined;
+        } catch {
+            return undefined;
+        }
+    };
+    const styles = sectionStylesOf({
+        text: read(LEVEL_STYLE_VARIABLES.text),
+        box: read(LEVEL_STYLE_VARIABLES.box),
+    });
+    return styles?.text || styles?.box
+        ? { text: styles.text, box: styles.box }
+        : undefined;
 }
