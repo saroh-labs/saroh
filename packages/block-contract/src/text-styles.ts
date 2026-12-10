@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { COMPONENT_STYLE_OPTIONS } from "./component-styles";
+import type { ColourRole } from "./element-styles";
+import { sectionElementStylesShape, styleColourSchema } from "./element-styles";
 import type { SiteFontFace } from "./fonts";
 import { FONT_PAIRS } from "./fonts";
 import {
@@ -52,10 +54,6 @@ export const TEXT_TRACKING = ["tight", "normal", "wide", "wider"] as const;
 export const SPACE_STEPS = COMPONENT_STYLE_OPTIONS.spacing;
 export const SPACE_PX = { min: 0, max: 240 } as const;
 
-/** The palette roles a text or a background can take. */
-export const STYLE_COLOUR_ROLES = COMPONENT_STYLE_OPTIONS.buttonColour;
-export type StyleColourRole = (typeof STYLE_COLOUR_ROLES)[number];
-
 /** The kinds of text a site or a section styles. */
 export const TEXT_ROLES = ["heading", "body", "label", "button"] as const;
 export type TextRole = (typeof TEXT_ROLES)[number];
@@ -72,7 +70,7 @@ export interface FontFamilyEntry {
 
 /** The families the font pairs load today, weights merged per family. */
 export const PAIR_FONT_FAMILIES: readonly FontFamilyEntry[] = (() => {
-    const byFamily: Record<string, number[] | null> = {};
+    const byFamily: Partial<Record<string, number[] | null>> = {};
     const faces: SiteFontFace[] = FONT_PAIRS.flatMap((pair) =>
         [
             pair.heading,
@@ -121,9 +119,6 @@ export function isKnownFontFamily(
 // Schemas
 // ---------------------------------------------------------------------------
 
-const isColour = (v: unknown) =>
-    (STYLE_COLOUR_ROLES as readonly unknown[]).includes(v) ||
-    normalizeHex(v) !== null;
 const isIn =
     <T>(list: readonly T[]) =>
     (v: unknown) =>
@@ -135,10 +130,8 @@ const isIntIn = (v: unknown, min: number, max: number) =>
 const pick = <T>(test: (v: unknown) => boolean, message: string) =>
     z.custom<T>(test, { error: message });
 
-const colour = pick<string>(
-    isColour,
-    "A colour is one of the site's colours or #RRGGBB",
-);
+// A role or #RRGGBB, as a button's colour is (DEC-254).
+const colour = styleColourSchema;
 const space = pick<(typeof SPACE_STEPS)[number] | number>(
     (v) => isIn(SPACE_STEPS)(v) || isIntIn(v, SPACE_PX.min, SPACE_PX.max),
     `Spacing is one of the steps, or ${SPACE_PX.min}px to ${SPACE_PX.max}px`,
@@ -172,10 +165,10 @@ const textStyleShape = {
     colour: colour.optional(),
 };
 
-type TextStyleFields = {
+interface TextStyleFields {
     family?: string;
     weight?: TextWeight;
-};
+}
 
 /** A weight the chosen family lacks is refused, naming the nearest. */
 function weightFits(style: TextStyleFields, ctx: z.RefinementCtx): void {
@@ -247,7 +240,7 @@ export interface StyleGround {
     /** The ground words sit on when no level above sets one, `#RRGGBB`. */
     ground?: string;
     /** Each role's colour, so a role can be checked against a custom ground. */
-    palette?: Partial<Record<StyleColourRole, string>>;
+    palette?: Partial<Record<ColourRole, string>>;
 }
 
 export interface StyleProblem {
@@ -262,7 +255,7 @@ function resolve(
     if (value === undefined) return undefined;
     return (
         normalizeHex(value) ??
-        (palette ? normalizeHex(palette[value as StyleColourRole]) : null) ??
+        (palette ? normalizeHex(palette[value as ColourRole]) : null) ??
         undefined
     );
 }
@@ -371,6 +364,45 @@ function pruneEmpty(text: TextStyles): TextStyles {
 }
 
 // ---------------------------------------------------------------------------
+// Section styles: `frame.styles`
+// ---------------------------------------------------------------------------
+
+/**
+ * A section's styles, in `frame.styles`: its buttons', cards' and photos'
+ * (DEC-253, `element-styles.ts`), and its text and box (DEC-295), each
+ * text colour checked on the section's own ground.
+ */
+export const sectionStylesSchema = z
+    .object({
+        ...sectionElementStylesShape,
+        text: textStylesSchema.optional(),
+        box: boxStyleSchema.optional(),
+    })
+    .strict()
+    .superRefine((styles, ctx) => {
+        for (const problem of levelReadability(styles)) {
+            ctx.addIssue({
+                code: "custom",
+                path: problem.field.split("."),
+                message: problem.message,
+            });
+        }
+    });
+export type SectionStyles = z.infer<typeof sectionStylesSchema>;
+
+/** The section's styles as the renderer may use them; bad ones dropped. */
+export function sectionStylesOf(value: unknown): SectionStyles | undefined {
+    const parsed = sectionStylesSchema.safeParse(value);
+    if (!parsed.success) return undefined;
+    const kept: SectionStyles = Object.fromEntries(
+        Object.entries(parsed.data).filter(
+            ([, v]) => Object.keys(v).length > 0,
+        ),
+    );
+    return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+// ---------------------------------------------------------------------------
 // Element styles: `content.fieldStyles`
 // ---------------------------------------------------------------------------
 
@@ -388,7 +420,11 @@ export function fieldPathResolves(content: unknown, path: string): boolean {
     for (const segment of path.split(".")) {
         const match = SEGMENT.exec(segment);
         if (!match || node === null || typeof node !== "object") return false;
-        const [, name, index] = match;
+        const [, name, index] = match as unknown as [
+            string,
+            string,
+            string | undefined,
+        ];
         if (!Object.prototype.hasOwnProperty.call(node, name)) return false;
         node = (node as Record<string, unknown>)[name];
         if (index !== undefined) {

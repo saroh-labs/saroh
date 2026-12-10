@@ -1,14 +1,10 @@
 import { z } from "zod";
 
 import { COMPONENT_STYLE_OPTIONS } from "./component-styles";
-import {
-    buttonElementStyleSchema,
-    imageStyleSchema,
-    sectionStylesSchema,
-} from "./element-styles";
+import { buttonElementStyleSchema, imageStyleSchema } from "./element-styles";
 import { imagePlaceholderSchema, imageWidthsSchema } from "./image-variants";
 import { parseSectionFrame } from "./section-frame";
-import { parseFieldStyles } from "./text-styles";
+import { parseFieldStyles, sectionStylesSchema } from "./text-styles";
 
 /**
  * Versioned section contract (Stage 2 — S2-001).

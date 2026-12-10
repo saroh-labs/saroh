@@ -8,11 +8,6 @@ import {
     normalizeHex,
     PALETTE_MIN_CONTRAST,
 } from "./palette";
-import {
-    boxStyleSchema,
-    levelReadability,
-    textStylesSchema,
-} from "./text-styles";
 
 /**
  * Styles for one element or one section (DEC-253, DEC-254), under the
@@ -86,10 +81,12 @@ export function colourProblem(value: string): string | null {
         : "A colour is one of the site's colours or #RRGGBB";
 }
 
-const colour = z.string().superRefine((value, ctx) => {
+/** A role or `#RRGGBB`, for every style that takes a colour. */
+export const styleColourSchema = z.string().superRefine((value, ctx) => {
     const problem = colourProblem(value);
     if (problem) ctx.addIssue({ code: "custom", message: problem });
 });
+const colour = styleColourSchema;
 
 /**
  * One button's own style. Its Filled / Outline / Soft / Link is the CTA's
@@ -124,43 +121,17 @@ export const imageStyleSchema = z
 export type ImageStyle = z.infer<typeof imageStyleSchema>;
 
 /**
- * A section's styles for its elements, in `frame.styles`: its buttons',
- * cards' and photos' (DEC-253), and its text and box (DEC-295,
- * `text-styles.ts`), each text colour checked on the section's own ground.
+ * A section's styles for its buttons, cards and photos (DEC-253). The
+ * whole `frame.styles` schema, with its text and box (DEC-295), is
+ * `sectionStylesSchema` in `text-styles.ts`.
  */
-export const sectionStylesSchema = z
-    .object({
-        button: buttonSectionStyleSchema.optional(),
-        card: cardStyleSchema.optional(),
-        image: imageStyleSchema.optional(),
-        text: textStylesSchema.optional(),
-        box: boxStyleSchema.optional(),
-    })
-    .strict()
-    .superRefine((styles, ctx) => {
-        for (const problem of levelReadability(styles)) {
-            ctx.addIssue({
-                code: "custom",
-                path: problem.field.split("."),
-                message: problem.message,
-            });
-        }
-    });
-export type SectionStyles = z.infer<typeof sectionStylesSchema>;
+export const sectionElementStylesShape = {
+    button: buttonSectionStyleSchema.optional(),
+    card: cardStyleSchema.optional(),
+    image: imageStyleSchema.optional(),
+};
 
-export type ElementKind = keyof SectionStyles;
-
-/** The section's styles as the renderer may use them; bad ones dropped. */
-export function sectionStylesOf(value: unknown): SectionStyles | undefined {
-    const parsed = sectionStylesSchema.safeParse(value);
-    if (!parsed.success) return undefined;
-    const kept: SectionStyles = Object.fromEntries(
-        Object.entries(parsed.data).filter(
-            ([, v]) => Object.keys(v).length > 0,
-        ),
-    );
-    return Object.keys(kept).length > 0 ? kept : undefined;
-}
+export type ElementKind = keyof typeof sectionElementStylesShape;
 
 /** A button's own style as the renderer may use it; bad fields dropped. */
 export function buttonElementStyleOf(
