@@ -1193,6 +1193,8 @@ const journalV1 = z.object({
     shortDates: z.boolean().optional(),
     /** The lead-and-two layout's link to every post. ABSENT, "All posts". */
     indexLabel: layoutLabel,
+    /** The lead layout's button to the whole post. ABSENT, "Continue reading". */
+    continueLabel: layoutLabel,
 });
 
 /**

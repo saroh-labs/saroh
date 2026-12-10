@@ -879,6 +879,7 @@ function LeadSection({
             <LookJournalFrame look={look} title={own}>
                 <LookLead
                     look={look}
+                    continueLabel={said(content.continueLabel) ?? undefined}
                     titled={own !== null}
                     post={{
                         href: `${index}/${encodeURIComponent(post.slug)}`,
@@ -904,6 +905,7 @@ function LeadSection({
     const lead = (
         <JournalLead
             titled={own !== null}
+            continueLabel={said(content.continueLabel) ?? undefined}
             post={{
                 href: `${index}/${encodeURIComponent(post.slug)}`,
                 title: post.title,

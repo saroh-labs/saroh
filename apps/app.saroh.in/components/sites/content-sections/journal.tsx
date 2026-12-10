@@ -58,6 +58,16 @@ export function JournalFields({
             ) : null}
 
             {look === "lead" ? (
+                <LayoutWordField
+                    label="Button to the whole post"
+                    field="continueLabel"
+                    value={c.continueLabel}
+                    fallback="Continue reading"
+                    onChange={(continueLabel) => patch({ continueLabel })}
+                />
+            ) : null}
+
+            {look === "lead" ? (
                 <p className="text-sm text-muted-foreground">
                     Opens on your newest post: its title, its first paragraphs
                     and Continue reading. Put another Journal section under it,

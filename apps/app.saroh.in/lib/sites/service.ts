@@ -374,6 +374,8 @@ export interface JournalContent {
     shortDates?: boolean;
     /** The lead-and-two layout's link to every post (5 Dec). */
     indexLabel?: string;
+    /** The lead layout's button to the whole post (10 Dec). */
+    continueLabel?: string;
 }
 
 /**

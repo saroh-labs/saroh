@@ -3,6 +3,7 @@ import type { LookId } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
+import { CONTINUE_READING } from "./journal-lead";
 import { FRONT_RING, FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
 
 /**
@@ -208,8 +209,11 @@ export function LookLead({
     look,
     post,
     titled,
+    continueLabel = CONTINUE_READING,
 }: {
     look: LookId;
+    /** The button to the whole post, in the merchant's words. */
+    continueLabel?: string;
     post: {
         href: string;
         title: string;
@@ -289,7 +293,7 @@ export function LookLead({
                     href={post.href}
                     className={frontButton(look, "link")}
                 >
-                    Continue reading
+                    {continueLabel}
                     <span className="sr-only">: {post.title}</span>
                 </SiteLink>
             </p>
