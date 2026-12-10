@@ -36,6 +36,7 @@ import { frontDoorFor } from "@/lib/front-door";
 import type { PublicationPage, PublicationSnapshot } from "@/lib/publication";
 import { getJournalFeed } from "@/lib/publication";
 import { routeStatesFor } from "@/lib/route-states";
+import { getCheckoutOptions } from "@/lib/shop-checkout";
 import { enquiryPagePath } from "@/lib/shop-checkout-shape";
 import { getSignInOptions } from "@/lib/sign-in";
 import { getSiteContact } from "@/lib/site-contact";
@@ -78,33 +79,39 @@ export async function PublishedPage({
                 page.kind === "SHOP" || page.path === "/shop",
             ),
     ]);
-    const [prices, thread, contact, frontDoor, routes] = await Promise.all([
-        pricesActions(snapshot.site.name, plans, packs),
-        threadActions(snapshot.site.name, page.sections),
-        // How to reach the business, for a booking block with no time to
-        // offer, the questions' and enquiry layouts' ways to ask (U6), and
-        // its town for a hero's no-photo Stamp: the layout's own read
-        // (shared through `cache`), and only on a page that draws one.
-        siteId &&
-        page.sections.some((s) =>
-            ["booking", "hero", "faq", "enquiry"].includes(s.type),
-        )
-            ? getSiteContact(siteId)
-            : null,
-        // Under a look, the hero's way in beside its button (U6): the
-        // booking page, else the shop. The header's own reads, shared.
-        frontDoorFor({
-            siteId,
-            look: snapshot.site.look,
-            sections: page.sections,
-            pages: snapshot.pages,
-            home: page.isHome === true,
-            chrome: snapshot.site.style?.chrome,
-        }),
-        // Whether the shop and bookings are on, for a hero or Big button
-        // that goes to them (KTD-9): the header's own reads, shared.
-        routeStatesFor(siteId, page.sections),
-    ]);
+    const [prices, thread, contact, frontDoor, routes, checkout] =
+        await Promise.all([
+            pricesActions(snapshot.site.name, plans, packs),
+            threadActions(snapshot.site.name, page.sections),
+            // How to reach the business, for a booking block with no time to
+            // offer, the questions' and enquiry layouts' ways to ask (U6), and
+            // its town for a hero's no-photo Stamp: the layout's own read
+            // (shared through `cache`), and only on a page that draws one.
+            siteId &&
+            page.sections.some((s) =>
+                ["booking", "hero", "faq", "enquiry"].includes(s.type),
+            )
+                ? getSiteContact(siteId)
+                : null,
+            // Under a look, the hero's way in beside its button (U6): the
+            // booking page, else the shop. The header's own reads, shared.
+            frontDoorFor({
+                siteId,
+                look: snapshot.site.look,
+                sections: page.sections,
+                pages: snapshot.pages,
+                home: page.isHome === true,
+                chrome: snapshot.site.style?.chrome,
+            }),
+            // Whether the shop and bookings are on, for a hero or Big button
+            // that goes to them (KTD-9): the header's own reads, shared.
+            routeStatesFor(siteId, page.sections),
+            // A hero Shelf's Add fills the bag only where the site takes
+            // orders now (D22): the header's own read, shared.
+            siteId && page.sections.some((s) => s.type === "hero")
+                ? getCheckoutOptions(siteId).catch(() => null)
+                : null,
+        ]);
 
     return (
         <PageSections
@@ -132,6 +139,7 @@ export async function PublishedPage({
             look={snapshot.site.look}
             frontDoor={frontDoor}
             routes={routes}
+            bagSite={checkout?.canOrder ? siteId : null}
             // Under a look, a Timetable's "1 pack class" (U7): the booking
             // page's own credit read, called from the browser with the
             // visitor's session, so this page's HTML stays the same for

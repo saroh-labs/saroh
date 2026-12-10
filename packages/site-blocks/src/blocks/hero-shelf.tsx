@@ -11,11 +11,13 @@ import { productCardsOf } from "../lib/product-grid-read";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { NamePlate } from "../product/name-plate";
+import { chooseLabel } from "../product/option-summary";
 import type { ShopListingCard } from "../product/shop-listing";
 import { SiteLink } from "../site-link";
 import { ctaClasses } from "./cta";
 import type { HeroLevel } from "./hero-level";
 import { frontButton, said } from "./look-front";
+import { ProductStepper } from "./product-stepper";
 
 /**
  * The Answer panel's Shelf (U4, board FTT-Hero E): up to three products the
@@ -30,8 +32,9 @@ import { frontButton, said } from "./look-front";
  * that is off, draws the hero's Centered layout (`shelfFallsBack`), as a
  * panel with nothing true to say does.
  *
- * shortcut: each row opens its product page rather than adding to the bag
- * in place; upgrade when the bag's add-in-place reaches the hero.
+ * Where the site takes orders (`bagSite`), a row with nothing to choose
+ * adds to the bag in place with the product grid's own control (D22,
+ * `ProductStepper`); a product with options, or one sold out, keeps View.
  */
 
 export type ShelfLoad =
@@ -111,11 +114,14 @@ export function ShelfPanel({
     level = 1,
     load,
     canvas,
+    bagSite = null,
 }: {
     content: RenderedHero;
     look?: LookId;
     level?: HeroLevel;
     load: ShelfLoad;
+    /** The site whose bag a row's Add fills, set only where it takes orders. */
+    bagSite?: string | null;
     /** The editor's canvas, with no site to read: say what shows. */
     canvas: boolean;
 }) {
@@ -129,7 +135,7 @@ export function ShelfPanel({
             className={cn(
                 "bg-site-surface text-site-fg border-site-border min-w-0 border px-6 pb-5 pt-5 min-[480px]:px-8 min-[480px]:pb-6",
                 look
-                    ? "rounded-site-photo"
+                    ? "rounded-site-photo min-[480px]:pt-3"
                     : "rounded-[calc(var(--site-radius)*1.4)]",
             )}
         >
@@ -171,6 +177,7 @@ export function ShelfPanel({
                                     product={p}
                                     photos={photos}
                                     look={look}
+                                    bagSite={bagSite}
                                     viewLabel={
                                         said(content.panel?.viewLabel) ?? "View"
                                     }
@@ -195,13 +202,20 @@ function ShelfRow({
     product: p,
     photos,
     look,
+    bagSite,
     viewLabel,
 }: {
     product: ShopListingCard;
     photos: boolean;
     look?: LookId;
+    bagSite: string | null;
     viewLabel: string;
 }) {
+    const adds =
+        bagSite !== null &&
+        !!p.listingId &&
+        !p.soldOut &&
+        chooseLabel(p.variantTitles, p.optionName) === null;
     const href = `${SHOP_HREF}/${encodeURIComponent(p.slug)}`;
     const line = said(p.blurb);
     const price = browsePriceWords(
@@ -269,17 +283,23 @@ function ShelfRow({
                 >
                     {p.soldOut ? "Sold out" : price}
                 </span>
-                <SiteLink
-                    href={href}
-                    className={
-                        look
-                            ? frontButton(look, "outline", "min-h-11 px-4")
-                            : cn(ctaClasses("secondary"), "min-h-11 px-4")
-                    }
-                >
-                    {viewLabel}
-                    <span className="sr-only"> {p.name}</span>
-                </SiteLink>
+                {adds ? (
+                    <span className="w-[7.5rem] shrink-0">
+                        <ProductStepper product={p} bagSite={bagSite} />
+                    </span>
+                ) : (
+                    <SiteLink
+                        href={href}
+                        className={
+                            look
+                                ? frontButton(look, "outline", "min-h-11 px-4")
+                                : cn(ctaClasses("secondary"), "min-h-11 px-4")
+                        }
+                    >
+                        {viewLabel}
+                        <span className="sr-only"> {p.name}</span>
+                    </SiteLink>
+                )}
             </div>
         </li>
     );

@@ -128,8 +128,11 @@ export default function SectionRenderer({
     town = null,
     askHref = null,
     routes = null,
+    bagSite = null,
 }: LookProps & {
     section: Section;
+    /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
+    bagSite?: string | null;
     /**
      * Which modules the site's own routes need are on (KTD-9), for the hero
      * and the Big button, which drop a button to one that is off. Absent:
@@ -276,6 +279,7 @@ export default function SectionRenderer({
                     siteName={siteName}
                     town={town}
                     routes={routes}
+                    bagSite={bagSite}
                 />
             );
         case "richText":
@@ -628,8 +632,11 @@ export function PageSections({
     town = null,
     askHref = null,
     routes = null,
+    bagSite = null,
 }: LookProps & {
     sections: Section[];
+    /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
+    bagSite?: string | null;
     /** Which modules the site's routes need are on (KTD-9); absent, all. */
     routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
@@ -785,6 +792,7 @@ export function PageSections({
                         town={town}
                         askHref={askHref}
                         routes={routes}
+                        bagSite={bagSite}
                         {...(i === opener ? { frontDoor, proof } : {})}
                         beside={
                             joinsPacks(i) ? (
