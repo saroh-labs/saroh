@@ -259,6 +259,40 @@ export function TimetableFields({
                     </Field>
                 </>
             ) : null}
+            {resolveVariant("timetable", c) === "byClass" ? (
+                <>
+                    <Field
+                        optional
+                        label="Class pack line"
+                        hint="Shows under the classes while you sell class packs."
+                    >
+                        <Input
+                            value={c.packLine ?? ""}
+                            maxLength={160}
+                            onChange={(e) =>
+                                patch({
+                                    packLine: wordsOrAbsent(e.target.value),
+                                })
+                            }
+                            placeholder="Coming often? A class pack covers these classes."
+                        />
+                    </Field>
+                    <Field optional label="Class pack link">
+                        <Input
+                            value={c.packLinkLabel ?? ""}
+                            maxLength={40}
+                            onChange={(e) =>
+                                patch({
+                                    packLinkLabel: wordsOrAbsent(
+                                        e.target.value,
+                                    ),
+                                })
+                            }
+                            placeholder="See the class pack"
+                        />
+                    </Field>
+                </>
+            ) : null}
             <OptionSwitch
                 label="Monday to Friday only"
                 checked={c.weekdaysOnly === true}

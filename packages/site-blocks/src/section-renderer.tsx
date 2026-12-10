@@ -128,8 +128,14 @@ export default function SectionRenderer({
     town = null,
     askHref = null,
     routes = null,
+    packsHref = null,
 }: LookProps & {
     section: Section;
+    /**
+     * Where the business's class packs are bought, while it sells some
+     * (D19): a By class Timetable's pack line links there. Null, no line.
+     */
+    packsHref?: string | null;
     /**
      * Which modules the site's own routes need are on (KTD-9), for the hero
      * and the Big button, which drop a button to one that is off. Absent:
@@ -433,6 +439,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     timetable={fixtures?.timetable}
                     credit={site.look ? credit : undefined}
+                    packsHref={packsHref}
                 />
             );
         case "hours":
@@ -628,8 +635,11 @@ export function PageSections({
     town = null,
     askHref = null,
     routes = null,
+    packsHref = null,
 }: LookProps & {
     sections: Section[];
+    /** Where class packs are bought, for a By class Timetable (D19). */
+    packsHref?: string | null;
     /** Which modules the site's routes need are on (KTD-9); absent, all. */
     routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
@@ -785,6 +795,7 @@ export function PageSections({
                         town={town}
                         askHref={askHref}
                         routes={routes}
+                        packsHref={packsHref}
                         {...(i === opener ? { frontDoor, proof } : {})}
                         beside={
                             joinsPacks(i) ? (

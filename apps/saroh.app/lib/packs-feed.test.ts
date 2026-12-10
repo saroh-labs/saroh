@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { hasPacks, packsFeed } from "./packs-feed";
+import { hasPacks, packsFeed, timetablePacksHref } from "./packs-feed";
 
 const PACK = {
     id: "k_1",
@@ -78,5 +78,47 @@ describe("the Class packs block's packs on a served page (G20)", () => {
         expect(hasPacks([{ type: "plans", content: { show: "packs" } }])).toBe(
             true,
         );
+    });
+});
+
+describe("a By class Timetable's class pack line (D19)", () => {
+    const timetable = [{ type: "timetable", content: { variant: "byClass" } }];
+    const pages = [
+        { path: "/", isHome: true, sections: timetable },
+        { path: "prices", isHome: false, sections: [{ type: "packs" }] },
+    ];
+    const onSale = () => Promise.resolve({ packs: [PACK], payOnline: true });
+
+    it("links to the page that sells the packs", async () => {
+        await expect(
+            timetablePacksHref(timetable, pages, onSale),
+        ).resolves.toBe("/prices");
+    });
+
+    it("has no link, and reads nothing, without a By class Timetable", async () => {
+        const read = vi.fn(onSale);
+        const week = [{ type: "timetable", content: { variant: "grid" } }];
+        await expect(timetablePacksHref(week, pages, read)).resolves.toBeNull();
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    it("has no link with no pack on sale, a failed read or no page selling them", async () => {
+        await expect(
+            timetablePacksHref(timetable, pages, () =>
+                Promise.resolve({ packs: [], payOnline: false }),
+            ),
+        ).resolves.toBeNull();
+        await expect(
+            timetablePacksHref(timetable, pages, () =>
+                Promise.resolve({
+                    packs: [PACK],
+                    payOnline: true,
+                    failed: true,
+                }),
+            ),
+        ).resolves.toBeNull();
+        await expect(
+            timetablePacksHref(timetable, [pages[0]], onSale),
+        ).resolves.toBeNull();
     });
 });

@@ -39,7 +39,7 @@ import { routeStatesFor } from "@/lib/route-states";
 import { enquiryPagePath } from "@/lib/shop-checkout-shape";
 import { getSignInOptions } from "@/lib/sign-in";
 import { getSiteContact } from "@/lib/site-contact";
-import { getPacksFeed } from "@/lib/site-packs";
+import { getPacksFeed, getTimetablePacksHref } from "@/lib/site-packs";
 import { getPlansFeed } from "@/lib/site-plans";
 import { getProductGridFeeds } from "@/lib/site-product-grids";
 
@@ -67,7 +67,7 @@ export async function PublishedPage({
     /** The Product grids' feeds, when the route read them (a Shop page). */
     productGrids?: readonly (ProductGridFeed | undefined)[];
 }) {
-    const [journal, plans, packs, productGrids] = await Promise.all([
+    const [journal, plans, packs, productGrids, packsHref] = await Promise.all([
         getJournalFeed(page.sections, snapshot, siteId),
         getPlansFeed(page.sections, snapshot, siteId),
         getPacksFeed(page.sections, snapshot, siteId),
@@ -77,6 +77,8 @@ export async function PublishedPage({
                 siteId,
                 page.kind === "SHOP" || page.path === "/shop",
             ),
+        // A By class Timetable's pack line (D19): the packs read, shared.
+        getTimetablePacksHref(page.sections, snapshot, siteId),
     ]);
     const [prices, thread, contact, frontDoor, routes] = await Promise.all([
         pricesActions(snapshot.site.name, plans, packs),
@@ -117,6 +119,7 @@ export async function PublishedPage({
             journal={journal}
             plans={plans}
             packs={packs}
+            packsHref={packsHref}
             prices={prices}
             thread={thread}
             productGrids={productGrids}

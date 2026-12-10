@@ -141,3 +141,51 @@ describe("the Today layout's own words", () => {
         expect(screen.getByText("That's it for this week.")).toBeTruthy();
     });
 });
+
+describe("the By class layout's class pack line (D19)", () => {
+    const byClass: RenderedTimetable = { variant: "byClass" };
+
+    it("draws nothing without packs on sale", () => {
+        draw(byClass);
+        expect(screen.queryByText(/class pack/i)).toBeNull();
+    });
+
+    it("links to where packs are bought, in the default words", () => {
+        render(
+            <TimetableSection
+                content={byClass}
+                timetable={WEEK}
+                bookHref="/book"
+                packsHref="/prices"
+                now={NOW}
+            />,
+        );
+        expect(
+            screen.getByText(/Coming often\? A class pack covers these/),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "See the class pack" }),
+        ).toHaveAttribute("href", "/prices");
+    });
+
+    it("says the merchant's words when set", () => {
+        render(
+            <TimetableSection
+                content={{
+                    ...byClass,
+                    packLine: "Here most weeks?",
+                    packLinkLabel: "Buy ten classes",
+                }}
+                timetable={WEEK}
+                bookHref="/book"
+                packsHref="/prices"
+                look="folio"
+                now={NOW}
+            />,
+        );
+        expect(screen.getByText(/Here most weeks\?/)).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Buy ten classes" }),
+        ).toHaveAttribute("href", "/prices");
+    });
+});

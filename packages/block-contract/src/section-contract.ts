@@ -1547,6 +1547,14 @@ const timetableV1 = z.object({
     weekLinkLabel: buttonLabel,
     emptyText: z.string().trim().max(160).optional(),
     /**
+     * The By class layout's line under its cards while the business sells
+     * class packs (D19, owner 10 Dec): `packLine` ("Coming often? A class
+     * pack covers these classes.") and its link's `packLinkLabel` ("See
+     * the class pack"). ABSENT, the defaults; with no pack on sale, no line.
+     */
+    packLine: z.string().trim().max(160).optional(),
+    packLinkLabel: buttonLabel,
+    /**
      * Monday to Friday only (template polish), for a business whose week is
      * the working week; the weekend's sessions are left off. ABSENT, all
      * seven days.
