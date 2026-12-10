@@ -1,7 +1,7 @@
+import type { SectionType } from "@saroh/block-contract";
 import {
     getSectionContract,
     latestContractVersion,
-    type SectionType,
 } from "@saroh/block-contract";
 
 /**
@@ -81,10 +81,10 @@ function maxAt(node: ZodNode | undefined, keys: string[]): number | undefined {
             }
             return undefined;
         case "object": {
-            const [key, ...rest] = keys;
-            if (key === undefined) return undefined;
-            const shape = def.shape as Record<string, ZodNode>;
-            return maxAt(shape[key], rest);
+            const key = keys[0];
+            if (!key) return undefined;
+            const shape = def.shape as Partial<Record<string, ZodNode>>;
+            return maxAt(shape[key], keys.slice(1));
         }
         case "string":
             return keys.length === 0

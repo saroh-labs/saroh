@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { BlockText } from "./block-text";
 
-const noop = () => {};
+const noop = () => undefined;
 
 describe("BlockText", () => {
     it("draws a long field as a text box that grows", () => {
