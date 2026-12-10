@@ -221,7 +221,7 @@ export function WeekColumns({
     closedWord?: string;
 }) {
     return (
-        <div className="border-site-border bg-site-surface grid auto-cols-fr grid-flow-col overflow-hidden rounded-[var(--site-radius)] border">
+        <div className="border-site-border bg-site-surface rounded-site-s grid auto-cols-fr grid-flow-col overflow-hidden border">
             {days.map((date, i) => {
                 const sessions = week.sessions.filter((s) => s.date === date);
                 return (

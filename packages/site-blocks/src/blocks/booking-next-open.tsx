@@ -166,7 +166,7 @@ export function BookingNextOpen({
                     "grid min-w-0 content-start gap-6 p-5 min-[480px]:p-8",
                     look === "live"
                         ? "bg-site-surface rounded-site-photo"
-                        : "border-site-border bg-site-surface rounded-[var(--site-radius)] border",
+                        : "border-site-border bg-site-surface rounded-site-s border",
                 )}
             >
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

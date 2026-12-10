@@ -125,7 +125,7 @@ function LeadCard({
                                 widths: p.image.widths,
                                 sizes: "(min-width: 1024px) 33vw, 50vw",
                             })}
-                            className="bg-site-surface aspect-[4/5] w-full rounded-[var(--site-radius)] object-cover"
+                            className="bg-site-surface rounded-site-photo aspect-[4/5] w-full object-cover"
                         />
                     </span>
                 ) : (

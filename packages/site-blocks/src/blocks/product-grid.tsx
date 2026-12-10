@@ -742,7 +742,7 @@ function EvenGrid({
                         {show.photo ? (
                             <span
                                 data-site-photo="product"
-                                className="bg-site-surface relative mb-1 block aspect-square overflow-hidden rounded-[var(--site-radius)]"
+                                className="bg-site-surface rounded-site-photo relative mb-1 block aspect-square overflow-hidden"
                             >
                                 {p.image ? (
                                     <img
@@ -918,7 +918,7 @@ function BareGrid({
                         {show.photo ? (
                             <span
                                 data-site-photo="product"
-                                className="bg-site-surface relative mb-3.5 block aspect-[4/5] overflow-hidden rounded-[var(--site-radius)]"
+                                className="bg-site-surface rounded-site-photo relative mb-3.5 block aspect-[4/5] overflow-hidden"
                             >
                                 {p.image ? (
                                     <img

@@ -130,7 +130,7 @@ export default function ContactSection({
                             </>
                         );
                         const card =
-                            "border-site-border bg-site-surface grid h-full content-start gap-3.5 rounded-[var(--site-radius)] border p-6 md:p-8";
+                            "border-site-border bg-site-surface grid h-full content-start gap-3.5 rounded-site-s border p-6 md:p-8";
                         return (
                             <li key={c.label} className="min-w-0">
                                 {c.href ? (

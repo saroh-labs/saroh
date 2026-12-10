@@ -596,7 +596,7 @@ function PriceCard({
             className={
                 look
                     ? "border-site-border bg-site-surface rounded-site-s border p-6"
-                    : "border-site-border bg-site-surface rounded-[var(--site-radius)] border p-6 sm:p-10"
+                    : "border-site-border bg-site-surface rounded-site-s border p-6 sm:p-10"
             }
         >
             <h3 className="font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold leading-tight">

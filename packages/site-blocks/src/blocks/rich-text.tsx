@@ -289,7 +289,7 @@ export default function RichTextSection({
                         sizes: "(min-width: 1280px) 1280px, 100vw",
                     }),
                 )}
-                className="bg-site-surface mb-8 aspect-video h-auto w-full rounded-[var(--site-radius)] object-cover"
+                className="bg-site-surface rounded-site-photo mb-8 aspect-video h-auto w-full object-cover"
             />
         );
         return wide ? (

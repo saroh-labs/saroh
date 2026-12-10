@@ -12,7 +12,7 @@ import { shopPanel } from "./shop/look-shop";
  * (checkout's "Your order", 10 Dec 2026). A class string that paints a box
  * (a surface fill) on `rounded-[var(--site-radius)]` fails here.
  */
-const LOOK_SCREENS = ["shop", "booking-flow", "account", "product"];
+const LOOK_SCREENS = ["shop", "booking-flow", "account", "product", "blocks"];
 
 function files(dir: string): string[] {
     return readdirSync(dir).flatMap((name) => {

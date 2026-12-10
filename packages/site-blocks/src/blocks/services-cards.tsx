@@ -155,7 +155,7 @@ export function ServiceCards({
                         className={
                             look
                                 ? "border-site-border bg-site-surface text-site-fg rounded-site-s grid min-w-0 content-start gap-2.5 overflow-hidden border p-5"
-                                : "border-site-border bg-site-surface text-site-fg grid min-w-0 grid-rows-[auto_auto_1fr_auto] gap-2.5 overflow-hidden rounded-[var(--site-radius)] border p-6"
+                                : "border-site-border bg-site-surface text-site-fg rounded-site-s grid min-w-0 grid-rows-[auto_auto_1fr_auto] gap-2.5 overflow-hidden border p-6"
                         }
                     >
                         <span className="text-site-muted inline-flex items-center gap-1.5 text-[15px]">

@@ -649,7 +649,7 @@ function PackCards({
                     return (
                         <li
                             key={pack.id}
-                            className="bg-site-surface text-site-fg border-site-border grid min-w-0 content-start gap-2.5 overflow-hidden rounded-[var(--site-radius)] border p-7 sm:p-10"
+                            className="bg-site-surface text-site-fg border-site-border rounded-site-s grid min-w-0 content-start gap-2.5 overflow-hidden border p-7 sm:p-10"
                         >
                             <span className="text-site-muted text-[15px]">
                                 {packEyebrow(pack)}

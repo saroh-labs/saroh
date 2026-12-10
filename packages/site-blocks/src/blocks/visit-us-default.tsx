@@ -30,7 +30,7 @@ export function VisitUsDefault(props: VisitPlaceProps & VisitLabels) {
             <h2 data-site-title="" className={layoutH2()}>
                 {title}
             </h2>
-            <div className="border-site-border bg-site-surface grid min-w-0 content-start gap-5 rounded-[var(--site-radius)] border p-6 md:p-8">
+            <div className="border-site-border bg-site-surface rounded-site-s grid min-w-0 content-start gap-5 border p-6 md:p-8">
                 <OpenNow {...props} />
                 {address ? (
                     <p
