@@ -514,6 +514,7 @@ function EnquiryForm({
                             field={field}
                             look={look}
                             fielded={fielded}
+                            needed={content.neededLabel}
                             value={values[field.name] ?? ""}
                             disabled={submitting}
                             onPick={(value) => setValue(field.name, value)}
@@ -535,7 +536,7 @@ function EnquiryForm({
                         >
                             {label}
                             {field.required && fielded ? (
-                                <NeededMark />
+                                <NeededMark label={content.neededLabel} />
                             ) : field.required ? (
                                 // The label's own colour, not a red: the
                                 // glyph is the signal, and --site-fg is
@@ -679,6 +680,7 @@ function ChoiceField({
     field,
     look,
     fielded = false,
+    needed,
     value,
     disabled,
     onPick,
@@ -688,6 +690,8 @@ function ChoiceField({
     look?: LookId;
     /** A 5 Dec layout: the full row, and "(needed)" for a required one. */
     fielded?: boolean;
+    /** The merchant's mark for a required one; absent, "(needed)". */
+    needed?: string;
     value: string;
     disabled: boolean;
     onPick: (value: string) => void;
@@ -701,7 +705,7 @@ function ChoiceField({
             <legend className="text-site-fg mb-2 text-sm font-medium">
                 {field.label || field.name}
                 {field.required && fielded ? (
-                    <NeededMark />
+                    <NeededMark label={needed} />
                 ) : field.required ? (
                     <span aria-hidden="true">{" *"}</span>
                 ) : null}
@@ -739,10 +743,10 @@ function ChoiceField({
  * word, muted, never a red. Hidden from a screen reader, which hears the
  * control's own `required`.
  */
-function NeededMark() {
+function NeededMark({ label }: { label?: string }) {
     return (
         <span aria-hidden="true" className="text-site-muted font-normal">
-            {" (needed)"}
+            {` ${said(label) ?? "(needed)"}`}
         </span>
     );
 }

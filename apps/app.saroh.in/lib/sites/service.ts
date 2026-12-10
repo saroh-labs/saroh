@@ -247,7 +247,10 @@ export interface TestimonialsContent {
     /** The photo layout's link under the quote, and its words. */
     link?: string;
     linkLabel?: string;
-    /** The reviews layout's line under the average (5 Dec). */
+    /** The reviews layout's words: "bought", "Reply:", "{n} stars". */
+    boughtLabel?: string;
+    replyLabel?: string;
+    starsLabel?: string;
 }
 
 /** One piece of work in a projects section (mirror of the section contract). */
@@ -574,6 +577,8 @@ export interface EnquiryContent {
     callNote?: string;
     whatsappNote?: string;
     replyLine?: string;
+    /** A required box's mark on the 5 Dec layouts ("(needed)"). */
+    neededLabel?: string;
 }
 
 /**

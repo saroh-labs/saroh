@@ -61,6 +61,9 @@ export function TestimonialsReviews({
         );
     }
     const average = Math.round(summary.average * 10) / 10;
+    // The merchant's words (owner, 10 Dec); absent, today's.
+    const bought = said(content.boughtLabel) ?? "bought";
+    const replyWord = said(content.replyLabel) ?? "Reply:";
     return (
         <section
             data-testimonials-reviews=""
@@ -86,7 +89,12 @@ export function TestimonialsReviews({
                         </span>
                     </span>
                 </p>
-                {summary.byStar ? <StarBars byStar={summary.byStar} /> : null}
+                {summary.byStar ? (
+                    <StarBars
+                        byStar={summary.byStar}
+                        label={said(content.starsLabel)}
+                    />
+                ) : null}
                 <p className="text-site-muted text-[14px]">
                     {/* Fixed: it states the platform's rule (owner, 5 Dec). */}
                     Only customers who bought can review.
@@ -129,7 +137,7 @@ export function TestimonialsReviews({
                                         {product ? (
                                             <span className="text-site-muted">
                                                 {" "}
-                                                bought
+                                                {bought}
                                             </span>
                                         ) : said(item.role) ? (
                                             <span className="text-site-muted">
@@ -153,7 +161,7 @@ export function TestimonialsReviews({
                                         className="border-site-border text-site-body ml-4 whitespace-pre-line border-l-2 py-1 pl-4 text-[15px] leading-relaxed"
                                     >
                                         <b className="text-site-fg font-semibold">
-                                            Reply:
+                                            {replyWord}
                                         </b>{" "}
                                         {reply}
                                     </p>
@@ -171,7 +179,14 @@ export function TestimonialsReviews({
  * How many reviews sit at each star, five down to one, as bars against the
  * most-given star: a picture of the spread, with the counts beside it.
  */
-function StarBars({ byStar }: { byStar: number[] }) {
+function StarBars({
+    byStar,
+    label,
+}: {
+    byStar: number[];
+    /** The merchant's "{n} stars"; null, "1 star" and "N stars". */
+    label: string | null;
+}) {
     const most = Math.max(1, ...byStar);
     return (
         <ul data-review-bars="" className="grid max-w-sm gap-2.5">
@@ -183,7 +198,9 @@ function StarBars({ byStar }: { byStar: number[] }) {
                         className="grid grid-cols-[4.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-[15px]"
                     >
                         <span className="text-site-body">
-                            {star} {star === 1 ? "star" : "stars"}
+                            {label
+                                ? label.split("{n}").join(String(star))
+                                : `${star} ${star === 1 ? "star" : "stars"}`}
                         </span>
                         <span
                             aria-hidden="true"

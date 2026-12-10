@@ -936,9 +936,14 @@ const testimonialsV1 = z.object({
     link: linkHref.optional(),
     linkLabel: layoutLabel,
     /**
-     * The reviews layout's line under the average. ABSENT, "Only
-     * customers who bought can review."
+     * The reviews layout's words (owner, 10 Dec: all site words editable).
+     * ABSENT, today's: "bought" after a name, "Reply:" before the
+     * business's reply, and "{n} stars" beside each bar ("1 star" for one),
+     * `{n}` standing for the count.
      */
+    boughtLabel: layoutLabel,
+    replyLabel: layoutLabel,
+    starsLabel: layoutLabel,
 });
 
 /**
@@ -1808,6 +1813,11 @@ const enquiryV1 = z
         callNote: layoutLine,
         whatsappNote: layoutLine,
         replyLine: layoutLine,
+        /**
+         * A required box's mark on the 5 Dec layouts (owner, 10 Dec).
+         * ABSENT, "(needed)".
+         */
+        neededLabel: layoutLabel,
     })
     .superRefine((value, ctx) => {
         const seen = new Set<string>();

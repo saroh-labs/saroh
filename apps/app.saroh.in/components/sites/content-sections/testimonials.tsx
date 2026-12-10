@@ -7,6 +7,7 @@ import { Textarea } from "@saroh/ui/textarea";
 import { StarRating } from "@/components/shared/fields/star-rating";
 import type { TestimonialsContent } from "@/lib/sites/service";
 
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
 
@@ -67,6 +68,29 @@ export function TestimonialsFields({
                             maxLength={40}
                         />
                     </Field>
+                </>
+            ) : null}
+            {/* The Reviews layout's words (owner, 10 Dec). */}
+            {c.variant === "reviews" ? (
+                <>
+                    <LayoutWordField
+                        label="Word after a name"
+                        value={c.boughtLabel}
+                        fallback="bought"
+                        onChange={(boughtLabel) => patch({ boughtLabel })}
+                    />
+                    <LayoutWordField
+                        label="Word before your reply"
+                        value={c.replyLabel}
+                        fallback="Reply:"
+                        onChange={(replyLabel) => patch({ replyLabel })}
+                    />
+                    <LayoutWordField
+                        label="Beside each star bar ({n} is the stars)"
+                        value={c.starsLabel}
+                        fallback="{n} stars"
+                        onChange={(starsLabel) => patch({ starsLabel })}
+                    />
                 </>
             ) : null}
             <RepeatedItems

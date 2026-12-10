@@ -299,6 +299,8 @@ const renderedEnquiry = z.object({
     callNote: z.string().optional(),
     whatsappNote: z.string().optional(),
     replyLine: z.string().optional(),
+    /** A required box's mark on the 5 Dec layouts ("(needed)"). */
+    neededLabel: z.string().optional(),
 });
 
 const renderedBooking = z.object({
@@ -409,6 +411,10 @@ const renderedTestimonials = z.object({
     /** The photo layout's link under the quote; the block re-checks it. */
     link: z.string().optional(),
     linkLabel: z.string().optional(),
+    /** The reviews layout's words: "bought", "Reply:", "{n} stars". */
+    boughtLabel: z.string().optional(),
+    replyLabel: z.string().optional(),
+    starsLabel: z.string().optional(),
     /**
      * The reviews layout's average and count, added by the API's live read
      * (U3, `review-live.ts`); never stored. Absent: no published review.

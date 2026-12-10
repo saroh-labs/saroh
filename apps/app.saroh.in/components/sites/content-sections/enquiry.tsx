@@ -17,7 +17,10 @@ import {
     ENQUIRY_FIELD_TYPES,
     FIELD_LABEL,
 } from "@/components/sites/section-fields/constants";
-import { AskWordFields } from "@/components/sites/section-fields/layout-words";
+import {
+    AskWordFields,
+    LayoutWordField,
+} from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type {
     EnquiryContent,
@@ -142,16 +145,26 @@ export function EnquiryFields({
             {c.variant === "split" ||
             c.variant === "photo" ||
             c.variant === "reason" ? (
-                <Field optional label="Line beside Send">
-                    <Input
-                        value={c.replyLine ?? ""}
-                        onChange={(e) =>
-                            patch({ replyLine: e.target.value || undefined })
-                        }
-                        maxLength={160}
-                        placeholder="We reply within a day."
+                <>
+                    <Field optional label="Line beside Send">
+                        <Input
+                            value={c.replyLine ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    replyLine: e.target.value || undefined,
+                                })
+                            }
+                            maxLength={160}
+                            placeholder="We reply within a day."
+                        />
+                    </Field>
+                    <LayoutWordField
+                        label="Mark on a box that must be filled"
+                        value={c.neededLabel}
+                        fallback="(needed)"
+                        onChange={(neededLabel) => patch({ neededLabel })}
                     />
-                </Field>
+                </>
             ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>

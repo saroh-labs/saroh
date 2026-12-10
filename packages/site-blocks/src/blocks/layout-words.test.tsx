@@ -24,6 +24,7 @@ import { BookingOneLine } from "./booking-one-line";
 import { BookingPhoto } from "./booking-photo";
 import { BookingPicker } from "./booking-picker";
 import CtaSection from "./cta";
+import EnquirySection from "./enquiry";
 import { EnquirySplit } from "./enquiry-split";
 import { FaqBand } from "./faq-band";
 import { FaqSplit } from "./faq-split";
@@ -434,6 +435,84 @@ describe("reviews' line under the average", () => {
         expect(
             text(render(<TestimonialsReviews content={content()} />)),
         ).toContain("Only customers who bought can review.");
+    });
+
+    // Owner, 10 Dec: the rest of the reviews' words are the merchant's.
+    it("bought, Reply: and the star bars: the defaults, then the merchant's", () => {
+        const reviewed = content({
+            items: [
+                {
+                    quote: "Good.",
+                    name: "Sam",
+                    rating: 5,
+                    productName: "Country loaf",
+                    reply: "Thank you!",
+                },
+            ],
+            reviewSummary: {
+                average: 4.8,
+                count: 12,
+                byStar: [1, 0, 0, 1, 10],
+            },
+        });
+        const before = text(render(<TestimonialsReviews content={reviewed} />));
+        expect(before).toContain("Sam bought");
+        expect(before).toContain("Reply: Thank you!");
+        expect(before).toContain("5 stars");
+        expect(before).toContain("1 star");
+        const after = text(
+            render(
+                <TestimonialsReviews
+                    content={{
+                        ...reviewed,
+                        boughtLabel: "picked up",
+                        replyLabel: "Our answer:",
+                        starsLabel: "{n} of 5",
+                    }}
+                />,
+            ),
+        );
+        expect(after).toContain("Sam picked up");
+        expect(after).toContain("Our answer: Thank you!");
+        expect(after).toContain("5 of 5");
+        expect(after).toContain("1 of 5");
+        expect(after).not.toContain("stars");
+    });
+});
+
+describe("enquiry's mark on a required box", () => {
+    const draw = (neededLabel?: string) =>
+        render(
+            <EnquirySection
+                content={{
+                    variant: "split",
+                    formId: "form_1",
+                    neededLabel,
+                    fields: [
+                        {
+                            name: "email",
+                            label: "Email",
+                            type: "email",
+                            required: true,
+                        },
+                        {
+                            name: "topic",
+                            label: "Topic",
+                            type: "choice",
+                            required: true,
+                            options: ["Yes", "No"],
+                        },
+                    ],
+                }}
+            />,
+        ).container.querySelector("form")?.textContent;
+
+    it("(needed), or the merchant's word", () => {
+        expect(draw()).toContain("Email (needed)");
+        const after = draw("(required)");
+        expect(after).toContain("Email (required)");
+        expect(after).toContain("Topic (required)");
+        expect(after).not.toContain("(needed)");
     });
 });
 
