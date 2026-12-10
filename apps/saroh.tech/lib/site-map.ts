@@ -92,6 +92,12 @@ export interface SitePage {
     updated?: string;
 }
 
+/** A description cut at a word to the specs' 155 characters. */
+const within = (text: string) =>
+    text.length <= 155
+        ? text
+        : `${text.slice(0, 154).replace(/[\s,:;]+\S*$/, "")}…`;
+
 const under = (name: string, path: string, self: string) => [
     { name: "Home", path: "/" },
     { name, path },
@@ -254,7 +260,7 @@ export const PAGES: SitePage[] = [
             "pricing",
             "Pricing and plans | Saroh",
             // True whether or not paid plans are on sale; the page's own title follows the switch.
-            "Start free with no card, and see what each plan includes.",
+            "Saroh pricing and plans for a small business. Start free with no card, and see what each plan includes before you choose.",
             "Start free.",
             "Pricing",
         ),
@@ -275,7 +281,7 @@ export const PAGES: SitePage[] = [
         path: changelogPath(e),
         type: "changelog" as const,
         title: `${e.title} (${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(e.date))}) | Saroh changelog`,
-        description: `${e.title}: what changed in Saroh, and how to try it.`,
+        description: within(e.summary),
         h1: e.title,
         crumb: under("Changelog", "/changelog", e.title),
         ...CONTENT_BUILT,
@@ -353,7 +359,7 @@ export const PAGES: SitePage[] = [
             "/integrations",
             "integrations",
             "Integrations: what Saroh works with | Saroh",
-            "What Saroh works with today, and what isn't built yet.",
+            "The apps and services Saroh works with today, where to find each one in your workspace, and what isn't built yet.",
             INTEGRATIONS.title,
             "Integrations",
         ),
@@ -381,11 +387,13 @@ export const PAGES: SitePage[] = [
         ),
         updated: "2026-11-04",
     },
-    ...HELP.map(({ slug, task, minutes }): SitePage => ({
+    ...HELP.map(({ slug, task, minutes, line }): SitePage => ({
         path: `/help/${slug}`,
         type: "help",
         title: `${task} | Saroh help`,
-        description: `Step by step: ${task[0].toLowerCase()}${task.slice(1)}. Takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+        description: within(
+            `Step by step: ${task[0].toLowerCase()}${task.slice(1)}. ${line} Takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+        ),
         h1: task,
         crumb: under("Help", "/help", task),
         updated: "2026-11-04",
@@ -393,7 +401,7 @@ export const PAGES: SitePage[] = [
     legal(
         "terms",
         "Terms of service",
-        "The terms for using Saroh and its free tools.",
+        "The terms of service for Saroh on saroh.tech: the rules for using the product, your account and the free tools.",
     ),
     legal(
         "privacy",
