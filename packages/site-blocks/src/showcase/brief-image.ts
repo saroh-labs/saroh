@@ -11,6 +11,8 @@
  * cover`) still shows them whole.
  */
 
+import { BRIEF_IMAGE_PREFIX } from "../lib/site-image";
+
 /** `"40 24% 97%"` (the `--site-*` notation) as a colour SVG reads. */
 export function hslOf(triple: string | undefined, fallback: string): string {
     const parts = (triple ?? "").trim().split(/\s+/);
@@ -103,5 +105,5 @@ export function briefImage(
         `<text x="${x}" y="${top}" font-size="${labelSize}" letter-spacing="${Math.round(labelSize * 0.14)}" opacity="0.7">PHOTOGRAPH</text>` +
         `<g font-style="italic">${text}</g>` +
         `</g></svg>`;
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    return `${BRIEF_IMAGE_PREFIX}${encodeURIComponent(svg)}`;
 }
