@@ -3753,17 +3753,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/services-list.tsx",
-                "packages/site-blocks/src/blocks/services-look.tsx"
-            ],
-            "windows": [
-                "60ed257cbf83",
-                "d0eea2de896f"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/booking-flow/look-paying.tsx",
                 "packages/site-blocks/src/shop/look-checkout.tsx"
             ],
@@ -5672,42 +5661,12 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/person-look.tsx",
-                "packages/site-blocks/src/blocks/testimonials-look.tsx"
-            ],
-            "windows": [
-                "30fa96826ac1"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/prices-look.tsx",
-                "packages/site-blocks/src/blocks/services-look.tsx"
-            ],
-            "windows": [
-                "ae277fe50b1b"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/service-words.ts",
                 "packages/site-blocks/src/lib/plans-read.ts",
                 "packages/site-blocks/src/prices/pack-words.ts"
             ],
             "windows": [
                 "43b1d686cd17"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/services-list.tsx",
-                "packages/site-blocks/src/blocks/services-look.tsx"
-            ],
-            "windows": [
-                "e0f0220b8dc6"
             ]
         },
         {

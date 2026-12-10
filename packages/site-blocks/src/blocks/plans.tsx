@@ -44,14 +44,7 @@ import type { PacksFeed } from "./packs";
 import PacksSection from "./packs";
 import { PlansClub } from "./plans-club";
 import { PlansCompare } from "./plans-compare";
-import {
-    priceButton,
-    priceColumn,
-    PriceFrame,
-    priceList,
-    PriceParts,
-    weeksWords,
-} from "./prices-look";
+import { priceButton, PriceFrame, weeksWords } from "./prices-look";
 
 /**
  * `plans` v1 — the business's subscription plans on sale, read live (G9).
@@ -750,110 +743,15 @@ function PlanCards({
         );
     }
 
-    // Under a look (DEC-172, U7): the look's columns, the highlighted
-    // plan's Join the one filled button, and how long a member may pause
-    // as the business allows it.
-    if (look) {
-        const pause = weeksWords(feed.pauseWeeks ?? []);
-        return (
-            <PriceFrame
-                content={content}
-                look={look}
-                title={title}
-                intro={said(content.intro)}
-            >
-                {done && prices ? (
-                    <PricesDone
-                        message={done}
-                        accountHref={prices.accountHref}
-                    />
-                ) : null}
-                {stopped ? <NotTakingOrders /> : null}
-                <ul className={priceList(look, content.layout === "list")}>
-                    {beside}
-                    {feed.plans.map((plan, index) => {
-                        const highlighted = highlightFirst && index === 0;
-                        const classes = priceButton(look, highlighted);
-                        const primary = highlighted
-                            ? { "data-site-primary": "" }
-                            : {};
-                        const action = canvas ? (
-                            <span className={classes}>{label}</span>
-                        ) : joins ? (
-                            <button
-                                type="button"
-                                onClick={() => join(plan)}
-                                aria-label={`${label}: ${plan.name}`}
-                                className={classes}
-                                {...primary}
-                            >
-                                {label}
-                            </button>
-                        ) : feed.joinHref && !stopped ? (
-                            <SiteLink
-                                href={joinHref(feed.joinHref, plan.name)}
-                                aria-label={`${label}: ${plan.name}`}
-                                className={classes}
-                                {...primary}
-                            >
-                                {label}
-                            </SiteLink>
-                        ) : null;
-                        return (
-                            <li
-                                key={plan.id}
-                                data-plan-column=""
-                                className={priceColumn(look, highlighted)}
-                            >
-                                <PriceParts
-                                    look={look}
-                                    eyebrow={planEvery(plan)}
-                                    badge={
-                                        highlighted && plan.mostChosen
-                                            ? MOST_CHOSEN
-                                            : null
-                                    }
-                                    name={plan.name}
-                                    price={
-                                        showPrices
-                                            ? paying
-                                                ? planPrice(plan)
-                                                : planBrowsePrice(plan)
-                                            : null
-                                    }
-                                    gst={
-                                        showPrices && paying
-                                            ? gstUnderWords(
-                                                  plan.gst,
-                                                  plan.currency,
-                                              )
-                                            : null
-                                    }
-                                    lines={[
-                                        showDescriptions
-                                            ? said(plan.description)
-                                            : null,
-                                    ]}
-                                    rules={[
-                                        pause ? `Pause for ${pause}` : null,
-                                    ]}
-                                    action={action}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
-                {sheets}
-            </PriceFrame>
-        );
-    }
-
-    // Classic (DEC-295, board FTS-Plans A): a column a plan, its name, its
-    // line, the price set large with its period, what it includes, and
-    // one button across its foot; the highlighted plan filled in the
-    // accent. The class pack row follows when the block shows both.
+    // Classic and every look (DEC-295, board FTS-Plans A): a column a
+    // plan, its name, its line, the price set large with its period, what
+    // it includes, how long a member may pause, and one button across its
+    // foot; the highlighted plan filled in the accent. A look keeps only
+    // its tokens (heading, buttons, corners). Classic's class pack row
+    // follows when the block shows both; Live's packs sit `beside`.
+    const pause = weeksWords(feed.pauseWeeks ?? []);
     return (
-        <LayoutFrame title={title} intro={said(content.intro)}>
+        <LayoutFrame title={title} intro={said(content.intro)} look={look}>
             {done && prices ? (
                 <PricesDone message={done} accountHref={prices.accountHref} />
             ) : null}
@@ -868,6 +766,7 @@ function PlanCards({
                         : "[grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))]",
                 )}
             >
+                {beside}
                 {feed.plans.map((plan, index) => {
                     const highlighted = highlightFirst && index === 0;
                     const description = showDescriptions
@@ -889,9 +788,14 @@ function PlanCards({
                                 : PLANS_JOIN
                             : PLANS_BUTTON);
                     const ticks = includedIn(content, plan.id);
+                    // The page's main action (sticky actions): the
+                    // highlighted plan's button.
+                    const primary = highlighted
+                        ? { "data-site-primary": "" }
+                        : {};
                     const button = cn(
                         layoutButton(
-                            undefined,
+                            look,
                             "outline",
                             "w-full justify-center text-center",
                         ),
@@ -908,7 +812,9 @@ function PlanCards({
                             key={plan.id}
                             data-plan-column=""
                             className={cn(
-                                "flex min-w-0 flex-col gap-3.5 rounded-[var(--site-radius)] border p-7 sm:p-10",
+                                // A card's corner, never the button's (a
+                                // pill under Quiet).
+                                "rounded-site-s flex min-w-0 flex-col gap-3.5 border p-7 sm:p-10",
                                 highlighted
                                     ? "bg-site-accent text-site-accent-fg border-site-accent"
                                     : "bg-site-surface text-site-fg border-site-border",
@@ -965,6 +871,11 @@ function PlanCards({
                                     ))}
                                 </ul>
                             ) : null}
+                            {pause ? (
+                                <p className="text-[15px] opacity-80">
+                                    Pause for {pause}
+                                </p>
+                            ) : null}
                             <div className="mt-auto pt-1">
                                 {canvas ? (
                                     <span className={button}>{words}</span>
@@ -974,6 +885,7 @@ function PlanCards({
                                         onClick={() => join(plan)}
                                         aria-label={`${words}: ${plan.name}`}
                                         className={button}
+                                        {...primary}
                                     >
                                         {words}
                                     </button>
@@ -985,6 +897,7 @@ function PlanCards({
                                         )}
                                         aria-label={`${words}: ${plan.name}`}
                                         className={button}
+                                        {...primary}
                                     >
                                         {words}
                                     </SiteLink>

@@ -58,13 +58,8 @@ export function LookJournalFrame({
         >
             <div className={FRONT_WRAP}>
                 {title || more ? (
-                    <div
-                        className={cn(
-                            "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-6 min-[700px]:pb-8",
-                            look === "quiet" &&
-                                "min-[700px]:flex-col min-[700px]:items-center min-[700px]:text-center",
-                        )}
-                    >
+                    // On the page column's left edge in every look (DEC-295).
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-6 min-[700px]:pb-8">
                         {title ? (
                             <h2 data-site-title="" className={type.h2}>
                                 {title}

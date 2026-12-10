@@ -841,16 +841,17 @@ describe("Live's plans and packs: one row (VB01)", () => {
     };
     it("draws the pack, then the ink membership, in the plans' one row", () => {
         const { container } = page([plans, packs], "live", feeds);
-        const lists = container.querySelectorAll(
-            "[data-site-look-prices] ul:not([data-price-rules])",
+        const row = must(
+            container.querySelector("[data-plan-column]")?.parentElement,
         );
-        expect(lists).toHaveLength(1);
-        const cards = lists[0].querySelectorAll(
-            "[data-pack-column], [data-plan-column]",
+        const cards = row.querySelectorAll(
+            ":scope > [data-pack-column], :scope > [data-plan-column]",
         );
         expect(cards[0]).toHaveAttribute("data-pack-column");
         expect(cards[1]).toHaveAttribute("data-plan-column");
-        expect(cards[1].className).toContain("bg-site-cta-bg");
+        // The highlighted plan on the accent, as every look draws it
+        // (DEC-295, board FTS-Plans A).
+        expect(cards[1].className).toContain("bg-site-accent");
         // Its one filled button stays the plan's Join.
         expect(container.querySelectorAll("[data-site-primary]")).toHaveLength(
             1,
@@ -861,9 +862,9 @@ describe("Live's plans and packs: one row (VB01)", () => {
     it("keeps two sections under Folio and Quiet", () => {
         for (const look of ["folio", "quiet"] as const) {
             const { container, unmount } = page([plans, packs], look, feeds);
-            expect(
-                container.querySelectorAll("[data-site-look-prices]"),
-            ).toHaveLength(2);
+            const plan = must(container.querySelector("[data-plan-column]"));
+            const pack = must(container.querySelector("[data-pack-column]"));
+            expect(plan.closest("section")).not.toBe(pack.closest("section"));
             unmount();
         }
     });

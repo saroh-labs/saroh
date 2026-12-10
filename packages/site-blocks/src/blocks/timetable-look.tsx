@@ -219,33 +219,21 @@ export function LookTimetable({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
-                <div
-                    className={cn(
-                        "grid gap-3 pb-6 min-[700px]:pb-10",
-                        look === "quiet" && "min-[700px]:text-center",
-                    )}
-                >
+                {/* On the page column's left edge in every look (DEC-295). */}
+                <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
                         {title}
                     </h2>
                     {lede ? (
-                        <p
-                            className={cn(
-                                "text-site-body max-w-[60ch] text-[16px] leading-relaxed",
-                                look === "quiet" && "min-[700px]:mx-auto",
-                            )}
-                        >
+                        <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
                             {lede}
                         </p>
                     ) : null}
                     {/* Its height kept, so nothing moves as it comes. */}
                     <p
                         data-timetable-checked=""
-                        className={cn(
-                            "text-site-muted min-h-[20px] text-[13px] tabular-nums",
-                            look === "quiet" && "min-[700px]:text-center",
-                        )}
+                        className="text-site-muted min-h-[20px] text-[13px] tabular-nums"
                     >
                         {checked ?? ""}
                     </p>
@@ -973,12 +961,7 @@ export function LookTimetableNote({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
-                <div
-                    className={cn(
-                        "grid gap-3 pb-6 min-[700px]:pb-10",
-                        look === "quiet" && "min-[700px]:text-center",
-                    )}
-                >
+                <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
                         {title}
