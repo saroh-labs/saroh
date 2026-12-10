@@ -304,7 +304,11 @@ describe.each(LOOKS)("footer layouts under %s", (look) => {
                 chrome={{ footer: "address" }}
             />,
         );
-        expect(container.querySelector("[data-site-footer-layout]")).toBeNull();
+        expect(
+            container
+                .querySelector("[data-site-footer-layout]")
+                ?.getAttribute("data-site-footer-layout"),
+        ).toBe("columns");
         expect(
             container.querySelector("[data-site-look-footer]"),
         ).not.toBeNull();

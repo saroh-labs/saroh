@@ -35,7 +35,17 @@ export function FooterSessionLinks({
     headingClassName,
     linkClassName,
     listClassName = "m-0 grid list-none gap-0 p-0",
+    heading = "Your account",
+    everyTab = false,
 }: {
+    /** The column's heading (`chrome.words.account`). */
+    heading?: string;
+    /**
+     * The `columns` footer (board FTT-Chrome F): Sign in, then the
+     * account's tabs the site has, for anyone; signed in, the same tabs
+     * under Your account. Each tab asks for sign-in when it is opened.
+     */
+    everyTab?: boolean;
     session: SiteSession | null | undefined;
     basePath?: string;
     headingClassName: string;
@@ -47,21 +57,39 @@ export function FooterSessionLinks({
     const headingId = useId();
     if (!inBrowser || !session) return null;
     const to = (href: string) => `${basePath}${href}`;
-    const links = session.signedIn
+    const tabs = [
+        ...(session.orders
+            ? [{ label: "Orders", href: ACCOUNT_TAB_HREF.orders }]
+            : []),
+        ...(session.bookings
+            ? [{ label: "Bookings", href: ACCOUNT_TAB_HREF.bookings }]
+            : []),
+        ...(session.plan
+            ? [{ label: "Your plan", href: ACCOUNT_TAB_HREF.plan }]
+            : []),
+    ];
+    const links = everyTab
         ? [
-              { label: "Your account", href: ACCOUNT_TAB_HREF.home },
-              ...(session.bookings
-                  ? [{ label: "Bookings", href: ACCOUNT_TAB_HREF.bookings }]
-                  : []),
-              ...(session.orders
-                  ? [{ label: "Orders", href: ACCOUNT_TAB_HREF.orders }]
-                  : []),
+              session.signedIn
+                  ? { label: "Your account", href: ACCOUNT_TAB_HREF.home }
+                  : { label: "Sign in", href: ACCOUNT_TAB_HREF.home },
+              ...tabs,
           ]
-        : [{ label: "Sign in", href: ACCOUNT_TAB_HREF.home }];
+        : session.signedIn
+          ? [
+                { label: "Your account", href: ACCOUNT_TAB_HREF.home },
+                ...(session.bookings
+                    ? [{ label: "Bookings", href: ACCOUNT_TAB_HREF.bookings }]
+                    : []),
+                ...(session.orders
+                    ? [{ label: "Orders", href: ACCOUNT_TAB_HREF.orders }]
+                    : []),
+            ]
+          : [{ label: "Sign in", href: ACCOUNT_TAB_HREF.home }];
     return (
         <nav aria-labelledby={headingId} data-site-footer-account="">
             <h2 id={headingId} className={headingClassName}>
-                Your account
+                {heading}
             </h2>
             <ul className={listClassName}>
                 {links.map((link) => (

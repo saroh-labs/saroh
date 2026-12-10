@@ -219,7 +219,6 @@ describe("the chrome's words", () => {
             foot.getByRole("link", { name: /^Ring \+91/ }),
         ).toBeInTheDocument();
         expect(foot.getByRole("link", { name: "Chat" })).toBeInTheDocument();
-        expect(foot.getByRole("link", { name: "Reserve" })).toBeInTheDocument();
         expect(foot.queryByText("Talk")).toBeNull();
     });
 

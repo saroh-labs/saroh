@@ -73,30 +73,33 @@ describe("the footer's contact group (DEC-128)", () => {
             screen.getByRole("link", { name: "Call +91 98450 12345" }),
         ).toHaveAttribute("href", "tel:+919845012345");
         expect(
-            screen.getByRole("link", { name: "hello@rye.example.com" }),
+            screen.getByRole("link", {
+                name: "Email us hello@rye.example.com",
+            }),
         ).toHaveAttribute("href", "mailto:hello@rye.example.com");
 
-        // One place: "Visit", its address line by line in an <address>,
-        // unnamed; its week a column of its own, "Hours" (U8).
+        // One place: "Visit", its address on one line in an <address>,
+        // unnamed; its week a column of its own, "Today" (board FTT-Chrome F).
         const place = screen.getByRole("heading", { name: "Visit" });
         expect(place.tagName).toBe("H2");
         const address = place.parentElement?.querySelector("address");
-        expect(address?.textContent).toBe("12th Main\nIndiranagar, Bengaluru");
-        expect(address).toHaveClass("whitespace-pre-line", "not-italic");
+        expect(address?.textContent).toBe("12th Main, Indiranagar, Bengaluru");
+        expect(address).toHaveClass("not-italic");
         expect(
             screen.queryByRole("heading", { name: "Indiranagar" }),
         ).toBeNull();
-        const hours = screen.getByRole("heading", { name: "Hours" });
+        const hours = screen.getByRole("heading", { name: "Today" });
         expect(hours.tagName).toBe("H2");
-        expect(weekOf(hours.parentElement)).toEqual([
-            ["Monday and Tuesday", "6am to 9pm"],
-            ["Wednesday to Sunday", "Closed"],
-        ]);
-        // WhatsApp is said in words, a link to the business's own wa.me.
+        // The week as one line; open now is read in the browser.
         expect(
-            screen.getByRole("link", { name: "Message on WhatsApp" }),
-        ).toHaveAttribute("href", "https://wa.me/919845012345");
-        const directions = screen.getByRole("link", { name: "Get directions" });
+            hours.parentElement?.querySelector("[data-site-hours]"),
+        ).not.toBeNull();
+        // WhatsApp is said in words, a link to the business's own wa.me.
+        expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+            "href",
+            "https://wa.me/919845012345",
+        );
+        const directions = screen.getByRole("link", { name: "Directions" });
         expect(directions).toHaveAttribute(
             "href",
             addressDirectionsHref("12th Main\nIndiranagar, Bengaluru"),
@@ -141,9 +144,7 @@ describe("the footer's contact group (DEC-128)", () => {
         expect(screen.getAllByRole("link")).toHaveLength(1);
         expect(screen.getByRole("link", { name: "Instagram" })).toBeVisible();
         expect(screen.queryByText(/Call/)).toBeNull();
-        expect(
-            screen.queryByRole("link", { name: "Get directions" }),
-        ).toBeNull();
+        expect(screen.queryByRole("link", { name: "Directions" })).toBeNull();
     });
 
     it("draws no group at all when nothing is set", () => {
@@ -180,7 +181,7 @@ describe("the footer's contact group (DEC-128)", () => {
         expect(screen.queryByRole("heading", { name: "Visit" })).toBeNull();
         expect(
             screen
-                .getAllByRole("link", { name: "Get directions" })
+                .getAllByRole("link", { name: "Directions" })
                 .map((a) => a.getAttribute("href")),
         ).toEqual([
             addressDirectionsHref("12th Main"),
@@ -199,7 +200,7 @@ describe("the footer's contact group (DEC-128)", () => {
         });
         expect(
             screen
-                .getAllByRole("link", { name: "Get directions" })
+                .getAllByRole("link", { name: "Directions" })
                 .map((a) => a.getAttribute("href")),
         ).toEqual([map, addressDirectionsHref("80 Feet Road")]);
     });
@@ -216,7 +217,7 @@ describe("the footer's contact group (DEC-128)", () => {
             ],
         });
         expect(
-            screen.getByRole("link", { name: "Get directions" }),
+            screen.getByRole("link", { name: "Directions" }),
         ).toHaveAttribute("href", addressDirectionsHref("12th Main"));
     });
 

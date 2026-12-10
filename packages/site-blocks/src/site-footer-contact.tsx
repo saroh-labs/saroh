@@ -8,6 +8,7 @@ import { FALLBACK_TIME_ZONE, weekSummary } from "./lib/opening-hours";
 import { phoneText } from "./lib/phone";
 import { isSocialLink } from "./lib/public-contact";
 import { CHROME_WORD_DEFAULTS } from "./look-chrome";
+import { LookIcon } from "./look-icons";
 import { reachOf } from "./reach-links";
 import { FooterHours } from "./site-footer-hours";
 import { SocialLinkRow } from "./social-icons";
@@ -65,9 +66,12 @@ export const FOOTER_LINK =
  */
 const TAP_LINK = `${FOOTER_LINK} coarse:min-h-11 max-[699px]:min-h-11 inline-flex items-center`;
 
-/** A column's heading: small, wide-tracked, in the footer's own text colour. */
+/**
+ * A column's heading: sentence case in the body face, 16px, 600, in the
+ * footer's own text colour; never tracked capitals (DEC-295, Q14).
+ */
 const COLUMN_HEADING =
-    "font-site-body m-0 mb-3 text-[12px] font-bold uppercase leading-snug tracking-[0.12em]";
+    "font-site-body m-0 mb-3 text-[16px] font-semibold leading-snug";
 
 /**
  * The same parts under a look (DEC-172, U5): every link a 44px row on
@@ -79,13 +83,12 @@ export const LOOK_FOOTER_LINK = `${FOOTER_LINK} inline-flex min-h-11 min-w-11 it
 const LOOK_MENU_LINK =
     "focus-visible:ring-site-footer-fg inline-flex min-h-11 min-w-11 items-center rounded-sm underline decoration-transparent decoration-1 underline-offset-[3px] transition-[text-decoration-color,opacity] duration-150 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-site-footer-bg active:opacity-70 aria-[current=page]:font-bold aria-[current=page]:decoration-current";
 /**
- * Each look's column heading, as its board draws it: Quiet's eyebrow (500,
- * .22em), Folio's cap (600, .18em), Live's bold sentence-case label in the
- * footer's own text colour.
+ * Each look's column heading: sentence case, 16px, in the footer's own
+ * text colour (DEC-295, Q14); Live's bold.
  */
 const LOOK_COLUMN_HEADING: Record<LookId, string> = {
-    quiet: "font-site-body text-site-footer-muted m-0 pb-1.5 text-[12px] font-medium uppercase leading-snug tracking-[0.22em]",
-    folio: "font-site-body text-site-footer-muted m-0 mb-1.5 text-[12px] font-semibold uppercase leading-snug tracking-[0.18em]",
+    quiet: "font-site-body text-site-footer-fg m-0 pb-1.5 text-[16px] font-semibold leading-snug",
+    folio: "font-site-body text-site-footer-fg m-0 mb-1.5 text-[16px] font-semibold leading-snug",
     live: "font-site-body text-site-footer-fg m-0 mb-1.5 text-[16px] font-bold leading-snug",
 };
 
@@ -121,6 +124,20 @@ export function lookFooterClasses(look: LookId) {
  */
 export const CHOSEN_FOOTER_HEADING =
     "font-site-body text-site-footer-fg m-0 mb-2 text-[16px] font-semibold leading-snug";
+
+/**
+ * The `columns` footer's links (board FTT-Chrome F): the footer's text,
+ * 600, underlined, a 44px row, a mark before the words where it has one.
+ */
+const BOARD_LINK = `${FOOTER_LINK} inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-[5px]`;
+
+/**
+ * The `columns` footer's grid (board FTT-Chrome F): the name block, then
+ * Today, Visit, Talk and Your account, five across on a desk (1.4 to 1),
+ * two on a tablet, stacked on a phone.
+ */
+export const BOARD_COLUMNS =
+    "grid grid-cols-1 gap-x-10 gap-y-7 text-left text-[15px] leading-normal sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]";
 
 /**
  * The week as one line in the footer (the FTT chrome boards' "Open until
@@ -162,7 +179,7 @@ export function FooterTodayLine({
 
 /** The label over a place's week, one step quieter than a column heading. */
 const HOURS_LABEL =
-    "font-site-body m-0 mb-1.5 text-[12px] font-bold uppercase leading-snug tracking-[0.1em]";
+    "font-site-body m-0 mb-1.5 text-[15px] font-semibold leading-snug";
 
 /** A trimmed string, or null when there is nothing in it. */
 function nonBlank(value: string | null | undefined): string | null {
@@ -256,7 +273,15 @@ export function FooterContact({
     words,
     headingClassName,
     oneLineHours = false,
+    board = false,
 }: {
+    /**
+     * The `columns` footer (board FTT-Chrome F, DEC-295): sentence-case
+     * headings, today as one line, the address muted, and Directions,
+     * Call, WhatsApp and Email us as words with their marks. The leading
+     * column (the name block) comes first, in one grid with the rest.
+     */
+    board?: boolean;
     /** A chosen layout's column headings (`CHOSEN_FOOTER_HEADING`). */
     headingClassName?: string;
     /** The week as one line (`FooterTodayLine`), not a table. */
@@ -283,16 +308,21 @@ export function FooterContact({
 }) {
     const { phone, email, places, address, social } = shownContact(contact);
     if (!hasFooterFacts(contact)) return null;
-    const heading =
-        headingClassName ?? (look ? LOOK_COLUMN_HEADING[look] : COLUMN_HEADING);
-    const tap = look
-        ? look === "live"
-            ? `${LOOK_FOOTER_LINK} ${LIVE_LINK}`
-            : LOOK_FOOTER_LINK
-        : TAP_LINK;
-    const centred = look === "quiet";
+    const heading = board
+        ? `${CHOSEN_FOOTER_HEADING} mb-3`
+        : (headingClassName ??
+          (look ? LOOK_COLUMN_HEADING[look] : COLUMN_HEADING));
+    const tap = board
+        ? BOARD_LINK
+        : look
+          ? look === "live"
+              ? `${LOOK_FOOTER_LINK} ${LIVE_LINK}`
+              : LOOK_FOOTER_LINK
+          : TAP_LINK;
+    const oneLine_ = oneLineHours || board;
+    const centred = look === "quiet" && !board;
     const hoursLabel =
-        headingClassName ??
+        (board ? CHOSEN_FOOTER_HEADING : headingClassName) ??
         (look ? `${HOURS_LABEL} text-site-footer-muted` : HOURS_LABEL);
 
     const whatsapp = reachOf({ phone, email, social }).whatsapp;
@@ -318,9 +348,11 @@ export function FooterContact({
             }
             target="_blank"
             rel="noopener noreferrer"
-            className={`${tap} mt-1.5`}
+            className={board ? tap : `${tap} mt-1.5`}
         >
-            {words?.directions ?? CHROME_WORD_DEFAULTS.directions}
+            {board ? <LookIcon name="pin" size={18} /> : null}
+            {words?.directions ??
+                (board ? "Directions" : CHROME_WORD_DEFAULTS.directions)}
         </a>
     );
 
@@ -328,12 +360,14 @@ export function FooterContact({
         <div
             data-site-contact=""
             className={
-                look
-                    ? LOOK_COLUMNS[look]
-                    : "grid grid-cols-1 gap-x-10 gap-y-9 text-left text-[14.5px] leading-relaxed sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
+                board
+                    ? BOARD_COLUMNS
+                    : look
+                      ? LOOK_COLUMNS[look]
+                      : "grid grid-cols-1 gap-x-10 gap-y-9 text-left text-[14.5px] leading-relaxed sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
             }
         >
-            {week && oneLineHours ? (
+            {week && oneLine_ ? (
                 <section data-site-footer-hours="">
                     <h2 className={heading}>
                         {words?.hours ?? CHROME_WORD_DEFAULTS.hours}
@@ -362,8 +396,16 @@ export function FooterContact({
                     <h2 className={heading}>
                         {words?.visit ?? CHROME_WORD_DEFAULTS.visit}
                     </h2>
-                    <address className="whitespace-pre-line not-italic">
-                        {addressLines(only.address).join("\n")}
+                    <address
+                        className={
+                            board
+                                ? "text-site-footer-muted not-italic"
+                                : "whitespace-pre-line not-italic"
+                        }
+                    >
+                        {board
+                            ? oneLine(only.address)
+                            : addressLines(only.address).join("\n")}
                     </address>
                     {directions(only)}
                 </section>
@@ -405,17 +447,41 @@ export function FooterContact({
                         {words?.talk ?? CHROME_WORD_DEFAULTS.talk}
                     </h2>
                     {direct ? (
-                        <ul className="m-0 grid list-none justify-items-start gap-1 p-0">
+                        <ul
+                            className={
+                                board
+                                    ? "m-0 -mt-2.5 grid list-none justify-items-start p-0"
+                                    : "m-0 grid list-none justify-items-start gap-1 p-0"
+                            }
+                        >
                             {phone ? (
                                 <li>
                                     <a
                                         href={`tel:${phone.replace(/[^\d+]/g, "")}`}
                                         className={tap}
                                     >
-                                        {/* "+91 98450 12345", as Visit us
+                                        {board ? (
+                                            // "Call" as a word (board F); the
+                                            // number for a screen reader.
+                                            <>
+                                                <LookIcon
+                                                    name="call"
+                                                    size={18}
+                                                />
+                                                {words?.call ??
+                                                    CHROME_WORD_DEFAULTS.call}
+                                                <span className="sr-only">
+                                                    {` ${phoneText(phone)}`}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                {/* "+91 98450 12345", as Visit us
                                             writes it (DEC-053, #874). */}
-                                        {`${words?.call ?? CHROME_WORD_DEFAULTS.call} `}
-                                        {phoneText(phone)}
+                                                {`${words?.call ?? CHROME_WORD_DEFAULTS.call} `}
+                                                {phoneText(phone)}
+                                            </>
+                                        )}
                                     </a>
                                 </li>
                             ) : null}
@@ -427,8 +493,13 @@ export function FooterContact({
                                         rel="noopener noreferrer"
                                         className={tap}
                                     >
+                                        {board ? (
+                                            <LookIcon name="chat" size={18} />
+                                        ) : null}
                                         {words?.whatsapp ??
-                                            "Message on WhatsApp"}
+                                            (board
+                                                ? CHROME_WORD_DEFAULTS.whatsapp
+                                                : "Message on WhatsApp")}
                                     </a>
                                 </li>
                             ) : null}
@@ -438,7 +509,21 @@ export function FooterContact({
                                         href={`mailto:${email}`}
                                         className={`${tap} [overflow-wrap:anywhere]`}
                                     >
-                                        {email}
+                                        {board ? (
+                                            <>
+                                                <LookIcon
+                                                    name="mail"
+                                                    size={18}
+                                                />
+                                                {words?.email ??
+                                                    CHROME_WORD_DEFAULTS.email}
+                                                <span className="sr-only">
+                                                    {` ${email}`}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            email
+                                        )}
                                     </a>
                                 </li>
                             ) : null}
@@ -455,7 +540,13 @@ export function FooterContact({
             ) : null}
             {trailing}
             {/* Last in the tree, so Classic's ids don't move; first on screen. */}
-            {leading}
+            {leading && board ? (
+                <div className="order-first sm:col-span-2 lg:col-span-1">
+                    {leading}
+                </div>
+            ) : (
+                leading
+            )}
         </div>
     );
 }

@@ -12,7 +12,9 @@ import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import {
     addressDirectionsHref,
+    BOARD_COLUMNS,
     CHOSEN_FOOTER_HEADING,
+    FOOTER_LINK,
     FooterContact,
     FooterTodayLine,
     hasFooterFacts,
@@ -99,7 +101,6 @@ export function LookFooter({
     name,
     line,
     block,
-    action,
     contact,
     session,
     basePath,
@@ -110,8 +111,11 @@ export function LookFooter({
     words,
     now,
     navigation = [],
+    policies = [],
 }: {
     look: LookId;
+    /** The site's policy pages, linked in the closing row (`footerPolicies`). */
+    policies?: readonly { label: string; href: string }[];
     /**
      * The site's menu, each address prefixed: the `band`, `line` and
      * `address` footers list it (the FTT chrome boards). Absent, none.
@@ -132,8 +136,6 @@ export function LookFooter({
     line: ReactNode;
     /** The merchant's own words when they are more than a line. */
     block: ReactNode;
-    /** The site's main action, drawn as an outline here; none draws none. */
-    action: { label: string; href: string } | null;
     contact: SiteContact | null;
     session: SiteSession | null;
     basePath: string;
@@ -161,32 +163,6 @@ export function LookFooter({
                   }
                 : {})}
         />
-    );
-    const lead = (
-        <div className={style.lead}>
-            <p
-                data-site-footer-name=""
-                className={`font-site-heading m-0 text-balance [font-variant-numeric:lining-nums] ${style.name}`}
-            >
-                {name.trim()}
-            </p>
-            {line ? (
-                <p
-                    className={`text-site-footer-muted m-0 text-[15px] leading-relaxed ${look === "live" ? "max-w-[360px]" : "max-w-[40ch]"}`}
-                >
-                    {line}
-                </p>
-            ) : null}
-            {block}
-            {action && look !== "live" ? (
-                <Link
-                    href={action.href}
-                    className={`border-site-footer-fg text-site-footer-fg rounded-site focus-visible:ring-site-footer-fg focus-visible:ring-offset-site-footer-bg mt-2 inline-flex h-[52px] cursor-pointer items-center justify-center whitespace-nowrap border bg-transparent text-[15px] tracking-[0.02em] transition-opacity duration-[var(--site-motion-base,140ms)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:opacity-70 ${style.button}`}
-                >
-                    {action.label}
-                </Link>
-            ) : null}
-        </div>
     );
     const closingRow = (
         <>
@@ -243,53 +219,24 @@ export function LookFooter({
             </footer>
         );
     }
-    const folio = look === "folio";
-    const facts = hasFooterFacts(contact) ? (
-        <FooterContact
-            contact={contact}
-            look={look}
-            leading={folio ? lead : null}
-            trailing={account}
-            words={words}
-        />
-    ) : (
-        // No facts: Your account still has its column.
-        <div
-            className={
-                look === "quiet"
-                    ? "grid justify-items-center text-center"
-                    : "grid gap-8 min-[700px]:grid-cols-[2fr_1fr]"
-            }
-        >
-            {folio ? lead : null}
-            {account}
-        </div>
-    );
+    // Absent and `columns` are today's footer, as board FTT-Chrome F draws
+    // it for every look and Classic alike (DEC-295).
     return (
-        <footer
-            data-site-footer=""
-            data-site-look-footer={look}
-            className={`bg-site-footer-bg text-site-footer-fg font-site-body w-full ${style.footer}`}
-        >
-            <div className="max-w-site-content mx-auto px-5 min-[700px]:px-[var(--site-page-margin)]">
-                {look === "live" ? (
-                    <div className="min-[700px]:flex min-[700px]:items-start min-[700px]:justify-between min-[700px]:gap-4">
-                        {lead}
-                        <div id={VISIT_US_ID} className="scroll-mt-6">
-                            {facts}
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {folio ? null : lead}
-                        <div id={VISIT_US_ID} className="scroll-mt-6">
-                            {facts}
-                        </div>
-                    </>
-                )}
-                {closingRow}
-            </div>
-        </footer>
+        <BoardFooter
+            name={name}
+            line={line}
+            block={block}
+            contact={contact}
+            session={session}
+            basePath={basePath}
+            words={words}
+            now={now}
+            closing={closing}
+            cookieChoices={cookieChoices}
+            owner={owner}
+            policies={policies}
+            look={look}
+        />
     );
 }
 
@@ -579,5 +526,136 @@ function ChosenFooter({
             </div>
             {words}
         </div>
+    );
+}
+
+/**
+ * Today's footer, `columns` (board FTT-Chrome F, DEC-295), for Classic and
+ * every look: the name and the business's line, then Today (open now and
+ * the week in a line), Visit (the address and Directions), Talk (Call,
+ * WhatsApp, Email us as words, the social marks) and Your account (Sign
+ * in and the account's tabs, read in the browser). Under a hairline the
+ * credit, Report and Cookie choices on the left, the site's policy pages
+ * on the right, and "Sold by" under them. Every heading is sentence case
+ * and every word is the merchant's (`chrome.words`). The facts carry
+ * `id="site-visit"`, where the header's "Visit us" lands.
+ */
+export function BoardFooter({
+    name,
+    line,
+    block,
+    contact,
+    session,
+    basePath,
+    words,
+    now,
+    closing,
+    cookieChoices,
+    owner,
+    policies = [],
+    look,
+}: {
+    name: string;
+    line: ReactNode;
+    block: ReactNode;
+    contact: SiteContact | null;
+    session: SiteSession | null;
+    basePath: string;
+    words?: ChromeWords;
+    now?: Date;
+    closing: ReactNode;
+    cookieChoices: boolean;
+    owner: ReactNode;
+    policies?: readonly { label: string; href: string }[];
+    /** Absent is Classic; the footer is the same, marked for the look. */
+    look?: LookId;
+}) {
+    const lead = (
+        <div className="grid content-start justify-items-start gap-3">
+            <p
+                data-site-footer-name=""
+                className="font-site-heading m-0 text-balance text-[calc(1.75rem*var(--site-heading-scale,1))] leading-none tracking-[-0.01em] md:text-[calc(2rem*var(--site-heading-scale,1))]"
+            >
+                {name.trim()}
+            </p>
+            {line ? (
+                <p className="text-site-footer-muted m-0 max-w-[30ch] text-[15px] leading-relaxed md:text-[17px]">
+                    {line}
+                </p>
+            ) : null}
+            {block}
+        </div>
+    );
+    const account = (
+        <FooterSessionLinks
+            session={session}
+            basePath={basePath}
+            heading={words?.account ?? CHROME_WORD_DEFAULTS.account}
+            headingClassName={`${CHOSEN_FOOTER_HEADING} mb-3`}
+            linkClassName="focus-visible:ring-site-footer-fg inline-flex min-h-9 items-center rounded-sm underline decoration-transparent decoration-1 underline-offset-[3px] hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-site-footer-bg"
+            listClassName="m-0 -mt-1.5 grid list-none gap-0.5 p-0"
+            everyTab
+        />
+    );
+    return (
+        <footer
+            data-site-footer=""
+            data-site-footer-layout="columns"
+            {...(look ? { "data-site-look-footer": look } : {})}
+            className="border-site-border bg-site-footer-bg text-site-footer-fg font-site-body w-full border-t pb-7 pt-10 md:pb-10 md:pt-[72px]"
+        >
+            <div className="max-w-site-content mx-auto px-5 sm:px-[var(--site-page-margin)]">
+                <div id={VISIT_US_ID} className="scroll-mt-6">
+                    {hasFooterFacts(contact) ? (
+                        <FooterContact
+                            contact={contact}
+                            now={now}
+                            words={words}
+                            leading={lead}
+                            trailing={account}
+                            board
+                        />
+                    ) : (
+                        <div className={BOARD_COLUMNS}>
+                            {lead}
+                            {account}
+                        </div>
+                    )}
+                </div>
+                <div
+                    className={`border-site-footer-fg/20 text-site-footer-muted mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t pt-5 text-[15px] md:mt-14 md:pt-6 ${CLOSING_TARGETS}`}
+                >
+                    <span className="flex flex-wrap items-center gap-x-5">
+                        {closing}
+                        {cookieChoices ? (
+                            <CookieChoicesButton className="text-site-footer-fg" />
+                        ) : null}
+                    </span>
+                    {policies.length > 0 ? (
+                        <nav
+                            aria-label="Policies"
+                            className="flex flex-wrap gap-x-5"
+                        >
+                            {policies.map((p) => (
+                                <Link
+                                    key={p.href}
+                                    href={p.href}
+                                    className={FOOTER_LINK}
+                                >
+                                    {p.label}
+                                </Link>
+                            ))}
+                        </nav>
+                    ) : null}
+                </div>
+                {owner ? (
+                    <div
+                        className={`text-site-footer-fg text-[13px] ${CLOSING_TARGETS}`}
+                    >
+                        {owner}
+                    </div>
+                ) : null}
+            </div>
+        </footer>
     );
 }

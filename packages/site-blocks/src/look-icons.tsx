@@ -21,7 +21,8 @@ export type LookIconName =
     | "pin"
     | "lock"
     | "check"
-    | "clock";
+    | "clock"
+    | "mail";
 
 const PATHS: Record<LookIconName, string> = {
     menu: "M4 7h16M4 12h16M4 17h16",
@@ -40,6 +41,8 @@ const PATHS: Record<LookIconName, string> = {
     lock: "M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
     check: "M5 12.5l4.5 4.5L19 7.5",
     clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3 2",
+    // Email us (DEC-295, board FTT-Chrome F).
+    mail: "M3.5 5.5h17v13h-17zM4 6.5l8 6 8-6",
 };
 
 /** Quiet's menu is two lines (VDHeader); the others draw three. */
