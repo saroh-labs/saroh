@@ -98,3 +98,63 @@ export function OwnerPhotoNote({
         </p>
     );
 }
+
+/**
+ * A person's initials in an arch on the accent (DEC-295, board FTT-People):
+ * what every person layout draws where their portrait would be, in Classic
+ * and every look. Round on top, square at the foot; the caller gives its
+ * shape (`aspect-[1/1.1]`) and type size. Decoration: the name is always
+ * set as text beside it.
+ */
+export function InitialsArch({
+    name,
+    className,
+}: {
+    name: string;
+    className?: string;
+}) {
+    return (
+        <span
+            aria-hidden="true"
+            data-initials-arch=""
+            className={cn(
+                "bg-site-accent text-site-accent-fg font-site-heading flex w-full select-none items-center justify-center rounded-b-sm rounded-t-full leading-none",
+                className,
+            )}
+        >
+            {initialsOf(name)}
+        </span>
+    );
+}
+
+/**
+ * A photo slot that has no photo but a brief (KTD-5, DEC-295): the words
+ * saying what the photograph will show, under "Photograph", on the
+ * border's tint, as the template renders draw it (`brief-image.ts`). The
+ * caller gives its shape. A slot with neither a photo nor a brief draws
+ * nothing, and its block lays itself out without it.
+ */
+export function PhotoBrief({
+    brief,
+    className,
+}: {
+    brief: string;
+    className?: string;
+}) {
+    return (
+        <div
+            data-photo-brief=""
+            className={cn(
+                "bg-site-border text-site-fg grid w-full place-content-center justify-items-center gap-2 overflow-hidden p-6 text-center",
+                className,
+            )}
+        >
+            <span className="font-site-body text-[12px] uppercase tracking-[0.14em] opacity-70">
+                Photograph
+            </span>
+            <span className="font-site-body max-w-[32ch] text-[15px] italic leading-snug [overflow-wrap:anywhere]">
+                {brief}
+            </span>
+        </div>
+    );
+}

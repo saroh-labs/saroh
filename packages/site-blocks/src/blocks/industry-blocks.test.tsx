@@ -246,13 +246,22 @@ describe("captions and briefs", () => {
         expect(container.innerHTML).toBe("");
     });
 
-    it("draws a project's caption beside its photo, and a brief as no photo", () => {
+    it("draws a project's caption beside its photo, and a brief only for the owner (DEC-295)", () => {
         const { container } = render(
             <ProjectsSection content={BLOCK_META.projects.cases.captions} />,
         );
         expect(screen.getByText("Photographed on site")).toBeTruthy();
         expect(container.querySelectorAll("img")).toHaveLength(1);
         expect(screen.queryByText(/shopfront at dusk/)).toBeNull();
+        const owner = render(
+            <ProjectsSection
+                content={BLOCK_META.projects.cases.captions}
+                isOwnerPreview
+            />,
+        ).container;
+        expect(owner.querySelector("[data-photo-brief]")).toHaveTextContent(
+            /Photograph.*shopfront at dusk/,
+        );
     });
 });
 
@@ -268,31 +277,30 @@ describe("timetable", () => {
         expect(screen.getByText("Full")).toBeTruthy();
         expect(screen.getByText("Fills fast · 2 left")).toBeTruthy();
         const links = screen.getAllByRole("link");
-        // Seven sessions, one full.
-        expect(links).toHaveLength(6);
+        // Seven sessions: six to book, the full one to its waitlist.
+        expect(links).toHaveLength(7);
+        expect(
+            links.filter((a) => a.textContent.includes("Join waitlist")),
+        ).toHaveLength(1);
         expect(links[0].getAttribute("href")).toBe(
             "/book?service=sample-strength&date=2026-10-05&start=07%3A00&step=details",
         );
         // Every day of the week is named, a day with none says so.
-        expect(screen.getAllByText("No classes.").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Closed").length).toBeGreaterThan(0);
     });
 
-    it("draws the week as a table of days and times for the grid look", () => {
-        render(
+    it("draws the week as a column a day, each named, for the grid look (board FTB-Timetable A)", () => {
+        const { container } = render(
             <TimetableSection
                 content={{ variant: "grid" }}
                 timetable={SAMPLE_TIMETABLE}
             />,
         );
-        const table = screen.getByRole("table");
-        expect(
-            within(table)
-                .getAllByRole("columnheader")
-                .map((h) => h.textContent),
-        ).toContain("Mon 5 Oct");
-        expect(
-            within(table).getByRole("rowheader", { name: "6:30 pm" }),
-        ).toBeTruthy();
+        const monday = container.querySelector(
+            'section[aria-label="Monday 5 Oct"]',
+        );
+        expect(monday?.querySelector("h3")?.textContent).toBe("Monday5 Oct");
+        expect(container.textContent).toContain("6:30 pm");
     });
 
     it("hides who and how many when asked, but never Full", () => {

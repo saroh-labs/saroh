@@ -347,53 +347,25 @@ describe.each(LOOKS)("%s: the rest of the front door", (look) => {
         expect(section.querySelector("img")).toBeNull();
     });
 
-    it("people: initials for everyone with no photo, the name as text", () => {
+    it("people: initials in an arch for everyone with no photo, the name as text (DEC-295)", () => {
         const { container } = home(look);
-        const section = must(
-            container.querySelector<HTMLElement>(
-                `[data-site-look-team="${look}"]`,
-            ),
-        );
-        expect(section).not.toBeNull();
-        const plates = section.querySelectorAll("[data-initials-plate]");
-        expect(Array.from(plates).map((p) => p.textContent)).toEqual([
+        const arches = container.querySelectorAll("[data-initials-arch]");
+        expect(Array.from(arches).map((p) => p.textContent)).toEqual([
             "MI",
             "KM",
             "AR",
         ]);
-        plates.forEach((p) => expect(p).toHaveAttribute("aria-hidden", "true"));
+        arches.forEach((p) => expect(p).toHaveAttribute("aria-hidden", "true"));
+        const list = must(arches[0].closest("ul"));
         expect(
-            within(section)
+            within(list)
                 .getAllByRole("heading", { level: 3 })
                 .map((h) => h.textContent),
         ).toEqual(["Meera Iyer", "Kabir Menon", "Ananya Rao"]);
-        expect(section.querySelector("img")).toBeNull();
-        expect(section).not.toHaveTextContent("No photo yet");
-    });
-
-    it("people: names and roles alone take the Home grid; with their lines, the About rows", () => {
-        const draw = (bio?: string) =>
-            render(
-                <PageSections
-                    sections={[
-                        {
-                            type: "person",
-                            content: { ...(team.content as object), bio },
-                        },
-                    ]}
-                    look={look}
-                />,
-            ).container.querySelector(`[data-site-look-team="${look}"] ul`);
-        const grid = must(draw());
-        const rows = must(draw("Taught Hatha for twelve years."));
-        if (look === "live") {
-            // Live has one layout: cards either way.
-            expect(rows.className).toBe(grid.className);
-        } else {
-            expect(rows.className).not.toBe(grid.className);
-            expect(rows.className).not.toContain("min-[700px]:grid-cols-3");
-            expect(grid.className).toContain("min-[700px]:grid-cols-3");
-        }
+        // Three across on a desk, left aligned, as board FTT-People C.
+        expect(list.className).toContain("md:grid-cols-3");
+        expect(list.querySelector("img")).toBeNull();
+        expect(list).not.toHaveTextContent("No photo yet");
     });
 
     it("people: a person's own photo is used when the owner set one", () => {
@@ -417,9 +389,9 @@ describe.each(LOOKS)("%s: the rest of the front door", (look) => {
         const imgs = container.querySelectorAll("img");
         expect(imgs).toHaveLength(1);
         expect(imgs[0]).toHaveAttribute("alt", "Meera");
-        expect(
-            container.querySelectorAll("[data-initials-plate]"),
-        ).toHaveLength(2);
+        expect(container.querySelectorAll("[data-initials-arch]")).toHaveLength(
+            2,
+        );
     });
 
     it("one person with no photo: initials where the portrait would be", () => {
@@ -440,7 +412,7 @@ describe.each(LOOKS)("%s: the rest of the front door", (look) => {
                 />,
             );
             expect(
-                container.querySelector("[data-initials-plate]"),
+                container.querySelector("[data-initials-arch]"),
             ).toHaveTextContent("AR");
             expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
                 "Dr Anika Rao",
@@ -485,7 +457,7 @@ describe.each(LOOKS)("%s: the rest of the front door", (look) => {
     it("no card or photo takes the button's corner", () => {
         const { container } = home(look);
         container
-            .querySelectorAll("img, li, figure, [data-initials-plate]")
+            .querySelectorAll("img, li, figure, [data-initials-arch]")
             .forEach((el) => {
                 expect(el.classList.contains("rounded-site")).toBe(false);
             });

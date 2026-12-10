@@ -609,9 +609,8 @@ describe("projects' link words on every layout", () => {
                     />,
                 ),
             );
-            // Case rows say "Read about it" (FTT-Projects E).
-            const word =
-                variant === "caseRows" ? "Read about it" : "View project";
+            // Rows show "View project"; the rest "Read about it" (FTT-Projects).
+            const word = variant === "rows" ? "View project" : "Read about it";
             expect(before).toContain(word);
             const after = text(
                 render(
