@@ -324,6 +324,7 @@ const renderedBooking = z.object({
     pickTimeLabel: z.string().optional(),
     nextLabel: z.string().optional(),
     rangeLabel: z.string().optional(),
+    openNote: z.string().optional(),
     callLabel: z.string().optional(),
     whatsappLabel: z.string().optional(),
     messageLabel: z.string().optional(),
@@ -570,6 +571,9 @@ const renderedProductGrid = z.object({
     buttonLabel: z.string().optional(),
     showAvailability: z.boolean().optional(),
     note: z.string().optional(),
+    /** A line under the title, and the shop link's words (DEC-295). */
+    intro: z.string().optional(),
+    moreLabel: z.string().optional(),
     // The owner's own cut-off line (DEC-172, U11); absent, none.
     cutOff: z.string().optional(),
     // A card style this build does not know draws as the card.

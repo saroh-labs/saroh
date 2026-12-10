@@ -55,6 +55,60 @@ export function layoutButton(
           );
 }
 
+/**
+ * A section's head as the boards draw it (DEC-295): the heading and its
+ * line on the page's left edge, and anything at the end (a count, the way
+ * to every product or service) level with the line. Wraps rather than
+ * squeezing the heading. Draws nothing with nothing in it.
+ */
+export function SectionHead({
+    title,
+    intro,
+    end,
+    look,
+    titleClass,
+    className,
+}: {
+    title?: React.ReactNode;
+    intro?: React.ReactNode;
+    end?: React.ReactNode;
+    look?: LookId;
+    /** The heading's classes, where a block keeps its own. */
+    titleClass?: string;
+    className?: string;
+}) {
+    if (!title && !intro && !end) return null;
+    return (
+        <div
+            className={cn(
+                "flex flex-wrap items-end justify-between gap-x-8 gap-y-3",
+                className,
+            )}
+        >
+            <div className="grid min-w-0 max-w-[60ch] gap-2.5">
+                {title ? (
+                    <h2
+                        data-site-title=""
+                        className={titleClass ?? layoutH2(look)}
+                    >
+                        {title}
+                    </h2>
+                ) : null}
+                {intro ? (
+                    <p className="text-site-muted whitespace-pre-line text-[17px] leading-relaxed">
+                        {intro}
+                    </p>
+                ) : null}
+            </div>
+            {end ? (
+                <div className="flex shrink-0 flex-wrap items-baseline gap-x-5 gap-y-1">
+                    {end}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
 type LayoutImage = NonNullable<RenderedTestimonials["image"]>;
 
 /** A layout's photo, filling its box; nothing without one. */

@@ -239,7 +239,12 @@ const HOME: TemplatePage = {
             type: "productGrid",
             contractVersion: 1,
             when: starterSells,
-            content: { variant: "default", title: "From the shop" },
+            // The board's even grid: Add under each price (DEC-295).
+            content: {
+                variant: "default",
+                title: "From the shop",
+                addInPlace: true,
+            },
         },
         {
             type: "features",

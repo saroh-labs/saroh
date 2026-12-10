@@ -102,7 +102,11 @@ export function TimetableByClass({
                     </p>
                 ) : null}
             </div>
-            <ul className="grid gap-6 min-[700px]:grid-cols-2 min-[1000px]:grid-cols-3">
+            <ul
+                // Fills the row (DEC-295): two classes take half each at a
+                // desk, never two cards and an empty third column.
+                className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))]"
+            >
                 {classes.map((c) => (
                     <li
                         key={c.id}

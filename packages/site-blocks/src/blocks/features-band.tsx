@@ -3,6 +3,7 @@ import type { RenderedFeatures } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
 import { CtaButton } from "./cta";
+import { LAYOUT_H2_SIZE, LAYOUT_SECTION } from "./layout-kit";
 
 /**
  * Highlights' `band` layout (BLOCK-MAP §3 block 2, board LAHighlights
@@ -27,52 +28,63 @@ export function FeaturesBand({ content }: { content: RenderedFeatures }) {
             data-features-band=""
             className="bg-site-cta-bg text-site-cta-fg w-full py-[var(--site-section-padding)]"
         >
-            <div className="mx-auto w-full max-w-screen-xl px-5 sm:px-[var(--site-page-margin)]">
+            <div className={cn(LAYOUT_SECTION, "py-0")}>
                 {heading ? (
                     <h2
                         data-site-title=""
-                        className="font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em]"
+                        className={cn(LAYOUT_H2_SIZE, "max-w-[16ch]")}
                     >
                         <EditableText field="heading">{heading}</EditableText>
                     </h2>
                 ) : null}
                 {intro ? (
-                    <p className="mt-3 max-w-2xl text-[17px] leading-relaxed">
+                    <p className="mt-4 max-w-[54ch] text-[19px] leading-relaxed opacity-[0.82]">
                         <EditableText field="intro">{intro}</EditableText>
                     </p>
                 ) : null}
                 <ul
+                    // One rule over the row (board E): the lead of each
+                    // point large in the heading face, its line under it in
+                    // the band's text at 82%. On a phone each point takes
+                    // its own rule.
                     className={cn(
-                        "grid gap-x-8 gap-y-6 sm:grid-cols-2",
+                        "sm:border-site-cta-fg/25 grid sm:grid-cols-2 sm:gap-x-12 sm:gap-y-10 sm:border-t sm:pt-10",
                         items.length >= 4
                             ? "lg:grid-cols-4"
                             : items.length === 3 && "lg:grid-cols-3",
-                        (heading !== null || intro !== null) && "mt-7",
+                        heading !== null || intro !== null
+                            ? "mt-5 sm:mt-14"
+                            : undefined,
                     )}
                 >
-                    {items.map((item, i) => (
-                        <li
-                            key={i}
-                            className="border-site-cta-fg/30 grid min-w-0 content-start gap-2 border-t pt-4"
-                        >
-                            {said(item.value) ? (
-                                <p className="font-site-heading text-[calc(1.75rem*var(--site-heading-scale))] font-medium leading-tight [overflow-wrap:anywhere]">
-                                    {said(item.value)}
-                                </p>
-                            ) : null}
-                            <h3 className="font-site-heading text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-snug [overflow-wrap:anywhere]">
-                                {item.title}
-                            </h3>
-                            {said(item.body) ? (
-                                <p className="text-[15px] leading-relaxed">
-                                    {item.body}
-                                </p>
-                            ) : null}
-                        </li>
-                    ))}
+                    {items.map((item, i) => {
+                        const value = said(item.value);
+                        const body = said(item.body);
+                        return (
+                            <li
+                                key={i}
+                                className="border-site-cta-fg/25 grid min-w-0 content-start gap-1.5 border-t py-5 sm:gap-3 sm:border-t-0 sm:py-0"
+                            >
+                                {/* The figure leads where there is one; else the title. */}
+                                <h3 className="font-site-heading text-[calc(2.125rem*var(--site-heading-scale))] font-normal leading-[1.05] [overflow-wrap:anywhere] sm:text-[calc(3rem*var(--site-heading-scale))]">
+                                    {value ?? item.title}
+                                </h3>
+                                {value ? (
+                                    <p className="text-[17px] font-semibold leading-snug opacity-[0.82] sm:text-[18px]">
+                                        {item.title}
+                                    </p>
+                                ) : null}
+                                {body ? (
+                                    <p className="text-[17px] leading-relaxed opacity-[0.82] sm:text-[18px]">
+                                        {body}
+                                    </p>
+                                ) : null}
+                            </li>
+                        );
+                    })}
                 </ul>
                 {content.button ? (
-                    <div className="mt-10 [&>*]:w-full sm:[&>*]:w-auto">
+                    <div className="mt-8 sm:mt-12 [&>*]:w-full sm:[&>*]:w-auto">
                         <CtaButton content={content.button} surface="band" />
                     </div>
                 ) : null}

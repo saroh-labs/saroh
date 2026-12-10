@@ -26,6 +26,7 @@ import {
     unlessDefault,
     wordsOrAbsent,
 } from "@/components/sites/section-fields/display-options";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { PRODUCT_STATUS_WORD } from "@/lib/products/status-word";
@@ -255,6 +256,23 @@ export function ProductGridFieldsView({
                     patch({ showAvailability: on ? true : undefined })
                 }
                 note="Beside the title, counted from the products shown: “3 of 5 available”."
+            />
+            <Field optional label="A line under the title">
+                <Textarea
+                    value={c.intro ?? ""}
+                    onChange={(e) =>
+                        patch({ intro: e.target.value || undefined })
+                    }
+                    rows={2}
+                    maxLength={400}
+                    placeholder="Picked each season. Posted in two to five days."
+                />
+            </Field>
+            <LayoutWordField
+                label="Link to the whole shop"
+                value={c.moreLabel}
+                fallback="See the whole shop"
+                onChange={(next) => patch({ moreLabel: next })}
             />
             <Field optional label="A line under the products">
                 <Textarea

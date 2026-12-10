@@ -24,7 +24,7 @@ import { formatAmount } from "../product/product-page";
 import type { ShopListingCard } from "../product/shop-listing";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
-import { layoutH2 } from "./layout-kit";
+import { LAYOUT_SECTION, layoutH2, SectionHead } from "./layout-kit";
 import { cardLink, listCard, listPhoto } from "./list-layout";
 import { LeadGrid } from "./product-grid-lead";
 import { ListRows } from "./product-grid-list";
@@ -94,6 +94,9 @@ export interface ProductGridFeed {
 
 /** What the section is called when the merchant left the title empty. */
 export const PRODUCT_GRID_TITLE = "Our products";
+
+/** The link to the whole shop when the merchant left its words empty. */
+export const PRODUCT_GRID_MORE = "See the whole shop";
 
 // The read's query and checks live beside the server's use of them
 // (lib/product-grid-read).
@@ -299,14 +302,20 @@ export default function ProductGridSection({
 const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
+/** The board's link to the whole shop: 16px, underlined, 44px to a finger. */
+const moreClass =
+    "coarse:inline-flex coarse:min-h-11 coarse:items-center text-site-accent-text text-base font-semibold underline underline-offset-4";
+
 const textButton = cn(
-    "coarse:inline-flex coarse:min-h-11 coarse:items-center cursor-pointer rounded-[var(--site-radius)] text-sm font-semibold text-site-accent-text underline-offset-4 transition-opacity hover:underline active:opacity-70",
+    moreClass,
+    "cursor-pointer rounded-[var(--site-radius)] transition-opacity hover:no-underline active:opacity-70",
     focusRing,
 );
 
 function GridFrame({
     title,
     titleClass,
+    intro = null,
     more,
     count = null,
     note = null,
@@ -315,8 +324,10 @@ function GridFrame({
 }: {
     title: string;
     more?: React.ReactNode;
-    /** The heading's classes, where a layout sets its own (the 5 Dec list). */
+    /** The heading's classes; absent, the section heading every board uses. */
     titleClass?: string;
+    /** The merchant's line under the title (DEC-295). */
+    intro?: string | null;
     /** What is left, beside the title (template polish). */
     count?: string | null;
     /** The merchant's line under the grid (template polish). */
@@ -330,32 +341,28 @@ function GridFrame({
     children: React.ReactNode;
 }) {
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <div
-                // Wraps rather than squeezing: a heading never shrinks
-                // below its longest word, so it can't run under the count.
-                className="mb-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1"
-            >
-                <h2
-                    data-site-title=""
-                    className={
-                        titleClass
-                            ? cn("flex-1", titleClass)
-                            : "font-site-heading text-site-fg flex-1 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em] [overflow-wrap:break-word]"
-                    }
-                >
-                    {title}
-                </h2>
-                {count ? (
-                    <span
-                        data-availability=""
-                        className="text-site-muted shrink-0 text-[12.5px] font-semibold uppercase tracking-[0.09em]"
-                    >
-                        {count}
-                    </span>
-                ) : null}
-                {more ?? null}
-            </div>
+        <section className={LAYOUT_SECTION}>
+            <SectionHead
+                title={title}
+                intro={intro}
+                titleClass={titleClass}
+                className="mb-8 md:mb-10"
+                end={
+                    count || more ? (
+                        <>
+                            {count ? (
+                                <span
+                                    data-availability=""
+                                    className="text-site-muted text-[15px] font-medium"
+                                >
+                                    {count}
+                                </span>
+                            ) : null}
+                            {more ?? null}
+                        </>
+                    ) : null
+                }
+            />
             {cutOff ? (
                 <p
                     data-cut-off=""
@@ -400,9 +407,6 @@ function GridNote({
     );
 }
 
-const cardClass =
-    "border-site-border bg-site-surface text-site-fg grid h-full min-w-0 content-start gap-1.5 overflow-hidden rounded-[calc(var(--site-radius)*1.4)] border pb-4";
-
 function ProductCards({
     content,
     title,
@@ -437,6 +441,7 @@ function ProductCards({
         preorder: said(content.preorderWords),
     };
     const list = content.layout === "list";
+    const moreWords = said(content.moreLabel) ?? PRODUCT_GRID_MORE;
     const base =
         feed.basePath != null ? trimTrailingSlashes(feed.basePath) : null;
     // The lead look (U2): the first product twice the room. It ignores
@@ -445,10 +450,6 @@ function ProductCards({
     const lead = look === "lead";
     // The plates look (DEC-090): photos in fixed cells, words on a band.
     const plates = look === "plates";
-    const card = (p: ShopListingCard) =>
-        list
-            ? listCard(show.photo && p.image !== null)
-            : cn(cardClass, !show.photo && "pt-4");
     // Bare cards (template polish): the even grid without the card.
     const bare = !lead && !plates && !list && content.cardStyle === "bare";
     // Across on a phone, only when the merchant chose it: absent, each look
@@ -473,7 +474,8 @@ function ProductCards({
     return (
         <GridFrame
             title={title}
-            titleClass={look === "list" ? layoutH2(siteLook) : undefined}
+            titleClass={layoutH2(siteLook)}
+            intro={said(content.intro)}
             count={content.showAvailability ? availabilityLine(products) : null}
             note={said(content.note)}
             cutOff={said(content.cutOff)}
@@ -483,19 +485,17 @@ function ProductCards({
                         href={feed.moreHref}
                         className={cn(textButton, "shrink-0")}
                     >
-                        See all products
+                        {said(content.moreLabel) ?? "See all products"}
                     </SiteLink>
                 ) : feed.atShop ? null : base !== null ? (
                     <SiteLink
                         href={base || "/"}
                         className={cn(textButton, "shrink-0")}
                     >
-                        Shop <span aria-hidden="true">→</span>
+                        {moreWords}
                     </SiteLink>
                 ) : (
-                    <span className="text-site-accent-text shrink-0 text-sm font-semibold">
-                        Shop <span aria-hidden="true">→</span>
-                    </span>
+                    <span className={moreClass}>{moreWords}</span>
                 )
             }
         >
@@ -541,69 +541,37 @@ function ProductCards({
                     phone={phone}
                     order={order}
                 />
+            ) : !list ? (
+                <EvenGrid
+                    products={products}
+                    show={show}
+                    base={base}
+                    phone={phone}
+                    order={order}
+                />
             ) : (
-                <ul
-                    className={cn(
-                        "grid",
-                        list
-                            ? "grid-cols-1 gap-2.5"
-                            : phone
-                              ? cn(
-                                    "gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))]",
-                                    PHONE_COLUMNS[phone],
-                                )
-                              : "gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))]",
-                    )}
-                >
+                // "Show as: List" (G16): a card a row, its photo on the left.
+                <ul className="grid grid-cols-1 gap-2.5">
                     {products.map((p) => {
-                        const inner = list ? (
-                            <ListRowBody product={p} show={show} />
-                        ) : (
-                            <CardBody product={p} show={show} />
-                        );
-                        // With Add on the card, the card is the box and
-                        // its words the link: a button can't sit in a link.
+                        const card = listCard(show.photo && p.image !== null);
                         const control = order?.(p) ?? null;
-                        if (control && !list) {
-                            return (
-                                <li
-                                    key={p.slug}
-                                    className={cn(card(p), "min-w-0")}
-                                >
-                                    {base !== null ? (
-                                        <SiteLink
-                                            href={`${base}/${encodeURIComponent(p.slug)}`}
-                                            className={cn(
-                                                "group grid cursor-pointer content-start gap-1.5",
-                                                focusRing,
-                                            )}
-                                        >
-                                            {inner}
-                                        </SiteLink>
-                                    ) : (
-                                        <div className="grid content-start gap-1.5">
-                                            {inner}
-                                        </div>
-                                    )}
-                                    <div className="mt-1.5 px-4">{control}</div>
-                                </li>
-                            );
-                        }
                         return (
                             <li key={p.slug} className="min-w-0">
                                 {base !== null ? (
                                     <SiteLink
                                         href={`${base}/${encodeURIComponent(p.slug)}`}
                                         className={cn(
-                                            card(p),
+                                            card,
                                             "hover:border-site-fg/40 group cursor-pointer transition-[border-color,transform] active:scale-[0.99]",
                                             focusRing,
                                         )}
                                     >
-                                        {inner}
+                                        <ListRowBody product={p} show={show} />
                                     </SiteLink>
                                 ) : (
-                                    <div className={card(p)}>{inner}</div>
+                                    <div className={card}>
+                                        <ListRowBody product={p} show={show} />
+                                    </div>
                                 )}
                                 {control ? (
                                     <div className="mt-2">{control}</div>
@@ -678,41 +646,6 @@ function ListRowBody({
     );
 }
 
-function CardBody({
-    product: p,
-    show,
-}: {
-    product: ShopListingCard;
-    show: CardShow;
-}) {
-    return (
-        <>
-            {!show.photo ? null : p.image ? (
-                // Remote images from the merchant's media, a plain <img> as
-                // every block's: next/image would need each origin allowlisted.
-                <span data-site-photo="product" className="contents">
-                    <img
-                        src={p.image.url}
-                        alt={p.image.alt}
-                        {...siteImage("below", {
-                            src: p.image.url,
-                            width: p.image.width,
-                            placeholder: p.image.placeholder,
-                            widths: p.image.widths,
-                            sizes: "(min-width: 1024px) 25vw, 50vw",
-                        })}
-                        className="mb-1.5 h-[130px] w-full object-cover"
-                    />
-                </span>
-            ) : (
-                // Its neighbours have photos: its name, in the photo's box.
-                <NamePlate name={p.name} className="mb-1.5 h-[130px]" />
-            )}
-            <CardWords product={p} show={show} />
-        </>
-    );
-}
-
 /** A card's words: its options, name, line, price and the merchant's button. */
 function CardWords({
     product: p,
@@ -762,6 +695,147 @@ function CardWords({
             ) : null}
             {show.label ? <span className={cardLink}>{show.label}</span> : null}
         </>
+    );
+}
+
+/**
+ * The even grid (DEC-295, board FTS-ProductGrid A): three across at the
+ * desk, two on a phone, no box round a product. A square photo; the name
+ * and the price on one line under it, the price kept whole; the product's
+ * line in the muted colour; the order control at the card's foot, level
+ * across a row. A product without a photo beside ones with takes its name
+ * in the photo's square; with no photos at all the cards are words.
+ */
+function EvenGrid({
+    products,
+    show,
+    base,
+    phone,
+    order = null,
+}: {
+    products: ShopListingCard[];
+    show: CardShow;
+    base: string | null;
+    /** Across on a phone, when the merchant chose it. */
+    phone?: 1 | 2;
+    /** Each card's Add (`addInPlace`); null draws none. */
+    order?: ((p: ShopListingCard) => React.ReactNode) | null;
+}) {
+    return (
+        <ul
+            className={cn(
+                "grid gap-x-3.5 gap-y-8 md:grid-cols-3 md:gap-x-7 md:gap-y-10",
+                phone ? PHONE_COLUMNS[phone] : "min-[380px]:grid-cols-2",
+            )}
+        >
+            {products.map((p) => {
+                const line = show.line ? cardLine(p.blurb) : null;
+                const amount = browsePriceWords(
+                    formatAmount(p.price, p.currency),
+                    p.gstAdded === true,
+                );
+                const soldOut = (
+                    <span className="bg-site-bg text-site-fg rounded-full px-2.5 py-1 text-[14px] font-semibold">
+                        Sold out
+                    </span>
+                );
+                const inner = (
+                    <>
+                        {show.photo ? (
+                            <span
+                                data-site-photo="product"
+                                className="bg-site-surface relative mb-1 block aspect-square overflow-hidden rounded-[var(--site-radius)]"
+                            >
+                                {p.image ? (
+                                    <img
+                                        src={p.image.url}
+                                        alt={p.image.alt}
+                                        {...siteImage("below", {
+                                            src: p.image.url,
+                                            width: p.image.width,
+                                            placeholder: p.image.placeholder,
+                                            widths: p.image.widths,
+                                            sizes: "(min-width: 768px) 33vw, 50vw",
+                                        })}
+                                        className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.025]"
+                                    />
+                                ) : (
+                                    <NamePlate
+                                        name={p.name}
+                                        className="h-full w-full"
+                                    />
+                                )}
+                                {p.soldOut ? (
+                                    <span className="absolute left-3 top-3 flex">
+                                        {soldOut}
+                                    </span>
+                                ) : null}
+                            </span>
+                        ) : null}
+                        {/* The price drops under the name when both don't fit. */}
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                            <span className="font-site-heading min-w-0 text-[calc(1.375rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.01em] underline-offset-4 [overflow-wrap:break-word] group-hover:underline">
+                                {p.name}
+                            </span>
+                            {show.price ? (
+                                <span
+                                    className={cn(
+                                        "shrink-0 whitespace-nowrap text-[17px] font-semibold tabular-nums",
+                                        p.soldOut && "text-site-muted",
+                                    )}
+                                >
+                                    {p.priceFrom ? `From ${amount}` : amount}
+                                </span>
+                            ) : null}
+                        </span>
+                        {line ? (
+                            <span className="text-site-muted block text-[15px] leading-normal [text-wrap:pretty]">
+                                {line}
+                            </span>
+                        ) : null}
+                        {!show.photo && p.soldOut ? (
+                            <span className="flex">{soldOut}</span>
+                        ) : null}
+                        {show.preorder ? (
+                            <span className="flex">
+                                <PreorderTag words={show.preorder} />
+                            </span>
+                        ) : null}
+                        {show.label ? (
+                            <span className="text-site-accent-text block text-[15px] font-semibold underline-offset-4 group-hover:underline">
+                                {show.label}
+                            </span>
+                        ) : null}
+                    </>
+                );
+                const control = order?.(p) ?? null;
+                return (
+                    <li
+                        key={p.slug}
+                        className="text-site-fg flex min-w-0 flex-col gap-2.5"
+                    >
+                        {base !== null ? (
+                            <SiteLink
+                                href={`${base}/${encodeURIComponent(p.slug)}`}
+                                className={cn(
+                                    "group grid cursor-pointer content-start gap-2.5 rounded-[var(--site-radius)]",
+                                    focusRing,
+                                )}
+                            >
+                                {inner}
+                            </SiteLink>
+                        ) : (
+                            <div className="grid content-start gap-2.5">
+                                {inner}
+                            </div>
+                        )}
+                        {control ? (
+                            <div className="mt-auto pt-1.5">{control}</div>
+                        ) : null}
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
 
