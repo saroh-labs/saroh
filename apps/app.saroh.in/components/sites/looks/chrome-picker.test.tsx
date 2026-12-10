@@ -190,7 +190,7 @@ describe("Header and footer", () => {
         expect(
             host.querySelector<HTMLInputElement>('[data-chrome-word="hours"]')
                 ?.placeholder,
-        ).toBe("Hours");
+        ).toBe("Today");
         type("action", "Reserve");
         await settle();
         expect(updateSiteStyle).toHaveBeenLastCalledWith(

@@ -45,17 +45,6 @@ const ALL: SiteContact = {
     ],
 };
 
-/** A place's week as the footer lists it: each line's days and its hours. */
-function weekOf(place: Element | null | undefined): (string | null)[][] {
-    return Array.from(
-        place?.querySelectorAll("[data-site-hours] dl > div") ?? [],
-    ).map((row) => [
-        // The days, less the word a screen reader hears on today's line.
-        (row.querySelector("dt")?.firstChild?.textContent ?? "").trim(),
-        row.querySelector("dd")?.textContent ?? null,
-    ]);
-}
-
 const footer = (contact: SiteContact | null, layout?: "left") =>
     render(
         <SiteFooter
