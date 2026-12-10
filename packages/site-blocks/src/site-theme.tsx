@@ -141,7 +141,7 @@ export function SiteTheme({
     faces?: LoadedSiteFaces;
     /**
      * The files of the Google families the site chose (DEC-295), from the
-     * publication (`snapshot.site.fonts`): served from Saroh's storage,
+     * publication (`snapshot.site.fonts`): same-origin paths to Saroh's mirror,
      * checked before they are written. Absent, a chosen family's role
      * sets its fallback stack.
      */

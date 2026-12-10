@@ -11,7 +11,8 @@
  * visitor's browser nor a build ever calls Google. The API fetches a
  * family's files once, stores them in Saroh's media bucket under
  * {@link googleFontObjectKey}, shared by every site, and pages load them
- * from there.
+ * from their own address ({@link googleFontPath}): the bucket sends no CORS
+ * headers, and a browser refuses a font from another origin without them.
  */
 import { SYSTEM_FONT_STACK } from "./fonts";
 import type { TextStyles } from "./text-styles";
@@ -139,6 +140,25 @@ export function googleFontObjectKey(
     return `fonts/google/${slug}/${face.weight}-${face.style}-${face.subset}.woff2`;
 }
 
+/**
+ * Where a page loads a face: on the site's own address, `/_` and the
+ * object's key (`/_fonts/google/<slug>/<file>.woff2`). The merchant-site
+ * Worker streams the object from the media bucket (`apps/saroh.app/lib/
+ * font-files.ts`), so the font is same-origin and needs no CORS.
+ */
+export function googleFontPath(family: string, face: GoogleFontFace): string {
+    return `/_${googleFontObjectKey(family, face)}`;
+}
+
+/** Only the mirror's own shape: no dots but the extension, so no traversal. */
+const GOOGLE_FONT_PATH =
+    /^\/_(fonts\/google\/[a-z0-9-]{1,100}\/\d{1,4}-(?:normal|italic)-[a-z0-9-]{1,40}\.woff2)$/;
+
+/** The object key a {@link googleFontPath} names, or null for any other path. */
+export function googleFontKeyOfPath(path: string): string | null {
+    return GOOGLE_FONT_PATH.exec(path)?.[1] ?? null;
+}
+
 /** The stack after a chosen family: what shows while it loads, or if it can't. */
 export function googleFontFallback(category: unknown): string {
     if (category === "serif") {
@@ -152,7 +172,7 @@ export function googleFontFallback(category: unknown): string {
 
 /**
  * A chosen family's files, as a publication carries them
- * (`snapshot.site.fonts`): Saroh's URLs and Google's ranges, so the renderer
+ * (`snapshot.site.fonts`): same-origin paths and Google's ranges, so the renderer
  * writes `@font-face` rules without the catalogue.
  */
 export interface SiteFontFiles {

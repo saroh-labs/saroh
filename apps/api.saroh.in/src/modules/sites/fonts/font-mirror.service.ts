@@ -17,6 +17,7 @@ import {
     chosenFontFamilies,
     googleFontFaces,
     googleFontObjectKey,
+    googleFontPath,
     loadGoogleFonts,
     MIRRORED_SUBSETS,
     registerFontFamilies,
@@ -158,7 +159,9 @@ export class FontMirrorService implements OnModuleInit {
 
     /**
      * The files a publication carries for the families its text styles set:
-     * Saroh's URLs and Google's ranges, the same whether or not the mirror
+     * paths on the site's own address (`googleFontPath`: the merchant-site
+     * Worker streams them from the bucket, so no CORS) and Google's ranges,
+     * the same whether or not the mirror
      * has finished (a file not there yet fails to load and the fallback
      * stack shows). Synchronous for `buildSnapshot`; the catalogue is loaded
      * at boot.
@@ -167,25 +170,18 @@ export class FontMirrorService implements OnModuleInit {
         return [...chosenFontFamilies(text)].flatMap(([family, weights]) => {
             const entry = this.catalogue.get(family);
             if (!entry) return [];
-            try {
-                return [
-                    {
-                        family,
-                        category: entry.category,
-                        faces: this.facesOf(family, weights).map((face) => ({
-                            weight: face.weight,
-                            style: face.style,
-                            unicodeRange: MIRRORED_SUBSETS[face.subset],
-                            url: this.storage.getPublicUrl(
-                                googleFontObjectKey(family, face),
-                            ),
-                        })),
-                    },
-                ];
-            } catch {
-                // No public base URL (a bare local stack): nothing to load.
-                return [];
-            }
+            return [
+                {
+                    family,
+                    category: entry.category,
+                    faces: this.facesOf(family, weights).map((face) => ({
+                        weight: face.weight,
+                        style: face.style,
+                        unicodeRange: MIRRORED_SUBSETS[face.subset],
+                        url: googleFontPath(family, face),
+                    })),
+                },
+            ];
         });
     }
 

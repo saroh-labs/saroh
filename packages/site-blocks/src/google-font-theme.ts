@@ -3,18 +3,20 @@ import {
     GOOGLE_FONT_CATEGORIES,
     GOOGLE_FONT_VARIABLE_PREFIX,
     googleFontFallback,
+    googleFontKeyOfPath,
     isSafeFontFamily,
 } from "@saroh/block-contract";
 
 /**
- * A chosen Google family's rules (DEC-295): its `@font-face` files from
- * Saroh's storage and the `--site-font-*` stack for each role that names it.
+ * A chosen Google family's rules (DEC-295): its `@font-face` files, mirrored
+ * to Saroh's storage and served on the site's own address, and the `--site-font-*` stack for each role that names it.
  *
  * Written after a look's tokens, so a family the owner chose wins over the
  * look's pair. Only the families the variables use get a face, so a page
  * fetches nothing it doesn't set. Everything a snapshot carries is checked
  * before it is written into the `<style>` element: the family's shape, a
- * file URL that can't close `url("")` or point at Google (a visitor's
+ * file URL that is only a same-origin mirror path (`googleFontPath`), so it
+ * can't close `url("")` or point at Google or any other host (a visitor's
  * browser never calls Google), a range of code points and nothing else.
  * Anything that fails is dropped: the role keeps the fallback stack.
  */
@@ -64,8 +66,6 @@ ${declarations.join("\n")}
             }`;
 }
 
-const SAFE_URL = /^https:\/\/[a-z0-9.-]+(:\d{2,5})?\/[A-Za-z0-9/_.-]+\.woff2$/;
-const GOOGLE_HOST = /(^|\.)(googleapis|gstatic)\.com$/;
 const SAFE_RANGE =
     /^U\+[0-9A-Fa-f?]{1,6}(-[0-9A-Fa-f]{1,6})?(, U\+[0-9A-Fa-f?]{1,6}(-[0-9A-Fa-f]{1,6})?)*$/;
 
@@ -95,7 +95,6 @@ function isSafeFace(input: unknown): input is SiteFontFiles["faces"][number] {
         f.unicodeRange.length <= 1000 &&
         SAFE_RANGE.test(f.unicodeRange) &&
         typeof f.url === "string" &&
-        SAFE_URL.test(f.url) &&
-        !GOOGLE_HOST.test(new URL(f.url).hostname)
+        googleFontKeyOfPath(f.url) !== null
     );
 }

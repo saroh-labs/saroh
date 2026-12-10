@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { SiteTheme } from "./site-theme";
 
-const MEDIA = "https://media.example.com/fonts/google/playfair-display";
+const MEDIA = "/_fonts/google/playfair-display";
 const FILES = [
     {
         family: "Playfair Display",
@@ -45,7 +45,7 @@ describe("SiteTheme: chosen Google families", () => {
         expect(out).toMatch(/--site-font-heading: "Playfair Display", Georgia/);
     });
 
-    it("never names a Google host, even when a snapshot does", () => {
+    it("writes only same-origin mirror paths, whatever a snapshot says", () => {
         const hostile = [
             {
                 ...FILES[0],
@@ -58,12 +58,21 @@ describe("SiteTheme: chosen Google families", () => {
                         ...FILES[0].faces[0],
                         url: 'https://media.example.com/a.woff2"); } body { x: url("',
                     },
+                    {
+                        ...FILES[0].faces[0],
+                        url: "https://media.example.com/_fonts/google/playfair-display/400-normal-latin.woff2",
+                    },
+                    {
+                        ...FILES[0].faces[0],
+                        url: "/_fonts/google/../../x/400-normal-latin.woff2",
+                    },
                 ],
             },
         ];
         const out = css({ variables, fonts: hostile });
         expect(out).not.toMatch(/googleapis|gstatic/);
         expect(out).not.toContain("body { x");
+        expect(out).not.toContain("@font-face");
         // The role still gets its family and fallback stack.
         expect(out).toMatch(/--site-font-heading: "Playfair Display", Georgia/);
     });
