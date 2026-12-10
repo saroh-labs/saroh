@@ -148,8 +148,9 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // Use and Meta's data deletion (review 04 H5, M1). 4 Dec: what Saroh
         // reads from Google Calendar, said exactly (Google's OAuth review).
         // 6 Dec: AI apps you connect, and the AI activity log kept 90 days
-        // (AI apps release, plan 2026-11-13-002 U12).
-        publishOn: "2026-12-06",
+        // (AI apps release, plan 2026-11-13-002 U12). 10 Dec: Google Fonts
+        // on businesses' websites, served from the website itself (DEC-295).
+        publishOn: "2026-12-10",
     },
     {
         id: "terms",

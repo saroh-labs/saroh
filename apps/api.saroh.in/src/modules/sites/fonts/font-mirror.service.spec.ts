@@ -206,7 +206,7 @@ describe("FontMirrorService (DEC-295)", () => {
         expect(queue.jobs).toHaveLength(1);
     });
 
-    it("a publication's files are Saroh's URLs, never Google's", async () => {
+    it("a publication's files are same-origin paths, never Google's", async () => {
         const { fonts } = setup();
         await fonts.onModuleInit();
         const files = fonts.filesFor({
@@ -217,8 +217,9 @@ describe("FontMirrorService (DEC-295)", () => {
         expect(files[0].category).toBe("serif");
         expect(files[0].faces).toHaveLength(4);
         for (const face of files[0].faces) {
-            expect(face.url.startsWith(`${BASE}/fonts/google/`)).toBe(true);
-            expect(face.url).not.toMatch(/googleapis|gstatic/);
+            expect(face.url).toMatch(
+                /^\/_fonts\/google\/playfair-display\/\d+-normal-latin(-ext)?\.woff2$/,
+            );
         }
         expect(fonts.filesFor(undefined)).toEqual([]);
     });

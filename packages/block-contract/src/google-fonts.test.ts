@@ -7,7 +7,9 @@ import {
     chosenFontFamilies,
     GOOGLE_FONT_CATEGORIES,
     googleFontFaces,
+    googleFontKeyOfPath,
     googleFontObjectKey,
+    googleFontPath,
     loadGoogleFonts,
     siteFontFamilyVariables,
 } from "./google-fonts";
@@ -91,6 +93,13 @@ describe("googleFontFaces", () => {
         expect(googleFontObjectKey("Playfair Display", faces[0])).toBe(
             "fonts/google/playfair-display/400-normal-latin.woff2",
         );
+        const path = googleFontPath("Playfair Display", faces[0]);
+        expect(path).toBe(
+            "/_fonts/google/playfair-display/400-normal-latin.woff2",
+        );
+        expect(googleFontKeyOfPath(path)).toBe(
+            googleFontObjectKey("Playfair Display", faces[0]),
+        );
     });
 
     it("takes the weight nearest regular for a family without 400 or 700", () => {
@@ -133,5 +142,23 @@ describe("chosen families in the style's variables", () => {
                 ["Inter", []],
             ]),
         );
+    });
+});
+
+describe("googleFontKeyOfPath", () => {
+    it("takes only the mirror's own shape", () => {
+        for (const path of [
+            "/_fonts/google/../secret/400-normal-latin.woff2",
+            "/_fonts/google/a/..%2f400-normal-latin.woff2",
+            "/_fonts/google/a/400-normal-latin.woff",
+            "/_fonts/google/a/b/400-normal-latin.woff2",
+            "/_fonts/other/a/400-normal-latin.woff2",
+            "/_org/x/fonts/google/a/400-normal-latin.woff2",
+            "/fonts/google/a/400-normal-latin.woff2",
+            "https://fonts.gstatic.com/_fonts/google/a/400-normal-latin.woff2",
+            '/_fonts/google/a/400-normal-latin.woff2"); } body {',
+        ]) {
+            expect(googleFontKeyOfPath(path)).toBeNull();
+        }
     });
 });
