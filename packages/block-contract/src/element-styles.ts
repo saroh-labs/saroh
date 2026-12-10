@@ -8,6 +8,11 @@ import {
     normalizeHex,
     PALETTE_MIN_CONTRAST,
 } from "./palette";
+import {
+    boxStyleSchema,
+    levelReadability,
+    textStylesSchema,
+} from "./text-styles";
 
 /**
  * Styles for one element or one section (DEC-253, DEC-254), under the
@@ -118,14 +123,29 @@ export const imageStyleSchema = z
     .strict();
 export type ImageStyle = z.infer<typeof imageStyleSchema>;
 
-/** A section's styles for its elements, in `frame.styles`. */
+/**
+ * A section's styles for its elements, in `frame.styles`: its buttons',
+ * cards' and photos' (DEC-253), and its text and box (DEC-295,
+ * `text-styles.ts`), each text colour checked on the section's own ground.
+ */
 export const sectionStylesSchema = z
     .object({
         button: buttonSectionStyleSchema.optional(),
         card: cardStyleSchema.optional(),
         image: imageStyleSchema.optional(),
+        text: textStylesSchema.optional(),
+        box: boxStyleSchema.optional(),
     })
-    .strict();
+    .strict()
+    .superRefine((styles, ctx) => {
+        for (const problem of levelReadability(styles)) {
+            ctx.addIssue({
+                code: "custom",
+                path: problem.field.split("."),
+                message: problem.message,
+            });
+        }
+    });
 export type SectionStyles = z.infer<typeof sectionStylesSchema>;
 
 export type ElementKind = keyof SectionStyles;
