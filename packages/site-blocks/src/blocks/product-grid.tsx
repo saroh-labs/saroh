@@ -757,7 +757,7 @@ function EvenGrid({
                                             widths: p.image.widths,
                                             sizes: "(min-width: 768px) 33vw, 50vw",
                                         })}
-                                        className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.025]"
+                                        className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.025]"
                                     />
                                 ) : (
                                     <NamePlate

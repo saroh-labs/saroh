@@ -8,7 +8,7 @@ import { dayLabel } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
-import { BookingMeta, dayWord } from "./booking-layout";
+import { BookingMeta, dayWord } from "./booking-meta";
 import { ctaClasses } from "./cta";
 import { LAYOUT_SECTION, layoutButton, layoutH2, said } from "./layout-kit";
 import { frontButton } from "./look-front";
