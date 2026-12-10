@@ -5,7 +5,7 @@ import { API_ORIGIN } from "./integrations";
  * /developers (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-14";
+export const UPDATED = "2026-12-10";
 
 /**
  * /developers (plan 2026-11-13-002, U6; board VFDevelopers): the Saroh API
@@ -250,6 +250,6 @@ if (!ok) return res.sendStatus(400);`,
         title: "Saroh API and webhooks for developers · Saroh",
         socialTitle: "Developers: the Saroh API and webhooks",
         description:
-            "The Saroh API and webhooks: read and change a business's products, bookings, orders and customers, show its catalogue on your site, and hear when an order is paid.",
+            "Saroh API and webhooks: read and change a business's products, bookings, orders and customers, show its catalogue on your site, and hear when an order is paid.",
     },
 } as const;

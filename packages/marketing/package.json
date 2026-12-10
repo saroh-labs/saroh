@@ -17,6 +17,7 @@
         "./feature-switches": "./src/content/feature-switches.ts",
         "./claim-env": "./src/env.ts",
         "./cn": "./src/cn.ts",
+        "./og-card": "./src/og-card.tsx",
         "./ring": "./src/ring.ts",
         "./roving": "./src/roving.ts",
         "./use-browser-value": "./src/use-browser-value.ts",

@@ -1,7 +1,6 @@
 # Current state
 
-As of 29 Nov 2026, the production release that follows development at
-`f36a0e718`. The pre-build audit this file used to hold (17 Jul 2026) is in
+As of 9 Dec 2026, production at `b497ebec9`. The pre-build audit this file used to hold (17 Jul 2026) is in
 git history. It described the repo before Stages 0–7 and is no longer true.
 
 What each feature is and what the pages may say is in
@@ -26,8 +25,8 @@ they are is in [`DECISIONS.md`](./DECISIONS.md). What is risky is in
   forgets to. It is on in development and turns on in production with this
   release ([`RLS_ROLLOUT_AND_OPS.md`](./RLS_ROLLOUT_AND_OPS.md)).
 - **Two editions from one codebase:** India (saroh.in) and Global
-  (saroh.tech), chosen per business (`@saroh/edition`). Global is Free-only
-  until its paid plans are on (DEC-211).
+  (saroh.tech), chosen per business (`@saroh/edition`). Global sells its
+  paid plans since 8 Dec 2026 (DEC-211).
 
 ## Apps
 
@@ -65,12 +64,18 @@ on:
 - Products and stock
 - Orders
 - Customers and leads
-- Bookings: Calendar and List, courses, class packs and waitlists
+- Bookings: Calendar and List, courses and class waitlists. Class packs are
+  built but on no plan (DEC-099)
 - Subscriptions and memberships
 - GST invoices and bills of supply
 - Insights
 - The website: blocks, posts, custom domains, preview links and reviewers
 - Team roles, including custom roles and location-scoped teams (DEC-074, DEC-282)
+- AI apps (MCP), on every plan (released 5 Dec 2026 on saroh.in, 7 Dec on
+  saroh.tech)
+- Ask AI, on paid plans (6 and 7 Dec 2026)
+- The API and webhooks, on paid plans (5 and 7 Dec 2026)
+- Global paid plans (`SAROH_BILLING_GLOBAL`, 8 Dec 2026)
 
 Merchants take payments through their own Razorpay or Cashfree account
 (Stripe for Global businesses). Sign-in is by email, Google, or phone, with a
@@ -81,16 +86,12 @@ ready (DEC-213).
 
 Each of these waits for its own release (`runbooks/FEATURE_RELEASE.md`):
 
-- AI apps (MCP)
-- Ask AI
 - Share and posts (Instagram, Facebook, Threads)
-- The API and webhooks
-- Google Calendar
+- Google Calendar (on for a few businesses while Google reviews the app)
 - The new Website area (`WEBSITE_AREA`)
 - The website library
 - Templates choice
 - Resized photos on merchant sites
-- Global paid plans (`SAROH_BILLING_GLOBAL`)
 
 ## Operations
 
