@@ -678,6 +678,7 @@ describe("a discount code in the order (D63)", () => {
         ).toBeVisible();
         await waitFor(() => expect(button()).toBeEnabled());
         await press(placeIt());
-        expect(start.mock.lastCall?.[0]).not.toHaveProperty("discountCode");
+        const [[sent]] = start.mock.calls as unknown as [[object]];
+        expect(sent).not.toHaveProperty("discountCode");
     });
 });

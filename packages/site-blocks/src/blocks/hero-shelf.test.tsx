@@ -36,7 +36,7 @@ function card(over: Partial<ShopListingCard>): ShopListingCard {
         variantTitles: [],
         optionName: null,
         ...over,
-    } as unknown as ShopListingCard;
+    };
 }
 
 const HERO = { heading: "Hi", panel: { kind: "shelf" } } as RenderedHero;
@@ -59,10 +59,10 @@ afterEach(() => {
 });
 
 describe("the hero shelf's rows", () => {
-    it("adds a product with nothing to choose, then shows how many", async () => {
+    it("adds a product with nothing to choose, then shows how many", () => {
         draw([card({})]);
         expect(screen.queryByRole("link", { name: /View/ })).toBeNull();
-        await act(async () => {
+        act(() => {
             fireEvent.click(
                 screen.getByRole("button", {
                     name: "Add Stoneware mug to your bag",
