@@ -288,12 +288,7 @@ export function levelTextRules(
             `--site-section-padding: ${fluid(box.padding, phoneSpacePx(box.padding))};`,
         );
     } else if (box?.padding !== undefined) {
-        css += spacingRule(
-            sections,
-            ctx.look,
-            ctx.variables,
-            box.padding as keyof typeof COMPONENT_VALUES.spacing,
-        );
+        css += spacingRule(sections, ctx.look, ctx.variables, box.padding);
     }
     return block(scope, vars) + css + block(sections, own);
 }
