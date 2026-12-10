@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { destructiveAlertClasses } from "../alert";
 import { cn } from "../lib/utils";
@@ -12,6 +12,32 @@ export function needsName(
     api: Pick<SignInApi, "updateName">,
 ): boolean {
     return api.updateName !== undefined && !customer.name?.trim();
+}
+
+/*
+ * Who is waiting to be asked their name. Kept outside the sign-in that
+ * found them: signing in redraws the page as signed in and takes that
+ * sign-in away, so the question is drawn once, by the site's frame.
+ */
+let waiting: SignedInCustomer | null = null;
+const listeners = new Set<() => void>();
+
+/** Ask this customer their name (`null`: asked, or left for later). */
+export function askNameOf(customer: SignedInCustomer | null): void {
+    waiting = customer;
+    listeners.forEach((listener) => listener());
+}
+
+/** The customer waiting to be asked their name, if any. */
+export function useNameAsk(): SignedInCustomer | null {
+    return useSyncExternalStore(
+        (listener) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+        },
+        () => waiting,
+        () => null,
+    );
 }
 
 export const NAME_TITLE = "What's your name?";

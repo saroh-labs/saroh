@@ -33,7 +33,13 @@ import {
     UNAVAILABLE_TEXT,
 } from "./api";
 import { ChallengeWidget } from "./challenge";
-import { NAME_TITLE, nameLead, NameStep, needsName } from "./name-step";
+import {
+    askNameOf,
+    NAME_TITLE,
+    nameLead,
+    NameStep,
+    needsName,
+} from "./name-step";
 import {
     clearSignInDraft,
     readSignInDraft,
@@ -95,6 +101,8 @@ export interface SignInSheetProps {
      */
     purpose?: "book" | "sign-in" | "change-email" | "add-email" | "add-phone";
     onSignedIn: (customer: SignedInCustomer) => void;
+    /** Opens on the name question alone, for this signed-in customer. */
+    nameFor?: SignedInCustomer;
 }
 
 /** Why a code couldn't be sent or checked; the inline code says it too. */
@@ -130,6 +138,7 @@ export function SignInSheet({
     api,
     purpose = "sign-in",
     onSignedIn,
+    nameFor,
 }: SignInSheetProps) {
     const ids = useId();
     const sheet = useRef<HTMLDivElement>(null);
@@ -156,7 +165,9 @@ export function SignInSheet({
     );
     const [step, setStep] = useState<"email" | "code">(kept?.step ?? "email");
     // Signed in with no name yet: the one question before handing over.
-    const [unnamed, setUnnamed] = useState<SignedInCustomer | null>(null);
+    const [unnamed, setUnnamed] = useState<SignedInCustomer | null>(
+        nameFor ?? null,
+    );
     const [email, setEmail] = useState(kept?.email ?? "");
     // The way the code goes (DEC-196), the number, and the proof a WhatsApp
     // code left when the number needs an email to finish.
@@ -322,9 +333,9 @@ export function SignInSheet({
             setPhoneProof(null);
             setPicked(null);
             setStep("email");
+            // Asked by the site's frame: this sheet goes as the page redraws.
             if (keeps && needsName(result.customer, api)) {
-                setUnnamed(result.customer);
-                return;
+                askNameOf(result.customer);
             }
             onSignedIn(result.customer);
             onClose();

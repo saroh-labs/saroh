@@ -11,6 +11,7 @@ import {
     AccountEntry,
     lookOf,
     lookScope,
+    NameAsk,
     ShopBag,
     SignInOpener,
     SiteBusinessProvider,
@@ -601,6 +602,16 @@ export default async function SiteLayout({
                     >
                         {children}
                     </SiteChromeFrame>
+                    {accountAreaOn() ? (
+                        <NameAsk
+                            businessName={snapshot.site.name}
+                            api={{
+                                requestCode: requestSignInCode,
+                                verifyCode: verifySignInCode,
+                                updateName: saveSignInName,
+                            }}
+                        />
+                    ) : null}
                 </div>
             </SiteBusinessProvider>
         </TestReleaseProvider>

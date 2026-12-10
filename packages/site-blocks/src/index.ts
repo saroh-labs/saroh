@@ -408,6 +408,7 @@ export type {
     MessagesApi,
     SendResult,
 } from "./account/messages";
+export { NameAsk } from "./account/name-ask";
 // A7: the Orders tab and an order's Track; A8: the Plan tab.
 export type {
     Block as AccountBlock,

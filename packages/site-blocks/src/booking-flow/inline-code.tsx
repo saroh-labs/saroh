@@ -12,12 +12,7 @@ import type {
 } from "../account/api";
 import { codeDigits, looksLikeEmail } from "../account/api";
 import { ChallengeWidget } from "../account/challenge";
-import {
-    NAME_TITLE,
-    nameLead,
-    NameStep,
-    needsName,
-} from "../account/name-step";
+import { askNameOf, needsName } from "../account/name-step";
 import {
     clearSignInDraft,
     readSignInDraft,
@@ -31,7 +26,7 @@ import {
 } from "../account/sign-in-sheet";
 import { cn } from "../lib/utils";
 import { useTestRelease } from "../test-release/context";
-import { lookField, lookFieldBad, lookLink, lookPrimary } from "./look-styles";
+import { lookField, lookFieldBad, lookLink } from "./look-styles";
 
 /**
  * The code, asked inside Your details (DEC-172, R9, KD9, plan U10): every
@@ -119,7 +114,6 @@ export function InlineCode({
     const [now, setNow] = useState(0);
     const [token, setToken] = useState<string | null>(null);
     const [askedKey, setAskedKey] = useState<string | null>(null);
-    const [unnamed, setUnnamed] = useState<SignedInCustomer | null>(null);
     // The email field was left once with a whole address: a challenge
     // solved after that sends the code by itself.
     const left = useRef(false);
@@ -225,8 +219,7 @@ export function InlineCode({
         if (result.ok) {
             clearSignInDraft();
             if (askName && needsName(result.customer, api)) {
-                setUnnamed(result.customer);
-                return;
+                askNameOf(result.customer);
             }
             onSignedIn(result.customer);
             return;
@@ -282,33 +275,6 @@ export function InlineCode({
     const expired = problem?.reason === "expired";
     const leadId = `${ids}-code-lead`;
     const codeHint = `${ids}-code-hint`;
-
-    if (unnamed && api.updateName) {
-        return (
-            <div data-inline-code="" className="mt-4">
-                <p
-                    role="status"
-                    className="text-site-fg text-[15.5px] font-semibold"
-                >
-                    {NAME_TITLE}
-                </p>
-                <p className="text-site-body mt-1 text-[13.5px] leading-normal">
-                    {nameLead(options.businessName)}
-                </p>
-                <NameStep
-                    save={api.updateName}
-                    onSaved={(customer) => {
-                        setUnnamed(null);
-                        onSignedIn(customer);
-                    }}
-                    field={cn(lookField, "mt-1.5 w-full")}
-                    button={(off) =>
-                        cn(lookPrimary(off), "mt-4 w-full min-[700px]:w-auto")
-                    }
-                />
-            </div>
-        );
-    }
 
     return (
         <div data-inline-code="" className="mt-4">

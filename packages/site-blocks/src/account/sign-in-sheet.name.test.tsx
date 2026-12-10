@@ -5,15 +5,27 @@ import {
     render,
     screen,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { NameResult, SignedInCustomer, SignInApi } from "./api";
+import { NameAsk } from "./name-ask";
+import { askNameOf } from "./name-step";
 import { SignInSheet } from "./sign-in-sheet";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+afterEach(() => {
+    askNameOf(null);
+    refresh.mockClear();
+});
 
 /**
  * The one question after a first sign-in: "Your name", asked only of
- * a customer who has none, saved before the flow that opened the sheet
- * goes on.
+ * a customer who has none. The sign-in hands over and closes as before
+ * (the page redraws signed in and takes it away); the site's frame
+ * (`NameAsk`) asks.
  */
 const NEW: SignedInCustomer = { email: "farah@example.in", name: null };
 const NAMED: SignedInCustomer = { email: "farah@example.in", name: "Farah" };
@@ -47,20 +59,30 @@ function setup(
     };
     const onClose = vi.fn();
     const onSignedIn = vi.fn();
-    render(
-        <SignInSheet
-            open
-            onClose={onClose}
-            options={{
-                businessName: "Kavi Dental",
-                phone: null,
-                challenge: { required: false, siteKey: null },
-            }}
-            api={api}
-            purpose={input.purpose}
-            onSignedIn={onSignedIn}
-        />,
-    );
+    function Page() {
+        const [open, setOpen] = useState(true);
+        return (
+            <>
+                <SignInSheet
+                    open={open}
+                    onClose={() => {
+                        onClose();
+                        setOpen(false);
+                    }}
+                    options={{
+                        businessName: "Kavi Dental",
+                        phone: null,
+                        challenge: { required: false, siteKey: null },
+                    }}
+                    api={api}
+                    purpose={input.purpose}
+                    onSignedIn={onSignedIn}
+                />
+                <NameAsk businessName="Kavi Dental" api={api} />
+            </>
+        );
+    }
+    render(<Page />);
     return { updateName, onClose, onSignedIn };
 }
 
@@ -95,40 +117,37 @@ function formOf(field: HTMLElement): HTMLFormElement {
 const nameField = () => screen.getByLabelText("Your name");
 const save = () => screen.getByRole("button", { name: "Save and continue" });
 
-describe("SignInSheet: the name after a first sign-in", () => {
-    it("asks a customer with no name, focused and labelled, before handing them over", async () => {
+describe("the name after a first sign-in", () => {
+    it("signs them in and closes, then asks a customer with no name, focused and labelled", async () => {
         const { onSignedIn, onClose } = setup();
         await signIn();
+        expect(onSignedIn).toHaveBeenCalledWith(NEW);
+        expect(onClose).toHaveBeenCalledTimes(1);
         expect(
             screen.getByRole("dialog", { name: "What's your name?" }),
         ).toBeInTheDocument();
+        expect(screen.getAllByRole("dialog")).toHaveLength(1);
         expect(nameField()).toHaveFocus();
         expect(nameField()).toHaveAttribute("autocomplete", "name");
         // Nothing to save until something is typed.
         expect(save()).toBeDisabled();
-        expect(screen.queryByLabelText("Code")).toBeNull();
-        expect(onSignedIn).not.toHaveBeenCalled();
-        expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("saves on Enter and hands over the customer with their name", async () => {
-        const { updateName, onSignedIn, onClose } = setup();
+    it("saves on Enter, reads the page again and goes", async () => {
+        const { updateName } = setup();
         await signIn();
         fireEvent.change(nameField(), { target: { value: "  Farah Khan " } });
         // Enter in the field submits its form.
         await settle(() => fireEvent.submit(formOf(nameField())));
         expect(updateName).toHaveBeenCalledWith("Farah Khan");
-        expect(onSignedIn).toHaveBeenCalledWith({
-            ...NEW,
-            name: "Farah Khan",
-        });
-        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("never asks a customer who has a name", async () => {
         const { updateName, onSignedIn } = setup({ customer: NAMED });
         await signIn();
-        expect(screen.queryByLabelText("Your name")).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
         expect(onSignedIn).toHaveBeenCalledWith(NAMED);
         expect(updateName).not.toHaveBeenCalled();
     });
@@ -137,14 +156,16 @@ describe("SignInSheet: the name after a first sign-in", () => {
         const without = setup({ save: "none" });
         await signIn();
         expect(without.onSignedIn).toHaveBeenCalledWith(NEW);
+        expect(screen.queryByRole("dialog")).toBeNull();
         cleanup();
         const errand = setup({ purpose: "change-email" });
         await signIn("New email");
         expect(errand.onSignedIn).toHaveBeenCalledWith(NEW);
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("says why a save failed, keeps what was typed, and saves on the next try", async () => {
-        const { updateName, onSignedIn } = setup({
+        const { updateName } = setup({
             save: { ok: false, message: "Enter your name" },
         });
         await signIn();
@@ -152,10 +173,9 @@ describe("SignInSheet: the name after a first sign-in", () => {
         await settle(() => fireEvent.click(save()));
         expect(screen.getByRole("alert")).toHaveTextContent("Enter your name");
         expect(nameField()).toHaveValue("Farah");
-        expect(onSignedIn).not.toHaveBeenCalled();
         updateName.mockResolvedValue({ ok: true, customer: NAMED });
         await settle(() => fireEvent.click(save()));
-        expect(onSignedIn).toHaveBeenCalledWith(NAMED);
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("says so when the site's server can't be reached", async () => {
@@ -166,12 +186,11 @@ describe("SignInSheet: the name after a first sign-in", () => {
         expect(screen.getByRole("alert")).toHaveTextContent(OFFLINE);
     });
 
-    it("closed without a name, they are still signed in: the caller is told", async () => {
-        const { onSignedIn, onClose, updateName } = setup();
+    it("closed without a name, the question goes and nothing is saved", async () => {
+        const { updateName } = setup();
         await signIn();
         fireEvent.click(screen.getByRole("button", { name: "Close" }));
-        expect(onSignedIn).toHaveBeenCalledWith(NEW);
-        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("dialog")).toBeNull();
         expect(updateName).not.toHaveBeenCalled();
     });
 });

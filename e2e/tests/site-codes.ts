@@ -122,42 +122,57 @@ export async function signInOnSheet(
     await expectNoZoomOnFocus(field);
     await field.fill(code);
     // A new customer is asked their name once, on every page but the
-    // booking page, which asks it in Your details. Closed without one they
-    // are signed in all the same, with no name, as these tests began.
+    // booking page, which asks it in Your details: the sign-in closes and
+    // the site asks in a sheet of its own. Closed without one they are
+    // signed in all the same, with no name, as these tests began.
+    await answerNameAsk(page, name);
+}
+
+/**
+ * The name question after a first sign-in, if it comes: given, or closed.
+ * It may open a moment after the sign-in goes, so a sheet's absence is
+ * believed only once it has lasted.
+ */
+async function answerNameAsk(page: Page, name?: string): Promise<void> {
+    const sheet = page.getByRole("dialog");
     const nameField = sheet.getByLabel("Your name");
+    let quiet = 0;
     await expect
         .poll(
-            async () =>
-                (await nameField.isVisible()) || (await sheet.isHidden()),
-            { timeout: 15_000 },
+            async () => {
+                if (await nameField.isVisible()) return true;
+                quiet = (await sheet.isHidden()) ? quiet + 1 : 0;
+                return quiet >= 4;
+            },
+            { timeout: 15_000, intervals: [150] },
         )
         .toBe(true);
-    if (await nameField.isVisible()) {
-        if (name) {
-            await expectNoZoomOnFocus(nameField);
-            await nameField.fill(name);
-            await sheet
-                .getByRole("button", { name: "Save and continue" })
-                .click();
-        } else {
-            await sheet.getByRole("button", { name: "Close" }).click();
-        }
+    if (!(await nameField.isVisible())) return;
+    if (name) {
+        await expectNoZoomOnFocus(nameField);
+        await nameField.fill(name);
+        await sheet.getByRole("button", { name: "Save and continue" }).click();
+    } else {
+        await sheet.getByRole("button", { name: "Close" }).click();
     }
     await expect(sheet).toBeHidden({ timeout: 15_000 });
 }
 
 /**
- * The name a look's inline sign-in asks a new customer for, on the
- * account's sign-in page and the checkout: given, then saved.
+ * The name the site asks a new customer for after a look's inline sign-in,
+ * on the account's sign-in page and the checkout: given, then saved.
  */
 export async function giveNameInline(
     scope: Page | Locator,
     name: string,
 ): Promise<void> {
-    const field = scope.getByLabel("Your name");
+    const page = "page" in scope ? scope.page() : scope;
+    const sheet = page.getByRole("dialog");
+    const field = sheet.getByLabel("Your name");
     await expect(field).toBeVisible({ timeout: 15_000 });
     await field.fill(name);
-    await scope.getByRole("button", { name: "Save and continue" }).click();
+    await sheet.getByRole("button", { name: "Save and continue" }).click();
+    await expect(sheet).toBeHidden({ timeout: 15_000 });
 }
 
 /**

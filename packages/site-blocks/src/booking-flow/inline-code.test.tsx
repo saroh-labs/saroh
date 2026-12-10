@@ -1,5 +1,13 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { askNameOf, useNameAsk } from "../account/name-step";
 
 import type {
     CodeRequestResult,
@@ -69,13 +77,6 @@ async function leaveWith(email: string) {
         fireEvent.blur(field);
         await Promise.resolve();
     });
-}
-
-/** The form a field submits when Enter is pressed in it. */
-function formOf(field: HTMLElement): HTMLFormElement {
-    const form = field.closest("form");
-    if (!form) throw new Error("the field is not in a form");
-    return form;
 }
 
 afterEach(() => vi.useRealTimers());
@@ -213,17 +214,12 @@ describe("the code inside Your details", () => {
         expect(kept).not.toContain("1234");
     });
 
-    it("asks a new customer's name before handing them over, only where told to", async () => {
+    it("hands a new customer over and has the site's frame ask their name, only where told to", async () => {
         const nameless = { email: "new.person@example.com", name: null };
         const a = api({ ok: true, customer: nameless });
-        const updateName = vi.fn(() =>
-            Promise.resolve({
-                ok: true as const,
-                customer: { ...nameless, name: "Nia Rao" },
-            }),
-        );
-        a.sheet.updateName = updateName;
+        a.sheet.updateName = vi.fn();
         const onSignedIn = vi.fn();
+        const asked = renderHook(() => useNameAsk());
         render(
             <InlineCode
                 ids="t"
@@ -240,19 +236,9 @@ describe("the code inside Your details", () => {
             });
             await Promise.resolve();
         });
-        expect(onSignedIn).not.toHaveBeenCalled();
-        const name = screen.getByLabelText("Your name");
-        expect(name).toHaveFocus();
-        fireEvent.change(name, { target: { value: "Nia Rao" } });
-        await act(async () => {
-            fireEvent.submit(formOf(name));
-            await Promise.resolve();
-        });
-        expect(updateName).toHaveBeenCalledWith("Nia Rao");
-        expect(onSignedIn).toHaveBeenCalledWith({
-            ...nameless,
-            name: "Nia Rao",
-        });
+        expect(onSignedIn).toHaveBeenCalledWith(nameless);
+        expect(asked.result.current).toEqual(nameless);
+        act(() => askNameOf(null));
     });
 
     it("leaves the name to booking's Your details: no step without askName", async () => {
@@ -268,7 +254,7 @@ describe("the code inside Your details", () => {
             await Promise.resolve();
         });
         expect(onSignedIn).toHaveBeenCalledWith(nameless);
-        expect(screen.queryByLabelText("Your name")).toBeNull();
+        expect(renderHook(() => useNameAsk()).result.current).toBeNull();
     });
 
     it("writes the wait as a clock", () => {

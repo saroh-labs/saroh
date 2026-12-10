@@ -170,6 +170,7 @@ export function WebhookAddressStep({
                     <a
                         href={`mailto:${PROFILE.supportEmail}`}
                         className="text-foreground underline underline-offset-2 hover:text-muted-foreground active:text-foreground"
+                        data-ph-unmask=""
                     >
                         Saroh support
                     </a>
