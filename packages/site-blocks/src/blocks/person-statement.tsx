@@ -6,6 +6,22 @@ import { cn } from "../lib/utils";
 import { initialsOf, said } from "./look-front";
 
 /**
+ * The block's own person first, then `people`: those with a name, as the
+ * merchant wrote them. Every person layout lists the team from here.
+ */
+export function personMembers(content: RenderedPerson) {
+    return [
+        {
+            image: content.image,
+            name: content.name,
+            role: content.role,
+            bio: content.bio,
+        },
+        ...(content.people ?? []),
+    ].filter((m) => said(m.name) !== null);
+}
+
+/**
  * People's `statement` layout (U4, board FTT-People D, the distilled take):
  * one sentence about the team set large on the left (`intro`, else the
  * section's title), and beside it everyone in a row each: a round photo,
@@ -24,15 +40,7 @@ export function PersonStatement({
     content: RenderedPerson;
     look: boolean;
 }) {
-    const members = [
-        {
-            image: content.image,
-            name: content.name,
-            role: content.role,
-            bio: content.bio,
-        },
-        ...(content.people ?? []),
-    ].filter((m) => said(m.name) !== null);
+    const members = personMembers(content);
     const title = said(content.title);
     const intro = said(content.intro);
     const Title = content.asTitle ? "h1" : "h2";

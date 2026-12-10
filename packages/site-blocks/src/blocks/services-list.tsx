@@ -13,7 +13,6 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
 import { useQrSource } from "../qr-source";
-import { SiteLink } from "../site-link";
 import type { Slot } from "./booking";
 import { CtaButton, ctaClasses } from "./cta";
 import {
@@ -31,8 +30,8 @@ import {
 import {
     focusRing,
     NoTimesYet,
+    ServiceBook,
     ServiceCards,
-    serviceHref,
 } from "./services-cards";
 import LookServices, { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
@@ -388,33 +387,28 @@ export default function ServicesListSection({
                                     <span className="text-site-fg col-start-2 row-start-1 whitespace-nowrap text-right text-[17px] font-semibold tabular-nums md:col-start-auto md:row-start-auto md:text-left">
                                         {price}
                                     </span>
-                                    {bookHref ? (
-                                        <SiteLink
-                                            href={serviceHref(
-                                                bookHref,
-                                                service.id,
-                                                source,
-                                            )}
-                                            aria-label={
+                                    {/* The editor's canvas has no booking
+                                    page: the merchant's words show, and go
+                                    nowhere. */}
+                                    {bookHref || label ? (
+                                        <ServiceBook
+                                            bookHref={bookHref}
+                                            serviceId={service.id}
+                                            source={source}
+                                            ariaLabel={
                                                 label
                                                     ? `${label}: ${service.name}`
                                                     : `Book ${service.name}`
                                             }
-                                            className={cn(
+                                            linkClassName={cn(
                                                 BOOK_IN_ROW,
                                                 "md:hover:border-site-fg cursor-pointer hover:underline active:opacity-70 md:hover:no-underline",
                                                 focusRing,
                                             )}
+                                            className={BOOK_IN_ROW}
                                         >
                                             {book}
-                                        </SiteLink>
-                                    ) : label ? (
-                                        // The editor's canvas has no
-                                        // booking page: the merchant's
-                                        // words show, and go nowhere.
-                                        <span className={BOOK_IN_ROW}>
-                                            {book}
-                                        </span>
+                                        </ServiceBook>
                                     ) : null}
                                 </li>
                             );
@@ -628,22 +622,21 @@ function PriceCard({
             <div className="mt-5">
                 {content.cta ? (
                     <CtaButton content={content.cta} />
-                ) : bookHref ? (
-                    <SiteLink
-                        href={serviceHref(bookHref, service.id, source)}
-                        aria-label={`${words}: ${service.name}`}
-                        className={cn(
+                ) : (
+                    <ServiceBook
+                        bookHref={bookHref}
+                        serviceId={service.id}
+                        source={source}
+                        ariaLabel={`${words}: ${service.name}`}
+                        linkClassName={cn(
                             button,
                             "cursor-pointer transition-[opacity,transform] duration-100 ease-out hover:opacity-90 active:scale-[0.98]",
                             focusRing,
                         )}
+                        className={button}
                     >
                         {words}
-                    </SiteLink>
-                ) : (
-                    // The editor's canvas has no booking page: the words
-                    // show, and go nowhere.
-                    <span className={button}>{words}</span>
+                    </ServiceBook>
                 )}
             </div>
             {followUp ? (

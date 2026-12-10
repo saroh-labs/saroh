@@ -16,6 +16,7 @@ import { hoursRows } from "./hours";
 import { FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
 import { VisitUsDefault } from "./visit-us-default";
 import { VisitUsHeadline } from "./visit-us-headline";
+import type { VisitPlaceProps } from "./visit-us-map";
 import { OpenLine, useBrowserWeekday, VisitUsMap } from "./visit-us-map";
 
 /**
@@ -398,21 +399,8 @@ function LookVisit({
     closedDates,
     phone,
     directions,
-    extraLine = null,
-}: {
-    look: LookId;
-    title: string;
-    /** The owner's own line under the address, "Parking at the back". */
-    extraLine?: string | null;
-    address: string | null;
-    week: PublicVisit["hours"];
-    timeZone: string;
-    now?: Date;
-    /** Days closed for the whole of their hours (E3). */
-    closedDates: readonly string[];
-    phone: string | null;
-    directions: string | null;
-}) {
+    extraLine,
+}: VisitPlaceProps & { look: LookId }) {
     const type = FRONT_TYPE[look];
     const measure = VISIT[look];
     const rows = hoursRows(week, true);

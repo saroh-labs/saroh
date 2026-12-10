@@ -59,31 +59,29 @@ export function useBrowserWeekday(
     }
 }
 
-export function VisitUsMap({
-    look,
-    title,
-    address,
-    extraLine,
-    week,
-    timeZone,
-    now,
-    closedDates,
-    phone,
-    directions,
-}: {
-    /** Absent: Classic. */
-    look?: LookId;
+/** The place every Visit us layout is given, read once in `visit-us.tsx`. */
+export interface VisitPlaceProps {
     title: string;
     address: string | null;
+    /** The owner's own line under the address, "Parking at the back". */
     extraLine: string | null;
     week: PublicVisit["hours"];
     timeZone: string;
     now?: Date;
+    /** Days closed for the whole of their hours (E3). */
     closedDates: readonly string[];
     phone: string | null;
     directions: string | null;
-}) {
-    const today = useBrowserWeekday(timeZone, now);
+}
+
+export function VisitUsMap(
+    props: VisitPlaceProps & {
+        /** Absent: Classic. */
+        look?: LookId;
+    },
+) {
+    const { look, title, address, extraLine, week, phone, directions } = props;
+    const today = useBrowserWeekday(props.timeZone, props.now);
     const rows = hoursRows(week, true);
     const button = (kind: "fill" | "outline") =>
         look
@@ -120,15 +118,7 @@ export function VisitUsMap({
                         >
                             {title}
                         </h2>
-                        {week ? (
-                            <OpenLine
-                                week={week}
-                                timeZone={timeZone}
-                                now={now}
-                                closedDates={closedDates}
-                                todayHours={null}
-                            />
-                        ) : null}
+                        <OpenNow {...props} />
                         {address ? (
                             <p
                                 data-visit-address=""
@@ -250,6 +240,24 @@ export function HoursTable({
             })}
         </dl>
     );
+}
+
+/** Open now for a layout with the week's hours; nothing without them. */
+export function OpenNow({
+    week,
+    timeZone,
+    now,
+    closedDates,
+}: Pick<VisitPlaceProps, "week" | "timeZone" | "now" | "closedDates">) {
+    return week ? (
+        <OpenLine
+            week={week}
+            timeZone={timeZone}
+            now={now}
+            closedDates={closedDates}
+            todayHours={null}
+        />
+    ) : null;
 }
 
 /**

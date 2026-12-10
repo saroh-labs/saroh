@@ -28,6 +28,16 @@ const PLATE: Record<LookId, string> = {
 };
 
 /**
+ * A name drawn as its mark (initials, a first letter) on a plate or tile:
+ * decoration, the name always set beside it as text. The caller gives its
+ * size. Merchant sites and the website editor draw theirs from this.
+ */
+export interface NameMarkProps {
+    name: string;
+    className?: string;
+}
+
+/**
  * A person's initials where their portrait would be (Phase 1: staff have a
  * name and a title, no photo). Decoration only: the name is always set
  * beside it as text, so the plate is `aria-hidden`. The caller gives its
@@ -37,11 +47,9 @@ export function InitialsPlate({
     name,
     look,
     className,
-}: {
-    name: string;
+}: NameMarkProps & {
     /** Absent: Classic's plate, a circle in the accent's tint (plan U16). */
     look?: LookId;
-    className?: string;
 }) {
     return (
         <span
@@ -106,13 +114,7 @@ export function OwnerPhotoNote({
  * shape (`aspect-[1/1.1]`) and type size. Decoration: the name is always
  * set as text beside it.
  */
-export function InitialsArch({
-    name,
-    className,
-}: {
-    name: string;
-    className?: string;
-}) {
+export function InitialsArch({ name, className }: NameMarkProps) {
     return (
         <span
             aria-hidden="true"

@@ -24,6 +24,8 @@ export type { Section } from "./section-renderer";
 export type { FrontDoor, PageProof } from "./blocks/look-front";
 // A look's button classes, for a state page's ways on (DEC-172, U15).
 export { frontButton } from "./blocks/look-front";
+// A name's mark (initials, a first letter): the editor's site tile too.
+export type { NameMarkProps } from "./blocks/no-photo";
 // The look a page is drawn in, and whether it is the owner's preview
 // (DEC-172, U4): handed to every block as props.
 export { lookOf, lookScope } from "./look-context";

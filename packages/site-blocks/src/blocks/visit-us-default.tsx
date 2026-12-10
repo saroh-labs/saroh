@@ -1,11 +1,12 @@
 "use client";
 
-import type { PublicVisit } from "../lib/public-visit";
 import { cn } from "../lib/utils";
 import { hoursRows } from "./hours";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
+import type { VisitLabels } from "./visit-us-headline";
 import { VisitButtons } from "./visit-us-headline";
-import { HoursTable, OpenLine, useBrowserWeekday } from "./visit-us-map";
+import type { VisitPlaceProps } from "./visit-us-map";
+import { HoursTable, OpenNow, useBrowserWeekday } from "./visit-us-map";
 
 /**
  * Visit us's `default` layout in Classic (board FTB-VisitUs A, DEC-295):
@@ -14,36 +15,9 @@ import { HoursTable, OpenLine, useBrowserWeekday } from "./visit-us-map";
  * day with today marked, Directions, Call and WhatsApp, and the owner's
  * line under them. On a phone the card follows the heading.
  */
-export function VisitUsDefault({
-    title,
-    address,
-    extraLine,
-    week,
-    timeZone,
-    now,
-    closedDates,
-    phone,
-    directions,
-    directionsLabel,
-    callLabel,
-    whatsapp,
-    whatsappLabel,
-}: {
-    title: string;
-    address: string | null;
-    extraLine: string | null;
-    week: PublicVisit["hours"];
-    timeZone: string;
-    now?: Date;
-    closedDates: readonly string[];
-    phone: string | null;
-    directions: string | null;
-    directionsLabel: string | null;
-    callLabel: string | null;
-    whatsapp: string | null;
-    whatsappLabel: string | null;
-}) {
-    const today = useBrowserWeekday(timeZone, now);
+export function VisitUsDefault(props: VisitPlaceProps & VisitLabels) {
+    const { title, address, extraLine, week } = props;
+    const today = useBrowserWeekday(props.timeZone, props.now);
     const rows = hoursRows(week, true);
     return (
         <section
@@ -57,15 +31,7 @@ export function VisitUsDefault({
                 {title}
             </h2>
             <div className="border-site-border bg-site-surface grid min-w-0 content-start gap-5 rounded-[var(--site-radius)] border p-6 md:p-8">
-                {week ? (
-                    <OpenLine
-                        week={week}
-                        timeZone={timeZone}
-                        now={now}
-                        closedDates={closedDates}
-                        todayHours={null}
-                    />
-                ) : null}
+                <OpenNow {...props} />
                 {address ? (
                     <p
                         data-visit-address=""
@@ -75,14 +41,7 @@ export function VisitUsDefault({
                     </p>
                 ) : null}
                 {rows ? <HoursTable rows={rows} today={today} /> : null}
-                <VisitButtons
-                    phone={phone}
-                    directions={directions}
-                    directionsLabel={directionsLabel}
-                    callLabel={callLabel}
-                    whatsapp={whatsapp}
-                    whatsappLabel={whatsappLabel}
-                />
+                <VisitButtons {...props} />
                 {extraLine ? (
                     <p
                         data-visit-extra=""

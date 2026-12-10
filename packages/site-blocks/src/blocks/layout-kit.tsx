@@ -109,6 +109,25 @@ export function SectionHead({
     );
 }
 
+/**
+ * A block's section with its head over what it lists (DEC-295): the frame
+ * Plans and the product grid share. Anything else (a cut-off line, a
+ * note) goes in as children.
+ */
+export function LayoutFrame({
+    children,
+    ...head
+}: Omit<React.ComponentProps<typeof SectionHead>, "className"> & {
+    children: React.ReactNode;
+}) {
+    return (
+        <section className={LAYOUT_SECTION}>
+            <SectionHead {...head} className="mb-8 md:mb-10" />
+            {children}
+        </section>
+    );
+}
+
 type LayoutImage = NonNullable<RenderedTestimonials["image"]>;
 
 /** A layout's photo, filling its box; nothing without one. */

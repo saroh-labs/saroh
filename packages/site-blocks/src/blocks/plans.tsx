@@ -39,7 +39,7 @@ import { askAboutHref } from "../shop/ask-about-ordering";
 import { NotTakingOrders } from "../shop/not-taking-orders";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
-import { LAYOUT_SECTION, layoutButton, SectionHead } from "./layout-kit";
+import { layoutButton, LayoutFrame } from "./layout-kit";
 import type { PacksFeed } from "./packs";
 import PacksSection from "./packs";
 import { PlansClub } from "./plans-club";
@@ -458,28 +458,6 @@ const textButton = cn(
 const joinButton =
     "coarse:h-11 inline-flex h-[38px] shrink-0 items-center whitespace-nowrap rounded-[var(--site-radius)] bg-site-accent px-3.5 text-[13.5px] font-bold text-site-accent-fg";
 
-function PlansFrame({
-    title,
-    intro = null,
-    children,
-}: {
-    title: string;
-    /** A line under the title (template polish); the merchant's own words. */
-    intro?: string | null;
-    children: React.ReactNode;
-}) {
-    return (
-        <section className={LAYOUT_SECTION}>
-            <SectionHead
-                title={title}
-                intro={intro}
-                className="mb-8 md:mb-10"
-            />
-            {children}
-        </section>
-    );
-}
-
 /** Said where there is nothing to list: the canvas, never the live site. */
 function PlansNote({
     title,
@@ -493,7 +471,7 @@ function PlansNote({
     children: React.ReactNode;
 }) {
     return (
-        <PlansFrame title={title}>
+        <LayoutFrame title={title}>
             <div
                 role={action ? "alert" : "status"}
                 aria-busy={busy || undefined}
@@ -502,7 +480,7 @@ function PlansNote({
                 <p>{children}</p>
                 {action ?? null}
             </div>
-        </PlansFrame>
+        </LayoutFrame>
     );
 }
 
@@ -764,11 +742,11 @@ function PlanCards({
                 {sheets}
             </PriceFrame>
         ) : (
-            <PlansFrame title={title} intro={said(content.intro)}>
+            <LayoutFrame title={title} intro={said(content.intro)}>
                 {notes}
                 {table}
                 {sheets}
-            </PlansFrame>
+            </LayoutFrame>
         );
     }
 
@@ -875,7 +853,7 @@ function PlanCards({
     // one button across its foot; the highlighted plan filled in the
     // accent. The class pack row follows when the block shows both.
     return (
-        <PlansFrame title={title} intro={said(content.intro)}>
+        <LayoutFrame title={title} intro={said(content.intro)}>
             {done && prices ? (
                 <PricesDone message={done} accountHref={prices.accountHref} />
             ) : null}
@@ -1018,7 +996,7 @@ function PlanCards({
             </ul>
             {after}
             {sheets}
-        </PlansFrame>
+        </LayoutFrame>
     );
 }
 

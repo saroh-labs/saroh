@@ -11,6 +11,7 @@ import {
     said,
 } from "./look-front";
 import { InitialsPlate } from "./no-photo";
+import { personMembers } from "./person-statement";
 
 /**
  * PARKED (DEC-295, 10 Dec 2026): every look now draws the team as its
@@ -49,15 +50,7 @@ interface Member {
 
 /** The block's own person, then its `people`, those with a name only. */
 export function membersOf(content: RenderedPerson): Member[] {
-    return [
-        {
-            name: content.name,
-            role: content.role,
-            bio: content.bio,
-            image: content.image,
-        },
-        ...(content.people ?? []),
-    ].flatMap((m) => {
+    return personMembers(content).flatMap((m) => {
         const name = said(m.name);
         return name
             ? [

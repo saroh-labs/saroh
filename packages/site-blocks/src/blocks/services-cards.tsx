@@ -39,6 +39,41 @@ export function serviceHref(
     );
 }
 
+/**
+ * A service's Book: a link to the booking page opened on it, or, with no
+ * booking page (the editor's canvas), the same words going nowhere.
+ */
+export function ServiceBook({
+    bookHref,
+    serviceId,
+    source,
+    ariaLabel,
+    className,
+    linkClassName,
+    children,
+}: {
+    bookHref?: string;
+    serviceId: string;
+    source: string | null;
+    ariaLabel: string;
+    /** The words' classes when they go nowhere. */
+    className: string;
+    linkClassName: string;
+    children: React.ReactNode;
+}) {
+    return bookHref ? (
+        <SiteLink
+            href={serviceHref(bookHref, serviceId, source)}
+            aria-label={ariaLabel}
+            className={linkClassName}
+        >
+            {children}
+        </SiteLink>
+    ) : (
+        <span className={className}>{children}</span>
+    );
+}
+
 /** Said under a service with nothing free soon; Book stays beside it. */
 export const NO_TIMES_YET = "No times yet";
 
@@ -141,39 +176,30 @@ export function ServiceCards({
                             <span className="flex-1 text-[17px] font-semibold tabular-nums">
                                 {price}
                             </span>
-                            {bookHref ? (
-                                <SiteLink
-                                    href={serviceHref(
-                                        bookHref,
-                                        service.id,
-                                        source,
-                                    )}
-                                    aria-label={`${words}: ${service.name}`}
-                                    className={
-                                        // Under a look, one filled button a
-                                        // view: a card's Book is quiet.
-                                        look
-                                            ? frontButton(look, "quiet")
-                                            : cn(
-                                                  cardButton,
-                                                  "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
-                                                  focusRing,
-                                              )
-                                    }
-                                >
-                                    {words}
-                                </SiteLink>
-                            ) : (
-                                <span
-                                    className={
-                                        look
-                                            ? frontButton(look, "quiet")
-                                            : cardButton
-                                    }
-                                >
-                                    {words}
-                                </span>
-                            )}
+                            <ServiceBook
+                                bookHref={bookHref}
+                                serviceId={service.id}
+                                source={source}
+                                ariaLabel={`${words}: ${service.name}`}
+                                linkClassName={
+                                    // Under a look, one filled button a
+                                    // view: a card's Book is quiet.
+                                    look
+                                        ? frontButton(look, "quiet")
+                                        : cn(
+                                              cardButton,
+                                              "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
+                                              focusRing,
+                                          )
+                                }
+                                className={
+                                    look
+                                        ? frontButton(look, "quiet")
+                                        : cardButton
+                                }
+                            >
+                                {words}
+                            </ServiceBook>
                         </span>
                         <NoTimesYet service={service} askHref={askHref} />
                     </li>

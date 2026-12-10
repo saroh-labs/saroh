@@ -24,7 +24,7 @@ import { formatAmount } from "../product/product-page";
 import type { ShopListingCard } from "../product/shop-listing";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
-import { LAYOUT_SECTION, layoutH2, SectionHead } from "./layout-kit";
+import { LayoutFrame, layoutH2 } from "./layout-kit";
 import { cardLink, listCard, listPhoto } from "./list-layout";
 import { LeadGrid } from "./product-grid-lead";
 import { ListRows } from "./product-grid-list";
@@ -341,28 +341,26 @@ function GridFrame({
     children: React.ReactNode;
 }) {
     return (
-        <section className={LAYOUT_SECTION}>
-            <SectionHead
-                title={title}
-                intro={intro}
-                titleClass={titleClass}
-                className="mb-8 md:mb-10"
-                end={
-                    count || more ? (
-                        <>
-                            {count ? (
-                                <span
-                                    data-availability=""
-                                    className="text-site-muted text-[15px] font-medium"
-                                >
-                                    {count}
-                                </span>
-                            ) : null}
-                            {more ?? null}
-                        </>
-                    ) : null
-                }
-            />
+        <LayoutFrame
+            title={title}
+            intro={intro}
+            titleClass={titleClass}
+            end={
+                count || more ? (
+                    <>
+                        {count ? (
+                            <span
+                                data-availability=""
+                                className="text-site-muted text-[15px] font-medium"
+                            >
+                                {count}
+                            </span>
+                        ) : null}
+                        {more ?? null}
+                    </>
+                ) : null
+            }
+        >
             {cutOff ? (
                 <p
                     data-cut-off=""
@@ -377,7 +375,7 @@ function GridFrame({
                     {note}
                 </p>
             ) : null}
-        </section>
+        </LayoutFrame>
     );
 }
 

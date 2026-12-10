@@ -10,7 +10,7 @@ import { CtaButton } from "./cta";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import { FrontCta } from "./look-front";
 import { InitialsArch } from "./no-photo";
-import { PersonStatement } from "./person-statement";
+import { PersonStatement, personMembers } from "./person-statement";
 
 /**
  * `person` v1 — one practitioner (industry templates U2): a photo, their
@@ -334,15 +334,7 @@ function TeamGrid({
     content: RenderedPerson;
     siteLook?: LookId;
 }) {
-    const members = [
-        {
-            image: content.image,
-            name: content.name,
-            role: content.role,
-            bio: content.bio,
-        },
-        ...(content.people ?? []),
-    ].filter((m) => said(m.name) !== null);
+    const members = personMembers(content);
     const title = said(content.title);
     const Title = content.asTitle ? "h1" : "h2";
 

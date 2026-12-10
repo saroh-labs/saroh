@@ -1260,23 +1260,6 @@
         {
             "lines": 13,
             "files": [
-                "packages/site-blocks/src/blocks/person-statement.tsx",
-                "packages/site-blocks/src/blocks/person.tsx"
-            ],
-            "windows": [
-                "df944ad608ca",
-                "e5c532509f35",
-                "bb80b62874c2",
-                "6a12089da259",
-                "a630150856e0",
-                "fe7cb79bda85",
-                "d2b911111565",
-                "641357fec9a5"
-            ]
-        },
-        {
-            "lines": 13,
-            "files": [
                 "packages/site-blocks/src/blocks/product-grid-lead.tsx",
                 "packages/site-blocks/src/blocks/product-grid-plates.tsx"
             ],
@@ -2049,20 +2032,6 @@
             ]
         },
         {
-            "lines": 10,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "4649140e0e7e",
-                "be5cabf39b16",
-                "b890819ebf0d",
-                "838fbb5f437f",
-                "29246660b024"
-            ]
-        },
-        {
             "lines": 9,
             "files": [
                 "apps/app.saroh.in/components/sites/content-sections/hours.tsx",
@@ -2378,32 +2347,6 @@
                 "f4b14fdea50f",
                 "041995439911",
                 "22f02a003f9b"
-            ]
-        },
-        {
-            "lines": 9,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "c2f5df09f733",
-                "5c483890a46e",
-                "04043835c943",
-                "2b2f2ec85383"
-            ]
-        },
-        {
-            "lines": 9,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "e20b7900ec90",
-                "d06701d81edd",
-                "4adcdf13bdae",
-                "1d71314d6c45"
             ]
         },
         {
@@ -2849,32 +2792,6 @@
         {
             "lines": 8,
             "files": [
-                "packages/site-blocks/src/blocks/booking-next-open.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "c47729a3cacb",
-                "7a736023e90f",
-                "086dcbf7538d"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
-                "packages/site-blocks/src/blocks/contact.tsx",
-                "packages/site-blocks/src/blocks/faq.tsx",
-                "packages/site-blocks/src/blocks/features.tsx",
-                "packages/site-blocks/src/blocks/testimonials.tsx"
-            ],
-            "windows": [
-                "94ab3fbce9b1",
-                "8541d5d2e54b",
-                "8ac6217c2f4e"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
                 "packages/site-blocks/src/blocks/contact.tsx",
                 "packages/site-blocks/src/blocks/visit-us.tsx"
             ],
@@ -2882,18 +2799,6 @@
                 "7dcc22104661",
                 "6f7dc72ac9df",
                 "7ad7b09d51c2"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
-                "packages/site-blocks/src/blocks/faq.tsx",
-                "packages/site-blocks/src/blocks/services-list.tsx"
-            ],
-            "windows": [
-                "bc03f3221432",
-                "7daeed84edaa",
-                "645385cdb582"
             ]
         },
         {
@@ -2962,30 +2867,6 @@
         {
             "lines": 8,
             "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "719cfadaa4a0",
-                "9f404f2e23a5",
-                "762010a75e66"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
-                "packages/site-blocks/src/blocks/person-statement.tsx",
-                "packages/site-blocks/src/blocks/person.tsx"
-            ],
-            "windows": [
-                "d4b78f08575d",
-                "49f6770b0d42",
-                "cb99449c8257"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
                 "packages/site-blocks/src/blocks/product-grid-lead.tsx",
                 "packages/site-blocks/src/blocks/product-grid-plates.tsx"
             ],
@@ -3018,18 +2899,6 @@
                 "b6121a67edf8",
                 "93c6118b7e89",
                 "b8ba19c39738"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "182912eee35a",
-                "68937d2083fc",
-                "ee5ece8e99b5"
             ]
         },
         {
@@ -3091,7 +2960,6 @@
             "lines": 7,
             "files": [
                 "apps/accounts.saroh.in/components/auth/field.tsx",
-                "packages/site-blocks/src/blocks/hours.tsx",
                 "packages/site-blocks/src/blocks/packs.tsx"
             ],
             "windows": [
@@ -3782,18 +3650,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/contact.tsx",
-                "packages/site-blocks/src/blocks/features.tsx",
-                "packages/site-blocks/src/blocks/testimonials.tsx"
-            ],
-            "windows": [
-                "341d51dc4402",
-                "7dcfb523eca8"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/blocks/feature-icon.tsx",
                 "packages/site-blocks/src/look-icons.tsx"
             ],
@@ -3897,45 +3753,12 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/projects-rhythm.tsx",
-                "packages/site-blocks/src/blocks/projects.tsx"
-            ],
-            "windows": [
-                "756143e2bc4e",
-                "d4ed3bfe85da"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/services-cards.tsx",
-                "packages/site-blocks/src/blocks/services-next-open.tsx"
-            ],
-            "windows": [
-                "bc68b66d719d",
-                "7ff6a26a746c"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/blocks/services-list.tsx",
                 "packages/site-blocks/src/blocks/services-look.tsx"
             ],
             "windows": [
                 "60ed257cbf83",
                 "d0eea2de896f"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/services-list.tsx",
-                "packages/site-blocks/src/blocks/services-menu.tsx"
-            ],
-            "windows": [
-                "1d7c67b55943",
-                "cb6e8230b958"
             ]
         },
         {
@@ -4543,16 +4366,6 @@
             ],
             "windows": [
                 "15b0f39f8629"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/app.saroh.in/components/sites/looks/colour-picker.tsx",
-                "apps/app.saroh.in/components/sites/shell/site-switcher.tsx"
-            ],
-            "windows": [
-                "4620d4219939"
             ]
         },
         {
@@ -5765,16 +5578,6 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/contact.tsx",
-                "packages/site-blocks/src/blocks/faq.tsx"
-            ],
-            "windows": [
-                "3f0d0355f63e"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/faq-band.tsx",
                 "packages/site-blocks/src/blocks/visit-us-headline.tsx",
                 "packages/site-blocks/src/look-footer.tsx"
@@ -5792,16 +5595,6 @@
             ],
             "windows": [
                 "004508a5a1ed"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/hero-full-bleed.tsx",
-                "packages/site-blocks/src/blocks/person.tsx"
-            ],
-            "windows": [
-                "81cd89782c12"
             ]
         },
         {
@@ -5834,16 +5627,6 @@
             ],
             "windows": [
                 "f0af3739cad4"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/journal.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "412b1ff55004"
             ]
         },
         {
@@ -5889,16 +5672,6 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "4ae333976d5f"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/person-look.tsx",
                 "packages/site-blocks/src/blocks/testimonials-look.tsx"
             ],
@@ -5930,27 +5703,6 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/services-cards.tsx",
-                "packages/site-blocks/src/blocks/services-list.tsx",
-                "packages/site-blocks/src/blocks/services-menu.tsx"
-            ],
-            "windows": [
-                "08ea773b6077"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/services-cards.tsx",
-                "packages/site-blocks/src/blocks/services-menu.tsx"
-            ],
-            "windows": [
-                "55fd2bf6f6b0"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/services-list.tsx",
                 "packages/site-blocks/src/blocks/services-look.tsx"
             ],
@@ -5966,58 +5718,6 @@
             ],
             "windows": [
                 "96dee629ec89"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/timetable-today.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "de311d52ed58"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "600946f05c29"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx",
-                "packages/site-blocks/src/blocks/visit-us.tsx"
-            ],
-            "windows": [
-                "c4d8253ca814"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx",
-                "packages/site-blocks/src/blocks/visit-us.tsx"
-            ],
-            "windows": [
-                "d767e79184ac"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/visit-us-map.tsx",
-                "packages/site-blocks/src/blocks/visit-us.tsx"
-            ],
-            "windows": [
-                "7a4b1e2d6cb2"
             ]
         },
         {
