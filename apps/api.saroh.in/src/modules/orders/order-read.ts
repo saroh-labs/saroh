@@ -37,7 +37,8 @@ import { walkInOf } from "./walk-in";
  * `contact:read` (review #19), on this read, the list's rows and the quick
  * view alike: a Member holding `contact:read` sees both. The delivery
  * address's phone is the order's, not the customer's record: whoever works
- * the order sees it, since a local delivery can't go out without it.
+ * the order sees it, since a local delivery can't go out without it. A
+ * pick-up's phone is usually the customer's own, so it needs `contact:read`.
  */
 
 interface DecimalLike {
@@ -237,7 +238,8 @@ export interface OrderReadDto extends FulfilmentView, LateView {
     deliveryAddress: DeliveryAddressDto | null;
     /**
      * A pick-up's number to ring (plan 2026-12-07-001 U1): the delivery
-     * phone kept with no address beside it. Null otherwise.
+     * phone kept with no address beside it. Only with `contact:read`, like
+     * the customer's own phone. Null otherwise.
      */
     pickupPhone: string | null;
     notes: string | null;
@@ -598,7 +600,8 @@ export function serializeOrderRead(
             opts.contact,
         ),
         deliveryAddress: hasAddress ? address : null,
-        pickupPhone: hasAddress ? null : order.deliveryPhone,
+        // Most pick-ups carry the customer's own number (checkout's fallback).
+        pickupPhone: hasAddress || !opts.contact ? null : order.deliveryPhone,
         notes: order.notes,
         trackingUrl: order.trackingUrl,
         courierName: order.courierName,
