@@ -472,6 +472,9 @@ export interface TimetableContent {
     waitlistLabel?: string;
     weekLinkLabel?: string;
     emptyText?: string;
+    /** The By class layout's class pack line and link (D19). */
+    packLine?: string;
+    packLinkLabel?: string;
     /** Monday to Friday only (template polish). */
     weekdaysOnly?: boolean;
     /** "13 sessions across 5 days" under the title. */

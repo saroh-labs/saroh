@@ -133,6 +133,9 @@ describe("the Bookings answers (A6)", () => {
             isBookingRow({ ...ROW, meetingUrl: "javascript:alert(1)" }),
         ).toBe(false);
         expect(isBookingRow({ ...ROW, meetingUrl: "not a link" })).toBe(false);
+        // "Pay ₹X" (owner, 10 Dec): a real boolean, or absent.
+        expect(isBookingRow({ ...ROW, payOnline: true })).toBe(true);
+        expect(isBookingRow({ ...ROW, payOnline: "yes" })).toBe(false);
         expect(
             bookingsResult({
                 comingUp: [ROW],

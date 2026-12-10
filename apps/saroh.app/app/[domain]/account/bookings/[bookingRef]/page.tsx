@@ -13,6 +13,7 @@ import {
     cancelBooking,
     moveBooking,
     moveTimes,
+    payBookingNow,
     visitTimes,
 } from "../actions";
 
@@ -74,6 +75,7 @@ export default async function AccountBookingRoute({
                 cancel: cancelBooking,
                 visitTimes,
                 bookVisit,
+                pay: payBookingNow,
             }}
             bookingsTab={account.tabs.some((t) => t.key === "bookings")}
             now={new Date().toISOString()}

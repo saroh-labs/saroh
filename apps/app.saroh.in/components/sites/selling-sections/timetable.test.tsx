@@ -122,4 +122,17 @@ describe("the Timetable's waitlist and words (5 Dec)", () => {
         type(field("No more classes this week."), "That's all.");
         expect(last(onChange).emptyText).toBe("That's all.");
     });
+
+    it("offers the class pack words only under By class (D19)", () => {
+        render({});
+        expect(() => field("See the class pack")).toThrow();
+        const onChange = render({ variant: "byClass" });
+        type(
+            field("Coming often? A class pack covers these classes."),
+            "Here most weeks?",
+        );
+        expect(last(onChange).packLine).toBe("Here most weeks?");
+        type(field("See the class pack"), "Buy ten classes");
+        expect(last(onChange).packLinkLabel).toBe("Buy ten classes");
+    });
 });

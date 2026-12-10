@@ -8,6 +8,7 @@ import {
     classesAllowance,
     HAS_ALLOWANCE_WHERE,
 } from "../subscriptions/classes-allowance";
+import { payableByLink, takesBookingPayOnline } from "./account-booking-pay";
 import { ROW_SELECT } from "./account-booking-rules";
 import { dueView, meetingView } from "./account-bookings-view";
 import { readOrders } from "./account-orders.service";
@@ -48,13 +49,17 @@ export async function readNextBooking(
         // The Bookings row's read, so Next up says the same due and link.
         select: ROW_SELECT,
     });
-    return row
-        ? {
-              ...bookingView(row),
-              due: dueView(row, now),
-              meetingUrl: meetingView(row, now),
-          }
-        : null;
+    if (!row) return null;
+    const due = dueView(row, now);
+    return {
+        ...bookingView(row),
+        due,
+        meetingUrl: meetingView(row, now),
+        // "Pay ₹X" beside it, as on its Bookings row.
+        payOnline:
+            payableByLink(row, due) &&
+            (await takesBookingPayOnline(ctx.organizationId)),
+    };
 }
 
 /**

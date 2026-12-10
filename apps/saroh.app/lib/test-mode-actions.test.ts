@@ -114,6 +114,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),
     cancelBooking: () => bookings.cancelBooking("bkg_1"),
+    payBookingNow: () => bookings.payBookingNow("bkg_1"),
     bookVisit: () => bookings.bookVisit("ord_1", AT),
     leaveLine: () => bookings.leaveLine("svc_1", AT),
     updateAccountDetails: () =>

@@ -105,7 +105,8 @@ function isBooking(v: unknown): v is AccountBooking {
         (v.online === null || isBoolean(v.online)) &&
         // As a Bookings row checks them: absent from an older API.
         isDue(v.due) &&
-        isMeetingUrl(v.meetingUrl)
+        isMeetingUrl(v.meetingUrl) &&
+        (v.payOnline === undefined || isBoolean(v.payOnline))
     );
 }
 

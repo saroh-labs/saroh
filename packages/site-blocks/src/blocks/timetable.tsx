@@ -30,6 +30,7 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import type { TimetablePacks } from "./timetable-by-class";
 import { TimetableByClass } from "./timetable-by-class";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
 import { dateOn, nowWords, TimetableToday } from "./timetable-today";
@@ -84,6 +85,21 @@ function said(value: string | null | undefined): string | null {
     return trimmed === undefined || trimmed === "" ? null : trimmed;
 }
 
+/** The By class layout's pack line (D19): only with somewhere to buy. */
+function packLineOf(
+    content: RenderedTimetable,
+    href: string | null | undefined,
+): TimetablePacks | null {
+    if (!href) return null;
+    const line = said(content.packLine);
+    const linkLabel = said(content.packLinkLabel);
+    return {
+        href,
+        ...(line ? { line } : {}),
+        ...(linkLabel ? { linkLabel } : {}),
+    };
+}
+
 /**
  * The section's waitlist switch and its words for the rows' buttons (5
  * Dec), each absent unless set, so a section that set none draws as before.
@@ -114,6 +130,11 @@ type TimetableProps = LookProps & {
     apiUrl?: string;
     /** The site's booking page. Without one, sessions are not links. */
     bookHref?: string;
+    /**
+     * Where class packs are bought, while the business sells some (D19):
+     * the By class layout's line links there. Absent or null, no line.
+     */
+    packsHref?: string | null;
     /** A sample week to draw instead of fetching (catalog, tests). */
     timetable?: PublicTimetable;
     /** The moment Done and the now line are worked out for. Tests pin it. */
@@ -182,6 +203,7 @@ function LiveLookTimetable({
     bookHref,
     look,
     credit,
+    packsHref,
 }: TimetableProps & { look: LookId; siteId: string }) {
     const url = `${apiUrl}/public/sites/${encodeURIComponent(siteId)}/timetable${timetableQuery(content.serviceIds)}`;
     const read = useLiveRead(url, parseTimetable);
@@ -228,6 +250,7 @@ function LiveLookTimetable({
                 lede={lookLede(content, week)}
                 week={week}
                 show={show}
+                packs={packLineOf(content, packsHref)}
             />
         );
     }
@@ -277,6 +300,7 @@ function TimetableBlock({
     look: siteLook,
     credit,
     now: pinned,
+    packsHref,
 }: TimetableProps) {
     // A sample week (catalog, tests) is not today's: Done and the now line
     // are read against the clock only for a live read, or a pinned moment.
@@ -387,6 +411,7 @@ function TimetableBlock({
                 lede={siteLook ? lookLede(content, week) : intro}
                 week={week}
                 show={show}
+                packs={packLineOf(content, packsHref)}
             />
         );
     }

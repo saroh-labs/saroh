@@ -110,6 +110,8 @@ export interface AccountBooking {
     due?: { amount: string; currency: string } | null;
     /** The video link to join, as its Bookings row has it (`meetingView`). */
     meetingUrl?: string | null;
+    /** Its due can be paid online now, as its Bookings row says; Home only. */
+    payOnline?: boolean;
 }
 
 export interface AccountOrder {

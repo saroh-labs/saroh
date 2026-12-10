@@ -91,6 +91,7 @@ describe("a booking row in the account (A6)", () => {
             paid: null,
             due: null,
             meetingUrl: null,
+            payOnline: false,
         });
         expect(leaks(view)).toEqual([]);
     });

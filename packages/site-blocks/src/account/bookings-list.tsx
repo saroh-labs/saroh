@@ -316,6 +316,7 @@ export function AccountBookingsTab({
                                 where={where}
                                 messagesHref={messagesHref}
                                 labelledBy="bookings-open"
+                                pay={api.pay}
                                 onMove={() =>
                                     setOpen({
                                         kind:

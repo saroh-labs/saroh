@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
+import { destructiveAlertClasses } from "../alert";
+import { cn } from "../lib/utils";
 import { usePayInPerson } from "../site-business";
+import type { PayBooking } from "./bookings-api";
+import { OFFLINE } from "./bookings-api";
 import type { AccountBookingRow } from "./bookings-model";
 import {
     bookingSpan,
@@ -15,6 +20,7 @@ import {
     moveClassHref,
     paidText,
 } from "./bookings-model";
+import { accountMoney } from "./model";
 import { AccountCard, buttonClasses, JoinCallLink, Tag } from "./parts";
 
 /**
@@ -30,6 +36,69 @@ export function BookingDue({
 }) {
     const due = dueText(row, usePayInPerson());
     return due ? <span className={className}>{due}</span> : null;
+}
+
+/**
+ * "Pay ₹X" on a booking with money due that the business takes online
+ * (owner, 10 Dec): the site's server asks the API for a pay link made that
+ * moment, for the amount the API works out, and the customer goes to the
+ * business's own pay page. Nothing is drawn unless the API said it can be
+ * paid online (`payOnline`) and the site handed in a way to ask (`pay`);
+ * the due line says what is owed either way.
+ */
+export function PayDueButton({
+    row,
+    pay,
+    label,
+    className,
+}: {
+    row: Pick<AccountBookingRow, "ref" | "due" | "payOnline">;
+    pay?: PayBooking;
+    /** What it pays for, for a screen reader: "Haircut · Mon 8 Dec". */
+    label: string;
+    className: string;
+}) {
+    const [busy, setBusy] = useState(false);
+    const [problem, setProblem] = useState<string | null>(null);
+    if (!pay || !row.payOnline || !row.due) return null;
+    const money = accountMoney(row.due.amount, row.due.currency);
+    async function go() {
+        if (busy || !pay) return;
+        setBusy(true);
+        setProblem(null);
+        const result = await pay(row.ref).catch(() => ({
+            ok: false as const,
+            message: OFFLINE,
+        }));
+        if (result.ok) {
+            // The business's own pay page, its link made just now.
+            window.location.assign(result.url);
+            return;
+        }
+        setBusy(false);
+        setProblem(result.message);
+    }
+    return (
+        <>
+            <button
+                type="button"
+                className={className}
+                disabled={busy}
+                onClick={() => void go()}
+                aria-label={`Pay ${money} for ${label}`}
+            >
+                {busy ? "Opening…" : `Pay ${money}`}
+            </button>
+            {problem ? (
+                <p
+                    role="alert"
+                    className={cn(destructiveAlertClasses, "basis-full")}
+                >
+                    {problem}
+                </p>
+            ) : null}
+        </>
+    );
 }
 
 /** The detail rows' marks, on the 24 grid with round ends. */
@@ -83,8 +152,11 @@ export function BookingDetail({
     labelledBy,
     onMove,
     onCancel,
+    pay,
 }: {
     row: AccountBookingRow;
+    /** "Pay ₹X" on money due (owner, 10 Dec); absent, no button. */
+    pay?: PayBooking;
     /** Its time has passed: no Move, Cancel or calendar, the date alone. */
     over: boolean;
     /** The business's one place, for "where" (null: none said). */
@@ -121,11 +193,23 @@ export function BookingDetail({
     const name = bookingTitle(row);
     // Join leads while there is a call to join; Move is then secondary.
     const join = live && row.meetingUrl ? row.meetingUrl : null;
+    // "Pay ₹X" while something is owed and it can be paid online: it leads
+    // unless there is a call to join, before or after the visit.
+    const payable = Boolean(due && pay && row.payOnline);
+    const payButton = payable ? (
+        <PayDueButton
+            row={row}
+            pay={pay}
+            label={name}
+            className={buttonClasses(!join)}
+        />
+    ) : null;
+    const lead = !join && !payable;
 
     const move = !live ? null : row.move === "page" ? (
         <Link
             href={moveClassHref(row.ref)}
-            className={buttonClasses(!join)}
+            className={buttonClasses(lead)}
             aria-label={`Move ${name}`}
         >
             Move
@@ -133,7 +217,7 @@ export function BookingDetail({
     ) : row.move ? (
         <button
             type="button"
-            className={buttonClasses(!join)}
+            className={buttonClasses(lead)}
             onClick={onMove}
             aria-label={`Move ${name}`}
         >
@@ -159,6 +243,7 @@ export function BookingDetail({
                                 className={buttonClasses(true)}
                             />
                         ) : null}
+                        {payButton}
                         {move}
                         <a
                             href={calendarHref(row.ref)}
@@ -186,7 +271,10 @@ export function BookingDetail({
                             </button>
                         ) : null}
                     </>
-                ) : undefined
+                ) : (
+                    // Over and still owed: Pay alone.
+                    (payButton ?? undefined)
+                )
             }
         >
             <ul className="text-site-fg m-0 mt-3 grid list-none gap-1 p-0 text-[15px] leading-normal">

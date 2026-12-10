@@ -6,6 +6,7 @@ import { clockWords } from "../lib/clock";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, placesWord, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
+import { SiteLink } from "../site-link";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 import type { TimetableShow } from "./timetable-look";
 import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
@@ -20,7 +21,22 @@ import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
  * (`showWaitlist`, 5 Dec). The words are the merchant's when set.
  * Places are said in words, never by colour alone. For a business with a
  * few classes a week; the week grid stays for a busy one.
+ *
+ * While the business sells class packs (`packs`, D19) a line under the
+ * cards says so and links to where they are bought, in the merchant's
+ * words when set.
  */
+
+/** The pack line's default words (D19). */
+export const PACK_LINE = "Coming often? A class pack covers these classes.";
+export const PACK_LINK = "See the class pack";
+
+/** Where packs are bought and the line's words; null, no line. */
+export interface TimetablePacks {
+    href: string;
+    line?: string;
+    linkLabel?: string;
+}
 
 interface ClassCard {
     id: string;
@@ -61,12 +77,14 @@ export function TimetableByClass({
     lede,
     week,
     show,
+    packs = null,
 }: {
     look?: LookId;
     title: string;
     lede: string | null;
     week: PublicTimetable;
     show: TimetableShow;
+    packs?: TimetablePacks | null;
 }) {
     const classes = classesOf(week.sessions);
     return (
@@ -122,6 +140,17 @@ export function TimetableByClass({
                     </li>
                 ))}
             </ul>
+            {packs ? (
+                <p className="text-site-muted mt-6 text-[15px]">
+                    {packs.line ?? PACK_LINE}{" "}
+                    <SiteLink
+                        href={packs.href}
+                        className="text-site-fg focus-visible:ring-site-fg focus-visible:ring-offset-site-bg rounded-[var(--site-radius)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                    >
+                        {packs.linkLabel ?? PACK_LINK}
+                    </SiteLink>
+                </p>
+            ) : null}
         </section>
     );
 }

@@ -51,6 +51,7 @@ vi.mock("@/lib/sign-in", () => ({ getSignInOptions: vi.fn() }));
 vi.mock("@/lib/site-contact", () => ({ getSiteContact: vi.fn() }));
 vi.mock("@/lib/site-packs", () => ({
     getPacksFeed: vi.fn(() => Promise.resolve(undefined)),
+    getTimetablePacksHref: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock("@/lib/site-plans", () => ({
     getPlansFeed: vi.fn(() => Promise.resolve(undefined)),

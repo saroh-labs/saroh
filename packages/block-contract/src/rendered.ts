@@ -655,6 +655,8 @@ const renderedTimetable = z.object({
     waitlistLabel: z.string().optional(),
     weekLinkLabel: z.string().optional(),
     emptyText: z.string().optional(),
+    packLine: z.string().optional(),
+    packLinkLabel: z.string().optional(),
     weekdaysOnly: z.boolean().optional(),
     showCounts: z.boolean().optional(),
     // Places left from this many down (KD8); absent, each path's own rule.

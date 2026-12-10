@@ -119,6 +119,7 @@ export function AccountBookingPage({
                 where={where}
                 messagesHref={messagesHref}
                 labelledBy="account-booking"
+                pay={api.pay}
                 onMove={() => setOpen(row.move === "call" ? "call" : "move")}
                 onCancel={() => setOpen("cancel")}
             />

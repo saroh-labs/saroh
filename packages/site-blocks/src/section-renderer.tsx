@@ -129,10 +129,16 @@ export default function SectionRenderer({
     askHref = null,
     routes = null,
     bagSite = null,
+    packsHref = null,
 }: LookProps & {
     section: Section;
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
+    /**
+     * Where the business's class packs are bought, while it sells some
+     * (D19): a By class Timetable's pack line links there. Null, no line.
+     */
+    packsHref?: string | null;
     /**
      * Which modules the site's own routes need are on (KTD-9), for the hero
      * and the Big button, which drop a button to one that is off. Absent:
@@ -437,6 +443,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     timetable={fixtures?.timetable}
                     credit={site.look ? credit : undefined}
+                    packsHref={packsHref}
                 />
             );
         case "hours":
@@ -633,10 +640,13 @@ export function PageSections({
     askHref = null,
     routes = null,
     bagSite = null,
+    packsHref = null,
 }: LookProps & {
     sections: Section[];
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
+    /** Where class packs are bought, for a By class Timetable (D19). */
+    packsHref?: string | null;
     /** Which modules the site's routes need are on (KTD-9); absent, all. */
     routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
@@ -793,6 +803,7 @@ export function PageSections({
                         askHref={askHref}
                         routes={routes}
                         bagSite={bagSite}
+                        packsHref={packsHref}
                         {...(i === opener ? { frontDoor, proof } : {})}
                         beside={
                             joinsPacks(i) ? (

@@ -78,6 +78,8 @@ export interface AccountBooking {
     due?: { amount: string; currency: string } | null;
     /** The video link to join, as a Bookings row has it; absent from an older API. */
     meetingUrl?: string | null;
+    /** Its due can be paid online now ("Pay ₹X"); absent reads as no. */
+    payOnline?: boolean;
 }
 
 export interface AccountOrder {

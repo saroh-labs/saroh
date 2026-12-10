@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { BookingDue } from "./booking-detail";
+import { BookingDue, PayDueButton } from "./booking-detail";
+import type { PayBooking } from "./bookings-api";
 import { BOOKINGS_HREF } from "./bookings-model";
 import { bookingHref } from "./details-model";
 import type { AccountHome as Home } from "./model";
@@ -28,9 +29,12 @@ export function NextBooking({
     title,
     bookLabel,
     bookHref,
+    pay,
     className,
 }: {
     block: NonNullable<Home["nextBooking"]>;
+    /** "Pay ₹X" on its due (owner, 10 Dec); absent, no button. */
+    pay?: PayBooking;
     title: string;
     bookLabel: string;
     bookHref: string | null;
@@ -97,6 +101,16 @@ export function NextBooking({
                                 className={smallPrimaryButton}
                             />
                         ) : null}
+                        <PayDueButton
+                            row={next}
+                            pay={pay}
+                            label={`${next.service} · ${bookingWhen(next.startAt, next.timezone)}`}
+                            className={
+                                next.meetingUrl
+                                    ? smallButton
+                                    : smallPrimaryButton
+                            }
+                        />
                         <Link
                             href={`${BOOKINGS_HREF}?move=${encodeURIComponent(next.ref)}`}
                             className={smallButton}
