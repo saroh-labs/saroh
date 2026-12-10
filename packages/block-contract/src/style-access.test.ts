@@ -12,6 +12,7 @@ import {
     siteFreeStyles,
     STYLE_ACCESS_CASES,
 } from "./style-access";
+import type { TextStyles } from "./text-styles";
 
 /** The one free/paid style rule the API's save and the app's panel run. */
 
@@ -81,6 +82,19 @@ describe("the shared style rule", () => {
                 { ...stored, account } as StyleChoiceHeld & {
                     account: SiteAccountStyle;
                 },
+                { stored, templateId: F.templateId, colourways, free },
+            ),
+        ).toEqual([]);
+    });
+
+    it("never asks a plan for a Google Font picked for text (DEC-295): free on every plan", () => {
+        const text: TextStyles = {
+            heading: { family: "Playfair Display", weight: 700 },
+            body: { family: "Inter" },
+        };
+        expect(
+            paidStyleParts(
+                { ...stored, text } as StyleChoiceHeld & { text: TextStyles },
                 { stored, templateId: F.templateId, colourways, free },
             ),
         ).toEqual([]);
