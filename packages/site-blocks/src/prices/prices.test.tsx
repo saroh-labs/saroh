@@ -229,7 +229,9 @@ describe("Join on the Plans block", () => {
         );
 
         await press(
-            screen.getByRole("button", { name: "Join: Monthly unlimited" }),
+            screen.getByRole("button", {
+                name: "Join for ₹2,500 a month: Monthly unlimited",
+            }),
         );
         await signInAsAsha();
 
@@ -563,7 +565,9 @@ describe("Join and Buy on a test release (DEC-071, T6)", () => {
             </TestReleaseProvider>,
         );
         await press(
-            screen.getByRole("button", { name: "Join: Monthly unlimited" }),
+            screen.getByRole("button", {
+                name: "Join for ₹2,500 a month: Monthly unlimited",
+            }),
         );
         const stop = await screen.findByRole("dialog", {
             name: "This is a test release",

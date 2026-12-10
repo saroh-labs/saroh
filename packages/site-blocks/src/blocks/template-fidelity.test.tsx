@@ -118,8 +118,10 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
         const title = screen.getByRole("heading", { level: 2 });
         expect(title.hasAttribute("data-site-title")).toBe(true);
         expect(title.className).toContain("font-site-heading");
+        // The grid's point titles are in the body face, 19px (DEC-295,
+        // board FTT-Highlights A).
         for (const h3 of screen.getAllByRole("heading", { level: 3 })) {
-            expect(h3.className).toContain("font-site-heading");
+            expect(h3.className).toContain("font-site-body");
         }
     });
 

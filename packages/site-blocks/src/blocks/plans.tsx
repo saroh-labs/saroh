@@ -23,25 +23,33 @@ import {
 } from "../lib/plans-read";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { LookIcon } from "../look-icons";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { JoinablePlan } from "../prices/join-sheet";
 import { JoinSheet } from "../prices/join-sheet";
-import { planBrowsePrice, planEvery, planPrice } from "../prices/plan-words";
+import {
+    planBrowsePrice,
+    planEvery,
+    planMoney,
+    planPeriod,
+    planPrice,
+} from "../prices/plan-words";
 import { askAboutHref } from "../shop/ask-about-ordering";
 import { NotTakingOrders } from "../shop/not-taking-orders";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
+import { LAYOUT_SECTION, layoutButton, SectionHead } from "./layout-kit";
 import type { PacksFeed } from "./packs";
 import PacksSection from "./packs";
 import { PlansClub } from "./plans-club";
 import { PlansCompare } from "./plans-compare";
 import {
-    PriceFrame,
-    PriceParts,
     priceButton,
     priceColumn,
+    PriceFrame,
     priceList,
+    PriceParts,
     weeksWords,
 } from "./prices-look";
 
@@ -214,6 +222,32 @@ export default function PlansSection(props: PlansProps) {
         />
     );
     if (show === "packs") return packsBlock;
+    // Classic draws the packs as rows under the plans' columns, in the
+    // plans' own section (DEC-295, board FTS-Plans A). A look keeps its
+    // own columns.
+    if (!props.look && !noPlans) {
+        const rows = (
+            <PacksSection
+                content={packsContent}
+                feed={packs}
+                prices={props.prices}
+                apiUrl={props.apiUrl}
+                plansOnPage
+                rows
+                siteId={
+                    feed !== undefined && packs === undefined ? null : siteId
+                }
+            />
+        );
+        return (
+            <PlansOnly
+                {...props}
+                quietWhenNone
+                after={rows}
+                alone={packsBlock}
+            />
+        );
+    }
     return (
         <>
             <PlansOnly {...props} quietWhenNone />
@@ -231,7 +265,16 @@ function PlansOnly({
     look,
     beside = null,
     quietWhenNone = false,
+    after = null,
+    alone = null,
 }: LookProps & {
+    /** Classic's pack row, under the plans' columns (DEC-295). */
+    after?: React.ReactNode;
+    /**
+     * The packs on their own, drawn in place of a quiet nothing or under a
+     * canvas note, so the packs never vanish with the plans.
+     */
+    alone?: React.ReactNode;
     /**
      * Packs follow (Show = both): with no plans on sale the canvas says
      * nothing here, so the packs' own note is the only one.
@@ -308,6 +351,7 @@ function PlansOnly({
                 apiUrl={apiUrl}
                 look={look}
                 beside={beside}
+                after={after}
             />
         );
     }
@@ -354,7 +398,7 @@ function PlansOnly({
             state.kind === "unoffered" ||
             state.plans.length === 0)
     ) {
-        return null;
+        return alone;
     }
     if (state.kind === "off") {
         return (
@@ -394,6 +438,7 @@ function PlansOnly({
             }}
             canvas
             look={look}
+            after={after}
         />
     );
 }
@@ -424,18 +469,12 @@ function PlansFrame({
     children: React.ReactNode;
 }) {
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <h2
-                data-site-title=""
-                className="font-site-heading text-site-fg mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
-                {title}
-            </h2>
-            {intro ? (
-                <p className="text-site-body -mt-1.5 mb-5 max-w-[60ch] text-[15px] leading-relaxed">
-                    {intro}
-                </p>
-            ) : null}
+        <section className={LAYOUT_SECTION}>
+            <SectionHead
+                title={title}
+                intro={intro}
+                className="mb-8 md:mb-10"
+            />
             {children}
         </section>
     );
@@ -476,10 +515,13 @@ function PlanCards({
     apiUrl,
     look,
     beside = null,
+    after = null,
 }: {
     content: RenderedPlans;
     title: string;
     feed: PlansFeed;
+    /** Drawn under Classic's columns: the class pack row (Show = both). */
+    after?: React.ReactNode;
     prices?: PricesActions | null;
     /** Where a checkout's return is posted (P1). */
     apiUrl?: string;
@@ -828,6 +870,10 @@ function PlanCards({
         );
     }
 
+    // Classic (DEC-295, board FTS-Plans A): a column a plan, its name, its
+    // line, the price set large with its period, what it includes, and
+    // one button across its foot; the highlighted plan filled in the
+    // accent. The class pack row follows when the block shows both.
     return (
         <PlansFrame title={title} intro={said(content.intro)}>
             {done && prices ? (
@@ -836,16 +882,16 @@ function PlanCards({
             {stopped ? <NotTakingOrders /> : null}
             <ul
                 className={cn(
-                    "grid",
-                    // "Show as" (G16): one plan per row, or side by side.
+                    "grid gap-5 md:gap-7",
+                    // "Show as" (G16): one plan per row, or side by side,
+                    // filling the row: two plans take half each.
                     content.layout === "list"
-                        ? "grid-cols-1 gap-2.5"
-                        : "gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))]",
+                        ? "grid-cols-1"
+                        : "[grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))]",
                 )}
             >
                 {feed.plans.map((plan, index) => {
                     const highlighted = highlightFirst && index === 0;
-                    const every = planEvery(plan);
                     const description = showDescriptions
                         ? said(plan.description)
                         : null;
@@ -853,64 +899,105 @@ function PlanCards({
                         showPrices && paying
                             ? gstUnderWords(plan.gst, plan.currency)
                             : null;
+                    const { money, plusGst } = planMoney(plan, paying);
+                    const per = planEvery(plan) ? planPeriod(plan) : null;
+                    // "Join for ₹650 a month", where the plan can be joined
+                    // and the merchant chose no words of their own.
+                    const words =
+                        said(content.buttonLabel) ??
+                        (joinWords
+                            ? showPrices
+                                ? `Join for ${money}${per ? ` a ${per}` : ""}`
+                                : PLANS_JOIN
+                            : PLANS_BUTTON);
+                    const ticks = includedIn(content, plan.id);
+                    const button = cn(
+                        layoutButton(
+                            undefined,
+                            "outline",
+                            "w-full justify-center text-center",
+                        ),
+                        // On the accent, the one filled in the page's own
+                        // ground (the board's Plus column).
+                        highlighted &&
+                            "bg-site-bg text-site-fg border-site-bg hover:bg-site-bg",
+                        !canvas &&
+                            "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
+                        !canvas && focusRing,
+                    );
                     return (
                         <li
                             key={plan.id}
+                            data-plan-column=""
                             className={cn(
-                                "bg-site-surface text-site-fg grid min-w-0 content-start gap-1.5 overflow-hidden rounded-[calc(var(--site-radius)*1.4)] p-4",
+                                "flex min-w-0 flex-col gap-3.5 rounded-[var(--site-radius)] border p-7 sm:p-10",
                                 highlighted
-                                    ? "border-site-accent border-2"
-                                    : "border-site-border border",
+                                    ? "bg-site-accent text-site-accent-fg border-site-accent"
+                                    : "bg-site-surface text-site-fg border-site-border",
                             )}
                         >
-                            <span className="flex min-h-[18px] items-center gap-2">
-                                <span className="text-site-muted flex-1 text-[12px] font-bold uppercase tracking-[0.08em]">
-                                    {every}
-                                </span>
+                            <span className="flex items-center justify-between gap-3">
+                                <h3 className="font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere]">
+                                    {plan.name}
+                                </h3>
                                 {highlighted && plan.mostChosen ? (
-                                    <span className="bg-site-accent text-site-accent-fg rounded-full px-2 py-0.5 text-[12px] font-bold">
+                                    <span className="bg-site-bg text-site-fg shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[14px] font-semibold">
                                         {MOST_CHOSEN}
                                     </span>
                                 ) : null}
                             </span>
-                            <h3 className="font-site-heading text-[calc(1.1875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em]">
-                                {plan.name}
-                            </h3>
                             {description ? (
-                                <p className="text-site-body text-[13.5px] leading-normal [text-wrap:pretty]">
+                                <p className="whitespace-pre-line leading-relaxed opacity-[0.85]">
                                     {description}
                                 </p>
                             ) : null}
-                            <span className="mt-1.5 flex items-center gap-2.5">
-                                <span className="flex-1 text-base font-bold">
-                                    {showPrices
-                                        ? paying
-                                            ? planPrice(plan)
-                                            : planBrowsePrice(plan)
-                                        : null}
-                                    {gstLine ? (
-                                        <span
-                                            data-price-gst=""
-                                            className="text-site-muted block text-xs font-normal tabular-nums"
+                            {showPrices ? (
+                                <p className="flex flex-wrap items-baseline gap-x-2">
+                                    <span className="font-site-heading text-[calc(3.25rem*var(--site-heading-scale))] font-normal tabular-nums leading-none tracking-[-0.02em]">
+                                        {money}
+                                    </span>{" "}
+                                    <span>
+                                        {[
+                                            per ? `a ${per}` : null,
+                                            plusGst ? "+ GST" : null,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" ")}
+                                    </span>
+                                </p>
+                            ) : null}
+                            {gstLine ? (
+                                <p
+                                    data-price-gst=""
+                                    className="-mt-1.5 text-[14px] tabular-nums opacity-80"
+                                >
+                                    {gstLine}
+                                </p>
+                            ) : null}
+                            {ticks.length > 0 ? (
+                                <ul className="mb-2">
+                                    {ticks.map((tick) => (
+                                        <li
+                                            key={tick}
+                                            className="flex gap-2.5 py-1"
                                         >
-                                            {gstLine}
-                                        </span>
-                                    ) : null}
-                                </span>
+                                            <LookIcon name="check" size={20} />
+                                            <span>{tick}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                            <div className="mt-auto pt-1">
                                 {canvas ? (
-                                    <span className={joinButton}>{label}</span>
+                                    <span className={button}>{words}</span>
                                 ) : joins ? (
                                     <button
                                         type="button"
                                         onClick={() => join(plan)}
-                                        aria-label={`${label}: ${plan.name}`}
-                                        className={cn(
-                                            joinButton,
-                                            "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
-                                            focusRing,
-                                        )}
+                                        aria-label={`${words}: ${plan.name}`}
+                                        className={button}
                                     >
-                                        {label}
+                                        {words}
                                     </button>
                                 ) : feed.joinHref && !stopped ? (
                                     <SiteLink
@@ -918,22 +1005,33 @@ function PlanCards({
                                             feed.joinHref,
                                             plan.name,
                                         )}
-                                        aria-label={`${label}: ${plan.name}`}
-                                        className={cn(
-                                            joinButton,
-                                            "cursor-pointer transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]",
-                                            focusRing,
-                                        )}
+                                        aria-label={`${words}: ${plan.name}`}
+                                        className={button}
                                     >
-                                        {label}
+                                        {words}
                                     </SiteLink>
                                 ) : null}
-                            </span>
+                            </div>
                         </li>
                     );
                 })}
             </ul>
+            {after}
             {sheets}
         </PlansFrame>
     );
+}
+
+/**
+ * What a plan includes, from the block's typed rows (`includes`, DEC-228):
+ * each row the plan has a cell in, its label with the cell's words after
+ * it ("Teas posted each month: 2").
+ */
+function includedIn(content: RenderedPlans, planId: string): string[] {
+    return (content.includes ?? []).flatMap((row) => {
+        const cell = row.cells?.find((c) => c.id === planId);
+        if (!cell) return [];
+        const words = said(cell.words);
+        return [words ? `${row.label}: ${words}` : row.label];
+    });
 }

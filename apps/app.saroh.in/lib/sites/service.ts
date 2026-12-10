@@ -426,6 +426,9 @@ export interface ProductGridContent {
     showAvailability?: boolean;
     /** A line under the products. */
     note?: string;
+    /** A line under the title, and the shop link's words (DEC-295). */
+    intro?: string;
+    moreLabel?: string;
     /** The owner's own cut-off line, "Order by 9 pm" (DEC-172, U11). */
     cutOff?: string;
     /** `bare`: the even grid without a card. Absent: the card. */
@@ -614,6 +617,8 @@ export interface BookingContent {
     pickTimeLabel?: string;
     nextLabel?: string;
     rangeLabel?: string;
+    /** Next open's line beside its heading (DEC-295). */
+    openNote?: string;
     callLabel?: string;
     whatsappLabel?: string;
     messageLabel?: string;

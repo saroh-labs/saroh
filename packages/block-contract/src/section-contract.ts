@@ -1441,6 +1441,16 @@ const productGridV1 = z.object({
     /** A short line under the grid, the merchant's own. Plain text. */
     note: z.string().trim().max(400).optional(),
     /**
+     * A line under the title, "Picked at every flush, shipped in two to
+     * five days" (DEC-295, the board's even grid). ABSENT, none.
+     */
+    intro: z.string().trim().max(400).optional(),
+    /**
+     * The words of the link to the whole shop beside the title (DEC-295).
+     * ABSENT, "See the whole shop".
+     */
+    moreLabel: layoutLabel,
+    /**
      * The owner's own cut-off line, "Order by 9 pm" (DEC-172, U11): plain
      * text they write, shown on the shop beside how an order reaches the
      * customer, and nowhere when empty. Saroh never computes or enforces
@@ -1901,6 +1911,11 @@ const bookingV1 = z.object({
     pickTimeLabel: layoutLabel,
     nextLabel: layoutLabel,
     rangeLabel: layoutLabel,
+    /**
+     * Next open's line beside its heading, "Every time shown is open"
+     * (5 Dec board, DEC-295). ABSENT, that line.
+     */
+    openNote: layoutLine,
     ...askLabels,
 });
 

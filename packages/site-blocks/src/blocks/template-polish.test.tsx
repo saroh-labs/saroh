@@ -84,7 +84,52 @@ describe("features: figures, two columns, a note, the facts row", () => {
         expect(container.querySelector("ul")?.className).not.toContain(
             "sm:grid-cols-2",
         );
-        expect(container.querySelectorAll("section > p").length).toBe(1);
+        // The intro sits with the heading; a note would be the section's own.
+        expect(container.querySelectorAll("section > p").length).toBe(0);
+    });
+
+    it("draws the boards' sizes: four across, big step numbers, ruled facts, a 48px band (DEC-295)", () => {
+        const four = [1, 2, 3, 4].map((n) => ({
+            title: `Point ${n}`,
+            body: `Line ${n}`,
+            value: `${n} days`,
+        }));
+        const grid = render(
+            <FeaturesSection content={{ variant: "grid", items: four }} />,
+        );
+        expect(grid.container.querySelector("ul")?.className).toContain(
+            "lg:grid-cols-4",
+        );
+        grid.unmount();
+        const steps = render(
+            <FeaturesSection content={{ variant: "steps", items: four }} />,
+        );
+        expect(screen.getByText("01").className).toContain("sm:text-[56px]");
+        expect(screen.getByText("01").className).toContain(
+            "text-site-accent-text",
+        );
+        steps.unmount();
+        const facts = render(
+            <FeaturesSection content={{ variant: "facts", items: four }} />,
+        );
+        expect(screen.getByText("1 days").className).toContain("1.875rem");
+        expect(screen.getByText("1 days").parentElement?.className).toContain(
+            "border-l",
+        );
+        facts.unmount();
+        render(
+            <FeaturesSection
+                content={{
+                    variant: "band",
+                    items: [{ title: "Sealed in foil", body: "Packed weekly" }],
+                }}
+            />,
+        );
+        const lead = screen.getByRole("heading", { name: "Sealed in foil" });
+        expect(lead.className).toContain("sm:text-[calc(3rem");
+        expect(screen.getByText("Packed weekly").className).toContain(
+            "opacity-[0.82]",
+        );
     });
 
     it("renders nothing for a facts row with no titled points", () => {
@@ -274,7 +319,7 @@ describe("productGrid: what is left, a note and bare cards", () => {
         expect(screen.getByText(/Baked this morning/)).toBeTruthy();
     });
 
-    it("keeps the card, and no count or note, by default", () => {
+    it("draws the board's even grid, and no count or note, by default", () => {
         const { container } = render(
             <ProductGridSection
                 content={BLOCK_META.productGrid.fixtures.default}
@@ -282,7 +327,13 @@ describe("productGrid: what is left, a note and bare cards", () => {
             />,
         );
         expect(container.querySelector("[data-availability]")).toBeNull();
-        expect(container.querySelector("li a")?.className).toContain("border");
+        // Three across at the desk, no box round a product (DEC-295).
+        expect(container.querySelector("ul")?.className).toContain(
+            "md:grid-cols-3",
+        );
+        expect(container.querySelector("li a")?.className).not.toContain(
+            "border",
+        );
     });
 
     it("renders nothing with no products, count or not", () => {

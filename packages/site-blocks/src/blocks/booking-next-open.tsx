@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { LookId, RenderedBooking } from "@saroh/block-contract";
 
 import { dateText } from "../booking-flow/model";
 import { timeWords } from "../lib/clock";
@@ -8,8 +8,11 @@ import { dayLabel } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
+import { BookingMeta, dayWord } from "./booking-layout";
 import { ctaClasses } from "./cta";
-import { FRONT_TYPE, frontButton } from "./look-front";
+import { LAYOUT_SECTION, layoutButton, layoutH2, said } from "./layout-kit";
+import { frontButton } from "./look-front";
+import type { PublicService } from "./service-words";
 
 /**
  * Book's `nextOpen` layout (BLOCK-MAP §3 block 10, board LCBook "Next
@@ -84,7 +87,7 @@ const FOCUS =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-fg focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
 const SLOT = cn(
-    "border-site-border text-site-fg bg-site-bg hover:border-site-fg inline-flex min-h-11 cursor-pointer items-center whitespace-nowrap rounded-[var(--site-radius)] border px-3.5 text-[15px] tabular-nums",
+    "border-site-border text-site-fg bg-site-bg hover:border-site-fg inline-flex min-h-11 min-w-[92px] cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-4 text-[16px] font-medium tabular-nums",
     FOCUS,
 );
 
@@ -100,6 +103,8 @@ export function BookingNextOpen({
     timeHref,
     askHref,
     reach,
+    words,
+    service,
 }: {
     /** Absent: Classic. */
     look?: LookId;
@@ -115,8 +120,11 @@ export function BookingNextOpen({
     /** The enquiry form, for "Ask us" when nothing is open. */
     askHref?: string | null;
     reach: BusinessReach | null;
+    /** The section's own words (DEC-295); each absent, the board's. */
+    words?: RenderedBooking;
+    /** The service booked, for the meta row; null until read. */
+    service?: PublicService | null;
 }) {
-    const main = look ? frontButton(look, "fill") : ctaClasses("primary");
     const second = look
         ? frontButton(look, "outline")
         : ctaClasses("secondary");
@@ -124,50 +132,54 @@ export function BookingNextOpen({
         state.kind === "ready" ? state.days : ([] as readonly OpenDay[]);
     const soonest = nextOpenDays(strip);
     const fromToday = state.kind === "ready" && state.fromToday;
-    const near = (date: string): string | null =>
-        !fromToday
-            ? null
-            : date === strip[0]?.date
-              ? "Today"
-              : date === strip[1]?.date
-                ? "Tomorrow"
-                : null;
+    // The board's day label: Today, Tomorrow, else the day's own name.
+    const near = (date: string): string =>
+        fromToday && date === strip[0]?.date
+            ? "Today"
+            : fromToday && date === strip[1]?.date
+              ? "Tomorrow"
+              : weekdayOf(date);
     return (
         <section
             data-booking-next-open=""
-            className="text-site-fg mx-auto grid w-full max-w-screen-xl gap-10 px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)] min-[1000px]:grid-cols-[minmax(0,1fr)_520px] min-[1000px]:items-start"
+            className={cn(
+                LAYOUT_SECTION,
+                "text-site-fg grid gap-10 min-[1000px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[1000px]:items-start min-[1000px]:gap-16",
+            )}
         >
-            <div className="grid min-w-0 content-start gap-3">
+            <div className="grid min-w-0 content-start gap-6">
                 {title ? (
-                    <h2
-                        data-site-title=""
-                        className={
-                            look
-                                ? FRONT_TYPE[look].h2
-                                : "font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-                        }
-                    >
+                    <h2 data-site-title="" className={layoutH2(look)}>
                         {title}
                     </h2>
                 ) : null}
                 {description ? (
-                    <p className="text-site-body max-w-[52ch] text-[16px] leading-relaxed">
+                    <p className="text-site-body max-w-[54ch] text-[19px] leading-relaxed">
                         {description}
                     </p>
                 ) : null}
+                <BookingMeta service={service} look={look} />
+                {beforeYouBook ? <BeforeYouBook text={beforeYouBook} /> : null}
             </div>
             <div
                 className={cn(
-                    "grid min-w-0 content-start gap-5 p-6",
+                    "grid min-w-0 content-start gap-6 p-5 min-[480px]:p-8",
                     look === "live"
                         ? "bg-site-surface rounded-site-photo"
-                        : "border-site-border rounded-[calc(var(--site-radius)*1.4)] border",
+                        : "border-site-border bg-site-surface rounded-[var(--site-radius)] border",
                 )}
             >
-                <h3 className="text-site-fg text-[15px] font-semibold">
-                    Next open
-                </h3>
-                {beforeYouBook ? <BeforeYouBook text={beforeYouBook} /> : null}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <h3 className="font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold leading-tight">
+                        {said(words?.nextOpenLabel) ?? "Next open"}
+                    </h3>
+                    {soonest.length > 0 ? (
+                        <span className="text-site-muted text-[14px]">
+                            {said(words?.openNote) ??
+                                "Every time shown is open"}
+                        </span>
+                    ) : null}
+                </div>
                 {state.kind === "loading" ? (
                     <p
                         role="status"
@@ -216,7 +228,10 @@ export function BookingNextOpen({
                         </p>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                             {askHref ? (
-                                <a href={askHref} className={main}>
+                                <a
+                                    href={askHref}
+                                    className={layoutButton(look, "fill")}
+                                >
                                     Ask us
                                 </a>
                             ) : null}
@@ -225,21 +240,19 @@ export function BookingNextOpen({
                     </div>
                 ) : (
                     <>
-                        <ul className="grid gap-3.5">
+                        <ul>
                             {soonest.map((day) => (
                                 <li
                                     key={day.date}
-                                    className="border-site-border grid gap-2 border-b pb-3.5 min-[480px]:grid-cols-[96px_minmax(0,1fr)] min-[480px]:items-center"
+                                    className="border-site-border grid gap-3 border-t py-5 min-[480px]:grid-cols-[132px_minmax(0,1fr)] min-[480px]:items-start min-[480px]:gap-4"
                                 >
                                     <span>
-                                        <b className="text-site-fg block text-[15px] font-semibold">
-                                            {dateText(day.date, true)}
+                                        <b className="text-site-fg block text-[17px] font-semibold">
+                                            {near(day.date)}
                                         </b>
-                                        {near(day.date) ? (
-                                            <small className="text-site-muted text-[13px]">
-                                                {near(day.date)}
-                                            </small>
-                                        ) : null}
+                                        <small className="text-site-muted text-[15px]">
+                                            {dateText(day.date, true)}
+                                        </small>
                                     </span>
                                     <span className="flex flex-wrap gap-2">
                                         {day.starts.slice(0, 4).map((slot) => {
@@ -283,8 +296,15 @@ export function BookingNextOpen({
                     </>
                 )}
                 {state.kind === "closed" || !bookUrl ? null : (
-                    <a href={bookUrl} className={cn(main, "justify-center")}>
-                        See every time
+                    <a
+                        href={bookUrl}
+                        className={layoutButton(
+                            look,
+                            "fill",
+                            "w-full justify-center",
+                        )}
+                    >
+                        {said(words?.allTimesLabel) ?? "See every time"}
                     </a>
                 )}
             </div>
@@ -292,19 +312,35 @@ export function BookingNextOpen({
     );
 }
 
+/** "Tuesday", for an open day after tomorrow. */
+function weekdayOf(date: string): string {
+    const d = new Date(`${date}T12:00:00Z`);
+    return Number.isNaN(d.getTime())
+        ? ""
+        : new Intl.DateTimeFormat("en-GB", {
+              weekday: "long",
+              timeZone: "UTC",
+          }).format(d);
+}
+
 /** The owner's "Before you book" words, over the times (R9). */
 export function BeforeYouBook({ text }: { text: string }) {
     return (
         <p
             data-before-you-book=""
-            className="bg-site-surface text-site-fg rounded-[calc(var(--site-radius)*1.4)] px-4 py-3.5 text-[15px] leading-relaxed"
+            className="border-site-accent bg-site-surface text-site-body rounded-r-[var(--site-radius)] border-l-[3px] px-5 py-4 text-[16px] leading-relaxed"
         >
-            <b className="font-semibold">Before you book:</b> {text}
+            <b className="text-site-fg font-semibold">Before you book:</b>{" "}
+            {text}
         </p>
     );
 }
 
-/** The two weeks, a cell a day: open days link to that day. */
+/**
+ * The two weeks, seven days a row (four on a phone): each day its name,
+ * its date and its word, "3 times", Closed or Full, so the cells say what
+ * the dots used to. Open days link to that day.
+ */
 function MonthStrip({
     days,
     dayHref,
@@ -317,48 +353,44 @@ function MonthStrip({
     if (days.length === 0) return null;
     const first = days[0];
     return (
-        <div className="grid gap-2.5">
-            <p className="text-site-fg text-[15px] font-semibold">
+        <div className="grid gap-3">
+            <p className="text-site-muted text-[15px] font-semibold">
                 {monthOf(first.date)}
             </p>
             <ul
                 aria-label="Pick a day"
-                className="-mx-0.5 flex gap-1 overflow-x-auto p-0.5 [scrollbar-width:none]"
+                className="grid grid-cols-4 gap-1.5 min-[480px]:grid-cols-7"
             >
                 {days.map((day, i) => {
                     const { name, day: n } = dayParts(day.date);
                     const open = day.starts.length > 0;
                     const href = open ? dayHref(day.date) : undefined;
-                    const said = day.closed ? "Closed" : "Full";
-                    const label = `${dateText(day.date, true)}, ${open ? "open times" : said.toLowerCase()}`;
+                    const word = dayWord(day);
+                    const label = `${dateText(day.date, true)}, ${word.toLowerCase()}`;
                     const body = (
                         <>
-                            <span className="text-site-muted text-[12px]">
+                            <span className="text-[14px]">
                                 {fromToday && i === 0 ? "Today" : name}
                             </span>
-                            <b
-                                className={cn(
-                                    "text-[17px] tabular-nums",
-                                    open
-                                        ? "text-site-fg font-semibold"
-                                        : "text-site-muted font-normal",
-                                )}
-                            >
+                            <b className="text-[18px] font-semibold tabular-nums">
                                 {n}
                             </b>
                             <span
-                                aria-hidden="true"
                                 className={cn(
-                                    "size-1.5 rounded-full",
-                                    open && "bg-site-accent",
+                                    "text-[13px]",
+                                    open
+                                        ? "text-site-accent-text"
+                                        : "text-site-muted",
                                 )}
-                            />
+                            >
+                                {word}
+                            </span>
                         </>
                     );
                     const cell =
-                        "flex min-h-[62px] w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[min(var(--site-radius),10px)] border";
+                        "grid min-h-[72px] min-w-0 content-center justify-items-center gap-0.5 rounded-[var(--site-radius)] border px-1 py-2.5";
                     return (
-                        <li key={day.date}>
+                        <li key={day.date} className="min-w-0">
                             {href ? (
                                 <a
                                     href={href}
@@ -366,7 +398,7 @@ function MonthStrip({
                                     data-day-open=""
                                     className={cn(
                                         cell,
-                                        "border-site-border bg-site-bg hover:border-site-fg",
+                                        "border-site-border bg-site-bg text-site-fg hover:border-site-fg",
                                         FOCUS,
                                     )}
                                 >
@@ -377,10 +409,7 @@ function MonthStrip({
                                     aria-label={label}
                                     className={cn(
                                         cell,
-                                        "border-transparent",
-                                        fromToday &&
-                                            i === 0 &&
-                                            "bg-site-surface",
+                                        "border-site-border text-site-muted border-dashed",
                                     )}
                                 >
                                     {body}
@@ -390,16 +419,6 @@ function MonthStrip({
                     );
                 })}
             </ul>
-            <p className="text-site-muted flex flex-wrap gap-4 text-[13px]">
-                <span className="inline-flex items-center gap-1.5">
-                    <span
-                        aria-hidden="true"
-                        className="bg-site-accent size-1.5 rounded-full"
-                    />
-                    Open times that day
-                </span>
-                <span>Plain: closed or full</span>
-            </p>
         </div>
     );
 }

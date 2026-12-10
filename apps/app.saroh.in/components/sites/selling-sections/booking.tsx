@@ -27,6 +27,11 @@ import { ServicesLoadNotice } from "./services-load-notice";
 const LAYOUT_WORDS: Partial<
     Record<string, readonly (readonly [BookingWordKey, string, string])[]>
 > = {
+    nextOpen: [
+        ["nextOpenLabel", "Over the times", "Next open"],
+        ["openNote", "Beside it", "Every time shown is open"],
+        ["allTimesLabel", "Link to every time", "See every time"],
+    ],
     monthStrip: [
         ["rangeLabel", "After the month, over the days", "next two weeks"],
         ["allTimesLabel", "Link to every time", "See every time"],
@@ -55,7 +60,8 @@ type BookingWordKey =
     | "pickDayLabel"
     | "pickTimeLabel"
     | "nextLabel"
-    | "rangeLabel";
+    | "rangeLabel"
+    | "openNote";
 
 /**
  * The words the 5 Dec layouts draw (owner, 5 Dec: every word is the

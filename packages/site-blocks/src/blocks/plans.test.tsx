@@ -68,9 +68,9 @@ describe("the Plans block on a served page (G9)", () => {
         expect(within(second).getByRole("heading").textContent).toBe(
             "Weekly loaf",
         );
-        expect(first.className).toContain("border-site-accent");
-        expect(first.className).toContain("border-2");
-        expect(second.className).not.toContain("border-site-accent");
+        // The highlighted plan is filled in the accent (DEC-295).
+        expect(first.className).toContain("bg-site-accent");
+        expect(second.className).not.toContain("bg-site-accent");
         expect(within(first).getByText("Most chosen")).toBeTruthy();
         expect(screen.getAllByText("Most chosen")).toHaveLength(1);
     });
@@ -82,10 +82,11 @@ describe("the Plans block on a served page (G9)", () => {
                 feed={{ plans: PLANS, joinHref: null }}
             />,
         );
-        expect(screen.getByText("Every month")).toBeTruthy();
-        expect(screen.getByText("₹1,200 / month")).toBeTruthy();
-        expect(screen.getByText("Every week")).toBeTruthy();
-        expect(screen.getByText("₹350.50 / week")).toBeTruthy();
+        // The amount set large, how often beside it (DEC-295).
+        expect(screen.getByText("₹1,200")).toBeTruthy();
+        expect(screen.getByText("a month")).toBeTruthy();
+        expect(screen.getByText("₹350.50")).toBeTruthy();
+        expect(screen.getByText("a week")).toBeTruthy();
         expect(screen.getByText("Four loaves a month.")).toBeTruthy();
     });
 
@@ -402,6 +403,47 @@ describe("Plans Show and Compare (DEC-228, U5)", () => {
         expect(text.indexOf("Monthly box")).toBeLessThan(
             text.indexOf("Ten classes"),
         );
+    });
+
+    it("Show = both in Classic: the pack is a row in the plans' own section (DEC-295)", () => {
+        const { container } = render(
+            <PlansSection
+                content={{ title: "Join", show: "both" }}
+                feed={{ plans: PLANS, joinHref: "/contact" }}
+                packs={packs}
+            />,
+        );
+        expect(container.querySelectorAll("section")).toHaveLength(1);
+        const rows = container.querySelector("[data-pack-rows]");
+        expect(rows?.textContent).toContain("Ten classes");
+        expect(
+            within(rows as HTMLElement).getByRole("link", {
+                name: "Ask about this pack: Ten classes",
+            }),
+        ).toBeTruthy();
+    });
+
+    it("draws what each plan includes, from the typed rows, as ticks", () => {
+        render(
+            <PlansSection
+                content={{
+                    title: "Join",
+                    includes: [
+                        {
+                            label: "Loaves each month",
+                            cells: [{ id: PLANS[0].id, words: "4" }],
+                        },
+                        {
+                            label: "Free delivery",
+                            cells: [{ id: PLANS[0].id }],
+                        },
+                    ],
+                }}
+                feed={{ plans: PLANS, joinHref: "/contact" }}
+            />,
+        );
+        expect(screen.getByText("Loaves each month: 4")).toBeTruthy();
+        expect(screen.getAllByText("Free delivery")).toHaveLength(1);
     });
 
     it("Show = packs draws the packs alone", () => {

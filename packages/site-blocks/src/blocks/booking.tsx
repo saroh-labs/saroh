@@ -186,7 +186,10 @@ export default function BookingSection({
         siteId,
         serviceId,
         given: givenService,
-        wanted: variant === "monthStrip" || variant === "photo",
+        wanted:
+            variant === "monthStrip" ||
+            variant === "photo" ||
+            variant === "nextOpen",
     });
 
     // Pure fetcher: resolves to the next slots state and never touches React
@@ -361,7 +364,7 @@ export default function BookingSection({
             case "oneLine":
                 return <BookingOneLine {...layout} words={content} />;
             default:
-                return <BookingNextOpen {...layout} />;
+                return <BookingNextOpen {...layout} words={content} />;
         }
     }
 
