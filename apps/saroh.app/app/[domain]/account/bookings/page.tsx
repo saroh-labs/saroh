@@ -25,6 +25,7 @@ import {
     leaveLine,
     moveBooking,
     moveTimes,
+    payBookingNow,
     visitTimes,
 } from "./actions";
 
@@ -94,6 +95,7 @@ export default async function AccountBookingsPage({
                 cancel: cancelBooking,
                 visitTimes,
                 bookVisit,
+                pay: payBookingNow,
             }}
             initial={
                 move

@@ -92,6 +92,12 @@ export interface AccountBookingRow {
      * over. Null otherwise.
      */
     meetingUrl: string | null;
+    /**
+     * Its due can be paid online now ("Pay ₹X", `account-booking-pay.ts`):
+     * the business takes money online and the booking is paid by its own
+     * invoice. False when nothing is due.
+     */
+    payOnline: boolean;
 }
 
 /** What a customer has paid for one booking (UX-049). */
@@ -347,6 +353,8 @@ export function bookingRowView(
         paid: paidView(row),
         due: dueView(row, now),
         meetingUrl: meetingView(row, now),
+        // The service says when it can (`withPayOnline`); never by default.
+        payOnline: false,
     };
 }
 

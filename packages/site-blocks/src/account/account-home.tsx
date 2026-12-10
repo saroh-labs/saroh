@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 
+import type { PayBooking } from "./bookings-api";
 import { CoursesCard } from "./courses-card";
 import type { LeaveLine, PayInvoice } from "./details-api";
 import { NextBooking } from "./home-next-booking";
@@ -77,7 +78,12 @@ export function AccountHome({
      * and only a server action may be handed on to the buttons that call
      * it.
      */
-    api: { payInvoice: PayInvoice; leaveLine: LeaveLine };
+    api: {
+        payInvoice: PayInvoice;
+        leaveLine: LeaveLine;
+        /** "Pay ₹X" on the next booking's due; absent, no button. */
+        payBooking?: PayBooking;
+    };
     /** When the page was drawn (ISO); now, when left out. */
     now?: string;
     /**
@@ -109,7 +115,7 @@ export function AccountHome({
         canShop: shopHref !== null,
     });
     const messagesHref = has("messages") ? ACCOUNT_TAB_HREF.messages : null;
-    const { payInvoice, leaveLine } = api;
+    const { payInvoice, leaveLine, payBooking } = api;
 
     // Classes left sit in the plan's card when there is one (the boards'
     // "Your plan"): one card for plan and packs.
@@ -188,6 +194,7 @@ export function AccountHome({
                         title={clinic ? "Next booking" : "Next up"}
                         bookLabel={bookLabel}
                         bookHref={bookHref}
+                        pay={payBooking}
                         className={wide}
                     />
                 ) : null;

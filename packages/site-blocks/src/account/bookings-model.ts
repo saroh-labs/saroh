@@ -46,6 +46,11 @@ export interface AccountBookingRow {
      * and not over; absent from an older API.
      */
     meetingUrl?: string | null;
+    /**
+     * Its due can be paid online now ("Pay ₹X", owner 10 Dec): the
+     * business takes money online. Absent from an older API: no.
+     */
+    payOnline?: boolean;
 }
 
 /** What a customer has paid for one booking (UX-049). */

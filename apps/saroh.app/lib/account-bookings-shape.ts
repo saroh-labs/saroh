@@ -117,7 +117,9 @@ export function isBookingRow(v: unknown): v is AccountBookingRow {
         (v.cancel === null || isTerms(v.cancel)) &&
         isPaid(v.paid) &&
         isDue(v.due) &&
-        isMeetingUrl(v.meetingUrl)
+        isMeetingUrl(v.meetingUrl) &&
+        // "Pay ₹X" (owner, 10 Dec): absent from an older API.
+        (v.payOnline === undefined || isBoolean(v.payOnline))
     );
 }
 
