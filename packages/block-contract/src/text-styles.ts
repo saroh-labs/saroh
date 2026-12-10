@@ -396,7 +396,8 @@ export function sectionStylesOf(value: unknown): SectionStyles | undefined {
     if (!parsed.success) return undefined;
     const kept: SectionStyles = Object.fromEntries(
         Object.entries(parsed.data).filter(
-            ([, v]) => v !== undefined && Object.keys(v).length > 0,
+            // An optional key passed as undefined is kept by the parse.
+            ([, v]) => Object.keys((v as object | undefined) ?? {}).length > 0,
         ),
     );
     return Object.keys(kept).length > 0 ? kept : undefined;
