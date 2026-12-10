@@ -1,13 +1,9 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
-import {
-    PageSections,
-    SiteFooter,
-    SiteHeader,
-    SiteThemeScope,
-} from "@saroh/site-blocks";
+import { PageSections, SiteHeader, SiteThemeScope } from "@saroh/site-blocks";
 import type { TemplateRender } from "@saroh/site-blocks/showcase";
+import { TemplateFooter } from "@saroh/site-blocks/showcase";
 import type { ReactNode } from "react";
 import { Component } from "react";
 
@@ -66,13 +62,7 @@ export function TemplatePage({
                     reach={render.reach}
                     look={look}
                 />
-                <SiteFooter
-                    look={look}
-                    chrome={render.chrome}
-                    navigation={render.navigation}
-                    footer={render.footer}
-                    name={render.name}
-                />
+                <TemplateFooter render={render} look={look} />
             </div>
         </SiteThemeScope>
     );

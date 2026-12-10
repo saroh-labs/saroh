@@ -112,8 +112,11 @@ export function LookFooter({
     now,
     navigation = [],
     policies = [],
+    book = null,
 }: {
     look: LookId;
+    /** Book in today's footer, while the site takes bookings (`SiteFooter`). */
+    book?: { label: string; href: string } | null;
     /** The site's policy pages, linked in the closing row (`footerPolicies`). */
     policies?: readonly { label: string; href: string }[];
     /**
@@ -236,6 +239,7 @@ export function LookFooter({
             owner={owner}
             policies={policies}
             look={look}
+            book={book}
         />
     );
 }
@@ -554,7 +558,13 @@ export function BoardFooter({
     owner,
     policies = [],
     look,
+    book = null,
 }: {
+    /**
+     * Book, while the site takes bookings (`SiteFooter`): an outline in
+     * the footer's colours, the page's filled button staying the one ask.
+     */
+    book?: { label: string; href: string } | null;
     name: string;
     line: ReactNode;
     block: ReactNode;
@@ -584,6 +594,15 @@ export function BoardFooter({
                 </p>
             ) : null}
             {block}
+            {book ? (
+                <Link
+                    href={book.href}
+                    data-site-footer-book=""
+                    className={`${OUTLINE} mt-2`}
+                >
+                    {book.label}
+                </Link>
+            ) : null}
         </div>
     );
     const account = (

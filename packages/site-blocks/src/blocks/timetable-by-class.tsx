@@ -8,12 +8,19 @@ import { dayLabel, placesWord, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
+import { formatDuration } from "./service-words";
 import type { TimetableShow } from "./timetable-look";
-import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
+import {
+    actionName,
+    offersWaitlist,
+    sessionPrice,
+    waitlistHref,
+} from "./timetable-look";
 
 /**
  * The Timetable's `byClass` layout (5 Dec board FTB-Timetable E): each
- * class once, as a card with who takes it and its next three dates under
+ * class once, as a card with its length and price, who takes it and its
+ * next three dates (each with its places left) under
  * it. A date with a place is one link into the booking page at that
  * class, day and time ("Book"); a full one says "Full" and, for a class,
  * links to its waitlist on the booking page ("Waitlist"), which holds a
@@ -42,6 +49,8 @@ interface ClassCard {
     id: string;
     name: string;
     description: string | null;
+    /** "1 hr · ₹800": its length, and its price when it has one. */
+    facts: string;
     staff: string[];
     next: TimetableSession[];
 }
@@ -59,6 +68,10 @@ export function classesOf(sessions: readonly TimetableSession[]): ClassCard[] {
             description: s.serviceDescription?.trim()
                 ? s.serviceDescription.trim()
                 : null,
+            // The class's length and price, as every other layout says them.
+            facts: [formatDuration(s.durationMinutes), sessionPrice(s)]
+                .filter(Boolean)
+                .join(" · "),
             staff: [],
             next: [],
         };
@@ -121,6 +134,12 @@ export function TimetableByClass({
                                     {c.description}
                                 </p>
                             ) : null}
+                            <p
+                                data-timetable-class-facts=""
+                                className="text-site-fg text-[15px] font-semibold tabular-nums"
+                            >
+                                {c.facts}
+                            </p>
                             {show.trainer && c.staff.length > 0 ? (
                                 <p className="text-site-muted text-[15px]">
                                     with {c.staff.join(" and ")}

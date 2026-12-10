@@ -787,15 +787,45 @@ describe.each(LOOKS)("%s's footer", (look) => {
         expect(within(foot).getByText("Yoga at your pace.")).toBeVisible();
         // No accounts on this site: no column for them.
         expect(within(foot).queryByText("Your account")).toBeNull();
-        // Today's footer carries no Book (board FTT-Chrome F): the header,
-        // the bar and the page do.
-        expect(within(foot).queryByRole("link", { name: "Book" })).toBeNull();
+        // The site takes bookings: Book, as the header has it (owner, 10 Dec).
+        expect(
+            within(foot).getByRole("link", { name: "Book" }),
+        ).toHaveAttribute("href", "/book");
         for (const link of within(foot).getAllByRole("link")) {
             const row =
                 TALL.test(link.className) ||
                 link.closest("[class*='[&_a]:min-h-11']") !== null;
             expect(row, link.outerHTML).toBe(true);
         }
+    });
+
+    it("says Book in the merchant's words, under the preview's path, and never Order", () => {
+        const { unmount } = render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={BOOK}
+                basePath="/preview/t"
+                chrome={{ words: { action: "Reserve a mat" } }}
+            />,
+        );
+        expect(
+            screen.getByRole("link", { name: "Reserve a mat" }),
+        ).toHaveAttribute("href", "/preview/t/book");
+        unmount();
+
+        render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={{ kind: "shop", label: "Order", href: "/shop" }}
+            />,
+        );
+        expect(screen.queryByRole("link", { name: "Order" })).toBeNull();
     });
 });
 

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
-import { footerLookOf } from "./look-chrome";
+import { chromeAction, footerLookOf } from "./look-chrome";
 import { BoardFooter, LookFooter } from "./look-footer";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -11,7 +11,9 @@ import {
     FooterContact,
     hasFooterFacts,
 } from "./site-footer-contact";
+import type { SiteHeaderAction } from "./site-header-menu";
 import { underBasePath } from "./site-menu";
+import { isBookAction } from "./site-primary-action";
 import type { SiteSeller } from "./sold-by";
 import { SoldByBlock } from "./sold-by";
 
@@ -167,6 +169,7 @@ export function SiteFooter({
     chrome = null,
     navigation,
     policies = [],
+    action = null,
 }: {
     /**
      * The site's policy pages (`footerPolicies`): Shipping, Refunds,
@@ -192,10 +195,11 @@ export function SiteFooter({
      */
     look?: LookId | null;
     /**
-     * The site's main action. Today's footer draws none (DEC-295, board
-     * FTT-Chrome F): the header, the bar and the page carry it.
+     * The site's main action, as the header has it (`sitePrimaryAction`).
+     * Today's footer draws it only when it is Book (owner, 10 Dec): an
+     * outline, in the merchant's words for it (`chrome.words.action`).
      */
-    action?: { label: string; href: string } | null;
+    action?: SiteHeaderAction | null;
     /** Who is signed in, for a look's "Your account" (drawn in the browser). */
     session?: SiteSession | null;
     footer: SiteFooterContent | null | undefined;
@@ -276,6 +280,16 @@ export function SiteFooter({
             {credit.reportHref ? <ReportLink href={credit.reportHref} /> : null}
         </>
     ) : null;
+    const book =
+        action && isBookAction(action)
+            ? chromeAction(
+                  {
+                      label: action.label,
+                      href: underBasePath(basePath, action.href),
+                  },
+                  chrome,
+              )
+            : null;
     const drawn = footerLookOf(look, chrome);
     if (drawn) {
         return (
@@ -287,6 +301,7 @@ export function SiteFooter({
                     href: underBasePath(basePath, item.href),
                 }))}
                 policies={shownPolicies}
+                book={book}
                 words={chrome?.words}
                 now={now}
                 name={name}
@@ -330,6 +345,7 @@ export function SiteFooter({
                 cookieChoices={cookieChoices}
                 owner={owner}
                 policies={shownPolicies}
+                book={book}
             />
         );
     }

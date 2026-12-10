@@ -724,6 +724,10 @@ describe.each(LOOKS)("%s: the journal", (look) => {
         expect(container.querySelector("img")?.className).toContain(
             "rounded-site-photo",
         );
+        // Left-aligned under every look, Quiet's too (owner, 10 Dec).
+        expect(container.querySelector("article")?.outerHTML).not.toMatch(
+            /text-center|mx-auto/,
+        );
     });
 
     it("draws the archive as the look's rows, every post dated", () => {

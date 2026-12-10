@@ -142,6 +142,41 @@ describe("the Today layout's own words", () => {
     });
 });
 
+describe("the By class layout's details (owner, 10 Dec)", () => {
+    it("says each class's length and price, who takes it and places left", () => {
+        const { container } = render(
+            <TimetableSection
+                content={{ variant: "byClass" }}
+                timetable={{
+                    ...WEEK,
+                    sessions: [
+                        {
+                            ...at("2026-12-07", "07:00", "Spin", 2),
+                            durationMinutes: 60,
+                            priceCents: 50000,
+                            currency: "INR",
+                        },
+                    ],
+                }}
+                bookHref="/book"
+                now={NOW}
+            />,
+        );
+        const facts = container.querySelector("[data-timetable-class-facts]");
+        expect(facts).toHaveTextContent(/^1 hr · ₹500/);
+        expect(container).toHaveTextContent("with Meera");
+        expect(container).toHaveTextContent("2 left");
+    });
+
+    it("says the length alone for a class with no price", () => {
+        const { container } = draw({ variant: "byClass" });
+        const facts = Array.from(
+            container.querySelectorAll("[data-timetable-class-facts]"),
+        ).map((el) => el.textContent);
+        expect(facts).toEqual(["45 min", "45 min"]);
+    });
+});
+
 describe("the By class layout's class pack line (D19)", () => {
     const byClass: RenderedTimetable = { variant: "byClass" };
 
