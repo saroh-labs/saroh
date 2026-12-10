@@ -153,10 +153,12 @@ const hero = (ctx: TemplateContext) => {
 };
 
 /** A page's heading, small, for a page that goes straight to its list. */
+// The page's h1, read by screen readers and search but not shown: each page's
+// first block carries the same title in larger type (deep UI check, 10 Dec).
 const pageTop = (heading: string): TemplateSection => ({
     type: "hero",
     contractVersion: 1,
-    content: { variant: "none", heading },
+    content: { variant: "none", heading, titleVisible: false },
 });
 
 const story: TemplateSection = {
