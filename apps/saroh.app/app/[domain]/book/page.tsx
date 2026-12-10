@@ -260,13 +260,16 @@ export default async function BookPage({
                   ),
               )
             : { sections: route.page.sections, serviceLists: undefined };
+        // The page's main landmark (UX-082), as the shop page has.
         return (
-            <PublishedPage
-                page={{ ...route.page, sections }}
-                snapshot={resolved.snapshot}
-                siteId={resolved.siteId}
-                serviceLists={serviceLists}
-            />
+            <main className="w-full">
+                <PublishedPage
+                    page={{ ...route.page, sections }}
+                    snapshot={resolved.snapshot}
+                    siteId={resolved.siteId}
+                    serviceLists={serviceLists}
+                />
+            </main>
         );
     }
 

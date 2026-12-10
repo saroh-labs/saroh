@@ -175,6 +175,12 @@ function drawn(element: Drawn): Drawn {
     return Array.isArray(children) ? (children.at(-1) as Drawn) : element;
 }
 
+/** The published Book page, inside the page's main landmark. */
+function inMain(element: Drawn): Drawn {
+    expect(element.type).toBe("main");
+    return element.props.children as Drawn;
+}
+
 describe("/book on a site with a published Book page", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -183,7 +189,7 @@ describe("/book on a site with a published Book page", () => {
     });
 
     it("offers what the flow offers when every listed service is gone", async () => {
-        const element = await open();
+        const element = inMain(await open());
         expect(element.type).toBe(PublishedPage);
         const lists = element.props.serviceLists as unknown[];
         expect(lists[1]).toEqual({ services: OFFERED, moreHref: null });
@@ -193,7 +199,7 @@ describe("/book on a site with a published Book page", () => {
 
     it("offers it when the page was published with no list at all", async () => {
         siteWith([INTRO]);
-        const element = await open();
+        const element = inMain(await open());
         expect(element.type).toBe(PublishedPage);
         const page = element.props.page as { sections: { type: string }[] };
         expect(page.sections.map((s) => s.type)).toEqual([
@@ -227,7 +233,7 @@ describe("/book on a site with a published Book page", () => {
         const week = { type: "timetable", contractVersion: 1, content: {} };
         siteWith([week]);
         site.timetables = [["svc_new"]];
-        const element = await open();
+        const element = inMain(await open());
         const page = element.props.page as { sections: { type: string }[] };
         expect(page.sections.map((s) => s.type)).toEqual([
             "timetable",
@@ -246,7 +252,7 @@ describe("/book on a site with a published Book page", () => {
         siteWith([INTRO, LIST_OF_GONE]);
         (site.resolved as { mode: string }).mode = "test";
         site.lookup = { ok: false, reason: "missing" };
-        const element = await open();
+        const element = inMain(await open());
         expect(element.type).toBe(PublishedPage);
         // The read has nothing to say here: the blocks read for themselves.
         expect(element.props.serviceLists).toBeUndefined();

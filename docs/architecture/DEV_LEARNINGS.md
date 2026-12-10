@@ -7784,3 +7784,10 @@ object doesn't prove the read carries the field.
 - **Cause:** a470c4cf7 added `shopCategoryOf` to `product/shop-listing.tsx`, a "use client" module, and the shop's server page called it. On the server every export of a client module is a client reference, so the call threw on every built-in listing. The page's unit test mocks `@saroh/site-blocks`, and `check:client-calls` only read `@saroh/ui`.
 - **Fix:** `categoriesOf` and `shopCategoryOf` moved to `product/shop-category.ts` (no "use client"). `check:client-calls` now resolves `@saroh/site-blocks` names through its `index.ts`; the page test reads where each called helper lives; `site-shop-looks.spec.ts` opens `?all=1` with a category it has none of.
 - **Rule:** the same as the 20 Oct entry, now for site-blocks too: a function a server page calls lives in a module with no "use client".
+
+## Checkout's "Your order" drew as an oval under Quiet (10 Dec 2026)
+
+- **Symptom:** the owner saw the checkout summary card as a big oval on Kiln Street (Quiet look).
+- **Cause:** the D63 design-match fix gave the look's summary card `rounded-[var(--site-radius)]`. That is the BUTTON's radius, a pill (999px) under Quiet; look-theme only remaps that class on images, and `*1.4` / `*1.6` on cards.
+- **Fix:** the card takes `rounded-site-s`. `look-card-corners.test.ts` fails any surface box on `rounded-[var(--site-radius)]` in the look-drawn screens (shop, booking flow, account, product).
+- **Rule:** a card on a screen drawn for the looks rounds with `rounded-site-s` (photos `rounded-site-photo`); `rounded-[var(--site-radius)]` is for buttons and pills only.

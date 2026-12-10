@@ -1603,7 +1603,7 @@ export function LookCheckout({
                         "hidden min-w-0 p-6 min-[1000px]:sticky min-[1000px]:top-24 min-[1000px]:block",
                         // A card in every look (Checkout A); Classic's panel.
                         look
-                            ? "border-site-border bg-site-surface rounded-[var(--site-radius)] border"
+                            ? "border-site-border bg-site-surface rounded-site-s border"
                             : shape.panel,
                     )}
                 >

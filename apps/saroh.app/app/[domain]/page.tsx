@@ -105,11 +105,13 @@ export default async function SiteHomePage({
                     dangerouslySetInnerHTML={{ __html: jsonLd }}
                 />
             ) : null}
-            <PublishedPage
-                page={home}
-                snapshot={resolved.snapshot}
-                siteId={resolved.siteId}
-            />
+            <main className="w-full">
+                <PublishedPage
+                    page={home}
+                    snapshot={resolved.snapshot}
+                    siteId={resolved.siteId}
+                />
+            </main>
         </>
     );
 }
