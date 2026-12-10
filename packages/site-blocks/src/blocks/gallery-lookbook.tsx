@@ -266,6 +266,7 @@ export default function GalleryLookbook({
                                 ) : (
                                     // No photo yet: the brief, as the hero's.
                                     <PhotoBrief
+                                        className="h-full"
                                         brief={
                                             said(img.alt) ??
                                             said(content.imageBrief)

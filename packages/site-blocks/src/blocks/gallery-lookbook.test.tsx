@@ -98,7 +98,7 @@ describe("Gallery Lookbook (DEC-228, U5)", () => {
         expect(screen.getAllByRole("link")).toHaveLength(2);
         // The tile keeps its shape as the brief, never a blank card.
         const brief = document.querySelector("[data-photo-brief]");
-        expect(brief?.textContent).toContain("PHOTOGRAPH");
+        expect(brief?.textContent).toContain("Photograph");
     });
 
     it("fills the page's column, four across on a desk, with no empty foot", () => {

@@ -83,7 +83,9 @@ export interface ChromeAnnouncement {
  * - `directions`, `call`, `whatsapp`: the footer's and the phone menu's
  *   links ("Get directions", "Call", "WhatsApp" / "Message on WhatsApp");
  * - `pages`: the heading over the menu's links in the `band` footer
- *   ("Pages").
+ *   ("Pages");
+ * - `email`, `account`: the `columns` footer's "Email us" link and its
+ *   "Your account" heading (DEC-295, board FTT-Chrome F).
  * Plain text on one line, `CHROME_WORD_MAX` at most.
  */
 export const CHROME_WORDS = [
@@ -96,6 +98,8 @@ export const CHROME_WORDS = [
     "call",
     "whatsapp",
     "pages",
+    "email",
+    "account",
 ] as const;
 export type ChromeWord = (typeof CHROME_WORDS)[number];
 export type ChromeWords = Partial<Record<ChromeWord, string>>;

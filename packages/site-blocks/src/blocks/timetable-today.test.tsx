@@ -71,7 +71,10 @@ describe("Timetable Today (U6)", () => {
                     look={look}
                 />,
             );
-            expect(html).toContain("Tue 17 Nov · 6:00 am");
+            // Classic says it with a comma (board FTB-Timetable C).
+            expect(html).toContain(
+                look ? "Tue 17 Nov · 6:00 am" : "Tue 17 Nov, 6:00 am",
+            );
             expect(html).not.toMatch(/Today|Tomorrow|Now \d|Done|Closed today/);
         }
     });
@@ -86,8 +89,8 @@ describe("Timetable Today (U6)", () => {
             />,
         );
         expect(screen.queryByText("Pranayama")).toBeNull();
-        expect(screen.getByText("Today · 6:00 pm")).toBeTruthy();
-        expect(screen.getByText("Tomorrow · 6:00 am")).toBeTruthy();
+        expect(screen.getByText("Today, 6:00 pm")).toBeTruthy();
+        expect(screen.getByText("Tomorrow, 6:00 am")).toBeTruthy();
         expect(screen.getByText("Now 4:10 pm")).toBeTruthy();
         expect(
             screen.getByRole("link", { name: "The whole week" }),

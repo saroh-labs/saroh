@@ -117,7 +117,10 @@ describe("the studio template, rendered live", () => {
         const page = within(container);
         expect(page.getByLabelText(/What needs drawing\?/)).toBeTruthy();
         expect(page.getByRole("button", { name: "Send" })).toBeTruthy();
-        const email = page.getByRole("link", { name: "hello@studio.example" });
+        // The footer says "Email us", the address kept for a screen reader.
+        const email = page.getAllByRole("link", {
+            name: /hello@studio\.example/,
+        })[0];
         expect(email.getAttribute("href")).toBe("mailto:hello@studio.example");
     });
 

@@ -40,6 +40,8 @@ export interface SiteSession {
     bookings?: boolean;
     /** The account has an Orders tab worth a link: the site sells. */
     orders?: boolean;
+    /** The account has a Plan tab worth a link: the site sells plans. */
+    plan?: boolean;
 }
 
 /** Where "Visit us" goes: the footer's facts, on every page. */
@@ -55,13 +57,17 @@ export const VISIT_US_LABEL = "Visit us";
  */
 export const CHROME_WORD_DEFAULTS = {
     visitUs: VISIT_US_LABEL,
-    hours: "Hours",
+    // "Today" (board FTT-Chrome F): the column's open-now line is read in
+    // the browser, so a page kept overnight still says today's.
+    hours: "Today",
     visit: "Visit",
     talk: "Talk",
     directions: "Get directions",
     call: "Call",
     whatsapp: "WhatsApp",
     pages: "Pages",
+    email: "Email us",
+    account: "Your account",
 } as const satisfies Record<Exclude<ChromeWord, "action">, string>;
 
 /** An entry that already opens where to find the business. */

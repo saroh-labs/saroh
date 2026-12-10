@@ -377,7 +377,7 @@ describe("projects: rhythm and rows, a count", () => {
                 "article > a > div:first-child, article > div:first-child",
             ),
         ).map((el) => el.className);
-        expect(frames[0]).toContain("aspect-[21/9]");
+        expect(frames[0]).toContain("sm:aspect-[2/1]");
         expect(frames[1]).toContain("aspect-[4/3]");
         expect(frames[2]).toContain("aspect-[4/3]");
         expect(frames[3]).toContain("aspect-[3/4]");
@@ -385,7 +385,7 @@ describe("projects: rhythm and rows, a count", () => {
         // Words over the photo sit on a band of a fixed height.
         const bands = container.querySelectorAll("[data-plate-band]");
         expect(bands.length).toBe(5);
-        expect(bands[0].className).toContain("h-[82px]");
+        expect(bands[0].className).toContain("md:h-[136px]");
     });
 
     it("draws rows as year | the work | role, with the count beside the title", () => {
@@ -445,7 +445,7 @@ describe("person: portrait, team, credential rows, the page's title", () => {
             screen.getByRole("heading", { level: 1, name: "Dr Anika Rao" }),
         ).toBeTruthy();
         expect(container.innerHTML).toContain(
-            "md:grid-cols-[300px_minmax(0,1fr)]",
+            "md:grid-cols-[320px_minmax(0,1fr)]",
         );
         const list = screen.getByRole("list", { name: "Qualifications" });
         const rows = within(list).getAllByRole("listitem");
@@ -480,12 +480,12 @@ describe("person: portrait, team, credential rows, the page's title", () => {
             "Sameer Khan",
         ]);
         expect(container.querySelector("ul")?.className).toContain(
-            "lg:grid-cols-4",
+            "md:grid-cols-3",
         );
-        // One photo, so every member keeps a 3:4 frame and the row aligns.
-        expect(container.querySelectorAll(".aspect-\\[3\\/4\\]").length).toBe(
-            4,
-        );
+        // Every member keeps the arch's 1:1.1 frame, photo or initials.
+        expect(
+            container.querySelectorAll(".aspect-\\[1\\/1\\.1\\]").length,
+        ).toBe(4);
     });
 
     it("shows initials in the tile of a team member with no photo (ERVTeamDesign)", () => {
@@ -496,7 +496,7 @@ describe("person: portrait, team, credential rows, the page's title", () => {
         const { container } = render(<PersonSection content={content} />);
         expect(container.querySelector("img")).toBeNull();
         expect(
-            container.querySelector("[data-team-initials]")?.textContent,
+            container.querySelector("[data-initials-arch]")?.textContent,
         ).toMatch(/^[A-Z]{1,2}$/);
     });
 
@@ -571,10 +571,6 @@ describe("timetable: the accent look, weekdays only, counts", () => {
         for (const text of lit) {
             expect(text).toMatch(/Full|Fills fast/);
         }
-        // Times read off a clock, in the mono face.
-        expect(container.querySelector("th[scope=row]")?.className).toContain(
-            "font-site-mono",
-        );
     });
 
     it("renders nothing for a weekend-only week with weekdays only on", () => {
@@ -602,9 +598,10 @@ describe("timetable: the accent look, weekdays only, counts", () => {
         );
         expect(container.textContent).toContain("Open gym");
         expect(container.querySelector("[data-timetable-legend]")).toBeNull();
-        expect(container.querySelector("th[scope=row]")?.className).toContain(
-            "font-site-heading",
-        );
+        // The days the week shows, on the right (board FTB-Timetable A).
+        expect(
+            container.querySelector("[data-timetable-range]")?.textContent,
+        ).toMatch(/to/);
     });
 });
 
@@ -655,10 +652,10 @@ describe("journal: the lead, the archive by year, totals and limits", () => {
         expect(within(title).getByRole("link").getAttribute("href")).toBe(
             "/blog/two-day-sourdough",
         );
-        expect(screen.getByText("18 Sep 2026").className).not.toContain(
-            "text-site-muted",
+        // Board FTB-Journal C: the date and the reading time in one line.
+        expect(screen.getByText("18 Sep 2026").parentElement?.textContent).toBe(
+            "18 Sep 2026, 1 minute read",
         );
-        expect(screen.getByText("About 1 minute")).toBeTruthy();
         expect(screen.getByText(/mixed at four in the afternoon/)).toBeTruthy();
         // Three paragraphs, not the fourth.
         expect(screen.queryByText(/no bread on Mondays/)).toBeNull();
@@ -853,7 +850,7 @@ describe("the shared chrome fixes (U8)", () => {
     });
 
     it.each([undefined, "folio", "quiet", "live"] as const)(
-        "footer (%s): Hours, Visit, Talk, never the header's menu",
+        "footer (%s): Today, Visit, Talk, never the header's menu (board FTT-Chrome F)",
         (look) => {
             render(
                 <SiteFooter
@@ -868,13 +865,14 @@ describe("the shared chrome fixes (U8)", () => {
                 within(footer)
                     .getAllByRole("heading", { level: 2 })
                     .map((h) => h.textContent),
-            ).toEqual(expect.arrayContaining(["Hours", "Visit", "Talk"]));
+            ).toEqual(expect.arrayContaining(["Today", "Visit", "Talk"]));
             expect(within(footer).queryByRole("navigation")).toBeNull();
+            // Words, not the number or the address; each still says it.
             for (const name of [
-                "Get directions",
+                "Directions",
                 "Call +91 98450 12345",
-                "Message on WhatsApp",
-                "hello@pulse.example.com",
+                "WhatsApp",
+                "Email us hello@pulse.example.com",
             ]) {
                 expect(
                     within(footer).getByRole("link", { name }).className,
@@ -886,16 +884,12 @@ describe("the shared chrome fixes (U8)", () => {
         },
     );
 
-    it("sends the week with no day marked; the browser marks today", () => {
+    it("sends the week as a line with no day marked; the browser says if it is open", () => {
         const html = renderToStaticMarkup(
             <SiteFooter footer={null} name="Pulse" contact={CONTACT} />,
         );
-        expect(html).toContain("Monday to Saturday");
+        expect(html).toContain("data-site-hours");
         expect(html).not.toContain("data-today");
-        expect(html).not.toMatch(/>Today</);
-        render(<SiteFooter footer={null} name="Pulse" contact={CONTACT} />);
-        expect(document.querySelectorAll("[data-today]")).toHaveLength(1);
-        expect(screen.getByText("Today")).toBeInTheDocument();
     });
 
     it("keeps the phone bar for the site's main action, 44px, with room under the footer", () => {

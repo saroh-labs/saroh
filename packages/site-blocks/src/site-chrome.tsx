@@ -30,6 +30,7 @@ export type { SiteSession } from "./look-chrome";
 export {
     FOOTER_LAYOUTS,
     footerLine,
+    footerPolicies,
     madeWithSarohHref,
     SiteFooter,
 } from "./site-footer";

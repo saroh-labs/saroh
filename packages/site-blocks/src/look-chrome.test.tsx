@@ -770,10 +770,10 @@ describe.each(LOOKS)("%s's footer", (look) => {
         render(footer(null));
         const foot = screen.getByRole("contentinfo");
         expect(
-            within(foot).getByRole("link", { name: "Message on WhatsApp" }),
+            within(foot).getByRole("link", { name: "WhatsApp" }),
         ).toHaveAttribute("href", "https://wa.me/919845012345");
         expect(
-            within(foot).getByRole("link", { name: "Get directions" }),
+            within(foot).getByRole("link", { name: "Directions" }),
         ).toBeVisible();
         expect(
             within(foot).getByRole("link", { name: /^Call / }),
@@ -787,16 +787,9 @@ describe.each(LOOKS)("%s's footer", (look) => {
         expect(within(foot).getByText("Yoga at your pace.")).toBeVisible();
         // No accounts on this site: no column for them.
         expect(within(foot).queryByText("Your account")).toBeNull();
-        // The footer's Book is an outline: the view's filled button is the
-        // page's own. Live's has none: its dock and page carry Book (VB).
-        if (look === "live") {
-            expect(
-                within(foot).queryByRole("link", { name: "Book" }),
-            ).toBeNull();
-        } else {
-            const book = within(foot).getByRole("link", { name: "Book" });
-            expect(book.className).not.toMatch(FILLED);
-        }
+        // Today's footer carries no Book (board FTT-Chrome F): the header,
+        // the bar and the page do.
+        expect(within(foot).queryByRole("link", { name: "Book" })).toBeNull();
         for (const link of within(foot).getAllByRole("link")) {
             const row =
                 TALL.test(link.className) ||

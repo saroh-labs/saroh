@@ -639,6 +639,7 @@ export {
     SiteFooter,
     SiteHeader,
     footerLine,
+    footerPolicies,
     madeWithSarohHref,
     siteMenu,
     siteMenuEntries,

@@ -61,39 +61,6 @@ export function InitialsPlate({
 }
 
 /**
- * A photo tile with no photo yet, drawn as its brief: the small
- * "PHOTOGRAPH" label over the words saying what it should show, as the
- * template renders draw a hero's brief (`showcase/brief-image.ts`). Fills
- * its box, so a tile keeps its shape and is never a blank card.
- */
-export function PhotoBrief({
-    brief,
-    className,
-}: {
-    brief?: string | null;
-    className?: string;
-}) {
-    return (
-        <span
-            data-photo-brief=""
-            className={cn(
-                "bg-site-surface text-site-muted flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center",
-                className,
-            )}
-        >
-            <span aria-hidden="true" className="text-[11px] tracking-[0.14em]">
-                PHOTOGRAPH
-            </span>
-            {brief ? (
-                <span className="text-site-body max-w-[24ch] text-[15px] italic leading-snug [overflow-wrap:anywhere]">
-                    {brief}
-                </span>
-            ) : null}
-        </span>
-    );
-}
-
-/**
  * The owner's note where a photo would be: "No photo yet", in the owner's
  * preview only, never on a page a customer can reach. Anywhere else it
  * draws nothing, and the block lays itself out without the photo.
@@ -129,5 +96,68 @@ export function OwnerPhotoNote({
                 ) : null}
             </span>
         </p>
+    );
+}
+
+/**
+ * A person's initials in an arch on the accent (DEC-295, board FTT-People):
+ * what every person layout draws where their portrait would be, in Classic
+ * and every look. Round on top, square at the foot; the caller gives its
+ * shape (`aspect-[1/1.1]`) and type size. Decoration: the name is always
+ * set as text beside it.
+ */
+export function InitialsArch({
+    name,
+    className,
+}: {
+    name: string;
+    className?: string;
+}) {
+    return (
+        <span
+            aria-hidden="true"
+            data-initials-arch=""
+            className={cn(
+                "bg-site-accent text-site-accent-fg font-site-heading flex w-full select-none items-center justify-center rounded-b-sm rounded-t-full leading-none",
+                className,
+            )}
+        >
+            {initialsOf(name)}
+        </span>
+    );
+}
+
+/**
+ * A photo slot that has no photo but a brief (KTD-5, DEC-295): the words
+ * saying what the photograph will show, under "Photograph", on the
+ * border's tint, as the template renders draw it (`brief-image.ts`). The
+ * caller gives its shape. A slot with neither a photo nor a brief draws
+ * nothing, and its block lays itself out without it.
+ */
+export function PhotoBrief({
+    brief,
+    className,
+}: {
+    /** What the photograph will show; absent, only "Photograph". */
+    brief?: string | null;
+    className?: string;
+}) {
+    return (
+        <div
+            data-photo-brief=""
+            className={cn(
+                "bg-site-border text-site-fg grid w-full place-content-center justify-items-center gap-2 overflow-hidden p-6 text-center",
+                className,
+            )}
+        >
+            <span className="font-site-body text-[12px] uppercase tracking-[0.14em] opacity-70">
+                Photograph
+            </span>
+            {brief ? (
+                <span className="font-site-body max-w-[32ch] text-[15px] italic leading-snug [overflow-wrap:anywhere]">
+                    {brief}
+                </span>
+            ) : null}
+        </div>
     );
 }

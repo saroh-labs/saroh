@@ -60,6 +60,7 @@ import { HEADER_BELOW_BAR } from "@/lib/test-release-chrome";
 import { needsConsent } from "@/lib/trackers";
 import { editionProfile, siteUrlOf } from "@saroh/edition";
 import {
+    footerPolicies,
     reportBusinessHref,
     SiteFooter,
     SiteHeader,
@@ -381,14 +382,15 @@ export default async function SiteLayout({
         !look || accountOf(snapshot.site.style?.account) !== undefined;
     const barLook = headerLookOf(look, chrome);
     const drawnChrome = barLook ?? footerLookOf(look, chrome);
-    const session: SiteSession | null =
-        drawnChrome && accountAreaOn()
-            ? {
-                  signedIn: (await readCustomer()) !== null,
-                  bookings: action?.kind === "book",
-                  orders: takesOrders,
-              }
-            : null;
+    // Every footer offers Your account now (DEC-295, board FTT-Chrome F),
+    // Classic's too; a look's header and menu read it as well.
+    const session: SiteSession | null = accountAreaOn()
+        ? {
+              signedIn: (await readCustomer()) !== null,
+              bookings: action?.kind === "book",
+              orders: takesOrders,
+          }
+        : null;
     // The footer's contact group: the business's public phone and contact
     // email, where customers come and its social links (UX-038, DEC-101,
     // DEC-128), read live. A look's phone menu says the same facts.
@@ -538,6 +540,9 @@ export default async function SiteLayout({
                                     // again, as an outline.
                                     action={action}
                                     session={session}
+                                    // Shipping, Refunds, Privacy and Terms,
+                                    // where the site has those pages.
+                                    policies={footerPolicies(snapshot.pages)}
                                     footer={snapshot.site.footer}
                                     name={snapshot.site.name}
                                     // The header's own menu, listed again at the

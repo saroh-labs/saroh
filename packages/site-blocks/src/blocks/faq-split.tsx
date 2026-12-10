@@ -129,7 +129,7 @@ export function QuestionList({
                     </summary>
                     <p
                         className={cn(
-                            "max-w-[68ch] whitespace-pre-line pb-6 text-[16px] leading-relaxed",
+                            "max-w-[68ch] whitespace-pre-line pb-6 text-[length:var(--site-body-size,16px)] leading-relaxed",
                             !onBand && "text-site-body",
                         )}
                     >

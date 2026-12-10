@@ -271,7 +271,7 @@ export function AccountLookTabs({
                 "min-[1000px]:sticky min-[1000px]:top-28",
             )}
         >
-            <p className="text-site-muted mb-4 hidden text-[12px] font-semibold uppercase tracking-[0.16em] min-[1000px]:block">
+            <p className="text-site-fg mb-4 hidden text-[15px] font-semibold min-[1000px]:block">
                 Your account
             </p>
             <div className="relative">

@@ -269,6 +269,7 @@ export function ProductGridFieldsView({
                 />
             </Field>
             <LayoutWordField
+                field="moreLabel"
                 label="Link to the whole shop"
                 value={c.moreLabel}
                 fallback="See the whole shop"

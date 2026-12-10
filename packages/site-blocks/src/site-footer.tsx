@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
-import { chromeAction, footerLookOf } from "./look-chrome";
-import { LookFooter } from "./look-footer";
+import { footerLookOf } from "./look-chrome";
+import { BoardFooter, LookFooter } from "./look-footer";
 import type { SiteContact } from "./site-footer-contact";
 import {
     FOOTER_LINK,
@@ -88,6 +88,25 @@ export function madeWithSarohHref(
     return `${sarohSite}/?ref=${encodeURIComponent(referralCode)}`;
 }
 
+/** A path a policy page is at: shipping, delivery, refunds, returns, privacy, terms. */
+const POLICY_PATH =
+    /^\/(shipping|delivery|refunds?|returns|privacy|privacy-policy|terms|terms-of-service|terms-and-conditions)\/?$/i;
+
+/**
+ * The site's policy pages for today's footer's closing row (board
+ * FTT-Chrome F): each page the site has at a policy's path, under the
+ * page's own title, in the order the site lists them. None, none drawn.
+ */
+export function footerPolicies(
+    pages: readonly { path: string; title?: string | null }[],
+): { label: string; href: string }[] {
+    return pages.flatMap((page) =>
+        POLICY_PATH.test(page.path) && page.title?.trim()
+            ? [{ label: page.title.trim(), href: page.path }]
+            : [],
+    );
+}
+
 /** The merchant's own footer block, when it is more than a line. */
 const WRITTEN_PROSE =
     /* The merchant's footer text colour governs, not the prose defaults —
@@ -144,11 +163,17 @@ export function SiteFooter({
     basePath = "",
     now,
     look,
-    action = null,
     session = null,
     chrome = null,
     navigation,
+    policies = [],
 }: {
+    /**
+     * The site's policy pages (`footerPolicies`): Shipping, Refunds,
+     * Privacy, Terms where the site has them, in today's footer's closing
+     * row (board FTT-Chrome F).
+     */
+    policies?: readonly { label: string; href: string }[];
     /**
      * The site's menu: the `band`, `line` and `address` footers list it
      * (the FTT chrome boards). Absent, they list none.
@@ -166,7 +191,10 @@ export function SiteFooter({
      * Classic, unchanged.
      */
     look?: LookId | null;
-    /** The site's main action, an outline in a look's footer; Classic draws none. */
+    /**
+     * The site's main action. Today's footer draws none (DEC-295, board
+     * FTT-Chrome F): the header, the bar and the page carry it.
+     */
     action?: { label: string; href: string } | null;
     /** Who is signed in, for a look's "Your account" (drawn in the browser). */
     session?: SiteSession | null;
@@ -212,9 +240,44 @@ export function SiteFooter({
             linkClassName={FOOTER_LINK}
         />
     ) : null;
+    const shownPolicies = policies.map((item) => ({
+        label: item.label,
+        href: underBasePath(basePath, item.href),
+    }));
+    const one = written ? footerLine(written) : null;
+    const oneLine =
+        one && one.value !== "" ? (
+            one.kind === "html" ? (
+                <span
+                    // Sanitized at publish — see the safety note above.
+                    dangerouslySetInnerHTML={{ __html: one.value }}
+                />
+            ) : (
+                one.value
+            )
+        ) : null;
+    const ownBlock =
+        written && one === null ? (
+            written.format === "html" ? (
+                <div
+                    className={WRITTEN_PROSE}
+                    // Sanitized at publish — see the safety note above.
+                    dangerouslySetInnerHTML={{ __html: written.value }}
+                />
+            ) : (
+                <p className="text-site-footer-muted m-0 whitespace-pre-wrap text-[15px]">
+                    {written.value}
+                </p>
+            )
+        ) : null;
+    const credits = credit ? (
+        <>
+            <MadeWithSaroh credit={credit} />
+            {credit.reportHref ? <ReportLink href={credit.reportHref} /> : null}
+        </>
+    ) : null;
     const drawn = footerLookOf(look, chrome);
     if (drawn) {
-        const one = written ? footerLine(written) : null;
         return (
             <LookFooter
                 look={drawn}
@@ -223,61 +286,16 @@ export function SiteFooter({
                     label: item.label,
                     href: underBasePath(basePath, item.href),
                 }))}
+                policies={shownPolicies}
                 words={chrome?.words}
                 now={now}
                 name={name}
-                line={
-                    one && one.value !== "" ? (
-                        one.kind === "html" ? (
-                            <span
-                                // Sanitized at publish — see the safety note above.
-                                dangerouslySetInnerHTML={{ __html: one.value }}
-                            />
-                        ) : (
-                            one.value
-                        )
-                    ) : null
-                }
-                block={
-                    written && one === null ? (
-                        written.format === "html" ? (
-                            <div
-                                className={WRITTEN_PROSE}
-                                // Sanitized at publish — see the safety note above.
-                                dangerouslySetInnerHTML={{
-                                    __html: written.value,
-                                }}
-                            />
-                        ) : (
-                            <p className="text-site-footer-muted m-0 whitespace-pre-wrap text-[15px]">
-                                {written.value}
-                            </p>
-                        )
-                    ) : null
-                }
-                action={
-                    action
-                        ? {
-                              label:
-                                  chromeAction(action, chrome)?.label ??
-                                  action.label,
-                              href: underBasePath(basePath, action.href),
-                          }
-                        : null
-                }
+                line={oneLine}
+                block={ownBlock}
                 contact={contact}
                 session={session}
                 basePath={basePath}
-                closing={
-                    credit ? (
-                        <>
-                            <MadeWithSaroh credit={credit} />
-                            {credit.reportHref ? (
-                                <ReportLink href={credit.reportHref} />
-                            ) : null}
-                        </>
-                    ) : null
-                }
+                closing={credits}
                 cookieChoices={cookieChoices}
                 owner={owner}
             />
@@ -295,13 +313,30 @@ export function SiteFooter({
             />
         );
     }
-    // Over the columns the name leads, so the closing line doesn't say it
-    // again; with no columns it is the line, as it always was.
+    // Today's footer (DEC-295, board FTT-Chrome F) wherever there is a
+    // fact or an account to show; with neither, the closing line alone.
+    if (facts || session) {
+        return (
+            <BoardFooter
+                name={name}
+                line={oneLine}
+                block={ownBlock}
+                contact={contact}
+                session={session}
+                basePath={basePath}
+                words={chrome?.words}
+                now={now}
+                closing={credits}
+                cookieChoices={cookieChoices}
+                owner={owner}
+                policies={shownPolicies}
+            />
+        );
+    }
+    // No columns: the closing line, the site's name when nothing is written.
     const line = written
         ? footerLine(written)
-        : facts
-          ? null
-          : { kind: "text" as const, value: name.trim() };
+        : { kind: "text" as const, value: name.trim() };
     const hasLine = line !== null && line.value !== "";
     const closing = hasLine || Boolean(credit) || cookieChoices;
     const block = written !== null && line === null;
@@ -309,25 +344,12 @@ export function SiteFooter({
     return (
         <footer
             data-site-footer=""
-            className={`border-site-border bg-site-footer-bg text-site-footer-fg font-site-body w-full border-t pb-7 ${facts ? "pt-[var(--site-section-padding)]" : "pt-5"}`}
+            className="border-site-border bg-site-footer-bg text-site-footer-fg font-site-body w-full border-t pb-7 pt-5"
         >
             {/* The margins inside the column, as in the left layout below,
                 so the footer lines up with the header and the page. */}
             <div className="max-w-site-content mx-auto px-5 sm:px-[var(--site-page-margin)]">
-                {facts ? (
-                    <div className="pb-9">
-                        <p
-                            data-site-footer-name=""
-                            className="font-site-heading m-0 mb-7 text-balance text-[calc(1.375rem*var(--site-heading-scale,1))] font-semibold leading-tight tracking-[-0.02em]"
-                        >
-                            {name.trim()}
-                        </p>
-                        {facts}
-                    </div>
-                ) : null}
-                <div
-                    className={`text-center text-[12.5px] ${facts && (closing || block || owner) ? "border-site-footer-fg/20 border-t pt-5" : ""}`}
-                >
+                <div className="text-center text-[12.5px]">
                     {written && block ? (
                         written.format === "html" ? (
                             <div

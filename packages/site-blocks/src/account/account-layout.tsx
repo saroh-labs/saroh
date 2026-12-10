@@ -212,7 +212,7 @@ function LayoutTabs({
             ) : (
                 <p
                     className={cn(
-                        "text-site-muted mb-4 hidden text-[12px] font-semibold uppercase tracking-[0.16em]",
+                        "text-site-fg mb-4 hidden text-[15px] font-semibold",
                         sideOnly,
                     )}
                 >

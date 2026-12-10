@@ -70,6 +70,8 @@ const WORD_LABELS: Record<ChromeWord, string> = {
     call: "Call link",
     whatsapp: "WhatsApp link",
     pages: "Pages heading",
+    email: "Email link",
+    account: "Your account heading",
 };
 
 /** The main button's own words depend on what the site offers. */

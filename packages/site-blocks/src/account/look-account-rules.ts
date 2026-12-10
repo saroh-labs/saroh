@@ -67,15 +67,18 @@ function within(scope: string, selector: string): string {
         .join(",\n");
 }
 
-/** The eyebrow a card's title reads as under Folio and Quiet. */
+/**
+ * A card's title under Folio and Quiet: sentence case in the body face,
+ * 15px, 600, never tracked capitals (DEC-295, Q14; hallmark floor).
+ */
 const EYEBROW = `
                 font-family: var(--site-font-body);
-                font-size: 12px;
+                font-size: 15px;
                 font-weight: 600;
                 line-height: 1.4;
-                letter-spacing: 0.16em;
-                text-transform: uppercase;
-                color: hsl(var(--site-muted));`;
+                letter-spacing: 0;
+                text-transform: none;
+                color: hsl(var(--site-fg));`;
 
 /** Each look's card, card title, row title and tag. */
 const LOOK_PARTS: Record<

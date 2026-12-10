@@ -436,10 +436,16 @@ describe("the look reaches every block", () => {
             { type: "faq", content: { items: [{ q: "Q", a: "A" }] } },
         ];
         for (const s of sections) {
-            const plain = renderToStaticMarkup(<SectionRenderer section={s} />);
             for (const look of [...LOOK_IDS, undefined] as (
                 LookId | undefined
             )[]) {
+                // A text's h2 takes the look's section size (DEC-295).
+                const plain = renderToStaticMarkup(
+                    <SectionRenderer
+                        section={s}
+                        look={s.type === "faq" ? undefined : look}
+                    />,
+                );
                 for (const owner of [true, false]) {
                     expect(
                         renderToStaticMarkup(

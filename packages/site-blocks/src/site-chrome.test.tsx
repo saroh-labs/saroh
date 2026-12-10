@@ -773,7 +773,7 @@ describe("the site footer's contact line (UX-038)", () => {
             />,
         );
         expect(
-            screen.getByRole("link", { name: "hi@pulse.example" }),
+            screen.getByRole("link", { name: "Email us hi@pulse.example" }),
         ).toHaveAttribute("href", "mailto:hi@pulse.example");
     });
 

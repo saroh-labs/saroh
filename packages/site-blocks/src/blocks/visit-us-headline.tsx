@@ -110,54 +110,88 @@ export function VisitUsHeadline({
                     {extraLine}
                 </p>
             ) : null}
-            {directions || phone || whatsapp ? (
-                <p className="flex flex-wrap gap-3">
-                    {directions ? (
-                        <a
-                            href={directions}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={layoutButton(
-                                look,
-                                "fill",
-                                "gap-2 max-[479px]:w-full",
-                            )}
-                        >
-                            <LookIcon name="pin" look={look} size={18} />
-                            {directionsLabel ?? "Directions"}
-                        </a>
-                    ) : null}
-                    {phone ? (
-                        <a
-                            href={ctaHref(
-                                { kind: "call", number: phone },
-                                noPage,
-                            )}
-                            className={layoutButton(look, "outline", "gap-2")}
-                        >
-                            <LookIcon name="call" look={look} size={18} />
-                            <span>
-                                {`${callLabel ?? "Call"} `}
-                                {phoneText(phone)}
-                            </span>
-                        </a>
-                    ) : null}
-                    {whatsapp ? (
-                        <a
-                            href={whatsapp}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={layoutButton(look, "outline", "gap-2")}
-                        >
-                            <SocialIcon
-                                network="whatsapp"
-                                className="size-[18px]"
-                            />
-                            {whatsappLabel ?? "WhatsApp"}
-                        </a>
-                    ) : null}
-                </p>
-            ) : null}
+            <VisitButtons
+                look={look}
+                phone={phone}
+                directions={directions}
+                directionsLabel={directionsLabel}
+                callLabel={callLabel}
+                whatsapp={whatsapp}
+                whatsappLabel={whatsappLabel}
+                withNumber
+            />
         </section>
+    );
+}
+
+/**
+ * Directions (filled, a pin), Call and WhatsApp (outlines, their marks),
+ * each only when the business has it: Visit us's `headline` and `default`
+ * layouts (boards FTB-VisitUs A, E). `withNumber`: Call says the number;
+ * otherwise only the word, the number kept for a screen reader.
+ */
+export function VisitButtons({
+    look,
+    phone,
+    directions,
+    directionsLabel = null,
+    callLabel = null,
+    whatsapp = null,
+    whatsappLabel = null,
+    withNumber = false,
+}: {
+    look?: LookId;
+    phone: string | null;
+    directions: string | null;
+    directionsLabel?: string | null;
+    callLabel?: string | null;
+    whatsapp?: string | null;
+    whatsappLabel?: string | null;
+    withNumber?: boolean;
+}) {
+    if (!directions && !phone && !whatsapp) return null;
+    return (
+        <p className="flex flex-wrap gap-3">
+            {directions ? (
+                <a
+                    href={directions}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={layoutButton(
+                        look,
+                        "fill",
+                        "gap-2 max-[479px]:w-full",
+                    )}
+                >
+                    <LookIcon name="pin" look={look} size={18} />
+                    {directionsLabel ?? "Directions"}
+                </a>
+            ) : null}
+            {phone ? (
+                <a
+                    href={ctaHref({ kind: "call", number: phone }, noPage)}
+                    className={layoutButton(look, "outline", "gap-2")}
+                >
+                    <LookIcon name="call" look={look} size={18} />
+                    <span>
+                        {callLabel ?? "Call"}
+                        <span className={withNumber ? undefined : "sr-only"}>
+                            {` ${phoneText(phone)}`}
+                        </span>
+                    </span>
+                </a>
+            ) : null}
+            {whatsapp ? (
+                <a
+                    href={whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={layoutButton(look, "outline", "gap-2")}
+                >
+                    <SocialIcon network="whatsapp" className="size-[18px]" />
+                    {whatsappLabel ?? "WhatsApp"}
+                </a>
+            ) : null}
+        </p>
     );
 }

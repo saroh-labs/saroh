@@ -159,27 +159,17 @@ export function TimetableByClass({
     );
 }
 
-/** One date of a class: when, its places in words, and Book or Waitlist. */
-function ClassDate({
-    session,
-    show,
-    look,
-}: {
-    session: TimetableSession;
-    show: TimetableShow;
-    look?: LookId;
-}) {
+/**
+ * What a session offers (5 Dec): its places in words, whether it is full
+ * and offers its waitlist (classes only, while the owner offers them),
+ * where Book or the waitlist goes, the button's words and its name for a
+ * screen reader. Shared by By class and the week's layouts.
+ */
+export function sessionAct(session: TimetableSession, show: TimetableShow) {
     const when = `${dayLabel(session.date, true)}, ${clockWords(session.time)}`;
     const full = session.placesLeft <= 0;
-    // Waitlists are for classes (more than one place), as on the booking
-    // page, and only while the merchant offers them (5 Dec).
     const waitlist = full && offersWaitlist(session, show);
     const word = placesWord(session, show.places, show.placesFrom);
-    const status = full
-        ? waitlist
-            ? "Full, join the waitlist"
-            : "Full"
-        : (word?.text ?? "Open");
     const href = !show.bookHref
         ? undefined
         : full
@@ -192,6 +182,35 @@ function ClassDate({
             ? (show.waitlistWord ?? "Waitlist")
             : null
         : (show.bookWord ?? "Book");
+    const name = full
+        ? actionName(
+              show.waitlistWord,
+              "Join the waitlist: ",
+              `${session.serviceName}, ${when}`,
+          )
+        : actionName(show.bookWord, "Book ", `${session.serviceName}, ${when}`);
+    return { when, full, waitlist, word, href, action, name };
+}
+
+/** One date of a class: when, its places in words, and Book or Waitlist. */
+function ClassDate({
+    session,
+    show,
+    look,
+}: {
+    session: TimetableSession;
+    show: TimetableShow;
+    look?: LookId;
+}) {
+    const { when, full, waitlist, word, href, action, name } = sessionAct(
+        session,
+        show,
+    );
+    const status = full
+        ? waitlist
+            ? "Full, join the waitlist"
+            : "Full"
+        : (word?.text ?? "Open");
     const body = (
         <>
             <span className="grid min-w-0 gap-0.5">
@@ -225,19 +244,7 @@ function ClassDate({
     return href ? (
         <a
             href={href}
-            aria-label={
-                full
-                    ? actionName(
-                          show.waitlistWord,
-                          "Join the waitlist: ",
-                          `${session.serviceName}, ${when}`,
-                      )
-                    : actionName(
-                          show.bookWord,
-                          "Book ",
-                          `${session.serviceName}, ${when}`,
-                      )
-            }
+            aria-label={name}
             className={cn(
                 row,
                 "hover:bg-site-bg/60 focus-visible:ring-site-fg focus-visible:ring-offset-site-bg -mx-2 rounded-[var(--site-radius)] px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",

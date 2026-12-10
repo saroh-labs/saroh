@@ -13,6 +13,10 @@ import {
 import { InitialsPlate } from "./no-photo";
 
 /**
+ * PARKED (DEC-295, 10 Dec 2026): every look now draws the team as its
+ * board FTT-People C does (`person.tsx`, `TeamGrid`). Kept compiling and
+ * tested, not deleted, so it can come back if the owner asks.
+ *
  * A team under a look (DEC-172, plan U6, #1094), as each look's Home and
  * About boards draw the teachers (VA01/VA04, VD01/VD04, VB01/VB04):
  *
