@@ -169,7 +169,7 @@ describe("/website-library", () => {
             within(looks)
                 .getAllByRole("radio")
                 .map((r) => r.textContent),
-        ).toEqual(["Classic", "Quiet", "Folio", "Live"]);
+        ).toEqual(["Quiet"]); // the one look offered (DEC-295)
         expect(
             screen.getByRole("radiogroup", { name: "Colours" }),
         ).toBeTruthy();
@@ -189,16 +189,15 @@ describe("/website-library", () => {
         );
         expect(hero.title).toBe("Top of the page, Split layout, preview");
 
-        fireEvent.click(within(looks).getByRole("radio", { name: "Live" }));
         fireEvent.click(
             within(screen.getByRole("radiogroup", { name: "Cards" })).getByRole(
                 "radio",
                 { name: "Flat" },
             ),
         );
-        expect(window.location.search).toBe("?look=live&cards=flat");
+        expect(window.location.search).toBe("?cards=flat");
         expect(frameOf("Top of the page").getAttribute("src")).toBe(
-            "/library-preview/hero?variant=split&look=live&cards=flat",
+            "/library-preview/hero?variant=split&cards=flat",
         );
 
         // Phone lays the frame out at a phone's width; the address says so.
@@ -227,13 +226,14 @@ describe("/website-library", () => {
             "/website-library?look=folio&palette=tide&look2=x",
         );
         render(<WebsiteLibraryRoute />);
+        // A hidden look's old address (DEC-295) opens in Quiet.
         expect(
             screen
-                .getByRole("radio", { name: "Folio" })
+                .getByRole("radio", { name: "Quiet" })
                 .getAttribute("aria-checked"),
         ).toBe("true");
         expect(frameOf("Timetable").getAttribute("src")).toBe(
-            "/library-preview/timetable?variant=byClass&look=folio&palette=tide",
+            "/library-preview/timetable?variant=byClass&palette=tide",
         );
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { LookChoice, LookId } from "@saroh/block-contract";
 import { LOOKS, lookSuggestion } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
@@ -23,17 +23,12 @@ import {
     PickerFoot,
     PickerHeader,
 } from "../brand-picker";
+import { lookChoices } from "../look-picker";
 import type { LookPreviewSource } from "../look-preview";
 import { LookPreview, lookTakenWords } from "../look-preview";
 import { LookThumbnail } from "../look-thumbnail";
 import { PaidRefusal } from "../paid-refusal";
 import { DraftTools } from "./draft-tools";
-
-/** A choice in the Look row: one of the looks, or Classic. */
-export type LookChoice = LookId | "classic";
-
-/** The row's order (plan U16): today's look first, then the new three. */
-const ORDER: readonly LookChoice[] = ["classic", "quiet", "folio", "live"];
 
 const CLASSIC = {
     name: "Classic",
@@ -46,28 +41,9 @@ export function lookName(look: LookId | null | undefined): string {
     return look ? LOOKS[look].name : CLASSIC.name;
 }
 
-/**
- * The looks the row offers (DEC-172, KD12). While `SITE_LOOKS` is on for
- * the business, all four, for every site: the suggestion is the only
- * industry signal. Off, a Classic site is offered none (the row is not
- * drawn), and a site whose draft or live site has a look keeps only those
- * and Classic, so the owner can always go back, and back again.
- */
-export function lookChoices({
-    available,
-    draftLook,
-    liveLook,
-}: {
-    available: boolean;
-    draftLook: LookId | null;
-    liveLook: LookId | null;
-}): LookChoice[] {
-    if (available) return [...ORDER];
-    if (!draftLook && !liveLook) return [];
-    return ORDER.filter(
-        (c) => c === "classic" || c === draftLook || c === liveLook,
-    );
-}
+// One rule for both panels, DEC-295's hidden looks with it.
+export { lookChoices };
+export type { LookChoice };
 
 /**
  * The one line under the row: a failed save, else that the chosen look
@@ -182,7 +158,7 @@ export function LookPicker({
     const [switching, setSwitching] = useState<LookChoice | null>(null);
     const [keep, setKeep] = useState<"keep" | "use">("keep");
     const draftLook = style.look ?? null;
-    const choices = lookChoices({ available, draftLook, liveLook });
+    const choices = lookChoices({ available, draftLook, liveLook, published });
     if (choices.length === 0) return null;
 
     const current: LookChoice = draftLook ?? "classic";
