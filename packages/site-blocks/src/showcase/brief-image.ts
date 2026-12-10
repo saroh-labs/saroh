@@ -74,12 +74,14 @@ export function briefImage(
     const fontSize = Math.round(
         Math.min(width, height) / (corner ? 34 : upper ? 26 : 20),
     );
-    // Inside the middle of the width (60%, or 30% at the top), whatever
-    // the block crops to.
+    // Inside the middle of the width (60%, or 30% at the top), and never
+    // wider than a tall tile's crop of the middle (a lookbook's 2:3 shows
+    // about 60% of the height across), so no crop cuts a line's ends.
     const perLine = Math.max(
         12,
         Math.floor(
-            (Math.min(width, height * 1.2) * (corner ? 0.3 : 0.6)) /
+            (Math.min(width, height * 1.2, height * 0.85) *
+                (corner ? 0.3 : 0.6)) /
                 (fontSize * 0.52),
         ),
     );
