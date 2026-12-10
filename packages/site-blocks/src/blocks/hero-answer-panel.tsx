@@ -86,6 +86,8 @@ export interface AnswerHeroProps {
     service?: PanelService;
     /** Sample products (fixtures, tests): the Shelf. */
     products?: readonly ShopListingCard[];
+    /** The site whose bag the Shelf's Add fills, where it takes orders (D22). */
+    bagSite?: string | null;
     now?: Date;
     /** The hero's Centered layout, drawn when the panel has nothing to say. */
     fallback: ReactNode;
@@ -453,6 +455,7 @@ function Panel(props: PanelProps & { kind: Kind; shelf: ShelfLoad }) {
                 level={props.level}
                 load={props.shelf}
                 canvas={props.siteId === undefined && !props.products}
+                bagSite={props.bagSite ?? null}
             />
         );
     }

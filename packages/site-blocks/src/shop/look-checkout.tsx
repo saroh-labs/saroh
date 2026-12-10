@@ -70,6 +70,7 @@ import {
     STANDING_POLL_MS,
     STANDING_POLL_TRIES,
 } from "./checkout-helpers";
+import { CodeField, codeSettled, readCode } from "./code-field";
 import { shopStyles } from "./look-shop";
 import { orderConfirmationHref } from "./order-confirmation";
 import { readPendingCheckout, writePendingCheckout } from "./pending-checkout";
@@ -399,6 +400,10 @@ export function LookCheckout({
     // The GSTIN stays in this page's memory only, like the note.
     const [gstin, setGstin] = useState("");
     const [gstOpen, setGstOpen] = useState(false);
+    // "Have a code?" in the order (D63): the bag's field, the bag's rules.
+    const [codeOpen, setCodeOpen] = useState(false);
+    const [codeInput, setCodeInput] = useState<string | null>(null);
+    const [codeError, setCodeError] = useState<string | null>(null);
     const [stop, setStop] = useState<string | null>(null);
     const [source] = useState(readQrSource);
     const session = useRef<{ close: () => void } | null>(null);
@@ -615,6 +620,24 @@ export function LookCheckout({
         discount?.applied === true && discount.code === draft.code
             ? discount.code
             : null;
+    const settled = draft.code === null || codeSettled(quote, draft.code);
+    const codeNote =
+        codeError ??
+        (settled && draft.code && discount && !discount.applied
+            ? discount.message
+            : null);
+    function applyCode() {
+        const { code: next, error } = readCode(codeInput ?? draft.code ?? "");
+        setCodeError(error);
+        if (!next) return;
+        setCodeInput(next);
+        change((d) => ({ ...d, code: next }));
+    }
+    function removeCode() {
+        setCodeInput("");
+        setCodeError(null);
+        change((d) => ({ ...d, code: null }));
+    }
     const busy = paying.kind === "starting";
     const total = quote ? formatAmount(quote.total, quote.currency) : "";
     const held = busy
@@ -632,6 +655,8 @@ export function LookCheckout({
         quote.fulfilment === way &&
         held === null &&
         pay !== null &&
+        // A code just applied is priced before anything is paid.
+        settled &&
         !busy;
     const ready =
         way === "PICKUP" &&
@@ -819,115 +844,145 @@ export function LookCheckout({
     const panel = look === "live" ? cn(shape.panel, "p-5") : undefined;
 
     // The order: lines, code, the way, the total and its GST.
-    const summary = quote ? (
-        <>
-            <ul className="mt-3 text-[15px]">
-                {quote.lines
-                    .filter((l) => l.state !== "gone")
-                    .map((l) => (
-                        <li
-                            key={lineKey(l)}
-                            data-checkout-line=""
-                            className={cn(
-                                "border-site-border flex gap-3 border-b py-3",
-                                look
-                                    ? "items-start"
-                                    : "items-center border-dotted",
-                            )}
-                        >
-                            {l.image ? (
-                                <img
-                                    src={l.image.url}
-                                    alt=""
-                                    width={look ? 56 : 48}
-                                    height={look ? 56 : 48}
-                                    {...siteImage("below", {
-                                        src: l.image.url,
-                                        sizes: look ? "56px" : "48px",
-                                    })}
-                                    className={cn(
-                                        "rounded-site-photo shrink-0 object-cover",
-                                        look ? "size-14" : "size-12",
-                                    )}
-                                />
-                            ) : null}
-                            {look ? (
-                                // A look's line (Checkout A): the name, its
-                                // option and how many, one under another.
-                                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                                    <span className="block font-semibold">
-                                        {l.name}
-                                    </span>
-                                    {l.variantTitle ? (
-                                        <span className="text-site-muted block text-[14px]">
-                                            {l.variantTitle}
+    // Drawn twice (the phone's fold, the wide aside): `where` keeps ids apart.
+    const summary = (where: string) =>
+        quote ? (
+            <>
+                <ul className="mt-3 text-[15px]">
+                    {quote.lines
+                        .filter((l) => l.state !== "gone")
+                        .map((l) => (
+                            <li
+                                key={lineKey(l)}
+                                data-checkout-line=""
+                                className={cn(
+                                    "border-site-border flex gap-3 border-b py-3",
+                                    look
+                                        ? "items-start"
+                                        : "items-center border-dotted",
+                                )}
+                            >
+                                {l.image ? (
+                                    <img
+                                        src={l.image.url}
+                                        alt=""
+                                        width={look ? 56 : 48}
+                                        height={look ? 56 : 48}
+                                        {...siteImage("below", {
+                                            src: l.image.url,
+                                            sizes: look ? "56px" : "48px",
+                                        })}
+                                        className={cn(
+                                            "rounded-site-photo shrink-0 object-cover",
+                                            look ? "size-14" : "size-12",
+                                        )}
+                                    />
+                                ) : null}
+                                {look ? (
+                                    // A look's line (Checkout A): the name, its
+                                    // option and how many, one under another.
+                                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                        <span className="block font-semibold">
+                                            {l.name}
                                         </span>
-                                    ) : null}
-                                    <span className="text-site-muted block text-[14px] tabular-nums">
-                                        Qty {l.quantity}
+                                        {l.variantTitle ? (
+                                            <span className="text-site-muted block text-[14px]">
+                                                {l.variantTitle}
+                                            </span>
+                                        ) : null}
+                                        <span className="text-site-muted block text-[14px] tabular-nums">
+                                            Qty {l.quantity}
+                                        </span>
                                     </span>
+                                ) : (
+                                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                                        {l.quantity} × {l.name}
+                                        {l.variantTitle
+                                            ? `, ${l.variantTitle.toLowerCase()}`
+                                            : ""}
+                                    </span>
+                                )}
+                                <span className="tabular-nums">
+                                    {formatAmount(l.amount, quote.currency)}
                                 </span>
-                            ) : (
-                                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                                    {l.quantity} × {l.name}
-                                    {l.variantTitle
-                                        ? `, ${l.variantTitle.toLowerCase()}`
-                                        : ""}
-                                </span>
-                            )}
-                            <span className="tabular-nums">
-                                {formatAmount(l.amount, quote.currency)}
-                            </span>
-                        </li>
-                    ))}
-            </ul>
-            <dl className="text-[15px]">
-                {look ? (
-                    // What the lines come to, before a code and the way
-                    // (Checkout A's sum rows).
-                    <div className="border-site-border flex gap-3 border-b py-3">
-                        <dt className="flex-1">Subtotal</dt>
-                        <dd className="tabular-nums">
-                            {formatAmount(quote.subtotal, quote.currency)}
+                            </li>
+                        ))}
+                </ul>
+                {applied ? null : (
+                    <CodeField
+                        site={`${ids}-${where}`}
+                        open={codeOpen || draft.code !== null}
+                        onOpen={() => setCodeOpen(true)}
+                        value={codeInput ?? draft.code ?? ""}
+                        onChange={(v) => {
+                            setCodeInput(v);
+                            setCodeError(null);
+                        }}
+                        onApply={applyCode}
+                        checking={!settled}
+                        applied={null}
+                        note={codeNote}
+                    />
+                )}
+                <dl className="text-[15px]">
+                    {look ? (
+                        // What the lines come to, before a code and the way
+                        // (Checkout A's sum rows).
+                        <div className="border-site-border flex gap-3 border-b py-3">
+                            <dt className="flex-1">Subtotal</dt>
+                            <dd className="tabular-nums">
+                                {formatAmount(quote.subtotal, quote.currency)}
+                            </dd>
+                        </div>
+                    ) : null}
+                    {applied && discount?.applied ? (
+                        <div className="border-site-border flex gap-3 border-b border-dotted py-3">
+                            <dt className="flex flex-1 items-baseline gap-3">
+                                Code {discount.code}
+                                <button
+                                    type="button"
+                                    onClick={removeCode}
+                                    aria-label={`Remove code ${discount.code}`}
+                                    className={cn(shape.link, "text-[13.5px]")}
+                                >
+                                    Remove
+                                </button>
+                            </dt>
+                            <dd className="tabular-nums">
+                                −{formatAmount(discount.amount, quote.currency)}
+                            </dd>
+                        </div>
+                    ) : null}
+                    {chosen ? (
+                        <div className="border-site-border flex gap-3 border-b border-dotted py-3">
+                            <dt className="flex-1">{chosen.label}</dt>
+                            <dd className="tabular-nums">
+                                {chosen.fee
+                                    ? formatAmount(chosen.fee, quote.currency)
+                                    : "Free"}
+                            </dd>
+                        </div>
+                    ) : null}
+                    <div className="flex items-baseline gap-3 pt-4">
+                        <dt className="flex-1 text-[17px] font-semibold">
+                            Total
+                        </dt>
+                        <dd
+                            data-checkout-total=""
+                            className="font-site-heading text-[calc(1.75rem*var(--site-heading-scale,1))] tabular-nums"
+                        >
+                            {total}
                         </dd>
                     </div>
+                </dl>
+                {quote.gst ? (
+                    <p className="text-site-body mt-1 text-[13.5px]">
+                        Includes {formatAmount(quote.gst, quote.currency)}{" "}
+                        {taxWordOf(seller)}.
+                    </p>
                 ) : null}
-                {applied && discount?.applied ? (
-                    <div className="border-site-border flex gap-3 border-b border-dotted py-3">
-                        <dt className="flex-1">Code {discount.code}</dt>
-                        <dd className="tabular-nums">
-                            −{formatAmount(discount.amount, quote.currency)}
-                        </dd>
-                    </div>
-                ) : null}
-                {chosen ? (
-                    <div className="border-site-border flex gap-3 border-b border-dotted py-3">
-                        <dt className="flex-1">{chosen.label}</dt>
-                        <dd className="tabular-nums">
-                            {chosen.fee
-                                ? formatAmount(chosen.fee, quote.currency)
-                                : "Free"}
-                        </dd>
-                    </div>
-                ) : null}
-                <div className="flex items-baseline gap-3 pt-4">
-                    <dt className="flex-1 text-[17px] font-semibold">Total</dt>
-                    <dd
-                        data-checkout-total=""
-                        className="font-site-heading text-[calc(1.75rem*var(--site-heading-scale,1))] tabular-nums"
-                    >
-                        {total}
-                    </dd>
-                </div>
-            </dl>
-            {quote.gst ? (
-                <p className="text-site-body mt-1 text-[13.5px]">
-                    Includes {formatAmount(quote.gst, quote.currency)}{" "}
-                    {taxWordOf(seller)}.
-                </p>
-            ) : null}
-        </>
-    ) : null;
+            </>
+        ) : null;
 
     // Step 3's foot: what paying says, or the button. Every failure sits
     // above the button that failed, in the site's error colour.
@@ -1138,7 +1193,7 @@ export function LookCheckout({
                         <span className="tabular-nums">{total}</span>
                     </summary>
                     <div className="pb-4">
-                        {summary}
+                        {summary("fold")}
                         <button
                             type="button"
                             onClick={openBag}
@@ -1626,7 +1681,7 @@ export function LookCheckout({
                             Edit bag
                         </button>
                     </div>
-                    {summary}
+                    {summary("aside")}
                 </aside>
             </div>
 

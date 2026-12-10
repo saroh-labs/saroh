@@ -100,6 +100,8 @@ type HeroProps = LookProps & {
     service?: PanelService;
     /** Products to draw the Shelf from instead of reading (fixtures). */
     products?: readonly ShopListingCard[];
+    /** The site whose bag the Shelf's Add fills, set only where it takes orders. */
+    bagSite?: string | null;
     /**
      * Which modules the site's own routes need are on (KTD-9), from the
      * live site's reads. Absent: every button is drawn as it is.
@@ -166,6 +168,7 @@ export default function HeroSection(props: HeroProps) {
                 today={today}
                 service={props.service}
                 products={props.products}
+                bagSite={props.bagSite}
                 now={now}
                 fallback={centered}
             />

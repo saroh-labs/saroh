@@ -575,3 +575,110 @@ describe("a QR visit", () => {
         );
     });
 });
+
+describe("a discount code in the order (D63)", () => {
+    /** The quote with SAVE10 taking ₹56 off, and any other code refused. */
+    function codeApi() {
+        const quote = vi.fn(
+            (body: { fulfilment?: string; discountCode?: string }) => {
+                const code = body.discountCode;
+                const discount =
+                    code === undefined
+                        ? null
+                        : code === "SAVE10"
+                          ? { code, applied: true as const, amount: "56.00" }
+                          : {
+                                code,
+                                applied: false as const,
+                                reason: "UNKNOWN",
+                                message: "That code isn't one we have.",
+                            };
+                return Promise.resolve({
+                    ok: true as const,
+                    data: { ...quoting(body), discount },
+                });
+            },
+        );
+        const { api, start } = makeApi();
+        return { api: { ...api, quote }, quote, start };
+    }
+
+    const order = () =>
+        screen.findByRole("complementary", { name: "Your order" });
+
+    it("applies a code, shows its saving, sends it, and takes it off", async () => {
+        pickupDraft();
+        const { api, quote, start } = codeApi();
+        draw({ look: "folio", api, openCheckout: fakeWindow().openCheckout });
+        const aside = await order();
+        await press(
+            within(aside).getByRole("button", { name: "Have a code?" }),
+        );
+        fireEvent.change(within(aside).getByLabelText("Discount code"), {
+            target: { value: " save10 " },
+        });
+        await press(within(aside).getByRole("button", { name: "Apply" }));
+        await waitFor(() =>
+            expect(quote).toHaveBeenLastCalledWith(
+                expect.objectContaining({ discountCode: "SAVE10" }),
+            ),
+        );
+        expect(await within(aside).findByText(/−₹56/)).toBeVisible();
+        await waitFor(() => expect(button()).toBeEnabled());
+        await press(placeIt());
+        expect(start).toHaveBeenCalledWith(
+            expect.objectContaining({ discountCode: "SAVE10" }),
+        );
+    });
+
+    it("takes an applied code off with Remove", async () => {
+        pickupDraft();
+        const { api, quote } = codeApi();
+        draw({ look: "quiet", api });
+        const aside = await order();
+        await press(
+            within(aside).getByRole("button", { name: "Have a code?" }),
+        );
+        fireEvent.change(within(aside).getByLabelText("Discount code"), {
+            target: { value: "SAVE10" },
+        });
+        await press(within(aside).getByRole("button", { name: "Apply" }));
+        await press(
+            await within(aside).findByRole("button", {
+                name: "Remove code SAVE10",
+            }),
+        );
+        await waitFor(() =>
+            expect(quote.mock.lastCall?.[0]).not.toHaveProperty("discountCode"),
+        );
+        await waitFor(() =>
+            expect(within(aside).queryByText(/−₹56/)).toBeNull(),
+        );
+        expect(within(aside).getByLabelText("Discount code")).toHaveValue("");
+    });
+
+    it("says why a code is refused, under the field, and sends none", async () => {
+        pickupDraft();
+        const { api, start } = codeApi();
+        draw({ api, openCheckout: fakeWindow().openCheckout });
+        const aside = await order();
+        await press(
+            within(aside).getByRole("button", { name: "Have a code?" }),
+        );
+        await press(within(aside).getByRole("button", { name: "Apply" }));
+        expect(within(aside).getByRole("alert")).toHaveTextContent(
+            "Type your code first.",
+        );
+        fireEvent.change(within(aside).getByLabelText("Discount code"), {
+            target: { value: "NOPE" },
+        });
+        await press(within(aside).getByRole("button", { name: "Apply" }));
+        expect(
+            await within(aside).findByText("That code isn't one we have."),
+        ).toBeVisible();
+        await waitFor(() => expect(button()).toBeEnabled());
+        await press(placeIt());
+        const [[sent]] = start.mock.calls as unknown as [[object]];
+        expect(sent).not.toHaveProperty("discountCode");
+    });
+});

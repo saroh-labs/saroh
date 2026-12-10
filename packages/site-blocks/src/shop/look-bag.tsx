@@ -25,7 +25,7 @@ import type { BagItem } from "./bag-store";
 import { addToBag, MAX_ITEM_QUANTITY, setQuantity } from "./bag-store";
 import type { BagDraft } from "./checkout-helpers";
 import { overStock, stockNotice } from "./checkout-helpers";
-import { cleanCode, CodeField, codeSettled } from "./code-field";
+import { CodeField, codeSettled, readCode } from "./code-field";
 import { shopStyles } from "./look-shop";
 import { SheetFrame } from "./sheet-frame";
 
@@ -253,13 +253,9 @@ export function LookBagSheet({
         (settled && discount && !discount.applied ? discount.message : null);
 
     function applyCode() {
-        const next = cleanCode(codeInput);
+        const { code: next, error } = readCode(codeInput);
         if (!next) {
-            setCodeError(
-                codeInput.trim()
-                    ? "That isn't a code this shop has. Check it and try again."
-                    : "Type your code first.",
-            );
+            setCodeError(error);
             return;
         }
         setCodeError(null);
