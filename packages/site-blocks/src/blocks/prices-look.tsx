@@ -56,23 +56,14 @@ export function PriceFrame({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
-                <div
-                    className={cn(
-                        "grid gap-3 pb-8 min-[700px]:pb-12",
-                        look === "quiet" && "min-[700px]:text-center",
-                    )}
-                >
+                {/* On the page column's left edge in every look (DEC-295). */}
+                <div className="grid gap-3 pb-8 min-[700px]:pb-12">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
                         {title}
                     </h2>
                     {intro ? (
-                        <p
-                            className={cn(
-                                "text-site-body max-w-[60ch] text-[16px] leading-relaxed",
-                                look === "quiet" && "min-[700px]:mx-auto",
-                            )}
-                        >
+                        <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
                             {intro}
                         </p>
                     ) : null}
@@ -100,8 +91,8 @@ export function priceColumn(look: LookId, highlighted: boolean): string {
     return cn(
         "grid min-w-0 content-start gap-3",
         look === "folio" && "border-site-fg border-t pt-6",
-        look === "quiet" &&
-            "border-site-border border-t pt-6 min-[700px]:text-center",
+        // Left-aligned in every look, as the board's columns (DEC-295).
+        look === "quiet" && "border-site-border border-t pt-6",
         // VB10: white cards; the highlighted plan an ink card, its words
         // turned to the ink's own text colour.
         look === "live" &&
@@ -167,12 +158,7 @@ export function PriceParts({
     ) : null;
     return (
         <>
-            <span
-                className={cn(
-                    "flex min-h-[20px] flex-wrap items-center gap-2",
-                    look === "quiet" && "min-[700px]:justify-center",
-                )}
-            >
+            <span className="flex min-h-[20px] flex-wrap items-center gap-2">
                 {eyebrow ? (
                     <span className={type.eyebrow}>{eyebrow}</span>
                 ) : null}
@@ -206,10 +192,7 @@ export function PriceParts({
             {shown.length > 0 ? (
                 <ul
                     data-price-rules=""
-                    className={cn(
-                        "text-site-body grid gap-1.5 text-[14.5px] leading-snug",
-                        look === "quiet" && "min-[700px]:justify-items-center",
-                    )}
+                    className="text-site-body grid gap-1.5 text-[14.5px] leading-snug"
                 >
                     {shown.map((rule) => (
                         <li key={rule}>{rule}</li>
@@ -220,8 +203,6 @@ export function PriceParts({
                 <div
                     className={cn(
                         "pt-2",
-                        look === "quiet" &&
-                            "min-[700px]:flex min-[700px]:justify-center",
                         // VB10: the button full width, 48 tall.
                         look === "live" && "[&>*]:min-h-12 [&>*]:w-full",
                     )}

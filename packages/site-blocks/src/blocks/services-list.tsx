@@ -21,6 +21,7 @@ import {
     layoutH2,
     SectionHead,
 } from "./layout-kit";
+import { FrontCta, LookEyebrow } from "./look-front";
 import type { PublicService, ServicesFeed } from "./service-words";
 import {
     formatDuration,
@@ -33,7 +34,7 @@ import {
     ServiceBook,
     ServiceCards,
 } from "./services-cards";
-import LookServices, { SeeAllServices } from "./services-look";
+import { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
 import { ServicesNextOpen } from "./services-next-open";
 
@@ -206,27 +207,17 @@ export default function ServicesListSection({
         );
     }
 
-    // Under a look (U6), a list is the look's rows; cards and the price
-    // card keep their own layouts, restyled by the look's tokens.
-    if (look && !cards && !menu && !nextOpen) {
-        return (
-            <LookServices
-                content={content}
-                look={look}
-                state={state}
-                retry={retry}
-                bookHref={bookHref}
-                moreHref={moreHref}
-            />
-        );
-    }
-
     const showPrices = content.showPrices !== false;
     const showDescriptions = content.showDescriptions !== false;
     const label = said(content.buttonLabel);
 
     return (
         <section className={LAYOUT_SECTION}>
+            {/* Every look draws the board's rows (DEC-295, FTS-Services A),
+                in its own tokens; a look adds only its eyebrow. */}
+            {look ? (
+                <LookEyebrow content={content} look={look} className="mb-3" />
+            ) : null}
             <SectionHead
                 look={look}
                 title={
@@ -289,7 +280,7 @@ export default function ServicesListSection({
                     <button
                         type="button"
                         onClick={retry}
-                        className={cn(ctaClasses("secondary"), "mt-3")}
+                        className={layoutButton(look, "outline", "mt-3")}
                     >
                         Try again
                     </button>
@@ -305,7 +296,7 @@ export default function ServicesListSection({
                         askHref={askHref}
                         look={look}
                     />
-                    <ListFoot content={content} />
+                    <ListFoot content={content} look={look} />
                 </>
             ) : nextOpen ? (
                 <>
@@ -324,7 +315,7 @@ export default function ServicesListSection({
                         siteId={siteId}
                         slots={slots}
                     />
-                    <ListFoot content={content} />
+                    <ListFoot content={content} look={look} />
                 </>
             ) : menu ? (
                 <>
@@ -335,7 +326,7 @@ export default function ServicesListSection({
                         askHref={askHref}
                         look={look}
                     />
-                    <ListFoot content={content} />
+                    <ListFoot content={content} look={look} />
                 </>
             ) : (
                 <>
@@ -414,7 +405,7 @@ export default function ServicesListSection({
                             );
                         })}
                     </ul>
-                    <ListFoot content={content} />
+                    <ListFoot content={content} look={look} />
                 </>
             )}
         </section>
@@ -429,11 +420,21 @@ const BOOK_IN_ROW =
     "text-site-accent-text col-start-2 row-start-2 inline-flex min-h-11 items-center justify-end gap-1 justify-self-end rounded-[var(--site-radius)] text-[15px] font-semibold underline-offset-4 md:col-start-auto md:row-start-auto md:w-full md:justify-center md:justify-self-auto md:border md:border-site-border md:px-5 md:text-[16px] md:text-site-fg";
 
 /** Under the list: the merchant's button. */
-function ListFoot({ content }: { content: RenderedServicesList }) {
+function ListFoot({
+    content,
+    look,
+}: {
+    content: RenderedServicesList;
+    look?: LookId;
+}) {
     if (!content.cta) return null;
     return (
         <div className="mt-8">
-            <CtaButton content={content.cta} />
+            {look ? (
+                <FrontCta content={content.cta} look={look} />
+            ) : (
+                <CtaButton content={content.cta} />
+            )}
         </div>
     );
 }

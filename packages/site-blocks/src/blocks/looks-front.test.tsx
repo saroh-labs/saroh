@@ -307,39 +307,27 @@ describe.each(LOOKS)("%s: the hero", (look) => {
 });
 
 describe.each(LOOKS)("%s: the rest of the front door", (look) => {
-    it("services: a row is a link through its name; Book is a 44px sibling, never nested", () => {
-        const { container } = home(look);
-        const section = must(
-            container.querySelector<HTMLElement>(
-                `[data-site-look-services="${look}"]`,
-            ),
-        );
-        expect(section).not.toBeNull();
-        const rows = section.querySelectorAll("[data-service-row]");
+    it("services: the board's full-width rows, heading on the left, a 44px Book each (DEC-295)", () => {
+        home(look);
+        const heading = screen.getByRole("heading", {
+            name: "Classes and services",
+        });
+        const section = must(heading.closest("section"));
+        // The heading on the page column's left edge, never centred.
+        expect(section.innerHTML).not.toContain("text-center");
+        const rows = section.querySelectorAll("ul > li");
         expect(rows).toHaveLength(2);
         rows.forEach((row) => {
-            const name = row.querySelector("[data-service-row-link]");
-            expect(name).not.toBeNull();
-            expect(name?.className).toContain("after:inset-0");
-            const book = within(row as HTMLElement).queryByRole("link", {
-                name: /^Book: /,
+            const book = within(row as HTMLElement).getByRole("link", {
+                name: /^Book /,
             });
-            // Book stays in every look (U8); Quiet's is a text link.
-            if (look === "quiet")
-                expect(book?.className).toContain("underline");
-            expect(book?.className).toContain("min-h-11");
-            expect(book?.className).toContain("z-10");
-            expect(name?.getAttribute("href")).toBe(book?.getAttribute("href"));
+            expect(book.className).toContain("min-h-11");
         });
         expect(
             section.querySelectorAll("a a, a button, button a, a [role=link]"),
         ).toHaveLength(0);
         expect(
-            look === "quiet"
-                ? within(section).getByRole("link", { name: "Hatha yoga" })
-                : within(section).getByRole("link", {
-                      name: "Book: Hatha yoga",
-                  }),
+            within(section).getByRole("link", { name: "Book Hatha yoga" }),
         ).toHaveAttribute("href", "/book?service=svc_hatha");
         // One filled button a view: no Book on a row is filled.
         expect(section.querySelector(".bg-site-accent")).toBeNull();

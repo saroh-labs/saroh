@@ -153,10 +153,6 @@ describe("the template locks are gone (DEC-255)", () => {
         ["./blocks/prices-look.tsx", "rounded-[var(--site-tag-radius,9px)]"],
         ["./blocks/timetable-week.tsx", "rounded-[var(--site-tag-radius,4px)]"],
         [
-            "./blocks/services-look.tsx",
-            "rounded-[var(--site-card-radius,14px)]",
-        ],
-        [
             "./blocks/person-look.tsx",
             "rounded-[var(--site-image-radius,9999px)]",
         ],

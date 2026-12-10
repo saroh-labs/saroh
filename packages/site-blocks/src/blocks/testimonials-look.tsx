@@ -45,22 +45,15 @@ export default function LookTestimonials({
     const type = FRONT_TYPE[look];
     const title = (
         <>
-            <LookEyebrow
-                content={content}
-                look={look}
-                className={cn(
-                    "pb-4",
-                    look === "quiet" && "min-[700px]:text-center",
-                )}
-            />
+            <LookEyebrow content={content} look={look} className="pb-4" />
             {heading ? (
+                // On the page column's left edge in every look (DEC-295).
                 <h2
                     data-site-title=""
                     className={cn(
                         type.h2,
                         "pb-6 min-[700px]:pb-10",
-                        look === "quiet" &&
-                            "min-[700px]:pb-14 min-[700px]:text-center",
+                        look === "quiet" && "min-[700px]:pb-14",
                     )}
                 >
                     <EditableText field="heading">{heading}</EditableText>
