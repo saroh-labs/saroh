@@ -5775,16 +5775,6 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/cta-photo.tsx",
-                "packages/site-blocks/src/blocks/rich-text.tsx"
-            ],
-            "windows": [
-                "0059c748ab18"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/faq-band.tsx",
                 "packages/site-blocks/src/blocks/visit-us-headline.tsx",
                 "packages/site-blocks/src/look-footer.tsx"
@@ -5796,32 +5786,12 @@
         {
             "lines": 6,
             "files": [
-                "packages/site-blocks/src/blocks/gallery-look.tsx",
-                "packages/site-blocks/src/blocks/gallery.tsx"
-            ],
-            "windows": [
-                "eaeefebf6da4"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
                 "packages/site-blocks/src/blocks/hero-answer-panel.tsx",
                 "packages/site-blocks/src/blocks/hero-shelf.tsx",
                 "packages/site-blocks/src/blocks/on-today.tsx"
             ],
             "windows": [
                 "004508a5a1ed"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/hero-full-bleed.tsx",
-                "packages/site-blocks/src/blocks/on-today.tsx"
-            ],
-            "windows": [
-                "c9788ec039be"
             ]
         },
         {
