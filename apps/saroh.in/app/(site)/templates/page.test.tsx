@@ -3,8 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { galleryChips, galleryTemplates } from "@/content/templates";
+import {
+    galleryChips,
+    galleryTemplates,
+    templatesPage as page,
+} from "@/content/templates";
+import { HIDDEN_FOR_NEW_SITES } from "@saroh/templates";
 
+import { generateStaticParams } from "./[slug]/page";
 import TemplatesPage from "./page";
 
 /**
@@ -51,6 +57,15 @@ function renderAt(iso: string) {
 }
 
 describe("/templates", () => {
+    it("names no template hidden for new sites, and gives none a page (DEC-295)", () => {
+        expect(galleryTemplates().map((t) => t.id)).toEqual(["complete"]);
+        expect(generateStaticParams()).toEqual([{ slug: "complete" }]);
+        const words = JSON.stringify(page.seo);
+        for (const id of HIDDEN_FOR_NEW_SITES) {
+            expect(words).not.toMatch(new RegExp(`\\b${id}\\b`, "i"));
+        }
+    });
+
     it("is a 404 at 23:59 in India on 16 Oct", () => {
         expect(() => renderAt("2026-10-16T18:29:00Z")).toThrow(
             "NEXT_NOT_FOUND",
@@ -98,7 +113,6 @@ describe("/templates", () => {
                 .querySelector('[data-template="complete"]')
                 ?.getAttribute("href"),
         ).toBe("/templates/complete");
-        expect(galleryTemplates().map((t) => t.id)).toContain("gym");
         expect(
             screen.getByText(/Every business shown is a sample/),
         ).toBeTruthy();

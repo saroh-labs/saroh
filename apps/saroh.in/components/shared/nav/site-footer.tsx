@@ -8,7 +8,6 @@ import {
 } from "@saroh/marketing/marketing-footer";
 import { ring } from "@saroh/marketing/ring";
 import { textLinkClasses } from "@saroh/marketing/text-link";
-import { isOfferedForNewSites } from "@saroh/templates";
 import Link from "next/link";
 
 import { ABOUT } from "@/content/about";
@@ -103,9 +102,7 @@ export function SiteFooter({
                   {
                       title: FOOTER_WORDS.templates,
                       links: [
-                          // What a new site starts from (DEC-295).
                           ...galleryTemplates()
-                              .filter((t) => isOfferedForNewSites(t.id))
                               .slice(0, 4)
                               .map((t) => ({
                                   name: t.name,

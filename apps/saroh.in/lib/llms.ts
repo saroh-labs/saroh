@@ -1,5 +1,4 @@
 import { DOC_KINDS } from "@saroh/search-pages/kinds";
-import { isOfferedForNewSites } from "@saroh/templates";
 
 import { ABOUT } from "@/content/about";
 import type { ChangelogEntry } from "@/content/changelog";
@@ -61,11 +60,10 @@ export function llmsText(
     ctx: PublishContext,
     articles: readonly LlmsArticle[],
     entries: readonly ChangelogEntry[] = liveEntries(ctx),
-    // What a new site starts from (DEC-295).
     templates: readonly Pick<
         GalleryTemplate,
         "slug" | "name" | "description"
-    >[] = galleryTemplates().filter((t) => isOfferedForNewSites(t.id)),
+    >[] = galleryTemplates(),
     mode: LaunchMode = LAUNCH_MODE,
     published: PublishList = publishList(),
 ): string {

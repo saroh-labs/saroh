@@ -1,5 +1,5 @@
 import { TEMPLATE_KINDS, getTemplate, listTemplates } from "@saroh/templates";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
     GALLERY_KINDS,
@@ -13,6 +13,12 @@ import {
     templatesPage,
 } from "./templates";
 import { WAITLIST_KINDS } from "./waitlist";
+
+// The gallery's mechanics, on every template: DEC-295 hides all but
+// Complete from new sites, and `app/(site)/templates/page.test.tsx` pins that.
+vi.mock("@saroh/templates", async (load) =>
+    (await import("@/lib/every-template.fixture")).everyTemplateOffered(load),
+);
 
 /**
  * The Templates gallery's content (industry templates plan U13, Resources

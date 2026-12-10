@@ -1,11 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { TemplateShot } from "./template-shots";
 import { TEMPLATE_SHOTS } from "./template-shots";
 import { galleryTemplates } from "./templates";
+
+// Every kept shot, on every template: DEC-295 hides all but
+// Complete from new sites, and `app/(site)/templates/page.test.tsx` pins that.
+vi.mock("@saroh/templates", async (load) =>
+    (await import("@/lib/every-template.fixture")).everyTemplateOffered(load),
+);
 
 /**
  * The gallery's captured renders (industry templates U14): every shot the
