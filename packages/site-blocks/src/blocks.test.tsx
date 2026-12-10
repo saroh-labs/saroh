@@ -154,8 +154,12 @@ describe("block rendering", () => {
                 name: "The bakery counter at opening time",
             });
             expect(img.getAttribute("src")).toBe(photo.image?.src);
-            // One column on a phone, two from md up.
-            expect(img.parentElement?.className).toContain("md:grid-cols-2");
+            // One column on a phone, two from md up: the portrait photo a
+            // little narrower than the words (FTT-Text C).
+            expect(img.parentElement?.className).toContain(
+                "md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)]",
+            );
+            expect(img.className).toContain("aspect-[4/5]");
             expect(img.parentElement?.className).not.toMatch(
                 /(^|\s)grid-cols-2/,
             );

@@ -245,6 +245,21 @@ describe("Classic's gallery", () => {
         expect(screen.queryAllByRole("button")).toHaveLength(0);
         expect(document.querySelector("[data-site-look-gallery]")).toBeNull();
     });
+
+    it("draws a carousel as the board's row: arrows, and photos off the right edge", () => {
+        page([gallery({ variant: "carousel" })]);
+        expect(
+            screen.getByRole("button", { name: "More photos" }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Earlier photos" }),
+        ).toBeTruthy();
+        const row = document.querySelector("[data-gallery-carousel] ul");
+        expect(row?.className).toContain("overflow-x-auto");
+        // Lined up with the column on the left, nothing holding it on the right.
+        expect(row?.className).toContain("pl-[max(var(--gallery-gutter)");
+        expect(row?.closest("section")?.className).not.toContain("max-w-");
+    });
 });
 
 // ── Timetable ───────────────────────────────────────────────────────────

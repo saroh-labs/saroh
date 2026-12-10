@@ -56,6 +56,16 @@ export default function RichTextSection({
      * case study names its parts. Utilities on the prose wrapper, so the
      * sanitized markup itself is untouched.
      */
+    /*
+     * Classic's section heading size (FTT-Text A-C, Q3 / DEC-295): the
+     * text's own h2 at 46px on a desk, 34px on a phone, as every section
+     * heading. Not where the text sets its headings as labels, nor under a
+     * look, whose type is its own.
+     */
+    const h2 =
+        !look && content.headingStyle !== "label"
+            ? " prose-h2:mt-0 prose-h2:mb-5 prose-h2:text-[calc(clamp(2.125rem,1.6vw_+_1.6rem,2.875rem)*var(--site-heading-scale))] prose-h2:font-semibold prose-h2:leading-[1.1] prose-h2:tracking-[-0.01em]"
+            : "";
     const labels = content.partLabels
         ? " prose-h3:font-site-body prose-h3:text-site-muted prose-h3:mb-2 prose-h3:mt-8 prose-h3:text-[13px] prose-h3:font-semibold prose-h3:uppercase prose-h3:tracking-[0.1em]"
         : "";
@@ -87,7 +97,7 @@ export default function RichTextSection({
                    text colour (#189), and `dark:prose-invert` is gone with
                    them: once a palette is chosen, a visitor's OS setting
                    must not repaint a storefront its owner picked. */
-                className={`${only ? `${only} ` : ""}prose prose-headings:font-site-heading prose-headings:text-site-fg prose-p:text-site-fg/80 prose-a:text-site-accent-text prose-strong:text-site-fg prose-li:text-site-fg/80 max-w-[var(--site-measure,none)] text-[length:var(--site-body-size,1rem)]${labels}`}
+                className={`${only ? `${only} ` : ""}prose prose-headings:font-site-heading prose-headings:text-site-fg prose-p:text-site-fg/80 prose-a:text-site-accent-text prose-strong:text-site-fg prose-li:text-site-fg/80 max-w-[var(--site-measure,none)] text-[length:var(--site-body-size,1rem)]${h2}${labels}`}
                 // Sanitized at publish (see the safety note above).
                 dangerouslySetInnerHTML={{ __html: value }}
             />
@@ -139,9 +149,9 @@ export default function RichTextSection({
     ) : null;
 
     /*
-     * Without a photo this is the single column it has always been, markup
-     * and all: every text block published before photos existed draws
-     * exactly as it did (the G5 snapshot holds it).
+     * Without a photo it is one column of words, in the page's column like
+     * every section (DEC-295): centred (FTT-Text A), or on the page's left
+     * edge (`left`, FTT-Text B).
      */
     const image = content.image?.src ? content.image : null;
     if (!image) {
@@ -153,9 +163,13 @@ export default function RichTextSection({
                 </div>
             </section>
         ) : (
-            <section className="mx-auto w-full max-w-screen-md px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                {text}
-                {callout}
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                {/* The centred column (FTT-Text A): centred words and
+                    the reading width, inside the page's column. */}
+                <div className="mx-auto max-w-[42rem] text-center [&_.prose]:mx-auto">
+                    {text}
+                    {callout}
+                </div>
             </section>
         );
     }
@@ -250,10 +264,12 @@ export default function RichTextSection({
                 </div>
             </section>
         ) : (
-            <section className="mx-auto w-full max-w-screen-md px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                {photo}
-                {text}
-                {callout}
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                <div className="mx-auto max-w-screen-md">
+                    {photo}
+                    {text}
+                    {callout}
+                </div>
             </section>
         );
     }
@@ -265,14 +281,16 @@ export default function RichTextSection({
      */
     const photoLeft = content.imageSide === "left";
     return (
-        <section
-            className={
-                cards
-                    ? "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-                    : "mx-auto w-full max-w-screen-lg px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-            }
-        >
-            <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
+        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+            {/* FTT-Text C: a portrait photo a little narrower than the
+                words beside it, across the page's column. */}
+            <div
+                className={
+                    photoLeft
+                        ? "grid items-center gap-8 md:grid-cols-[minmax(0,9fr)_minmax(0,11fr)] md:gap-12 lg:gap-20"
+                        : "grid items-center gap-8 md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] md:gap-12 lg:gap-20"
+                }
+            >
                 {/* Remote publication images from arbitrary tenant origins —
                     a plain <img>, as the hero's, avoids next/image's
                     per-domain allowlist. */}
@@ -290,13 +308,13 @@ export default function RichTextSection({
                             placeholder: image.placeholder,
                             widths: image.widths,
                             focus: image.focus,
-                            sizes: "(min-width: 768px) 50vw, 100vw",
+                            sizes: "(min-width: 768px) 45vw, 100vw",
                         }),
                     )}
                     className={
                         photoLeft
-                            ? "h-auto w-full rounded-[var(--site-radius)] object-cover"
-                            : "h-auto w-full rounded-[var(--site-radius)] object-cover md:order-last"
+                            ? "aspect-[4/5] h-auto w-full rounded-[var(--site-radius)] object-cover"
+                            : "aspect-[4/5] h-auto w-full rounded-[var(--site-radius)] object-cover md:order-last"
                     }
                 />
                 <div className="min-w-0">

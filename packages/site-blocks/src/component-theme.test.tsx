@@ -163,10 +163,10 @@ describe("every combination keeps the floor (R2)", () => {
         for (const c of colours) expect(c).toMatch(HELD);
     });
 
-    it("the shared button keeps its ring and its 44px touch floor", () => {
+    it("the shared button keeps its ring and its 48px height (Q13)", () => {
         for (const style of ["primary", "secondary", "link"] as const) {
             const classes = ctaClasses(style);
-            expect(classes).toContain("coarse:min-h-11");
+            expect(classes).toContain("min-h-12");
             expect(classes).toContain("focus-visible:ring-2");
         }
     });

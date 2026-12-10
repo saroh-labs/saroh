@@ -28,6 +28,7 @@ import { useQrSource, withQrSource } from "../qr-source";
 import { AnswerRow, useVisitRead } from "./answer-row";
 import { HeroByline } from "./byline";
 import { CtaButton, ctaClasses } from "./cta";
+import { HERO_DISPLAY_BESIDE, heroSecondCta } from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { panelHasWords, panelKind } from "./hero-panel";
@@ -131,10 +132,7 @@ export default function AnswerHero(props: AnswerHeroProps) {
         return <>{props.fallback}</>;
     }
 
-    const second =
-        content.secondaryCta?.label.trim() && content.secondaryCta.href.trim()
-            ? content.secondaryCta
-            : null;
+    const second = heroSecondCta(content);
     return (
         <section
             data-site-answer-hero={kind}
@@ -157,7 +155,14 @@ export default function AnswerHero(props: AnswerHeroProps) {
                 <div className="flex min-w-0 flex-col items-start gap-5">
                     <HeroHeading
                         level={level}
-                        className="font-site-heading text-balance text-[calc(clamp(2.25rem,5vw_+_0.75rem,3.75rem)*var(--site-heading-scale,1))] font-semibold leading-[1.04] tracking-[-0.03em] [overflow-wrap:anywhere]"
+                        className={cn(
+                            "font-site-heading text-balance leading-[1.02] tracking-[-0.03em] [overflow-wrap:anywhere]",
+                            // Classic: the board's 76px beside the panel
+                            // (FTT-Hero D); a look keeps its own size.
+                            look
+                                ? "text-[calc(clamp(2.25rem,5vw_+_0.75rem,3.75rem)*var(--site-heading-scale,1))] font-semibold"
+                                : cn(HERO_DISPLAY_BESIDE, "font-bold"),
+                        )}
                     >
                         <EditableText field="heading">
                             {content.heading}
@@ -196,7 +201,10 @@ export default function AnswerHero(props: AnswerHeroProps) {
                                     />
                                 ) : (
                                     <CtaButton
-                                        content={{ ...second, style: "link" }}
+                                        content={{
+                                            ...second,
+                                            style: "secondary",
+                                        }}
                                         surface="hero"
                                     />
                                 )

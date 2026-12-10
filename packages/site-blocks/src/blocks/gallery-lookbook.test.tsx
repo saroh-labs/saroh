@@ -92,10 +92,29 @@ describe("Gallery Lookbook (DEC-228, U5)", () => {
         expect(photo.closest("[data-site-photo='product']")).toBeTruthy();
     });
 
-    it("a gone service keeps its name with no price and no Book; no photo is a colour field", () => {
+    it("a gone service keeps its name with no price and no Book; no photo is its brief", () => {
         draw();
         expect(screen.getByText("Fresh roots")).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(2);
+        // The tile keeps its shape as the brief, never a blank card.
+        const brief = document.querySelector("[data-photo-brief]");
+        expect(brief?.textContent).toContain("PHOTOGRAPH");
+    });
+
+    it("fills the page's column, four across on a desk, with no empty foot", () => {
+        render(
+            <GallerySection
+                content={{
+                    variant: "lookbook",
+                    images: [{ src: "https://cdn.test/a.jpg", alt: "A" }],
+                }}
+            />,
+        );
+        const list = document.querySelector("[data-gallery-lookbook] ul");
+        expect(list).toHaveClass("grid", "lg:grid-cols-4");
+        // A photo with no words draws only the photo.
+        const item = document.querySelector("[data-lookbook-item]");
+        expect(item?.children).toHaveLength(1);
     });
 
     it("draws the same under a look", () => {

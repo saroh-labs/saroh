@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
+import { CAROUSEL_PHOTO, GalleryCarousel } from "./gallery-carousel";
 import { GalleryHeading } from "./gallery-feature";
 import type { LightboxPhoto } from "./lightbox";
 import { Lightbox } from "./lightbox";
@@ -79,6 +80,103 @@ export default function LookGallery({
     }));
     const total = images.length;
 
+    const tileOf = (img: (typeof images)[number], i: number) => {
+        const caption = said(img.caption);
+        const label = `Open photo ${i + 1} of ${total}${
+            caption || img.alt?.trim() ? `: ${caption ?? img.alt?.trim()}` : ""
+        }`;
+        const shape = carousel ? CAROUSEL_PHOTO : PHOTO[look](i, img);
+        return (
+            <li
+                key={i}
+                data-gallery-tile=""
+                className={cn(
+                    "min-w-0",
+                    carousel ? "flex-none snap-start" : TILE[look](i),
+                )}
+            >
+                <figure className="relative m-0 grid h-full content-start gap-2.5">
+                    <button
+                        ref={(el) => {
+                            tiles.current[i] = el;
+                        }}
+                        type="button"
+                        aria-label={label}
+                        aria-haspopup="dialog"
+                        onClick={() => setOpen(i)}
+                        className={cn(
+                            "rounded-site-photo relative block h-full w-full cursor-zoom-in overflow-hidden p-0 active:opacity-90",
+                            FRONT_RING,
+                        )}
+                    >
+                        <img
+                            src={img.src}
+                            alt={img.alt ?? ""}
+                            width={img.width}
+                            height={img.height}
+                            {...siteImage("below", {
+                                src: img.src,
+                                width: img.width,
+                                placeholder: img.placeholder,
+                                widths: img.widths,
+                                sizes: SIZES[look],
+                            })}
+                            className={cn(
+                                "rounded-site-photo block object-cover",
+                                shape,
+                            )}
+                        />
+                        {caption && over ? (
+                            <span className="from-site-fg/90 via-site-fg/75 to-site-fg/0 text-site-bg absolute inset-x-0 bottom-0 max-h-[66px] overflow-hidden bg-gradient-to-t px-3 pb-2.5 pt-5 text-left text-[13px] leading-snug [overflow-wrap:anywhere]">
+                                <span className="line-clamp-2">{caption}</span>
+                            </span>
+                        ) : null}
+                    </button>
+                    {caption && !over ? (
+                        <figcaption className={CAPTION[look]}>
+                            {caption}
+                        </figcaption>
+                    ) : null}
+                </figure>
+            </li>
+        );
+    };
+    const lightbox = (
+        <Lightbox
+            photos={photos}
+            index={open}
+            look={look}
+            onIndex={setOpen}
+            onClose={(last) => {
+                setOpen(null);
+                // Back to the photo that was open, once the page is
+                // released (an inert element takes no focus).
+                requestAnimationFrame(() => tiles.current[last]?.focus());
+            }}
+        />
+    );
+    // The carousel is the boards' row of full-height photos (FTT-Gallery B).
+    if (carousel) {
+        return (
+            <>
+                <GalleryCarousel
+                    look={look}
+                    heading={
+                        <GalleryHeading
+                            title={said(content.title)}
+                            intro={said(content.intro)}
+                            look={look}
+                            className="mb-0"
+                        />
+                    }
+                >
+                    {images.map(tileOf)}
+                </GalleryCarousel>
+                {lightbox}
+            </>
+        );
+    }
+
     return (
         <section
             data-site-look-gallery={look}
@@ -90,96 +188,9 @@ export default function LookGallery({
                     intro={said(content.intro)}
                     look={look}
                 />
-                <ul
-                    className={cn(
-                        carousel
-                            ? "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 min-[700px]:gap-6"
-                            : LAYOUT[look],
-                    )}
-                >
-                    {images.map((img, i) => {
-                        const caption = said(img.caption);
-                        const label = `Open photo ${i + 1} of ${total}${
-                            caption || img.alt?.trim()
-                                ? `: ${caption ?? img.alt?.trim()}`
-                                : ""
-                        }`;
-                        const shape = carousel
-                            ? "h-64 w-auto min-[700px]:h-80"
-                            : PHOTO[look](i, img);
-                        return (
-                            <li
-                                key={i}
-                                data-gallery-tile=""
-                                className={cn(
-                                    "min-w-0",
-                                    carousel
-                                        ? "flex-none snap-start"
-                                        : TILE[look](i),
-                                )}
-                            >
-                                <figure className="relative m-0 grid h-full content-start gap-2.5">
-                                    <button
-                                        ref={(el) => {
-                                            tiles.current[i] = el;
-                                        }}
-                                        type="button"
-                                        aria-label={label}
-                                        aria-haspopup="dialog"
-                                        onClick={() => setOpen(i)}
-                                        className={cn(
-                                            "rounded-site-photo relative block h-full w-full cursor-zoom-in overflow-hidden p-0 active:opacity-90",
-                                            FRONT_RING,
-                                        )}
-                                    >
-                                        <img
-                                            src={img.src}
-                                            alt={img.alt ?? ""}
-                                            width={img.width}
-                                            height={img.height}
-                                            {...siteImage("below", {
-                                                src: img.src,
-                                                width: img.width,
-                                                placeholder: img.placeholder,
-                                                widths: img.widths,
-                                                sizes: SIZES[look],
-                                            })}
-                                            className={cn(
-                                                "rounded-site-photo block object-cover",
-                                                shape,
-                                            )}
-                                        />
-                                        {caption && over ? (
-                                            <span className="from-site-fg/90 via-site-fg/75 to-site-fg/0 text-site-bg absolute inset-x-0 bottom-0 max-h-[66px] overflow-hidden bg-gradient-to-t px-3 pb-2.5 pt-5 text-left text-[13px] leading-snug [overflow-wrap:anywhere]">
-                                                <span className="line-clamp-2">
-                                                    {caption}
-                                                </span>
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                    {caption && !over ? (
-                                        <figcaption className={CAPTION[look]}>
-                                            {caption}
-                                        </figcaption>
-                                    ) : null}
-                                </figure>
-                            </li>
-                        );
-                    })}
-                </ul>
+                <ul className={LAYOUT[look]}>{images.map(tileOf)}</ul>
             </div>
-            <Lightbox
-                photos={photos}
-                index={open}
-                look={look}
-                onIndex={setOpen}
-                onClose={(last) => {
-                    setOpen(null);
-                    // Back to the photo that was open, once the page is
-                    // released (an inert element takes no focus).
-                    requestAnimationFrame(() => tiles.current[last]?.focus());
-                }}
-            />
+            {lightbox}
         </section>
     );
 }

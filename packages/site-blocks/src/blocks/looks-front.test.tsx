@@ -616,7 +616,7 @@ describe("a section's eyebrow and the hero's second link (DEC-172, 22 Oct)", () 
         expect(html).toContain("See the timetable");
     });
 
-    it("Classic draws neither", () => {
+    it("Classic draws no eyebrow, and the second link as an outline button (Q2)", () => {
         const html = renderToStaticMarkup(
             <PageSections
                 sections={[
@@ -629,7 +629,8 @@ describe("a section's eyebrow and the hero's second link (DEC-172, 22 Oct)", () 
             />,
         );
         expect(html).not.toContain("data-site-eyebrow");
-        expect(html).not.toContain('href="/#t"');
+        // FTT-Hero A-C draw the other way in beside the first (DEC-295).
+        expect(html).toContain('href="/#t"');
     });
 });
 

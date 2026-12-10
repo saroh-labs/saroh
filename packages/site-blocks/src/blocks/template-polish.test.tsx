@@ -108,8 +108,14 @@ describe("richText: left-aligned, photo above, part labels, a callout", () => {
         const centred = render(
             <RichTextSection content={BLOCK_META.richText.fixtures.default} />,
         );
-        expect(centred.container.querySelector("section")?.className).toContain(
-            "max-w-screen-md",
+        // Both in the page's column (DEC-295); the centred one holds its
+        // words to a reading width in the middle of it, centred.
+        const section = centred.container.querySelector("section");
+        expect(section?.className).toContain("max-w-screen-xl");
+        expect(section?.firstElementChild).toHaveClass(
+            "mx-auto",
+            "max-w-[42rem]",
+            "text-center",
         );
     });
 
