@@ -1,9 +1,10 @@
 import type { RenderedTestimonials } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
+import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
-import { ReviewStars } from "./review-stars";
-import { TestimonialsLead } from "./testimonials-lead";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
+import { Quote, TestimonialsLead } from "./testimonials-lead";
 import LookTestimonials from "./testimonials-look";
 import { TestimonialsPhoto } from "./testimonials-photo";
 import { TestimonialsReviews } from "./testimonials-reviews";
@@ -20,12 +21,6 @@ import { TestimonialsReviews } from "./testimonials-reviews";
  *
  * Drawn from `--site-*` only; gate G2 fails the build otherwise.
  */
-const quote = (text: string) => (
-    <blockquote className="text-site-fg whitespace-pre-line text-lg leading-relaxed">
-        “{text}”
-    </blockquote>
-);
-
 export default function TestimonialsSection({
     content,
     look,
@@ -56,43 +51,24 @@ export default function TestimonialsSection({
         );
     }
     if (look) return <LookTestimonials content={content} look={look} />;
+    // Board FTB-Proof A (DEC-295): three quotes across, no boxes, each with
+    // its stars, the words in the heading face and who said it under a
+    // hairline (the lead layout's `Quote`).
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+        <section
+            className={cn(LAYOUT_SECTION, "text-site-fg grid gap-8 md:gap-10")}
+        >
             {content.heading ? (
-                <h2
-                    data-site-title=""
-                    className="font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-bold tracking-tight"
-                >
+                <h2 data-site-title="" className={layoutH2()}>
                     <EditableText field="heading">
                         {content.heading}
                     </EditableText>
                 </h2>
             ) : null}
-
-            <ul className="mt-10 grid gap-[var(--site-grid-gap)] sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-14">
                 {content.items.map((item, i) => (
-                    <li key={i}>
-                        <figure className="border-site-border bg-site-surface flex h-full flex-col justify-between gap-6 rounded-[var(--site-radius)] border p-6">
-                            {/* Wrapped only with stars, so an unrated quote draws as before. */}
-                            {item.rating ? (
-                                <div className="grid gap-3">
-                                    <ReviewStars rating={item.rating} />
-                                    {quote(item.quote)}
-                                </div>
-                            ) : (
-                                quote(item.quote)
-                            )}
-                            <figcaption className="text-sm">
-                                <span className="text-site-fg block font-semibold">
-                                    {item.name}
-                                </span>
-                                {item.role ? (
-                                    <span className="text-site-muted block">
-                                        {item.role}
-                                    </span>
-                                ) : null}
-                            </figcaption>
-                        </figure>
+                    <li key={i} className="min-w-0">
+                        <Quote item={item} />
                     </li>
                 ))}
             </ul>

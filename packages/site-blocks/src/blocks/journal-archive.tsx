@@ -23,6 +23,8 @@ export interface ArchiveRow {
     /** The machine date for `<time>`, when there is one. */
     dateTime: string | null;
     excerpt: string | null;
+    /** "6 minute read", from the body (board FTB-Journal B); none, unsaid. */
+    minutes?: string | null;
 }
 
 const focusRing =
@@ -37,6 +39,8 @@ export function JournalArchive({
     look?: LookId;
 }) {
     if (look) return <LookArchive rows={rows} look={look} />;
+    // Board FTB-Journal B (DEC-295): the date, the title in the heading
+    // face at 24px with its line, how long it takes to read at the end.
     return (
         <ol className="border-site-border border-t">
             {rows.map((row) => (
@@ -44,11 +48,11 @@ export function JournalArchive({
                     <SiteLink
                         href={row.href}
                         className={cn(
-                            "text-site-fg group grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_minmax(0,1fr)]",
+                            "text-site-fg group grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:py-6",
                             focusRing,
                         )}
                     >
-                        <span className="text-site-muted text-[13px] tabular-nums sm:pt-1">
+                        <span className="text-site-muted text-[14px] tabular-nums sm:pt-1.5">
                             {row.date ? (
                                 row.dateTime ? (
                                     <time dateTime={row.dateTime}>
@@ -59,16 +63,21 @@ export function JournalArchive({
                                 )
                             ) : null}
                         </span>
-                        <span className="grid min-w-0 gap-1">
-                            <span className="font-site-heading text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-snug tracking-[-0.015em] underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">
+                        <span className="grid min-w-0 gap-1.5">
+                            <span className="font-site-heading text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-snug tracking-[-0.01em] underline-offset-4 [overflow-wrap:anywhere] group-hover:underline sm:text-[calc(1.5rem*var(--site-heading-scale))]">
                                 {row.title}
                             </span>
                             {row.excerpt ? (
-                                <span className="text-site-body text-[14px] leading-normal [text-wrap:pretty]">
+                                <span className="text-site-muted text-[15px] leading-normal [text-wrap:pretty]">
                                     {row.excerpt}
                                 </span>
                             ) : null}
                         </span>
+                        {row.minutes ? (
+                            <span className="text-site-muted text-[14px] sm:pt-1.5">
+                                {row.minutes}
+                            </span>
+                        ) : null}
                     </SiteLink>
                 </li>
             ))}
@@ -114,52 +123,19 @@ export function JournalArchiveByYear({
             </div>
         );
     }
+    // Board FTB-Journal B: each year in the heading face, its rows under it.
     return (
-        <div className="border-site-border border-t">
+        <div className="grid gap-8 md:gap-10">
             {years.map((group) => (
                 <section
                     key={group.year}
                     aria-label={group.year}
-                    className="border-site-border grid gap-x-6 gap-y-2 border-b py-5 sm:grid-cols-[3.875rem_minmax(0,1fr)]"
+                    className="grid gap-3"
                 >
-                    <p className="text-site-muted text-[15px] tabular-nums sm:pt-0.5">
+                    <p className="font-site-heading text-site-fg text-[calc(1.25rem*var(--site-heading-scale))] tabular-nums md:text-[calc(1.375rem*var(--site-heading-scale))]">
                         {group.year}
                     </p>
-                    <ol className="grid gap-2.5">
-                        {group.rows.map((row) => (
-                            <li key={row.key}>
-                                <SiteLink
-                                    href={row.href}
-                                    className={cn(
-                                        "text-site-fg coarse:min-h-11 group grid grid-cols-[4.125rem_minmax(0,1fr)] gap-x-4",
-                                        focusRing,
-                                    )}
-                                >
-                                    <span className="text-site-muted pt-0.5 text-[14px] tabular-nums">
-                                        {row.date ? (
-                                            row.dateTime ? (
-                                                <time dateTime={row.dateTime}>
-                                                    {row.date}
-                                                </time>
-                                            ) : (
-                                                row.date
-                                            )
-                                        ) : null}
-                                    </span>
-                                    <span className="grid min-w-0 gap-1">
-                                        <span className="font-site-heading text-[calc(1.15625rem*var(--site-heading-scale))] leading-snug underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">
-                                            {row.title}
-                                        </span>
-                                        {row.excerpt ? (
-                                            <span className="text-site-body text-[14px] leading-normal [text-wrap:pretty]">
-                                                {row.excerpt}
-                                            </span>
-                                        ) : null}
-                                    </span>
-                                </SiteLink>
-                            </li>
-                        ))}
-                    </ol>
+                    <JournalArchive rows={group.rows} />
                 </section>
             ))}
         </div>

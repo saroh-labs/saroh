@@ -128,7 +128,7 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
             <FaqSection content={BLOCK_META.faq.fixtures.default} />,
         );
         expect(container.innerHTML).toContain(
-            "text-[length:var(--site-body-size,1rem)]",
+            "text-[length:var(--site-body-size,16px)]",
         );
         expect(
             container.querySelector("[data-site-title]")?.className,

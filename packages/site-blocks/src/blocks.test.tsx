@@ -154,33 +154,30 @@ describe("block rendering", () => {
                 name: "The bakery counter at opening time",
             });
             expect(img.getAttribute("src")).toBe(photo.image?.src);
-            // One column on a phone, two from md up.
-            expect(img.parentElement?.className).toContain("md:grid-cols-2");
-            expect(img.parentElement?.className).not.toMatch(
-                /(^|\s)grid-cols-2/,
+            // One column on a phone, 5:6 from md up (board FTT-Text C).
+            const grid = img.parentElement?.parentElement?.className;
+            expect(grid).toContain(
+                "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]",
             );
+            expect(grid).not.toMatch(/(^|\s)grid-cols-/);
         });
 
         it("puts the photo first on the left, last on the right", () => {
             const { rerender } = render(<RichTextSection content={photo} />);
-            expect(screen.getByRole("img").className).not.toContain(
-                "md:order-last",
-            );
+            const frame = () =>
+                screen.getByRole("img").parentElement?.className;
+            expect(frame()).not.toContain("md:order-last");
             rerender(
                 <RichTextSection content={{ ...photo, imageSide: "right" }} />,
             );
-            expect(screen.getByRole("img").className).toContain(
-                "md:order-last",
-            );
+            expect(frame()).toContain("md:order-last");
             // No side named is the right.
             rerender(
                 <RichTextSection
                     content={{ ...photo, imageSide: undefined }}
                 />,
             );
-            expect(screen.getByRole("img").className).toContain(
-                "md:order-last",
-            );
+            expect(frame()).toContain("md:order-last");
         });
 
         it("draws exactly the old single column without a photo", () => {
@@ -367,8 +364,8 @@ describe("block rendering", () => {
                 content={blockFixture("projects", "list") as RenderedProjects}
             />,
         ).container.innerHTML;
-        expect(cards).toContain("auto-fill");
-        expect(list).not.toContain("auto-fill");
+        expect(cards).toContain("lg:grid-cols-3");
+        expect(list).not.toContain("lg:grid-cols-3");
     });
 
     it("faq", () => {
@@ -438,11 +435,12 @@ describe("block rendering", () => {
         const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
             a.getAttribute("href"),
         );
+        // The ways to talk lead (board FTB-VisitUs D), then where.
         expect(hrefs).toEqual([
-            "https://www.google.com/maps/search/?api=1&query=Unit%204%2C%20Riverside%20Trade%20Park%2C%20Leeds%20LS10%201AB",
             "tel:+441134960000",
             "mailto:hello@example.com",
             "https://wa.me/447700900000",
+            "https://www.google.com/maps/search/?api=1&query=Unit%204%2C%20Riverside%20Trade%20Park%2C%20Leeds%20LS10%201AB",
         ]);
     });
 

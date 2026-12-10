@@ -8,20 +8,11 @@ import { resolveVariant } from "@saroh/block-contract";
 import { DEFAULT_API_URL } from "../api-url";
 import type { CreditFor } from "../booking-flow/api";
 import { useBrowserNow } from "../lib/browser-now";
-import { clockWords } from "../lib/clock";
-import type {
-    PlacesWord,
-    PublicTimetable,
-    TimetableSession,
-} from "../lib/timetable-read";
+import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import {
-    dayLabel,
-    fills,
     isPublicTimetable,
     isWeekday,
     placesFromOf,
-    placesWord,
-    sessionHref,
     timetableQuery,
     weekCounts,
 } from "../lib/timetable-read";
@@ -30,10 +21,12 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import type { TimetablePacks } from "./timetable-by-class";
 import { TimetableByClass } from "./timetable-by-class";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
-import { dateOn, nowWords, TimetableToday } from "./timetable-today";
+import { TimetableToday } from "./timetable-today";
+import { WeekColumns, WeekRows, weekRange } from "./timetable-week";
 
 /**
  * `timetable` v1 — the week's class sessions, read live (industry templates
@@ -457,6 +450,7 @@ function TimetableBlock({
         <Frame
             title={title}
             intro={intro}
+            range={weekRange(days)}
             counts={counts?.line ?? null}
             legend={
                 accent && counts && counts.filling > 0
@@ -467,14 +461,14 @@ function TimetableBlock({
             {grid ? (
                 <>
                     <div className="hidden lg:block">
-                        <WeekGrid days={days} week={week} show={show} />
+                        <WeekColumns days={days} week={week} show={show} />
                     </div>
                     <div className="lg:hidden">
-                        <DayList days={days} week={week} show={show} />
+                        <WeekRows days={days} week={week} show={show} />
                     </div>
                 </>
             ) : (
-                <DayList days={days} week={week} show={show} />
+                <WeekRows days={days} week={week} show={show} />
             )}
         </Frame>
     );
@@ -507,15 +501,23 @@ const textButton = cn(
     focusRing,
 );
 
+/**
+ * The week's frame (boards FTB-Timetable A, B, D; DEC-295): the heading at
+ * the section size, the counts and the owner's line under it, the days
+ * shown on the right, then the week.
+ */
 function Frame({
     title,
     intro,
+    range = null,
     counts = null,
     legend = null,
     children,
 }: {
     title: string;
     intro: string | null;
+    /** "7 to 13 December": the days the week shows. */
+    range?: string | null;
     /** "13 sessions across 5 days", counted from the week (template polish). */
     counts?: string | null;
     /** The accent look's key: a swatch and "4 of them fill fast". */
@@ -524,38 +526,47 @@ function Frame({
 }) {
     const lede =
         counts || intro ? (
-            <p className="text-site-body mt-1.5 max-w-[60ch] text-[15px] leading-relaxed">
+            <p className="text-site-body max-w-[54ch] text-[16px] leading-relaxed md:text-[17px]">
                 {counts ? `${counts}.` : null}
                 {counts && intro ? " " : null}
                 {intro}
             </p>
         ) : null;
     return (
-        <section className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <h2
-                data-site-title=""
-                className="font-site-heading text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
+        <section className={cn(LAYOUT_SECTION, "text-site-fg")}>
+            <h2 data-site-title="" className={layoutH2()}>
                 {title}
             </h2>
-            {legend ? (
-                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            {lede || range || legend ? (
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                     {lede ?? <span />}
-                    <p
-                        data-timetable-legend=""
-                        className="text-site-body flex items-center gap-2 text-[13px]"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="bg-site-accent inline-block size-[11px] shrink-0"
-                        />
-                        {legend}
-                    </p>
+                    {legend || range ? (
+                        <div className="grid justify-items-end gap-1">
+                            {legend ? (
+                                <p
+                                    data-timetable-legend=""
+                                    className="text-site-body flex items-center gap-2 text-[14px]"
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="bg-site-accent inline-block size-[11px] shrink-0"
+                                    />
+                                    {legend}
+                                </p>
+                            ) : null}
+                            {range ? (
+                                <p
+                                    data-timetable-range=""
+                                    className="text-site-muted text-[14px]"
+                                >
+                                    {range}
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
-            ) : (
-                lede
-            )}
-            <div className="mt-4">{children}</div>
+            ) : null}
+            <div className="mt-7 md:mt-8">{children}</div>
         </section>
     );
 }
@@ -578,299 +589,5 @@ function Note({
             <p>{children}</p>
             {action ?? null}
         </div>
-    );
-}
-
-const TONE: Record<PlacesWord["tone"], string> = {
-    full: "border-site-border text-site-muted border",
-    filling:
-        "bg-[color-mix(in_srgb,hsl(var(--site-accent))_16%,hsl(var(--site-surface)))] text-site-fg",
-    open: "bg-[color-mix(in_srgb,hsl(var(--site-fg))_7%,hsl(var(--site-surface)))] text-site-fg",
-};
-
-function Places({
-    word,
-    onAccent = false,
-}: {
-    word: PlacesWord | null;
-    /** On an accent cell: the words in the accent's text colour, no pill. */
-    onAccent?: boolean;
-}) {
-    if (!word) return null;
-    if (onAccent) {
-        return (
-            <span className="text-site-accent-fg inline-block whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.08em]">
-                {word.text}
-            </span>
-        );
-    }
-    return (
-        <span
-            className={cn(
-                "inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-bold",
-                TONE[word.tone],
-            )}
-        >
-            {word.text}
-        </span>
-    );
-}
-
-/** One session: its class, who takes it and its places; a link if bookable. */
-function Session({
-    session,
-    show,
-    withTime,
-}: {
-    session: TimetableSession;
-    show: Show;
-    withTime: boolean;
-}) {
-    // The accent look (template polish) always says Fills fast or Full on
-    // a filling cell, whatever "places left" says: the colour is never the
-    // only signal.
-    // Started or over, once the browser has read its clock (R18): Done,
-    // and no longer a link. The cached page never says it.
-    const done =
-        show.now !== null &&
-        show.now !== undefined &&
-        Date.parse(session.startAt) <= show.now;
-    const lit =
-        !done && show.accent === true && fills(session, show.placesFrom);
-    const word: PlacesWord | null = done
-        ? { text: "Done", tone: "full" }
-        : placesWord(session, show.places || lit, show.placesFrom);
-    const full = session.placesLeft <= 0;
-    const trainer = show.trainer ? said(session.staffName) : null;
-    const body = (
-        <>
-            {withTime ? (
-                <span
-                    className={
-                        show.accent
-                            ? cn(
-                                  "font-site-mono whitespace-nowrap text-[13px] tabular-nums",
-                                  lit
-                                      ? "text-site-accent-fg"
-                                      : "text-site-muted",
-                              )
-                            : "font-site-heading whitespace-nowrap text-[15px] font-semibold tabular-nums"
-                    }
-                >
-                    {clockWords(session.time)}
-                </span>
-            ) : null}
-            <span className="min-w-0">
-                <span className="block text-[14.5px] font-semibold leading-snug [overflow-wrap:anywhere]">
-                    {session.serviceName}
-                </span>
-                <span
-                    className={cn(
-                        "block text-[12.5px]",
-                        lit ? "text-site-accent-fg" : "text-site-muted",
-                    )}
-                >
-                    {trainer
-                        ? `With ${trainer} · ${session.durationMinutes} min`
-                        : `${session.durationMinutes} min`}
-                </span>
-            </span>
-            <span>
-                <Places word={word} onAccent={lit} />
-            </span>
-        </>
-    );
-    const layout = withTime
-        ? "grid grid-cols-[4.75rem_minmax(0,1fr)_auto] items-center gap-3"
-        : "grid gap-1.5";
-    const box = lit
-        ? cn(
-              "bg-site-accent text-site-accent-fg rounded-[var(--site-radius)] border border-transparent p-2.5",
-              layout,
-          )
-        : cn(
-              "border-site-border bg-site-surface text-site-fg rounded-[var(--site-radius)] border p-2.5",
-              layout,
-              done && "text-site-muted",
-          );
-    if (done || full || !show.bookHref) {
-        return (
-            <div className={box} data-timetable-done={done ? "" : undefined}>
-                {body}
-            </div>
-        );
-    }
-    return (
-        <a
-            href={sessionHref(show.bookHref, session)}
-            className={cn(
-                box,
-                "hover:border-site-fg/40 cursor-pointer transition-colors",
-                focusRing,
-            )}
-        >
-            {body}
-            <span className="sr-only">
-                {`, book ${dayLabel(session.date, true)} at ${clockWords(session.time)}`}
-            </span>
-        </a>
-    );
-}
-
-/** Day by day: each day's heading, then its classes. Days with none say so. */
-function DayList({
-    days,
-    week,
-    show,
-}: {
-    days: string[];
-    week: PublicTimetable;
-    show: Show;
-}) {
-    return (
-        <div className="grid gap-5">
-            {days.map((date) => {
-                const sessions = week.sessions.filter((s) => s.date === date);
-                // The now line sits between the last class that started
-                // and the next, on today, once the browser knows the time.
-                const now = show.now ?? null;
-                const today = now === null ? null : dateOn(now, week.timezone);
-                const started =
-                    now === null || date !== today
-                        ? 0
-                        : sessions.filter((s) => Date.parse(s.startAt) <= now)
-                              .length;
-                return (
-                    <section key={date} aria-label={dayLabel(date, true)}>
-                        <h3 className="font-site-heading border-site-border mb-2 border-b pb-1.5 text-[17px] font-semibold">
-                            {dayLabel(date, true)}
-                        </h3>
-                        {sessions.length > 0 ? (
-                            <ul className="grid gap-2">
-                                {sessions.map((s, i) => (
-                                    <li key={`${s.serviceId}:${s.startAt}`}>
-                                        {now !== null &&
-                                        started > 0 &&
-                                        i === started ? (
-                                            <NowLine
-                                                at={now}
-                                                timeZone={week.timezone}
-                                            />
-                                        ) : null}
-                                        <Session
-                                            session={s}
-                                            show={show}
-                                            withTime
-                                        />
-                                    </li>
-                                ))}
-                                {now !== null &&
-                                started > 0 &&
-                                started === sessions.length ? (
-                                    <li>
-                                        <NowLine
-                                            at={now}
-                                            timeZone={week.timezone}
-                                        />
-                                    </li>
-                                ) : null}
-                            </ul>
-                        ) : (
-                            <p className="text-site-muted text-sm">
-                                No classes.
-                            </p>
-                        )}
-                    </section>
-                );
-            })}
-        </div>
-    );
-}
-
-/** "Now 4:10 pm" on a rule, drawn only once the browser has read its clock. */
-function NowLine({ at, timeZone }: { at: number; timeZone: string }) {
-    return (
-        <span
-            aria-hidden="true"
-            data-timetable-now=""
-            className="relative mb-2 flex h-[30px] items-center"
-        >
-            <span className="bg-site-accent absolute inset-x-0 top-1/2 h-0.5" />
-            <span className="bg-site-accent text-site-accent-fg relative rounded-[var(--site-tag-radius,4px)] px-2 py-1 text-[12px] font-bold tabular-nums">
-                {nowWords(at, timeZone)}
-            </span>
-        </span>
-    );
-}
-
-/**
- * Days across, times down: a real table, so a screen reader announces the
- * day and the time of each class with it.
- */
-function WeekGrid({
-    days,
-    week,
-    show,
-}: {
-    days: string[];
-    week: PublicTimetable;
-    show: Show;
-}) {
-    const times = Array.from(new Set(week.sessions.map((s) => s.time))).sort();
-    return (
-        <table className="w-full table-fixed border-separate border-spacing-1.5 text-left">
-            <caption className="sr-only">
-                Classes this week, by day and time
-            </caption>
-            <thead>
-                <tr>
-                    <td className="w-20" />
-                    {days.map((date) => (
-                        <th
-                            key={date}
-                            scope="col"
-                            className="text-site-muted pb-1 text-[12.5px] font-bold uppercase tracking-[0.06em]"
-                        >
-                            {dayLabel(date)}
-                        </th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {times.map((time) => (
-                    <tr key={time}>
-                        <th
-                            scope="row"
-                            className={
-                                show.accent
-                                    ? "font-site-mono text-site-muted whitespace-nowrap pr-1 pt-3 text-right align-top text-[12.5px] font-normal tabular-nums"
-                                    : "font-site-heading whitespace-nowrap pr-1 align-top text-[15px] font-semibold tabular-nums"
-                            }
-                        >
-                            {clockWords(time)}
-                        </th>
-                        {days.map((date) => {
-                            const here = week.sessions.filter(
-                                (s) => s.date === date && s.time === time,
-                            );
-                            return (
-                                <td key={date} className="align-top">
-                                    <div className="grid gap-1.5">
-                                        {here.map((s) => (
-                                            <Session
-                                                key={`${s.serviceId}:${s.startAt}`}
-                                                session={s}
-                                                show={show}
-                                                withTime={false}
-                                            />
-                                        ))}
-                                    </div>
-                                </td>
-                            );
-                        })}
-                    </tr>
-                ))}
-            </tbody>
-        </table>
     );
 }

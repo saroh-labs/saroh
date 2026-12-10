@@ -23,7 +23,7 @@ import { TestReleaseStop } from "../test-release/test-release-stop";
 import { isTestReleaseRefusal } from "../test-release/words";
 import { ctaClasses } from "./cta";
 import { EnquiryPhoto } from "./enquiry-photo";
-import { EnquiryReason } from "./enquiry-reason";
+import { EnquiryDefault, EnquiryReason } from "./enquiry-reason";
 import { EnquirySplit } from "./enquiry-split";
 import { FRONT_TYPE, frontButton } from "./look-front";
 
@@ -262,10 +262,9 @@ function EnquiryForm({
     reach: BusinessReach | null;
     isOwnerPreview?: boolean;
 }) {
-    // The 5 Dec layouts (U6) frame the same form, and say each box's
-    // problem under it; the stacked default draws exactly as before.
+    // Every layout (U6; the default since DEC-295, board FTB-Enquiry A)
+    // frames the same form, and says each box's problem under it.
     const layout = resolveVariant("enquiry", content);
-    const fielded = layout !== "default";
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     // A stable id per mount for accessible label ids.
     const baseId = useId();
@@ -309,14 +308,12 @@ function EnquiryForm({
 
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (fielded) {
-            const problems = fieldProblems(content.fields, values);
-            setFieldErrors(problems);
-            const count = Object.keys(problems).length;
-            if (count > 0) {
-                setState({ kind: "error", message: problemsLine(count) });
-                return;
-            }
+        const problems = fieldProblems(content.fields, values);
+        setFieldErrors(problems);
+        const count = Object.keys(problems).length;
+        if (count > 0) {
+            setState({ kind: "error", message: problemsLine(count) });
+            return;
         }
         if (testRelease) {
             setState({ kind: "test-release" });
@@ -365,7 +362,7 @@ function EnquiryForm({
             const named = (
                 body as { error?: { details?: { field?: unknown } } } | null
             )?.error?.details?.field;
-            if (fielded && typeof named === "string") {
+            if (typeof named === "string") {
                 setFieldErrors({ [named]: message });
                 setState({ kind: "error", message: problemsLine(1) });
                 return;
@@ -383,7 +380,7 @@ function EnquiryForm({
         }
     }
 
-    if (state.kind === "success" && fielded) {
+    if (state.kind === "success") {
         return (
             <EnquiryFrame
                 layout={layout}
@@ -404,21 +401,6 @@ function EnquiryForm({
             </EnquiryFrame>
         );
     }
-    if (state.kind === "success") {
-        return (
-            <section className="mx-auto w-full max-w-2xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                <div
-                    className={`border-site-border bg-site-surface ${corners(look)} border p-8 text-center`}
-                >
-                    <p className="text-site-fg text-lg font-medium">
-                        {content.successMessage ??
-                            "Thanks, we'll be in touch soon."}
-                    </p>
-                </div>
-            </section>
-        );
-    }
-
     // The reason layout leads with what it is about (U6).
     const fields =
         layout === "reason"
@@ -444,11 +426,11 @@ function EnquiryForm({
     const nameField = fields.find((f) => f.type === "text");
     const emailField = fields.find((f) => f.type === "email");
     const paired =
-        fielded && nameField && emailField
+        nameField && emailField
             ? new Set([nameField, emailField])
             : new Set<(typeof fields)[number]>();
-    const wide = fielded ? "sm:col-span-full" : "";
-    const replyLine = fielded ? said(content.replyLine) : null;
+    const wide = "sm:col-span-full";
+    const replyLine = said(content.replyLine);
 
     const send = (
         <button
@@ -467,7 +449,7 @@ function EnquiryForm({
             {...NO_CAPTURE_ATTRS}
             className={cn(
                 `mt-8 grid gap-[var(--site-grid-gap)] ${NO_CAPTURE_CLASS}`,
-                fielded && "sm:grid-cols-2",
+                "sm:grid-cols-2",
             )}
             onSubmit={onSubmit}
             noValidate
@@ -513,7 +495,6 @@ function EnquiryForm({
                             key={i}
                             field={field}
                             look={look}
-                            fielded={fielded}
                             needed={content.neededLabel}
                             value={values[field.name] ?? ""}
                             disabled={submitting}
@@ -535,16 +516,8 @@ function EnquiryForm({
                             className="text-site-fg text-sm font-medium"
                         >
                             {label}
-                            {field.required && fielded ? (
+                            {field.required ? (
                                 <NeededMark label={content.neededLabel} />
-                            ) : field.required ? (
-                                // The label's own colour, not a red: the
-                                // glyph is the signal, and --site-fg is
-                                // the one colour measured against the
-                                // merchant's ground (#263). aria-hidden
-                                // because the control's `required` already
-                                // tells a screen reader.
-                                <span aria-hidden="true">{" *"}</span>
                             ) : null}
                         </label>
                         {field.type === "textarea" ? (
@@ -591,66 +564,35 @@ function EnquiryForm({
                 </div>
             ) : null}
 
-            {fielded ? (
-                <div
-                    className={cn(
-                        "flex flex-wrap items-center gap-x-4 gap-y-2",
-                        wide,
-                    )}
-                >
-                    {send}
-                    {replyLine ? (
-                        <p
-                            data-enquiry-reply-line=""
-                            className="text-site-muted text-[14px]"
-                        >
-                            {replyLine}
-                        </p>
-                    ) : null}
-                </div>
-            ) : (
-                send
-            )}
+            <div
+                className={cn(
+                    "flex flex-wrap items-center gap-x-4 gap-y-2",
+                    wide,
+                )}
+            >
+                {send}
+                {replyLine ? (
+                    <p
+                        data-enquiry-reply-line=""
+                        className="text-site-muted text-[14px]"
+                    >
+                        {replyLine}
+                    </p>
+                ) : null}
+            </div>
         </form>
     );
 
-    if (fielded) {
-        return (
-            <EnquiryFrame
-                layout={layout}
-                content={content}
-                look={look}
-                reach={reach}
-                isOwnerPreview={isOwnerPreview}
-            >
-                {form}
-            </EnquiryFrame>
-        );
-    }
-
     return (
-        <section
-            id="enquiry"
-            className="mx-auto w-full max-w-2xl scroll-mt-20 px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
+        <EnquiryFrame
+            layout={layout}
+            content={content}
+            look={look}
+            reach={reach}
+            isOwnerPreview={isOwnerPreview}
         >
-            {content.title ? (
-                <h2
-                    data-site-title=""
-                    className={
-                        look
-                            ? FRONT_TYPE[look].h2
-                            : "font-site-heading text-site-fg text-3xl font-bold tracking-tight"
-                    }
-                >
-                    {content.title}
-                </h2>
-            ) : null}
-            {content.description ? (
-                <p className="text-site-body mt-3">{content.description}</p>
-            ) : null}
-
             {form}
-        </section>
+        </EnquiryFrame>
     );
 }
 
@@ -668,7 +610,8 @@ function EnquiryFrame({
 }) {
     if (layout === "photo") return <EnquiryPhoto {...props} />;
     if (layout === "reason") return <EnquiryReason {...props} />;
-    return <EnquirySplit {...props} />;
+    if (layout === "split") return <EnquirySplit {...props} />;
+    return <EnquiryDefault {...props} />;
 }
 
 /**
@@ -679,7 +622,6 @@ function EnquiryFrame({
 function ChoiceField({
     field,
     look,
-    fielded = false,
     needed,
     value,
     disabled,
@@ -689,7 +631,6 @@ function ChoiceField({
     field: RenderedEnquiry["fields"][number];
     look?: LookId;
     /** A 5 Dec layout: the full row, and "(needed)" for a required one. */
-    fielded?: boolean;
     /** The merchant's mark for a required one; absent, "(needed)". */
     needed?: string;
     value: string;
@@ -698,17 +639,10 @@ function ChoiceField({
     error: React.ReactNode;
 }) {
     return (
-        <fieldset
-            data-choice-field=""
-            className={cn("grid gap-2", fielded && "sm:col-span-full")}
-        >
+        <fieldset data-choice-field="" className="grid gap-2 sm:col-span-full">
             <legend className="text-site-fg mb-2 text-sm font-medium">
                 {field.label || field.name}
-                {field.required && fielded ? (
-                    <NeededMark label={needed} />
-                ) : field.required ? (
-                    <span aria-hidden="true">{" *"}</span>
-                ) : null}
+                {field.required ? <NeededMark label={needed} /> : null}
             </legend>
             <div className="flex flex-wrap gap-2">
                 {choiceOptions(field).map((option) => (

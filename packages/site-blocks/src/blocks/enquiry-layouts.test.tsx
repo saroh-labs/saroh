@@ -170,7 +170,7 @@ describe("enquiry layouts (U6)", () => {
         expect(document.querySelector("#enquiry form")).not.toBeNull();
     });
 
-    it("the stacked default says nothing under its boxes, as before", async () => {
+    it("the stacked default says each box's problem under it too (DEC-295, board FTB-Enquiry A)", async () => {
         globalThis.fetch = vi.fn(() =>
             Promise.resolve(new Response("{}", { status: 201 })),
         );
@@ -183,6 +183,7 @@ describe("enquiry layouts (U6)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Send" }));
             await Promise.resolve();
         });
-        expect(document.querySelector("[data-field-error]")).toBeNull();
+        expect(document.querySelector("[data-field-error]")).not.toBeNull();
+        expect(globalThis.fetch).not.toHaveBeenCalled();
     });
 });
