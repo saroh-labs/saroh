@@ -9,7 +9,7 @@
  * Free leaves out. `tools` is the one section saroh.in's home doesn't have.
  *
  * Kept from the page before (rule 15): the SAROH acronym headline is the
- * share card's title (`headlineLabel`), the old sub is the lead and the
+ * waitlist-era headline (`headlineLabel`; the share card carries the h1), the old sub is the lead and the
  * orders chapter, the feature grid folds under "Everything in Saroh", the
  * solution cards under the door, the plan cards are /pricing's.
  */

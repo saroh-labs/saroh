@@ -32,7 +32,7 @@ export async function GET(
         above && above !== "Home" ? above : own !== page.h1 ? own : undefined;
     return ogCard({
         eyebrow: page.path === "/" ? home.eyebrow : section,
-        title: page.path === "/" ? home.headlineLabel : page.h1,
+        title: page.h1,
         host: "saroh.tech",
     });
 }

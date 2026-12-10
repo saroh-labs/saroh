@@ -34,7 +34,7 @@ export const home = {
     eyebrow: "Small business software for shops, studios and clinics in India",
     /**
      * The acronym line (Services, Appointments, Retail, Orders. Handled.):
-     * the share card's title, and the waitlist's.
+     * the waitlist share card's title. Home's card carries the h1.
      */
     headlineLabel: "Services, Appointments, Retail, Orders. Handled.",
     /** The h1, desk and phone: one word under the Saffron mark. */
