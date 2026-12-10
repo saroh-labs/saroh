@@ -357,6 +357,7 @@ export default async function BookPage({
                         verifyCode: verifySignInCode,
                         requestPhoneCode: requestPhoneSignInCode,
                         verifyPhoneCode: verifyPhoneSignInCode,
+                        // No `updateName`: Your details asks the name here.
                     },
                     book: bookSignedIn,
                     credit: creditFor,

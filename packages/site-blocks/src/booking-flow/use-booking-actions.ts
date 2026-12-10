@@ -88,7 +88,14 @@ export function useBookingActions(ctx: FlowActionsContext) {
         ctx.s.setSubmitting(true);
         ctx.s.sayError(null);
         const result = await account.waitlist
-            .join({ serviceId: service.id, startAt: chosenStart.startAt })
+            .join({
+                serviceId: service.id,
+                startAt: chosenStart.startAt,
+                // The name Your details asked for, when they had none.
+                ...(!who.name && ctx.s.name.trim()
+                    ? { bookerName: ctx.s.name.trim() }
+                    : {}),
+            })
             .catch((): Result<WaitlistJoined> => OFFLINE_RESULT);
         ctx.s.setSubmitting(false);
         if (!result.ok) {

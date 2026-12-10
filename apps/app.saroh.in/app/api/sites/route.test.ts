@@ -77,6 +77,8 @@ vi.mock("@/lib/sites/test-releases-api", () => ({
 }));
 vi.mock("@/lib/saroh-billing/service", () => ({
     pausedOrNull: () => Promise.resolve(null),
+    // The header's Advanced fact asks the plan (`readPublishApproval`).
+    billingAccessOrNull: () => Promise.resolve(null),
 }));
 vi.mock("@/lib/sites/share-links-read", () => ({
     RENDERER_APEX: "saroh.app",
@@ -285,6 +287,9 @@ describe("/api/sites/*", () => {
             liveUrl: "https://gulmohar.saroh.app",
             status: { label: "Live · 2 changes waiting", waiting: 2 },
             canEdit: true,
+            // Settings' Shop and Advanced rows, for the area's menu.
+            shop: false,
+            advanced: false,
         });
         // The web address crosses as the fix's three facts only.
         expect(JSON.stringify(body)).not.toContain("secret-token");

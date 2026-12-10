@@ -228,6 +228,9 @@ export const siteFrameServer: ServerRead<SiteAsk, SiteFrame> = {
         ]);
         if (!site) return null;
         const name = nameOf(site);
+        // Settings' Advanced row in the menu, for whoever it offers
+        // Settings to: the screen's own rule (DEC-071, T13).
+        const approval = site.can.edit ? await readPublishApproval(site) : null;
         // One web address per business (DEC-230).
         const at = businessAddress(site, webAddress, RENDERER_APEX);
         // From the list's summary when there is one, as the header always did.
@@ -244,6 +247,8 @@ export const siteFrameServer: ServerRead<SiteAsk, SiteFrame> = {
             status,
             paused: pausedSiteIds(paused).includes(site.id),
             canEdit: site.can.edit,
+            shop: Boolean(site.sellsFrom),
+            advanced: approval !== null,
             // The Publish sheet (U11), for whoever may publish; a Reviewer
             // approves in the editor instead (DEC-226).
             publish: site.can.publish

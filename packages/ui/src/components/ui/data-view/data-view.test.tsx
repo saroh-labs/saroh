@@ -417,7 +417,7 @@ describe("DataView — the one toolbar and the one table", () => {
         const { container } = render(filtered());
         const list = screen.getByRole("list");
         expect(list.className.split(" ")).toEqual(
-            expect.arrayContaining(["overflow-hidden", "border", "bg-card"]),
+            expect.arrayContaining(["overflow-clip", "border", "bg-card"]),
         );
         const item = container.querySelector("li");
         expect(item?.className.split(" ")).toEqual(

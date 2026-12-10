@@ -56,6 +56,7 @@ import {
     receiptView,
 } from "./customer-view";
 import type { AddNoteDto, UpdateDetailsDto } from "./dto";
+import { contactNameParts } from "./sessions.service";
 import { unreadCount } from "./thread-store";
 
 /**
@@ -172,9 +173,7 @@ export class AccountHomeService {
         } = {};
         if (dto.name !== undefined) {
             // The DTO refuses a blank name, so there is a first word.
-            const [first, ...rest] = dto.name.split(/\s+/).filter(Boolean);
-            data.firstName = first;
-            data.lastName = rest.length ? rest.join(" ") : null;
+            Object.assign(data, contactNameParts(dto.name));
         }
         if (dto.phone !== undefined)
             data.phone = dto.phone === "" ? null : dto.phone;

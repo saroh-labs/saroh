@@ -2,6 +2,7 @@
 
 import type {
     CodeRequestResult,
+    NameResult,
     SignedInCustomer,
     SignInOptions,
     VerifyResult,
@@ -24,6 +25,7 @@ import {
     sessionAnswer,
 } from "@/lib/sign-in";
 import { testMode } from "@/lib/test-release";
+import { TEST_RELEASE_REFUSAL } from "@saroh/site-blocks";
 
 /**
  * Signing in on a merchant's site (ADR-011; round-2 plan A, A3): ask for a
@@ -149,6 +151,32 @@ export async function verifyPhoneSignInCode(
 
     await setSessionCookie(answer.token);
     return { ok: true, customer: await whoIs(answer.token, "") };
+}
+
+const NAME_OFFLINE = "We couldn't reach the business. Try again in a moment.";
+
+/**
+ * The name a new customer gives right after signing in, saved on
+ * their own contact. Not behind the account area's switch: a booking or a
+ * waitlist sign-in asks it too.
+ */
+export async function saveSignInName(name: string): Promise<NameResult> {
+    if (!(await siteOrigin())) return { ok: false, message: NAME_OFFLINE };
+    if (await testMode()) return TEST_RELEASE_REFUSAL;
+    const typed = typeof name === "string" ? name.trim() : "";
+    if (!typed) return { ok: false, message: "Enter your name" };
+    if (typed.length > 128) {
+        return { ok: false, message: "Use a shorter name, up to 128 letters." };
+    }
+    const call = await accountFetch("me/name", {
+        method: "PATCH",
+        body: { name: typed },
+    });
+    if (!call?.ok || !call.res.ok) return { ok: false, message: NAME_OFFLINE };
+    const customer = sessionCustomer(await call.res.json().catch(() => null));
+    return customer
+        ? { ok: true, customer }
+        : { ok: false, message: NAME_OFFLINE };
 }
 
 /** The customer a brand-new session belongs to, for "Welcome, ‹name›". */

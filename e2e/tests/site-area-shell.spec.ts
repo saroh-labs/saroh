@@ -10,9 +10,9 @@ import { NORTHWIND_ORG } from "../playwright.config";
 
 /**
  * The Website area's shell (plan 2026-11-18-001 U3), behind
- * the api's `WEBSITE_AREA` (on in CI and `pnpm prepush --e2e`): All sites
- * at `/sites` with one card (DEC-230: one web address per business), a
- * site's Overview with the header and the four groups (the desk's list; the
+ * the api's `WEBSITE_AREA` (on in CI and `pnpm prepush --e2e`): `/sites`
+ * opens a business's only site straight away (DEC-292; All sites is for
+ * none or several), a site's Overview with the header and the four groups (the desk's list; the
  * phone's site home), and old addresses that still land.
  *
  * Read-only: it opens Northwind's screens and saves nothing.
@@ -38,22 +38,15 @@ test.describe("the Website area's shell", () => {
         await page.goto(`/open/${NORTHWIND_ORG}`);
     });
 
-    test("All sites lists the site, and its card opens the Overview", async ({
+    test("Website opens the only site's Overview straight away", async ({
         page,
     }) => {
-        await page.goto("/sites");
         test.skip(
-            !page.url().endsWith("/sites"),
-            "The Website area is off: /sites still forwards",
+            !(await websiteAreaOn(page)),
+            "The Website area is off: /sites forwards to Pages",
         );
-        await expect(
-            page.getByRole("heading", { name: "Sites", level: 1 }),
-        ).toBeVisible();
-        const cards = page.getByRole("list", { name: "Your sites" });
-        await expect(cards.getByRole("listitem")).toHaveCount(1);
-        expect(await noSideScroll(page)).toBe(true);
-
-        await cards.getByRole("link").first().click();
+        // Northwind has one site: no list to choose from (DEC-292).
+        await page.goto("/sites");
         await expect(page).toHaveURL(/\/sites\/[^/]+\/overview$/);
         await expect(
             page.getByRole("link", { name: /Open editor/ }),

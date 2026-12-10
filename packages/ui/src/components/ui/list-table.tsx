@@ -25,8 +25,11 @@ import { cn } from "../../lib/utils";
  * card's edges.
  */
 export const listTable = {
-    /** The frame: a hairline edge, the card's fill, corners that clip. */
-    card: "overflow-hidden rounded-[11px] border border-border bg-card",
+    /**
+     * The frame: a hairline edge, the card's fill, corners that clip.
+     * `clip`, not `hidden`: a scroll container would trap the sticky head.
+     */
+    card: "overflow-clip rounded-[11px] border border-border bg-card",
     /**
      * The frame for a list that scrolls sideways at the desk: the same
      * edge, without the clip its scroller needs to own.
@@ -103,6 +106,10 @@ export function ListTable({
  * Saroh's own words, so a session recording may read them. It is hidden
  * from a screen reader unless it is given a role: the rows are a list and
  * each says what its parts are. Pass `role="row"` inside a real grid.
+ *
+ * It stays under the top bar while its rows scroll, wherever `--sticky-top`
+ * is set (the merchant app's page: 61px; a scroller of its own: 0px).
+ * Unset (a dialog, another app) it never sticks.
  */
 export function ListTableHead({
     className,
@@ -115,7 +122,11 @@ export function ListTableHead({
             data-ph-unmask=""
             role={role}
             aria-hidden={role ? undefined : true}
-            className={cn(listTable.head, className)}
+            className={cn(
+                listTable.head,
+                "sticky top-[var(--sticky-top,-9999px)] z-20",
+                className,
+            )}
             {...props}
         />
     );

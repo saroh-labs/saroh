@@ -125,6 +125,10 @@ export type VerifyResult =
     | { ok: false; reason: "test-release" }
     | { ok: false; reason: "error" };
 
+/** The name saved after a first sign-in, or why not, in words to show. */
+export type NameResult =
+    { ok: true; customer: SignedInCustomer } | { ok: false; message: string };
+
 /** The site's server actions, handed to the sheet. */
 export interface SignInApi {
     requestCode(email: string, challenge?: string): Promise<CodeRequestResult>;
@@ -139,6 +143,11 @@ export interface SignInApi {
         challenge?: string,
     ): Promise<CodeRequestResult>;
     verifyPhoneCode?(phone: string, code: string): Promise<VerifyResult>;
+    /**
+     * Save the name a new customer gives right after signing in.
+     * Without it the name is not asked (Me's errands, an older site).
+     */
+    updateName?: (name: string) => Promise<NameResult>;
 }
 
 /** "Try again in 40 seconds" / "Try again in 12 minutes". */

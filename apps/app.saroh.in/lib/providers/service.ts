@@ -148,6 +148,22 @@ export function setStripeCheckoutStyle(
     );
 }
 
+/**
+ * A connection's webhook signing secret, changed on its own: the keys stay
+ * as they are. Goes in only, like the keys.
+ */
+export function setWebhookSecret(
+    provider: PaymentProviderName,
+    webhookSecret: string,
+): Promise<CrmResult<ConnectedPaymentProvider>> {
+    return mutate<ConnectedPaymentProvider>(
+        `/payment-providers/${provider}/webhook-secret`,
+        "PATCH",
+        { webhookSecret },
+        "Couldn't save the webhook signing secret.",
+    );
+}
+
 export function disconnectPaymentProvider(
     provider: PaymentProviderName,
 ): Promise<CrmResult<{ id: string }>> {

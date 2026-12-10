@@ -36,30 +36,59 @@ describe("the Website area's four groups (RULES §3)", () => {
      */
     it("keeps every one of today's tabs reachable", () => {
         const all = hrefs(owner);
-        for (const tab of ["pages", "writing", "forms", "settings"]) {
+        for (const tab of ["pages", "writing", "forms"]) {
             expect(all).toContain(`/sites/s1/${tab}`);
         }
-        // The editor (Open editor is also in the header) and the Team.
-        expect(all).toContain("/sites/s1");
+        // Look is its own screen (the editor is Open editor, in the
+        // header and on it); the Team is the business's.
+        expect(all).toContain("/sites/s1/look");
+        expect(all).toContain("/sites/s1/look#logo");
         expect(all).toContain("/settings/people");
     });
 
-    it("keeps every Settings group reachable, two of them from Reach", () => {
-        const all = hrefs(owner);
-        const reach = siteGroups("s1", owner).find((g) => g.id === "reach");
-        expect(reach?.sections.map((s) => s.href)).toEqual([
-            "/sites/s1/reach/links",
-            "/sites/s1/settings?section=address",
-            "/sites/s1/settings?section=contact",
+    /*
+     * One menu (owner, 9 Dec 2026): Settings draws no list of its own in
+     * the area, so every group it draws is a row here.
+     */
+    it("holds every Settings group as a row, three under Reach", () => {
+        const groups = siteGroups("s1", {
+            ...owner,
+            shop: true,
+            advanced: true,
+        });
+        const rows = (id: string) =>
+            groups
+                .find((g) => g.id === id)
+                ?.sections.map((s) => [s.label, s.href]);
+        expect(rows("reach")).toEqual([
+            ["Links and sharing", "/sites/s1/reach/links"],
+            ["Your own web address", "/sites/s1/settings?section=address"],
+            [
+                "Search and sharing",
+                "/sites/s1/settings?section=search-and-sharing",
+            ],
+            ["Social", "/sites/s1/settings?section=contact"],
         ]);
-        // The rest open from Settings itself, whose own list holds them all.
-        expect(all).toContain("/sites/s1/settings");
-        expect(SETTINGS_GROUPS.map((g) => g.id)).toEqual(
-            expect.arrayContaining([
-                "address",
-                "search-and-sharing",
-                "contact",
-            ]),
+        expect(rows("people-and-settings")).toEqual([
+            ["Teammates", "/settings/people"],
+            ["Menu and footer", "/sites/s1/settings?section=menu-and-footer"],
+            ["Shop", "/sites/s1/settings?section=shop"],
+            ["Tracking", "/sites/s1/settings?section=tracking"],
+            ["Advanced", "/sites/s1/settings?section=advanced"],
+        ]);
+        const all = groups.flatMap((g) => g.sections.map((s) => s.href));
+        for (const g of SETTINGS_GROUPS) {
+            expect(all).toContain(`/sites/s1/settings?section=${g.id}`);
+        }
+    });
+
+    it("leaves Shop and Advanced out until the site's settings say it draws them", () => {
+        const all = hrefs(owner);
+        expect(all).not.toContain("/sites/s1/settings?section=shop");
+        expect(all).not.toContain("/sites/s1/settings?section=advanced");
+        expect(all).toContain("/sites/s1/settings?section=tracking");
+        expect(hrefs({ ...owner, shop: true })).toContain(
+            "/sites/s1/settings?section=shop",
         );
     });
 
@@ -86,12 +115,12 @@ describe("the Website area's four groups (RULES §3)", () => {
             mayBusiness: false,
         });
         expect(all).not.toContain("/sites/s1/forms");
-        expect(all).not.toContain("/settings/organization");
+        expect(all).not.toContain("/sites/s1/look#logo");
     });
 });
 
 describe("currentSection", () => {
-    const groups = siteGroups("s1", owner);
+    const groups = siteGroups("s1", { ...owner, shop: true, advanced: true });
     const at = (path: string, q = "") =>
         currentSection(groups, "s1", path, new URLSearchParams(q));
 
@@ -108,16 +137,45 @@ describe("currentSection", () => {
         });
         expect(at("/sites/s1/settings", "section=tracking")).toEqual({
             group: "people-and-settings",
-            section: "settings",
+            section: "tracking",
+        });
+        expect(at("/sites/s1/look")).toEqual({
+            group: "look",
+            section: "look",
         });
         expect(at("/sites/s1/reach/links")).toEqual({
             group: "reach",
             section: "links",
         });
-        // Search and sharing stays in Settings beside its own screen.
+    });
+
+    it("lights exactly one row for each of Settings' groups", () => {
+        const rows = groups.flatMap((g) => g.sections);
+        const lit = SETTINGS_GROUPS.map((g) => {
+            const here = at("/sites/s1/settings", `section=${g.id}`);
+            const row = rows.filter((s) => s.id === here.section);
+            expect(row).toHaveLength(1);
+            return row[0].href;
+        });
+        expect(lit).toEqual(
+            SETTINGS_GROUPS.map((g) => `/sites/s1/settings?section=${g.id}`),
+        );
+    });
+
+    it("lights the first group with none named, or one this site doesn't draw", () => {
+        expect(at("/sites/s1/settings").section).toBe("address");
+        expect(at("/sites/s1/settings", "section=nope").section).toBe(
+            "address",
+        );
+        const plain = siteGroups("s1", owner);
         expect(
-            at("/sites/s1/settings", "section=search-and-sharing").section,
-        ).toBe("settings");
+            currentSection(
+                plain,
+                "s1",
+                "/sites/s1/settings",
+                new URLSearchParams("section=shop"),
+            ).section,
+        ).toBe("address");
     });
 
     it("is nowhere on a place a section leads to", () => {
@@ -136,6 +194,7 @@ describe("switchHref (the switcher keeps the screen)", () => {
         expect(switchHref("/sites/a/reach/links", "", "a", "b")).toBe(
             "/sites/b/reach/links",
         );
+        expect(switchHref("/sites/a/look", "", "a", "b")).toBe("/sites/b/look");
     });
 
     it("drops what belongs to one site alone", () => {

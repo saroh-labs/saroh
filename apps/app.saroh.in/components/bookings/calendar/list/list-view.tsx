@@ -192,7 +192,7 @@ export function ListView({
                     person={person}
                     canBook={canBook}
                     className={cn(
-                        "min-[760px]:sticky min-[760px]:top-4 min-[760px]:col-start-2 min-[760px]:row-start-1",
+                        "min-[760px]:sticky min-[760px]:top-[calc(var(--sticky-top,61px)+16px)] min-[760px]:col-start-2 min-[760px]:row-start-1 min-[760px]:max-h-[calc(100dvh-93px)] min-[760px]:overflow-y-auto",
                         next && "min-[760px]:row-span-2",
                     )}
                 />

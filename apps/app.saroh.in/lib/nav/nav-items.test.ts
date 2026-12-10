@@ -5,7 +5,6 @@ import type {
     NavRole,
 } from "@/components/shared/navigation/nav-items";
 import {
-    MEMBERSHIP_PLANS_HREF,
     NAV_GROUPS,
     NOTIFICATIONS_NAV,
     SETTINGS_PAGES,
@@ -808,7 +807,7 @@ describe("Payments (ADR-007)", () => {
         expect(offered).toContain("/billing/invoices");
     });
 
-    it("puts Memberships beside Invoices and Membership plans under What you offer (DEC-262)", () => {
+    it("puts Memberships beside Invoices, and plans under it alone (DEC-262, DEC-293)", () => {
         const groups = navFor({
             role: "OWNER",
             moduleKeys: AVAILABLE_TO.OWNER,
@@ -818,16 +817,13 @@ describe("Payments (ADR-007)", () => {
             "Invoices",
             "Memberships",
         ]);
-        const offer = groups.find((g) => g.label === "What you offer");
-        expect(
-            offer?.items.find((i) => i.label === "Membership plans")?.href,
-        ).toBe(MEMBERSHIP_PLANS_HREF);
-        // A plan's own page lights Membership plans, and only it.
-        const here = navPathname("/billing/plans/p_1", groups);
-        expect(here).toBe(MEMBERSHIP_PLANS_HREF);
         const rows = groups.flatMap((g) => g.items);
+        expect(rows.map((r) => r.label)).not.toContain("Membership plans");
+        // A plan's own page lights Memberships, whose Plans tab lists it.
+        const here = navPathname("/billing/plans/p_1", groups);
+        expect(here).toBe("/billing/subscriptions");
         const lit = rows.filter((r) => isNavSectionActive(here, r, rows));
-        expect(lit.map((r) => r.label)).toEqual(["Membership plans"]);
+        expect(lit.map((r) => r.label)).toEqual(["Memberships"]);
         const list = rows.filter((r) =>
             isNavSectionActive("/billing/subscriptions", r, rows),
         );
@@ -1093,7 +1089,6 @@ describe("one home per thing (DEC-262)", () => {
                     "Services",
                     "Courses",
                     "Class packs",
-                    "Membership plans",
                     "Discount codes",
                 ],
             ],
@@ -1161,10 +1156,7 @@ describe("one home per thing (DEC-262)", () => {
         ]);
         expect(navRowsForModule("CRM")).toEqual(["Leads", "Contacts"]);
         // Invoices keep a row of their own with Payments off (DEC-070).
-        expect(navRowsForModule("PAYMENTS")).toEqual([
-            "Memberships",
-            "Membership plans",
-        ]);
+        expect(navRowsForModule("PAYMENTS")).toEqual(["Memberships"]);
     });
 
     it("offers Leads to whoever reads the pipeline, landing on the board", () => {

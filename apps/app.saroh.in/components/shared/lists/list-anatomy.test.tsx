@@ -597,9 +597,7 @@ describe("a hand-built table takes the one look", () => {
             chip: "all",
         } as unknown as CustomersPage;
         const out = html(<Rows page={page} empty={null} />);
-        expect(out).toMatch(
-            /data-list-table=""[^>]*class="[^"]*overflow-hidden/,
-        );
+        expect(out).toMatch(/data-list-table=""[^>]*class="[^"]*overflow-clip/);
         expect(out).toMatch(
             /data-list-head=""[^>]*class="[^"]*\blabel\b[^"]*\bbg-muted\b/,
         );

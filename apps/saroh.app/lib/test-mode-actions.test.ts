@@ -106,6 +106,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
         account.requestPhoneSignInCode("+91 98450 12345"),
     verifyPhoneSignInCode: () =>
         account.verifyPhoneSignInCode("+91 98450 12345", "123456"),
+    saveSignInName: () => account.saveSignInName("Asha Rao"),
     signOut: () => account.signOut(),
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),

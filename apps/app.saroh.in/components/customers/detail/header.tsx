@@ -131,6 +131,19 @@ export function Header({
                             className="text-[15px] font-semibold text-muted-foreground"
                         >
                             No name
+                            {/* In place: Edit details' sheet, whose first
+                                field is the name. */}
+                            {canEdit ? (
+                                <Button
+                                    variant="link"
+                                    size="inline"
+                                    type="button"
+                                    onClick={onEdit}
+                                    className="ml-2.5"
+                                >
+                                    Add name
+                                </Button>
+                            ) : null}
                         </span>
                     ) : (
                         name

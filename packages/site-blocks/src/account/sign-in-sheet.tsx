@@ -34,6 +34,13 @@ import {
 } from "./api";
 import { ChallengeWidget } from "./challenge";
 import {
+    askNameOf,
+    NAME_TITLE,
+    nameLead,
+    NameStep,
+    needsName,
+} from "./name-step";
+import {
     clearSignInDraft,
     readSignInDraft,
     writeSignInDraft,
@@ -94,6 +101,8 @@ export interface SignInSheetProps {
      */
     purpose?: "book" | "sign-in" | "change-email" | "add-email" | "add-phone";
     onSignedIn: (customer: SignedInCustomer) => void;
+    /** Opens on the name question alone, for this signed-in customer. */
+    nameFor?: SignedInCustomer;
 }
 
 /** Why a code couldn't be sent or checked; the inline code says it too. */
@@ -129,6 +138,7 @@ export function SignInSheet({
     api,
     purpose = "sign-in",
     onSignedIn,
+    nameFor,
 }: SignInSheetProps) {
     const ids = useId();
     const sheet = useRef<HTMLDivElement>(null);
@@ -154,6 +164,10 @@ export function SignInSheet({
         keeps && typeof window !== "undefined" ? readSignInDraft() : null,
     );
     const [step, setStep] = useState<"email" | "code">(kept?.step ?? "email");
+    // Signed in with no name yet: the one question before handing over.
+    const [unnamed, setUnnamed] = useState<SignedInCustomer | null>(
+        nameFor ?? null,
+    );
     const [email, setEmail] = useState(kept?.email ?? "");
     // The way the code goes (DEC-196), the number, and the proof a WhatsApp
     // code left when the number needs an email to finish.
@@ -319,6 +333,10 @@ export function SignInSheet({
             setPhoneProof(null);
             setPicked(null);
             setStep("email");
+            // Asked by the site's frame: this sheet goes as the page redraws.
+            if (keeps && needsName(result.customer, api)) {
+                askNameOf(result.customer);
+            }
             onSignedIn(result.customer);
             onClose();
             return;
@@ -348,10 +366,18 @@ export function SignInSheet({
         setAskedKey(null);
     }
 
+    /** They are signed in either way: a name left for later is asked again. */
+    function finish(customer: SignedInCustomer) {
+        setUnnamed(null);
+        onSignedIn(customer);
+        onClose();
+    }
+    const close = unnamed ? () => finish(unnamed) : onClose;
+
     function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key === "Escape") {
             event.stopPropagation();
-            onClose();
+            close();
             return;
         }
         if (event.key !== "Tab" || !sheet.current) return;
@@ -372,34 +398,36 @@ export function SignInSheet({
         }
     }
 
-    const title =
-        step === "code"
-            ? "Enter the code"
-            : purpose === "add-email"
-              ? "Add your email"
-              : changing
-                ? "Change your sign-in email"
-                : addingPhone
-                  ? "Add your WhatsApp number"
-                  : phoneProof
-                    ? "Add your email"
-                    : `Sign in to ${businessName}`;
-    const lead =
-        step === "code"
-            ? byPhone
-                ? `We sent a 6-digit code on WhatsApp to ${phone.trim()}.`
-                : `We sent a 6-digit code to ${email.trim()}.`
+    const title = unnamed
+        ? NAME_TITLE
+        : step === "code"
+          ? "Enter the code"
+          : purpose === "add-email"
+            ? "Add your email"
             : changing
-              ? "We'll send a code to the new address to check it's yours."
+              ? "Change your sign-in email"
               : addingPhone
-                ? "You can then sign in with a code on WhatsApp. We'll send one now to check it's yours."
+                ? "Add your WhatsApp number"
                 : phoneProof
-                  ? "Your number is confirmed. Add your email to finish. We'll send a code to check it's yours."
-                  : purpose === "book"
-                    ? "Last step: confirm it's you, then we'll finish. No password."
-                    : byPhone
-                      ? "No password. We'll send you a one-time code on WhatsApp."
-                      : "No password. We'll send you a one-time code.";
+                  ? "Add your email"
+                  : `Sign in to ${businessName}`;
+    const lead = unnamed
+        ? nameLead(businessName)
+        : step === "code"
+          ? byPhone
+              ? `We sent a 6-digit code on WhatsApp to ${phone.trim()}.`
+              : `We sent a 6-digit code to ${email.trim()}.`
+          : changing
+            ? "We'll send a code to the new address to check it's yours."
+            : addingPhone
+              ? "You can then sign in with a code on WhatsApp. We'll send one now to check it's yours."
+              : phoneProof
+                ? "Your number is confirmed. Add your email to finish. We'll send a code to check it's yours."
+                : purpose === "book"
+                  ? "Last step: confirm it's you, then we'll finish. No password."
+                  : byPhone
+                    ? "No password. We'll send you a one-time code on WhatsApp."
+                    : "No password. We'll send you a one-time code.";
     const expired = problem?.reason === "expired";
     const resendIn = resendWait(resendAt, now);
 
@@ -417,7 +445,7 @@ export function SignInSheet({
         <>
             <div
                 aria-hidden="true"
-                onClick={onClose}
+                onClick={close}
                 className="fixed inset-0 z-[60] bg-[hsl(var(--site-fg)/0.45)]"
             />
             <div
@@ -440,7 +468,7 @@ export function SignInSheet({
                     </h2>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={close}
                         aria-label="Close"
                         className={cn(
                             "text-site-fg shrink-0 cursor-pointer rounded-full text-base",
@@ -459,180 +487,203 @@ export function SignInSheet({
                     {lead}
                 </p>
 
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        void (step === "email" ? sendCode() : verify());
-                    }}
-                    noValidate
-                >
-                    {step === "email" && byPhone ? (
-                        <label className="mt-3.5 block text-[13.5px] font-medium">
-                            Mobile number
-                            <input
-                                ref={field}
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="tel"
-                                placeholder={phoneHint}
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
-                                className={input}
-                            />
-                        </label>
-                    ) : step === "email" ? (
-                        <label className="mt-3.5 block text-[13.5px] font-medium">
-                            {changing ? "New email" : "Email"}
-                            <input
-                                ref={field}
-                                type="email"
-                                inputMode="email"
-                                autoComplete="email"
-                                placeholder="you@example.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                className={input}
-                            />
-                        </label>
-                    ) : (
-                        <label className="mt-3.5 block text-[13.5px] font-medium">
-                            Code
-                            <input
-                                ref={field}
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                placeholder="• • • • • •"
-                                value={code}
-                                maxLength={6}
-                                onChange={(e) => onCode(e.target.value)}
-                                className={cn(input, "tracking-[0.4em]")}
-                            />
-                        </label>
-                    )}
+                {unnamed && api.updateName ? (
+                    <NameStep
+                        save={api.updateName}
+                        onSaved={finish}
+                        field={input}
+                        button={primaryButton}
+                    />
+                ) : (
+                    <>
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                void (step === "email" ? sendCode() : verify());
+                            }}
+                            noValidate
+                        >
+                            {step === "email" && byPhone ? (
+                                <label className="mt-3.5 block text-[13.5px] font-medium">
+                                    Mobile number
+                                    <input
+                                        ref={field}
+                                        type="tel"
+                                        inputMode="tel"
+                                        autoComplete="tel"
+                                        placeholder={phoneHint}
+                                        value={phone}
+                                        onChange={(e) =>
+                                            setPhone(e.target.value)
+                                        }
+                                        className={input}
+                                    />
+                                </label>
+                            ) : step === "email" ? (
+                                <label className="mt-3.5 block text-[13.5px] font-medium">
+                                    {changing ? "New email" : "Email"}
+                                    <input
+                                        ref={field}
+                                        type="email"
+                                        inputMode="email"
+                                        autoComplete="email"
+                                        placeholder="you@example.com"
+                                        value={email}
+                                        onChange={(e) =>
+                                            setEmail(e.target.value)
+                                        }
+                                        className={input}
+                                    />
+                                </label>
+                            ) : (
+                                <label className="mt-3.5 block text-[13.5px] font-medium">
+                                    Code
+                                    <input
+                                        ref={field}
+                                        type="text"
+                                        inputMode="numeric"
+                                        autoComplete="one-time-code"
+                                        placeholder="• • • • • •"
+                                        value={code}
+                                        maxLength={6}
+                                        onChange={(e) => onCode(e.target.value)}
+                                        className={cn(
+                                            input,
+                                            "tracking-[0.4em]",
+                                        )}
+                                    />
+                                </label>
+                            )}
 
-                    {step === "email" && siteKey ? (
-                        <ChallengeWidget
-                            key={via}
-                            siteKey={siteKey}
-                            onToken={setToken}
-                        />
-                    ) : null}
+                            {step === "email" && siteKey ? (
+                                <ChallengeWidget
+                                    key={via}
+                                    siteKey={siteKey}
+                                    onToken={setToken}
+                                />
+                            ) : null}
 
-                    {problem ? (
-                        <ProblemText
-                            problem={problem}
-                            businessName={businessName}
-                            phone={options.phone}
-                            via={via}
-                            emailListed={ways.includes("email")}
-                        />
-                    ) : null}
+                            {problem ? (
+                                <ProblemText
+                                    problem={problem}
+                                    businessName={businessName}
+                                    phone={options.phone}
+                                    via={via}
+                                    emailListed={ways.includes("email")}
+                                />
+                            ) : null}
 
-                    {step === "email" &&
-                    keeps &&
-                    !phoneProof &&
-                    !(emailFallback && !byPhone) &&
-                    (!byPhone || options.phoneOnlySignUp === true) ? (
-                        <p className="text-site-muted mt-2.5 text-[12.5px] leading-normal">
-                            New here? The same code creates your account.
-                        </p>
-                    ) : null}
+                            {step === "email" &&
+                            keeps &&
+                            !phoneProof &&
+                            !(emailFallback && !byPhone) &&
+                            (!byPhone || options.phoneOnlySignUp === true) ? (
+                                <p className="text-site-muted mt-2.5 text-[12.5px] leading-normal">
+                                    New here? The same code creates your
+                                    account.
+                                </p>
+                            ) : null}
 
-                    <button
-                        type="submit"
-                        disabled={
-                            busy ||
-                            (step === "email" ? !emailReady : !codeReady)
-                        }
-                        className={primaryButton(
-                            busy ||
-                                (step === "email" ? !emailReady : !codeReady),
-                        )}
-                    >
-                        {step === "email"
-                            ? busy
-                                ? "Sending…"
-                                : "Send code"
-                            : busy
-                              ? "Checking…"
-                              : changing
-                                ? purpose === "add-email"
-                                    ? "Confirm email"
-                                    : "Confirm new email"
-                                : addingPhone
-                                  ? "Confirm number"
-                                  : "Sign in"}
-                    </button>
-                </form>
+                            <button
+                                type="submit"
+                                disabled={
+                                    busy ||
+                                    (step === "email"
+                                        ? !emailReady
+                                        : !codeReady)
+                                }
+                                className={primaryButton(
+                                    busy ||
+                                        (step === "email"
+                                            ? !emailReady
+                                            : !codeReady),
+                                )}
+                            >
+                                {step === "email"
+                                    ? busy
+                                        ? "Sending…"
+                                        : "Send code"
+                                    : busy
+                                      ? "Checking…"
+                                      : changing
+                                        ? purpose === "add-email"
+                                            ? "Confirm email"
+                                            : "Confirm new email"
+                                        : addingPhone
+                                          ? "Confirm number"
+                                          : "Sign in"}
+                            </button>
+                        </form>
 
-                {step === "code" && expired ? (
-                    <button
-                        type="button"
-                        // A challenge token is good for one request.
-                        onClick={() =>
-                            siteKey ? changeEmail() : void sendCode()
-                        }
-                        className={altButton}
-                    >
-                        Send a new code
-                    </button>
-                ) : null}
-                {step === "code" && !expired ? (
-                    <button
-                        type="button"
-                        onClick={resend}
-                        disabled={busy || resendIn > 0}
-                        className={cn(
-                            altButton,
-                            resendIn > 0 && "cursor-default opacity-60",
-                        )}
-                    >
-                        {resendIn > 0
-                            ? `Resend code in ${resendIn}s`
-                            : "Resend code"}
-                    </button>
-                ) : null}
-                {step === "code" ? (
-                    <button
-                        type="button"
-                        onClick={changeEmail}
-                        className={altButton}
-                    >
-                        {changing
-                            ? "Use another email"
-                            : byPhone
-                              ? "Change number"
-                              : "Change email"}
-                    </button>
-                ) : null}
-                {step === "email" && !phoneProof
-                    ? others.map((way) => (
-                          <button
-                              key={way}
-                              type="button"
-                              onClick={() => switchWay(way)}
-                              className={altButton}
-                          >
-                              {way === "phone"
-                                  ? "Use WhatsApp instead"
-                                  : "Use email instead"}
-                          </button>
-                      ))
-                    : null}
-                {step === "email" &&
-                !phoneProof &&
-                emailFallback &&
-                byPhone &&
-                !others.includes("email") ? (
-                    <button
-                        type="button"
-                        onClick={() => switchWay("email")}
-                        className={cn(altButton, "font-normal")}
-                    >
-                        Signed up with email?
-                    </button>
-                ) : null}
+                        {step === "code" && expired ? (
+                            <button
+                                type="button"
+                                // A challenge token is good for one request.
+                                onClick={() =>
+                                    siteKey ? changeEmail() : void sendCode()
+                                }
+                                className={altButton}
+                            >
+                                Send a new code
+                            </button>
+                        ) : null}
+                        {step === "code" && !expired ? (
+                            <button
+                                type="button"
+                                onClick={resend}
+                                disabled={busy || resendIn > 0}
+                                className={cn(
+                                    altButton,
+                                    resendIn > 0 && "cursor-default opacity-60",
+                                )}
+                            >
+                                {resendIn > 0
+                                    ? `Resend code in ${resendIn}s`
+                                    : "Resend code"}
+                            </button>
+                        ) : null}
+                        {step === "code" ? (
+                            <button
+                                type="button"
+                                onClick={changeEmail}
+                                className={altButton}
+                            >
+                                {changing
+                                    ? "Use another email"
+                                    : byPhone
+                                      ? "Change number"
+                                      : "Change email"}
+                            </button>
+                        ) : null}
+                        {step === "email" && !phoneProof
+                            ? others.map((way) => (
+                                  <button
+                                      key={way}
+                                      type="button"
+                                      onClick={() => switchWay(way)}
+                                      className={altButton}
+                                  >
+                                      {way === "phone"
+                                          ? "Use WhatsApp instead"
+                                          : "Use email instead"}
+                                  </button>
+                              ))
+                            : null}
+                        {step === "email" &&
+                        !phoneProof &&
+                        emailFallback &&
+                        byPhone &&
+                        !others.includes("email") ? (
+                            <button
+                                type="button"
+                                onClick={() => switchWay("email")}
+                                className={cn(altButton, "font-normal")}
+                            >
+                                Signed up with email?
+                            </button>
+                        ) : null}
+                    </>
+                )}
             </div>
         </>
     );

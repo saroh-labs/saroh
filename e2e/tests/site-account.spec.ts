@@ -54,6 +54,23 @@ test.describe("the account area (A5)", () => {
     test.skip(!areaOn, "SITE_ACCOUNT_AREA is off on this stack");
     test.beforeEach(({ page }) => asNewVisitor(page));
 
+    test("A new customer gives their name once, right after signing in", async ({
+        page,
+    }) => {
+        const email = `name-${Date.now()}@example.in`;
+        await page.goto(SITE);
+        await page
+            .getByRole("banner")
+            .getByRole("button", { name: "Sign in" })
+            .click();
+        await signInOnSheet(page, email, "Asha Sample");
+
+        await expect(page).toHaveURL(/\/account$/);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+            "Hi, Asha",
+        );
+    });
+
     test("Sign in in the header lands on Home, and Your details keeps a name change", async ({
         page,
     }) => {

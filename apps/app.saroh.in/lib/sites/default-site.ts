@@ -21,6 +21,15 @@ export function defaultSite<S extends { subdomain?: string | null }>(
 }
 
 /**
+ * The site Website opens straight away (owner, 9 Dec 2026; DEC-292): the
+ * business's only one. With none or several, or a list that couldn't be
+ * read (null), All sites is shown.
+ */
+export function onlySite<S>(sites: readonly S[] | null): S | null {
+    return sites?.length === 1 ? (sites[0] ?? null) : null;
+}
+
+/**
  * The business's one web address (DEC-230), which the site header,
  * Overview and Links show. Without the read (a role it isn't shown to, or a
  * failure) it is `site`'s own, on the renderer's apex.

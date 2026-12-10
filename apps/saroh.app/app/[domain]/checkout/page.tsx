@@ -7,6 +7,7 @@ import { LookCheckout, lookOf } from "@saroh/site-blocks";
 import {
     requestPhoneSignInCode,
     requestSignInCode,
+    saveSignInName,
     verifyPhoneSignInCode,
     verifySignInCode,
 } from "@/app/[domain]/account/actions";
@@ -92,6 +93,7 @@ export default async function LookCheckoutPage({
                         verifyCode: verifySignInCode,
                         requestPhoneCode: requestPhoneSignInCode,
                         verifyPhoneCode: verifyPhoneSignInCode,
+                        updateName: saveSignInName,
                     },
                 }}
             />

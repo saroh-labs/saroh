@@ -15,6 +15,7 @@ import {
     planTakesOnlinePayment,
 } from "../billing/online-payments-plan";
 import { businessTimezone } from "../bookings/staff-availability";
+import { contactEmailForDisplay } from "../contacts/contact-email";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { asksDates, listRange } from "../orders/order-list-filters";
 import { businessPayInstructionsOf } from "../organizations/business-pay-instructions";
@@ -83,7 +84,7 @@ import type {
     InvoiceViewModel,
 } from "./serialize";
 import {
-    contactName,
+    contactFullName,
     INVOICE_DETAIL_SELECT,
     INVOICE_LIST_SELECT,
     serializeInvoice,
@@ -1673,13 +1674,19 @@ export class InvoicesService {
         tx: Pick<Tx, "contact">,
         organizationId: string,
         contactId: string,
-    ): Promise<{ billToName: string; billToEmail: string }> {
+    ): Promise<{ billToName: string | null; billToEmail: string }> {
         const contact = await tx.contact.findFirst({
             where: { id: contactId, organizationId },
             select: { firstName: true, lastName: true, email: true },
         });
         if (!contact) fieldError("That contact was not found", "contactId");
-        return { billToName: contactName(contact), billToEmail: contact.email };
+        return {
+            // A name, else a real email as before; never words like "No name".
+            billToName:
+                contactFullName(contact) ??
+                contactEmailForDisplay(contact.email),
+            billToEmail: contact.email,
+        };
     }
 
     /** A contact id from the client is checked against the business: a miss is a 404. */

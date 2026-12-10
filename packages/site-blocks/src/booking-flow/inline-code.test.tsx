@@ -1,5 +1,13 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { askNameOf, useNameAsk } from "../account/name-step";
 
 import type {
     CodeRequestResult,
@@ -204,6 +212,49 @@ describe("the code inside Your details", () => {
         const kept = window.sessionStorage.getItem("saroh.sign-in") ?? "";
         expect(kept).toContain("asha.kumar@example.com");
         expect(kept).not.toContain("1234");
+    });
+
+    it("hands a new customer over and has the site's frame ask their name, only where told to", async () => {
+        const nameless = { email: "new.person@example.com", name: null };
+        const a = api({ ok: true, customer: nameless });
+        a.sheet.updateName = vi.fn();
+        const onSignedIn = vi.fn();
+        const asked = renderHook(() => useNameAsk());
+        render(
+            <InlineCode
+                ids="t"
+                options={OPTIONS}
+                api={a.sheet}
+                onSignedIn={onSignedIn}
+                askName
+            />,
+        );
+        await leaveWith("new.person@example.com");
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText("Code"), {
+                target: { value: "123456" },
+            });
+            await Promise.resolve();
+        });
+        expect(onSignedIn).toHaveBeenCalledWith(nameless);
+        expect(asked.result.current).toEqual(nameless);
+        act(() => askNameOf(null));
+    });
+
+    it("leaves the name to booking's Your details: no step without askName", async () => {
+        const nameless = { email: "new.person@example.com", name: null };
+        const a = api({ ok: true, customer: nameless });
+        a.sheet.updateName = vi.fn();
+        const { onSignedIn } = draw(a);
+        await leaveWith("new.person@example.com");
+        await act(async () => {
+            fireEvent.change(screen.getByLabelText("Code"), {
+                target: { value: "123456" },
+            });
+            await Promise.resolve();
+        });
+        expect(onSignedIn).toHaveBeenCalledWith(nameless);
+        expect(renderHook(() => useNameAsk()).result.current).toBeNull();
     });
 
     it("writes the wait as a clock", () => {

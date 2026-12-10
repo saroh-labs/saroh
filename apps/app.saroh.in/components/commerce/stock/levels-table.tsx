@@ -68,7 +68,10 @@ export function LevelsTable({
         // The side padding is each row's own, never a wrapper's.
         <div
             data-list-table=""
-            className={cn(listTable.frame, "min-[760px]:overflow-x-auto")}
+            className={cn(
+                listTable.frame,
+                "min-[760px]:overflow-x-auto min-[760px]:[--sticky-top:0px]",
+            )}
         >
             <div className="min-[760px]:min-w-[var(--levels-min)]" style={vars}>
                 <ListTableHead

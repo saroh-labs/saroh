@@ -17,21 +17,27 @@ export const onPhone = (page: Page): boolean =>
 
 /**
  * The reviewer's one site, opened from Website: `/sites` → the site →
- * the editor, read-only (through All sites and Open editor while the
+ * the editor, read-only (through the Overview's Open editor while the
  * Website area is on). Returns the site's id.
  */
 export async function openReviewedSite(page: Page): Promise<string> {
     await page.goto(`${urls.APP_URL}/sites`);
-    // The Website area (the api's WEBSITE_AREA, on in CI) lists the site
-    // at /sites: its card opens the Overview, whose Open editor opens it
-    // read-only. Off, /sites forwards straight to the editor.
-    if (new URL(page.url()).pathname === "/sites") {
-        await page
-            .getByRole("list", { name: "Your sites" })
-            .getByRole("link")
-            .first()
-            .click();
+    // The Website area (the api's WEBSITE_AREA, on in CI) opens the one
+    // site's Overview from /sites (DEC-292), whose Open editor opens it
+    // read-only; with several it lists them first. Off, /sites forwards
+    // straight to the editor.
+    const at = () => new URL(page.url()).pathname;
+    const cards = page.getByRole("list", { name: "Your sites" });
+    // A streamed redirect can land after load: wait for it, or the list.
+    await Promise.race([
+        page.waitForURL((u) => u.pathname !== "/sites", { timeout: 30_000 }),
+        cards.waitFor({ timeout: 30_000 }),
+    ]).catch(() => undefined);
+    if (at() === "/sites") {
+        await cards.getByRole("link").first().click();
         await page.waitForURL(/\/overview$/, { timeout: 30_000 });
+    }
+    if (at().endsWith("/overview")) {
         await page
             .getByRole("link", { name: /Open editor/ })
             .filter({ visible: true })

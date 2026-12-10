@@ -8,6 +8,7 @@ import { urls } from "../playwright.config";
 import {
     asNewVisitor,
     expectNoZoomOnFocus,
+    giveNameInline,
     lastCode,
     readSiteCode,
 } from "./site-codes";
@@ -132,6 +133,8 @@ test.describe("the customer's account in each look", { tag: "@serial" }, () => {
                 await expect(codeField).toHaveAttribute("inputmode", "numeric");
                 await expectNoZoomOnFocus(codeField);
                 await codeField.fill(code);
+                // New here: their name, asked once.
+                await giveNameInline(frame, "Asha Sample");
 
                 // Home: the look's greeting, the tabs, Home marked.
                 await expect(tabs(page)).toHaveCount(1, { timeout: 15_000 });
@@ -139,8 +142,8 @@ test.describe("the customer's account in each look", { tag: "@serial" }, () => {
                     page.getByRole("heading", { level: 1 }),
                 ).toHaveText(
                     id === "live"
-                        ? "Hi there."
-                        : /^Good (morning|afternoon|evening)\.$/,
+                        ? /^Hi, Asha/
+                        : /^Good (morning|afternoon|evening), Asha/,
                 );
                 await expect(
                     tabs(page).getByRole("link", { name: "Home" }),

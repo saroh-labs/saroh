@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { businessAddress, defaultSite } from "./default-site";
+import { businessAddress, defaultSite, onlySite } from "./default-site";
 
 const read = {
     address: "gulmohar",
@@ -26,5 +26,15 @@ describe("one web address per business (DEC-230)", () => {
         expect(
             businessAddress({ subdomain: "rye" }, null, "saroh.app")?.host,
         ).toBe("rye.saroh.app");
+    });
+});
+
+describe("Website opens the only site straight away (DEC-292)", () => {
+    it("is the one site, and nothing with none, several or no list", () => {
+        expect(onlySite([{ id: "a" }])).toEqual({ id: "a" });
+        expect(onlySite([])).toBeNull();
+        expect(onlySite([{ id: "a" }, { id: "b" }])).toBeNull();
+        // A list that couldn't be read is never a redirect.
+        expect(onlySite(null)).toBeNull();
     });
 });

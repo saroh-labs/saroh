@@ -438,7 +438,7 @@ export function PaperEditor({
             {phone ? null : (
                 <aside
                     aria-label="Style"
-                    className="min-w-0 rounded-[12px] border border-border bg-card p-4 min-[1100px]:sticky min-[1100px]:top-3"
+                    className="min-w-0 rounded-[12px] border border-border bg-card p-4 min-[1100px]:sticky min-[1100px]:top-[calc(var(--sticky-top,61px)+16px)] min-[1100px]:max-h-[calc(100dvh-93px)] min-[1100px]:overflow-y-auto"
                 >
                     {panel}
                 </aside>

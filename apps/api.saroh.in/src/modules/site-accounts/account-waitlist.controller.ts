@@ -58,6 +58,8 @@ export class AccountWaitlistController {
             signedIn(customer),
             dto.serviceId,
             dto.startAt,
+            undefined,
+            dto.bookerName,
         );
     }
 

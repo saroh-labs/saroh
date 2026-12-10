@@ -23,6 +23,7 @@ import { ownDiaryOf } from "./own-diary";
 import type { SignedInCustomer } from "./public-bookings.service";
 import {
     alreadyBooked,
+    fillEmptyInTx,
     holdsSlotAlready,
     loadBookableService,
 } from "./reservation";
@@ -92,6 +93,8 @@ export class WaitlistService {
         serviceId: string,
         startAtISO: string,
         now: Date = new Date(),
+        /** The name typed on the booking page: fills a contact that has none. */
+        bookerName?: string,
     ): Promise<WaitlistJoined> {
         const { service, rules } = await loadBookableService(serviceId, {
             bookingPage: true,
@@ -146,6 +149,18 @@ export class WaitlistService {
                             message: "Sign in to continue.",
                             details: { reason: "signed-out" },
                         });
+                    }
+                    if (bookerName?.trim()) {
+                        const row = await tx.contact.findFirst({
+                            where: { id: contact.id, organizationId },
+                            select: {
+                                id: true,
+                                firstName: true,
+                                lastName: true,
+                                phone: true,
+                            },
+                        });
+                        if (row) await fillEmptyInTx(tx, row, { bookerName });
                     }
                     const session = { serviceId: service.id, startAt };
                     const live = await tx.classWaitlistEntry.findFirst({

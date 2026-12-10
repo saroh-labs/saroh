@@ -716,7 +716,7 @@ describe("the one table look", () => {
         const card = must(container.querySelector("[data-list-table]"));
         expect(classes(card)).toEqual(
             expect.arrayContaining([
-                "overflow-hidden",
+                "overflow-clip",
                 "border",
                 "border-border",
                 "bg-card",

@@ -884,6 +884,7 @@ export function LookCheckout({
                                     options={account.options}
                                     api={account.signIn}
                                     handle={code}
+                                    askName
                                     onSignedIn={(who) => {
                                         setCustomer(who);
                                         setAskCode(false);

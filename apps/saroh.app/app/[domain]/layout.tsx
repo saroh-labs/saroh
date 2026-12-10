@@ -11,6 +11,7 @@ import {
     AccountEntry,
     lookOf,
     lookScope,
+    NameAsk,
     ShopBag,
     SignInOpener,
     SiteBusinessProvider,
@@ -68,6 +69,7 @@ import {
     loadSignInOptions,
     requestPhoneSignInCode,
     requestSignInCode,
+    saveSignInName,
     verifyPhoneSignInCode,
     verifySignInCode,
 } from "./account/actions";
@@ -352,6 +354,7 @@ export default async function SiteLayout({
                         verifyCode: verifySignInCode,
                         requestPhoneCode: requestPhoneSignInCode,
                         verifyPhoneCode: verifyPhoneSignInCode,
+                        updateName: saveSignInName,
                     },
                 }}
             />
@@ -372,6 +375,7 @@ export default async function SiteLayout({
                 verifyCode: verifySignInCode,
                 requestPhoneCode: requestPhoneSignInCode,
                 verifyPhoneCode: verifyPhoneSignInCode,
+                updateName: saveSignInName,
             }}
             loadOptions={loadSignInOptions}
         />
@@ -598,6 +602,16 @@ export default async function SiteLayout({
                     >
                         {children}
                     </SiteChromeFrame>
+                    {accountAreaOn() ? (
+                        <NameAsk
+                            businessName={snapshot.site.name}
+                            api={{
+                                requestCode: requestSignInCode,
+                                verifyCode: verifySignInCode,
+                                updateName: saveSignInName,
+                            }}
+                        />
+                    ) : null}
                 </div>
             </SiteBusinessProvider>
         </TestReleaseProvider>

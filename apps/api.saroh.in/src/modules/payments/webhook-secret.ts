@@ -35,6 +35,9 @@ export const WEBHOOK_SECRET_REQUIRED =
 export const STRIPE_WEBHOOK_SECRET_REQUIRED =
     "Add the signing secret from Stripe › Developers › Webhooks (on your endpoint), so Saroh can confirm payments.";
 
+/** What a change of the secret alone is refused with when it is empty (400). */
+export const WEBHOOK_SECRET_EMPTY = "Enter the webhook signing secret.";
+
 /** What a connect of `provider` without its webhook secret is refused with. */
 export function webhookSecretRequired(provider: string): string {
     return provider.toUpperCase() === "STRIPE"
