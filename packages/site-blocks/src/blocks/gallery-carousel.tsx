@@ -7,6 +7,7 @@ import type { LookId } from "@saroh/block-contract";
 
 import { cn } from "../lib/utils";
 import { LookIcon } from "../look-icons";
+import { layoutButton } from "./layout-kit";
 
 /**
  * The gallery's `carousel` (board FTT-Gallery B, DEC-295): the heading on
@@ -44,8 +45,12 @@ export function GalleryCarousel({
             behavior: still ? "auto" : "smooth",
         });
     };
-    const arrow =
-        "border-site-border text-site-fg hover:bg-site-border/40 focus-visible:ring-site-accent focus-visible:ring-offset-site-bg inline-flex size-11 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:opacity-70";
+    // The shared outline button, round and icon-sized (44px).
+    const arrow = layoutButton(
+        look,
+        "outline",
+        "size-11 min-h-11 rounded-full px-0",
+    );
     return (
         <section
             data-gallery-carousel=""

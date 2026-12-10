@@ -7,7 +7,11 @@ import { EditableText } from "../editable-text";
 import { withElement } from "../element-theme";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
-import { CtaButton } from "./cta";
+import {
+    HERO_DISPLAY_BESIDE,
+    HERO_DISPLAY_CENTRED,
+    HeroButtons,
+} from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { PhoneText } from "./phone-text";
@@ -80,10 +84,6 @@ export default function PlainHero({
     const photo = content.image?.src ? content.image : null;
     // A split hero still needs something to put beside the copy.
     const hasImage = split && (photo !== null || Boolean(noPhoto));
-    const second =
-        content.secondaryCta?.label.trim() && content.secondaryCta.href.trim()
-            ? content.secondaryCta
-            : null;
     return (
         <section
             data-site-ground="hero"
@@ -109,11 +109,9 @@ export default function PlainHero({
                             level={level}
                             className={cn(
                                 "font-site-heading text-balance font-bold leading-[1.02] tracking-[-0.03em] [overflow-wrap:anywhere]",
-                                // The boards' 88px centred, 76px beside a
-                                // photo; 40-48px on a phone.
                                 hasImage
-                                    ? "text-[calc(clamp(2.5rem,8vw_+_1rem,var(--site-display-size,4.75rem))*var(--site-heading-scale))]"
-                                    : "text-[calc(clamp(2.5rem,8vw_+_1rem,var(--site-display-size,5.5rem))*var(--site-heading-scale))]",
+                                    ? HERO_DISPLAY_BESIDE
+                                    : HERO_DISPLAY_CENTRED,
                             )}
                         >
                             <EditableText field="heading">
@@ -130,33 +128,12 @@ export default function PlainHero({
                             </p>
                         ) : null}
                         {afterLine ?? null}
-                        {content.cta || second ? (
-                            // The main button and the other way in, in an
-                            // outline; one under the other, full width, on
-                            // a phone (FTT-Hero A, B).
-                            <div
-                                className={cn(
-                                    "mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap",
-                                    !hasImage && "sm:justify-center",
-                                )}
-                            >
-                                {content.cta ? (
-                                    <CtaButton
-                                        content={content.cta}
-                                        surface="hero"
-                                    />
-                                ) : null}
-                                {second ? (
-                                    <CtaButton
-                                        content={{
-                                            ...second,
-                                            style: "secondary",
-                                        }}
-                                        surface="hero"
-                                    />
-                                ) : null}
-                            </div>
-                        ) : null}
+                        <HeroButtons
+                            content={content}
+                            surface="hero"
+                            center={!hasImage}
+                            className="mt-8"
+                        />
                         {below ?? null}
                     </div>
                     {photo ? (

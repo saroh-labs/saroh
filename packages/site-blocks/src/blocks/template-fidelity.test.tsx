@@ -96,7 +96,7 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
         // One size that runs with the screen: never under 40px, up to the
         // template's display size (88px centred without one), times the scale.
         expect(h1.className).toContain(
-            "text-[calc(clamp(2.5rem,8vw_+_1rem,var(--site-display-size,5.5rem))*var(--site-heading-scale))]",
+            "text-[calc(clamp(2.5rem,8vw_+_1rem,var(--site-display-size,5.5rem))*var(--site-heading-scale,1))]",
         );
         expect(h1.className).toContain("font-site-heading");
     });

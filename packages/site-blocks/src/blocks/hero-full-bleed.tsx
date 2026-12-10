@@ -9,7 +9,7 @@ import type { PublicVisit } from "../lib/public-visit";
 import { siteImage } from "../lib/site-image";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
-import { CtaButton } from "./cta";
+import { HeroButtons } from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { PhoneText } from "./phone-text";
@@ -79,10 +79,6 @@ export default function FullBleedHero({
               )
             : null;
     const src = content.image?.src.trim();
-    const second =
-        content.secondaryCta?.label.trim() && content.secondaryCta.href.trim()
-            ? content.secondaryCta
-            : null;
 
     return (
         <section
@@ -152,22 +148,11 @@ export default function FullBleedHero({
                             />
                         </p>
                     ) : null}
-                    {content.cta || second ? (
-                        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                            {content.cta ? (
-                                <CtaButton
-                                    content={content.cta}
-                                    surface="photo"
-                                />
-                            ) : null}
-                            {second ? (
-                                <CtaButton
-                                    content={{ ...second, style: "secondary" }}
-                                    surface="photo"
-                                />
-                            ) : null}
-                        </div>
-                    ) : null}
+                    <HeroButtons
+                        content={content}
+                        surface="photo"
+                        className="mt-8"
+                    />
                 </div>
             </div>
         </section>
