@@ -19,6 +19,7 @@ import JournalSection from "./journal";
 import PersonSection from "./person";
 import ProductGridSection from "./product-grid";
 import ProjectsSection from "./projects";
+import RichTextSection from "./rich-text";
 import TimetableSection from "./timetable";
 
 /**
@@ -261,6 +262,24 @@ describe("captions and briefs", () => {
         ).container;
         expect(owner.querySelector("[data-photo-brief]")).toHaveTextContent(
             /Photograph.*shopfront at dusk/,
+        );
+    });
+    it("draws text with a brief but no photo as one column for a visitor, beside the brief for the owner (KTD-5)", () => {
+        const content = {
+            format: "markdown" as const,
+            value: "## Our story\n\nWe fire twice a week.",
+            imageBrief: "The kiln, door open",
+        };
+        const live = render(<RichTextSection content={content} />).container;
+        expect(live.querySelector("[data-photo-brief]")).toBeNull();
+        // One column, no grid holding an empty photo column.
+        expect(live.querySelector(".grid")).toBeNull();
+        expect(live.textContent).toContain("We fire twice a week.");
+        const owner = render(
+            <RichTextSection content={content} isOwnerPreview />,
+        ).container;
+        expect(owner.querySelector("[data-photo-brief]")).toHaveTextContent(
+            /The kiln, door open/,
         );
     });
 });

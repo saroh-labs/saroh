@@ -133,8 +133,9 @@ export function InitialsArch({ name, className }: NameMarkProps) {
  * A photo slot that has no photo but a brief (KTD-5, DEC-295): the words
  * saying what the photograph will show, under "Photograph", on the
  * border's tint, as the template renders draw it (`brief-image.ts`). The
- * caller gives its shape. A slot with neither a photo nor a brief draws
- * nothing, and its block lays itself out without it.
+ * caller gives its shape. The merchant's alone (owner, 10 Dec): a caller
+ * draws it only when `isOwnerPreview`; on a live site a slot with no photo
+ * draws nothing, and its block lays itself out without it.
  */
 export function PhotoBrief({
     brief,

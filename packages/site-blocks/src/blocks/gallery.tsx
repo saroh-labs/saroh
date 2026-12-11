@@ -49,6 +49,7 @@ export default function GallerySection({
                 siteId={siteId}
                 bookHref={bookHref}
                 linked={linked}
+                isOwnerPreview={isOwnerPreview}
             />
         );
     }
