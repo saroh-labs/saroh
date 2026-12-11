@@ -13,7 +13,6 @@ import {
 } from "./site-footer-contact";
 import type { SiteHeaderAction } from "./site-header-menu";
 import { underBasePath } from "./site-menu";
-import { isBookAction } from "./site-primary-action";
 import type { SiteSeller } from "./sold-by";
 import { SoldByBlock } from "./sold-by";
 
@@ -195,9 +194,10 @@ export function SiteFooter({
      */
     look?: LookId | null;
     /**
-     * The site's main action, as the header has it (`sitePrimaryAction`).
-     * Today's footer draws it only when it is Book (owner, 10 Dec): an
-     * outline, in the merchant's words for it (`chrome.words.action`).
+     * The site's main action, as the header has it (`sitePrimaryAction`):
+     * Book, Order or Contact us. Today's footer draws it (owner, 10 Dec)
+     * as an outline, in the merchant's words for it (`chrome.words.action`),
+     * unless the merchant turned it off (`chrome.footerAction`).
      */
     action?: SiteHeaderAction | null;
     /** Who is signed in, for a look's "Your account" (drawn in the browser). */
@@ -280,8 +280,8 @@ export function SiteFooter({
             {credit.reportHref ? <ReportLink href={credit.reportHref} /> : null}
         </>
     ) : null;
-    const book =
-        action && isBookAction(action)
+    const shownAction =
+        action && chrome?.footerAction !== false
             ? chromeAction(
                   {
                       label: action.label,
@@ -301,7 +301,7 @@ export function SiteFooter({
                     href: underBasePath(basePath, item.href),
                 }))}
                 policies={shownPolicies}
-                book={book}
+                action={shownAction}
                 words={chrome?.words}
                 now={now}
                 name={name}
@@ -345,7 +345,7 @@ export function SiteFooter({
                 cookieChoices={cookieChoices}
                 owner={owner}
                 policies={shownPolicies}
-                book={book}
+                action={shownAction}
             />
         );
     }

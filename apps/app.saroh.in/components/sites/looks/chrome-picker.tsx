@@ -22,6 +22,7 @@ import {
     ChromeFixturePreview,
     SITE_PRIMARY_ACTIONS,
 } from "@saroh/site-blocks";
+import { SwitchRow } from "@saroh/ui/check-row";
 import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@saroh/ui/toggle-group";
@@ -257,6 +258,21 @@ export function ChromePicker({
                     set({ ...chrome, footer: footer ?? undefined })
                 }
             />
+            {/* Only the columns footer has a place for the button (owner, 10 Dec). */}
+            {!chrome.footer || chrome.footer === "columns" ? (
+                <SwitchRow
+                    checked={chrome.footerAction !== false}
+                    onChange={(on) =>
+                        set({
+                            ...chrome,
+                            footerAction: on ? undefined : false,
+                        })
+                    }
+                    className="justify-between"
+                >
+                    Show the main button in the footer
+                </SwitchRow>
+            ) : null}
             <div className="space-y-2" data-chrome-words="">
                 <p className="text-sm font-semibold">Words</p>
                 <p className="text-xs text-muted-foreground">

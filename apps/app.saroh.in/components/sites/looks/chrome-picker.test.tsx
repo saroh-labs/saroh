@@ -231,6 +231,38 @@ describe("Header and footer", () => {
         expect(updateSiteStyle.mock.lastCall?.[1]).toEqual(classic);
     });
 
+    it("the footer's main button switch saves off, and on again takes the key away", async () => {
+        render();
+        const toggle = () => {
+            const el = Array.from(
+                host.querySelectorAll<HTMLElement>('[role="switch"]'),
+            ).find((s) =>
+                s
+                    .closest("label")
+                    ?.textContent.includes(
+                        "Show the main button in the footer",
+                    ),
+            );
+            if (!el) throw new Error("No footer button switch");
+            act(() => el.click());
+            return el;
+        };
+        expect(toggle().getAttribute("aria-checked")).toBe("false");
+        await settle();
+        expect(updateSiteStyle).toHaveBeenLastCalledWith(
+            "site-1",
+            expect.objectContaining({ chrome: { footerAction: false } }),
+        );
+        toggle();
+        await settle();
+        expect(updateSiteStyle.mock.lastCall?.[1]).toEqual(classic);
+        // A footer with no place for the button offers no switch.
+        choose("footer", "band");
+        expect(host.textContent).not.toContain(
+            "Show the main button in the footer",
+        );
+    });
+
     it("the notice box shows only with the notice header", () => {
         render();
         expect(host.querySelector("[data-chrome-notice]")).toBeNull();

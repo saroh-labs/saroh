@@ -799,8 +799,8 @@ describe.each(LOOKS)("%s's footer", (look) => {
         }
     });
 
-    it("says Book in the merchant's words, under the preview's path, and never Order", () => {
-        const { unmount } = render(
+    it("says Book in the merchant's words, under the preview's path", () => {
+        render(
             <SiteFooter
                 look={look}
                 footer={null}
@@ -814,8 +814,9 @@ describe.each(LOOKS)("%s's footer", (look) => {
         expect(
             screen.getByRole("link", { name: "Reserve a mat" }),
         ).toHaveAttribute("href", "/preview/t/book");
-        unmount();
+    });
 
+    it("says Order for a shop-only site, as the header does (owner, 10 Dec)", () => {
         render(
             <SiteFooter
                 look={look}
@@ -825,7 +826,29 @@ describe.each(LOOKS)("%s's footer", (look) => {
                 action={{ kind: "shop", label: "Order", href: "/shop" }}
             />,
         );
-        expect(screen.queryByRole("link", { name: "Order" })).toBeNull();
+        expect(
+            within(screen.getByRole("contentinfo")).getByRole("link", {
+                name: "Order",
+            }),
+        ).toHaveAttribute("href", "/shop");
+    });
+
+    it("draws no main button once the merchant turns it off", () => {
+        render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={BOOK}
+                chrome={{ footerAction: false }}
+            />,
+        );
+        expect(
+            within(screen.getByRole("contentinfo")).queryByRole("link", {
+                name: "Book",
+            }),
+        ).toBeNull();
     });
 });
 

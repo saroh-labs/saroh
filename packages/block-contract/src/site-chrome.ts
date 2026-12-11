@@ -110,6 +110,11 @@ export interface SiteChrome {
     header?: ChromeHeader;
     footer?: ChromeFooter;
     action?: ChromeMainAction;
+    /**
+     * The main action in the footer (owner, 10 Dec): `false` turns it off.
+     * Shown is the key's absence, so `true` is never stored.
+     */
+    footerAction?: false;
     announcement?: ChromeAnnouncement;
     words?: ChromeWords;
 }
@@ -182,6 +187,16 @@ export function parseChrome(input: unknown): ParsedChrome {
         if (raw.action !== "auto") {
             chrome.action = raw.action as ChromeMainAction;
         }
+    }
+
+    if (raw.footerAction !== undefined && raw.footerAction !== null) {
+        if (typeof raw.footerAction !== "boolean") {
+            return refuse(
+                "chrome.footerAction",
+                "Say whether the footer shows the main button",
+            );
+        }
+        if (!raw.footerAction) chrome.footerAction = false;
     }
 
     const note = raw.announcement;
