@@ -548,22 +548,15 @@ export class PaymentsService {
         @Optional() private readonly activation?: ActivationEvents,
     ) {}
 
-    /**
-     * Connect (or re-connect) a provider for the org. `payment:manage`. The
-     * secret is sealed with {@link encryptSecret} and upserted (unique per
-     * org+provider); only the encrypted blob + public key are persisted.
-     * Returns a redacted view.
-     */
-    async connectProvider(
+    /** The provider named, when this business may connect it; else 400. */
+    private async connectable(
         ctx: OrganizationContext,
-        input: ConnectProviderInput,
-    ): Promise<RedactedProvider> {
-        authorize(ctx, "payment:manage");
-
-        const provider = input.provider.toUpperCase();
+        raw: string,
+    ): Promise<string> {
+        const provider = raw.toUpperCase();
         if (!isSupportedProvider(provider)) {
             throw new BadRequestException(
-                `Unsupported payment provider "${input.provider}"`,
+                `Unsupported payment provider "${raw}"`,
             );
         }
 
@@ -590,6 +583,45 @@ export class PaymentsService {
                 field: "provider",
             });
         }
+        return provider;
+    }
+
+    /**
+     * Whether the provider accepts a pair of keys, asked before anything is
+     * typed past them (the connect sheet's first step). `payment:manage`.
+     * The same checks as {@link connectProvider} makes of the keys; nothing
+     * is stored, and the keys are never logged or echoed.
+     */
+    async checkProviderKeys(
+        ctx: OrganizationContext,
+        input: Pick<
+            ConnectProviderInput,
+            "provider" | "keyId" | "keySecret" | "publicKey"
+        >,
+    ): Promise<{ accepted: true }> {
+        authorize(ctx, "payment:manage");
+        const provider = await this.connectable(ctx, input.provider);
+        // Stripe's format check wants its webhook secret too, asked later.
+        if (provider !== "STRIPE") publicKeyFor({ ...input, provider });
+        await assertKeysAccepted(this.factory.get(provider), provider, {
+            keyId: input.keyId,
+            keySecret: input.keySecret,
+        });
+        return { accepted: true };
+    }
+
+    /**
+     * Connect (or re-connect) a provider for the org. `payment:manage`. The
+     * secret is sealed with {@link encryptSecret} and upserted (unique per
+     * org+provider); only the encrypted blob + public key are persisted.
+     * Returns a redacted view.
+     */
+    async connectProvider(
+        ctx: OrganizationContext,
+        input: ConnectProviderInput,
+    ): Promise<RedactedProvider> {
+        authorize(ctx, "payment:manage");
+        const provider = await this.connectable(ctx, input.provider);
 
         // A change of keys alone keeps the webhook secret already stored;
         // a provider that signs with its own is refused when there is

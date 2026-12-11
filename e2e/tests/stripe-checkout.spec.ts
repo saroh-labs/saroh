@@ -942,8 +942,9 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
         ).toBeVisible();
         await expect(page.getByText("Stripe", { exact: true })).toHaveCount(0);
 
-        // The sheet's provider choice holds India's two, and no Stripe field.
-        const sheet = page.getByRole("dialog", { name: "Payments" });
+        // Each row opens its own provider's sheet (#36): no Stripe field,
+        // and no picker to reach one.
+        const sheet = page.getByRole("dialog", { name: "Connect Razorpay" });
         await pressUntil(
             page.getByRole("button", { name: "Connect Razorpay" }),
             sheet,
@@ -952,11 +953,10 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
             sheet.getByLabel("Key secret", { exact: true }),
         ).toBeVisible();
         await expect(sheet.getByLabel("Publishable key")).toHaveCount(0);
-        await expect(sheet.getByLabel("Restricted key")).toHaveCount(0);
-        await sheet.getByRole("combobox", { name: "Provider" }).click();
-        await expect(page.getByRole("option")).toHaveText([
-            "Razorpay",
-            "Cashfree",
-        ]);
+        await expect(
+            sheet.getByLabel("Restricted key", { exact: true }),
+        ).toHaveCount(0);
+        await expect(sheet).toContainText("Step 1 of 3 · Your API keys");
+        await expect(sheet.getByRole("combobox")).toHaveCount(0);
     });
 });

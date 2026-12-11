@@ -6,8 +6,8 @@ import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
 import { cn } from "@saroh/ui/lib/utils";
 import { showSuccess } from "@saroh/ui/toast";
-import { Unplug } from "lucide-react";
-import { useId, useState } from "react";
+import { Check, Unplug } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import {
     refusedResult,
@@ -15,20 +15,18 @@ import {
 } from "@/components/billing/plan-refusal";
 import { useBusinessDetailsStep } from "@/components/organizations/business-details/use-business-details-step";
 import {
+    checkPaymentKeys,
     connectCommsProvider,
     connectPaymentProvider,
     disconnectCommsProvider,
-    disconnectPaymentProvider,
     setStripeCheckoutStyle,
 } from "@/lib/providers/actions";
-import type { StripeKeys } from "@/lib/providers/rows";
 import {
     cantSend,
     CONNECTABLE_COMMS,
     connectablePayments,
     needsPublicKey,
     needsWebhookSecret,
-    paymentsConsequence,
     RAZORPAY_KEY_ID,
     STRIPE_KEY_PERMISSIONS,
     stripeKeyProblems,
@@ -51,26 +49,24 @@ import { FormSheet, FormSheetBody, FormSheetFoot } from "@saroh/ui/form-sheet";
 import { OptionSelect } from "@saroh/ui/option-select";
 
 import { runAction } from "@/lib/api/run-action";
+import { IntentLink } from "@saroh/ui/intent-link";
+import { useOverlayDirty } from "@saroh/ui/overlay-form";
 import { Segmented } from "@saroh/ui/segmented";
+
 import {
+    SecretInput,
     StepHeading,
     WebhookAddressStep,
     WebhookSecretStep,
 } from "./payment-webhook-steps";
+
+const LOCATIONS_HREF = "/commerce/locations";
 
 const PAYMENT_PROVIDERS: { value: PaymentProviderName; label: string }[] = [
     { value: "RAZORPAY", label: "Razorpay" },
     { value: "CASHFREE", label: "Cashfree" },
     { value: "STRIPE", label: "Stripe" },
 ];
-
-/** The Stripe field an API refusal names (`field`), by the name it sends. */
-const STRIPE_FIELD: Record<string, keyof StripeKeys> = {
-    keyId: "publishable",
-    publicKey: "publishable",
-    keySecret: "restricted",
-    webhookSecret: "webhookSecret",
-};
 
 /** What each channel's adapter supports, and the secrets it reads. */
 const CHANNELS: Record<
@@ -172,6 +168,30 @@ export function ProviderSetupSheet(
     // Which opening this is: each one is a fresh draft.
     const [opening, setOpening] = useState(0);
     const [saving, setSaving] = useState(false);
+    const save = useSettingsSave();
+    // A connection made in this opening: the page reads it once the sheet
+    // closes, so its "Connected" stays up until then.
+    const [made, setMade] = useState(false);
+    // The sheet is one provider's (its row opened it); the first the
+    // edition offers when none is named.
+    const provider =
+        props.kind === "payments"
+            ? (props.provider ??
+              props.connected.find((c) => c.status === "CONNECTED")?.provider ??
+              connectablePayments()[0])
+            : null;
+    const current =
+        props.kind === "payments"
+            ? props.connected.find(
+                  (c) => c.provider === provider && c.status === "CONNECTED",
+              )
+            : undefined;
+    function close() {
+        setOpen(false);
+        if (!made) return;
+        setMade(false);
+        save.saved({ shell: true });
+    }
     return (
         <FormSheet
             wide
@@ -186,10 +206,18 @@ export function ProviderSetupSheet(
                     {props.trigger}
                 </Button>
             }
-            title={props.kind === "payments" ? "Payments" : "Messaging"}
+            title={
+                provider
+                    ? current
+                        ? `Change ${labelOfPayment(provider)} keys`
+                        : `Connect ${labelOfPayment(provider)}`
+                    : "Messaging"
+            }
             description={
                 props.kind === "payments"
-                    ? "Where online payments are taken, with the methods your account has switched on. Your keys are sealed when saved and are never shown again, here or anywhere."
+                    ? current
+                        ? "Enter the new pair. Keys are sealed when saved and are never shown again, here or anywhere."
+                        : "Takes online payments, with the methods your account has switched on. Your keys are sealed when saved and are never shown again, here or anywhere."
                     : "How messages to your customers and leads are sent. Keys are sealed when saved and never shown again."
             }
             pending={saving}
@@ -197,18 +225,20 @@ export function ProviderSetupSheet(
                 setOpening((n) => n + 1);
                 setOpen(true);
             }}
-            onClose={() => setOpen(false)}
+            onClose={close}
         >
-            {props.kind === "payments" ? (
+            {props.kind === "payments" && provider ? (
                 <PaymentsForm
                     key={opening}
-                    initialProvider={props.provider}
+                    provider={provider}
+                    current={current}
                     connected={props.connected}
                     webhooks={props.webhooks}
                     setSaving={setSaving}
-                    onDone={() => setOpen(false)}
+                    onConnected={() => setMade(true)}
+                    onDone={close}
                 />
-            ) : (
+            ) : props.kind === "messaging" ? (
                 <MessagingForm
                     key={opening}
                     initialChannel={props.channel ?? "EMAIL"}
@@ -217,39 +247,64 @@ export function ProviderSetupSheet(
                     setSaving={setSaving}
                     onDone={() => setOpen(false)}
                 />
-            )}
+            ) : null}
         </FormSheet>
     );
 }
 
+type Step = "keys" | "webhook" | "secret" | "style";
+
+const STEP_NAME: Record<Step, string> = {
+    keys: "Your API keys",
+    webhook: "Payment updates",
+    secret: "Signing secret",
+    style: "Where customers pay",
+};
+
+/** Where each provider keeps its API keys, as its dashboard names it. */
+const KEYS_PLACE: Record<PaymentProviderName, string> = {
+    RAZORPAY: "Account & Settings › API Keys",
+    CASHFREE: "Developers › API Keys",
+    STRIPE: "Developers › API keys",
+};
+
+/** The step a refusal's `field` belongs to. */
+const FIELD_STEP: Record<string, Step> = {
+    keyId: "keys",
+    keySecret: "keys",
+    publicKey: "keys",
+    webhookSecret: "secret",
+};
+
+/**
+ * One provider's connection, a step at a time (#36): the keys, checked with
+ * the provider before going on; where it sends payment updates; then its
+ * signing secret, where it has one. Nothing is stored until the last step.
+ * A connected provider's keys change in one step: its webhook and secret
+ * stay, unless the new keys are the other mode (test or live), when the
+ * webhook is set up again.
+ */
 function PaymentsForm({
-    initialProvider,
+    provider,
+    current,
     connected,
     webhooks,
     setSaving,
+    onConnected,
     onDone,
 }: {
-    initialProvider?: PaymentProviderName;
+    provider: PaymentProviderName;
+    /** Its connection now, when the keys are being changed. */
+    current?: ConnectedPaymentProvider;
     connected: ConnectedPaymentProvider[];
     webhooks: PaymentWebhookSetup[] | null;
     setSaving: (saving: boolean) => void;
+    /** A new connection was made: the page reads it when the sheet closes. */
+    onConnected: () => void;
     onDone: () => void;
 }) {
     const save = useSettingsSave();
-    // The edition's providers only: India never offers Stripe, Global only it.
-    const options = PAYMENT_PROVIDERS.filter((p) =>
-        connectablePayments().includes(p.value),
-    );
-    const [provider, setProvider] = useState<PaymentProviderName>(
-        initialProvider ??
-            connected.find((c) => c.status === "CONNECTED")?.provider ??
-            options[0].value,
-    );
-    // Several payment providers can be connected at once, so "already
-    // connected" is about the one picked — its keys are what Save replaces.
-    const current = connected.find(
-        (c) => c.provider === provider && c.status === "CONNECTED",
-    );
+    const name = labelOfPayment(provider);
     const [keyId, setKeyId] = useState("");
     const [keySecret, setKeySecret] = useState("");
     const [publicKey, setPublicKey] = useState(current?.publicKey ?? "");
@@ -266,10 +321,6 @@ function PaymentsForm({
     // Cashfree signs with the key secret, so it isn't asked for.
     const hook = webhookFor(webhooks, provider);
     const secretRequired = hook?.secretRequired ?? razorpay;
-    // Changing the keys of a connection that has its secret: left empty,
-    // the API keeps the saved one.
-    const secretKept =
-        Boolean(current) && !missingSecret && (secretRequired || stripe);
     const [webhookSecret, setWebhookSecret] = useState("");
     // What is missing is said once the button is pressed.
     const [tried, setTried] = useState(false);
@@ -278,10 +329,53 @@ function PaymentsForm({
     const [publishable, setPublishable] = useState("");
     const [restricted, setRestricted] = useState("");
     const [refused, setRefused] = useState<{
-        field: keyof StripeKeys;
+        field: string;
         error: string;
     } | null>(null);
     const stripeKeys = { publishable, restricted, webhookSecret };
+
+    // The saved webhook secret is kept for keys of the same mode only (the
+    // API drops it otherwise), so the other mode sets the webhook up again.
+    const typedKey = (stripe ? publishable : keyId).trim();
+    const otherMode =
+        Boolean(current?.publicKey) &&
+        typedKey !== "" &&
+        isTestKey(typedKey) !== isTestKey(current?.publicKey ?? "");
+    const signs = secretRequired || stripe;
+    const secretKept =
+        Boolean(current) && !missingSecret && signs && !otherMode;
+    // A refusal that names the secret opens every step.
+    const [allSteps, setAllSteps] = useState(false);
+    const changing =
+        Boolean(current) &&
+        !missingKey &&
+        !missingSecret &&
+        !(signs && otherMode) &&
+        !allSteps;
+    const steps: Step[] = changing
+        ? ["keys"]
+        : stripe
+          ? ["keys", "webhook", "secret", "style"]
+          : secretRequired
+            ? ["keys", "webhook", "secret"]
+            : ["keys", "webhook"];
+    const [at, setAt] = useState(0);
+    const step = steps[Math.min(at, steps.length - 1)];
+    const last = step === steps[steps.length - 1];
+    const [done, setDone] = useState(false);
+
+    // Each step starts read from its top.
+    const stepLine = useRef<HTMLParagraphElement>(null);
+    const [moved, setMoved] = useState(false);
+    useEffect(() => {
+        if (moved) stepLine.current?.focus();
+    }, [moved, step]);
+    function go(to: Step) {
+        setMoved(true);
+        setTried(false);
+        setAt(Math.max(0, steps.indexOf(to)));
+    }
+
     // Where Stripe's customers pay (owner, 8 Nov 2026, DEC-208): saved at
     // once on a connected Stripe, else sent with the keys.
     const [checkoutStyle, setCheckoutStyle] = useState<StripeCheckoutStyle>(
@@ -312,27 +406,32 @@ function PaymentsForm({
         // Only this tab draws it.
         save.saved();
     }
+
+    // Stripe's keys step doesn't ask for the secret; its own step does.
     const stripeErrors = stripe
-        ? stripeKeyProblems(stripeKeys, tried, secretKept)
+        ? stripeKeyProblems(
+              stripeKeys,
+              tried,
+              step === "secret" ? secretKept : true,
+          )
         : {};
-    const stripeError = (field: keyof StripeKeys) =>
-        stripeErrors[field] ??
-        (refused?.field === field ? refused.error : undefined);
-    const typed =
-        (field: keyof StripeKeys, set: (value: string) => void) =>
-        (value: string) => {
+    const errorOf = (field: string) =>
+        refused?.field === field ? refused.error : undefined;
+    const typed = (field: string, set: (value: string) => void) => {
+        return (value: string) => {
             set(value);
-            if (refused?.field === field) setRefused(null);
+            // Stripe's publishable key is both its key id and public key.
+            const same =
+                refused?.field === field ||
+                (stripe && field === "keyId" && refused?.field === "publicKey");
+            if (same) setRefused(null);
         };
+    };
     const details = useBusinessDetailsStep({
-        then: `connect ${labelOfPayment(provider)}`,
+        then: `connect ${name}`,
         continueLabel: "Save and connect",
     });
-    const [confirming, setConfirming] = useState<PaymentProviderName | null>(
-        null,
-    );
     const ids = {
-        provider: useId(),
         keys: useId(),
         keyId: useId(),
         secret: useId(),
@@ -340,47 +439,98 @@ function PaymentsForm({
         keyHint: useId(),
     };
 
-    const incomplete = stripe
-        ? Object.keys(stripeKeyProblems(stripeKeys, true, secretKept)).length >
-          0
-        : !keyId.trim() ||
-          !keySecret.trim() ||
-          keyIdWrong ||
-          (secretRequired && !secretKept && !webhookSecret.trim());
+    useOverlayDirty(
+        !done &&
+            [keyId, keySecret, publishable, restricted, webhookSecret].some(
+                (value) => value.trim() !== "",
+            ),
+    );
 
-    async function submit() {
+    const keysIncomplete = stripe
+        ? Boolean(
+              stripeKeyProblems(stripeKeys, true, true).publishable ??
+              stripeKeyProblems(stripeKeys, true, true).restricted,
+          )
+        : !keyId.trim() || !keySecret.trim() || keyIdWrong;
+    const secretIncomplete = stripe
+        ? Boolean(stripeKeyProblems(stripeKeys, true, secretKept).webhookSecret)
+        : secretRequired && !secretKept && !webhookSecret.trim();
+    const incomplete =
+        step === "keys"
+            ? keysIncomplete
+            : step === "secret"
+              ? secretIncomplete
+              : false;
+
+    const keys = stripe
+        ? {
+              // The publishable key is the key's id and what the checkout
+              // opens with.
+              keyId: publishable.trim(),
+              keySecret: restricted.trim(),
+              publicKey: publishable.trim(),
+          }
+        : {
+              keyId: keyId.trim(),
+              keySecret: keySecret.trim(),
+              ...(!razorpay && publicKey.trim()
+                  ? { publicKey: publicKey.trim() }
+                  : {}),
+          };
+
+    /** Says a refusal under its field, on that field's step; else as a toast. */
+    function refuse(res: {
+        error: string;
+        field?: string;
+        plan?: unknown;
+    }): boolean {
+        const to = res.field && !res.plan ? FIELD_STEP[res.field] : undefined;
+        if (!to || !res.field) return false;
+        if (!steps.includes(to)) setAllSteps(true);
+        setRefused({ field: res.field, error: res.error });
+        // After `allSteps` the steps are the full list, in the same order.
+        setMoved(true);
+        setAt(to === "keys" ? 0 : 2);
+        return true;
+    }
+
+    async function next() {
         setTried(true);
         if (incomplete) return;
+        if (!last) {
+            // The keys are checked with the provider before the webhook is
+            // set up with them, so a wrong one is caught on its own step.
+            if (step === "keys") {
+                const res = await runAction(
+                    () =>
+                        checkPaymentKeys(
+                            { provider, ...keys },
+                            ...asOrg(save.orgId),
+                        ),
+                    { setBusy: setSaving },
+                );
+                if (!res) return;
+                if (!res.ok) {
+                    if (!refuse(res)) reportFailure(res);
+                    return;
+                }
+            }
+            return go(steps[at + 1]);
+        }
         // Online payments are invoiced: the registered address first
         // (DEC-068), asked here, then the keys are saved.
         const res = await runAction(
             () =>
                 details.run(() =>
                     connectPaymentProvider(
-                        stripe
-                            ? {
-                                  provider,
-                                  // The publishable key is the key's id and
-                                  // what the checkout opens with.
-                                  keyId: publishable.trim(),
-                                  keySecret: restricted.trim(),
-                                  publicKey: publishable.trim(),
-                                  ...(webhookSecret.trim()
-                                      ? { webhookSecret: webhookSecret.trim() }
-                                      : {}),
-                                  checkoutStyle,
-                              }
-                            : {
-                                  provider,
-                                  keyId: keyId.trim(),
-                                  keySecret: keySecret.trim(),
-                                  ...(!razorpay && publicKey.trim()
-                                      ? { publicKey: publicKey.trim() }
-                                      : {}),
-                                  ...(secretRequired && webhookSecret.trim()
-                                      ? { webhookSecret: webhookSecret.trim() }
-                                      : {}),
-                              },
+                        {
+                            provider,
+                            ...keys,
+                            ...(signs && webhookSecret.trim()
+                                ? { webhookSecret: webhookSecret.trim() }
+                                : {}),
+                            ...(stripe ? { checkoutStyle } : {}),
+                        },
                         ...asOrg(save.orgId),
                     ),
                 ),
@@ -388,193 +538,308 @@ function PaymentsForm({
         );
         if (!res) return;
         if (!res.ok) {
-            // Stripe's keys refused: said under the key the API names.
-            const field = stripe && res.field ? STRIPE_FIELD[res.field] : null;
-            if (field && !res.plan) {
-                setRefused({ field, error: res.error });
-                return;
-            }
             // At the plan's connections limit (U13): its notice, not a toast.
-            return reportFailure(res);
+            if (!refuse(res)) reportFailure(res);
+            return;
         }
-        showSuccess(`${labelOfPayment(provider)} connected.`);
-        onDone();
-        save.saved({ shell: true });
+        if (current) {
+            showSuccess(`${name} keys saved.`);
+            onDone();
+            save.saved({ shell: true });
+            return;
+        }
+        onConnected();
+        setDone(true);
     }
 
-    async function disconnect(p: PaymentProviderName): Promise<ConfirmResult> {
-        const res = await disconnectPaymentProvider(p, ...asOrg(save.orgId));
-        if (!res.ok) return refusedResult(res);
-        showSuccess(`${labelOfPayment(p)} disconnected.`);
-        onDone();
-        save.saved({ shell: true });
+    if (done) {
+        const others = connected.filter(
+            (c) => c.provider !== provider && c.status === "CONNECTED",
+        ).length;
+        return (
+            <>
+                <FormSheetBody className="gap-4">
+                    <span
+                        aria-hidden
+                        className="flex size-10 items-center justify-center rounded-full bg-success-subtle text-success-subtle-foreground"
+                    >
+                        <Check className="size-5" />
+                    </span>
+                    <div className="grid gap-1.5">
+                        <h3
+                            data-ph-unmask=""
+                            className="text-[16px] font-semibold"
+                        >
+                            {name} is connected
+                        </h3>
+                        <p
+                            role="status"
+                            className="text-pretty text-[13.5px] leading-normal text-muted-foreground"
+                        >
+                            {isTestKey(typedKey)
+                                ? "Test mode: no real money moves. "
+                                : null}
+                            The first payment update shows on the {name} row
+                            when it arrives.
+                        </p>
+                    </div>
+                    <p className="text-pretty rounded-[10px] border border-border px-3.5 py-3 text-[13px] leading-normal">
+                        {others === 0 ? (
+                            `Checkout at your locations now charges through ${name}.`
+                        ) : (
+                            <>
+                                More than one provider is connected, so each
+                                location chooses which one its checkout uses.{" "}
+                                <IntentLink
+                                    href={LOCATIONS_HREF}
+                                    className="font-medium underline underline-offset-2 hover:text-muted-foreground active:text-foreground"
+                                >
+                                    Choose in Locations
+                                </IntentLink>
+                            </>
+                        )}
+                    </p>
+                </FormSheetBody>
+                <FormSheetFoot doneOnly doneLabel="Done" />
+            </>
+        );
     }
 
     return (
         <>
             <FormSheetBody className="gap-4">
-                <Connected
-                    rows={connected.map((c) => ({
-                        key: c.provider,
-                        name: labelOfPayment(c.provider),
-                        detail: needsPublicKey(c)
-                            ? c.provider === "STRIPE"
-                                ? "No publishable key yet. Enter the keys again below."
-                                : "No key id yet. Enter the keys again below."
-                            : needsWebhookSecret(c)
-                              ? "No webhook signing secret yet."
-                              : c.publicKey,
-                        status: c.status,
-                    }))}
-                    onDisconnect={(key) =>
-                        setConfirming(key as PaymentProviderName)
-                    }
-                />
-
-                {options.length > 1 ? (
-                    <div className="grid gap-1.5">
-                        <Label htmlFor={ids.provider}>Provider</Label>
-                        <OptionSelect
-                            id={ids.provider}
-                            value={provider}
-                            onValueChange={setProvider}
-                            options={options}
-                        />
+                {steps.length > 1 ? (
+                    <div className="grid gap-2">
+                        <p
+                            ref={stepLine}
+                            tabIndex={-1}
+                            data-ph-unmask=""
+                            className="text-[13px] font-medium text-muted-foreground outline-none"
+                        >
+                            Step {at + 1} of {steps.length} · {STEP_NAME[step]}
+                        </p>
+                        <div aria-hidden className="flex gap-1">
+                            {steps.map((s, i) => (
+                                <span
+                                    key={s}
+                                    className={cn(
+                                        "h-1 flex-1 rounded-full",
+                                        i <= at ? "bg-foreground" : "bg-muted",
+                                    )}
+                                />
+                            ))}
+                        </div>
                     </div>
                 ) : null}
-                {razorpay && missingKey ? (
-                    <p
-                        data-ph-unmask=""
-                        className="rounded-[10px] bg-muted px-3.5 py-3 text-[12.5px] leading-[1.45] text-foreground"
-                    >
-                        Razorpay needs its key id to open your checkout window,
-                        and this connection was saved without one. Enter the key
-                        id and secret again to take payments online.
-                    </p>
-                ) : missingSecret ? (
-                    <p className="rounded-[10px] bg-muted px-3.5 py-3 text-[12.5px] leading-[1.45] text-foreground">
-                        This connection was saved without its webhook signing
-                        secret, so {labelOfPayment(provider)}&apos;s payment
-                        updates are refused and payments can&apos;t be
-                        confirmed. Enter the secret below with the keys, or
-                        close this and use Add webhook secret to add it on its
-                        own.
-                    </p>
-                ) : null}
 
-                {stripe ? (
-                    <StripeSteps
-                        ids={ids}
-                        keys={stripeKeys}
-                        errors={{
-                            publishable: stripeError("publishable"),
-                            restricted: stripeError("restricted"),
-                            webhookSecret: stripeError("webhookSecret"),
-                        }}
-                        onPublishable={typed("publishable", setPublishable)}
-                        onRestricted={typed("restricted", setRestricted)}
-                        onWebhookSecret={typed(
-                            "webhookSecret",
-                            setWebhookSecret,
-                        )}
-                        hook={hook}
-                        secretKept={secretKept}
-                        checkoutStyle={checkoutStyle}
-                        onCheckoutStyle={pickCheckoutStyle}
-                        savingStyle={savingStyle}
-                    />
-                ) : (
+                {step === "keys" ? (
                     <>
+                        {razorpay && missingKey ? (
+                            <p
+                                data-ph-unmask=""
+                                className="rounded-[10px] bg-muted px-3.5 py-3 text-[12.5px] leading-[1.45] text-foreground"
+                            >
+                                Razorpay needs its key id to open your checkout
+                                window, and this connection was saved without
+                                one. Enter the key id and secret again to take
+                                payments online.
+                            </p>
+                        ) : missingSecret ? (
+                            <p className="rounded-[10px] bg-muted px-3.5 py-3 text-[12.5px] leading-[1.45] text-foreground">
+                                This connection was saved without its webhook
+                                signing secret, so {name}&apos;s payment updates
+                                are refused and payments can&apos;t be
+                                confirmed. Enter the keys again and the secret
+                                at the last step, or close this and use Add
+                                webhook secret to add it on its own.
+                            </p>
+                        ) : current && signs && otherMode ? (
+                            <p className="rounded-[10px] bg-muted px-3.5 py-3 text-[12.5px] leading-[1.45] text-foreground">
+                                {`These are ${isTestKey(typedKey) ? "test" : "live"} keys and the saved ones are ${isTestKey(typedKey) ? "live" : "test"}, so ${name}'s webhook is set up again in the next steps.`}
+                            </p>
+                        ) : null}
                         <section
                             aria-labelledby={ids.keys}
-                            className="grid gap-2.5"
+                            className="grid gap-3"
                         >
-                            <StepHeading n={1} id={ids.keys}>
+                            <h3 id={ids.keys} className="sr-only">
                                 Your API keys
-                            </StepHeading>
-                            <div className="grid gap-3 min-[420px]:grid-cols-2">
-                                <SecretField
-                                    id={ids.keyId}
-                                    label={
-                                        razorpay ? "Key ID (public)" : "Key ID"
-                                    }
-                                    value={keyId}
-                                    onChange={setKeyId}
-                                    invalid={
-                                        keyIdWrong || (tried && !keyId.trim())
-                                    }
-                                    describedBy={
-                                        razorpay ? ids.keyHint : undefined
-                                    }
-                                />
-                                <SecretField
-                                    id={ids.secret}
-                                    label="Key secret"
-                                    value={keySecret}
-                                    onChange={setKeySecret}
-                                    invalid={tried && !keySecret.trim()}
-                                    secret
-                                />
-                            </div>
-                            {razorpay ? (
-                                <p
+                            </h3>
+                            <p className="text-pretty text-[12.5px] leading-[1.45] text-muted-foreground">
+                                In {name}:{" "}
+                                <span
                                     data-ph-unmask=""
-                                    id={ids.keyHint}
-                                    className={cn(
-                                        "text-[11.5px] leading-[1.45]",
-                                        keyIdWrong
-                                            ? "text-destructive"
-                                            : "text-muted-foreground",
-                                    )}
+                                    className="font-medium text-foreground"
                                 >
-                                    {keyIdWrong
-                                        ? "That isn't a Razorpay key id. It starts rzp_live_ or rzp_test_."
-                                        : "Both are under API Keys in Razorpay's dashboard. The key id starts rzp_live_ or rzp_test_ and opens your checkout window, so customers see it. The secret never leaves Saroh."}
-                                </p>
+                                    {KEYS_PLACE[provider]}
+                                </span>
+                                .{" "}
+                                {stripe
+                                    ? `Copy the publishable key, then create a restricted key with ${STRIPE_KEY_PERMISSIONS}.`
+                                    : `${name} gives you two keys. Paste both here.`}
+                            </p>
+                            {stripe ? (
+                                <>
+                                    <SecretField
+                                        id={ids.keyId}
+                                        label="Publishable key"
+                                        value={publishable}
+                                        onChange={typed(
+                                            "keyId",
+                                            setPublishable,
+                                        )}
+                                        error={
+                                            stripeErrors.publishable ??
+                                            errorOf("keyId") ??
+                                            errorOf("publicKey")
+                                        }
+                                        hint="Opens your checkout, so customers see it."
+                                    />
+                                    <SecretField
+                                        id={ids.secret}
+                                        label="Restricted key"
+                                        value={restricted}
+                                        onChange={typed(
+                                            "keySecret",
+                                            setRestricted,
+                                        )}
+                                        error={
+                                            stripeErrors.restricted ??
+                                            errorOf("keySecret")
+                                        }
+                                        hint="Never leaves Saroh."
+                                        secret
+                                    />
+                                </>
                             ) : (
-                                <SecretField
-                                    id={ids.public}
-                                    label="Public key"
-                                    value={publicKey}
-                                    onChange={setPublicKey}
-                                    optional
-                                    hint="Shown to the checkout. Not a secret."
-                                />
+                                <>
+                                    <SecretField
+                                        id={ids.keyId}
+                                        label={
+                                            razorpay
+                                                ? "Key ID (public)"
+                                                : "Key ID"
+                                        }
+                                        value={keyId}
+                                        onChange={typed("keyId", setKeyId)}
+                                        invalid={
+                                            keyIdWrong ||
+                                            (tried && !keyId.trim())
+                                        }
+                                        error={
+                                            keyIdWrong
+                                                ? "That isn't a Razorpay key id. It starts rzp_live_ or rzp_test_."
+                                                : errorOf("keyId")
+                                        }
+                                        hint={
+                                            razorpay
+                                                ? "Starts rzp_live_ or rzp_test_. It opens your checkout window, so customers see it."
+                                                : undefined
+                                        }
+                                    />
+                                    <SecretField
+                                        id={ids.secret}
+                                        label="Key secret"
+                                        value={keySecret}
+                                        onChange={typed(
+                                            "keySecret",
+                                            setKeySecret,
+                                        )}
+                                        invalid={tried && !keySecret.trim()}
+                                        error={errorOf("keySecret")}
+                                        hint="Show lets you check what you pasted. The secret never leaves Saroh."
+                                        secret
+                                    />
+                                    {razorpay ? null : (
+                                        <SecretField
+                                            id={ids.public}
+                                            label="Public key"
+                                            value={publicKey}
+                                            onChange={typed(
+                                                "publicKey",
+                                                setPublicKey,
+                                            )}
+                                            error={errorOf("publicKey")}
+                                            optional
+                                            hint="Shown to the checkout. Not a secret."
+                                        />
+                                    )}
+                                </>
                             )}
                         </section>
-
+                        {stripe && changing ? (
+                            <CheckoutStyle
+                                id={`${ids.public}-style`}
+                                value={checkoutStyle}
+                                onChange={pickCheckoutStyle}
+                                disabled={savingStyle}
+                            />
+                        ) : null}
+                        {changing && signs ? (
+                            <p className="text-pretty text-[11.5px] leading-[1.45] text-muted-foreground">
+                                {name}&apos;s webhook address and its signing
+                                secret stay as they are.
+                            </p>
+                        ) : null}
+                    </>
+                ) : step === "webhook" ? (
+                    <>
                         <WebhookAddressStep
-                            n={2}
                             provider={provider}
                             setup={hook}
-                            testMode={razorpay && isTestKey(keyId)}
+                            testMode={isTestKey(typedKey)}
                         />
-
-                        {secretRequired ? (
-                            <WebhookSecretStep
-                                n={3}
-                                provider={provider}
-                                value={webhookSecret}
-                                onChange={setWebhookSecret}
-                                kept={secretKept}
-                            />
-                        ) : (
+                        {signs ? null : (
                             <p className="text-pretty text-[11.5px] leading-[1.45] text-muted-foreground">
-                                {labelOfPayment(provider)} signs its payment
-                                updates with your key secret, so there&apos;s no
-                                separate secret to add.
+                                {name} signs its payment updates with your key
+                                secret, so there&apos;s no separate secret to
+                                add.
                             </p>
                         )}
                     </>
+                ) : step === "secret" ? (
+                    <WebhookSecretStep
+                        provider={provider}
+                        value={webhookSecret}
+                        onChange={typed("webhookSecret", setWebhookSecret)}
+                        kept={secretKept}
+                        issued={stripe}
+                        error={
+                            (stripe ? stripeErrors.webhookSecret : undefined) ??
+                            errorOf("webhookSecret")
+                        }
+                    />
+                ) : (
+                    <CheckoutStyle
+                        id={`${ids.public}-style`}
+                        value={checkoutStyle}
+                        onChange={pickCheckoutStyle}
+                        disabled={savingStyle}
+                    />
                 )}
             </FormSheetBody>
             <FormSheetFoot
                 saveLabel={
-                    current
-                        ? "Save keys"
-                        : `Connect ${labelOfPayment(provider)}`
+                    !last
+                        ? "Continue"
+                        : current
+                          ? "Save keys"
+                          : `Connect ${name}`
                 }
-                savingLabel="Connecting…"
+                savingLabel={last ? "Connecting…" : `Checking with ${name}…`}
+                extra={
+                    at > 0 ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="cursor-pointer"
+                            onClick={() => go(steps[at - 1])}
+                        >
+                            Back
+                        </Button>
+                    ) : undefined
+                }
                 note={
                     tried && incomplete ? (
                         <p
@@ -582,38 +847,18 @@ function PaymentsForm({
                             role="alert"
                             className="text-[12.5px] font-medium text-destructive-subtle-foreground"
                         >
-                            {stripe
-                                ? "Check the keys marked above to connect."
-                                : keyIdWrong
-                                  ? "Fix the key ID to connect."
-                                  : secretRequired && !secretKept
-                                    ? "Enter the key ID, the key secret and the webhook signing secret to connect."
-                                    : "Enter the key ID and the key secret to connect."}
+                            {step === "secret"
+                                ? "Enter the webhook signing secret to connect."
+                                : stripe
+                                  ? "Check the keys marked above to go on."
+                                  : keyIdWrong
+                                    ? "Fix the key ID to go on."
+                                    : "Enter the key ID and the key secret to go on."}
                         </p>
                     ) : null
                 }
-                onSubmit={submit}
+                onSubmit={next}
             />
-
-            {confirming ? (
-                <ConfirmDialog
-                    open
-                    onOpenChange={(o) => {
-                        if (!o) setConfirming(null);
-                    }}
-                    title={`Disconnect ${labelOfPayment(confirming)}?`}
-                    description={paymentsConsequence({
-                        provider: confirming,
-                        activeMemberships: connected.find(
-                            (c) => c.provider === confirming,
-                        )?.activeMemberships,
-                    })}
-                    confirmLabel={`Disconnect ${labelOfPayment(confirming)}`}
-                    keepLabel={`Keep ${labelOfPayment(confirming)}`}
-                    icon={Unplug}
-                    onConfirm={() => disconnect(confirming)}
-                />
-            ) : null}
             {details.step}
         </>
     );
@@ -906,6 +1151,7 @@ function SecretField({
     error?: string;
 }) {
     const hintId = `${id}-hint`;
+    const [shown, setShown] = useState(false);
     return (
         <div className="grid gap-1.5">
             <Label htmlFor={id}>
@@ -916,19 +1162,34 @@ function SecretField({
                     </span>
                 ) : null}
             </Label>
-            <Input
-                id={id}
-                type={secret ? "password" : "text"}
-                autoComplete="off"
-                spellCheck={false}
-                value={value}
-                className="font-mono"
-                aria-invalid={invalid || error ? true : undefined}
-                aria-describedby={
-                    describedBy ?? (hint || error ? hintId : undefined)
-                }
-                onChange={(e) => onChange(e.target.value)}
-            />
+            {secret ? (
+                <SecretInput
+                    id={id}
+                    value={value}
+                    onChange={onChange}
+                    shown={shown}
+                    onShown={setShown}
+                    thing={label.toLowerCase()}
+                    aria-invalid={invalid || error ? true : undefined}
+                    aria-describedby={
+                        describedBy ?? (hint || error ? hintId : undefined)
+                    }
+                />
+            ) : (
+                <Input
+                    id={id}
+                    type="text"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={value}
+                    className="font-mono"
+                    aria-invalid={invalid || error ? true : undefined}
+                    aria-describedby={
+                        describedBy ?? (hint || error ? hintId : undefined)
+                    }
+                    onChange={(e) => onChange(e.target.value)}
+                />
+            )}
             {error ? (
                 <p
                     id={hintId}
@@ -948,135 +1209,49 @@ function SecretField({
     );
 }
 
-/**
- * Stripe's setup, as the steps the merchant takes in Stripe: the two keys
- * from Developers › API keys, the webhook endpoint, then its signing secret.
- * Stripe makes the secret, so there is nothing to generate here.
- */
-function StripeSteps({
-    ids,
-    keys,
-    errors,
-    onPublishable,
-    onRestricted,
-    onWebhookSecret,
-    hook,
-    secretKept,
-    checkoutStyle,
-    onCheckoutStyle,
-    savingStyle,
+/** Where Stripe's customers pay: Stripe's page, or a window on the site. */
+function CheckoutStyle({
+    id,
+    value,
+    onChange,
+    disabled,
 }: {
-    ids: { keys: string; keyId: string; secret: string; public: string };
-    keys: StripeKeys;
-    errors: Partial<Record<keyof StripeKeys, string>>;
-    onPublishable: (value: string) => void;
-    onRestricted: (value: string) => void;
-    onWebhookSecret: (value: string) => void;
-    hook: PaymentWebhookSetup | null;
-    /** A secret is already saved: an empty field keeps it. */
-    secretKept: boolean;
-    checkoutStyle: StripeCheckoutStyle;
-    onCheckoutStyle: (style: StripeCheckoutStyle) => void;
-    savingStyle: boolean;
+    id: string;
+    value: StripeCheckoutStyle;
+    onChange: (style: StripeCheckoutStyle) => void;
+    disabled: boolean;
 }) {
-    const styleHeading = `${ids.public}-style`;
     return (
-        <>
-            <section aria-labelledby={ids.keys} className="grid gap-2.5">
-                <StepHeading n={1} id={ids.keys}>
-                    Your API keys
-                </StepHeading>
-                <p className="text-pretty text-[12.5px] leading-[1.45] text-muted-foreground">
-                    In Stripe, open{" "}
-                    <span
-                        data-ph-unmask=""
-                        className="font-medium text-foreground"
-                    >
-                        Developers › API keys
-                    </span>
-                    . Copy the publishable key, then create a restricted key
-                    with {STRIPE_KEY_PERMISSIONS}.
-                </p>
-                <div className="grid gap-3 min-[420px]:grid-cols-2">
-                    <SecretField
-                        id={ids.keyId}
-                        label="Publishable key"
-                        value={keys.publishable}
-                        onChange={onPublishable}
-                        error={errors.publishable}
-                        hint="Opens your checkout, so customers see it."
-                    />
-                    <SecretField
-                        id={ids.secret}
-                        label="Restricted key"
-                        value={keys.restricted}
-                        onChange={onRestricted}
-                        error={errors.restricted}
-                        hint="Never leaves Saroh."
-                        secret
-                    />
-                </div>
-            </section>
-
-            <WebhookAddressStep
-                n={2}
-                provider="STRIPE"
-                setup={hook}
-                testMode={
-                    isTestKey(keys.publishable) || isTestKey(keys.restricted)
-                }
+        <section aria-labelledby={id} className="grid gap-2.5">
+            <StepHeading id={id}>Where customers pay</StepHeading>
+            <RadioCards
+                labelledBy={id}
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                options={[
+                    {
+                        value: "HOSTED",
+                        label: "Pay on Stripe's page",
+                        note: "Recommended. Stripe's checkout page handles each country's payment rules.",
+                    },
+                    {
+                        value: "WINDOW",
+                        label: "Pay on our page",
+                        note: "A card window opens on your site, so customers never leave it.",
+                    },
+                ]}
             />
-
-            <section aria-labelledby={ids.public} className="grid gap-2.5">
-                <StepHeading n={3} id={ids.public}>
-                    Copy the signing secret
-                </StepHeading>
-                <SecretField
-                    id={`${ids.public}-secret`}
-                    label="Webhook signing secret"
-                    value={keys.webhookSecret}
-                    onChange={onWebhookSecret}
-                    error={errors.webhookSecret}
-                    optional={secretKept}
-                    hint={`${secretKept ? "A secret is already saved. Leave this empty to keep it. " : ""}Once the endpoint is added, Stripe shows its signing secret. Reveal it and paste it here. It lets Saroh check that each payment update really came from Stripe.`}
-                    secret
-                />
-            </section>
-
-            <section aria-labelledby={styleHeading} className="grid gap-2.5">
-                <StepHeading n={4} id={styleHeading}>
-                    Where customers pay
-                </StepHeading>
-                <RadioCards
-                    labelledBy={styleHeading}
-                    value={checkoutStyle}
-                    onChange={onCheckoutStyle}
-                    disabled={savingStyle}
-                    options={[
-                        {
-                            value: "HOSTED",
-                            label: "Pay on Stripe's page",
-                            note: "Recommended. Stripe's checkout page handles each country's payment rules.",
-                        },
-                        {
-                            value: "WINDOW",
-                            label: "Pay on our page",
-                            note: "A card window opens on your site, so customers never leave it.",
-                        },
-                    ]}
-                />
-            </section>
-
             <p
                 data-ph-unmask=""
                 className="text-pretty text-[11.5px] leading-[1.45] text-muted-foreground"
             >
-                {checkoutStyle === "WINDOW"
+                {value === "WINDOW"
                     ? "Customers pay by card in a window on your site."
                     : "Customers pay on Stripe's own checkout page, by card (Apple Pay and Google Pay included) or Link."}{" "}
                 If receipts are turned on in your Stripe settings, Stripe also
                 emails its own receipt, alongside Saroh&apos;s confirmation.
             </p>
-        </>
+        </section>
     );
 }

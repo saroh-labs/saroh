@@ -19,6 +19,7 @@ import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard
 import { RequireModule } from "../capabilities/require-module.decorator";
 import { toCents } from "../invoices/totals";
 import {
+    CheckKeysDto,
     CheckoutStyleDto,
     ConnectProviderDto,
     CreateIntentDto,
@@ -57,6 +58,20 @@ export class PaymentsController {
         @Body() dto: ConnectProviderDto,
     ) {
         return this.payments.connectProvider(ctx, dto);
+    }
+
+    /**
+     * Asks the provider whether a pair of keys works, before the rest of
+     * the connect sheet. Stores nothing. A literal path under the POST.
+     */
+    @Post("payment-providers/check")
+    @RequireModule("PAYMENTS")
+    @HttpCode(200)
+    checkKeys(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: CheckKeysDto,
+    ) {
+        return this.payments.checkProviderKeys(ctx, dto);
     }
 
     @Get("payment-providers")

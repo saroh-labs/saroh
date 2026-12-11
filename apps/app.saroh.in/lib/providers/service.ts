@@ -136,6 +136,21 @@ export function connectPaymentProvider(
     );
 }
 
+/** Asks the provider whether a pair of keys works. Stores nothing. */
+export function checkPaymentKeys(
+    input: Pick<
+        ConnectPaymentInput,
+        "provider" | "keyId" | "keySecret" | "publicKey"
+    >,
+): Promise<CrmResult<{ accepted: true }>> {
+    return mutate<{ accepted: true }>(
+        "/payment-providers/check",
+        "POST",
+        input,
+        "Couldn't check the keys.",
+    );
+}
+
 /** Where a connected Stripe's customers pay (DEC-208, 8 Nov). */
 export function setStripeCheckoutStyle(
     checkoutStyle: StripeCheckoutStyle,

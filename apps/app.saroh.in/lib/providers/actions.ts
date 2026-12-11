@@ -10,6 +10,7 @@ import type {
     StripeCheckoutStyle,
 } from "./service";
 import {
+    checkPaymentKeys as checkPaymentKeysApi,
     connectCommsProvider as connectCommsApi,
     connectPaymentProvider as connectPaymentApi,
     disconnectCommsProvider as disconnectCommsApi,
@@ -35,6 +36,16 @@ export async function connectPaymentProvider(
     orgId?: string,
 ) {
     return asOrg(orgId, () => connectPaymentApi(input));
+}
+
+export async function checkPaymentKeys(
+    input: Pick<
+        ConnectPaymentInput,
+        "provider" | "keyId" | "keySecret" | "publicKey"
+    >,
+    orgId?: string,
+) {
+    return asOrg(orgId, () => checkPaymentKeysApi(input));
 }
 
 export async function disconnectPaymentProvider(
