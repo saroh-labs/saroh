@@ -66,6 +66,25 @@ describe("the Projects block", () => {
         );
     });
 
+    it("rhythm: a project's brief shows in the owner's preview, never to a visitor (KTD-5)", () => {
+        const rhythm: RenderedProjects = {
+            variant: "rhythm",
+            items: [
+                { title: "Lead", image: { src: "https://cdn.test/a.jpg" } },
+                { title: "Briefed", imageBrief: "The kiln, door open" },
+            ],
+        };
+        const live = render(<ProjectsSection content={rhythm} />).container;
+        expect(live.querySelector("[data-photo-brief]")).toBeNull();
+        expect(live.textContent).not.toMatch(/The kiln/);
+        const owner = render(
+            <ProjectsSection content={rhythm} isOwnerPreview />,
+        ).container;
+        expect(owner.querySelector("[data-photo-brief]")).toHaveTextContent(
+            /The kiln, door open/,
+        );
+    });
+
     it("gives a list row a photo column only when it has a photo", () => {
         render(<ProjectsSection content={fixture("list")} />);
         const rows = screen.getAllByRole("article");

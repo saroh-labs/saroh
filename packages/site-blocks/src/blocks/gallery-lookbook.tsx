@@ -133,8 +133,9 @@ function useLinked(
  * says so in words; "Have a look" for a page. The price the owner typed
  * wins; else it is read from the service or product, so it never drifts.
  * A service no longer offered leaves the photo and its name, with no price
- * and no Book. A look with no photo keeps its shape as its brief
- * (`PhotoBrief`), never a blank card.
+ * and no Book. A look with no photo shows its brief where the photo goes
+ * (`PhotoBrief`) in the owner's preview only (KTD-5, 10 Dec); a visitor
+ * gets its words with no photo frame, never a blank card.
  *
  * Board FTT-Gallery D (DEC-295): four across on a desk, filling the page's
  * column edge to edge, two on a tablet, one under another on a phone.
@@ -147,9 +148,12 @@ export default function GalleryLookbook({
     bookHref,
     shopBase = "/shop",
     linked: given,
+    isOwnerPreview = false,
 }: {
     content: RenderedGallery;
     look?: LookId;
+    /** The owner's preview: a look with no photo shows its brief. */
+    isOwnerPreview?: boolean;
     apiUrl?: string;
     /**
      * The site, for its services' and products' reads. Absent: they show
@@ -231,49 +235,53 @@ export default function GalleryLookbook({
                         source,
                     });
                     const line = also !== null || price !== null || soldOut;
+                    // A visitor never sees a brief: no photo, no frame.
+                    const photo = Boolean(img.src.trim());
                     return (
                         <li
                             key={i}
                             data-lookbook-item=""
                             className="flex min-w-0 flex-col"
                         >
-                            <span
-                                {...(link?.kind === "product"
-                                    ? { "data-site-photo": "product" }
-                                    : {})}
-                                className={cn(
-                                    "relative block aspect-square overflow-hidden sm:aspect-[4/5] lg:aspect-[1/2]",
-                                    look
-                                        ? "rounded-site-photo"
-                                        : "rounded-[var(--site-radius)]",
-                                )}
-                            >
-                                {img.src.trim() ? (
-                                    <img
-                                        src={img.src}
-                                        alt={img.alt ?? ""}
-                                        width={img.width}
-                                        height={img.height}
-                                        {...siteImage("below", {
-                                            src: img.src,
-                                            width: img.width,
-                                            placeholder: img.placeholder,
-                                            widths: img.widths,
-                                            sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
-                                        })}
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    // No photo yet: the brief, as the hero's.
-                                    <PhotoBrief
-                                        className="h-full"
-                                        brief={
-                                            said(img.alt) ??
-                                            said(content.imageBrief)
-                                        }
-                                    />
-                                )}
-                            </span>
+                            {photo || isOwnerPreview ? (
+                                <span
+                                    {...(link?.kind === "product"
+                                        ? { "data-site-photo": "product" }
+                                        : {})}
+                                    className={cn(
+                                        "relative block aspect-square overflow-hidden sm:aspect-[4/5] lg:aspect-[1/2]",
+                                        look
+                                            ? "rounded-site-photo"
+                                            : "rounded-[var(--site-radius)]",
+                                    )}
+                                >
+                                    {photo ? (
+                                        <img
+                                            src={img.src}
+                                            alt={img.alt ?? ""}
+                                            width={img.width}
+                                            height={img.height}
+                                            {...siteImage("below", {
+                                                src: img.src,
+                                                width: img.width,
+                                                placeholder: img.placeholder,
+                                                widths: img.widths,
+                                                sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
+                                            })}
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        // No photo yet: the brief, as the hero's.
+                                        <PhotoBrief
+                                            className="h-full"
+                                            brief={
+                                                said(img.alt) ??
+                                                said(content.imageBrief)
+                                            }
+                                        />
+                                    )}
+                                </span>
+                            ) : null}
                             {title ? (
                                 <span className="font-site-heading text-site-fg mt-4 text-[calc(1.125rem*var(--site-heading-scale))] font-semibold leading-snug [overflow-wrap:anywhere]">
                                     {title}
