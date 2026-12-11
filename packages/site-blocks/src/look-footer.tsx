@@ -39,7 +39,7 @@ import { SocialLinkRow } from "./social-icons";
  * and their weeks, Call, the business's own WhatsApp chat link (DEC-172),
  * email and social links, the merchant's own words, "Sold by"
  * with the registered address, Cookie choices, and on Free "Made with
- * Saroh" with Report. What a look adds: its Book as an OUTLINE (the view's
+ * Saroh" with Report. What a look adds: the main action as an OUTLINE (the view's
  * filled button is the page's own, or the bar's), "Your account" read in
  * the browser so a cached page names no one (`footer-session-links.tsx`),
  * and every link a 44px row.
@@ -112,11 +112,11 @@ export function LookFooter({
     now,
     navigation = [],
     policies = [],
-    book = null,
+    action = null,
 }: {
     look: LookId;
-    /** Book in today's footer, while the site takes bookings (`SiteFooter`). */
-    book?: { label: string; href: string } | null;
+    /** The site's main action in today's footer (`SiteFooter`). */
+    action?: { label: string; href: string } | null;
     /** The site's policy pages, linked in the closing row (`footerPolicies`). */
     policies?: readonly { label: string; href: string }[];
     /**
@@ -239,7 +239,7 @@ export function LookFooter({
             owner={owner}
             policies={policies}
             look={look}
-            book={book}
+            action={action}
         />
     );
 }
@@ -558,13 +558,14 @@ export function BoardFooter({
     owner,
     policies = [],
     look,
-    book = null,
+    action = null,
 }: {
     /**
-     * Book, while the site takes bookings (`SiteFooter`): an outline in
-     * the footer's colours, the page's filled button staying the one ask.
+     * The site's main action, Book, Order or Contact us (`SiteFooter`): an
+     * outline in the footer's colours, the page's filled button staying
+     * the one ask.
      */
-    book?: { label: string; href: string } | null;
+    action?: { label: string; href: string } | null;
     name: string;
     line: ReactNode;
     block: ReactNode;
@@ -594,13 +595,13 @@ export function BoardFooter({
                 </p>
             ) : null}
             {block}
-            {book ? (
+            {action ? (
                 <Link
-                    href={book.href}
-                    data-site-footer-book=""
+                    href={action.href}
+                    data-site-footer-action=""
                     className={`${OUTLINE} mt-2`}
                 >
-                    {book.label}
+                    {action.label}
                 </Link>
             ) : null}
         </div>

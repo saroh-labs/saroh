@@ -168,3 +168,29 @@ describe("the header's main action (KTD-12)", () => {
         });
     });
 });
+
+describe("the main action in the footer (owner, 10 Dec)", () => {
+    it("stores only off; shown is no key", () => {
+        expect(parseChrome({ footerAction: false })).toEqual({
+            ok: true,
+            chrome: { footerAction: false },
+        });
+        expect(parseChrome({ footerAction: true })).toEqual({
+            ok: true,
+            chrome: undefined,
+        });
+        expect(parseChrome({ footer: "band", footerAction: true })).toEqual({
+            ok: true,
+            chrome: { footer: "band" },
+        });
+    });
+
+    it("refuses anything but a yes or a no", () => {
+        for (const footerAction of ["no", 0, {}]) {
+            expect(parseChrome({ footerAction })).toMatchObject({
+                ok: false,
+                field: "chrome.footerAction",
+            });
+        }
+    });
+});
