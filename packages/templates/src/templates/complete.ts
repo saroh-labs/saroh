@@ -566,9 +566,12 @@ export const completeTemplate: TemplateManifest = {
             },
         }),
     ],
+    // The business's own line, as Starter: a fixed placeholder would reach a
+    // live site the owner never edited (bookings-only sites, DEC-175).
     footer: {
-        line: "Your street and town · the days you open",
+        lineFrom: starterLine,
         layout: "left",
+        formerLines: ["Your street and town · the days you open"],
     },
     modulePages: [
         { kind: "SHOP", when: starterSells },
