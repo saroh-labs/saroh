@@ -15,6 +15,7 @@ import {
     PageSections,
     SiteFooter,
     SiteHeader,
+    siteMainAction,
     SiteTheme,
 } from "@saroh/site-blocks";
 import { cn } from "@saroh/ui/lib/utils";
@@ -29,6 +30,7 @@ import {
 } from "@/components/sites/editor/editor-constants";
 import { TeamEmptyOnCanvas } from "@/components/sites/editor/inspector/team-empty";
 import { useEditorReadOnly } from "@/components/sites/editor/read-only";
+import { useSiteRouteModules } from "@/components/sites/section-fields/cta-action-fields";
 import { env } from "@/env";
 import { merchantLinkUrl, previewLinkTarget } from "@/lib/sites/merchant-link";
 import { isEmptyTeam } from "@/lib/sites/team-people";
@@ -254,6 +256,17 @@ export function DraftPreview({
     // page the editor knows about.
     const shown = pages.filter((p) => !p.hidden);
     const resolvePage = pagePathResolver(shown);
+    // The site's main action, by the live site's rule (`siteMainAction`):
+    // the shop and bookings as the editor read them stand in for the live
+    // site's booking page and catalogue.
+    const routeModules = useSiteRouteModules();
+    const action = siteMainAction({
+        books: routeModules?.BOOK === "on",
+        sells: routeModules?.SHOP === "on",
+        pages: shown,
+        modules: routeModules,
+        chosen: style?.chrome?.action,
+    });
 
     /*
      * The preview answers "what will visitors see", so a hidden section is
@@ -415,6 +428,7 @@ export function DraftPreview({
             look={look}
             // The owner's header layout (U9), as the live site draws it.
             chrome={style?.chrome}
+            action={action}
         />
     ) : null;
     // Always drawn, as on the live site: with nothing written its line is
@@ -428,6 +442,8 @@ export function DraftPreview({
             navigation={chrome.navigation}
             look={look}
             chrome={style?.chrome}
+            // The main button, unless the merchant turned it off.
+            action={action}
         />
     ) : null;
 

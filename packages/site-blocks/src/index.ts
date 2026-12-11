@@ -679,6 +679,7 @@ export {
     chromePageKind,
     contactPageHref,
     opensPrimaryAction,
+    siteMainAction,
     sitePrimaryAction,
     withoutPrimaryAction,
 } from "./site-primary-action";

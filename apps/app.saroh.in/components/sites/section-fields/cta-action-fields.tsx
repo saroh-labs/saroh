@@ -158,6 +158,11 @@ export function SiteRouteModulesProvider({
     );
 }
 
+/** The site's shop and booking states, as the editor read them (or null). */
+export function useSiteRouteModules(): RouteModuleStates | null {
+    return useContext(SiteRouteModules);
+}
+
 /**
  * The hint for a button that goes to the shop, the checkout or the booking
  * page while its module is off (KTD-9): the site drops that button, and
@@ -222,7 +227,7 @@ export function CtaActionFields({
     // saved as a page only when the merchant changes it.
     const action = shownAction(saved, pages);
     const missingPage = action.kind === "url" && isMissingPage(action, pages);
-    const offHint = routeOffHint(action, pages, useContext(SiteRouteModules));
+    const offHint = routeOffHint(action, pages, useSiteRouteModules());
     return (
         <>
             <Field label="When pressed">
