@@ -2267,6 +2267,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     - Turning Bookings on switches Website on too for a business with no website, so Website shows in the menu, as it does after selling online.
     - The Turn on sheet says the booking page comes with Bookings, from `setup-defaults`' `alsoBookingPage`.
 - Rules: `docs/patterns/backend-auth-and-access.md` → "Bookings makes the booking page, as selling online makes the shop".
+- **Amended 2026-12-10 (owner):** a bookings-only site is only its Book page and what bookings need: no Home, no Contact, no other page until the merchant adds one. Its `/` goes to `/book` (a 307) until a home page is added at `/`, which then shows as normal. It takes Complete's style and look (DEC-295), not the starter's. Sites made before stay as they are.
 
 ## DEC-176 The GST rate is chosen with buttons: 0, 5, 18 and 40%, with the rest behind Other rate
 
