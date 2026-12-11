@@ -496,6 +496,7 @@ async function prepareWebsite(
             ...(setup.templateId && setup.styleId
                 ? { styleId: setup.styleId }
                 : {}),
+            ...(setup.bookingOnly ? { bookingOnly: true as const } : {}),
         },
         entitlements,
     );

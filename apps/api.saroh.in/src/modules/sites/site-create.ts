@@ -123,6 +123,11 @@ export interface SiteRequest {
     templateVersion?: number;
     /** One of the template's colourways; its first when absent. */
     styleId?: string;
+    /**
+     * Only the template's Book page, no other page (a bookings-only site,
+     * DEC-175 as amended 10 Dec): the merchant adds the rest.
+     */
+    bookingOnly?: true;
 }
 
 /**
@@ -301,13 +306,17 @@ export async function planSiteFromTemplate(
     // After the context: a template's footer line may be the business's
     // own (`footer.lineFrom`).
     const footer = planTemplateFooter(template, context);
-    const modulePages = templateModulePageKinds(template, context);
+    const modulePages = templateModulePageKinds(template, context).filter(
+        (kind) => !dto.bookingOnly || kind === "BOOK",
+    );
 
     try {
         return {
             name: dto.name,
             slug,
-            pages: instantiateTemplate(template, context).pages,
+            pages: dto.bookingOnly
+                ? []
+                : instantiateTemplate(template, context).pages,
             template: {
                 id: template.id,
                 version: template.version,

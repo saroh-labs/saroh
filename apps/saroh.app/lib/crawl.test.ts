@@ -78,6 +78,15 @@ describe("sitemapPaths (#890)", () => {
         expect(paths).toEqual(["/", "/contact"]);
     });
 
+    it("leaves out / on a bookings-only site, where it forwards to /book", () => {
+        expect(
+            sitemapPaths({
+                ...base,
+                pages: [{ path: "/book", kind: "BOOK" }],
+            }),
+        ).toEqual(["/book"]);
+    });
+
     it("never lists a private page, whatever the snapshot says", () => {
         const paths = sitemapPaths({
             ...base,

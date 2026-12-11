@@ -4,12 +4,13 @@
  *
  * Bookings makes the booking page as selling online makes the shop
  * (DEC-069): when a business that has no website turns Bookings on, or adds
- * a service customers can book online, Saroh makes the starter site
- * (DEC-141) on its address, Website switched on with it, through the same
- * Website setup the Turn on sheet sends. The starter follows the modules,
- * so it comes with its Book page, Contact and a plain Home. Nothing is
- * published: customers can't open it until someone who may publish the
- * site says so (`sites/booking-page.service.ts`).
+ * a service customers can book online, Saroh makes a site on its address,
+ * Website switched on with it, through the same Website setup the Turn on
+ * sheet sends. It is the Book page alone, in Complete's style (owner,
+ * 10 Dec): no Home, no Contact until the merchant adds them, and its `/`
+ * forwards to `/book` meanwhile. Nothing is published: customers can't
+ * open it until someone who may publish the site says so
+ * (`sites/booking-page.service.ts`).
  *
  * There is one site, never two: a business that has a website, or has
  * ever had one, gets nothing new here. Turning Website on later, or
@@ -23,7 +24,7 @@ import type { Logger } from "@nestjs/common";
 import { ConflictException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
-import { STARTER_TEMPLATE_ID } from "@saroh/templates";
+import { COMPLETE_TEMPLATE_ID } from "@saroh/templates";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import type { EntitlementService } from "../../billing/entitlement.service";
@@ -155,7 +156,7 @@ export interface BookingSiteDeps {
 }
 
 /**
- * Make the booking page: the starter site on the business's address, not
+ * Make the booking page: a Book-page-only site on the business's address, not
  * published. Made by itself (`turned-on`, `service`) it never refuses:
  * whatever stops it (no room on the plan, an address taken since) is logged
  * and the caller carries on, as Bookings works without the page. Asked for
@@ -201,7 +202,7 @@ export async function makeBookingSite(
 }
 
 /**
- * The starter site at `address`: Website switched on with it when it is
+ * The booking page's site at `address`: Website switched on with it when it is
  * off (the switch and the site commit together), else the site alone, on
  * Website's own setup write.
  */
@@ -214,9 +215,10 @@ async function writeBookingSite(
     const setup: WebsiteSetupDto = {
         siteName,
         address,
-        // The starter, whatever the kind: its Book page, Contact and a
-        // plain Home follow the modules (DEC-141).
-        templateId: STARTER_TEMPLATE_ID,
+        // Complete's style and look (DEC-295), its Book page alone: no
+        // Home, no Contact until the merchant adds them (owner, 10 Dec).
+        templateId: COMPLETE_TEMPLATE_ID,
+        bookingOnly: true,
     };
     let siteId: string | undefined;
     if (await deps.websiteOn()) {

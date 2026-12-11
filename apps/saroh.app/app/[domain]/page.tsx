@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { PublishedPage } from "@/components/published-page";
 import { businessJsonLdScript } from "@/lib/business-json-ld";
+import { noHomeRedirect } from "@/lib/module-pages";
 import {
     findHomePage,
     getSiteForHost,
@@ -80,6 +81,12 @@ export default async function SiteHomePage({
     if (!resolved) {
         notFound();
     }
+
+    // A bookings-only site has no home page: `/` is its Book page until one
+    // is added. 307 (`redirect()`): the Worker never keeps it, so a home
+    // page shows the moment it is published.
+    const bookInstead = noHomeRedirect(resolved.snapshot.pages);
+    if (bookInstead) redirect(bookInstead);
 
     const home = findHomePage(resolved.snapshot);
     if (!home) {

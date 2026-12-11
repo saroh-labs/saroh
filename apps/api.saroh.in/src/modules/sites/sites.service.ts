@@ -4570,10 +4570,18 @@ export class SitesService {
         authorize(ctx, "site:update");
         await assertSiteInOrg(ctx, siteId);
 
-        // "/" is the home page's path and the home page already exists. Caught
-        // here so the merchant is told what is wrong rather than being handed
-        // a unique-constraint violation.
-        if (dto.path === "/") {
+        // "/" is the home page's path. Free only on a site with no home page
+        // (a bookings-only site, DEC-175), where the page made there is its
+        // home; else refused here so the merchant is told what is wrong
+        // rather than being handed a unique-constraint violation.
+        const homeWanted =
+            dto.path === "/" &&
+            !isModulePageKind(dto.kind) &&
+            !(await prisma.page.findFirst({
+                where: { siteId, isHome: true },
+                select: { id: true },
+            }));
+        if (dto.path === "/" && !homeWanted) {
             throw new BadRequestException(
                 "The path / already belongs to this site's home page. Choose another, for example /about.",
             );
@@ -4624,6 +4632,7 @@ export class SitesService {
                 : null;
             // A site with no pages yet: its first page is its home (owner, 22 Nov 2026).
             const firstPage =
+                homeWanted ||
                 (await tx.page.count({ where: { siteId } })) === 0;
             return tx.page.create({
                 data: {

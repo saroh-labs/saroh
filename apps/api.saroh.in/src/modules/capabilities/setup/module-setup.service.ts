@@ -167,11 +167,16 @@ export class ModuleSetupService {
         @Optional() private readonly flags?: FeatureFlagService,
     ) {}
 
-    /** Turn a module on with its setup (see the file's header). */
+    /**
+     * Turn a module on with its setup (see the file's header). `fromServer`:
+     * the setup is the server's own (`makeBookingSite`), taken as it is,
+     * since it carries what a client may not send (`bookingOnly`).
+     */
     async enable(
         ctx: OrganizationContext,
         moduleKey: ModuleKey,
         rawSetup: unknown,
+        fromServer = false,
     ): Promise<SetupOutcome> {
         authorize(ctx, "module:manage");
         if (await this.isOn(ctx, moduleKey)) {
@@ -179,7 +184,9 @@ export class ModuleSetupService {
         }
         await this.lifecycle.assertMayTurnOn(ctx, moduleKey);
 
-        const setup = parseModuleSetup(moduleKey, rawSetup);
+        const setup = fromServer
+            ? (rawSetup as ReturnType<typeof parseModuleSetup>)
+            : parseModuleSetup(moduleKey, rawSetup);
         const write = await prepareSetup(
             ctx,
             moduleKey,
@@ -218,8 +225,8 @@ export class ModuleSetupService {
     }
 
     /**
-     * Make the booking page (DEC-175, `booking-site.ts`): the starter site
-     * on the business's address, Website switched on with it, not
+     * Make the booking page (DEC-175, `booking-site.ts`): its Book page
+     * alone on the business's address, Website switched on with it, not
      * published. Made by itself (`turned-on`, `service`) it never refuses;
      * asked for (`asked`), the refusal is the caller's to say.
      */
@@ -231,7 +238,7 @@ export class ModuleSetupService {
             websiteRolledOut: (orgId) =>
                 moduleRolledOut(this.flags, "WEBSITE", orgId),
             websiteOn: () => this.isOn(ctx, "WEBSITE"),
-            enableWebsite: (setup) => this.enable(ctx, "WEBSITE", setup),
+            enableWebsite: (setup) => this.enable(ctx, "WEBSITE", setup, true),
             entitlements: this.entitlements,
             logger: this.logger,
         });
