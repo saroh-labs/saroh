@@ -20,9 +20,9 @@ import { PhotoBrief } from "./no-photo";
  * pattern never leaves a hole. Words sit over the photo on a bounded band
  * (`captionPlacement: over`, DEC-090: a fixed height, lines clipped) or
  * under it, the title at 26px on a desk (board FTT-Projects C, DEC-295). A
- * project with no photo keeps its shape, showing its brief where it has
- * one (`PhotoBrief`), so the rhythm holds while photographs are still to
- * come. Drawn from
+ * project with no photo shows the owner its brief (`PhotoBrief`), so the
+ * rhythm holds while photographs are still to come; on a live site it
+ * draws no frame, only its words (owner, 11 Dec). Drawn from
  * `--site-*` only (gate G2).
  */
 
@@ -152,7 +152,11 @@ function Tile({
     const brief = said(item.imageBrief);
     const href = said(item.link);
     const link = href && isSafeHref(href) ? href : null;
-    const photo = (
+    // No photo and no brief (a live site, DEC-172): no empty frame, the words
+    // stand on their own where the photo would be.
+    const empty = !src && !brief;
+    const onPhoto = over && !empty;
+    const photo = empty ? null : (
         <div
             className={cn(
                 "bg-site-surface relative w-full overflow-hidden rounded-[var(--site-radius-photo,var(--site-radius))]",
@@ -175,7 +179,7 @@ function Tile({
             ) : brief ? (
                 <PhotoBrief brief={brief} className="absolute inset-0 h-full" />
             ) : null}
-            {over ? (
+            {onPhoto ? (
                 <div
                     data-plate-band=""
                     className={cn(
@@ -209,8 +213,8 @@ function Tile({
             ) : null}
         </div>
     );
-    const words = over ? null : (
-        <div className="mt-3 grid gap-1">
+    const words = onPhoto ? null : (
+        <div className={cn("grid gap-1", !empty && "mt-3")}>
             <h3 className="font-site-heading text-site-fg text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere] md:text-[calc(1.5rem*var(--site-heading-scale))]">
                 {title}
             </h3>
