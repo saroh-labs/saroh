@@ -142,6 +142,36 @@ export function contactPageHref(
     return own?.href ?? null;
 }
 
+/**
+ * The site's main action from what it has now: `sitePrimaryAction` over
+ * its pages' contact page (`contactPageHref`). The live site's header
+ * (`headerAction`), the draft preview and the editor's canvas all ask
+ * this, so the three never disagree.
+ */
+export function siteMainAction({
+    books,
+    sells,
+    pages = [],
+    modules,
+    chosen,
+}: {
+    books: boolean;
+    sells: boolean;
+    pages?: readonly { path: string; kind?: string | null }[];
+    modules?: Partial<Record<string, "on" | "off">> | null;
+    chosen?: SitePrimaryKind | null;
+}): SitePrimaryAction | null {
+    return sitePrimaryAction({
+        chosen,
+        books,
+        sells,
+        contactHref: contactPageHref(
+            pages.map((page) => ({ href: page.path, kind: page.kind })),
+            modules,
+        ),
+    });
+}
+
 /** Whether a menu entry opens the page the action opens. */
 export function opensPrimaryAction(
     entry: KindedEntry,

@@ -7,6 +7,7 @@
  *
  * `react-dom/client` + `act` directly, as `site-editor.test.tsx` does.
  */
+import type { RouteModuleStates } from "@saroh/block-contract";
 import type * as SiteBlocks from "@saroh/site-blocks";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +16,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SiteRouteModulesProvider } from "@/components/sites/section-fields/cta-action-fields";
 import type { Section, SitePage } from "@/lib/sites/service";
 import { EditorCanvas } from "./editor-canvas";
 
@@ -89,7 +91,10 @@ let host: HTMLDivElement;
 
 type Props = Parameters<typeof EditorCanvas>[0];
 
-function render(overrides: Partial<Props> = {}) {
+function render(
+    overrides: Partial<Props> = {},
+    routeModules: RouteModuleStates | null = null,
+) {
     const props: Props = {
         canvasRef: createRef<HTMLDivElement>(),
         onCanvasScroll: vi.fn(),
@@ -121,7 +126,11 @@ function render(overrides: Partial<Props> = {}) {
         ...overrides,
     };
     act(() => {
-        root.render(<EditorCanvas {...props} />);
+        root.render(
+            <SiteRouteModulesProvider value={routeModules}>
+                <EditorCanvas {...props} />
+            </SiteRouteModulesProvider>,
+        );
     });
     return props;
 }
@@ -432,5 +441,38 @@ describe("a photo Ask AI drafted for a section (owner, 22 Nov)", () => {
         render({ previewing: false });
         expect(host.querySelector("[data-photo-preview]")).toBeNull();
         expect(host.innerHTML).not.toContain("aisle.webp");
+    });
+});
+
+describe("the site's main action on the canvas (owner, 10 Dec)", () => {
+    const QUIET = { colours: {}, scalars: {}, look: "quiet" as const };
+    const links = (part: string, name: string) =>
+        Array.from(host.querySelectorAll(`${part} a`)).filter(
+            (a) => a.textContent.trim() === name,
+        );
+
+    it("draws Order in the header and the footer for a shop-only site", () => {
+        render({ style: QUIET }, { SHOP: "on", BOOK: "off" });
+        expect(links("header", "Order").length).toBeGreaterThan(0);
+        expect(links("[data-site-footer]", "Order")).toHaveLength(1);
+    });
+
+    it("draws Book for a site that takes bookings, and the owner's pick over it", () => {
+        render({ style: QUIET }, { SHOP: "on", BOOK: "on" });
+        expect(links("[data-site-footer]", "Book")).toHaveLength(1);
+        render(
+            { style: { ...QUIET, chrome: { action: "shop" } } },
+            { SHOP: "on", BOOK: "on" },
+        );
+        expect(links("[data-site-footer]", "Order")).toHaveLength(1);
+    });
+
+    it("takes it out of the footer the moment the switch is off", () => {
+        render(
+            { style: { ...QUIET, chrome: { footerAction: false } } },
+            { SHOP: "on", BOOK: "off" },
+        );
+        expect(links("header", "Order").length).toBeGreaterThan(0);
+        expect(links("[data-site-footer]", "Order")).toHaveLength(0);
     });
 });

@@ -13,6 +13,9 @@ import {
 } from "@saroh/site-blocks";
 
 import { PreviewGone } from "@/components/preview-gone";
+import { getBookingPage } from "@/lib/booking-page";
+import { getCatalogue } from "@/lib/catalogue";
+import { headerAction } from "@/lib/header-action";
 import { previewMenu } from "@/lib/in-page-menu";
 import { KEEP_LINKS_INSIDE } from "@/lib/preview-links";
 import { getPreviewByToken } from "@/lib/publication";
@@ -85,12 +88,25 @@ export default async function PreviewLayout({
     const base = `/preview/${encodeURIComponent(token)}`;
     const { snapshot, siteName, expiresAt, modules } = preview;
     // Less entries to home sections with nothing to show now (G10, G9…).
-    const navigation = await previewMenu(snapshot, preview.siteId, token);
+    // The main action as the live site would draw it now (`headerAction`):
+    // the header and the footer show what publishing would.
+    const [navigation, booking, catalogue] = await Promise.all([
+        previewMenu(snapshot, preview.siteId, token),
+        preview.siteId ? getBookingPage(preview.siteId) : null,
+        preview.siteId ? getCatalogue(preview.siteId) : null,
+    ]);
     // The draft's look (DEC-172): its own header, footer and bars (U5).
     const look = lookOf(snapshot.site.look);
     // The draft's header and footer layouts (KTD-6), as publishing draws them.
     const chrome = chromeOf(snapshot.site.style?.chrome);
     const barLook = headerLookOf(look, chrome);
+    const action = headerAction({
+        booking,
+        shopServes: catalogue?.ok ?? false,
+        pages: snapshot.pages,
+        modules,
+        chosen: chrome?.action,
+    });
 
     return (
         <div
@@ -114,6 +130,7 @@ export default async function PreviewLayout({
                 // The menu the live site would draw now (G19): a module
                 // page whose module is off is out of it here too.
                 modules={modules}
+                action={action}
                 basePath={base}
             />
 
@@ -125,12 +142,13 @@ export default async function PreviewLayout({
                 navigation={siteMenuEntries({ navigation, modules })}
                 footer={snapshot.site.footer}
                 name={snapshot.site.name}
+                action={action}
                 // The header's menu again at the foot, as the live site
                 // lists it, every link kept inside the preview.
                 basePath={base}
             />
-            {/* A preview has no main action, so no Book bar: this keeps the
-                header's and the page's buttons in step (DEC-172, U5). */}
+            {/* No Book bar in a preview: the header and the footer carry the
+                main action (DEC-172, U5). */}
             {barLook ? (
                 <StickyActions look={barLook} action={null} basePath={base} />
             ) : null}

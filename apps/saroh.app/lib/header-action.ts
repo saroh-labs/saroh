@@ -6,10 +6,9 @@ import type {
     SitePrimaryKind,
 } from "@saroh/site-blocks";
 import {
-    contactPageHref,
     dockTabs,
+    siteMainAction,
     siteMenuEntries,
-    sitePrimaryAction,
     withoutPrimaryAction,
 } from "@saroh/site-blocks";
 
@@ -18,8 +17,9 @@ import type { BookingPageLookup } from "./booking-page";
 /**
  * The site header's main button (G17): the site's ONE primary action,
  * "Book", "Order", "Contact us" or nothing. The rule itself is
- * `sitePrimaryAction` in site-blocks, shared with the hero and the closing
- * band a template writes; this reads what the site has now and asks it.
+ * `siteMainAction` in site-blocks, shared with the hero, the closing band
+ * a template writes and the editor's canvas; this reads what the site has
+ * now and asks it.
  *
  * - **Book**, to `/book`, when the booking page would take a booking: the
  *   business has Appointments on and offers at least one service here.
@@ -55,7 +55,7 @@ export function headerAction({
     modules?: ModulePageStates | null;
     chosen?: SitePrimaryKind | null;
 }): SiteHeaderAction | null {
-    return sitePrimaryAction({
+    return siteMainAction({
         chosen,
         books: Boolean(
             booking?.ok &&
@@ -63,10 +63,8 @@ export function headerAction({
             booking.page.services.length > 0,
         ),
         sells: shopServes,
-        contactHref: contactPageHref(
-            pages.map((page) => ({ href: page.path, kind: page.kind })),
-            modules,
-        ),
+        pages,
+        modules,
     });
 }
 

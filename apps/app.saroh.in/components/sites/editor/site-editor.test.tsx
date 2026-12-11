@@ -795,7 +795,9 @@ describe("SiteEditor shell", () => {
     it("opens a page linked from the site's menu in Preview, and stays in Preview", () => {
         const contact: SitePage = {
             id: "p-contact",
-            path: "/contact",
+            // Not `/contact`: that page would be the main action (Contact
+            // us), out of the menu, as on the live site.
+            path: "/find-us",
             title: "Contact",
             isHome: false,
             hidden: false,
