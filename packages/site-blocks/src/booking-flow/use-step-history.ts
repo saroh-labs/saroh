@@ -77,15 +77,10 @@ export function useStepHistory({
         latest.current = onTraverse;
     });
 
-    // The step part alone: the address is read in the effect, never in the
-    // draw. A client navigation to /book draws the page before Next's
-    // router has moved the address there, so a draw still reads the page
-    // it came from (`/`), and writing that took the visitor back to it.
-    const wantKey = serializeStepUrl("", want);
+    const wanted = addressFor(want);
     // The first draw writes nothing: `null` until the page has drawn once.
     const written = useRef<string | null>(null);
     useEffect(() => {
-        const wanted = addressFor(want);
         if (written.current === null) {
             written.current = wanted;
             // A link to a step the page can't stand on is put right in
@@ -127,9 +122,9 @@ export function useStepHistory({
             // An address the browser won't take: the page still works.
         }
         written.current = wanted;
-        // `want` is in `wantKey`.
+        // `want.step` is in `wanted`.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [wantKey]);
+    }, [wanted]);
 
     // Every address this page has written, for `keepOwnAddress`.
     const left = useRef(new Set<string>());
