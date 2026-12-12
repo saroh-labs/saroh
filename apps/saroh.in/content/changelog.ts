@@ -11,7 +11,7 @@ import { formatDay } from "@/lib/format/day";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-08";
+export const UPDATED = "2026-12-10";
 
 /**
  * The changelog (plan U4, design "Saroh Resources - Changelog" 1a): its
@@ -280,7 +280,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         ],
         signoff: "Team Saroh",
         description:
-            "Saroh's menu is now grouped by what you're asking, Bookings open on a calendar, sessions can be free, and lists of orders, stock, bills and customers open on what needs you.",
+            "Saroh's menu is now grouped by what you're asking, Bookings open on a calendar, sessions can be free, and your lists open on what needs you.",
     },
     /**
      * Released to production on 18 Oct 2026 (release PR #977): the products
@@ -467,7 +467,7 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
         ],
         signoff: "Team Saroh",
         description:
-            "Saroh's early access is open: orders, products and stock, bookings, monthly plans, GST invoices, payments to your own account, emails to your customers and your own website, in one place.",
+            "Saroh's early access is open: orders, products and stock, bookings, monthly plans, GST invoices, payments to your own account and your own website.",
     },
 ];
 

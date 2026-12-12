@@ -1,3 +1,4 @@
+import hreflang from "@saroh/edition/hreflang";
 import type { SitemapEntry } from "@saroh/marketing/sitemap-xml";
 import {
     sitemapIndexXml as indexXml,
@@ -34,6 +35,17 @@ export type { SitemapEntry };
 const inGroup = (path: string, hub: string) =>
     path === hub || path.startsWith(`${hub}/`);
 
+/**
+ * The saroh.tech page that does the same job, or null (DEC-203, 5).
+ * saroh.tech's sitemap names this page back; a pair read one way only is
+ * ignored by search engines.
+ */
+export function globalPair(path: string): string | null {
+    const pair = hreflang.pairs.find((p) => p.in === path);
+    if (!pair) return null;
+    return pair.tech === "/" ? hreflang.tech : `${hreflang.tech}${pair.tech}`;
+}
+
 /** Each group's entries, in index order, empty groups left out. */
 export function sitemapGroups(
     mode: LaunchMode,
@@ -43,9 +55,15 @@ export function sitemapGroups(
 ): Map<string, SitemapEntry[]> {
     const entry = (path: string): SitemapEntry => {
         const changed = lastModified(path, pricingLiveAt, ctx.now, list);
+        const url = `${SITE_URL}${path}`;
+        const global = globalPair(path);
         return {
-            url: `${SITE_URL}${path}`,
+            url,
             ...(changed && { lastModified: changed }),
+            // The same three lines saroh.tech's sitemap gives the pair.
+            ...(global && {
+                alternates: { en: global, "en-IN": url, "x-default": global },
+            }),
         };
     };
     const today = indexedPaths(mode, ctx, list);

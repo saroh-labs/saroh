@@ -30,7 +30,7 @@ import type { Feature, FeatureSlug } from "./types";
  * pages (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-12-08";
+export const UPDATED = "2026-12-09";
 
 export const features: Record<FeatureSlug, Feature> = {
     dashboard: {
@@ -383,6 +383,10 @@ export const features: Record<FeatureSlug, Feature> = {
             {
                 title: "Check-in and no-shows",
                 body: "Mark who came. No-shows are counted on their record.",
+            },
+            {
+                title: "A waitlist for full classes",
+                body: "When a place frees up, the next person in line is offered it.",
             },
             {
                 title: "Who can change what",

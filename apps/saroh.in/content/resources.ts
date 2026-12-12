@@ -71,6 +71,7 @@ export const RESOURCE_PAGES: readonly ResourcePage[] = [
             "/integrations/razorpay",
             "/integrations/cashfree",
             "/integrations/email",
+            "/integrations/google-calendar",
         ],
     },
     {

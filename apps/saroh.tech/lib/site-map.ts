@@ -92,6 +92,12 @@ export interface SitePage {
     updated?: string;
 }
 
+/** A description cut at a word to the specs' 155 characters. */
+const within = (text: string) =>
+    text.length <= 155
+        ? text
+        : `${text.slice(0, 154).replace(/[\s,:;]+\S*$/, "")}…`;
+
 const under = (name: string, path: string, self: string) => [
     { name: "Home", path: "/" },
     { name, path },
@@ -254,7 +260,7 @@ export const PAGES: SitePage[] = [
             "pricing",
             "Pricing and plans | Saroh",
             // True whether or not paid plans are on sale; the page's own title follows the switch.
-            "Start free with no card, and see what each plan includes.",
+            "Saroh pricing and plans for a small business. Start free with no card, and see what each plan includes before you choose.",
             "Start free.",
             "Pricing",
         ),
@@ -275,7 +281,7 @@ export const PAGES: SitePage[] = [
         path: changelogPath(e),
         type: "changelog" as const,
         title: `${e.title} (${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(e.date))}) | Saroh changelog`,
-        description: `${e.title}: what changed in Saroh, and how to try it.`,
+        description: within(e.summary),
         h1: e.title,
         crumb: under("Changelog", "/changelog", e.title),
         ...CONTENT_BUILT,
@@ -353,7 +359,7 @@ export const PAGES: SitePage[] = [
             "/integrations",
             "integrations",
             "Integrations: what Saroh works with | Saroh",
-            "What Saroh works with today, and what isn't built yet.",
+            "The apps and services Saroh works with today, where to find each one in your workspace, and what isn't built yet.",
             INTEGRATIONS.title,
             "Integrations",
         ),
@@ -381,11 +387,13 @@ export const PAGES: SitePage[] = [
         ),
         updated: "2026-11-04",
     },
-    ...HELP.map(({ slug, task, minutes }): SitePage => ({
+    ...HELP.map(({ slug, task, minutes, line }): SitePage => ({
         path: `/help/${slug}`,
         type: "help",
         title: `${task} | Saroh help`,
-        description: `Step by step: ${task[0].toLowerCase()}${task.slice(1)}. Takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+        description: within(
+            `Step by step: ${task[0].toLowerCase()}${task.slice(1)}. ${line} Takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+        ),
         h1: task,
         crumb: under("Help", "/help", task),
         updated: "2026-11-04",
@@ -393,22 +401,22 @@ export const PAGES: SitePage[] = [
     legal(
         "terms",
         "Terms of service",
-        "The terms for using Saroh and its free tools.",
+        "The terms of service for Saroh on saroh.tech: the rules for using the product, your account and the free tools.",
     ),
     legal(
         "privacy",
         "Privacy",
-        "What Saroh collects, where it is stored, and what stays in your browser.",
+        "Saroh's privacy notice: who is responsible for your data, what Saroh collects, where it is stored, and what stays in your browser.",
     ),
     legal(
         "cookies",
         "Cookies",
-        "The cookies and browser storage saroh.tech uses. No analytics cookies.",
+        "The two cookies saroh.tech can set, what each does and how long it lasts, and what the free tools keep in your browser. No analytics or ad cookies.",
     ),
     legal(
         "billing",
         "Billing",
-        "How paying for Saroh works, what happens to your customers' money, and how to leave.",
+        "How paying for Saroh works on saroh.tech: plans and renewals, what happens to your customers' money, and how to leave.",
     ),
     {
         ...hub(
@@ -464,7 +472,7 @@ export const PAGES: SitePage[] = [
         "late-fee-calculator",
         "Late fee calculator",
         "Late fee calculator for overdue invoices | Saroh",
-        "Work out the late fee on an overdue invoice in your browser. No sign-up.",
+        "Work out the late fee on an overdue invoice, as a flat fee or a % a month or year, and copy the line to add to the invoice. No sign-up.",
         "Late fee calculator",
     ),
     tool(
@@ -505,7 +513,7 @@ export const PAGES: SitePage[] = [
             "/guides",
             "guides",
             "Guides to quotes, invoices and getting paid | Saroh",
-            "Plain answers on writing invoices and quotes, asking for payment and setting your rate.",
+            "Plain guides to writing an invoice or a quote, asking for payment, payment terms, deposits and setting your rate, with examples to copy.",
             "Guides",
             "Guides",
         ),
