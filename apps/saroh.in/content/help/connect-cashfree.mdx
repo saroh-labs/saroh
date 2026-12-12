@@ -8,13 +8,17 @@
 #   ROWS   apps/app.saroh.in/lib/providers/rows.ts (Connect under
 #          Available; "Connected"; the last-payment-update line)
 #   SETUP  apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx
-#          (step 1 "Your API keys": "Key ID", "Key secret", "Public key"
-#          optional, "Shown to the checkout. Not a secret."; "Cashfree signs
-#          its payment updates with your key secret, so there's no separate
-#          secret to add."; "Connect Cashfree"; the business details step)
+#          (the sheet "Connect Cashfree", "Step 1 of 2"; "Your API keys":
+#          "Key ID", "Key secret" with Show, "Public key" optional, "Shown
+#          to the checkout. Not a secret."; "Continue" checks the keys with
+#          Cashfree; "Back"; "Cashfree signs its payment updates with your
+#          key secret, so there's no separate secret to add."; "Connect
+#          Cashfree"; "Cashfree is connected", "Done"; the business details
+#          step)
 #   HOOK   apps/app.saroh.in/components/providers/connections/payment-webhook-steps.tsx
-#          (step 2 "Tell Cashfree where to send payment updates", "Webhook
-#          URL", "Copy", "Tick these events")
+#          (step 2 "Tell Cashfree where to send payment updates": "Open the
+#          webhook form", "Open Cashfree", "Paste this address", "Copy
+#          address", "Tick these 4 events, then save", "Copy all")
 #   WORDS  apps/app.saroh.in/lib/providers/webhook.ts ("Developers ›
 #          Webhooks › Add Webhook Endpoint"; "No payment updates received
 #          yet. Check the webhook in Cashfree."; "Last payment update from
@@ -26,6 +30,9 @@
 # (filled, never connected); step 5 is Northwind, whose Cashfree is.
 # The dialog's "Autopay adds its own events…" line is Razorpay's only
 # (#824): Cashfree has no autopay.
+# 13 Dec 2026 (DEC-295): the words follow the stepped sheet. Shots 2 to 4
+# still show the one-column sheet until they are retaken; 3 and 4 sit
+# behind the key check, so they need keys Cashfree accepts.
 title: Connect Cashfree
 slug: connect-cashfree
 area: Payments
@@ -34,7 +41,7 @@ order: 20
 intro: "Already take payments with Cashfree? Connect your account and customers can pay you online by UPI, card or whatever else your account has switched on. The money goes straight to your Cashfree account; Saroh never holds it. This takes about five minutes."
 description: "Connect your Cashfree account to Saroh: your keys, the webhook address and its events, then check payment updates arrive. Five steps, with a picture of each."
 readMinutes: 4
-updated: "2026-10-06"
+updated: "2026-12-13"
 publishOn: "2026-10-17"
 steps:
     # PAGE, ROWS.
@@ -45,22 +52,22 @@ steps:
       marker: Connect
     # SETUP, KEYS.
     - title: Add your API keys
-      body: "Under Your API keys, enter Key ID and Key secret: they're your Cashfree app's client ID and client secret. The public key is optional; it's shown to the checkout and isn't a secret. Your keys are sealed when saved and never shown again."
+      body: "The sheet opens at step 1 of 2, Your API keys. Paste Key ID and Key secret: they're your Cashfree app's client ID and client secret. Press Show to check the secret you pasted. The public key is optional; it's shown to the checkout and isn't a secret. Then press Continue: Saroh checks the keys with Cashfree there and then, and says so under the field if Cashfree doesn't accept them. Your keys are sealed when saved and never shown again."
       shot: help-connect-cashfree-2
       caption: "Your API keys while connecting Cashfree at Rye & Co. (a demo bakery)."
       marker: Key ID
     # HOOK, WORDS, PATH.
     - title: Tell Cashfree where to send payment updates
-      body: "In Cashfree, open Developers › Webhooks › Add Webhook Endpoint. Press Copy beside the Webhook URL in Saroh and paste it there, tick the four events Saroh lists (PAYMENT_SUCCESS_WEBHOOK, PAYMENT_FAILED_WEBHOOK, PAYMENT_USER_DROPPED_WEBHOOK and REFUND_STATUS_WEBHOOK) and save."
+      body: "Step 2 lists three small jobs to do in Cashfree. Open the webhook form: Developers › Webhooks › Add Webhook Endpoint (Open Cashfree takes you to the dashboard). Paste the address: Saroh shows it in full, and Copy address copies it. Tick the four events Saroh lists (PAYMENT_SUCCESS_WEBHOOK, PAYMENT_FAILED_WEBHOOK, PAYMENT_USER_DROPPED_WEBHOOK and REFUND_STATUS_WEBHOOK; Copy all copies them), then save."
       shot: help-connect-cashfree-3
-      caption: "The webhook URL and the events to tick, for Rye & Co. (a demo bakery)."
-      marker: Copy
+      caption: "The webhook address and the events to tick, for Rye & Co. (a demo bakery)."
+      marker: Copy address
     # SETUP, DETAIL.
     - title: Connect
-      body: "Cashfree signs its payment updates with your key secret, so there's no separate secret to add. Press Connect Cashfree."
+      body: "Cashfree signs its payment updates with your key secret, so there's no separate secret to add and step 2 is the last. Press Connect Cashfree. The sheet then says Cashfree is connected; press Done."
       shot: help-connect-cashfree-4
       caption: "No separate secret for Cashfree, and Connect Cashfree, at Rye & Co. (a demo bakery)."
-      tip: "No registered address yet? Saroh asks for your business details first, because online payments are invoiced, then connects."
+      tip: "Back takes you to step 1, with what you typed kept. No registered address yet? Saroh asks for your business details first, because online payments are invoiced, then connects."
       marker: Connect Cashfree
     # ROWS, WORDS.
     - title: Check that payment updates arrive

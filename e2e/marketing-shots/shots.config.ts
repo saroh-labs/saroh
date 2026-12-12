@@ -1165,7 +1165,7 @@ const RAZORPAY_KEYS: Step[] = [
         value: "a-key-secret",
     },
     // Out of the field, so no focus ring is in the picture.
-    { click: '[role="dialog"] h2:text-is("Payments")' },
+    { click: '[role="dialog"] h2' },
 ];
 
 const CASHFREE_KEYS: Step[] = [
@@ -1177,7 +1177,7 @@ const CASHFREE_KEYS: Step[] = [
         value: "a-key-secret",
     },
     // Out of the field, so no focus ring is in the picture.
-    { click: '[role="dialog"] h2:text-is("Payments")' },
+    { click: '[role="dialog"] h2' },
 ];
 
 /* "Add sizes and options": Rye & Co.'s Product settings › Options and two

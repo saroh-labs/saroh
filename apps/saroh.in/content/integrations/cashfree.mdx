@@ -1,7 +1,7 @@
 ---
 # Every screen, label, path and event below is copied from the code (audit
 # R4). Sources, from the repo root:
-#   SETUP  apps/app.saroh.in/components/providers/provider-setup-dialog.tsx
+#   SETUP  apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx
 #   HOOK   apps/app.saroh.in/components/providers/connections/payment-webhook-steps.tsx
 #   WORDS  apps/app.saroh.in/lib/providers/webhook.ts
 #   ROWS   apps/app.saroh.in/lib/providers/rows.ts
@@ -35,7 +35,7 @@ steps:
     # ROWS: a provider not yet connected has a "Connect" button and type "Payments".
     - title: Open Settings › Integrations
       cta: Connect
-      body: "Integrations lists the services behind your business, Razorpay and Cashfree among them. Press Connect on Cashfree's row. The form shows your webhook address straight away, before you connect anything."
+      body: "Integrations lists the services behind your business, Razorpay and Cashfree among them. Press Connect on Cashfree's row. A sheet opens and takes you through it one step at a time."
       rows:
           - { label: Provider, value: Cashfree }
           - { label: Type, value: Payments }
@@ -43,7 +43,7 @@ steps:
     # "Public key" (optional, "Shown to the checkout. Not a secret.").
     # KEYS: Key ID and Key secret are Cashfree's client id and secret.
     - title: Add your API keys
-      body: "Key ID and Key secret are your Cashfree app's client ID and client secret. The public key is optional: it's shown to the checkout and isn't a secret. Your keys are sealed when saved and never shown again."
+      body: "Key ID and Key secret are your Cashfree app's client ID and client secret. The public key is optional: it's shown to the checkout and isn't a secret. Press Continue and Saroh checks them with Cashfree there and then, so a wrong key is caught before anything else. Your keys are sealed when saved and never shown again."
       rows:
           - { label: Key ID, value: "••••••••••••7c21", mono: true, done: true }
           - {
@@ -54,16 +54,16 @@ steps:
                 done: true,
             }
           - { label: Public key, value: "optional", note: Not a secret }
-    # HOOK: step 2 "Tell Cashfree where to send payment updates", "Webhook URL"
-    # with "Copy", "Tick these events".
+    # HOOK: step 2 "Tell Cashfree where to send payment updates", "Paste this
+    # address" with "Copy address", "Tick these 4 events".
     # WORDS: WEBHOOK_PLACE.CASHFREE = "Developers › Webhooks › Add Webhook Endpoint".
     - title: Tell Cashfree where to send payment updates
       body: "In Cashfree, open Developers › Webhooks › Add Webhook Endpoint. Paste this address, tick the four events and save. The address is made for your business. The id in it isn't a secret, because Saroh checks every message's signature."
       rows:
           - {
-                label: Webhook URL,
+                label: Paste this address,
                 value: "https://api.saroh.in/public/webhooks/cashfree/your-business-id",
-                note: Copy,
+                note: Copy address,
                 tone: ok,
                 mono: true,
             }

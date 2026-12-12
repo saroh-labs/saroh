@@ -8,13 +8,17 @@
 #   ROWS   apps/app.saroh.in/lib/providers/rows.ts (a row's Connect; its
 #          last-payment-update line; "Add webhook secret")
 #   SETUP  apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx
-#          ("Payments"; step 1 "Your API keys", "Key ID (public)", "Key
-#          secret" and the hint; "Connect Razorpay", off until all is in;
-#          the business details step first, "Save and connect")
+#          (the sheet "Connect Razorpay", "Step 1 of 3"; "Your API keys",
+#          "Key ID (public)", "Key secret" with Show; "Continue" checks the
+#          keys with Razorpay; "Back"; "Connect Razorpay" on the last step;
+#          "Razorpay is connected", "Done"; the business details step
+#          first, "Save and connect")
 #   HOOK   apps/app.saroh.in/components/providers/connections/payment-webhook-steps.tsx
-#          (step 2 "Tell Razorpay where to send payment updates", "Webhook
-#          URL", "Copy", "Tick these events", the test-mode note; step 3
-#          "Webhook signing secret", "Generate one")
+#          (step 2 "Tell Razorpay where to send payment updates": "Open the
+#          webhook form", "Open Razorpay", "Paste this address", "Copy
+#          address", "Tick these 5 events, then save", "Copy all", the
+#          test-mode note; step 3 "Webhook signing secret", "Generate one",
+#          "Show", "Copy")
 #   WORDS  apps/app.saroh.in/lib/providers/webhook.ts ("Accounts & Settings ›
 #          Webhooks › Add New Webhook", lastUpdateLine)
 #   PATH   packages/integrations/src/index.ts (WEBHOOK_EVENTS.RAZORPAY)
@@ -22,6 +26,9 @@
 # Shots are Northwind, whose Razorpay is disconnected in the seed; the keys
 # are made up and nothing is connected. The address in them is the one
 # merchants see (API_PUBLIC_URL set to the live API for the capture).
+# 13 Dec 2026 (DEC-295): the words follow the stepped sheet. Shots 2 to 4
+# still show the one-column sheet until they are retaken; 3 and 4 sit
+# behind the key check, so they need keys Razorpay accepts.
 title: Connect Razorpay
 slug: connect-razorpay
 area: Payments
@@ -30,7 +37,7 @@ order: 10
 intro: "Connect your own Razorpay account and customers can pay you online by UPI, card or whatever else your account has switched on. The money goes straight to your Razorpay account; Saroh never holds it. This takes about five minutes, with Razorpay's dashboard open beside Saroh."
 description: "Connect your Razorpay account to Saroh: your API keys, the webhook address and its events, and the signing secret. Four steps, with a picture of each screen."
 readMinutes: 4
-updated: "2026-10-06"
+updated: "2026-12-13"
 publishOn: "2026-10-17"
 steps:
     # PAGE, ROWS.
@@ -41,22 +48,22 @@ steps:
       marker: Connect
     # SETUP.
     - title: Add your API keys
-      body: "Under Your API keys, enter the Key ID and Key secret from API Keys in Razorpay's dashboard. The key id starts rzp_live_ or rzp_test_ and opens your checkout window, so customers see it. The secret never leaves Saroh. Your keys are sealed when saved and never shown again."
+      body: "The sheet opens at step 1 of 3, Your API keys. Paste the Key ID and Key secret from Account & Settings › API Keys in Razorpay's dashboard. The key id starts rzp_live_ or rzp_test_ and opens your checkout window, so customers see it. Press Show to check the secret you pasted. Then press Continue: Saroh checks both keys with Razorpay there and then, and says so under the field if Razorpay doesn't accept them. Your keys are sealed when saved and never shown again."
       shot: help-connect-razorpay-2
       caption: "Your API keys while connecting Razorpay at Northwind Supply (a demo shop), with a test key id."
       marker: Key ID (public)
     # HOOK, WORDS, PATH.
     - title: Tell Razorpay where to send payment updates
-      body: "In Razorpay, open Accounts & Settings › Webhooks › Add New Webhook. Press Copy beside the Webhook URL in Saroh and paste it there, tick the five events Saroh lists (payment.captured, payment.failed, order.paid, refund.processed and refund.failed) and save. Using an rzp_test_ key? Add the webhook in Razorpay's test dashboard too."
+      body: "Step 2 lists three small jobs to do in Razorpay. Open the webhook form: Accounts & Settings › Webhooks › Add New Webhook (Open Razorpay takes you to the dashboard). Paste the address: Saroh shows it in full, and Copy address copies it. Tick the five events Saroh lists (payment.captured, payment.failed, order.paid, refund.processed and refund.failed; Copy all copies them), then save. Using an rzp_test_ key? Add the webhook in Razorpay's test dashboard too. Then press Continue."
       shot: help-connect-razorpay-3
-      caption: "The webhook URL and the events to tick, for Northwind Supply (a demo shop)."
-      marker: Copy
+      caption: "The webhook address and the events to tick, for Northwind Supply (a demo shop)."
+      marker: Copy address
     # HOOK, SETUP, DETAIL.
     - title: Add the signing secret and connect
-      body: "Use the same webhook signing secret in both places: type the one you set in Razorpay, or press Generate one and paste it into Razorpay's webhook form. Saroh uses it to check that each payment update really came from Razorpay, so Connect Razorpay stays off until it's in. Then press Connect Razorpay."
+      body: "Step 3 is the webhook signing secret. Use the same one in both places: type the one you set in Razorpay, or press Generate one, which shows it in full, then Copy and paste it into Razorpay's webhook form. Saroh uses it to check that each payment update really came from Razorpay, so it won't connect without one. Press Connect Razorpay. The sheet then says Razorpay is connected; press Done."
       shot: help-connect-razorpay-4
       caption: "A generated signing secret and Connect Razorpay, at Northwind Supply (a demo shop)."
-      tip: "No registered address yet? Saroh asks for your business details first, because online payments are invoiced, then connects. After a test payment, Razorpay's row says when the last payment update arrived; one there means the webhook and the secret match."
+      tip: "Back takes you to the step before, with what you typed kept. No registered address yet? Saroh asks for your business details first, because online payments are invoiced, then connects. After a test payment, Razorpay's row says when the last payment update arrived; one there means the webhook and the secret match."
       marker: Connect Razorpay
 next: [connect-cashfree, take-your-first-order, add-your-gstin]
 ---
