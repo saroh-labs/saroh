@@ -23,7 +23,7 @@ export function DownloadPdfButton({
 }: {
     href: string;
     number: string;
-    variant?: "secondary" | "link";
+    variant?: "primary" | "secondary" | "link";
 }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function DownloadPdfButton({
                 aria-label={`Download PDF of invoice ${number}`}
                 className={cn(
                     ctaClasses(variant),
-                    variant === "secondary" && "w-full",
+                    variant !== "link" && "w-full",
                     "cursor-pointer disabled:cursor-wait disabled:opacity-60",
                 )}
             >
@@ -74,17 +74,24 @@ export function DownloadPdfButton({
 /**
  * The customer's copy of an invoice: "Download PDF" beside the browser's
  * print. Side by side from a small screen up, stacked on a phone.
+ * `primary`: Download PDF is the page's main thing (a receipt, U14).
  */
 export function InvoiceCopyActions({
     pdfHref,
     number,
+    primary = false,
 }: {
     pdfHref: string;
     number: string;
+    primary?: boolean;
 }) {
     return (
         <div className="grid gap-3 sm:grid-cols-2 print:hidden">
-            <DownloadPdfButton href={pdfHref} number={number} />
+            <DownloadPdfButton
+                href={pdfHref}
+                number={number}
+                variant={primary ? "primary" : "secondary"}
+            />
             <PrintButton />
         </div>
     );

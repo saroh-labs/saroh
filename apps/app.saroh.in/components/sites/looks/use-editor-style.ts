@@ -163,14 +163,29 @@ export function useEditorStyle({
         // the look it started in, not a merchant's.
         const look = style.look ?? null;
         lookChanges.nameNext("Look", `Reset to ${lookName(look)}`);
+        /*
+         * The header and footer and the customer account (U9) are rows of
+         * their own, with their own way back to the look's own: Reset
+         * keeps them, and never writes one the site didn't have.
+         */
+        const site = (next: SiteStyle): SiteStyle => {
+            const { chrome: _ch, account: _ac, ...rest } = next;
+            return {
+                ...rest,
+                ...(style.chrome ? { chrome: style.chrome } : {}),
+                ...(style.account ? { account: style.account } : {}),
+            };
+        };
         const keep = (next: SiteStyle): SiteStyle => {
             if (legacyBrand) {
-                return style.components
-                    ? { ...next, components: style.components }
-                    : next;
+                return site(
+                    style.components
+                        ? { ...next, components: style.components }
+                        : next,
+                );
             }
             const { components: _c, brandColour: _b, ...rest } = next;
-            return rest;
+            return site(rest);
         };
         if (start) {
             setStyle(keep(inLook(start.style, look)));

@@ -93,10 +93,10 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
     it("sets the hero's display line from --site-display-size", () => {
         render(<HeroSection content={BLOCK_META.hero.fixtures.centered} />);
         const h1 = screen.getByRole("heading", { level: 1 });
-        // One size that runs with the screen: never under 36px, up to the
-        // template's display size (60px without one), times the scale.
+        // One size that runs with the screen: never under 40px, up to the
+        // template's display size (88px centred without one), times the scale.
         expect(h1.className).toContain(
-            "text-[calc(clamp(2.25rem,6vw_+_0.75rem,var(--site-display-size,3.75rem))*var(--site-heading-scale))]",
+            "text-[calc(clamp(2.5rem,8vw_+_1rem,var(--site-display-size,5.5rem))*var(--site-heading-scale,1))]",
         );
         expect(h1.className).toContain("font-site-heading");
     });
@@ -118,8 +118,10 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
         const title = screen.getByRole("heading", { level: 2 });
         expect(title.hasAttribute("data-site-title")).toBe(true);
         expect(title.className).toContain("font-site-heading");
+        // The grid's point titles are in the body face, 19px (DEC-295,
+        // board FTT-Highlights A).
         for (const h3 of screen.getAllByRole("heading", { level: 3 })) {
-            expect(h3.className).toContain("font-site-heading");
+            expect(h3.className).toContain("font-site-body");
         }
     });
 
@@ -128,7 +130,7 @@ describe("blocks read the type scale, with today's sizes as fallbacks", () => {
             <FaqSection content={BLOCK_META.faq.fixtures.default} />,
         );
         expect(container.innerHTML).toContain(
-            "text-[length:var(--site-body-size,1rem)]",
+            "text-[length:var(--site-body-size,16px)]",
         );
         expect(
             container.querySelector("[data-site-title]")?.className,

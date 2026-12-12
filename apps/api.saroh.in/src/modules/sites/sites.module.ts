@@ -14,6 +14,11 @@ import { BookingPageController } from "./booking-page.controller";
 import { BookingPageService } from "./booking-page.service";
 import { ChangeRevertService } from "./change-revert";
 import { ChangeRevertController } from "./change-revert.controller";
+import {
+    FontMirrorService,
+    SITE_FONT_MIRROR_TYPE,
+} from "./fonts/font-mirror.service";
+import { SiteFontsController } from "./fonts/site-fonts.controller";
 import { GoLiveHandler, SITE_GO_LIVE_TYPE } from "./go-live.handler";
 import { SITE_PAGES_REVALIDATE_TYPE } from "./page-cache-revalidate";
 import { PageCacheRevalidateHandler } from "./page-cache.job";
@@ -80,6 +85,8 @@ import { WebsiteAreaController } from "./website-area.controller";
         TestReleasesController,
         SiteTrackingController,
         SiteIconController,
+        // A Google family's files for the font picker (DEC-295).
+        SiteFontsController,
         QrCodesController,
         // Old page links that forward (KTD-3).
         SiteRedirectsController,
@@ -122,6 +129,7 @@ import { WebsiteAreaController } from "./website-area.controller";
         PublicQrService,
         GoLiveHandler,
         PageCacheRevalidateHandler,
+        FontMirrorService,
         OrganizationGuard,
     ],
     // The preview links and test releases too: the MCP website tools mint a
@@ -133,6 +141,7 @@ export class SitesModule implements OnModuleInit {
         private readonly registry: JobHandlerRegistry,
         private readonly goLive: GoLiveHandler,
         private readonly pageCache: PageCacheRevalidateHandler,
+        private readonly fonts: FontMirrorService,
     ) {}
 
     /** Wire the scheduled go-live and the page cache into the job worker. */
@@ -142,5 +151,7 @@ export class SitesModule implements OnModuleInit {
             SITE_PAGES_REVALIDATE_TYPE,
             this.pageCache.handle,
         );
+        // A chosen Google family's files, fetched once (DEC-295).
+        this.registry.register(SITE_FONT_MIRROR_TYPE, this.fonts.handle);
     }
 }

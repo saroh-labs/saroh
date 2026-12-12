@@ -4,12 +4,13 @@ import { isSafeHref } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
+import { PhotoBrief } from "./no-photo";
 
 /**
  * The Projects block's `rhythm` look (template polish), as the studio
  * design lays out its work: an uneven gallery with a pattern, not masonry.
  *
- *   - the first project leads, full width at 21:9;
+ *   - the first project leads, full width at 2:1 (4:3 on a phone);
  *   - then an equal pair at 4:3 (still a pair on a phone);
  *   - then a narrow 3:4 portrait beside a wide 16:9 landscape, bottom
  *     aligned (one column on a phone);
@@ -18,8 +19,10 @@ import { SiteLink } from "../site-link";
  * A group left with one project draws it full width at 16:9, so the
  * pattern never leaves a hole. Words sit over the photo on a bounded band
  * (`captionPlacement: over`, DEC-090: a fixed height, lines clipped) or
- * under it. A project with no photo keeps its shape as an empty frame, so
- * the rhythm holds while photographs are still to come. Drawn from
+ * under it, the title at 26px on a desk (board FTT-Projects C, DEC-295). A
+ * project with no photo shows the owner its brief (`PhotoBrief`), so the
+ * rhythm holds while photographs are still to come; on a live site it
+ * draws no frame, only its words (owner, 11 Dec). Drawn from
  * `--site-*` only (gate G2).
  */
 
@@ -76,8 +79,8 @@ export function RhythmGallery({
             <Tile
                 item={lead}
                 over={over}
-                frame="aspect-[21/9] min-h-[240px] sm:min-h-[340px]"
-                band="h-[82px]"
+                frame="aspect-[4/3] sm:aspect-[2/1]"
+                band="h-[96px] md:h-[136px]"
                 big
             />
             {groups.map((group, i) =>
@@ -92,7 +95,7 @@ export function RhythmGallery({
                                 item={item}
                                 over={over}
                                 frame="aspect-[4/3]"
-                                band="h-[66px]"
+                                band="h-[80px] md:h-[124px]"
                             />
                         ))}
                     </div>
@@ -105,13 +108,13 @@ export function RhythmGallery({
                             item={group.items[0]}
                             over={over}
                             frame="aspect-[3/4]"
-                            band="h-[66px]"
+                            band="h-[80px] md:h-[124px]"
                         />
                         <Tile
                             item={group.items[1]}
                             over={over}
                             frame="aspect-video"
-                            band="h-[66px]"
+                            band="h-[80px] md:h-[124px]"
                         />
                     </div>
                 ) : (
@@ -120,7 +123,7 @@ export function RhythmGallery({
                         item={group.items[0]}
                         over={over}
                         frame="aspect-video"
-                        band="h-[66px]"
+                        band="h-[80px] md:h-[124px]"
                     />
                 ),
             )}
@@ -146,12 +149,17 @@ function Tile({
     const src = said(item.image?.src);
     const title = said(item.title) ?? "";
     const caption = said(item.caption);
+    const brief = said(item.imageBrief);
     const href = said(item.link);
     const link = href && isSafeHref(href) ? href : null;
-    const photo = (
+    // No photo and no brief (a live site, DEC-172): no empty frame, the words
+    // stand on their own where the photo would be.
+    const empty = !src && !brief;
+    const onPhoto = over && !empty;
+    const photo = empty ? null : (
         <div
             className={cn(
-                "bg-site-surface relative w-full overflow-hidden",
+                "bg-site-surface relative w-full overflow-hidden rounded-[var(--site-radius-photo,var(--site-radius))]",
                 frame,
             )}
         >
@@ -168,21 +176,23 @@ function Tile({
                     })}
                     className="absolute inset-0 h-full w-full object-cover"
                 />
+            ) : brief ? (
+                <PhotoBrief brief={brief} className="absolute inset-0 h-full" />
             ) : null}
-            {over ? (
+            {onPhoto ? (
                 <div
                     data-plate-band=""
                     className={cn(
-                        "from-site-fg/80 via-site-fg/70 to-site-fg/0 text-site-bg absolute inset-x-0 bottom-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t px-4 pb-3",
+                        "from-site-fg/80 via-site-fg/60 to-site-fg/0 text-site-bg absolute inset-x-0 bottom-0 flex flex-col justify-end overflow-hidden bg-gradient-to-t px-4 pb-3 md:px-7 md:pb-6",
                         band,
                     )}
                 >
                     <h3
                         className={cn(
-                            "font-site-heading truncate font-semibold leading-tight",
+                            "font-site-heading line-clamp-2 font-semibold leading-[1.2]",
                             big
-                                ? "text-[calc(1.1875rem*var(--site-heading-scale))]"
-                                : "text-[calc(0.9375rem*var(--site-heading-scale))]",
+                                ? "text-[calc(1.1875rem*var(--site-heading-scale))] md:text-[calc(1.625rem*var(--site-heading-scale))]"
+                                : "text-[calc(1rem*var(--site-heading-scale))] md:text-[calc(1.625rem*var(--site-heading-scale))]",
                         )}
                     >
                         {title}
@@ -191,7 +201,9 @@ function Tile({
                         <p
                             className={cn(
                                 "truncate leading-snug",
-                                big ? "text-[13.5px]" : "text-[12.5px]",
+                                big
+                                    ? "text-[13.5px] md:text-[15px]"
+                                    : "text-[12.5px] md:text-[15px]",
                             )}
                         >
                             {caption}
@@ -201,13 +213,13 @@ function Tile({
             ) : null}
         </div>
     );
-    const words = over ? null : (
-        <div className="mt-2.5 grid gap-0.5">
-            <h3 className="font-site-heading text-site-fg text-[calc(1rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere]">
+    const words = onPhoto ? null : (
+        <div className={cn("grid gap-1", !empty && "mt-3")}>
+            <h3 className="font-site-heading text-site-fg text-[calc(1.25rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere] md:text-[calc(1.5rem*var(--site-heading-scale))]">
                 {title}
             </h3>
             {caption ? (
-                <p className="text-site-muted text-[13px] leading-snug [overflow-wrap:anywhere]">
+                <p className="text-site-muted text-[15px] leading-snug [overflow-wrap:anywhere]">
                     {caption}
                 </p>
             ) : null}

@@ -18,11 +18,15 @@ import { prisma } from "@saroh/database";
 import { AllExceptionsFilter } from "../../common/filters/all-exceptions.filter";
 import { OrgRlsInterceptor } from "../../common/interceptors/org-rls.interceptor";
 import { validationPipeOptions } from "../../common/validation";
+import { env } from "../../env";
 import { PublicBookingsService } from "../bookings/public-bookings.service";
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { QrCodesService } from "../sites/qr-codes.service";
-import { AccountBookingsController } from "./account-bookings.controller";
+import {
+    AccountBookingsController,
+    ownStartsLimiter,
+} from "./account-bookings.controller";
 import { AccountUnlinkService } from "./account-unlink.service";
 import { SiteCodeAlerts, SiteCodeDelivery } from "./code-delivery";
 import { CUSTOMER_SESSION_HEADER } from "./customer-session.guard";
@@ -1143,5 +1147,212 @@ describe("the QR code a booking came from", () => {
             await prisma.booking.count({ where: { serviceId: biz.oneToOne } }),
         ).toBe(1);
         expect(await sourceOf(biz.oneToOne)).toBe(code.id);
+    });
+});
+
+describe("already booked: the customer's own times (plan 2026-12-07-001 U4, KTD-9)", () => {
+    const DAY = 86_400_000;
+
+    function mine(
+        biz: Business,
+        token: string | undefined,
+        serviceId: string,
+        from: Date,
+        to: Date,
+        host = biz.host,
+    ) {
+        const q = new URLSearchParams({
+            serviceId,
+            from: from.toISOString(),
+            to: to.toISOString(),
+        });
+        return call("GET", `/public/site-accounts/bookings/mine?${q}`, {
+            host,
+            token,
+        });
+    }
+
+    it("returns a confirmed booking and a live pay-now hold, never a cancelled or lapsed one", async () => {
+        const biz = await business();
+        const { token, account } = await signIn(biz.host);
+        const confirmed = nextMonday(6);
+        const held = nextMonday(7);
+        const cancelled = nextMonday(8);
+        const lapsed = nextMonday(6, 2);
+        for (const at of [confirmed, held, cancelled, lapsed]) {
+            const res = await book(biz, token, {
+                serviceId: biz.oneToOne,
+                startAt: at.toISOString(),
+                bookerName: "Farah Khan",
+            });
+            expect(res.status).toBe(201);
+        }
+        const hold = (startAt: Date, until: Date) =>
+            prisma.booking.updateMany({
+                where: { customerAccountId: account.id, startAt },
+                data: { status: "PENDING", holdExpiresAt: until },
+            });
+        await hold(held, new Date(Date.now() + 10 * 60_000));
+        await hold(lapsed, new Date(Date.now() - 60_000));
+        await prisma.booking.updateMany({
+            where: { customerAccountId: account.id, startAt: cancelled },
+            data: { status: "CANCELLED", cancelledAt: new Date() },
+        });
+
+        const res = await mine(
+            biz,
+            token,
+            biz.oneToOne,
+            nextMonday(0),
+            nextMonday(0, 3),
+        );
+
+        expect(res.status).toBe(200);
+        expect(res.body.starts).toEqual([
+            {
+                startAt: confirmed.toISOString(),
+                endAt: new Date(confirmed.getTime() + 3_600_000).toISOString(),
+                state: "CONFIRMED",
+            },
+            {
+                startAt: held.toISOString(),
+                endAt: new Date(held.getTime() + 3_600_000).toISOString(),
+                state: "HELD",
+            },
+        ]);
+    });
+
+    it("cuts a range over 14 days to 14", async () => {
+        const biz = await business();
+        const { token } = await signIn(biz.host);
+        const from = nextMonday(0);
+        const inside = nextMonday(6, 2); // 7 days on
+        const outside = nextMonday(6, 3); // 14 days 6 hours on
+        for (const at of [inside, outside]) {
+            expect(
+                (
+                    await book(biz, token, {
+                        serviceId: biz.oneToOne,
+                        startAt: at.toISOString(),
+                        bookerName: "Farah Khan",
+                    })
+                ).status,
+            ).toBe(201);
+        }
+
+        const res = await mine(
+            biz,
+            token,
+            biz.oneToOne,
+            from,
+            new Date(from.getTime() + 60 * DAY),
+        );
+
+        expect(res.status).toBe(200);
+        expect(
+            (res.body.starts as { startAt: string }[]).map((s) => s.startAt),
+        ).toEqual([inside.toISOString()]);
+    });
+
+    it("reads only the asker's own bookings, and nothing of another business's service", async () => {
+        const biz = await business();
+        const other = await business("Northwind Florist");
+        const asha = await signIn(biz.host);
+        const ravi = await signIn(biz.host);
+        const at = nextMonday(6);
+        expect(
+            (
+                await book(biz, ravi.token, {
+                    serviceId: biz.oneToOne,
+                    startAt: at.toISOString(),
+                    bookerName: "Ravi Iyer",
+                })
+            ).status,
+        ).toBe(201);
+
+        const own = await mine(
+            biz,
+            asha.token,
+            biz.oneToOne,
+            nextMonday(0),
+            nextMonday(0, 2),
+        );
+        expect(own.status).toBe(200);
+        expect(own.body.starts).toEqual([]);
+
+        // Another business's service id, on this site: nothing.
+        const elsewhere = await mine(
+            biz,
+            ravi.token,
+            other.oneToOne,
+            nextMonday(0),
+            nextMonday(0, 2),
+        );
+        expect(elsewhere.status).toBe(200);
+        expect(elsewhere.body.starts).toEqual([]);
+    });
+
+    it("refuses a signed-out read, and a range that ends before it starts", async () => {
+        const biz = await business();
+        const signedOut = await mine(
+            biz,
+            undefined,
+            biz.oneToOne,
+            nextMonday(0),
+            nextMonday(0, 2),
+        );
+        expect(signedOut.status).toBe(401);
+
+        const { token } = await signIn(biz.host);
+        const backwards = await mine(
+            biz,
+            token,
+            biz.oneToOne,
+            nextMonday(0, 2),
+            nextMonday(0),
+        );
+        expect(backwards.status).toBe(400);
+    });
+
+    it("answers with the account area off", async () => {
+        const biz = await business();
+        const { token } = await signIn(biz.host);
+        const was = env.SITE_ACCOUNT_AREA;
+        env.SITE_ACCOUNT_AREA = "off";
+        try {
+            const res = await mine(
+                biz,
+                token,
+                biz.oneToOne,
+                nextMonday(0),
+                nextMonday(0, 2),
+            );
+            expect(res.status).toBe(200);
+            expect(res.body.starts).toEqual([]);
+        } finally {
+            env.SITE_ACCOUNT_AREA = was;
+        }
+    });
+
+    it("past the limit, the busy answer", async () => {
+        const biz = await business();
+        const { token } = await signIn(biz.host);
+        const take = jest
+            .spyOn(ownStartsLimiter, "take")
+            .mockResolvedValueOnce(false);
+        try {
+            const res = await mine(
+                biz,
+                token,
+                biz.oneToOne,
+                nextMonday(0),
+                nextMonday(0, 2),
+            );
+            expect(res.status).toBe(429);
+            // Counted per visitor: the relayed client address, hashed.
+            expect(take).toHaveBeenCalledWith(expect.any(String));
+        } finally {
+            take.mockRestore();
+        }
     });
 });

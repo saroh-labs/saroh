@@ -379,6 +379,62 @@ describe("a card's preview (DEC-216)", () => {
     });
 });
 
+describe("Complete, seen as another business (layout library U11)", () => {
+    it("creates the site as the business's own trade's, not the one seen", async () => {
+        Element.prototype.scrollIntoView = () => undefined;
+        Element.prototype.hasPointerCapture = () => false;
+        const complete: Template = {
+            id: "complete",
+            version: 1,
+            name: "Complete",
+            description: "Every block.",
+            slug: "complete",
+            kinds: ["food", "clinic"],
+            shape: "services",
+            uses: [],
+            colourways: [
+                { id: "florist", name: "Florist", chips: CHIPS.crust },
+                { id: "cafe", name: "Café", chips: CHIPS.night },
+                { id: "clinic", name: "Clinic", chips: CHIPS.crust },
+            ],
+            pages: ["Home"],
+        };
+        render({ templates: [...TEMPLATES, complete] });
+        const open = host.querySelector<HTMLButtonElement>(
+            '[data-template-preview-open="complete"]',
+        );
+        if (!open) throw new Error("no Complete card");
+        await click(open);
+        const trigger = document.querySelector<HTMLElement>(
+            "[data-template-profile]",
+        );
+        expect(trigger?.getAttribute("data-template-profile")).toBe("cafe");
+        act(() => {
+            trigger?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        const clinic = Array.from(
+            document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ).find((o) => o.textContent.trim().startsWith("Clinic"));
+        act(() => {
+            clinic?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        await settle();
+        expect(trigger?.getAttribute("data-template-profile")).toBe("clinic");
+        await click(button("Choose Complete"));
+        await submit();
+        expect(createSite).toHaveBeenCalledWith(
+            expect.objectContaining({
+                templateId: "complete",
+                styleId: "cafe",
+            }),
+        );
+    });
+});
+
 describe("with no templates to choose from", () => {
     it("says a failed catalogue, offers a retry, and still creates the site", async () => {
         render({ templates: null });

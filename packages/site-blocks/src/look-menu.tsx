@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { ChromeWords, LookId } from "@saroh/block-contract";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { KeyboardEvent } from "react";
@@ -13,6 +13,7 @@ import { FALLBACK_TIME_ZONE, weekdayIn } from "./lib/opening-hours";
 import { phoneText } from "./lib/phone";
 import { useScrollLock } from "./lib/sheet-shell";
 import type { SiteSession } from "./look-chrome";
+import { CHROME_WORD_DEFAULTS } from "./look-chrome";
 import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
 import { LookIcon } from "./look-icons";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
@@ -102,8 +103,12 @@ export function LookMenu({
     session = null,
     basePath = "",
     side = "end",
+    desk = false,
+    words,
 }: {
     look: LookId;
+    /** The merchant's words (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
     name: string;
     homeHref: string;
     items: SiteNavItem[];
@@ -113,7 +118,13 @@ export function LookMenu({
     basePath?: string;
     /** Where the button sits in the row: Quiet puts it first. */
     side?: "start" | "end";
+    /**
+     * The button and its dialog at every width, not only below 700px: the
+     * `minimal` header (KTD-6) keeps its pages in the menu on a desk too.
+     */
+    desk?: boolean;
 }) {
+    const phoneOnly = desk ? "" : " min-[700px]:hidden";
     const pathname = usePathname();
     const current = useCurrentPath();
     const items = useShownInPageItems(all);
@@ -209,7 +220,7 @@ export function LookMenu({
                 aria-expanded={open}
                 onClick={() => setOpenedOn(pathname)}
                 data-site-menu-button={side}
-                className={`inline-flex shrink-0 cursor-pointer items-center min-[700px]:hidden ${MENU_BUTTON[look]} ${LOOK_RING} ${LOOK_EASE} active:opacity-70`}
+                className={`inline-flex shrink-0 cursor-pointer items-center${phoneOnly} ${MENU_BUTTON[look]} ${LOOK_RING} ${LOOK_EASE} active:opacity-70`}
             >
                 <LookIcon name="menu" look={look} />
             </button>
@@ -224,7 +235,7 @@ export function LookMenu({
                               onKeyDown={onKeyDown}
                               data-site-menu-panel=""
                               data-site-look-menu={look}
-                              className="bg-site-bg text-site-fg font-site-body fixed inset-0 z-[70] flex flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] min-[700px]:hidden"
+                              className={`bg-site-bg text-site-fg font-site-body fixed inset-0 z-[70] flex flex-col overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]${phoneOnly}`}
                           >
                               <div className="flex shrink-0 items-center justify-between gap-2 py-2.5 pl-3 pr-3">
                                   <button
@@ -284,7 +295,8 @@ export function LookMenu({
                                       className="grid gap-1.5 px-6 pt-6"
                                   >
                                       <p className="text-site-muted m-0 text-xs font-semibold uppercase tracking-[0.16em]">
-                                          Visit us
+                                          {words?.visitUs ??
+                                              CHROME_WORD_DEFAULTS.visitUs}
                                       </p>
                                       <p className="text-site-body m-0 text-sm leading-relaxed">
                                           {facts.address}
@@ -318,7 +330,11 @@ export function LookMenu({
                                   {facts?.phone ? (
                                       <a
                                           href={`tel:${facts.phone.replace(/[^\d+]/g, "")}`}
-                                          aria-label={`Call ${phoneText(facts.phone)}`}
+                                          aria-label={
+                                              words?.call
+                                                  ? `${words.call}: ${phoneText(facts.phone)}`
+                                                  : `Call ${phoneText(facts.phone)}`
+                                          }
                                           className={linkClass}
                                       >
                                           <LookIcon
@@ -327,7 +343,8 @@ export function LookMenu({
                                               size={20}
                                           />
                                           <span className={underline}>
-                                              Call
+                                              {words?.call ??
+                                                  CHROME_WORD_DEFAULTS.call}
                                           </span>
                                       </a>
                                   ) : null}
@@ -344,7 +361,8 @@ export function LookMenu({
                                               size={20}
                                           />
                                           <span className={underline}>
-                                              Message on WhatsApp
+                                              {words?.whatsapp ??
+                                                  "Message on WhatsApp"}
                                           </span>
                                       </a>
                                   ) : null}

@@ -4,6 +4,7 @@ import {
     Get,
     Header,
     HttpCode,
+    HttpException,
     HttpStatus,
     Post,
     Query,
@@ -13,20 +14,39 @@ import {
 import { prisma } from "@saroh/database";
 import { notTakingOrders } from "../billing/paused-errors";
 import type { PublicCredit } from "../bookings/booking-credit";
+import type { OwnStart } from "../bookings/own-bookings";
+import { ownStarts } from "../bookings/own-bookings";
 import type { PublicBookingResult } from "../bookings/public-bookings.controller";
 import { publicBookingResult } from "../bookings/public-bookings.controller";
 import { PublicBookingsService } from "../bookings/public-bookings.service";
 import { siteTakingBookings } from "../orders/checkout-paused";
 import type { PayInstructionsView } from "../organizations/business-pay-instructions";
 import { businessPayInstructionsOf } from "../organizations/business-pay-instructions";
+import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { CustomerContext } from "./customer-context.decorator";
 import { CurrentCustomer } from "./customer-context.decorator";
 import { CustomerSessionGuard } from "./customer-session.guard";
-import { AccountBookDto, AccountCreditQueryDto } from "./dto";
+import {
+    AccountBookDto,
+    AccountCreditQueryDto,
+    AccountOwnStartsQueryDto,
+} from "./dto";
 import type { NoticeReach } from "./notice-reach";
 import { contactReach } from "./notice-reach";
 import type { SiteRelay } from "./site-relay";
 import { RelayContext } from "./site-relay";
+
+/**
+ * "Already booked" reads per visitor (the relayed client address): the page
+ * reads once per two weeks shown and again on "Show later dates", so 30 a
+ * minute is room for a busy page, not for a scraper. Exported so a spec can
+ * spend it.
+ */
+export const ownStartsLimiter = new SharedRateLimiter(
+    "site-bookings-mine",
+    30,
+    60_000,
+);
 
 /**
  * Booking as a signed-in customer (round-2 plan A, A9; ADR-011), mounted at
@@ -135,6 +155,38 @@ export class AccountBookingsController {
      * booking names what this gave it (`pay: "CREDIT"`) and is checked
      * again under the pack's or the membership's lock.
      */
+    /**
+     * "Already booked" (plan 2026-12-07-001 U4, KTD-9): the customer's own
+     * confirmed bookings and live pay-now holds of one service over at most
+     * two weeks, so the booking page can mark them before the press. Behind
+     * the customer session, not the account-area switch: booking needs
+     * sign-in whether or not the account area is on. Limited per visitor
+     * (the relayed client address) in Redis; past it, the busy answer, and
+     * the page carries on without marks.
+     */
+    @Get("bookings/mine")
+    @Header("Cache-Control", "no-store")
+    async mine(
+        @CurrentCustomer() customer: CustomerContext,
+        @RelayContext() relay: SiteRelay,
+        @Query() query: AccountOwnStartsQueryDto,
+    ): Promise<{ starts: OwnStart[] }> {
+        if (!(await ownStartsLimiter.take(relay.clientHash))) {
+            throw new HttpException(
+                "Too many requests. Try again shortly.",
+                HttpStatus.TOO_MANY_REQUESTS,
+            );
+        }
+        return {
+            starts: await ownStarts(
+                customer,
+                query.serviceId,
+                query.from,
+                query.to,
+            ),
+        };
+    }
+
     @Get("bookings/credit")
     @Header("Cache-Control", "no-store")
     credit(

@@ -483,3 +483,200 @@ describe("stored spacing after the sliders went (U24b)", () => {
         expect(vars["--site-heading-scale"]).toBe("1.2");
     });
 });
+
+describe("header and footer layouts (KTD-6, KTD-6b)", () => {
+    it("keeps chrome a client saved, instead of dropping it as an unknown key", () => {
+        const style = parseSiteStyle({
+            chrome: {
+                header: "announcement",
+                footer: "columns",
+                announcement: {
+                    text: "Second flush is in.",
+                    link: { label: "See the bouquets", href: "/shop" },
+                },
+            },
+        });
+        expect(style.chrome).toEqual({
+            header: "announcement",
+            footer: "columns",
+            announcement: {
+                text: "Second flush is in.",
+                link: { label: "See the bouquets", href: "/shop" },
+            },
+        });
+        // And again when the stored style is read back.
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("writes no chrome key for a style that chose none: the canonical byte-stability check", () => {
+        const untouched = parseSiteStyle({ colours: { accent: "teal" } });
+        expect(JSON.stringify(untouched)).toBe(
+            JSON.stringify({
+                ...defaultSiteStyle(),
+                colours: { ...defaultSiteStyle().colours, accent: "teal" },
+            }),
+        );
+        expect(parseSiteStyle({ chrome: {} })).not.toHaveProperty("chrome");
+        expect(parseSiteStyle({ chrome: null })).not.toHaveProperty("chrome");
+    });
+
+    it("REFUSES an unknown layout, naming the field", () => {
+        try {
+            parseSiteStyle({ chrome: { header: "mega-menu" } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.header" },
+            });
+        }
+        expect(() => parseSiteStyle({ chrome: { footer: "mega" } })).toThrow(
+            BadRequestException,
+        );
+    });
+
+    it("refuses an announcement too long or with a script link, and keeps its words plain", () => {
+        expect(() =>
+            parseSiteStyle({
+                chrome: { announcement: { text: "x".repeat(121) } },
+            }),
+        ).toThrow(BadRequestException);
+        expect(() =>
+            parseSiteStyle({
+                chrome: {
+                    announcement: {
+                        text: "Hi",
+                        link: { label: "Go", href: "javascript:alert(1)" },
+                    },
+                },
+            }),
+        ).toThrow(BadRequestException);
+        expect(
+            parseSiteStyle({
+                chrome: { announcement: { text: "<b>Open</b>\nlate" } },
+            }).chrome?.announcement?.text,
+        ).toBe("<b>Open</b> late");
+    });
+
+    it("keeps the chrome's words and refuses one too long, naming the field (5 Dec)", () => {
+        expect(
+            parseSiteStyle({ chrome: { words: { action: " Reserve " } } })
+                .chrome,
+        ).toEqual({ words: { action: "Reserve" } });
+        try {
+            parseSiteStyle({ chrome: { words: { hours: "x".repeat(41) } } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.words.hours" },
+            });
+        }
+    });
+
+    it("keeps the header's main action and refuses one it doesn't offer (KTD-12)", () => {
+        expect(parseSiteStyle({ chrome: { action: "shop" } }).chrome).toEqual({
+            action: "shop",
+        });
+        expect(
+            parseSiteStyle({ chrome: { action: "auto" } }),
+        ).not.toHaveProperty("chrome");
+        try {
+            parseSiteStyle({ chrome: { action: "call" } });
+            throw new Error("expected a refusal");
+        } catch (err) {
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                details: { field: "chrome.action" },
+            });
+        }
+    });
+});
+
+describe("customer account layouts (KTD-8, KTD-6b)", () => {
+    it("keeps account a client saved, and again when read back", () => {
+        const style = parseSiteStyle({
+            account: { layout: "overview", signIn: "beside" },
+        });
+        expect(style.account).toEqual({ layout: "overview", signIn: "beside" });
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("writes no account key for a style that chose none", () => {
+        expect(parseSiteStyle({ account: {} })).not.toHaveProperty("account");
+        expect(parseSiteStyle({ account: null })).not.toHaveProperty("account");
+        expect(parseSiteStyle({})).not.toHaveProperty("account");
+    });
+
+    it("REFUSES an unknown layout, naming the field", () => {
+        for (const [account, field] of [
+            [{ layout: "grid" }, "account.layout"],
+            [{ signIn: "popup" }, "account.signIn"],
+        ] as const) {
+            try {
+                parseSiteStyle({ account });
+                throw new Error("expected a refusal");
+            } catch (err) {
+                expect(err).toBeInstanceOf(BadRequestException);
+                expect(
+                    (err as BadRequestException).getResponse(),
+                ).toMatchObject({ details: { field } });
+            }
+        }
+    });
+});
+
+describe("text and box styles (DEC-295)", () => {
+    function refusal(style: unknown): unknown {
+        try {
+            parseSiteStyle(style);
+        } catch (e) {
+            expect(e).toBeInstanceOf(BadRequestException);
+            return (e as BadRequestException).getResponse();
+        }
+        throw new Error("expected a refusal");
+    }
+
+    it("leaves a style without them byte for byte as it was", () => {
+        const saved = parseSiteStyle({ colours: { accent: "teal" } });
+        const again = parseSiteStyle({ ...saved, text: null, box: {} });
+        expect(JSON.stringify(again)).toBe(JSON.stringify(saved));
+        expect(again).not.toHaveProperty("text");
+        expect(again).not.toHaveProperty("box");
+    });
+
+    it("keeps the text and box that were set, and again when read back", () => {
+        const style = parseSiteStyle({
+            text: { heading: { size: "xl", weight: 600 } },
+            box: { margin: 0 },
+        });
+        expect(style.text).toEqual({ heading: { size: "xl", weight: 600 } });
+        expect(style.box).toEqual({ margin: 0 });
+        expect(parseSiteStyle(style)).toEqual(style);
+    });
+
+    it("refuses a size below the floor in the house words, naming the field", () => {
+        expect(refusal({ text: { body: { size: 8 } } })).toMatchObject({
+            message: "A text size is one of the steps, or 12px to 120px",
+            details: { field: "text.body.size" },
+        });
+    });
+
+    it("refuses a text colour that doesn't read on the page, offering the nearest", () => {
+        expect(
+            refusal({ text: { body: { colour: "#CCCCCC" } } }),
+        ).toMatchObject({
+            message: expect.stringMatching(
+                /^This text colour is hard to read on its background; the nearest that reads is #[0-9A-F]{6}$/,
+            ),
+            details: { field: "text.body.colour" },
+        });
+    });
+
+    it("refuses margins past 240px", () => {
+        expect(refusal({ box: { margin: 300 } })).toMatchObject({
+            message: "Spacing is one of the steps, or 0px to 240px",
+            details: { field: "box.margin" },
+        });
+    });
+});

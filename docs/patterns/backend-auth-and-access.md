@@ -688,9 +688,12 @@ adding)` (`billing/item-limits.ts`), under that thing's own lock. It is
 - **Current** (DEC-175, #1158) — **Bookings makes the booking page, as
   selling online makes the shop.** After Bookings is switched on (any way:
   the sheet, the plain switch) and after a service customers can book online
-  is added or opened to them, `ModuleSetupService.makeBookingSite` makes the
-  starter site on the business's address, Website switched on with it
-  through Website's own setup, not published. It asks `site:create` and
+  is added or opened to them, `ModuleSetupService.makeBookingSite` makes a
+  site on the business's address that is its Book page alone, in Complete's
+  style (owner, 10 Dec: no Home, no Contact; `bookingOnly` on Website's
+  setup), Website switched on with it through Website's own setup, not
+  published. Its `/` forwards to `/book` (307) until a home page is added
+  at `/` (`noHomeRedirect` in saroh.app). It asks `site:create` and
   `module:manage` of the person (Owner, Admin): anyone else adds the service
   and no site. It never makes a second site, nor brings back a deleted one,
   and it never refuses its caller (`capabilities/setup/booking-site.ts`).

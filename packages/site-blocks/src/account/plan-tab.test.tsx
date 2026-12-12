@@ -144,13 +144,16 @@ describe("the Plan tab's words", () => {
 });
 
 describe("PlanTab", () => {
-    it("shows the plan with Pause and Cancel, and no Pay now when nothing is overdue", () => {
+    it("shows the plan with Pause and Cancel plan, and no Pay now when nothing is overdue", () => {
         render(<PlanTab account={ACCOUNT} tab={tabOf([SUB])} api={api()} />);
-        expect(screen.getByText("Monthly 8 · ₹2,500 / month")).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "Monthly 8" })).toBeTruthy();
+        expect(screen.getByText("₹2,500 / month")).toBeTruthy();
         expect(screen.getByText("Next payment 18 Oct 2026")).toBeTruthy();
         expect(screen.getByText("5 of 8 classes left this month")).toBeTruthy();
         expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Cancel plan" }),
+        ).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Pay now" })).toBeNull();
         // No packs: no packs card.
         expect(screen.queryByText("Class packs")).toBeNull();
@@ -224,7 +227,7 @@ describe("PlanTab", () => {
             />,
         );
         expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
         const sheet = await screen.findByRole("dialog");
         expect(within(sheet).queryByText("Pause instead")).toBeNull();
     });
@@ -289,7 +292,7 @@ describe("PlanTab", () => {
                 api={api({ cancel })}
             />,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel plan" }));
         let sheet = await screen.findByRole("dialog");
         expect(
             within(sheet).getByText(
@@ -393,6 +396,56 @@ describe("PlanTab", () => {
             "href",
             "/prices",
         );
+    });
+
+    it("a plan with autopay: the next charge in its card, beside the pack's meter (U14, board B)", () => {
+        const { container } = render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf(
+                    [
+                        {
+                            ...SUB,
+                            autopayNextCharge: {
+                                at: "2026-10-18T04:30:00.000Z",
+                            },
+                        },
+                    ],
+                    { packs: { ok: true, value: [PACK] } },
+                )}
+                api={api()}
+                bookHref="/book"
+            />,
+        );
+        const grid = container.querySelector("[data-account-plan-grid]");
+        expect(grid?.className).toContain("md:grid-cols-2");
+        const plan = container.querySelector("[data-account-plan-card]");
+        const packs = container.querySelector("[data-account-packs]");
+        expect(plan).toHaveTextContent("Next autopay charge: 18 Oct 2026");
+        expect(
+            within(packs as HTMLElement).getByRole("img"),
+        ).toHaveAccessibleName("3 of 5 classes left");
+        expect(packs).toHaveTextContent("Use them by 1 Dec 2026.");
+        expect(
+            within(packs as HTMLElement).getByRole("link", {
+                name: "Book a class",
+            }),
+        ).toHaveAttribute("href", "/book");
+    });
+
+    it("no plan and no packs: one card, never side by side", () => {
+        const { container } = render(
+            <PlanTab
+                account={ACCOUNT}
+                tab={tabOf([])}
+                api={api()}
+                plansHref="/prices"
+            />,
+        );
+        expect(
+            container.querySelector("[data-account-plan-grid]")?.className,
+        ).not.toContain("md:grid-cols-2");
+        expect(screen.getByRole("link", { name: "See plans" })).toBeTruthy();
     });
 
     it("lists packs, a used-up one as such, and says when a part couldn't be read", () => {

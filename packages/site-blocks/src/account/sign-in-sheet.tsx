@@ -350,6 +350,10 @@ export function SignInSheet({
 
     function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key === "Escape") {
+            // Taken here: a booking frame under the sheet must not close too
+            // (`useFrameEscape`). The sheet is gone by the time its listener
+            // runs, and React's root may be the document it listens on.
+            event.preventDefault();
             event.stopPropagation();
             onClose();
             return;

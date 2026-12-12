@@ -44,11 +44,29 @@ export function gridContent(content: unknown): GridContent {
     };
 }
 
-/** Every id a grid names, whichever source it is on now. */
-function namedIds(content: unknown): {
+/** The sections that name products by id: a grid, and a hero's shelf (U2). */
+const NAMES_PRODUCTS: ReadonlySet<string> = new Set(["productGrid", "hero"]);
+
+/** The product ids a hero's shelf names, read forgivingly. */
+function shelfIds(content: unknown): string[] {
+    const panel = (content as { panel?: { productIds?: unknown } } | null)
+        ?.panel;
+    return Array.isArray(panel?.productIds)
+        ? panel.productIds.filter((id): id is string => typeof id === "string")
+        : [];
+}
+
+/** Every id a section names: a grid's on whichever source, a shelf's. */
+function namedIds(
+    type: string,
+    content: unknown,
+): {
     collectionIds: string[];
     productIds: string[];
 } {
+    if (type === "hero") {
+        return { collectionIds: [], productIds: shelfIds(content) };
+    }
     const c = gridContent(content);
     return {
         collectionIds: c.collectionId ? [c.collectionId] : [],
@@ -59,6 +77,8 @@ function namedIds(content: unknown): {
 /** One section of a save, with the stored one it replaces (same key). */
 export interface GridSave {
     index: number;
+    /** Its block type; ABSENT, a Product grid. */
+    type?: string;
     content: unknown;
     /** The stored section under the same key, if it was a grid. */
     stored: unknown;
@@ -77,8 +97,9 @@ export function foreignGridRef(
     },
 ): { index: number; field: "collectionId" | "productIds" } | null {
     for (const save of saves) {
-        const now = namedIds(save.content);
-        const before = namedIds(save.stored);
+        const type = save.type ?? "productGrid";
+        const now = namedIds(type, save.content);
+        const before = namedIds(type, save.stored);
         if (
             now.collectionIds.some(
                 (id) =>
@@ -102,22 +123,28 @@ export function foreignGridRef(
 }
 
 /**
- * Refuse a save whose grid names another business's collection or product.
+ * Refuse a save whose grid names another business's collection or product,
+ * or whose hero shelf names another business's product.
  * `storedByKey` is read only when some id isn't found in the business.
  */
 export async function assertGridRefsOwned(
     organizationId: string,
-    sections: readonly { type: string; content: unknown; key?: string }[],
+    sections: readonly {
+        type: string;
+        contractVersion?: number;
+        content: unknown;
+        key?: string;
+    }[],
     storedByKey: () => Promise<Map<string, { type: string; content: unknown }>>,
 ): Promise<void> {
     const grids = sections
         .map((section, index) => ({ section, index }))
-        .filter(({ section }) => section.type === "productGrid");
+        .filter(({ section }) => NAMES_PRODUCTS.has(section.type));
     if (grids.length === 0) return;
     const collectionIds = new Set<string>();
     const productIds = new Set<string>();
     for (const { section } of grids) {
-        const ids = namedIds(section.content);
+        const ids = namedIds(section.type, section.content);
         ids.collectionIds.forEach((id) => collectionIds.add(id));
         ids.productIds.forEach((id) => productIds.add(id));
     }
@@ -152,8 +179,9 @@ export async function assertGridRefsOwned(
             const before = section.key ? stored.get(section.key) : undefined;
             return {
                 index,
+                type: section.type,
                 content: section.content,
-                stored: before?.type === "productGrid" ? before.content : null,
+                stored: before?.type === section.type ? before.content : null,
             };
         }),
         known,
@@ -167,7 +195,10 @@ export async function assertGridRefsOwned(
         details: {
             index: foreign.index,
             field: foreign.field,
-            section: { type: "productGrid", contractVersion: 1 },
+            section: {
+                type: sections[foreign.index].type,
+                contractVersion: sections[foreign.index].contractVersion ?? 1,
+            },
         },
     });
 }

@@ -7,7 +7,7 @@ import { runAction } from "@/lib/api/run-action";
 import { useBookingSave } from "@/lib/bookings/use-bookings";
 import { firstName } from "@/lib/names";
 import type { RuleKey } from "@/lib/services/availability-rules";
-import { ruleRows } from "@/lib/services/availability-rules";
+import { payPlaceOf, ruleRows } from "@/lib/services/availability-rules";
 import type { LocalDate } from "@/lib/services/diary";
 import {
     addClosure,
@@ -28,6 +28,7 @@ import type {
 import type { useBookingRules } from "@/components/bookings/booking-rules/booking-rules-card";
 import {
     ApprovalSwitch,
+    PayPlaceField,
     RuleChoices,
     RulesList,
 } from "@/components/bookings/booking-rules/booking-rules-card";
@@ -179,6 +180,15 @@ export function HoursPanels({
                             })
                         }
                     />
+                    {/* The desk's own words, when people may pay in person. */}
+                    {row.key === "bookingPayment" &&
+                    row.value !== "ONLINE" &&
+                    rulesState.shown ? (
+                        <PayPlaceField
+                            place={payPlaceOf(rulesState.shown)}
+                            onSave={rulesState.payPlace}
+                        />
+                    ) : null}
                 </HoursPanel>
             );
         }

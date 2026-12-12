@@ -1,4 +1,4 @@
-import { showError } from "@saroh/ui/toast";
+import { showRefusal } from "@saroh/ui/toast";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useOpenPageId } from "./page-switch";
 
@@ -161,7 +161,7 @@ export function useOpenPage({
         }
         const blocked = leavePageMessage(dirty, unfinished);
         if (blocked !== null) {
-            showError(blocked);
+            showRefusal(blocked);
             return;
         }
         carryPreview(siteId, page.id);

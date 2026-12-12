@@ -3,6 +3,7 @@ import type { LookId } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
+import { CONTINUE_READING } from "./journal-lead";
 import { FRONT_RING, FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
 
 /**
@@ -58,13 +59,8 @@ export function LookJournalFrame({
         >
             <div className={FRONT_WRAP}>
                 {title || more ? (
-                    <div
-                        className={cn(
-                            "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-6 min-[700px]:pb-8",
-                            look === "quiet" &&
-                                "min-[700px]:flex-col min-[700px]:items-center min-[700px]:text-center",
-                        )}
-                    >
+                    // On the page column's left edge in every look (DEC-295).
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-6 min-[700px]:pb-8">
                         {title ? (
                             <h2 data-site-title="" className={type.h2}>
                                 {title}
@@ -213,8 +209,11 @@ export function LookLead({
     look,
     post,
     titled,
+    continueLabel = CONTINUE_READING,
 }: {
     look: LookId;
+    /** The button to the whole post, in the merchant's words. */
+    continueLabel?: string;
     post: {
         href: string;
         title: string;
@@ -230,14 +229,10 @@ export function LookLead({
 }) {
     const type = FRONT_TYPE[look];
     const Title = titled ? "h3" : "h2";
-    const centred = look === "quiet";
+    // Left-aligned under every look, Quiet's too: every other Quiet
+    // section starts at the left edge (owner, 10 Dec).
     return (
-        <article
-            className={cn(
-                "text-site-fg grid gap-5",
-                centred && "mx-auto max-w-[var(--site-measure,40rem)]",
-            )}
-        >
+        <article className="text-site-fg grid gap-5">
             {post.image ? (
                 <img
                     src={post.image}
@@ -249,12 +244,7 @@ export function LookLead({
                     className="rounded-site-photo block aspect-[3/2] w-full object-cover min-[700px]:aspect-[21/9]"
                 />
             ) : null}
-            <div
-                className={cn(
-                    "grid max-w-[var(--site-measure,40rem)] gap-3",
-                    centred && "mx-auto text-center",
-                )}
-            >
+            <div className="grid max-w-[var(--site-measure,40rem)] gap-3">
                 {post.date ? (
                     <p className={type.eyebrow}>
                         {post.dateTime ? (
@@ -287,12 +277,7 @@ export function LookLead({
                 ) : null}
             </div>
             {post.paragraphs.length > 0 ? (
-                <div
-                    className={cn(
-                        "grid max-w-[var(--site-measure,40rem)] gap-5",
-                        centred && "mx-auto",
-                    )}
-                >
+                <div className="grid max-w-[var(--site-measure,40rem)] gap-5">
                     {post.paragraphs.map((text, i) => (
                         <p
                             key={i}
@@ -303,12 +288,12 @@ export function LookLead({
                     ))}
                 </div>
             ) : null}
-            <p className={cn(centred && "text-center")}>
+            <p>
                 <SiteLink
                     href={post.href}
                     className={frontButton(look, "link")}
                 >
-                    Continue reading
+                    {continueLabel}
                     <span className="sr-only">: {post.title}</span>
                 </SiteLink>
             </p>

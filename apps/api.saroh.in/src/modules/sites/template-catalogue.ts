@@ -1,5 +1,5 @@
 import type { TemplateKind, TemplateShape } from "@saroh/templates";
-import { listTemplates } from "@saroh/templates";
+import { isOfferedForNewSites, listTemplates } from "@saroh/templates";
 
 import { templateColourways } from "./site-style-offer";
 
@@ -42,7 +42,12 @@ export interface CatalogueTemplate {
     pages: string[];
 }
 
-/** The latest version of every registered template, in the picker's order. */
+/**
+ * The latest version of every registered template, in the picker's order.
+ * Templates hidden for new sites (DEC-295) stay in it, so a site built from
+ * one still names it (the editor's Template row); whatever offers a choice
+ * for a new site filters with `isOfferedForNewSites`.
+ */
 export function templateCatalogue(): CatalogueTemplate[] {
     return listTemplates().map((template) => ({
         id: template.id,
@@ -62,4 +67,9 @@ export function templateCatalogue(): CatalogueTemplate[] {
         })),
         pages: template.pages.map((page) => page.title),
     }));
+}
+
+/** The catalogue a new site chooses from: Complete only (DEC-295). */
+export function newSiteCatalogue(): CatalogueTemplate[] {
+    return templateCatalogue().filter((t) => isOfferedForNewSites(t.id));
 }

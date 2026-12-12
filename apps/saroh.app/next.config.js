@@ -97,6 +97,22 @@ const nextConfig = {
     // Every response gets SECURITY_HEADERS. An invoice pay link's token is its
     // credential (ADR-007, U13): the page sends no referrer and is never
     // indexed, as headers as well as meta tags.
+    // Mirrored Google font files (DEC-295): the Worker serves `/_fonts` in
+    // production (`lib/font-files.ts`); `next dev` has no Worker, so proxy it.
+    async rewrites() {
+        const media = process.env.NEXT_PUBLIC_SITE_MEDIA_URL?.replace(
+            /\/+$/,
+            "",
+        );
+        if (process.env.NODE_ENV !== "development" || !media) return [];
+        return [
+            {
+                source: "/_fonts/google/:path*",
+                destination: `${media}/fonts/google/:path*`,
+            },
+        ];
+    },
+
     async headers() {
         return [
             { source: "/:path*", headers: SECURITY_HEADERS },

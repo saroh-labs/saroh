@@ -372,7 +372,12 @@ describe("StylePanel on a phone (WXBBrandPhone)", () => {
         const tabs = Array.from(
             host.querySelectorAll<HTMLElement>('[role="tab"]'),
         ).map((t) => t.textContent.trim());
-        expect(tabs).toEqual(["Look", "Colours", "Buttons and shapes"]);
+        expect(tabs).toEqual([
+            "Look",
+            "Colours",
+            "Buttons and shapes",
+            "Header and footer",
+        ]);
         expect(
             host.querySelector('[role="tab"][aria-selected="true"]')
                 ?.textContent,

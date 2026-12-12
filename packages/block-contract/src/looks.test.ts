@@ -5,6 +5,7 @@ import type { LookTokens } from "./looks";
 import {
     defaultLookForTemplate,
     isLookId,
+    isLookOffered,
     LOOK_IDS,
     LOOKS,
     lookSuggestion,
@@ -219,5 +220,23 @@ describe("resolveVariant with a look (KD2)", () => {
                 );
             }
         }
+    });
+});
+
+/**
+ * DEC-295: Quiet, the Complete template's look, is the only one offered;
+ * the others and Classic are hidden, never removed (owner, 10 Dec).
+ */
+describe("looks offered (DEC-295)", () => {
+    it("offers Quiet only, Classic hidden too", () => {
+        expect(
+            (["classic", ...LOOK_IDS] as const).filter(isLookOffered),
+        ).toEqual(["quiet"]);
+    });
+
+    // A guard against removal: every hidden look is still a look.
+    it.each(["folio", "live"])("%s is still registered", (id) => {
+        expect(isLookId(id)).toBe(true);
+        expect(parseLook(id).ok).toBe(true);
     });
 });

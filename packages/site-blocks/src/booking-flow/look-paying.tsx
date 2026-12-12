@@ -3,23 +3,19 @@
 import type { LookId } from "@saroh/block-contract";
 
 import { timeWords } from "../lib/clock";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { cn } from "../lib/utils";
-import { useSiteBusiness } from "../site-business";
+import { usePayInPerson, useSiteBusiness } from "../site-business";
 import type { CheckoutRequest } from "./checkout";
 import type { Phase } from "./flow-state";
 import { leavesForProvider, TO_PAYMENT_PAGE_WORDS } from "./hosted-checkout";
-import {
-    lookLink,
-    lookOutline,
-    lookPrimary,
-    STEP_HEADING,
-} from "./look-styles";
+import { bookStyles } from "./look-styles";
 import type { CheckoutStatus } from "./use-checkout";
 import { useCheckout } from "./use-checkout";
 
 /**
  * A pay-now hold while it is paid, in a look's frame (DEC-172, U10). The
- * same hold, window and watch as Classic's `PayingCard`; only what it says
+ * same hold, window and watch as every booking; only what it says
  * is the look's, and it says only what is known:
  *
  * - the window is open: pay there; the time is held until a time;
@@ -44,6 +40,7 @@ export function payingWords({
     payError,
     upi = true,
     redirect = false,
+    place,
 }: {
     status: CheckoutStatus;
     /** The payment has been started with the provider (a handoff). */
@@ -53,6 +50,8 @@ export function payingWords({
     upi?: boolean;
     /** The payment leaves the page for Stripe's hosted Checkout. */
     redirect?: boolean;
+    /** Where they pay in person (`payInPersonWords`). */
+    place?: string;
 }): PayingWords {
     if (payError) {
         return {
@@ -94,7 +93,7 @@ export function payingWords({
         case "failed":
             return {
                 title: "The payment didn't go through",
-                body: "Try again, or pay at the desk instead.",
+                body: `Try again, or pay ${payInPersonWords(place)} instead.`,
                 problem: true,
             };
         case "unavailable":
@@ -135,7 +134,7 @@ export function LookPaying({
     onPaid,
     apiUrl,
 }: {
-    look: LookId;
+    look?: LookId;
     phase: Extract<Phase, { kind: "paying" }>;
     now: number | null;
     zone: string;
@@ -160,13 +159,16 @@ export function LookPaying({
                   apiUrl,
               }
             : null;
+    const shape = bookStyles(look);
     const checkout = useCheckout(request, onPaid);
     const { upi } = useSiteBusiness();
+    const place = usePayInPerson();
     const words = payingWords({
         status: checkout.status,
         started: phase.handoff !== null,
         payError: phase.payError,
         upi,
+        place,
         redirect: leavesForProvider(phase.handoff),
     });
     const until = phase.booking.holdExpiresAt;
@@ -186,13 +188,13 @@ export function LookPaying({
 
     return (
         <div data-look-paying="">
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
-                className={cn(STEP_HEADING[look], "text-site-fg outline-none")}
+                className={cn(shape.heading, "text-site-fg outline-none")}
             >
                 {words.title}
-            </h2>
+            </h1>
             <p
                 role={words.problem ? "alert" : "status"}
                 className="text-site-body mt-2 text-[15px] leading-normal"
@@ -218,7 +220,7 @@ export function LookPaying({
                         type="button"
                         onClick={payAgain}
                         aria-disabled={busy}
-                        className={lookPrimary(busy)}
+                        className={shape.primary(busy)}
                     >
                         {checkout.status === "failed"
                             ? `Try again · Pay ${phase.price}`
@@ -230,13 +232,13 @@ export function LookPaying({
                         type="button"
                         onClick={onDesk}
                         aria-disabled={busy}
-                        className={cn(lookOutline, busy && "opacity-60")}
+                        className={cn(shape.outline, busy && "opacity-60")}
                     >
                         {busy
                             ? "Booking…"
                             : phase.booking.online
                               ? "Book it and pay later"
-                              : "Pay at the desk instead"}
+                              : `Pay ${place} instead`}
                     </button>
                 ) : null}
                 {waitingOnIt ? null : (
@@ -244,7 +246,7 @@ export function LookPaying({
                         type="button"
                         onClick={onBack}
                         aria-disabled={busy}
-                        className={cn(lookLink, busy && "opacity-60")}
+                        className={cn(shape.link, busy && "opacity-60")}
                     >
                         Pick another time
                     </button>

@@ -17,11 +17,12 @@ import { NORTHWIND_ORG, urls } from "../playwright.config";
  *
  * The Northwind owner, with `SITE_LOOKS` on for Northwind alone (set and
  * put back by `fixtures/site-look.ts`), picks Quiet in the editor's Brand
- * panel: the canvas draws Quiet at once, the draft saves it, publishing
- * puts it on the live site, and choosing Classic brings the site back,
- * the row saying it isn't published yet. Each look's Preview (DEC-177)
- * draws its showcase template (DEC-182) and closes back to the look as it
- * was.
+ * panel: the canvas draws Quiet at once, the draft saves it, and
+ * publishing puts it on the live site. Only Quiet is offered (DEC-295):
+ * Folio and Live are not in the row, and Classic stays only while it is
+ * the site's own, so once Quiet is live it is gone. A look's Preview
+ * (DEC-177) draws its showcase template (DEC-182) and closes back to the
+ * look as it was.
  *
  * @serial: it changes and publishes Northwind's site style.
  */
@@ -80,7 +81,7 @@ async function canvasLook(page: Page): Promise<string | null> {
 }
 
 test.describe("the Look row", { tag: "@serial" }, () => {
-    test("picks Quiet, previews and publishes it, then goes back to Classic", async ({
+    test("picks Quiet and publishes it; Classic leaves the row once Quiet is live (DEC-295)", async ({
         browser,
         page,
     }, testInfo) => {
@@ -100,17 +101,18 @@ test.describe("the Look row", { tag: "@serial" }, () => {
             );
             const choice = async (id: string) =>
                 (await gallery(page)).locator(`[data-look-choice="${id}"]`);
-            // All four in the gallery, Classic chosen; one suggested.
-            for (const id of ["classic", "quiet", "folio", "live"]) {
+            // Classic (the site's own) and Quiet in the gallery, Classic
+            // chosen; Folio and Live hidden, never offered (DEC-295).
+            for (const id of ["classic", "quiet"]) {
                 await expect(await choice(id)).toBeVisible();
+            }
+            for (const id of ["folio", "live"]) {
+                await expect(await choice(id)).toHaveCount(0);
             }
             await expect(await choice("classic")).toHaveAttribute(
                 "aria-checked",
                 "true",
             );
-            await expect(
-                (await gallery(page)).getByText(/^Suggested/),
-            ).toHaveCount(1);
 
             // Quiet: drawn on the canvas at once, saved to the draft.
             await (await choice("quiet")).click();
@@ -154,31 +156,17 @@ test.describe("the Look row", { tag: "@serial" }, () => {
                     .liveLook,
             ).toBe("quiet");
 
-            // Classic is one choice away, and waits for Publish.
+            // Quiet is the site's own now; Classic, hidden, is no longer
+            // offered (DEC-295), nor are Folio and Live.
             await page.reload();
             await openBrand(page, phone);
-            await (await choice("classic")).click();
-            await expect(lookCard(page)).toHaveAttribute(
-                "data-look-current",
-                "classic",
+            await expect(await choice("quiet")).toHaveAttribute(
+                "aria-checked",
+                "true",
             );
-            await expect(
-                page.getByText(
-                    "Not live yet. Your site stays Quiet until you publish.",
-                ),
-            ).toBeVisible();
-            await expect.poll(() => canvasLook(page)).toBeNull();
-            await expect
-                .poll(
-                    async () =>
-                        (
-                            await look.owner.get<SiteView>(
-                                `/sites/${look.siteId}`,
-                            )
-                        ).style.look ?? null,
-                    { timeout: 15_000 },
-                )
-                .toBeNull();
+            for (const id of ["classic", "folio", "live"]) {
+                await expect(await choice(id)).toHaveCount(0);
+            }
         } finally {
             // Northwind's style and its flag override as they were, and
             // the live site republished from them.
@@ -186,7 +174,7 @@ test.describe("the Look row", { tag: "@serial" }, () => {
         }
     });
 
-    test("previews Folio and closes, the site still Classic (DEC-177)", async ({
+    test("previews Quiet and closes, the site still Classic (DEC-177)", async ({
         browser,
         page,
     }, testInfo) => {
@@ -200,18 +188,18 @@ test.describe("the Look row", { tag: "@serial" }, () => {
             await openBrand(page, phone);
 
             const open = (await gallery(page)).getByRole("button", {
-                name: "Preview Folio",
+                name: "Preview Quiet",
             });
             await open.click();
 
             // A large dialog on a desk, a full-height sheet on a phone:
-            // Folio's showcase template, its name and what it suits.
-            const preview = page.getByRole("dialog", { name: "Folio" });
+            // Quiet's showcase template, its name and what it suits.
+            const preview = page.getByRole("dialog", { name: "Quiet" });
             await expect(preview).toBeVisible();
             await expect(
-                preview.getByText(/Suits classes and yoga/),
+                preview.getByText(/Suits salons, clinics/),
             ).toBeVisible();
-            const drawn = preview.locator('[data-look-preview="folio"]');
+            const drawn = preview.locator('[data-look-preview="quiet"]');
             await expect(drawn).toBeVisible({ timeout: 15_000 });
             // The desk and phone switch keeps working.
             await preview.getByRole("radio", { name: "Phone" }).click();

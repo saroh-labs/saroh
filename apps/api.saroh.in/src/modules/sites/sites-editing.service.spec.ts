@@ -39,6 +39,8 @@ jest.mock("@saroh/database", () => {
             findFirst: jest.fn(),
             create: jest.fn(),
         },
+        // A hero shelf's products (U2): the business's own.
+        product: { findMany: jest.fn().mockResolvedValue([{ id: "p_1" }]) },
         // The logo that stands in for a site's icon (DEC-124): none here.
         businessProfile: { findUnique: jest.fn().mockResolvedValue(null) },
         siteApproval: {
@@ -325,6 +327,227 @@ describe("SitesService.replaceDraftSections", () => {
             hidden: boolean;
         }>;
         expect(created.map((s) => s.hidden)).toEqual([true, false]);
+    });
+
+    it("stores a copied review's words and id, never a reviewer's email or phone", async () => {
+        await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+            sections: [
+                {
+                    type: "testimonials",
+                    contractVersion: 1,
+                    content: {
+                        items: [
+                            {
+                                quote: "Lovely",
+                                name: "Asha",
+                                reviewId: "r_1",
+                                email: "asha@example.com",
+                                phone: "+910000000000",
+                            },
+                        ],
+                    },
+                },
+            ],
+        });
+        const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+            content: { items: Record<string, unknown>[] };
+        }>;
+        expect(created[0].content.items[0]).toEqual({
+            quote: "Lovely",
+            name: "Asha",
+            reviewId: "r_1",
+        });
+    });
+
+    // KTD-4: a layout the build lacks is refused where a merchant writes.
+    describe("a section's layout", () => {
+        const hero = (variant?: string, key?: string) => ({
+            type: "hero",
+            contractVersion: 2,
+            content: { heading: "Hi", ...(variant ? { variant } : {}) },
+            ...(key ? { key } : {}),
+        });
+
+        it("saves a known layout, and a section that names none", async () => {
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [hero("centered"), hero()],
+            });
+            expect(sectionCreateMany).toHaveBeenCalledTimes(1);
+        });
+
+        it("refuses an unknown layout in the merchant's words and writes nothing", async () => {
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [hero("centered"), hero("nope")],
+                }),
+            ).rejects.toMatchObject({
+                response: {
+                    message:
+                        "Section at index 1 is invalid: That layout isn't available for this section.",
+                    details: { index: 1 },
+                },
+            });
+            expect(transaction).not.toHaveBeenCalled();
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("carries a stored section with an unknown layout through when the save leaves it unchanged", async () => {
+            const stored = hero("fromTheFuture", "k1");
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: stored.type,
+                    contractVersion: stored.contractVersion,
+                    content: stored.content,
+                },
+            ]);
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [stored],
+            });
+            const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+                content: Record<string, unknown>;
+            }>;
+            expect(created[0].content.variant).toBe("fromTheFuture");
+        });
+
+        it("saves a words-only edit of a stored section whose layout this build lacks", async () => {
+            const stored = hero("fromTheFuture", "k1");
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: stored.type,
+                    contractVersion: stored.contractVersion,
+                    content: stored.content,
+                },
+            ]);
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [
+                    {
+                        ...stored,
+                        content: { ...stored.content, heading: "New words" },
+                    },
+                ],
+            });
+            const created = sectionCreateMany.mock.calls[0][0].data as Array<{
+                content: Record<string, unknown>;
+            }>;
+            expect(created[0].content).toMatchObject({
+                heading: "New words",
+                variant: "fromTheFuture",
+            });
+        });
+
+        it("refuses changing a stored section to an unknown layout", async () => {
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: "hero",
+                    contractVersion: 2,
+                    content: { heading: "Hi", variant: "centered" },
+                },
+            ]);
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [hero("nope", "k1")],
+                }),
+            ).rejects.toMatchObject({
+                response: { details: { index: 0 } },
+            });
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("refuses a new section with an unknown layout, even beside a stored one using it", async () => {
+            sectionFindMany.mockResolvedValue([
+                {
+                    key: "k1",
+                    type: "hero",
+                    contractVersion: 2,
+                    content: { heading: "Hi", variant: "fromTheFuture" },
+                },
+            ]);
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [
+                        hero("fromTheFuture", "k1"),
+                        hero("fromTheFuture"),
+                    ],
+                }),
+            ).rejects.toMatchObject({
+                response: { details: { index: 1 } },
+            });
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+    });
+
+    // U2: the new layouts' optional data saves as written, and a section
+    // without it saves exactly as before (no defaults written).
+    describe("optional data for the new layouts", () => {
+        const saved = () =>
+            (
+                sectionCreateMany.mock.calls[0][0].data as Array<{
+                    content: unknown;
+                }>
+            ).map((s) => s.content);
+
+        it("saves the new fields as written", async () => {
+            const sections = [
+                {
+                    type: "hero",
+                    contractVersion: 2,
+                    content: {
+                        heading: "Bouquets",
+                        panel: { kind: "shelf", productIds: ["p_1"] },
+                    },
+                },
+                {
+                    type: "features",
+                    contractVersion: 1,
+                    content: {
+                        items: [{ title: "Bought by taste", icon: "leaf" }],
+                    },
+                },
+                {
+                    type: "faq",
+                    contractVersion: 1,
+                    content: {
+                        items: [{ question: "Ship?", answer: "Yes." }],
+                        showAsk: true,
+                    },
+                },
+            ];
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections,
+            });
+            expect(saved()).toEqual(sections.map((s) => s.content));
+        });
+
+        it("refuses an icon outside the set and writes nothing", async () => {
+            await expect(
+                service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                    sections: [
+                        {
+                            type: "features",
+                            contractVersion: 1,
+                            content: {
+                                items: [{ title: "A", icon: "rocket" }],
+                            },
+                        },
+                    ],
+                }),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            expect(sectionCreateMany).not.toHaveBeenCalled();
+        });
+
+        it("saves a section without them byte for byte", async () => {
+            const content = {
+                heading: "Questions",
+                items: [{ question: "Ship?", answer: "Yes." }],
+            };
+            await service.replaceDraftSections(ctx(), "site_1", "page_1", {
+                sections: [{ type: "faq", contractVersion: 1, content }],
+            });
+            expect(JSON.stringify(saved()[0])).toBe(JSON.stringify(content));
+        });
     });
 
     it("keeps a hidden section's order — hiding is not deleting", async () => {

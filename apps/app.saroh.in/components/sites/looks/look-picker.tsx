@@ -1,7 +1,7 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
-import { LOOKS, lookSuggestion } from "@saroh/block-contract";
+import type { LookChoice, LookId } from "@saroh/block-contract";
+import { isLookOffered, LOOKS, lookSuggestion } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
@@ -24,8 +24,7 @@ import type { LookWords } from "./look-thumbnail";
 import { LookThumbnail } from "./look-thumbnail";
 import { PaidRefusal } from "./paid-refusal";
 
-/** A choice in the Look row: one of the looks, or Classic. */
-export type LookChoice = LookId | "classic";
+export type { LookChoice };
 
 /** The row's order (plan U16): today's look first, then the new three. */
 const ORDER: readonly LookChoice[] = ["classic", "quiet", "folio", "live"];
@@ -47,20 +46,35 @@ export function lookName(look: LookId | null | undefined): string {
  * industry signal. Off, a Classic site is offered none (the row is not
  * drawn), and a site whose draft or live site has a look keeps only those
  * and Classic, so the owner can always go back, and back again.
+ *
+ * Then DEC-295: a hidden look (Classic among them) stays in the row only
+ * while it is the site's own, in the draft or live, so nobody loses what
+ * they have; switching is to an offered look (Quiet) only. `published`
+ * tells a Classic live site from one never published.
  */
 export function lookChoices({
     available,
     draftLook,
     liveLook,
+    published = false,
 }: {
     available: boolean;
     draftLook: LookId | null;
     liveLook: LookId | null;
+    published?: boolean;
 }): LookChoice[] {
-    if (available) return [...ORDER];
-    if (!draftLook && !liveLook) return [];
+    if (!available && !draftLook && !liveLook) return [];
+    const own = (c: LookChoice) =>
+        c === (draftLook ?? "classic") ||
+        c === liveLook ||
+        (published && liveLook === null && c === "classic");
     return ORDER.filter(
-        (c) => c === "classic" || c === draftLook || c === liveLook,
+        (c) =>
+            (available ||
+                c === "classic" ||
+                c === draftLook ||
+                c === liveLook) &&
+            (isLookOffered(c) || own(c)),
     );
 }
 
@@ -178,7 +192,7 @@ export function LookPicker({
     const [switching, setSwitching] = useState<LookChoice | null>(null);
     const [keep, setKeep] = useState<"keep" | "use">("keep");
     const draftLook = style.look ?? null;
-    const choices = lookChoices({ available, draftLook, liveLook });
+    const choices = lookChoices({ available, draftLook, liveLook, published });
     if (choices.length === 0) return null;
 
     const current: LookChoice = draftLook ?? "classic";

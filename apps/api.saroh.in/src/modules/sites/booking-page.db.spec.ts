@@ -2,8 +2,10 @@
  * DEC-175 (#1158) against a real Postgres: a booking page on the
  * business's address without building a website.
  *
- * - turning Bookings on with no website makes the starter site on the
- *   business's address, Website on, its Book page ready, nothing published;
+ * - turning Bookings on with no website makes a site on the business's
+ *   address in Complete's style, Website on, its Book page alone (owner,
+ *   10 Dec: no Home, no Contact), nothing published; a home page can be
+ *   added at / later;
  * - so does adding the first service customers can book online, and not
  *   one they can't;
  * - a business with a website (or one it deleted) gets no second one;
@@ -14,12 +16,13 @@
  * Every business here is its own, made by this file.
  */
 import {
+    BadRequestException,
     ConflictException,
     ForbiddenException,
     NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "@saroh/database";
-import { STARTER_TEMPLATE_ID } from "@saroh/templates";
+import { COMPLETE_TEMPLATE_ID } from "@saroh/templates";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { EntitlementService } from "../billing/entitlement.service";
@@ -155,7 +158,7 @@ beforeAll(async () => {
 });
 
 describe("turning Bookings on makes the booking page", () => {
-    it("with no website: the starter on the business's address, Book ready, not live", async () => {
+    it("with no website: the Book page alone on the business's address, in Complete's style, not live", async () => {
         const ctx = await business();
         // The sheet says it is coming before anything is saved.
         expect(
@@ -169,18 +172,15 @@ describe("turning Bookings on makes the booking page", () => {
         expect(made).toHaveLength(1);
         expect(made[0]).toMatchObject({
             subdomain: await slugOf(ctx),
-            templateId: STARTER_TEMPLATE_ID,
+            templateId: COMPLETE_TEMPLATE_ID,
             currentPublicationId: null,
         });
         expect(await status(ctx, "WEBSITE")).toBe("ENABLED");
         const pages = await prisma.page.findMany({
             where: { siteId: made[0]!.id },
-            select: { kind: true, isHome: true },
+            select: { kind: true, path: true, isHome: true },
         });
-        expect(
-            pages.flatMap((p) => (p.kind === "FREE" ? [] : [p.kind])).sort(),
-        ).toEqual(["BOOK", "CONTACT"]);
-        expect(pages.some((p) => p.isHome)).toBe(true);
+        expect(pages).toEqual([{ kind: "BOOK", path: "/book", isHome: false }]);
 
         const read = await bookingPage.read(ctx);
         expect(read).toMatchObject({
@@ -192,6 +192,22 @@ describe("turning Bookings on makes the booking page", () => {
             mayPublish: true,
             make: null,
         });
+    });
+
+    it("takes a home page at / later, and only one", async () => {
+        const ctx = await business();
+        await setup.enable(ctx, "CRM", {});
+        await setup.enable(ctx, "APPOINTMENTS", FIRST);
+        const [site] = await sitesOf(ctx);
+
+        const home = await sites.createPage(ctx, site!.id, {
+            title: "Home",
+            path: "/",
+        });
+        expect(home).toMatchObject({ path: "/", isHome: true });
+        await expect(
+            sites.createPage(ctx, site!.id, { title: "Again", path: "/" }),
+        ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it("the plain switch makes it too, once a service customers can book is there", async () => {

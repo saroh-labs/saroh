@@ -16,14 +16,17 @@ import {
     findFontPair,
     fontFaceKey,
     fontStack,
+    levelStylesOf,
     LOOKS,
 } from "@saroh/block-contract";
 
 import { componentRules } from "./component-theme";
+import { googleFontRules } from "./google-font-theme";
 import { lookOf, lookScope } from "./look-context";
 import { lookRules, lookViewOf } from "./look-theme";
 import { craftRules } from "./site-craft";
 import { SITE_FONT_STACK } from "./tailwind-preset";
+import { levelTextRules } from "./text-theme";
 
 /**
  * The faces an app has loaded, by Google Fonts family name ("Fraunces"), each
@@ -118,6 +121,7 @@ export function SiteTheme({
     variables,
     selector = ":root",
     faces,
+    fonts,
     look: lookInput,
 }: {
     variables?: Record<string, string> | null;
@@ -135,6 +139,13 @@ export function SiteTheme({
      * a font pair by key; this is how the key finds the files.
      */
     faces?: LoadedSiteFaces;
+    /**
+     * The files of the Google families the site chose (DEC-295), from the
+     * publication (`snapshot.site.fonts`): same-origin paths to Saroh's mirror,
+     * checked before they are written. Absent, a chosen family's role
+     * sets its fallback stack.
+     */
+    fonts?: unknown;
     /**
      * What the variables are declared on. `:root` — the default, and what the
      * live renderer and the editor preview both want — themes the whole
@@ -161,6 +172,15 @@ export function SiteTheme({
     const column = columnRule(at, view?.[CONTENT_WIDTH_VARIABLE]);
     const lookTokens = look
         ? lookRules(at, look, fontPairStacks(LOOKS[look].fontPair, faces))
+        : "";
+    // The site's text and box (DEC-295), last: nothing for a site with none.
+    const level = levelStylesOf(variables);
+    const text = level
+        ? levelTextRules(at, `${at} [data-site-section]`, level, {
+              look,
+              variables,
+              loaded: (face) => safeLoadedFamily(faces, face),
+          })
         : "";
 
     return (
@@ -247,7 +267,7 @@ ${
         : custom === null
           ? ""
           : `            ${at} {\n${custom}\n            }`
-}${lookTokens}${labels}${column}${sectionRules(at)}${craftRules(at, view, look)}${componentRules(at, look, variables)}
+}${lookTokens}${googleFontRules(at, variables, fonts)}${labels}${column}${sectionRules(at)}${craftRules(at, view, look)}${componentRules(at, look, variables)}${text}
         `}</style>
     );
 }

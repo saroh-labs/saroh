@@ -3,6 +3,7 @@ import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { realOrderWhere } from "../orders/open-orders";
+import { offeredListings } from "./account-reorder";
 import type { CustomerContext } from "./customer-context.decorator";
 import type { AccountOrder, AccountOrderDetail } from "./customer-view";
 import { ORDER_ROW_ITEMS, orderDetailView, orderView } from "./customer-view";
@@ -26,6 +27,19 @@ import { ORDER_ROW_ITEMS, orderDetailView, orderView } from "./customer-view";
  */
 
 type Ctx = Pick<CustomerContext, "organizationId" | "contactId" | "accountId">;
+
+/** A line's product with its first photo (U2), never a video. */
+const LINE_PRODUCT = {
+    select: {
+        name: true,
+        images: {
+            where: { kind: { not: "video" } },
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+            take: 1,
+            select: { url: true, alt: true },
+        },
+    },
+} as const satisfies Prisma.ProductDefaultArgs;
 
 /** How many orders the Orders tab lists, newest first. */
 export const ORDER_ROWS = 50;
@@ -76,7 +90,7 @@ export const ORDER_ROW_SELECT = {
         orderBy: { id: "asc" },
         select: {
             quantity: true,
-            product: { select: { name: true } },
+            product: LINE_PRODUCT,
             service: { select: { name: true } },
         },
     },
@@ -104,7 +118,10 @@ export class AccountOrdersService {
     }
 
     /** One order with its Track. Another customer's is a 404. */
-    async detail(ctx: Ctx, orderRef: string): Promise<AccountOrderDetail> {
+    async detail(
+        ctx: Ctx & Pick<CustomerContext, "siteId">,
+        orderRef: string,
+    ): Promise<AccountOrderDetail> {
         const row = await prisma.order.findFirst({
             where: { AND: [{ id: orderRef }, await ownOrdersWhere(ctx)] },
             select: {
@@ -117,6 +134,7 @@ export class AccountOrdersService {
                 paymentStatus: true,
                 stage: true,
                 fulfilment: true,
+                storeId: true,
                 courierName: true,
                 trackingNumber: true,
                 trackingUrl: true,
@@ -139,7 +157,8 @@ export class AccountOrdersService {
                         quantity: true,
                         productId: true,
                         serviceId: true,
-                        product: { select: { name: true } },
+                        variantId: true,
+                        product: LINE_PRODUCT,
                         service: { select: { name: true, visits: true } },
                     },
                 },
@@ -171,6 +190,8 @@ export class AccountOrdersService {
             },
         });
         if (!row) throw new NotFoundException();
-        return orderDetailView(row);
+        // Order again: what is still offered at this order's own storefront.
+        const offered = await offeredListings(ctx, row.storeId, row.items);
+        return orderDetailView(row, offered);
     }
 }

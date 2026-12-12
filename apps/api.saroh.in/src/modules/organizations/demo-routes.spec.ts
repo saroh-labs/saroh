@@ -57,6 +57,7 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/bookings": SESSION,
     "POST public/site-accounts/me/bookings/:ref/cancel": SESSION,
     "POST public/site-accounts/me/bookings/:ref/move": SESSION,
+    "POST public/site-accounts/me/bookings/:ref/pay": SESSION,
     "POST public/site-accounts/me/treatments/:orderRef/visits": SESSION,
     "POST public/site-accounts/waitlist": SESSION,
     "POST public/site-accounts/waitlist/leave": SESSION,

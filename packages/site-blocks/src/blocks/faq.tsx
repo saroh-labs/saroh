@@ -1,6 +1,13 @@
 import type { RenderedFaq } from "@saroh/block-contract";
+import { resolveVariant } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
+import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import type { BusinessReach } from "../reach-links";
+import { FaqAllOpen } from "./faq-all-open";
+import { FaqBand } from "./faq-band";
+import { FaqSplit, QuestionList } from "./faq-split";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 
 /**
  * `faq` v1 — questions and their answers (#255).
@@ -13,49 +20,55 @@ import type { LookProps } from "../look-context";
  */
 export default function FaqSection({
     content,
+    look,
+    reach,
+    askHref,
 }: LookProps & {
     content: RenderedFaq;
+    /** The public contact read, for the ways to ask (U6). */
+    reach?: BusinessReach | null;
+    /** The page with the enquiry form, for Message. */
+    askHref?: string | null;
 }) {
+    const variant = resolveVariant("faq", content);
+    if (variant === "split") {
+        return (
+            <FaqSplit
+                content={content}
+                look={look}
+                reach={reach}
+                askHref={askHref}
+            />
+        );
+    }
+    if (variant === "allOpen")
+        return <FaqAllOpen content={content} look={look} />;
+    if (variant === "band") return <FaqBand content={content} reach={reach} />;
+    // Board FTB-FAQ A (DEC-295): the heading at the section size, then the
+    // questions as the split's rows, the first open, in an 820px column on
+    // the page's left edge.
     return (
-        <section className="mx-auto w-full max-w-3xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            {content.heading ? (
-                <h2
-                    data-site-title=""
-                    className="font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-bold tracking-tight"
-                >
-                    <EditableText field="heading">
-                        {content.heading}
-                    </EditableText>
-                </h2>
-            ) : null}
-            {content.intro ? (
-                <p className="text-site-body mt-3 text-lg">
-                    <EditableText field="intro">{content.intro}</EditableText>
-                </p>
-            ) : null}
-
-            <div className="border-site-border mt-8 border-t">
-                {content.items.map((item, i) => (
-                    <details
-                        key={i}
-                        className="border-site-border group border-b"
-                    >
-                        <summary className="text-site-fg focus-visible:ring-site-accent flex cursor-pointer list-none items-start justify-between gap-4 py-4 font-medium focus-visible:outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
-                            <span>{item.question}</span>
-                            {/* Decorative: `<details>` already tells a screen
-                                reader whether it is open. */}
-                            <span
-                                aria-hidden="true"
-                                className="text-site-muted shrink-0 transition-transform group-open:rotate-45"
-                            >
-                                +
-                            </span>
-                        </summary>
-                        <p className="text-site-body whitespace-pre-line pb-5 text-[length:var(--site-body-size,1rem)] leading-relaxed">
-                            {item.answer}
-                        </p>
-                    </details>
-                ))}
+        <section className={cn(LAYOUT_SECTION, "text-site-fg")}>
+            <div className="grid max-w-[820px] gap-8">
+                {content.heading || content.intro ? (
+                    <div className="grid gap-3">
+                        {content.heading ? (
+                            <h2 data-site-title="" className={layoutH2(look)}>
+                                <EditableText field="heading">
+                                    {content.heading}
+                                </EditableText>
+                            </h2>
+                        ) : null}
+                        {content.intro ? (
+                            <p className="text-site-body text-[17px] leading-relaxed">
+                                <EditableText field="intro">
+                                    {content.intro}
+                                </EditableText>
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
+                <QuestionList items={content.items} />
             </div>
         </section>
     );

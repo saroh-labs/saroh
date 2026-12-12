@@ -20,6 +20,8 @@ import {
     SECTION_LABELS,
     addableFamilies,
 } from "@/components/sites/editor/editor-constants";
+import { browseVariant } from "@/components/sites/editor/layout-choices";
+import { LayoutPicker } from "@/components/sites/editor/layout-picker";
 import { BlockThumbnail } from "./block-thumbnail";
 
 /** The library's categories (A2, `fix/WXKLibrary`), in the board's order. */
@@ -83,13 +85,14 @@ export function libraryCategories<F extends { head: SectionType }>(
  *
  * Two steps. First the block, each drawn by its real component against its
  * catalog example, in THIS merchant's palette. Then, for a block with more
- * than one look, the look. A block with one look inserts straight away.
+ * than one layout, the layout, in the one layout picker the inspector
+ * uses too (U8). A block with one layout inserts straight away.
  *
  * A family (Visit us, Plans; KD5) is one card; opening it shows each
  * layout's looks, and a layout inserts its own section type as before.
  *
- * The picker only SETS the look. It is `content.variant` like any other, and
- * the section editor's Look field changes it afterwards (#254), so the two can
+ * The picker only SETS the layout. It is `content.variant` like any other,
+ * and the Style tab's Layout changes it afterwards (#254), so the two can
  * never disagree about what the block is.
  */
 /** A group's id in the library, for its rail link. */
@@ -159,52 +162,33 @@ export function AddSectionDialog({
                 {types ? (
                     <>
                         <DialogHeader>
-                            <DialogTitle>Choose a look for {title}</DialogTitle>
+                            <DialogTitle>
+                                Choose a layout for {title}
+                            </DialogTitle>
                             <DialogDescription>
-                                You can change the look later from the section
-                                settings.
+                                You can change the layout later from the
+                                section&apos;s Style tab.
                             </DialogDescription>
                         </DialogHeader>
                         {types.map((type) => {
-                            const variants = BLOCK_META[type].variants;
+                            const many = BLOCK_META[type].variants.length > 1;
                             return (
                                 <section
                                     key={type}
                                     aria-label={SECTION_LABELS[type]}
-                                    className="grid gap-2"
                                 >
-                                    {types.length > 1 ? (
-                                        <h3 className="text-sm font-medium">
-                                            {SECTION_LABELS[type]}
-                                        </h3>
-                                    ) : null}
-                                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                        {variants.map((v) => (
-                                            <li key={v.id}>
-                                                <PickerCard
-                                                    label={v.label}
-                                                    description={v.description}
-                                                    // One look inserts as it always did, with no variant.
-                                                    onPick={() =>
-                                                        variants.length > 1
-                                                            ? add(type, v.id)
-                                                            : add(type)
-                                                    }
-                                                >
-                                                    <BlockThumbnail
-                                                        variables={variables}
-                                                        look={look}
-                                                    >
-                                                        <BlockFixturePreview
-                                                            type={type}
-                                                            variant={v.id}
-                                                            look={look}
-                                                        />
-                                                    </BlockThumbnail>
-                                                </PickerCard>
-                                            </li>
-                                        ))}
-                                    </ul>
+                                    <LayoutPicker
+                                        type={type}
+                                        heading={SECTION_LABELS[type]}
+                                        headingHidden={types.length < 2}
+                                        describe
+                                        variables={variables}
+                                        look={look}
+                                        // One layout inserts as it always did, with no variant.
+                                        onPick={(id) =>
+                                            many ? add(type, id) : add(type)
+                                        }
+                                    />
                                 </section>
                             );
                         })}
@@ -334,11 +318,11 @@ export function AddSectionDialog({
                                                             >
                                                                 <BlockFixturePreview
                                                                     type={t}
-                                                                    variant={
-                                                                        m
-                                                                            .variants[0]
-                                                                            .id
-                                                                    }
+                                                                    // The look's own way to draw it (U8).
+                                                                    variant={browseVariant(
+                                                                        t,
+                                                                        look,
+                                                                    )}
                                                                     look={look}
                                                                 />
                                                             </BlockThumbnail>

@@ -71,14 +71,15 @@ describe("the studio template, rendered live", () => {
         }
     });
 
-    it("draws the five projects in the rhythm, words over the photo frame, with no photo or link", () => {
+    it("draws the five projects with no photo as words only, no empty frame or link (owner, 11 Dec)", () => {
         const { container } = renderHome(full);
         const work = within(container)
             .getByRole("heading", { level: 2, name: "Work" })
             .closest("section");
         if (!work) throw new Error("No work section");
-        // The bounded band over each frame (DEC-090).
-        expect(work.querySelectorAll("[data-plate-band]")).toHaveLength(5);
+        // No photo yet: no frame and no band over one, only the words.
+        expect(work.querySelectorAll("[data-plate-band]")).toHaveLength(0);
+        expect(work.querySelectorAll(".bg-site-surface")).toHaveLength(0);
         const projects = within(work).getAllByRole("article");
         expect(
             projects.map(
@@ -117,7 +118,10 @@ describe("the studio template, rendered live", () => {
         const page = within(container);
         expect(page.getByLabelText(/What needs drawing\?/)).toBeTruthy();
         expect(page.getByRole("button", { name: "Send" })).toBeTruthy();
-        const email = page.getByRole("link", { name: "hello@studio.example" });
+        // The footer says "Email us", the address kept for a screen reader.
+        const email = page.getAllByRole("link", {
+            name: /hello@studio\.example/,
+        })[0];
         expect(email.getAttribute("href")).toBe("mailto:hello@studio.example");
     });
 

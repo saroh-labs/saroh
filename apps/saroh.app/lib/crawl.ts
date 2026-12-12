@@ -1,5 +1,5 @@
 import type { ModulePageStates } from "@saroh/site-blocks";
-import { moduleOff } from "./module-pages";
+import { moduleOff, noHomeRedirect } from "./module-pages";
 import { ROBOTS_DISALLOW, isPrivateSitePath } from "./private-paths";
 
 /**
@@ -67,7 +67,13 @@ export function sitemapPaths(source: SitemapSource): string[] {
         paths.push(clean);
     };
 
-    if (!source.pages.some((page) => page.isHome && page.noindex)) add("/");
+    // `/` only while it is a page: with no home it forwards to `/book`.
+    if (
+        !noHomeRedirect(source.pages) &&
+        !source.pages.some((page) => page.isHome && page.noindex)
+    ) {
+        add("/");
+    }
     for (const page of source.pages) {
         if (page.noindex || moduleOff(page, source.modules)) continue;
         add(page.path);

@@ -10,6 +10,15 @@
  * The catalogue is made up (`fakeMeteredCatalog`, every price zero). Runs
  * in the integration project (TEST_DATABASE_URL), plain and RLS.
  */
+// Every look offered here, as if DEC-295's hidden list were emptied: Live's
+// showcase is this spec's fixture. The hidden-look rule is site-looks.db.spec's.
+jest.mock("@saroh/templates", () => ({
+    ...jest.requireActual<typeof import("@saroh/templates")>(
+        "@saroh/templates",
+    ),
+    isLookOffered: () => true,
+}));
+
 import { ConflictException, ForbiddenException } from "@nestjs/common";
 import {
     prisma,

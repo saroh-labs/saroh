@@ -117,8 +117,10 @@ export async function appendMessage(
 export type ThreadSide = "customer" | "staff";
 
 const FROM_OTHER: Record<ThreadSide, CustomerThreadAuthor[]> = {
-    // The customer hears from the team and from Saroh for the business.
-    customer: ["STAFF", "SYSTEM"],
+    // The customer hears from the team. Saroh's automatic notices (an
+    // order ready, an invoice) show in the thread but are never unread
+    // (plan 2026-12-07-001 U14, the account audit).
+    customer: ["STAFF"],
     // The team hears from the customer; its own and Saroh's posts are known.
     staff: ["CUSTOMER"],
 };

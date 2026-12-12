@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignedInCustomer } from "../account/api";
@@ -13,9 +13,14 @@ import { pressDay } from "./test-press-day";
 
 /**
  * A free service on the booking page (DEC-261): "Free" where the price
- * would be, no way to pay asked, "Book" on the button, and a confirmation
- * that never mentions paying.
+ * would be, no way to pay asked, and a confirmation that never mentions
+ * paying. Drawn with no look: Classic books in board C since C3.
  */
+
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+    usePathname: () => "/book",
+}));
 
 const API = "https://api.test";
 
@@ -153,7 +158,7 @@ describe("a free service's words (DEC-261)", () => {
         );
     });
 
-    it("offers no way to pay and books with Book", () => {
+    it("offers no way to pay and nothing due", () => {
         const words = payWords({
             page: PAGE,
             service: FREE_TRIAL,
@@ -161,7 +166,6 @@ describe("a free service's words (DEC-261)", () => {
                 kind: "PACK",
             } as unknown as Parameters<typeof payWords>[0]["credit"],
             payChoice: null,
-            signedIn: true,
             waitMode: null,
         });
         expect(words.free).toBe(true);
@@ -169,8 +173,6 @@ describe("a free service's words (DEC-261)", () => {
         expect(words.unpayable).toBeNull();
         expect(words.price).toBeNull();
         expect(words.due).toBe("Free");
-        expect(words.confirmLabel).toBe("Book");
-        expect(words.barLabel).toBe("Book");
     });
 });
 
@@ -184,19 +186,40 @@ describe("booking a free service (DEC-261)", () => {
                 account={account()}
             />,
         );
+        const action = () =>
+            screen
+                .getAllByRole("button")
+                .find((b) => b.hasAttribute("data-booking-action")) ??
+            document.body;
+        const step = () =>
+            new URLSearchParams(window.location.search).get("step");
         fireEvent.click(
             screen.getByRole("radio", { name: /Free trial class/ }),
         );
+        fireEvent.click(action());
+        await waitFor(() => expect(step()).toBe("when"));
         await pressDay();
         fireEvent.click(
             await screen.findByRole("radio", {
                 name: "7:00 am with Karan Mehta",
             }),
         );
+        fireEvent.click(action());
+        await waitFor(() => expect(step()).toBe("details"));
+        // No way to pay is asked: Your details books it.
         expect(screen.queryByRole("radio", { name: /Pay at the desk/ })).toBe(
             null,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Book" }));
+        expect(action()).toHaveTextContent("Confirm booking");
+        // A phone's bar says Free too: its button doesn't carry the price.
+        // (Its CSS hides it on a desk, so it is read by its words.)
+        const bar = document.querySelector<HTMLElement>("[data-booking-bar]");
+        expect(
+            Array.from(bar?.querySelectorAll("p") ?? []).map(
+                (p) => p.textContent,
+            ),
+        ).toContain("Free");
+        fireEvent.click(action());
 
         expect(
             await screen.findByText("It's free. There's nothing to pay."),

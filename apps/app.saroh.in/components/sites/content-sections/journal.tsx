@@ -12,6 +12,7 @@ import {
     unlessDefault,
     wordsOrAbsent,
 } from "@/components/sites/section-fields/display-options";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { Segmented } from "@saroh/ui/segmented";
@@ -45,6 +46,26 @@ export function JournalFields({
                     placeholder="Journal"
                 />
             </Field>
+            {/* The Lead and two layout's link to every post (5 Dec). */}
+            {look === "leadTwo" ? (
+                <LayoutWordField
+                    label="Link to every post"
+                    field="indexLabel"
+                    value={c.indexLabel}
+                    fallback="All posts"
+                    onChange={(indexLabel) => patch({ indexLabel })}
+                />
+            ) : null}
+
+            {look === "lead" ? (
+                <LayoutWordField
+                    label="Button to the whole post"
+                    field="continueLabel"
+                    value={c.continueLabel}
+                    fallback="Continue reading"
+                    onChange={(continueLabel) => patch({ continueLabel })}
+                />
+            ) : null}
 
             {look === "lead" ? (
                 <p className="text-sm text-muted-foreground">

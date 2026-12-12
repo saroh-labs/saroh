@@ -225,6 +225,9 @@ export default async function SiteEditorPage({
             // The Class packs block, only while Class packs is rolled out
             // and on (DEC-057).
             packsOpen={!readOnly && site.packsBlockOffered === true}
+            // Whether the shop and bookings are on (KTD-9), for the hint
+            // under a button's address: the pre-publish check reads the same.
+            routeModules={site.routeModules ?? null}
             // The module pages the page menu may offer (G14, G16); the API
             // lists none for a role without `site:update`.
             addablePageKinds={readOnly ? [] : (site.addablePageKinds ?? [])}

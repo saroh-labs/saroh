@@ -87,6 +87,7 @@ export function RichTextFields({
                     />
                 ) : (
                     <Textarea
+                        grow
                         value={c.value}
                         onChange={(e) => patch({ value: e.target.value })}
                         rows={6}
@@ -113,6 +114,7 @@ export function RichTextFields({
                         />
                     ) : (
                         <Textarea
+                            grow
                             value={c.phoneBody ?? ""}
                             onChange={(e) =>
                                 patch({ phoneBody: e.target.value })
@@ -140,6 +142,7 @@ export function RichTextFields({
             />
             <Field optional label="Box after the text">
                 <Textarea
+                    grow
                     value={c.callout?.text ?? ""}
                     onChange={(e) => {
                         const text = e.target.value;

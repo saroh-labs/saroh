@@ -165,6 +165,13 @@ export class WebsiteSetupDto {
     @IsString()
     @MaxLength(64)
     styleId?: string;
+
+    /**
+     * Bookings' own site (DEC-175 as amended 10 Dec): its Book page only.
+     * Set by the server alone (`booking-site.ts`): undecorated, so the
+     * whitelist refuses it from a client.
+     */
+    bookingOnly?: true;
 }
 
 /**

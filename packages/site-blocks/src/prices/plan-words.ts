@@ -60,6 +60,25 @@ export function planBrowsePrice(plan: PricedPlan): string {
     );
 }
 
+/**
+ * The amount alone, for a price set large with its period beside it
+ * (DEC-295's plan columns): what is paid where the plan can be joined,
+ * else the typed price, with `plusGst` where GST comes on top of it (said
+ * "+ GST" after the period).
+ */
+export function planMoney(
+    plan: PricedPlan,
+    paying: boolean,
+): { money: string; plusGst: boolean } {
+    const money = accountMoney(plan.price, plan.currency);
+    return paying
+        ? {
+              money: payPriceWords(money, plan.gst, plan.currency),
+              plusGst: false,
+          }
+        : { money, plusGst: gstOnPriceOf(plan.gst)?.mode === "ADDED" };
+}
+
 /** "month", "3 months"; "period" for an interval this build doesn't know. */
 export function planPeriod(plan: { interval: string }): string {
     return INTERVALS[plan.interval]?.each ?? "period";

@@ -23,7 +23,9 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { EntitlementService } from "../billing/entitlement.service";
 import { ModuleLifecycleService } from "../capabilities/module-lifecycle.service";
 import { ModuleReadinessRegistry } from "../capabilities/readiness/module-readiness.registry";
+import { parseModuleSetup } from "../capabilities/setup/module-setup.parse";
 import { ModuleSetupService } from "../capabilities/setup/module-setup.service";
+import { prepareSetup } from "../capabilities/setup/module-setup.writers";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FLAG_KEYS } from "../feature-flags/flags";
 import { SitesService } from "./sites.service";
@@ -69,14 +71,19 @@ async function business(
     return { organizationId: org.id, userId: user.id, role: "OWNER" };
 }
 
-/** Turn Website on: the starter site, on an address of its own. */
+/**
+ * Turn Website on: the starter site, on an address of its own. Asked for
+ * by id: a new site's default is Complete since DEC-295, and the starter
+ * is kept for the booking page and the sites built from it.
+ */
 async function website(ctx: OrganizationContext, name: string) {
     const out = await setup.enable(ctx, "WEBSITE", {
         siteName: name,
         address: `k10-${seq}-${tag}`,
+        templateId: STARTER_TEMPLATE_ID,
     });
     // Bookings turned on first has made it already: the booking page is
-    // this same starter on the business's address (DEC-175).
+    // this same site on the business's address (DEC-175).
     const siteId =
         out.created.siteId ??
         (
@@ -97,6 +104,34 @@ async function bookings(ctx: OrganizationContext, service = "Haircut") {
         service: { name: service, durationMinutes: 45, price: "500" },
     });
     const serviceId = out.created.serviceId;
+    if (!serviceId) throw new Error("no service was made");
+    return serviceId;
+}
+
+/**
+ * Bookings on with one service and no booking page made, as a business
+ * that turned it on before DEC-175 has it: turned on now, with no website,
+ * Bookings makes its Book page alone (owner, 10 Dec), so the starter's own
+ * Home and Contact are only drafted when Website comes first.
+ */
+async function bookingsWithoutItsPage(
+    ctx: OrganizationContext,
+    service = "Haircut",
+) {
+    await setup.enable(ctx, "CRM", {});
+    const write = await prepareSetup(
+        ctx,
+        "APPOINTMENTS",
+        parseModuleSetup("APPOINTMENTS", {
+            hours: HOURS,
+            service: { name: service, durationMinutes: 45, price: "500" },
+        }),
+        entitlements,
+    );
+    let serviceId: string | undefined;
+    await lifecycle.enable(ctx, "APPOINTMENTS", async (tx) => {
+        serviceId = (await write(tx)).serviceId;
+    });
     if (!serviceId) throw new Error("no service was made");
     return serviceId;
 }
@@ -264,7 +299,7 @@ describe("Turning Website on drafts starter@5", () => {
 
     it("a salon: its services, its line, its Book page, and one thing to do", async () => {
         const ctx = await business("Kesar Salon", { city: "Bengaluru" });
-        const serviceId = await bookings(ctx);
+        const serviceId = await bookingsWithoutItsPage(ctx);
         const siteId = await website(ctx, "Kesar Salon");
 
         const pages = await draft(siteId);
@@ -321,7 +356,7 @@ describe("Turning Website on drafts starter@5", () => {
 
     it("links only to pages the site has", async () => {
         const ctx = await business("Northlight Studio", { city: "Pune" });
-        await bookings(ctx, "Portrait sitting");
+        await bookingsWithoutItsPage(ctx, "Portrait sitting");
         const siteId = await website(ctx, "Northlight Studio");
         const pages = await draft(siteId);
         const paths = new Set(pages.map((p) => p.path));

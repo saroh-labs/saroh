@@ -35,6 +35,7 @@ function draw(startHref = vi.fn(() => "https://accounts.example/signup")) {
                 toolbar: { label: "Try the blocks in", components: "Styles" },
                 card: {
                     layouts: "Layouts",
+                    recommended: "Recommended",
                     coming: "Coming",
                     loading: "Loading",
                     failed: "Failed",

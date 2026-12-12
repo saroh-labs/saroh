@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { northwind, stamp } from "../fixtures/own-data";
 import { useSession } from "../fixtures/sessions";
 import { ignoreHTTPSErrors, NORTHWIND_ORG, urls } from "../playwright.config";
-import { asNewVisitor, signInOnSheet } from "./site-codes";
+import { asNewVisitor, signInOnDetails, stepAction } from "./site-codes";
 
 /**
  * A free session end to end (DEC-261): a service set to Free is booked on
@@ -116,12 +116,10 @@ test.describe("a free session (DEC-261)", () => {
             // The booking page: Free where the price would be, and no way
             // to pay asked.
             await page.goto(
-                `${NORTHWIND}/book?service=${made.id}&date=${date}&start=${time}`,
+                `${NORTHWIND}/book?service=${made.id}&date=${date}&start=${time}&step=details`,
             );
             await expect(
-                page.getByRole("button", {
-                    name: `Edit what you're booking, ${name}`,
-                }),
+                page.getByRole("heading", { name: "Your details" }),
             ).toBeVisible({ timeout: 15_000 });
             await expect(
                 page
@@ -151,22 +149,15 @@ test.describe("a free session (DEC-261)", () => {
                 if (was) await page.setViewportSize(was);
             }
 
-            // Signed in at the last step, named, booked: nothing to pay.
-            await page
-                .getByRole("button", { name: "Continue to sign in" })
-                .filter({ visible: true })
-                .first()
-                .click();
-            await signInOnSheet(page, `free-${own}@example.com`.toLowerCase());
-            // A new account is asked its name; then the button says Book.
-            const nameField = page.getByLabel("Name");
-            await expect(nameField).toBeVisible({ timeout: 15_000 });
-            await nameField.fill(`Tara ${own}`);
-            const bookButton = page
-                .getByRole("button", { name: "Book", exact: true })
-                .filter({ visible: true })
-                .first();
-            await expect(bookButton).toBeVisible();
+            // Named and signed in with the code on Your details, booked:
+            // no pay step, the button confirms with nothing to pay.
+            await signInOnDetails(
+                page,
+                `free-${own}@example.com`.toLowerCase(),
+                `Tara ${own}`,
+            );
+            const bookButton = stepAction(page);
+            await expect(bookButton).toHaveText("Confirm booking");
             await shot("summary-book.png");
             await bookButton.click();
             await expect(

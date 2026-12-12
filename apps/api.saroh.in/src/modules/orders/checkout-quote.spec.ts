@@ -206,6 +206,41 @@ describe("quoteLines", () => {
             "sold-out",
         );
     });
+
+    it("quotes a pre-order with none left, with its ships-from day; a normal product stays sold out (KTD-6)", () => {
+        const empty: QuoteShelf[] = [
+            { productId: "p-l1", variantId: null, onHand: 0, promised: 0 },
+            { productId: "p-l2", variantId: null, onHand: 0, promised: 0 },
+        ];
+        const [pre, normal] = quoteLines(
+            [line("l1", 3), line("l2")],
+            [
+                listing("l1", {
+                    stockTracked: true,
+                    preOrder: true,
+                    preOrderShipsFrom: new Date("2027-02-01T00:00:00Z"),
+                }),
+                listing("l2", { stockTracked: true }),
+            ],
+            empty,
+            true,
+        );
+        expect(pre).toMatchObject({
+            state: "ok",
+            available: null,
+            preOrder: { shipsFrom: "2027-02-01" },
+        });
+        expect(normal).toMatchObject({ state: "sold-out", preOrder: null });
+        // Marked Sold out by hand doesn't stop a pre-order either.
+        const marked = listing("l3", {
+            soldOutAt: new Date(),
+            preOrder: true,
+        });
+        expect(quoteLines([line("l3")], [marked], [], true)[0]).toMatchObject({
+            state: "ok",
+            preOrder: { shipsFrom: null },
+        });
+    });
 });
 
 describe("checkoutWays and fees", () => {

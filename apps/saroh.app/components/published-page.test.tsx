@@ -33,6 +33,9 @@ vi.mock("@/app/[domain]/account/plan/actions", () => ({
 }));
 vi.mock("@/lib/account-area", () => ({ accountAreaOn: () => false }));
 vi.mock("@/lib/api-url", () => ({ publicApiUrl: () => "https://api.test" }));
+vi.mock("@/lib/route-states", () => ({
+    routeStatesFor: () => Promise.resolve(null),
+}));
 vi.mock("@/lib/front-door", () => ({
     frontDoorFor: vi.fn(({ look }: { look?: string }) =>
         Promise.resolve(look ? { kind: "book", href: "/book" } : null),
@@ -48,6 +51,7 @@ vi.mock("@/lib/sign-in", () => ({ getSignInOptions: vi.fn() }));
 vi.mock("@/lib/site-contact", () => ({ getSiteContact: vi.fn() }));
 vi.mock("@/lib/site-packs", () => ({
     getPacksFeed: vi.fn(() => Promise.resolve(undefined)),
+    getTimetablePacksHref: vi.fn(() => Promise.resolve(null)),
 }));
 vi.mock("@/lib/site-plans", () => ({
     getPlansFeed: vi.fn(() => Promise.resolve(undefined)),
@@ -55,6 +59,11 @@ vi.mock("@/lib/site-plans", () => ({
 vi.mock("@/lib/site-product-grids", () => ({
     getProductGridFeeds: vi.fn(() => Promise.resolve([])),
 }));
+const checkout = vi.hoisted(() => ({ canOrder: true }));
+const getCheckoutOptions = vi.hoisted(() =>
+    vi.fn(() => Promise.resolve(checkout)),
+);
+vi.mock("@/lib/shop-checkout", () => ({ getCheckoutOptions }));
 
 interface Drawn {
     props: {
@@ -62,6 +71,7 @@ interface Drawn {
         look?: unknown;
         frontDoor?: unknown;
         credit?: unknown;
+        bagSite?: unknown;
     };
 }
 
@@ -105,5 +115,16 @@ describe("a published page", () => {
         // No timetable on the page, or Classic: nothing to ask.
         expect((await draw("quiet")).props.credit).toBeUndefined();
         expect((await draw(undefined, timetable)).props.credit).toBeUndefined();
+    });
+
+    it("lets a hero Shelf add to the bag only where the site takes orders (D22)", async () => {
+        const hero = [{ type: "hero", content: {} }];
+        getCheckoutOptions.mockClear();
+        expect((await draw("folio")).props.bagSite).toBeNull();
+        expect(getCheckoutOptions).not.toHaveBeenCalled();
+        checkout.canOrder = true;
+        expect((await draw("folio", hero)).props.bagSite).toBe("site_1");
+        checkout.canOrder = false;
+        expect((await draw("folio", hero)).props.bagSite).toBeNull();
     });
 });

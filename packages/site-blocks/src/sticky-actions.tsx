@@ -13,7 +13,11 @@ import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
 import { SiteDock } from "./site-dock";
 import type { SiteHeaderAction } from "./site-header-menu";
 import { useCurrentPath } from "./site-header-menu";
-import { chromeActionShows, chromePageKind } from "./site-primary-action";
+import {
+    chromeActionShows,
+    chromePageKind,
+    isBookAction,
+} from "./site-primary-action";
 
 /**
  * ONE FIXED BAR ON A PHONE, and ONE FILLED BUTTON PER VIEW, kept in one
@@ -30,8 +34,10 @@ import { chromeActionShows, chromePageKind } from "./site-primary-action";
  *   Until this has looked (the server's paint) neither says either, and the
  *   header's Book is an outline: never two filled buttons while a page loads.
  * - What else holds the foot of the screen: the consent banner
- *   (`data-site-consent`) counts as the bar while it is open, and any open
- *   sheet or the menu (`role="dialog"` with `aria-modal`) takes the screen.
+ *   (`data-site-consent`) counts as the bar while it is open, any open
+ *   sheet or the menu (`role="dialog"` with `aria-modal`) takes the screen,
+ *   and a product page's own bar (`data-site-chrome-bar="product"`, U7)
+ *   takes the dock's place.
  *   The Book bar and the dock wait until they are gone.
  *
  * WHAT IT DRAWS, below 700px only (`min-[700px]:hidden`; no width is ever
@@ -87,16 +93,6 @@ export function footTaken(doc: Document): boolean {
     );
 }
 
-/** Whether the site's main action is its booking page. */
-function isBookAction(action: SiteHeaderAction, basePath: string): boolean {
-    if (action.kind) return action.kind === "book";
-    const own =
-        basePath && action.href.startsWith(basePath)
-            ? action.href.slice(basePath.length)
-            : action.href;
-    return own === "/book" || own.startsWith("/book?");
-}
-
 const BAR: Record<"folio" | "quiet", string> = {
     folio: "border-site-fg px-5 pb-[calc(14px+env(safe-area-inset-bottom))]",
     quiet: "border-site-border px-6 pb-[calc(16px+env(safe-area-inset-bottom))]",
@@ -148,7 +144,13 @@ export function StickyActions({
                       say(shown.size > 0);
                   });
         const scan = () => {
-            setTaken(footTaken(document));
+            // A product page's own bar holds the foot while it stands.
+            setTaken(
+                footTaken(document) ||
+                    document.querySelector(
+                        '[data-site-chrome-bar="product"]',
+                    ) !== null,
+            );
             setAccountBar(
                 document.querySelector('[data-site-chrome-bar="account"]') !==
                     null,
@@ -193,9 +195,10 @@ export function StickyActions({
         path && basePath && path.startsWith(basePath)
             ? path.slice(basePath.length) || "/"
             : path;
-    // Folio's and Live's account pages: the account's tabs are the bar.
+    // Folio's and Live's account pages, and any look's under an account
+    // layout (KTD-8): the account's tabs are the bar.
     const inAccount =
-        look !== "quiet" &&
+        (look !== "quiet" || accountBar) &&
         (ownPath === "/account" || (ownPath ?? "").startsWith("/account/"));
     // The bar carries the site's main action, whatever it is (Book, Order, Ask).
     const books =

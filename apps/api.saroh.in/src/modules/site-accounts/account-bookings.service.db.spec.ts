@@ -479,6 +479,61 @@ describe("the account's Bookings (A6)", () => {
         expect(text).not.toContain("farah@example.in");
     });
 
+    it("gives the video link on their own booked online booking, and what is still due (U13)", async () => {
+        const c = await clinic();
+        const me = await signIn(c.host);
+        const other = await signIn(c.host);
+        const LINK = "https://meet.google.com/u13-mine";
+        const OTHERS = "https://meet.google.com/u13-other";
+        const online = async (contactId: string, link: string, at: Date) => {
+            const b = await booking(c, contactId, { startAt: at });
+            return prisma.booking.update({
+                where: { id: b.id },
+                data: { locationType: "ONLINE", meetingUrl: link },
+            });
+        };
+        const mine = await online(me.account.contactId, LINK, dayAt(3, 10));
+        // ₹300 paid online of ₹800: ₹500 still due.
+        await paidOnline(c, mine.id, 30_000);
+        const gone = await online(me.account.contactId, LINK, dayAt(4, 10));
+        await prisma.booking.update({
+            where: { id: gone.id },
+            data: { status: "CANCELLED" },
+        });
+        const over = await online(me.account.contactId, LINK, dayAt(-2, 10));
+        await online(other.account.contactId, OTHERS, dayAt(3, 12));
+
+        const res = await call("GET", "/public/site-accounts/me/bookings", {
+            host: c.host,
+            token: me.token,
+        });
+        expect(res.status).toBe(200);
+        const body = res.body as AccountBookings;
+        expect(body.comingUp).toHaveLength(1);
+        expect(body.comingUp[0]).toMatchObject({
+            ref: mine.id,
+            meetingUrl: LINK,
+            due: { amount: "500.00", currency: "INR" },
+        });
+        expect(body.past.find((r) => r.ref === over.id)).toMatchObject({
+            meetingUrl: null,
+        });
+        expect(body.cancelled.find((r) => r.ref === gone.id)).toMatchObject({
+            meetingUrl: null,
+            due: null,
+        });
+        expect(JSON.stringify(body)).not.toContain(OTHERS);
+
+        // The booking's own page reads the same.
+        const one = await call(
+            "GET",
+            `/public/site-accounts/me/bookings/${mine.id}`,
+            { host: c.host, token: me.token },
+        );
+        expect(one.status).toBe(200);
+        expect(one.body).toMatchObject({ meetingUrl: LINK });
+    });
+
     it("moves a check-up to a free time with the same person; the history says by the customer, and the deadline stays", async () => {
         const c = await clinic();
         const me = await signIn(c.host);
