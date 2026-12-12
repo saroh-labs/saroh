@@ -1,5 +1,13 @@
 import { fromMinor, toMinor, toMoneyString } from "../../common/money";
 import type { CancelMoney } from "../bookings/booking-cancel";
+import { bookingMeetingUrl } from "../bookings/booking-meeting-url";
+import {
+    bookingPay,
+    bookingPrice,
+    howPaid,
+    isFreeBooking,
+    shownPaidWith,
+} from "../bookings/booking-money";
 import { PAYMENT_METHODS } from "../invoices/invoice-state";
 
 /**
@@ -12,7 +20,9 @@ import { PAYMENT_METHODS } from "../invoices/invoice-state";
  * Never here: another person on the same class, the booker fields a staff
  * member typed, staff notes, the booking's intake note, payment references,
  * or internal ids beyond a row's own opaque `ref` (a service's id is public:
- * the booking page links by it).
+ * the booking page links by it). The video link (`meetingUrl`) is a shared
+ * credential: only on the customer's own booking, still booked, online and
+ * not yet over.
  */
 
 export type AccountBookingState =
@@ -70,6 +80,24 @@ export interface AccountBookingRow {
      * is paid yet, or it is a treatment's visit (paid on its order).
      */
     paid: AccountBookingPaid | null;
+    /**
+     * Still to pay for it (DEC-272's `bookingPay`): its price less what its
+     * paper holds as paid. Null when nothing is due, or money doesn't apply
+     * (a pack's or membership's class, a treatment's visit, a course's
+     * session, free, no price, cancelled).
+     */
+    due: { amount: string; currency: string } | null;
+    /**
+     * The video link to join (U13): only while it is booked, online and not
+     * over. Null otherwise.
+     */
+    meetingUrl: string | null;
+    /**
+     * Its due can be paid online now ("Pay ₹X", `account-booking-pay.ts`):
+     * the business takes money online and the booking is paid by its own
+     * invoice. False when nothing is due.
+     */
+    payOnline: boolean;
 }
 
 /** What a customer has paid for one booking (UX-049). */
@@ -162,18 +190,36 @@ export interface BookingRowInput {
     locationType: string | null;
     cancelledLate: boolean;
     visitNumber: number | null;
-    service: { id: string; name: string; capacity: number; visits: number };
+    service: {
+        id: string;
+        name: string;
+        capacity: number;
+        visits: number;
+        /** Its price now, for a booking from before snapshots held one. */
+        priceCents?: number | null;
+        currency?: string | null;
+    };
     staff: { name: string } | null;
     /** How it was paid: PACK and MEMBERSHIP are a class of one. */
     paidWith?: string | null;
     /** A treatment's visit: paid on its order, never here. */
     orderId?: string | null;
-    /** Its own PAID paper (`ROW_SELECT`). */
+    /** Its own paper that took money (`ROW_SELECT`): PAID is paid in full. */
     invoices?: readonly {
+        kind?: string;
+        status?: string;
         total: { toString(): string };
         currency: string;
         paymentMethod: string | null;
+        paidCents?: number;
     }[];
+    /** The terms frozen at booking: its price and its video link. */
+    snapshot?: unknown;
+    /** Its own Meet link (#1048). */
+    meetingUrl?: string | null;
+    courseEnrollmentId?: string | null;
+    subscriptionId?: string | null;
+    packRedemption?: { reversedAt: Date | null } | null;
 }
 
 /** A way of paying recorded by hand at the desk, never a provider's. */
@@ -191,7 +237,7 @@ export function paidView(row: BookingRowInput): AccountBookingPaid | null {
             currency: null,
         };
     }
-    const paper = row.invoices ?? [];
+    const paper = (row.invoices ?? []).filter((p) => p.status === "PAID");
     if (paper.length === 0) return null;
     const desk = paper.filter((p) => byHand(p.paymentMethod)).length;
     const minor = paper.reduce((n, p) => n + toMinor(p.total), 0);
@@ -200,6 +246,57 @@ export function paidView(row: BookingRowInput): AccountBookingPaid | null {
         amount: fromMinor(minor),
         currency: paper[0].currency,
     };
+}
+
+/** What is still to pay — see {@link AccountBookingRow.due}. */
+export function dueView(
+    row: BookingRowInput,
+    now: Date,
+): AccountBookingRow["due"] {
+    const servicePrice = row.service.priceCents ?? null;
+    const free = isFreeBooking(row.snapshot, servicePrice);
+    const price = bookingPrice(row.snapshot);
+    const pay = bookingPay(
+        {
+            status: row.status,
+            outcome: row.outcome,
+            endAt: row.endAt,
+            paidWith: shownPaidWith(
+                howPaid({
+                    paidWith: row.paidWith ?? null,
+                    packRedemption: row.packRedemption ?? null,
+                    subscriptionId: row.subscriptionId ?? null,
+                }),
+                free,
+            ),
+            free,
+            orderId: row.orderId,
+            courseEnrollmentId: row.courseEnrollmentId,
+            priceCents: price.priceCents ?? servicePrice,
+            paper: (row.invoices ?? []).map((p) => ({
+                kind: p.kind ?? "INVOICE",
+                status: p.status ?? "PAID",
+                total: p.total,
+                paidCents: p.paidCents,
+            })),
+        },
+        now,
+    );
+    const currency = price.currency ?? row.service.currency ?? null;
+    if (!pay.dueCents || pay.dueCents <= 0 || !currency) return null;
+    return { amount: fromMinor(pay.dueCents), currency };
+}
+
+/** The link to join — see {@link AccountBookingRow.meetingUrl}. */
+export function meetingView(row: BookingRowInput, now: Date): string | null {
+    if (stateOf(row) !== "booked") return null;
+    if (row.endAt.getTime() <= now.getTime()) return null;
+    return bookingMeetingUrl({
+        snapshot: row.snapshot ?? null,
+        status: row.status,
+        locationType: row.locationType,
+        meetingUrl: row.meetingUrl ?? null,
+    }).meetingUrl;
 }
 
 function online(locationType: string | null): boolean | null {
@@ -223,6 +320,7 @@ export function bookingRowView(
         move: AccountBookingRow["move"];
         cancel: AccountCancelTerms | null;
     } = { move: null, cancel: null },
+    now: Date = new Date(),
 ): AccountBookingRow {
     return {
         ref: row.id,
@@ -253,6 +351,10 @@ export function bookingRowView(
               }
             : null,
         paid: paidView(row),
+        due: dueView(row, now),
+        meetingUrl: meetingView(row, now),
+        // The service says when it can (`withPayOnline`); never by default.
+        payOnline: false,
     };
 }
 

@@ -5,7 +5,7 @@ import {
     AccountEntry,
     lookOf,
     LookOrderPlaced,
-    OrderConfirmation,
+    reachOf,
 } from "@saroh/site-blocks";
 
 import {
@@ -20,6 +20,7 @@ import { VisitStep } from "@/components/visit-step";
 import { accountAreaOn } from "@/lib/account-area";
 import { getSiteForPage } from "@/lib/publication";
 import { getOrderConfirmation } from "@/lib/shop-confirmation";
+import { getSiteContact } from "@/lib/site-contact";
 import { getFooterFacts, soldByFor } from "@/lib/site-footer";
 
 /**
@@ -53,11 +54,13 @@ export default async function ShopOrderPage({
     const resolved = await getSiteForPage(domain);
     if (!resolved?.siteId) notFound();
 
-    const [lookup, facts] = await Promise.all([
+    const [lookup, facts, contact] = await Promise.all([
         getOrderConfirmation(resolved.siteId, orderId),
         // "Sold by ‹legal name›" (DEC-121): the footer's own read, shared
         // with the layout's through `cache`.
         getFooterFacts(resolved.siteId),
+        // The phone and WhatsApp offered when the order can't be found.
+        getSiteContact(resolved.siteId).catch(() => null),
     ]);
     const ordersHref =
         lookup.ok && accountAreaOn()
@@ -65,8 +68,8 @@ export default async function ShopOrderPage({
             : null;
 
     const businessName = resolved.snapshot.site.name;
-    // Folio, Quiet or Live (DEC-172, U11) draw the look's Order placed;
-    // absent, Classic's page, exactly as before.
+    // Every look's Order placed (DEC-172, U11; plan U10), Classic included
+    // since the Classic switch: with no look, in Classic's styles (U16).
     const look = lookOf(resolved.snapshot.site.look);
     const props = {
         lookup,
@@ -98,15 +101,10 @@ export default async function ShopOrderPage({
     const paid =
         lookup.ok && lookup.order.paidOnline ? <VisitStep step="paid" /> : null;
 
-    return look ? (
+    return (
         <>
             {paid}
-            <LookOrderPlaced look={look} {...props} />
-        </>
-    ) : (
-        <>
-            {paid}
-            <OrderConfirmation {...props} />
+            <LookOrderPlaced look={look} reach={reachOf(contact)} {...props} />
         </>
     );
 }

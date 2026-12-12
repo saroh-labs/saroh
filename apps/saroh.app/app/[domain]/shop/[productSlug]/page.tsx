@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import type { SignInOptions } from "@saroh/site-blocks";
 import {
-    AddToBag,
     AskAboutOrdering,
     BackInStock,
     LookAddToBag,
@@ -146,8 +145,9 @@ export default async function ShopProductPage({
     // Its price and stock are on this page (#863).
     showsProduct(resolved.siteId, product.productId);
     const business = resolved.snapshot.site.name;
-    // Folio, Quiet or Live (DEC-172, U11): the look's Add to bag and its
-    // − 1 + stepper; absent, Classic's.
+    // Every look (DEC-172, U11; plan U7), Classic included since the
+    // Classic switch: a quantity, Add to bag and Buy now. With no look the
+    // action draws in Classic's own styles (U16).
     const look = lookOf(resolved.snapshot.site.look);
     // "Tell me when it's back" (DEC-174, U24, #1155): drawn only for a
     // sold-out option the API says it may be offered for, asked in the
@@ -166,28 +166,17 @@ export default async function ShopProductPage({
     ) : null;
     const action =
         checkout?.canOrder && product.listingId ? (
-            look ? (
-                <>
-                    {/* The form leads; "Ask about it" and the way back
-                        follow it. */}
-                    {tellMe}
-                    <LookAddToBag
-                        look={look}
-                        site={resolved.siteId}
-                        listingId={product.listingId}
-                        askHref={enquiryPagePath(resolved.snapshot)}
-                    />
-                </>
-            ) : (
-                <>
-                    {/* "Sold out" on the button, then the form under it. */}
-                    <AddToBag
-                        site={resolved.siteId}
-                        listingId={product.listingId}
-                    />
-                    {tellMe}
-                </>
-            )
+            <>
+                {/* The form leads; "Ask about it" and the way back
+                    follow it. */}
+                {tellMe}
+                <LookAddToBag
+                    look={look}
+                    site={resolved.siteId}
+                    listingId={product.listingId}
+                    askHref={enquiryPagePath(resolved.snapshot)}
+                />
+            </>
         ) : checkout?.notTakingOrders ? (
             // Stopped taking orders for now (#800): nothing to ask about.
             <NotTakingOrders demo={checkout.demo === true} />
@@ -242,15 +231,13 @@ export default async function ShopProductPage({
                 // location's checkout offers now.
                 facts={
                     checkout?.canOrder && product.listingId
-                        ? look
-                            ? // The owner's cut-off line leads, said once.
-                              [
-                                  shopCutOff(resolved.snapshot),
-                                  shopFactsLine(checkout),
-                              ]
-                                  .filter(Boolean)
-                                  .join(". ") || null
-                            : shopFactsLine(checkout)
+                        ? // The owner's cut-off line leads, said once.
+                          [
+                              shopCutOff(resolved.snapshot),
+                              shopFactsLine(checkout),
+                          ]
+                              .filter(Boolean)
+                              .join(". ") || null
                         : null
                 }
                 look={look}

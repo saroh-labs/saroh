@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AccountCard, lookOf, PlanTab } from "@saroh/site-blocks";
 
 import { getAccount, getPacksOnSale, getPlanTab } from "@/lib/account-area";
-import { accountTitle, getAccountSite } from "@/lib/account-site";
+import { accountDoors, accountTitle, getAccountSite } from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES } from "@/lib/account-title";
 import { publicApiUrl } from "@/lib/api-url";
 import { pricesPageHref } from "@/lib/module-pages";
@@ -58,10 +58,13 @@ export default async function AccountPlanPage({
             />
         );
     }
+    // "Book a class" beside a pack, while the site takes bookings.
+    const { bookHref } = await accountDoors(site?.siteId);
     return (
         <PlanTab
             account={lookup.account}
             tab={tab}
+            bookHref={bookHref}
             apiUrl={publicApiUrl()}
             // Her plan first, in the look (DEC-172, U12).
             look={lookOf(site?.snapshot.site.look)}

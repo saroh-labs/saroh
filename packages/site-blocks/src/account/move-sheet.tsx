@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { destructiveAlertClasses } from "../alert";
-import { OneToOne } from "../booking-flow/steps/one-to-one";
+import { OneToOne } from "../booking-flow/one-to-one";
 import { accentTint, focusRing } from "../booking-flow/styles";
 import { phoneText } from "../lib/phone";
 import { cn } from "../lib/utils";
@@ -78,6 +78,8 @@ interface TimesSheetProps {
     onDone: (label: string, told: boolean) => void;
     onClose: () => void;
     businessName: string;
+    /** The way out under its button (board C ends a move on "Keep it"). */
+    leave?: string;
 }
 
 function OpenTimesSheet({
@@ -91,6 +93,7 @@ function OpenTimesSheet({
     onDone,
     onClose,
     businessName,
+    leave = "Keep it",
 }: TimesSheetProps) {
     const [state, setState] = useState<Load>({ kind: "loading" });
     const [pick, setPick] = useState<string | null>(null);
@@ -223,6 +226,9 @@ function OpenTimesSheet({
                 className={sheetButton(off)}
             >
                 {busy ? "Saving…" : label ? cta(label) : "Pick a time"}
+            </button>
+            <button type="button" onClick={onClose} className={altButton}>
+                {leave}
             </button>
         </Sheet>
     );

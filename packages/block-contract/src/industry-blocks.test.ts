@@ -162,6 +162,35 @@ describe("timetable (U2)", () => {
         ).toBe(false);
     });
 
+    it("keeps the waitlist switch and the layouts' words, trimmed and capped (5 Dec)", () => {
+        const words = {
+            showWaitlist: false,
+            bookLabel: " Reserve ",
+            waitlistLabel: "Hold my spot",
+            weekLinkLabel: "Full schedule",
+            emptyText: "That's all this week.",
+        };
+        const parsed = parseSectionContent("timetable", 1, words);
+        expect(parsed.success && parsed.data).toEqual({
+            ...words,
+            bookLabel: "Reserve",
+        });
+        expect(
+            parseRenderedContent("timetable", {
+                ...words,
+                bookLabel: "Reserve",
+            }),
+        ).toEqual({ success: true, data: { ...words, bookLabel: "Reserve" } });
+        expect(
+            parseSectionContent("timetable", 1, { bookLabel: "x".repeat(41) })
+                .success,
+        ).toBe(false);
+        expect(
+            parseSectionContent("timetable", 1, { emptyText: "x".repeat(161) })
+                .success,
+        ).toBe(false);
+    });
+
     it("has a grid and a list look, grid first", () => {
         expect(resolveVariant("timetable", {})).toBe("grid");
         expect(resolveVariant("timetable", { variant: "list" })).toBe("list");

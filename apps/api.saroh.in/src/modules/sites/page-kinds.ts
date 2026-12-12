@@ -153,6 +153,12 @@ export const RESERVED_PAGE_PATHS: readonly {
         name: "your checkout",
     },
     {
+        root: "/cart",
+        kind: null,
+        purpose: "where your customers see their bag",
+        name: "your bag",
+    },
+    {
         root: "/pay",
         kind: null,
         purpose: "where your customers pay a link you sent",

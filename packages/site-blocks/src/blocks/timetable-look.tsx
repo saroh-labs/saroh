@@ -60,6 +60,31 @@ export interface TimetableShow {
     bookHref?: string;
     /** Places left from this many down (KD8); absent, the live rule. */
     placesFrom?: number;
+    /** False: a full class says Full, with no waitlist (5 Dec). Absent: on. */
+    waitlist?: boolean;
+    /** The merchant's words for Book and the waitlist; absent, the layout's. */
+    bookWord?: string;
+    waitlistWord?: string;
+}
+
+/** Whether a full session offers its waitlist: classes only, and only when on. */
+export function offersWaitlist(
+    s: Pick<TimetableSession, "capacity">,
+    show: Pick<TimetableShow, "waitlist">,
+): boolean {
+    return show.waitlist !== false && s.capacity > 1;
+}
+
+/**
+ * A button's accessible name: the default's own when the words are the
+ * layout's, else the merchant's words first, so the name holds what shows.
+ */
+export function actionName(
+    word: string | undefined,
+    fallback: string,
+    what: string,
+): string {
+    return word ? `${word}: ${what}` : `${fallback}${what}`;
 }
 
 /** Places left are said only when true and this few or fewer (U8). */
@@ -194,33 +219,21 @@ export function LookTimetable({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
-                <div
-                    className={cn(
-                        "grid gap-3 pb-6 min-[700px]:pb-10",
-                        look === "quiet" && "min-[700px]:text-center",
-                    )}
-                >
+                {/* On the page column's left edge in every look (DEC-295). */}
+                <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
                         {title}
                     </h2>
                     {lede ? (
-                        <p
-                            className={cn(
-                                "text-site-body max-w-[60ch] text-[16px] leading-relaxed",
-                                look === "quiet" && "min-[700px]:mx-auto",
-                            )}
-                        >
+                        <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
                             {lede}
                         </p>
                     ) : null}
                     {/* Its height kept, so nothing moves as it comes. */}
                     <p
                         data-timetable-checked=""
-                        className={cn(
-                            "text-site-muted min-h-[20px] text-[13px] tabular-nums",
-                            look === "quiet" && "min-[700px]:text-center",
-                        )}
+                        className="text-site-muted min-h-[20px] text-[13px] tabular-nums"
                     >
                         {checked ?? ""}
                     </p>
@@ -440,7 +453,7 @@ function NextFreeRail({ days, byDay, show, paidWith }: Omit<DayProps, "look">) {
                                             : "bg-site-fg text-site-bg",
                                     )}
                                 >
-                                    {full && s.capacity > 1
+                                    {full && offersWaitlist(s, show)
                                         ? "Full · waitlist open"
                                         : words.places.text}
                                 </span>
@@ -879,21 +892,29 @@ function Action({
     const full = session.placesLeft <= 0;
     // Waitlists are for classes only (a timetable lists only classes).
     if (full) {
-        if (session.capacity <= 1) return null;
+        if (!offersWaitlist(session, show)) return null;
         return (
             <a
                 href={waitlistHref(show.bookHref, session)}
-                aria-label={`Join the waitlist: ${session.serviceName}, ${when}`}
+                aria-label={actionName(
+                    show.waitlistWord,
+                    "Join the waitlist: ",
+                    `${session.serviceName}, ${when}`,
+                )}
                 className={frontButton(look, "quiet", cn("px-4", className))}
             >
-                Join the waitlist
+                {show.waitlistWord ?? "Join the waitlist"}
             </a>
         );
     }
     return (
         <a
             href={sessionHref(show.bookHref, session)}
-            aria-label={`Book ${session.serviceName}, ${when}`}
+            aria-label={actionName(
+                show.bookWord,
+                "Book ",
+                `${session.serviceName}, ${when}`,
+            )}
             className={
                 look === "folio"
                     ? // VA09: Book is an accent text link, 44 by 44 to tap.
@@ -905,7 +926,7 @@ function Action({
                     : frontButton(look, "outline", cn("px-5", className))
             }
         >
-            Book
+            {show.bookWord ?? "Book"}
         </a>
     );
 }
@@ -940,12 +961,7 @@ export function LookTimetableNote({
             className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
             <div className={FRONT_WRAP}>
-                <div
-                    className={cn(
-                        "grid gap-3 pb-6 min-[700px]:pb-10",
-                        look === "quiet" && "min-[700px]:text-center",
-                    )}
-                >
+                <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
                         {title}

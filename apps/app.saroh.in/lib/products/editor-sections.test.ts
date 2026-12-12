@@ -335,12 +335,38 @@ describe("each section's values and patch", () => {
             showMaterials: false,
             // An API before B12 sends no list: none of its own.
             fulfilmentTypes: [],
+            // An API before pre-orders (U3) sends none: off.
+            preOrder: false,
+            preOrderShipsFrom: "",
         });
         expect(detailsPatch({ ...values, howToUse: "   " })).toEqual({
             howToUse: null,
             materials: null,
             shopFields: { howToUse: true, materials: false },
             fulfilmentTypes: [],
+            preOrder: false,
+            preOrderShipsFrom: null,
+        });
+    });
+
+    it("details: pre-order goes with its day, and the day is cleared when it is off (U3)", () => {
+        const values = detailsFrom(
+            product({ preOrder: true, preOrderShipsFrom: "2027-02-01" }),
+        );
+        expect(values).toMatchObject({
+            preOrder: true,
+            preOrderShipsFrom: "2027-02-01",
+        });
+        expect(detailsPatch(values)).toMatchObject({
+            preOrder: true,
+            preOrderShipsFrom: "2027-02-01",
+        });
+        expect(
+            detailsPatch({ ...values, preOrderShipsFrom: "" }),
+        ).toMatchObject({ preOrder: true, preOrderShipsFrom: null });
+        expect(detailsPatch({ ...values, preOrder: false })).toMatchObject({
+            preOrder: false,
+            preOrderShipsFrom: null,
         });
     });
 

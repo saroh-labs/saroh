@@ -144,9 +144,7 @@ describe("the plan's words in the account", () => {
 describe("the Plan tab", () => {
     it("GST added: the renewal as it will be charged, and the sum under it", () => {
         planTab({ ...SUB, gst: ADDED });
-        expect(
-            screen.getByText("Monthly 8 · ₹2,360 / month"),
-        ).toBeInTheDocument();
+        expect(screen.getByText("₹2,360 / month")).toBeInTheDocument();
         expect(
             screen.getByText("Next payment 18 Oct 2026"),
         ).toBeInTheDocument();
@@ -155,9 +153,7 @@ describe("the Plan tab", () => {
 
     it("GST included: the price they are on, and the GST inside it", () => {
         planTab({ ...SUB, gst: INCLUDED });
-        expect(
-            screen.getByText("Monthly 8 · ₹2,000 / month"),
-        ).toBeInTheDocument();
+        expect(screen.getByText("₹2,000 / month")).toBeInTheDocument();
         expect(
             screen.getByText("Includes ₹305.08 GST (18%)"),
         ).toBeInTheDocument();

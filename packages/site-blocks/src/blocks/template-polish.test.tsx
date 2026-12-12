@@ -84,7 +84,52 @@ describe("features: figures, two columns, a note, the facts row", () => {
         expect(container.querySelector("ul")?.className).not.toContain(
             "sm:grid-cols-2",
         );
-        expect(container.querySelectorAll("section > p").length).toBe(1);
+        // The intro sits with the heading; a note would be the section's own.
+        expect(container.querySelectorAll("section > p").length).toBe(0);
+    });
+
+    it("draws the boards' sizes: four across, big step numbers, ruled facts, a 48px band (DEC-295)", () => {
+        const four = [1, 2, 3, 4].map((n) => ({
+            title: `Point ${n}`,
+            body: `Line ${n}`,
+            value: `${n} days`,
+        }));
+        const grid = render(
+            <FeaturesSection content={{ variant: "grid", items: four }} />,
+        );
+        expect(grid.container.querySelector("ul")?.className).toContain(
+            "lg:grid-cols-4",
+        );
+        grid.unmount();
+        const steps = render(
+            <FeaturesSection content={{ variant: "steps", items: four }} />,
+        );
+        expect(screen.getByText("01").className).toContain("sm:text-[56px]");
+        expect(screen.getByText("01").className).toContain(
+            "text-site-accent-text",
+        );
+        steps.unmount();
+        const facts = render(
+            <FeaturesSection content={{ variant: "facts", items: four }} />,
+        );
+        expect(screen.getByText("1 days").className).toContain("1.875rem");
+        expect(screen.getByText("1 days").parentElement?.className).toContain(
+            "border-l",
+        );
+        facts.unmount();
+        render(
+            <FeaturesSection
+                content={{
+                    variant: "band",
+                    items: [{ title: "Sealed in foil", body: "Packed weekly" }],
+                }}
+            />,
+        );
+        const lead = screen.getByRole("heading", { name: "Sealed in foil" });
+        expect(lead.className).toContain("sm:text-[calc(3rem");
+        expect(screen.getByText("Packed weekly").className).toContain(
+            "opacity-[0.82]",
+        );
     });
 
     it("renders nothing for a facts row with no titled points", () => {
@@ -108,8 +153,14 @@ describe("richText: left-aligned, photo above, part labels, a callout", () => {
         const centred = render(
             <RichTextSection content={BLOCK_META.richText.fixtures.default} />,
         );
-        expect(centred.container.querySelector("section")?.className).toContain(
-            "max-w-screen-md",
+        // Both in the page's column (DEC-295); the centred one holds its
+        // words to a reading width in the middle of it, centred.
+        const section = centred.container.querySelector("section");
+        expect(section?.className).toContain("max-w-screen-xl");
+        expect(section?.firstElementChild).toHaveClass(
+            "mx-auto",
+            "max-w-[42rem]",
+            "text-center",
         );
     });
 
@@ -274,7 +325,7 @@ describe("productGrid: what is left, a note and bare cards", () => {
         expect(screen.getByText(/Baked this morning/)).toBeTruthy();
     });
 
-    it("keeps the card, and no count or note, by default", () => {
+    it("draws the board's even grid, and no count or note, by default", () => {
         const { container } = render(
             <ProductGridSection
                 content={BLOCK_META.productGrid.fixtures.default}
@@ -282,7 +333,13 @@ describe("productGrid: what is left, a note and bare cards", () => {
             />,
         );
         expect(container.querySelector("[data-availability]")).toBeNull();
-        expect(container.querySelector("li a")?.className).toContain("border");
+        // Three across at the desk, no box round a product (DEC-295).
+        expect(container.querySelector("ul")?.className).toContain(
+            "md:grid-cols-3",
+        );
+        expect(container.querySelector("li a")?.className).not.toContain(
+            "border",
+        );
     });
 
     it("renders nothing with no products, count or not", () => {
@@ -320,7 +377,7 @@ describe("projects: rhythm and rows, a count", () => {
                 "article > a > div:first-child, article > div:first-child",
             ),
         ).map((el) => el.className);
-        expect(frames[0]).toContain("aspect-[21/9]");
+        expect(frames[0]).toContain("sm:aspect-[2/1]");
         expect(frames[1]).toContain("aspect-[4/3]");
         expect(frames[2]).toContain("aspect-[4/3]");
         expect(frames[3]).toContain("aspect-[3/4]");
@@ -328,7 +385,7 @@ describe("projects: rhythm and rows, a count", () => {
         // Words over the photo sit on a band of a fixed height.
         const bands = container.querySelectorAll("[data-plate-band]");
         expect(bands.length).toBe(5);
-        expect(bands[0].className).toContain("h-[82px]");
+        expect(bands[0].className).toContain("md:h-[136px]");
     });
 
     it("draws rows as year | the work | role, with the count beside the title", () => {
@@ -388,7 +445,7 @@ describe("person: portrait, team, credential rows, the page's title", () => {
             screen.getByRole("heading", { level: 1, name: "Dr Anika Rao" }),
         ).toBeTruthy();
         expect(container.innerHTML).toContain(
-            "md:grid-cols-[300px_minmax(0,1fr)]",
+            "md:grid-cols-[320px_minmax(0,1fr)]",
         );
         const list = screen.getByRole("list", { name: "Qualifications" });
         const rows = within(list).getAllByRole("listitem");
@@ -423,12 +480,12 @@ describe("person: portrait, team, credential rows, the page's title", () => {
             "Sameer Khan",
         ]);
         expect(container.querySelector("ul")?.className).toContain(
-            "lg:grid-cols-4",
+            "md:grid-cols-3",
         );
-        // One photo, so every member keeps a 3:4 frame and the row aligns.
-        expect(container.querySelectorAll(".aspect-\\[3\\/4\\]").length).toBe(
-            4,
-        );
+        // Every member keeps the arch's 1:1.1 frame, photo or initials.
+        expect(
+            container.querySelectorAll(".aspect-\\[1\\/1\\.1\\]").length,
+        ).toBe(4);
     });
 
     it("shows initials in the tile of a team member with no photo (ERVTeamDesign)", () => {
@@ -439,7 +496,7 @@ describe("person: portrait, team, credential rows, the page's title", () => {
         const { container } = render(<PersonSection content={content} />);
         expect(container.querySelector("img")).toBeNull();
         expect(
-            container.querySelector("[data-team-initials]")?.textContent,
+            container.querySelector("[data-initials-arch]")?.textContent,
         ).toMatch(/^[A-Z]{1,2}$/);
     });
 
@@ -514,10 +571,6 @@ describe("timetable: the accent look, weekdays only, counts", () => {
         for (const text of lit) {
             expect(text).toMatch(/Full|Fills fast/);
         }
-        // Times read off a clock, in the mono face.
-        expect(container.querySelector("th[scope=row]")?.className).toContain(
-            "font-site-mono",
-        );
     });
 
     it("renders nothing for a weekend-only week with weekdays only on", () => {
@@ -545,9 +598,10 @@ describe("timetable: the accent look, weekdays only, counts", () => {
         );
         expect(container.textContent).toContain("Open gym");
         expect(container.querySelector("[data-timetable-legend]")).toBeNull();
-        expect(container.querySelector("th[scope=row]")?.className).toContain(
-            "font-site-heading",
-        );
+        // The days the week shows, on the right (board FTB-Timetable A).
+        expect(
+            container.querySelector("[data-timetable-range]")?.textContent,
+        ).toMatch(/to/);
     });
 });
 
@@ -598,10 +652,10 @@ describe("journal: the lead, the archive by year, totals and limits", () => {
         expect(within(title).getByRole("link").getAttribute("href")).toBe(
             "/blog/two-day-sourdough",
         );
-        expect(screen.getByText("18 Sep 2026").className).not.toContain(
-            "text-site-muted",
+        // Board FTB-Journal C: the date and the reading time in one line.
+        expect(screen.getByText("18 Sep 2026").parentElement?.textContent).toBe(
+            "18 Sep 2026, 1 minute read",
         );
-        expect(screen.getByText("About 1 minute")).toBeTruthy();
         expect(screen.getByText(/mixed at four in the afternoon/)).toBeTruthy();
         // Three paragraphs, not the fourth.
         expect(screen.queryByText(/no bread on Mondays/)).toBeNull();
@@ -796,7 +850,7 @@ describe("the shared chrome fixes (U8)", () => {
     });
 
     it.each([undefined, "folio", "quiet", "live"] as const)(
-        "footer (%s): Hours, Visit, Talk, never the header's menu",
+        "footer (%s): Today, Visit, Talk, never the header's menu (board FTT-Chrome F)",
         (look) => {
             render(
                 <SiteFooter
@@ -811,13 +865,14 @@ describe("the shared chrome fixes (U8)", () => {
                 within(footer)
                     .getAllByRole("heading", { level: 2 })
                     .map((h) => h.textContent),
-            ).toEqual(expect.arrayContaining(["Hours", "Visit", "Talk"]));
+            ).toEqual(expect.arrayContaining(["Today", "Visit", "Talk"]));
             expect(within(footer).queryByRole("navigation")).toBeNull();
+            // Words, not the number or the address; each still says it.
             for (const name of [
-                "Get directions",
+                "Directions",
                 "Call +91 98450 12345",
-                "Message on WhatsApp",
-                "hello@pulse.example.com",
+                "WhatsApp",
+                "Email us hello@pulse.example.com",
             ]) {
                 expect(
                     within(footer).getByRole("link", { name }).className,
@@ -829,16 +884,12 @@ describe("the shared chrome fixes (U8)", () => {
         },
     );
 
-    it("sends the week with no day marked; the browser marks today", () => {
+    it("sends the week as a line with no day marked; the browser says if it is open", () => {
         const html = renderToStaticMarkup(
             <SiteFooter footer={null} name="Pulse" contact={CONTACT} />,
         );
-        expect(html).toContain("Monday to Saturday");
+        expect(html).toContain("data-site-hours");
         expect(html).not.toContain("data-today");
-        expect(html).not.toMatch(/>Today</);
-        render(<SiteFooter footer={null} name="Pulse" contact={CONTACT} />);
-        expect(document.querySelectorAll("[data-today]")).toHaveLength(1);
-        expect(screen.getByText("Today")).toBeInTheDocument();
     });
 
     it("keeps the phone bar for the site's main action, 44px, with room under the footer", () => {

@@ -72,13 +72,13 @@ describe("visitUs (G8)", () => {
             screen.getByRole("heading", { name: "Come and see us" }),
         ).toBeTruthy();
         expect(screen.getByText(/22 Hill Road, Bandra West/)).toBeTruthy();
-        expect(screen.getByText("Tue to Sun 7am to 7pm")).toBeTruthy();
+        expect(screen.getByText("Tuesday")).toBeTruthy();
         expect(screen.getByText("Open now · closes 7pm")).toBeTruthy();
         const call = screen.getByRole("link", {
             name: "Call +91 22 4000 0000",
         });
         expect(call.getAttribute("href")).toBe("tel:+912240000000");
-        const directions = screen.getByRole("link", { name: "Get directions" });
+        const directions = screen.getByRole("link", { name: "Directions" });
         expect(directions.getAttribute("href")).toBe(
             directionsHref(RYE.address ?? ""),
         );
@@ -141,9 +141,7 @@ describe("visitUs (G8)", () => {
         );
         expect(container.textContent).not.toContain("Tue to Sun");
         expect(container.textContent).not.toContain("Open now");
-        expect(
-            screen.queryByRole("link", { name: "Get directions" }),
-        ).toBeNull();
+        expect(screen.queryByRole("link", { name: "Directions" })).toBeNull();
         expect(screen.getByRole("link", { name: /^Call / })).toBeTruthy();
     });
 
@@ -156,10 +154,8 @@ describe("visitUs (G8)", () => {
             />,
         );
         expect(screen.queryByRole("link", { name: /^Call/ })).toBeNull();
-        expect(
-            screen.queryByRole("link", { name: "Get directions" }),
-        ).toBeNull();
-        expect(screen.getByText("Tue to Sun 7am to 7pm")).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "Directions" })).toBeNull();
+        expect(screen.getByText("Tuesday")).toBeTruthy();
     });
 
     it("renders nothing when the place is gone, closed or online-only (404)", async () => {
@@ -223,7 +219,7 @@ describe("visitUs (G8)", () => {
             fireEvent.click(screen.getByRole("button", { name: "Try again" }));
             await Promise.resolve();
         });
-        expect(screen.getByText("Tue to Sun 7am to 7pm")).toBeTruthy();
+        expect(screen.getByText("Tuesday")).toBeTruthy();
     });
 
     it("treats a wrong shape as an error, not a crash (#264)", async () => {
@@ -276,5 +272,27 @@ describe("isPublicVisit", () => {
         );
         expect(isPublicVisit({ ...RYE, closedDates: [25] })).toBe(false);
         expect(isPublicVisit(null)).toBe(false);
+    });
+});
+
+describe("visitUs headline (U6)", () => {
+    it("sets the address as the headline, with Open now from the clock", () => {
+        render(
+            <VisitUsSection
+                content={{ variant: "headline", title: "Visit the shop" }}
+                visit={RYE}
+                now={FRIDAY_6PM}
+            />,
+        );
+        expect(
+            document.querySelector("[data-visit-address]")?.textContent,
+        ).toBe(RYE.address);
+        expect(screen.getByText("Open now · closes 7pm")).toBeTruthy();
+        expect(
+            screen.getByRole("link", { name: "Directions" }),
+        ).toHaveAttribute("href", directionsHref(RYE.address ?? ""));
+        expect(
+            screen.getByRole("link", { name: /^Call/ }).getAttribute("href"),
+        ).toMatch(/^tel:/);
     });
 });

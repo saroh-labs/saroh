@@ -1,13 +1,24 @@
-import type { LookId } from "@saroh/block-contract";
-import { inPageNavigation, siteStyleVariables } from "@saroh/block-contract";
+import type { CtaAction, LookId, SiteChrome } from "@saroh/block-contract";
+import {
+    ctaHref,
+    defaultLookForTemplate,
+    inPageNavigation,
+    siteStyleVariables,
+} from "@saroh/block-contract";
 import type {
     BusinessFacts,
+    CompleteProfile,
     InstantiatedTemplate,
     TemplateContext,
     TemplateManifest,
     TemplateModulePageKind,
 } from "@saroh/templates";
 import {
+    COMPLETE_PROFILES,
+    COMPLETE_TEMPLATE_ID,
+    completeProfile,
+    completeProfileContext,
+    completeTemplate,
     fillBusinessDetails,
     getTemplate,
     instantiateTemplate,
@@ -19,7 +30,9 @@ import {
     STARTER_TEMPLATE_ID,
     templateFooterLineFor,
     templateModulePageKinds,
+    templateProfileKey,
     templateStylePreset,
+    withCompleteProfileSample,
     withGallerySample,
     withLookShowcase,
 } from "@saroh/templates";
@@ -31,6 +44,7 @@ import type { ProductGridFeed } from "../blocks/product-grid";
 import type { PublicService } from "../blocks/service-words";
 import type { PublicVisit } from "../lib/public-visit";
 import type { ShopListingCard } from "../product/shop-listing";
+import type { BusinessReach } from "../reach-links";
 import type { Section } from "../section-renderer";
 import type { SiteFooterContent } from "../site-chrome";
 import type { SiteFixtures } from "../site-fixtures";
@@ -40,6 +54,7 @@ import type { BriefColours } from "./brief-image";
 import { briefImage, hslOf } from "./brief-image";
 import type { TemplateFixture } from "./fixtures";
 import {
+    completeFixture,
     FIXTURE_NOW,
     FIXTURE_TIME_ZONE,
     STARTER_SAMPLES,
@@ -140,9 +155,17 @@ export interface TemplateRender {
      * pictures; null for Classic.
      */
     look: LookId | null;
+    /** The colourway's header and footer layouts (KTD-6); null for today's. */
+    chrome: SiteChrome | null;
     navigation: SiteNavItem[];
     action: SiteHeaderAction | null;
     shopServes: boolean;
+    /**
+     * How to ask the sample business, for the layouts that offer it (Ask
+     * rows): its example.com email only, never a phone (honest by
+     * construction). Null for a real business's render.
+     */
+    reach: BusinessReach | null;
     footer: SiteFooterContent | null;
     sections: Section[];
     /**
@@ -179,7 +202,10 @@ interface RenderSample {
     context: TemplateContext;
     fixture: TemplateFixture | undefined;
     /** The page entries of the site's menu, after its section entries. */
-    menu: (built: InstantiatedTemplate) => SiteNavItem[];
+    menu: (
+        built: InstantiatedTemplate,
+        context: TemplateContext,
+    ) => SiteNavItem[];
     /**
      * Whether each empty photo slot is drawn as its brief. The gallery
      * does, to show what the design is for. The starter does not: its
@@ -187,6 +213,8 @@ interface RenderSample {
      * slot draws nothing and a product has no picture, as on the live site.
      */
     briefsAsPhotos: boolean;
+    /** The business a dressed template is shown as (Complete, KTD-7). */
+    profile?: CompleteProfile;
 }
 
 /** The titles the module pages start with (`page-kinds.ts` in the API). */
@@ -233,7 +261,27 @@ function starterMenu(
  * business with nothing switched on, `starter-shop`, `starter-salon`), which
  * are drawn from the starter new sites start from. Null for anything else.
  */
-function renderSample(templateId: string): RenderSample | null {
+function renderSample(
+    templateId: string,
+    profileId: string | undefined,
+): RenderSample | null {
+    if (templateId === COMPLETE_TEMPLATE_ID) {
+        // Any id it doesn't know is its first (Florist), never an error.
+        const profile =
+            completeProfile(profileId ?? "") ?? COMPLETE_PROFILES[0];
+        return {
+            template: completeTemplate,
+            name: profile.sample.name,
+            context: completeProfileContext(profile),
+            fixture: completeFixture(profile),
+            // The menu a site made from it starts with, for the business
+            // it is drawn for (its module pages follow what it has on).
+            menu: (built, context) =>
+                starterMenu(completeTemplate, context, built),
+            briefsAsPhotos: true,
+            profile,
+        };
+    }
     const starter = STARTER_SAMPLES[templateId];
     if (starter) {
         const template = getTemplate(STARTER_TEMPLATE_ID);
@@ -270,7 +318,8 @@ function renderSample(templateId: string): RenderSample | null {
  * Build one page. `null` when the id names neither a gallery template nor a
  * starter sample, the template has no such colourway, or it lays down no
  * page at `path` for its sample business. `styleId` absent: the first
- * colourway (or none, for a template without). `look` absent: Classic;
+ * colourway (or none, for a template without; a profile's own for
+ * Complete). `asked` (the look) absent: Classic, or a profile's own look;
  * otherwise the colourway in that look, its colours made safe as
  * publishing makes them (DEC-172, U16).
  */
@@ -278,23 +327,43 @@ export function templateRender(
     templateId: string,
     styleId: string | undefined,
     path: string,
-    look?: LookId,
+    asked?: LookId,
     /** Drawn for this business instead of the sample (DEC-216). */
     business?: TemplateBusiness,
+    /**
+     * A dressed template's business (Complete's profiles, KTD-7): its
+     * colourway when none is asked for, its look when none is given, its
+     * modules and its sample words. Unknown or absent: the first.
+     */
+    profileId?: string,
 ): TemplateRender | null {
-    const sample = renderSample(templateId);
+    const sample = renderSample(templateId, profileId);
     if (!sample) return null;
-    const { template, fixture } = sample;
+    const { template, fixture, profile } = sample;
     const context = business?.context ?? sample.context;
     const name = business?.context.organizationName ?? sample.name;
-    const preset = templateStylePreset(template, styleId);
+    const preset = templateStylePreset(template, styleId ?? profile?.styleId);
     if (preset === null) return null;
+    const look =
+        asked ??
+        (profile
+            ? defaultLookForTemplate(
+                  templateProfileKey(template.id, profile.id),
+              )
+            : undefined);
 
     // A look's Preview draws its board's pages and colours (DEC-182, the
     // DEC-172 amendment of 22 Oct), its showcase template's only.
     const showcase =
         look !== undefined && LOOK_SHOWCASE_TEMPLATE[look] === template.id;
-    const made = instantiateTemplate(template, context);
+    const instantiated = instantiateTemplate(template, context);
+    // A profile's sample words over the placeholders: a preview's only,
+    // and only for the sample. Drawn for a business, the placeholders stay,
+    // as a site made from it starts (KTD-6).
+    const made =
+        profile && !business
+            ? withCompleteProfileSample(profile, instantiated)
+            : instantiated;
     const built = showcase ? withLookShowcase(look, made) : made;
     const page = built.pages.find((p) => p.path === path);
     if (!page) return null;
@@ -328,6 +397,16 @@ export function templateRender(
         if (s.type === "enquiry" && !content.formId) {
             content.formId = "sample-form";
         }
+        // A button by its action (a v2 button, the band's) is given its
+        // address as publishing gives it; a sample has no pages to resolve.
+        const button = content.button as
+            { action?: CtaAction; href?: unknown } | undefined;
+        if (button?.action && typeof button.href !== "string") {
+            content.button = {
+                ...button,
+                href: ctaHref(button.action, () => undefined),
+            };
+        }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
         const own = business
@@ -344,9 +423,10 @@ export function templateRender(
     // What the sample business has on: the template's own list, or, for the
     // starter, the modules of the business it is drawn for. A business's
     // own: what it has on, and its services (the sample's while it has none).
-    const uses = business
-        ? (context.modules ?? [])
-        : (template.uses ?? context.modules ?? []);
+    const uses =
+        business || profile
+            ? (context.modules ?? [])
+            : (template.uses ?? context.modules ?? []);
     const ownServices = business?.services ?? [];
     const services =
         ownServices.length > 0 ? ownServices : (fixture?.services ?? []);
@@ -369,13 +449,21 @@ export function templateRender(
         name,
         styleVariables,
         look: look ?? null,
+        chrome: preStyle.chrome ?? null,
         // A gallery template's site has no menu of its own yet: what it
         // publishes with is its home page's labelled sections
-        // (`withInPageNavigation`). The starter starts with a real menu of
+        // (`withInPageNavigation`). The starter and Complete start with a real menu of
         // its pages (`sample.menu`), which those sections lead.
-        navigation: [...inPageNavigation(home.sections), ...sample.menu(built)],
+        navigation: [
+            ...inPageNavigation(home.sections),
+            ...sample.menu(built, context),
+        ],
         action,
         shopServes: sells,
+        reach:
+            !business && typeof context.contactEmail === "string"
+                ? { phone: null, whatsapp: null, email: context.contactEmail }
+                : null,
         footer: footerOf(template, business ? undefined : fixture, context),
         sections,
         frontDoor:
@@ -542,7 +630,13 @@ export function drawBriefs(
         ...size,
     };
     if (Array.isArray(out.images)) {
-        if (out.images.length === 0) out.images = [image];
+        // A lookbook's brief fills its row of tall looks, as its board does.
+        if (out.images.length === 0) {
+            out.images =
+                out.variant === "lookbook"
+                    ? [image, image, image, image]
+                    : [image];
+        }
     } else if (!(out.image as { src?: unknown } | undefined)?.src) {
         out.image = image;
     }

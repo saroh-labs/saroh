@@ -28,6 +28,16 @@ const PLATE: Record<LookId, string> = {
 };
 
 /**
+ * A name drawn as its mark (initials, a first letter) on a plate or tile:
+ * decoration, the name always set beside it as text. The caller gives its
+ * size. Merchant sites and the website editor draw theirs from this.
+ */
+export interface NameMarkProps {
+    name: string;
+    className?: string;
+}
+
+/**
  * A person's initials where their portrait would be (Phase 1: staff have a
  * name and a title, no photo). Decoration only: the name is always set
  * beside it as text, so the plate is `aria-hidden`. The caller gives its
@@ -37,10 +47,9 @@ export function InitialsPlate({
     name,
     look,
     className,
-}: {
-    name: string;
-    look: LookId;
-    className?: string;
+}: NameMarkProps & {
+    /** Absent: Classic's plate, a circle in the accent's tint (plan U16). */
+    look?: LookId;
 }) {
     return (
         <span
@@ -48,7 +57,9 @@ export function InitialsPlate({
             data-initials-plate=""
             className={cn(
                 "text-site-fg inline-flex shrink-0 select-none items-center justify-center leading-none",
-                PLATE[look],
+                look
+                    ? PLATE[look]
+                    : "font-site-heading rounded-full bg-[color-mix(in_srgb,hsl(var(--site-accent))_10%,hsl(var(--site-surface)))] font-semibold",
                 className,
             )}
         >
@@ -93,5 +104,63 @@ export function OwnerPhotoNote({
                 ) : null}
             </span>
         </p>
+    );
+}
+
+/**
+ * A person's initials in an arch on the accent (DEC-295, board FTT-People):
+ * what every person layout draws where their portrait would be, in Classic
+ * and every look. Round on top, square at the foot; the caller gives its
+ * shape (`aspect-[1/1.1]`) and type size. Decoration: the name is always
+ * set as text beside it.
+ */
+export function InitialsArch({ name, className }: NameMarkProps) {
+    return (
+        <span
+            aria-hidden="true"
+            data-initials-arch=""
+            className={cn(
+                "bg-site-accent text-site-accent-fg font-site-heading flex w-full select-none items-center justify-center rounded-b-sm rounded-t-full leading-none",
+                className,
+            )}
+        >
+            {initialsOf(name)}
+        </span>
+    );
+}
+
+/**
+ * A photo slot that has no photo but a brief (KTD-5, DEC-295): the words
+ * saying what the photograph will show, under "Photograph", on the
+ * border's tint, as the template renders draw it (`brief-image.ts`). The
+ * caller gives its shape. The merchant's alone (owner, 10 Dec): a caller
+ * draws it only when `isOwnerPreview`; on a live site a slot with no photo
+ * draws nothing, and its block lays itself out without it.
+ */
+export function PhotoBrief({
+    brief,
+    className,
+}: {
+    /** What the photograph will show; absent, only "Photograph". */
+    brief?: string | null;
+    className?: string;
+}) {
+    return (
+        <div
+            data-photo-brief=""
+            className={cn(
+                "bg-site-border text-site-fg grid w-full place-content-center justify-items-center gap-2 overflow-hidden p-6 text-center",
+                className,
+            )}
+        >
+            <span className="font-site-body text-[12px] uppercase tracking-[0.14em] opacity-70">
+                Photograph
+            </span>
+            {brief ? (
+                <span className="font-site-body max-w-[32ch] text-[15px] italic leading-snug [overflow-wrap:anywhere]">
+                    {brief}
+                </span>
+            ) : null}
+        </div>
     );
 }

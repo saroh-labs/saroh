@@ -32,6 +32,7 @@ describe("a refusal is not an error (setRefusalTest)", () => {
             description: undefined,
             duration: UNDO_MS,
             closeButton: true,
+            id: `refusal:${REFUSED}`,
         });
     });
 

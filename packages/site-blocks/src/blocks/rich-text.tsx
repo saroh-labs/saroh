@@ -1,11 +1,15 @@
-import type { RenderedRichText } from "@saroh/block-contract";
+import type { LookId, RenderedRichText } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
+import type { ReactNode } from "react";
 import { withElement } from "../element-theme";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
-import { FRONT_WRAP } from "./look-front";
+import { LAYOUT_SECTION } from "./layout-kit";
+import { FRONT_WRAP, said } from "./look-front";
+import { PhotoBrief } from "./no-photo";
 import { DESK_ONLY, PHONE_ONLY, phoneVersion } from "./phone-text";
+import { RichTextStatement } from "./rich-text-statement";
 
 /**
  * `richText` v1 — authored rich content.
@@ -27,10 +31,24 @@ import { DESK_ONLY, PHONE_ONLY, phoneVersion } from "./phone-text";
  * so we render the raw markdown as pre-wrapped text (escaped by React) rather
  * than risk emitting unsanitized HTML.
  */
+/**
+ * A text's h2 at the section heading size, as prose modifiers: Classic's
+ * `LAYOUT_H2_SIZE` (34px on a phone, 46px on a desk), and each look's
+ * `FRONT_TYPE` h2 size.
+ */
+const RICH_H2: Record<LookId | "classic", string> = {
+    classic:
+        "prose-h2:mb-5 prose-h2:mt-0 prose-h2:text-[calc(clamp(2.125rem,1.6vw_+_1.6rem,2.875rem)*var(--site-heading-scale))] prose-h2:font-semibold prose-h2:leading-[1.1] prose-h2:tracking-[-0.01em]",
+    folio: "prose-h2:mt-0 prose-h2:text-[calc(34px*var(--site-heading-scale,1))] prose-h2:leading-[1.06] min-[700px]:prose-h2:text-[calc(56px*var(--site-heading-scale,1))]",
+    quiet: "prose-h2:mt-0 prose-h2:text-[calc(36px*var(--site-heading-scale,1))] prose-h2:leading-[1.1] min-[700px]:prose-h2:text-[calc(56px*var(--site-heading-scale,1))]",
+    live: "prose-h2:mt-0 prose-h2:text-[calc(32px*var(--site-heading-scale,1))] prose-h2:leading-none min-[700px]:prose-h2:text-[calc(40px*var(--site-heading-scale,1))]",
+};
+
 export default function RichTextSection({
     content,
     align = "column",
     look,
+    isOwnerPreview = false,
 }: LookProps & {
     content: RenderedRichText;
     /**
@@ -41,6 +59,10 @@ export default function RichTextSection({
      */
     align?: "column" | "cards";
 }) {
+    // The statement layout (U4) sets the words itself, photo or not.
+    if (resolveVariant("richText", content) === "statement") {
+        return <RichTextStatement content={content} />;
+    }
     const cards = align === "cards";
     // The left-aligned look (template polish): the column at the page's
     // left edge, as the module page's intro already sits.
@@ -74,6 +96,16 @@ export default function RichTextSection({
      * fallbacks are the prose plugin's 1rem and no cap of its own, which is
      * what every text block has always drawn.
      */
+    /*
+     * The text's own h2 at the section heading size (DEC-295, board
+     * FTT-Text), the look's or Classic's; not where the site sets them as
+     * labels, nor under a photo band's caption.
+     */
+    const h2 =
+        content.headingStyle === "label" ||
+        (content.imageSide === "above" && look && content.image?.src)
+            ? ""
+            : ` ${RICH_H2[look ?? "classic"]}`;
     const proseOf = (value: string, only?: string) =>
         content.format === "html" ? (
             <div
@@ -82,7 +114,7 @@ export default function RichTextSection({
                    text colour (#189), and `dark:prose-invert` is gone with
                    them: once a palette is chosen, a visitor's OS setting
                    must not repaint a storefront its owner picked. */
-                className={`${only ? `${only} ` : ""}prose prose-headings:font-site-heading prose-headings:text-site-fg prose-p:text-site-fg/80 prose-a:text-site-accent-text prose-strong:text-site-fg prose-li:text-site-fg/80 max-w-[var(--site-measure,none)] text-[length:var(--site-body-size,1rem)]${labels}`}
+                className={`${only ? `${only} ` : ""}prose prose-headings:font-site-heading prose-headings:text-site-fg prose-p:text-site-fg/80 prose-a:text-site-accent-text prose-strong:text-site-fg prose-li:text-site-fg/80 max-w-[var(--site-measure,none)] text-[length:var(--site-body-size,1rem)]${h2}${labels}`}
                 // Sanitized at publish (see the safety note above).
                 dangerouslySetInnerHTML={{ __html: value }}
             />
@@ -134,11 +166,31 @@ export default function RichTextSection({
     ) : null;
 
     /*
-     * Without a photo this is the single column it has always been, markup
-     * and all: every text block published before photos existed draws
-     * exactly as it did (the G5 snapshot holds it).
+     * Without a photo it is one column of words, in the page's column like
+     * every section (DEC-295): centred (FTT-Text A), or on the page's left
+     * edge (`left`, FTT-Text B).
      */
     const image = content.image?.src ? content.image : null;
+    // No photo but a brief (KTD-5, DEC-295): in the owner's preview the
+    // brief where the photo goes, beside the text; a visitor never sees a
+    // brief, and gets the single column.
+    const brief = image || !isOwnerPreview ? null : said(content.imageBrief);
+    if (!image && brief) {
+        return (
+            <TextBeside
+                media={
+                    <PhotoBrief
+                        brief={brief}
+                        className="aspect-[4/5] rounded-[var(--site-radius-photo,var(--site-radius))] md:aspect-[3/4]"
+                    />
+                }
+                photoLeft={content.imageSide === "left"}
+            >
+                {text}
+                {callout}
+            </TextBeside>
+        );
+    }
     if (!image) {
         return wide ? (
             <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
@@ -148,9 +200,13 @@ export default function RichTextSection({
                 </div>
             </section>
         ) : (
-            <section className="mx-auto w-full max-w-screen-md px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                {text}
-                {callout}
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                {/* The centred column (FTT-Text A): centred words and
+                    the reading width, inside the page's column. */}
+                <div className="mx-auto max-w-[42rem] text-center [&_.prose]:mx-auto">
+                    {text}
+                    {callout}
+                </div>
             </section>
         );
     }
@@ -233,7 +289,7 @@ export default function RichTextSection({
                         sizes: "(min-width: 1280px) 1280px, 100vw",
                     }),
                 )}
-                className="bg-site-surface mb-8 aspect-video h-auto w-full rounded-[var(--site-radius)] object-cover"
+                className="bg-site-surface rounded-site-photo mb-8 aspect-video h-auto w-full object-cover"
             />
         );
         return wide ? (
@@ -245,10 +301,12 @@ export default function RichTextSection({
                 </div>
             </section>
         ) : (
-            <section className="mx-auto w-full max-w-screen-md px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                {photo}
-                {text}
-                {callout}
+            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+                <div className="mx-auto max-w-screen-md">
+                    {photo}
+                    {text}
+                    {callout}
+                </div>
             </section>
         );
     }
@@ -260,17 +318,12 @@ export default function RichTextSection({
      */
     const photoLeft = content.imageSide === "left";
     return (
-        <section
-            className={
-                cards
-                    ? "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-                    : "mx-auto w-full max-w-screen-lg px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-            }
-        >
-            <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
-                {/* Remote publication images from arbitrary tenant origins —
-                    a plain <img>, as the hero's, avoids next/image's
-                    per-domain allowlist. */}
+        <TextBeside
+            photoLeft={photoLeft}
+            media={
+                // Remote publication images from arbitrary tenant origins —
+                // a plain <img>, as the hero's, avoids next/image's
+                // per-domain allowlist.
                 <img
                     src={image.src}
                     alt={image.alt ?? ""}
@@ -285,19 +338,47 @@ export default function RichTextSection({
                             placeholder: image.placeholder,
                             widths: image.widths,
                             focus: image.focus,
-                            sizes: "(min-width: 768px) 50vw, 100vw",
+                            sizes: "(min-width: 768px) 45vw, 100vw",
                         }),
                     )}
-                    className={
-                        photoLeft
-                            ? "h-auto w-full rounded-[var(--site-radius)] object-cover"
-                            : "h-auto w-full rounded-[var(--site-radius)] object-cover md:order-last"
-                    }
+                    className="aspect-[4/5] h-auto w-full rounded-[var(--site-radius-photo,var(--site-radius))] object-cover md:aspect-[3/4]"
                 />
-                <div className="min-w-0">
-                    {text}
-                    {callout}
+            }
+        >
+            {text}
+            {callout}
+        </TextBeside>
+    );
+}
+
+/**
+ * The text beside its photo, or the photo's brief (board FTT-Text C): in
+ * the page's column, 5:6, on the side the merchant chose (the right unless
+ * they said left). On a phone the two stack, photo first.
+ */
+function TextBeside({
+    media,
+    photoLeft,
+    children,
+}: {
+    media: ReactNode;
+    photoLeft: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <section className={LAYOUT_SECTION}>
+            <div
+                className={cn(
+                    "grid items-center gap-8 md:gap-12 lg:gap-20",
+                    photoLeft
+                        ? "md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+                        : "md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]",
+                )}
+            >
+                <div className={cn("min-w-0", !photoLeft && "md:order-last")}>
+                    {media}
                 </div>
+                <div className="min-w-0">{children}</div>
             </div>
         </section>
     );

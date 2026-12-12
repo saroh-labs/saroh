@@ -171,6 +171,17 @@ export function AccountRow({
 }
 
 /**
+ * A list row that is one target (board C, plan 2026-12-07-001 U13): the
+ * whole row opens the thing, never only its title. The row open beside the
+ * list says so (`aria-current`) with a tint of the merchant's accent.
+ */
+export const rowLink = cn(
+    "border-site-border text-site-fg -mx-2 flex min-h-11 cursor-pointer items-start gap-3 border-t px-2 py-3 text-left no-underline hover:bg-[color-mix(in_srgb,hsl(var(--site-fg))_5%,transparent)] active:bg-[color-mix(in_srgb,hsl(var(--site-fg))_9%,transparent)] aria-[current=true]:bg-[color-mix(in_srgb,hsl(var(--site-accent))_10%,transparent)]",
+    MOTION,
+    focusRing,
+);
+
+/**
  * A card's main and secondary buttons: 44px, so a finger finds them. The
  * accent is for the one thing a card most wants done.
  */
@@ -194,6 +205,43 @@ export const smallButton = cn(
     MOTION,
     focusRing,
 );
+
+/**
+ * Join video call (U13): the booking's main thing while an online one is
+ * to come. It opens a new tab, so it shows lucide's ExternalLink and says
+ * so to a screen reader. `className` is the button's look.
+ */
+export function JoinCallLink({
+    href,
+    className,
+}: {
+    href: string;
+    className: string;
+}) {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(className, "gap-1.5")}
+        >
+            Join video call
+            <span className="sr-only"> (opens in a new tab)</span>
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="size-4 shrink-0"
+            >
+                <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+        </a>
+    );
+}
 
 /** A row's one main thing to do ("Pay now", "Book this place"). */
 export const smallPrimaryButton = cn(

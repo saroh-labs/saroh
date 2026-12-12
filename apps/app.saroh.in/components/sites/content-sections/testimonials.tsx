@@ -7,8 +7,11 @@ import { Textarea } from "@saroh/ui/textarea";
 import { StarRating } from "@/components/shared/fields/star-rating";
 import type { TestimonialsContent } from "@/lib/sites/service";
 
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
+
+import { TextPhotoFields } from "./text-photo";
 
 /** The contract's cap, so "Add" stops where the save would start failing. */
 const MAX_ITEMS = 12;
@@ -32,6 +35,67 @@ export function TestimonialsFields({
                 />
             </Field>
 
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Beside the quote."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
+            {c.variant === "photo" ? (
+                <>
+                    <Field label="Link under the quote">
+                        <Input
+                            value={c.link ?? ""}
+                            onChange={(e) =>
+                                patch({ link: e.target.value || undefined })
+                            }
+                            placeholder="/book or https://…"
+                        />
+                    </Field>
+                    <Field label="Its words">
+                        <Input
+                            value={c.linkLabel ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    linkLabel: e.target.value || undefined,
+                                })
+                            }
+                            placeholder="See the class"
+                            maxLength={40}
+                        />
+                    </Field>
+                </>
+            ) : null}
+            {/* The Reviews layout's words (owner, 10 Dec). */}
+            {c.variant === "reviews" ? (
+                <>
+                    <LayoutWordField
+                        field="boughtLabel"
+                        label="Word after a name"
+                        value={c.boughtLabel}
+                        fallback="bought"
+                        onChange={(boughtLabel) => patch({ boughtLabel })}
+                    />
+                    <LayoutWordField
+                        field="replyLabel"
+                        label="Word before your reply"
+                        value={c.replyLabel}
+                        fallback="Reply:"
+                        onChange={(replyLabel) => patch({ replyLabel })}
+                    />
+                    <LayoutWordField
+                        field="starsLabel"
+                        label="Beside each star bar ({n} is the stars)"
+                        value={c.starsLabel}
+                        fallback="{n} stars"
+                        onChange={(starsLabel) => patch({ starsLabel })}
+                    />
+                </>
+            ) : null}
             <RepeatedItems
                 items={c.items}
                 onChange={(items) => patch({ items })}
@@ -45,6 +109,7 @@ export function TestimonialsFields({
                     <>
                         <Field label="Quote">
                             <Textarea
+                                grow
                                 value={item.quote}
                                 onChange={(e) => set({ quote: e.target.value })}
                                 rows={3}

@@ -421,8 +421,21 @@ describe("booking block — Next open (U6)", () => {
         };
     }
 
+    /** The service read first, for the meta row (DEC-295). */
+    const service = () =>
+        json([
+            {
+                id: "svc_1",
+                name: "Consultation",
+                description: null,
+                durationMinutes: 45,
+                priceCents: 90000,
+                currency: "INR",
+            },
+        ]);
+
     it("shows the next three open days, links each time and day, and the owner's note", async () => {
-        stubFetch(json(fortnight([1, 2, 4, 6], [0, 5])));
+        stubFetch(service(), json(fortnight([1, 2, 4, 6], [0, 5])));
         render(
             <BookingSection
                 siteId="site_1"
@@ -439,12 +452,19 @@ describe("booking block — Next open (U6)", () => {
             "/book?service=svc_1&date=2026-11-18&start=10%3A00",
         );
         expect(screen.getByText("Tomorrow")).toBeTruthy();
+        // The board's left column: the service's length and price.
+        expect(
+            document.querySelector("[data-booking-meta]")?.textContent,
+        ).toMatch(/45 min.*₹900/);
+        expect(screen.getByText("Every time shown is open")).toBeTruthy();
+        // Each day in the strip says its word: a count, Closed or Full.
+        expect(screen.getAllByText("1 time").length).toBeGreaterThan(0);
         // Three days only; the fourth open day is in the strip, not a row.
         expect(
             screen.queryByRole("link", { name: /Mon 23 Nov at/ }),
         ).toBeNull();
         expect(
-            screen.getByRole("link", { name: "Mon 23 Nov, open times" }),
+            screen.getByRole("link", { name: "Mon 23 Nov, 1 time" }),
         ).toHaveAttribute("href", "/book?service=svc_1&date=2026-11-23");
         // Today is closed: greyed, plain, not a link.
         expect(screen.getByLabelText("Tue 17 Nov, closed").tagName).toBe(
@@ -461,7 +481,7 @@ describe("booking block — Next open (U6)", () => {
     });
 
     it("with nothing open in two weeks, says so and asks", async () => {
-        stubFetch(json(fortnight([])));
+        stubFetch(service(), json(fortnight([])));
         render(
             <BookingSection
                 siteId="site_1"

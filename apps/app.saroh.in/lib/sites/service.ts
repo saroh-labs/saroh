@@ -4,6 +4,7 @@ import type { PlanRefusal } from "@/lib/billing/refusal";
 import { planRefusalOf } from "@/lib/billing/refusal";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import type { SiteStyleAccess } from "@/lib/sites/style-access";
+import type { SiteFontFiles } from "@saroh/block-contract";
 
 // Re-exported so callers keep one import site for "everything about a site",
 // while the pure half stays in a module a client component can reach.
@@ -45,9 +46,11 @@ export type {
  * start demanding their entries instead of silently accepting six.
  */
 import type {
+    FeatureIcon,
     FirstPhoto,
     HeroPanelKind,
     LookId,
+    RouteModuleStates,
     SectionType,
 } from "@saroh/block-contract";
 import type { SiteChangeKind } from "./pending";
@@ -116,6 +119,7 @@ export interface HeroContent {
 
 /** What a hero's answer panel answers first (mirror of the contract). */
 export interface HeroPanel {
+    /** Shelf (U2) is stored before the Shelf layout draws it. */
     kind: HeroPanelKind;
     /** Same-day call's line; absent, the contract's default words. */
     words?: string;
@@ -124,6 +128,12 @@ export interface HeroPanel {
     /** Pickup's "Order by 9 pm" and where. */
     orderBy?: string;
     where?: string;
+    /** The Shelf's products by id, up to three (U2). */
+    productIds?: string[];
+    /** The Shelf's own words (5 Dec); absent, the defaults. */
+    viewLabel?: string;
+    shopLabel?: string;
+    shopLine?: string;
 }
 
 export interface RichTextContent {
@@ -143,7 +153,14 @@ export interface RichTextContent {
     phoneBody?: string;
 }
 
-export type CtaContent = CtaValue;
+/** `cta` — a button, and a photo for the photo layout (U2). */
+export type CtaContent = CtaValue & {
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The band's own heading and line (5 Dec); absent, composed words. */
+    heading?: string;
+    text?: string;
+};
 
 export type GalleryLayout = "grid" | "carousel" | "masonry";
 
@@ -164,6 +181,9 @@ export interface GalleryContent {
     layout?: GalleryLayout;
     /** What photographs belong here, until there are some (KTD-5). */
     imageBrief?: string;
+    /** The feature layout's heading and line (5 Dec). */
+    title?: string;
+    intro?: string;
 }
 
 /** One point in a features section (mirror of the section contract). */
@@ -172,6 +192,8 @@ export interface FeatureItem {
     body?: string;
     /** A figure the point stands on — a rate, a span (template polish). */
     value?: string;
+    /** A line icon from the house set (U2); absent, none. */
+    icon?: FeatureIcon;
 }
 
 /** `features` — a heading over a set of short, titled points. */
@@ -183,6 +205,8 @@ export interface FeaturesContent {
     columns?: 1 | 2;
     /** A muted line under the points. */
     note?: string;
+    /** One button under the points (U2). */
+    button?: CtaValue;
 }
 
 /** One question in an FAQ section (mirror of the section contract). */
@@ -196,6 +220,13 @@ export interface FaqContent {
     heading?: string;
     intro?: string;
     items: FaqItem[];
+    /** Call, WhatsApp and Message beside the answers (U2). */
+    showAsk?: boolean;
+    /** The ways to ask's line and buttons' words (5 Dec). */
+    askLine?: string;
+    callLabel?: string;
+    whatsappLabel?: string;
+    messageLabel?: string;
 }
 
 /** One quote in a testimonials section (mirror of the section contract). */
@@ -211,6 +242,16 @@ export interface TestimonialItem {
 export interface TestimonialsContent {
     heading?: string;
     items: TestimonialItem[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The photo layout's link under the quote, and its words. */
+    link?: string;
+    linkLabel?: string;
+    /** The reviews layout's words: "bought", "Reply:", "{n} stars". */
+    boughtLabel?: string;
+    replyLabel?: string;
+    starsLabel?: string;
 }
 
 /** One piece of work in a projects section (mirror of the section contract). */
@@ -228,6 +269,9 @@ export interface ProjectItem {
     year?: string;
     role?: string;
     meta?: string;
+    /** Who it was for and how big, for the case rows layout (U2). */
+    client?: string;
+    size?: string;
 }
 
 /** `projects` — the merchant's own work, typed in (K11). Up to 24. */
@@ -236,6 +280,12 @@ export interface ProjectsContent {
     items: ProjectItem[];
     /** "5 projects across 8 years" beside the title. */
     showCount?: boolean;
+    /** The case rows layout's line, labels and link words (5 Dec). */
+    intro?: string;
+    roleLabel?: string;
+    clientLabel?: string;
+    sizeLabel?: string;
+    linkLabel?: string;
 }
 
 /** `contact` — where to find the business and how to reach it. */
@@ -266,6 +316,9 @@ export interface ServicesListContent {
     buttonLabel?: string;
     /** "Show a Book button" (A5). Absent: shown. */
     showBook?: boolean;
+    /** The Next open look's words (5 Dec). Absent: its defaults. */
+    nothingOpenText?: string;
+    askLabel?: string;
     /** The price card's lines around the service's price (template polish). */
     modeLine?: string;
     followUpLine?: string;
@@ -290,6 +343,10 @@ export interface VisitUsContent {
     showHours?: boolean;
     /** A line of the owner's own under the address. */
     extraLine?: string;
+    /** The headline layout's button words (5 Dec). */
+    directionsLabel?: string;
+    callLabel?: string;
+    whatsappLabel?: string;
 }
 
 /**
@@ -315,6 +372,10 @@ export interface JournalContent {
     archiveLimit?: number;
     /** This year's dates without the year. */
     shortDates?: boolean;
+    /** The lead-and-two layout's link to every post (5 Dec). */
+    indexLabel?: string;
+    /** The lead layout's button to the whole post (10 Dec). */
+    continueLabel?: string;
 }
 
 /**
@@ -336,6 +397,11 @@ export interface PlansContent {
     show?: "plans" | "packs" | "both";
     /** The compare look's rows: per plan or pack id, the cell's words. */
     includes?: { label: string; cells?: { id: string; words?: string }[] }[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The club layout's line under the featured plan's button (5 Dec). */
+    leadNote?: string;
 }
 
 /**
@@ -363,6 +429,9 @@ export interface ProductGridContent {
     showAvailability?: boolean;
     /** A line under the products. */
     note?: string;
+    /** A line under the title, and the shop link's words (DEC-295). */
+    intro?: string;
+    moreLabel?: string;
     /** The owner's own cut-off line, "Order by 9 pm" (DEC-172, U11). */
     cutOff?: string;
     /** `bare`: the even grid without a card. Absent: the card. */
@@ -375,6 +444,9 @@ export interface ProductGridContent {
     addInPlace?: boolean;
     /** The owner's Pre-order tag words. */
     preorderWords?: string;
+    /** The list layout's button on every row, and its style (5 Dec). */
+    rowButton?: boolean;
+    buttonStyle?: "primary" | "secondary" | "soft" | "link";
 }
 
 /**
@@ -399,6 +471,16 @@ export interface TimetableContent {
     serviceIds?: string[];
     showTrainer?: boolean;
     showPlacesLeft?: boolean;
+    /** Offer the waitlist on a full class (5 Dec). Absent: on. */
+    showWaitlist?: boolean;
+    /** The layouts' words (5 Dec). Absent: each layout's default. */
+    bookLabel?: string;
+    waitlistLabel?: string;
+    weekLinkLabel?: string;
+    emptyText?: string;
+    /** The By class layout's class pack line and link (D19). */
+    packLine?: string;
+    packLinkLabel?: string;
     /** Monday to Friday only (template polish). */
     weekdaysOnly?: boolean;
     /** "13 sessions across 5 days" under the title. */
@@ -440,6 +522,8 @@ export interface PersonContent {
     asTitle?: boolean;
     /** The team look's heading. */
     title?: string;
+    /** A line under the heading, for the statement layout (U2). */
+    intro?: string;
     /** The team look's other people. */
     people?: PersonMember[];
 }
@@ -459,7 +543,13 @@ export interface PersonMember {
 }
 
 /** The field types an enquiry form supports (mirror of the section contract). */
-export type EnquiryFieldType = "text" | "email" | "tel" | "textarea";
+export type EnquiryFieldType =
+    | "text"
+    | "email"
+    | "tel"
+    | "textarea"
+    // Pick one of `options` (U6).
+    | "choice";
 
 /** One authored field in an enquiry section (snapshot of the backing Form). */
 export interface EnquiryField {
@@ -467,6 +557,8 @@ export interface EnquiryField {
     label: string;
     type: EnquiryFieldType;
     required?: boolean;
+    /** A choice field's options, one a line as the editor holds them. */
+    options?: string[];
 }
 
 /**
@@ -482,6 +574,20 @@ export interface EnquiryContent {
     submitLabel?: string;
     successMessage?: string;
     fields: EnquiryField[];
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The line over the reason chips, for the reason layout (U2). */
+    reasonLine?: string;
+    /** The split layout's Call and WhatsApp words (5 Dec). */
+    callLabel?: string;
+    whatsappLabel?: string;
+    /** The split layout's notes beside them, and the line beside Send. */
+    callNote?: string;
+    whatsappNote?: string;
+    replyLine?: string;
+    /** A required box's mark on the 5 Dec layouts ("(needed)"). */
+    neededLabel?: string;
 }
 
 /**
@@ -503,6 +609,22 @@ export interface BookingContent {
     successMessage?: string;
     /** The owner's "Before you book" note. */
     beforeYouBook?: string;
+    /** A photo for the photo layouts (U2), and its brief until it has one. */
+    image?: ImageValue;
+    imageBrief?: string;
+    /** The 5 Dec layouts' words; absent, each layout's default. */
+    nextOpenLabel?: string;
+    bookLabel?: string;
+    allTimesLabel?: string;
+    pickDayLabel?: string;
+    pickTimeLabel?: string;
+    nextLabel?: string;
+    rangeLabel?: string;
+    /** Next open's line beside its heading (DEC-295). */
+    openNote?: string;
+    callLabel?: string;
+    whatsappLabel?: string;
+    messageLabel?: string;
 }
 
 /** Content shape keyed by section type. */
@@ -861,6 +983,12 @@ export interface SiteDetail extends SiteSummary {
      * and on (DEC-057). Absent from an older API, which reads as not.
      */
     packsBlockOffered?: boolean;
+    /**
+     * Whether the shop and bookings are on (KTD-9), the states the
+     * pre-publish check reads, for the hint under a button to `/shop`,
+     * `/checkout` or `/book`. Absent from an older API: nothing is said.
+     */
+    routeModules?: RouteModuleStates;
     /**
      * The template the site was made from and the style chosen with it
      * (industry templates, KTD-7). Null for a site made before that was
@@ -2705,6 +2833,39 @@ export async function updateSiteFooter(
     } | null;
     if (res.ok && data?.id) return { ok: true, data: { id: data.id } };
     return { ok: false, ...readError(data, "Couldn't save the footer.") };
+}
+
+/** A Google family's files, as the font picker asks for them (DEC-295). */
+export interface PreparedSiteFont {
+    family: string;
+    /** False while Saroh is still fetching it: "Font is being prepared". */
+    ready: boolean;
+    files: SiteFontFiles | null;
+}
+
+export async function prepareSiteFont(
+    siteId: string,
+    family: string,
+): Promise<SitesResult<PreparedSiteFont>> {
+    const base = await sitesBase();
+    if (!base)
+        return {
+            ok: false,
+            error: "No business is open. Choose one and try again.",
+        };
+    const res = await apiFetch(`${base}/${siteId}/fonts`, {
+        method: "POST",
+        body: JSON.stringify({ family }),
+    });
+    const data = (await res.json().catch(() => null)) as
+        (PreparedSiteFont & { message?: string; error?: string }) | null;
+    if (res.ok && data?.family) {
+        return {
+            ok: true,
+            data: { family: data.family, ready: data.ready, files: data.files },
+        };
+    }
+    return { ok: false, ...readError(data, "Couldn't prepare that font.") };
 }
 
 export async function updateSiteStyle(

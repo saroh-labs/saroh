@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import type { CheckoutQuote, QuoteLine } from "./api";
 import { BagLines, lineGstWords } from "./bag-lines";
+import { FreeDeliveryBar } from "./look-bag";
+import { LookOrderPlaced } from "./look-placed";
 import type { OrderConfirmationData } from "./order-confirmation";
-import { OrderConfirmation } from "./order-confirmation";
 import { SheetFrame } from "./sheet-frame";
 
 /**
@@ -83,6 +84,42 @@ describe("the bag's lines", () => {
     });
 });
 
+describe("the way to free delivery in a look's bag (Bag A)", () => {
+    it("says what is left and draws how far the bag has come", () => {
+        render(
+            <FreeDeliveryBar
+                quote={{
+                    ...quoteOf([line("Crate")]),
+                    freeDelivery: { over: "999.00", short: "119.00" },
+                }}
+            />,
+        );
+        expect(screen.getByText(/more for free delivery\./).textContent).toBe(
+            "Add ₹119 more for free delivery.",
+        );
+        const bar = screen.getByRole("progressbar", {
+            name: "Towards free delivery",
+        });
+        expect(bar).toHaveAttribute("aria-valuenow", "880");
+        expect(bar).toHaveAttribute("aria-valuemax", "999");
+    });
+
+    it("says nothing once it is reached, or with no such amount", () => {
+        const { container } = render(
+            <>
+                <FreeDeliveryBar
+                    quote={{
+                        ...quoteOf([line("Crate")]),
+                        freeDelivery: { over: "999.00", short: null },
+                    }}
+                />
+                <FreeDeliveryBar quote={quoteOf([line("Crate")])} />
+            </>,
+        );
+        expect(container).toBeEmptyDOMElement();
+    });
+});
+
 describe("a sheet that says it worked", () => {
     it("opens on a tick in the site's accent, over its title", () => {
         render(
@@ -136,7 +173,7 @@ const ORDER: OrderConfirmationData = {
 describe("the order page as a moment", () => {
     it("opens a placed order on a mark in the site's accent", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Rye & Co."
             />,
@@ -149,7 +186,7 @@ describe("the order page as a moment", () => {
 
     it("draws no mark on an order that was refunded", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: { ...ORDER, refunded: true } }}
                 businessName="Rye & Co."
             />,
@@ -159,7 +196,7 @@ describe("the order page as a moment", () => {
 
     it("says a failed read as an alert and offers Try again on its own address, ahead of the way back", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: false, reason: "unavailable" }}
                 businessName="Rye & Co."
                 retryHref="/shop/order/ord_1"
@@ -180,7 +217,7 @@ describe("the order page as a moment", () => {
         "offers no Try again when the order is %s: asking again wouldn't mend it",
         (reason) => {
             render(
-                <OrderConfirmation
+                <LookOrderPlaced
                     lookup={{ ok: false, reason }}
                     businessName="Rye & Co."
                     retryHref="/shop/order/ord_1"

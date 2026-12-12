@@ -12,8 +12,6 @@ export const quietFill =
     "bg-[color-mix(in_srgb,hsl(var(--site-fg))_7%,hsl(var(--site-bg)))]";
 export const inputFill =
     "bg-[color-mix(in_srgb,hsl(var(--site-fg))_3%,hsl(var(--site-surface)))]";
-export const onDarkMuted =
-    "text-[color-mix(in_srgb,hsl(var(--site-bg))_72%,hsl(var(--site-fg)))]";
 export const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-fg focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
@@ -51,16 +49,57 @@ export const textAction = cn(
     focusRing,
 );
 
-/** The confirm button: the accent when it can go, quiet when it cannot. */
-export function confirmClasses(blocked: boolean): string {
+// ── Classic's shapes for the shared look screens (plan U16) ──────────────
+//
+// A page with no look draws the look screens (the shop listing, a product's
+// action, the bag, checkout, order placed, the booking frames) in these:
+// Classic's own sheet button, quiet button, text action and field, so the
+// screens read as Classic, not as a look with its marks taken off. The
+// looks never read them. Picked by `shopStyles` / `bookStyles`.
+
+/** Classic's filled button (the bag sheet's `sheetButton`), without its layout. */
+export function classicPrimary(off: boolean): string {
     return cn(
-        "h-[45px] rounded-[calc(var(--site-radius)+7px)] font-semibold transition-[color,background-color,opacity,transform] duration-100 ease-out",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-fg",
-        blocked
-            ? cn(
-                  "cursor-not-allowed bg-[color-mix(in_srgb,hsl(var(--site-bg))_14%,hsl(var(--site-fg)))]",
-                  onDarkMuted,
-              )
-            : "bg-site-accent text-site-accent-fg cursor-pointer hover:opacity-90 active:scale-[0.98]",
+        "inline-flex h-[52px] items-center justify-center gap-3 rounded-[calc(var(--site-radius)+10px)] px-6 text-base font-bold tabular-nums transition-[opacity,transform] duration-100",
+        focusRing,
+        off
+            ? cn("text-site-muted cursor-not-allowed", quietFill)
+            : "bg-site-accent text-site-accent-fg cursor-pointer hover:opacity-90 active:scale-[0.99]",
     );
 }
+
+/** Classic's quiet button, centred for a word or two. */
+export const classicOutline = cn(
+    quietButton,
+    "justify-center gap-2 whitespace-nowrap",
+);
+
+/** Classic's field (the bag's address fields), without its gap above. */
+export const classicField = cn(
+    "border-site-border text-site-fg placeholder:text-site-muted block h-11 w-full rounded-[calc(var(--site-radius)+8px)] border px-3 text-base",
+    inputFill,
+    focusRing,
+);
+
+/** Classic's small heading over a group: "Pay with", "Classes". */
+export const classicLabel =
+    "text-site-muted text-xs font-bold uppercase tracking-[0.08em]";
+
+/** Classic's round icon button: the sheet's close. 44px. */
+export const classicIcon = cn(
+    "text-site-fg inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:opacity-80 active:scale-95",
+    quietFill,
+    focusRing,
+);
+
+/** Classic's card edge, for a panel on the shared screens. */
+export const classicPanel =
+    "bg-site-surface border-site-border rounded-[calc(var(--site-radius)+14px)] border";
+
+/** Classic's page title (the shop's). */
+export const classicTitle =
+    "font-site-heading text-site-fg text-[calc(clamp(2rem,7vw,2.875rem)*var(--site-heading-scale,1))] font-semibold leading-[1.08] tracking-[-0.02em] [text-wrap:balance]";
+
+/** Classic's step heading (a booked or paying card's). */
+export const classicHeading =
+    "font-site-heading text-[calc(1.5rem*var(--site-heading-scale,1))] font-semibold leading-[1.15] tracking-[-0.03em] [text-wrap:balance]";

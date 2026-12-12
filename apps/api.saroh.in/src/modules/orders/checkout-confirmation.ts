@@ -5,6 +5,8 @@ import { prisma, runInOrgContext } from "@saroh/database";
 import { fromMinor, toMinor, toMoneyString } from "../../common/money";
 import type { GstOnPrice } from "../invoices/gst-price";
 import { orderLineGst } from "../invoices/line-gst-words";
+import type { TrackStep } from "../site-accounts/account-track";
+import { orderTrack } from "../site-accounts/account-track";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import type { NoticeReach } from "../site-accounts/notice-reach";
 import { contactReach } from "../site-accounts/notice-reach";
@@ -97,6 +99,16 @@ export interface CheckoutConfirmation {
      */
     paidOnline: boolean;
     /**
+     * The GSTIN they gave at checkout for this order's invoice (U1); null
+     * without one. Read only by the order's own customer, as all of this is.
+     */
+    gstin: string | null;
+    /**
+     * Where it stands (U2): its type's steps, each done, now or next, from
+     * the same builder as the account's Track (`account-track.ts`).
+     */
+    steps: TrackStep[];
+    /**
      * How the customer hears about this order (A14's reach, for the
      * "order placed" notice): by email when the business's own provider
      * sends one, in their account, or not at all. The page says which,
@@ -123,6 +135,11 @@ export interface ConfirmationRow {
     paymentStatus: string;
     payOnHandover?: boolean;
     fulfilment: string;
+    /** The order's stage and status, for its steps (U2). */
+    stage: string;
+    status: string;
+    courierName: string | null;
+    trackingNumber: string | null;
     deliveryName: string | null;
     deliveryLine1: string | null;
     deliveryLine2: string | null;
@@ -130,6 +147,8 @@ export interface ConfirmationRow {
     deliveryState: string | null;
     deliveryPostalCode: string | null;
     deliveryCountry: string | null;
+    /** Absent from a row read before U1. */
+    gstin?: string | null;
     store: {
         name: string;
         settings: { address: string | null; openingHours?: unknown } | null;
@@ -233,6 +252,18 @@ export function confirmationView(row: ConfirmationRow): CheckoutConfirmation {
                 ? (onHandoverLabel(type) ?? "Pay when it reaches you")
                 : null,
         paidOnline: !row.payOnHandover && row.paymentStatus === "PAID",
+        gstin: clean(row.gstin),
+        steps: orderTrack({
+            number: row.orderId,
+            placedAt: row.paidAt ?? row.createdAt,
+            fulfilment: row.fulfilment,
+            stage: row.stage,
+            status: row.status,
+            paymentStatus: row.paymentStatus,
+            courierName: row.courierName,
+            trackingNumber: row.trackingNumber,
+            collectFrom: clean(row.store.settings?.address),
+        }).steps,
     };
 }
 
@@ -279,6 +310,10 @@ export class CheckoutConfirmationService {
                     paymentStatus: true,
                     payOnHandover: true,
                     fulfilment: true,
+                    stage: true,
+                    status: true,
+                    courierName: true,
+                    trackingNumber: true,
                     deliveryName: true,
                     deliveryLine1: true,
                     deliveryLine2: true,
@@ -286,6 +321,7 @@ export class CheckoutConfirmationService {
                     deliveryState: true,
                     deliveryPostalCode: true,
                     deliveryCountry: true,
+                    gstin: true,
                     store: {
                         select: {
                             name: true,

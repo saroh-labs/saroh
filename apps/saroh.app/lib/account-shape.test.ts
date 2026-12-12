@@ -99,6 +99,24 @@ describe("homeResult", () => {
         });
         expect(homeResult(null)).toBe(null);
     });
+
+    it("reads Next up's due and video link only as a Bookings row does", () => {
+        const next = (extra: object) =>
+            homeResult({
+                nextBooking: { ok: true, value: { ...booking, ...extra } },
+                classes: { ok: true, value: null },
+                orders: { ok: true, value: [] },
+                plan: { ok: true, value: null },
+            })?.nextBooking?.ok;
+        expect(
+            next({
+                due: { amount: "800.00", currency: "INR" },
+                meetingUrl: "https://meet.google.com/abc-defg-hij",
+            }),
+        ).toBe(true);
+        expect(next({ meetingUrl: "javascript:alert(1)" })).toBe(false);
+        expect(next({ due: { amount: "lots", currency: "INR" } })).toBe(false);
+    });
 });
 
 describe("orders and Track (A7)", () => {
@@ -197,6 +215,43 @@ describe("orders and Track (A7)", () => {
             }),
         ).toBe(null);
         expect(orderDetailResult(null)).toBe(null);
+    });
+
+    it("reads line photos and Order again, and an older API without them (U2)", () => {
+        const photo = { url: "https://cdn.example.com/a.jpg", alt: null };
+        const line = {
+            name: "Sourdough",
+            quantity: 2,
+            kind: "product",
+            visits: null,
+            photo,
+            productId: "p1",
+            variantId: null,
+            listingId: "listing_1",
+            offered: true,
+        };
+        expect(orderDetailResult({ ...detail, lines: [line] })).not.toBe(null);
+        expect(
+            ordersResult([
+                { ...row, items: [{ name: "Sourdough", quantity: 2, photo }] },
+            ]),
+        ).not.toBe(null);
+        // Older API: none of them sent.
+        expect(orderDetailResult(detail)).not.toBe(null);
+        expect(ordersResult([row])).not.toBe(null);
+        // Never a script link for a photo, never a strange flag.
+        expect(
+            orderDetailResult({
+                ...detail,
+                lines: [{ ...line, photo: { url: "javascript:x", alt: null } }],
+            }),
+        ).toBe(null);
+        expect(
+            orderDetailResult({
+                ...detail,
+                lines: [{ ...line, offered: "yes" }],
+            }),
+        ).toBe(null);
     });
 });
 

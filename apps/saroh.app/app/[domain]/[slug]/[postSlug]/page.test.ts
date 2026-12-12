@@ -109,6 +109,18 @@ describe("old post links (U17a)", () => {
     });
 });
 
+describe("the post page (board FTB-Journal-Post)", () => {
+    it("gives the article its way back and draws Older and Newer under the prefix", async () => {
+        vi.mocked(getPublishedPost).mockResolvedValue(post);
+        const page = (await at("bridal-trial")) as {
+            props: { children: { props: { basePath: string } }[] };
+        };
+        expect(page.props.children[0].props.basePath).toBe("/blog");
+        expect(page.props.children[1].props.basePath).toBe("/blog");
+        expect(readPublishedPosts).toHaveBeenCalledWith("site-1");
+    });
+});
+
 describe("a post's cards from the business (U15b)", () => {
     it("hands the article the body with its cards read now", async () => {
         vi.mocked(getPublishedPost).mockResolvedValue({

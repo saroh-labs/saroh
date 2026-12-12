@@ -1,4 +1,4 @@
-import type { TemplateContext } from "@saroh/templates";
+import type { CompleteProfile, TemplateContext } from "@saroh/templates";
 import {
     BAKERY_GALLERY_SAMPLE,
     BLOGS_GALLERY_SAMPLE,
@@ -1009,6 +1009,156 @@ export const TEMPLATE_FIXTURES: Readonly<
     clinic,
     prana,
 };
+
+// ---------------------------------------------------------------------------
+// Complete (layout library U11): each profile's sample business
+// ---------------------------------------------------------------------------
+
+/** Every profile's place keeps these hours: open at FIXTURE_NOW, shut Mondays. */
+const COMPLETE_HOURS = week({
+    TUE: ["09:00", "19:00"],
+    WED: ["09:00", "19:00"],
+    THU: ["09:00", "19:00"],
+    FRI: ["09:00", "19:00"],
+    SAT: ["09:00", "19:00"],
+    SUN: ["10:00", "14:00"],
+});
+
+/** Where each class falls in the week from FIXTURE_DAY: [day, time]. */
+const COMPLETE_CLASS_TIMES: [day: number, time: string][][] = [
+    [
+        [0, "18:30"],
+        [4, "10:00"],
+    ],
+    [
+        [1, "07:30"],
+        [3, "18:30"],
+    ],
+    [
+        [2, "17:00"],
+        [5, "10:30"],
+    ],
+];
+
+/** Next open's sample times: Wednesday to Friday after FIXTURE_DAY, IST. */
+const COMPLETE_SLOT_TIMES: [day: string, time: string][] = [
+    ["2026-10-14", "11:00"],
+    ["2026-10-14", "16:30"],
+    ["2026-10-15", "10:00"],
+    ["2026-10-16", "12:00"],
+    ["2026-10-16", "17:30"],
+];
+
+/** A post's day: one a fortnight back from FIXTURE_DAY. */
+const COMPLETE_POST_DAYS = ["2026-10-06", "2026-09-22", "2026-09-08"];
+
+/** Rupees as the API's decimal string. */
+const rupees = (n: number) => `${n}.00`;
+
+const slug = (text: string) =>
+    text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+/**
+ * A Complete profile's sample business as its bound blocks read it: its
+ * services (the ids `completeProfileContext` names), products, a week of
+ * classes, plans, packs, posts and its place, from the profile's own
+ * `sample.bound`. A preview's only, as every fixture here is.
+ */
+export function completeFixture(profile: CompleteProfile): TemplateFixture {
+    const { bound, footer } = profile.sample;
+    const services: PublicService[] = bound.services.map((s, i) => ({
+        id: `sample-service-${i + 1}`,
+        name: s.name,
+        description: s.description,
+        durationMinutes: s.minutes,
+        priceCents: s.rupees * 100,
+        currency: "INR",
+    }));
+    const sessions: TimetableSession[] = bound.classes.flatMap((c, i) =>
+        (COMPLETE_CLASS_TIMES[i % COMPLETE_CLASS_TIMES.length] ?? []).map(
+            ([day, time]) => {
+                const date = GYM_WEEK[day] ?? FIXTURE_DAY;
+                return {
+                    serviceId: `sample-class-${i + 1}`,
+                    serviceName: c.name,
+                    durationMinutes: c.minutes,
+                    startAt: istInstant(date, time),
+                    date,
+                    time,
+                    staffName: c.teacher,
+                    // The first class of the week nearly full, the rest not.
+                    placesLeft: day === 0 ? 2 : 6,
+                    capacity: 8,
+                };
+            },
+        ),
+    );
+    sessions.sort((a, b) => a.startAt.localeCompare(b.startAt));
+    const minutes = services[0]?.durationMinutes ?? 60;
+    return {
+        services,
+        slots:
+            services.length > 0
+                ? COMPLETE_SLOT_TIMES.map(([date, time]) => {
+                      const startAt = istInstant(date, time);
+                      const end = new Date(startAt);
+                      end.setUTCMinutes(end.getUTCMinutes() + minutes);
+                      return { startAt, endAt: end.toISOString() };
+                  })
+                : undefined,
+        timetable:
+            sessions.length > 0
+                ? { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions }
+                : undefined,
+        products:
+            bound.products.length > 0
+                ? bound.products.map((p) => ({
+                      slug: slug(p.name),
+                      name: p.name,
+                      price: rupees(p.rupees),
+                      blurb: p.blurb,
+                      brief: p.brief,
+                  }))
+                : undefined,
+        plans:
+            bound.plans.length > 0
+                ? bound.plans.map((p, i) => ({
+                      id: `sample-plan-${i + 1}`,
+                      name: p.name,
+                      description: p.description,
+                      price: rupees(p.rupees),
+                      currency: "INR",
+                      interval: "MONTH",
+                      mostChosen: i === 0 && bound.plans.length > 1,
+                  }))
+                : undefined,
+        packs:
+            bound.packs.length > 0
+                ? bound.packs.map((p, i) => ({
+                      id: `sample-pack-${i + 1}`,
+                      name: p.name,
+                      description: p.description,
+                      credits: p.credits,
+                      validityDays: p.days,
+                      price: rupees(p.rupees),
+                      currency: "INR",
+                      kind: p.kind,
+                      singlePrice: null,
+                  }))
+                : undefined,
+        posts: bound.posts.map((p, i) => ({
+            title: p.title,
+            slug: slug(p.title),
+            excerpt: p.excerpt,
+            publishedAt: on(COMPLETE_POST_DAYS[i] ?? FIXTURE_DAY),
+        })),
+        visit: { address: bound.address, phone: null, hours: COMPLETE_HOURS },
+        footer,
+    };
+}
 
 // ---------------------------------------------------------------------------
 // The starter (DEC-141): three businesses, one template

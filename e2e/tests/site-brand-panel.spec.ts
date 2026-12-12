@@ -1,4 +1,4 @@
-// @covers app:/sites api:sites
+// @covers app:/sites api:sites pkg:site-blocks
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -18,7 +18,9 @@ import { NORTHWIND_ORG, urls } from "../playwright.config";
  * and no slider is; spacing is a choice in Buttons and shapes; one brand
  * colour makes the page's colours, saved as the draft's `brandColour`,
  * and its Undo takes them away; a stored slider value is put back by
- * Reset to Classic.
+ * Reset to Classic. Header and footer and Customer account (layout-library
+ * plan U9): opening them saves nothing, a pick saves to the draft, and the
+ * look's own takes the key away again.
  *
  * @serial: it changes Northwind's draft site style, and puts it back.
  */
@@ -28,8 +30,13 @@ interface SiteView {
         brandColour?: string;
         scalars: Record<string, number>;
         palette?: unknown;
+        chrome?: { header?: string; footer?: string };
+        account?: { layout?: string; signIn?: string };
     };
-    styleOptions: { scalars: { key: string; default: number }[] };
+    styleOptions: {
+        scalars: { key: string; default: number }[];
+        accountArea?: boolean;
+    };
 }
 
 async function openBrand(page: Page, siteId: string, phone: boolean) {
@@ -167,6 +174,91 @@ test.describe("one Brand panel", { tag: "@serial" }, () => {
                 // Classic's own: the default, or the spacing the site's
                 // template colourway started with.
                 .not.toBe(margin.default + 10);
+        } finally {
+            await look.restore();
+        }
+    });
+
+    test("Header and footer: opening saves nothing, a header layout saves, its own takes it away", async ({
+        browser,
+        page,
+    }, testInfo) => {
+        test.setTimeout(150_000);
+        const phone = testInfo.project.name.startsWith("phone");
+        const look = await setNorthwindLook(browser, null, testInfo);
+        const style = () =>
+            look.owner
+                .get<SiteView>(`/sites/${look.siteId}`)
+                .then((s) => s.style);
+        try {
+            await openBrand(page, look.siteId, phone);
+            if (phone) await brandTab(page, "Header and footer");
+            else await page.locator('[data-brand-row-open="chrome"]').click();
+            const header = page.locator('[data-brand-choices="header"]');
+            await expect(
+                header.locator('[data-brand-choice="own"]'),
+            ).toHaveAttribute("aria-pressed", "true");
+            // An empty box shows the words the page has.
+            await expect(
+                page.locator('[data-chrome-word="hours"]'),
+            ).toHaveAttribute("placeholder", "Today");
+            // A phone has two save lines (the sheet's head and the panel's foot).
+            await expect(
+                page.locator("[data-style-save-line]", { hasText: "Saving…" }),
+            ).toHaveCount(0);
+            expect((await style()).chrome).toBeUndefined();
+
+            await header.locator('[data-brand-choice="centred"]').click();
+            await expect
+                .poll(async () => (await style()).chrome?.header, {
+                    timeout: 15_000,
+                })
+                .toBe("centred");
+
+            await header.locator('[data-brand-choice="own"]').click();
+            await expect
+                .poll(async () => (await style()).chrome ?? null, {
+                    timeout: 15_000,
+                })
+                .toBeNull();
+        } finally {
+            await look.restore();
+        }
+    });
+
+    test("Customer account: a layout saves to the draft, As it is now takes it away", async ({
+        browser,
+        page,
+    }, testInfo) => {
+        test.setTimeout(150_000);
+        const phone = testInfo.project.name.startsWith("phone");
+        const look = await setNorthwindLook(browser, null, testInfo);
+        const site = () => look.owner.get<SiteView>(`/sites/${look.siteId}`);
+        try {
+            const areaOn = (await site()).styleOptions.accountArea === true;
+            await openBrand(page, look.siteId, phone);
+            if (!areaOn) {
+                // Off, the row isn't there at all.
+                await expect(
+                    page.locator('[data-brand-row="account"]'),
+                ).toHaveCount(0);
+                return;
+            }
+            if (phone) await brandTab(page, "Customer account");
+            else await page.locator('[data-brand-row-open="account"]').click();
+            const layouts = page.locator('[data-brand-choices="account"]');
+            await layouts.locator('[data-brand-choice="overview"]').click();
+            await expect
+                .poll(async () => (await site()).style.account?.layout, {
+                    timeout: 15_000,
+                })
+                .toBe("overview");
+            await layouts.locator('[data-brand-choice="own"]').click();
+            await expect
+                .poll(async () => (await site()).style.account ?? null, {
+                    timeout: 15_000,
+                })
+                .toBeNull();
         } finally {
             await look.restore();
         }

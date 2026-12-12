@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
 
+import type { PayBooking } from "./bookings-api";
 import { CoursesCard } from "./courses-card";
 import type { LeaveLine, PayInvoice } from "./details-api";
 import { NextBooking } from "./home-next-booking";
@@ -62,6 +63,7 @@ export function AccountHome({
     api,
     now,
     look,
+    arrangement,
 }: {
     account: AccountView;
     home: Home;
@@ -76,7 +78,12 @@ export function AccountHome({
      * and only a server action may be handed on to the buttons that call
      * it.
      */
-    api: { payInvoice: PayInvoice; leaveLine: LeaveLine };
+    api: {
+        payInvoice: PayInvoice;
+        leaveLine: LeaveLine;
+        /** "Pay ₹X" on the next booking's due; absent, no button. */
+        payBooking?: PayBooking;
+    };
     /** When the page was drawn (ISO); now, when left out. */
     now?: string;
     /**
@@ -84,7 +91,14 @@ export function AccountHome({
      * words. The blocks and their order are the same in every look.
      */
     look?: LookId;
+    /**
+     * The `overview` account layout (KTD-8; the 5 Dec recommended home):
+     * what changed on top, one alert at a time under it, then the cards
+     * two by two, all the same size. Absent: today's Home.
+     */
+    arrangement?: "overview";
 }) {
+    const overview = arrangement === "overview";
     const clinic = account.bookingsLabel === "Appointments";
     const business = account.businessName;
     const has = (key: string) => account.tabs.some((t) => t.key === key);
@@ -101,7 +115,7 @@ export function AccountHome({
         canShop: shopHref !== null,
     });
     const messagesHref = has("messages") ? ACCOUNT_TAB_HREF.messages : null;
-    const { payInvoice, leaveLine } = api;
+    const { payInvoice, leaveLine, payBooking } = api;
 
     // Classes left sit in the plan's card when there is one (the boards'
     // "Your plan"): one card for plan and packs.
@@ -116,9 +130,15 @@ export function AccountHome({
     // row: the thing that matters most gets the room, and no card is left
     // alone beside a gap.
     const halves = blocks.filter((b) => !FULL_WIDTH.has(b));
-    const lead = halves.length % 2 === 1 ? halves[0] : null;
+    const lead = !overview && halves.length % 2 === 1 ? halves[0] : null;
+    // Under `overview` the one alert takes the row; the cards stay equal.
+    const alert = overview
+        ? blocks.find((b) => WAITING_ON_YOU.has(b))
+        : undefined;
     const span = (key: HomeBlock) =>
-        FULL_WIDTH.has(key) || key === lead ? "md:col-span-2" : undefined;
+        FULL_WIDTH.has(key) || key === lead || key === alert
+            ? "md:col-span-2"
+            : undefined;
 
     const bookLabel = clinic ? "Make a booking" : "Book a class or session";
     const unread = account.unreadMessages ?? 0;
@@ -174,6 +194,7 @@ export function AccountHome({
                         title={clinic ? "Next booking" : "Next up"}
                         bookLabel={bookLabel}
                         bookHref={bookHref}
+                        pay={payBooking}
                         className={wide}
                     />
                 ) : null;
@@ -385,6 +406,25 @@ export function AccountHome({
     }
 
     const waiting = blocks.filter((b) => WAITING_ON_YOU.has(b));
+    if (overview) {
+        // One alert at a time (owner, 13 Oct): the first thing waiting on
+        // them; anything else waiting stays, as a card in its place.
+        const changes = blocks.includes("changes");
+        return (
+            <div
+                data-account-home="overview"
+                className="grid gap-3.5 md:grid-cols-2 md:items-start md:gap-4"
+            >
+                {changes ? draw("changes") : null}
+                {alert ? <WaitingOnYou>{draw(alert)}</WaitingOnYou> : null}
+                {blocks
+                    .filter((b) => b !== "changes" && b !== alert)
+                    .map((key) => (
+                        <Fragment key={key}>{draw(key)}</Fragment>
+                    ))}
+            </div>
+        );
+    }
     return (
         <div className="grid gap-3.5 md:grid-cols-2 md:items-start md:gap-4">
             {waiting.length > 0 ? (

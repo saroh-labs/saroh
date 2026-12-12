@@ -44,6 +44,7 @@ import {
     listComments as listCommentsApi,
     listDraftVersions as listDraftVersionsApi,
     listPreviewLinks as listPreviewLinksApi,
+    prepareSiteFont as prepareSiteFontApi,
     publishSite as publishSiteApi,
     recordChangeVerdict as recordChangeVerdictApi,
     recordPageView as recordPageViewApi,
@@ -259,6 +260,11 @@ export async function bringInSection(
 /** Put back the draft a starter copy replaced (DEC-182). */
 export async function undoStarterContent(siteId: string, snapshotId: string) {
     return undoStarterContentApi(siteId, snapshotId);
+}
+
+/** Fetch a Google family's files for the font picker (DEC-295). */
+export async function prepareSiteFont(siteId: string, family: string) {
+    return prepareSiteFontApi(siteId, family);
 }
 
 export async function updateSiteStyle(siteId: string, style: SiteStyle) {

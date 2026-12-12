@@ -24,6 +24,7 @@ import { askAboutHref } from "../shop/ask-about-ordering";
 import { NotTakingOrders } from "../shop/not-taking-orders";
 import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
+import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 import {
     PriceFrame,
     PriceParts,
@@ -96,6 +97,9 @@ export const PACKS_TITLE = "Class packs";
 /** The button's words when the customer can buy online. */
 export const PACKS_BUY = "Buy";
 
+/** Buy's words on the pack row under the plans (DEC-295's board). */
+export const PACKS_BUY_ROW = "Buy the pack";
+
 /** The button's words when they can't. */
 export const PACKS_ASK = "Ask about this pack";
 
@@ -137,8 +141,14 @@ export default function PacksSection({
     look,
     plansOnPage = false,
     bare = false,
+    rows = false,
 }: LookProps & {
     content: RenderedPacks;
+    /**
+     * Classic, under the plans' columns (DEC-295): only the packs' rows,
+     * no section or title of their own. Draws nothing while none is on sale.
+     */
+    rows?: boolean;
     /**
      * Under a look, only the packs' cards (and their sheets), for the
      * plans' row they join (Live, VB01: `PageSections`). With a feed only.
@@ -211,10 +221,16 @@ export default function PacksSection({
                 look={look}
                 plansOnPage={plansOnPage}
                 bare={bare}
+                rows={rows}
             />
         );
     }
     if (siteId === null) return null;
+    // Under the plans, a canvas note would be a second one: say nothing
+    // until there are packs to draw.
+    if (rows && (state.kind !== "ready" || state.packs.length === 0)) {
+        return null;
+    }
     if (siteId === undefined) {
         return (
             <PacksNote title={title}>
@@ -273,6 +289,7 @@ export default function PacksSection({
             canvas
             look={look}
             plansOnPage={plansOnPage}
+            rows={rows}
         />
     );
 }
@@ -306,11 +323,8 @@ function PacksFrame({
     children: React.ReactNode;
 }) {
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <h2
-                data-site-title=""
-                className="font-site-heading text-site-fg mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
+        <section className={LAYOUT_SECTION}>
+            <h2 data-site-title="" className={cn(layoutH2(), "mb-8 md:mb-10")}>
                 {title}
             </h2>
             {children}
@@ -354,9 +368,12 @@ function PackCards({
     look,
     plansOnPage = false,
     bare = false,
+    rows = false,
 }: {
     content: RenderedPacks;
     title: string;
+    /** Rows under Classic's plans (`PacksSection`'s `rows`). */
+    rows?: boolean;
     feed: PacksFeed;
     prices?: PricesActions | null;
     /** Where a checkout's return is posted (P1). */
@@ -381,7 +398,8 @@ function PackCards({
     const showDescriptions = content.showDescriptions !== false;
     const buyWords = buys || (canvas && feed.payOnline);
     const label =
-        said(content.buttonLabel) ?? (buyWords ? PACKS_BUY : PACKS_ASK);
+        said(content.buttonLabel) ??
+        (buyWords ? (rows ? PACKS_BUY_ROW : PACKS_BUY) : PACKS_ASK);
 
     function buy(pack: PublicPack) {
         setDone(null);
@@ -415,6 +433,105 @@ function PackCards({
             ) : null}
         </>
     ) : null;
+
+    // Under Classic's plans (DEC-295, board FTS-Plans A): a row a pack, in
+    // the plans' section, its name and line, the price large and an
+    // outline Buy, ruled above and below.
+    if (rows) {
+        const rowButton = layoutButton(
+            undefined,
+            "outline",
+            "whitespace-nowrap",
+        );
+        return (
+            <>
+                {done && prices ? (
+                    <PricesDone
+                        message={done}
+                        accountHref={prices.accountHref}
+                    />
+                ) : null}
+                <ul
+                    data-pack-rows=""
+                    className="border-site-border mt-10 border-t"
+                >
+                    {feed.packs.map((pack) => {
+                        const lines = [
+                            showDescriptions ? said(pack.description) : null,
+                            packPerClass(pack),
+                        ].filter(Boolean);
+                        const gstLine = buyWords
+                            ? gstUnderWords(pack.gst, pack.currency)
+                            : null;
+                        return (
+                            <li
+                                key={pack.id}
+                                className="border-site-border text-site-fg grid gap-x-8 gap-y-3 border-b py-7 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center"
+                            >
+                                <div className="min-w-0">
+                                    <h3 className="font-site-heading text-[calc(1.625rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere]">
+                                        {pack.name}
+                                    </h3>
+                                    {lines.map((line) => (
+                                        <p
+                                            key={line}
+                                            className="text-site-body mt-1 leading-relaxed"
+                                        >
+                                            {line}
+                                        </p>
+                                    ))}
+                                </div>
+                                <p className="tabular-nums">
+                                    <span className="font-site-heading block text-[calc(2.25rem*var(--site-heading-scale))] font-normal leading-none">
+                                        {buyWords
+                                            ? packPayPrice(pack)
+                                            : packBrowsePrice(pack)}
+                                    </span>
+                                    {gstLine ? (
+                                        <span
+                                            data-price-gst=""
+                                            className="text-site-muted mt-1 block text-[13px]"
+                                        >
+                                            {gstLine}
+                                        </span>
+                                    ) : null}
+                                </p>
+                                <div>
+                                    {canvas ? (
+                                        <span className={rowButton}>
+                                            {label}
+                                        </span>
+                                    ) : buys ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => buy(pack)}
+                                            aria-label={`${label}: ${pack.name}`}
+                                            className={rowButton}
+                                        >
+                                            {label}
+                                        </button>
+                                    ) : feed.askHref && !stopped ? (
+                                        <SiteLink
+                                            href={askAboutHref(
+                                                feed.askHref,
+                                                pack.name,
+                                                "pack",
+                                            )}
+                                            aria-label={`${label}: ${pack.name}`}
+                                            className={rowButton}
+                                        >
+                                            {label}
+                                        </SiteLink>
+                                    ) : null}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+                {sheets}
+            </>
+        );
+    }
 
     // Under a look (DEC-172, U7): the look's columns. Every Buy is an
     // outline beside plans (their Join is the filled one); alone on the
@@ -518,7 +635,7 @@ function PackCards({
                 <PricesDone message={done} accountHref={prices.accountHref} />
             ) : null}
             {stopped ? <NotTakingOrders /> : null}
-            <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))]">
+            <ul className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))] md:gap-7">
                 {feed.packs.map((pack) => {
                     const perClass = packPerClass(pack);
                     const description = showDescriptions
@@ -532,12 +649,12 @@ function PackCards({
                     return (
                         <li
                             key={pack.id}
-                            className="bg-site-surface text-site-fg border-site-border grid min-w-0 content-start gap-1.5 overflow-hidden rounded-[calc(var(--site-radius)*1.4)] border p-4"
+                            className="bg-site-surface text-site-fg border-site-border rounded-site-s grid min-w-0 content-start gap-2.5 overflow-hidden border p-7 sm:p-10"
                         >
-                            <span className="text-site-muted text-[12px] font-bold uppercase tracking-[0.08em]">
+                            <span className="text-site-muted text-[15px]">
                                 {packEyebrow(pack)}
                             </span>
-                            <h3 className="font-site-heading text-[calc(1.1875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em]">
+                            <h3 className="font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere]">
                                 {pack.name}
                             </h3>
                             {perClass ? (

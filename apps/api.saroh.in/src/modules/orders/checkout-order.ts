@@ -44,6 +44,8 @@ export interface SiteAccount {
     contactId: string;
     firstName: string | null;
     lastName: string | null;
+    /** The account's own verified phone (DEC-196), E.164; a pick-up's fallback. */
+    phone?: string | null;
     /**
      * A storefront API guest's token (U7). Its order changes nothing on
      * an existing contact, replaces only the same token's checkouts, and
@@ -91,6 +93,10 @@ export async function createCheckoutOrder(
          * site (`sites/qr-source.ts`).
          */
         sourceCode?: string | null;
+        /** A pick-up's number to ring, kept on `deliveryPhone` (U1). */
+        pickupPhone?: string | null;
+        /** The buyer's GSTIN, already checked (`Order.gstin`, U1). */
+        gstin?: string | null;
     },
 ): Promise<string> {
     const { lines, type, shippingCents, dto } = input;
@@ -108,6 +114,8 @@ export async function createCheckoutOrder(
                       priceCents: l.unitCents,
                       listCents: l.listCents,
                       gstPriceMode: l.gstPriceMode,
+                      // A pre-order's day, as the customer was told it.
+                      shipsFrom: l.preOrder?.shipsFrom ?? null,
                   },
               ]
             : [],
@@ -166,14 +174,15 @@ export async function createCheckoutOrder(
                               account,
                               address?.name,
                           );
-                    // The phone typed for the delivery fills their contact
-                    // when it has none, as the booking page's does (UX-049).
+                    // The phone given for the delivery or the pick-up fills
+                    // their contact when it has none, as the booking page's
+                    // does (UX-049).
                     if (!guestToken) {
                         await fillContactPhoneInTx(
                             tx,
                             scope.organizationId,
                             account.contactId,
-                            address?.phone,
+                            address?.phone ?? input.pickupPhone,
                         );
                     }
                     // Found whatever case staff typed it in, as a treatment's
@@ -306,6 +315,7 @@ export async function createCheckoutOrder(
                             customerAccountId: account.accountId,
                             storefrontTokenId: guestToken,
                             sourceCode: input.sourceCode ?? null,
+                            gstin: input.gstin ?? null,
                             ...(address
                                 ? {
                                       deliveryName: address.name ?? null,
@@ -317,7 +327,7 @@ export async function createCheckoutOrder(
                                       deliveryPostalCode: address.postalCode,
                                       deliveryCountry: address.country ?? null,
                                   }
-                                : {}),
+                                : { deliveryPhone: input.pickupPhone ?? null }),
                             // Paid online: no stockRow, nothing is held until
                             // it is paid. On handover: held just below.
                             items: {
@@ -326,6 +336,9 @@ export async function createCheckoutOrder(
                                     variantId: l.variantId,
                                     quantity: l.quantity,
                                     price: fromCents(l.priceCents),
+                                    shipsFrom: l.shipsFrom
+                                        ? new Date(l.shipsFrom)
+                                        : null,
                                     ...soldColumns({
                                         listCents: l.listCents,
                                         mode: l.gstPriceMode,

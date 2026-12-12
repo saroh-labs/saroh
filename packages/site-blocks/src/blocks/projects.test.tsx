@@ -32,13 +32,13 @@ describe("the Projects block", () => {
     );
 
     it.each(["cards", "list"] as const)(
-        "%s: each link is named for its project",
+        "%s: Read about it, named for its project (boards FTT-Projects A, B)",
         (look) => {
             render(<ProjectsSection content={fixture(look)} />);
             const links = screen.getAllByRole("link");
             expect(links.map((a) => a.textContent)).toEqual([
-                "View project: A booking site for a physio clinic→",
-                "View project: Writing: how I price a small job→",
+                "Read about it: A booking site for a physio clinic→",
+                "Read about it: Writing: how I price a small job→",
             ]);
         },
     );
@@ -60,16 +60,38 @@ describe("the Projects block", () => {
         const cards = screen.getAllByRole("article");
         const bare = cards[2];
         expect(within(bare).queryByRole("img")).toBeNull();
-        // The words start at the card's top padding, not under a hole.
-        expect(bare.className).toContain("pt-4");
-        expect(cards[0].className).not.toContain("pt-4");
+        // The title opens the card, with no space kept above it.
+        expect(within(bare).getByRole("heading").className).not.toContain(
+            "mt-4",
+        );
+    });
+
+    it("rhythm: a project's brief shows in the owner's preview, never to a visitor (KTD-5)", () => {
+        const rhythm: RenderedProjects = {
+            variant: "rhythm",
+            items: [
+                { title: "Lead", image: { src: "https://cdn.test/a.jpg" } },
+                { title: "Briefed", imageBrief: "The kiln, door open" },
+            ],
+        };
+        const live = render(<ProjectsSection content={rhythm} />).container;
+        expect(live.querySelector("[data-photo-brief]")).toBeNull();
+        expect(live.textContent).not.toMatch(/The kiln/);
+        const owner = render(
+            <ProjectsSection content={rhythm} isOwnerPreview />,
+        ).container;
+        expect(owner.querySelector("[data-photo-brief]")).toHaveTextContent(
+            /The kiln, door open/,
+        );
     });
 
     it("gives a list row a photo column only when it has a photo", () => {
         render(<ProjectsSection content={fixture("list")} />);
         const rows = screen.getAllByRole("article");
-        expect(rows[0].className).toContain("grid-template-columns");
-        expect(rows[2].className).not.toContain("grid-template-columns");
+        expect(rows[0].className).toContain(
+            "md:grid-cols-[280px_minmax(0,1fr)]",
+        );
+        expect(rows[2].className).not.toContain("grid-cols-[");
     });
 
     it("draws no link for a project that has none", () => {

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 
-import { lookOf } from "@saroh/site-blocks";
+import { chromeOf, lookOf } from "@saroh/site-blocks";
 
 import { SiteNotFound } from "@/components/site-not-found";
 import { getBookingPage } from "@/lib/booking-page";
@@ -48,6 +48,8 @@ export default async function NotFound() {
                   shopServes: catalogue?.ok ?? false,
                   pages: resolved.snapshot.pages,
                   modules: resolved.modules,
+                  chosen: chromeOf(resolved.snapshot.site.style?.chrome)
+                      ?.action,
               })
             : null;
 

@@ -1,8 +1,15 @@
 import { BadRequestException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 import type { LookId } from "@saroh/templates";
-import { defaultLookForTemplate, parseLook } from "@saroh/templates";
+import {
+    defaultLookForTemplate,
+    isLookOffered,
+    LOOK_NOT_OFFERED,
+    parseLook,
+} from "@saroh/templates";
 
+import { isTestRun } from "../../common/test-run";
+import { declaredNodeEnv, env } from "../../env";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
 import type { SiteStyle } from "./site-style";
@@ -54,36 +61,66 @@ export function snapshotLook(snapshot: unknown): LookId | undefined {
     return storedLook((snapshot as { site?: unknown }).site);
 }
 
+/** The hidden-look refusal's code (DEC-295). */
+export const LOOK_HIDDEN = "look-not-offered";
+
 /**
  * Refuse setting or changing a look while `SITE_LOOKS` is off for the
  * business: a 400 with `details.code` {@link LOOK_NOT_AVAILABLE}. A save
- * without a look, or with the one the draft already has, costs no read
- * of the flag. The look the live site is in is always accepted too
- * (U16): an owner who went back to Classic in the draft can undo that
- * before publishing, flag or no flag.
+ * with the look the draft already has costs no read of the flag. The look
+ * the live site is in is always accepted too (U16): an owner who went back
+ * to Classic in the draft can undo that before publishing, flag or no flag.
+ *
+ * DEC-295: a hidden look (`HIDDEN_LOOKS`, Classic among them) is accepted
+ * only while it is the site's own, in the draft or live; switching to one
+ * is a 400 with `details.code` {@link LOOK_HIDDEN}.
  */
 export async function assertLookAllowed(
     organizationId: string,
     siteId: string,
     next: Pick<SiteStyle, "look">,
 ): Promise<void> {
-    if (!next.look) return;
+    const look = next.look ?? undefined;
     const site = await prisma.site.findFirst({
         where: { id: siteId, organizationId, deletedAt: null },
         select: { style: true },
     });
-    if (storedLook(site?.style) === next.look) return;
-    if (await looksRolloutOn(organizationId)) return;
+    if (storedLook(site?.style) === look) return;
+    const offered = isLookOffered(look ?? "classic") || everyLookOffered();
+    if (offered && (!look || (await looksRolloutOn(organizationId)))) return;
     // Only now the live snapshot, which is the larger read.
     const live = await prisma.site.findFirst({
         where: { id: siteId, organizationId, deletedAt: null },
         select: { currentPublication: { select: { snapshot: true } } },
     });
-    if (snapshotLook(live?.currentPublication?.snapshot) === next.look) return;
-    throw new BadRequestException({
-        message: "Looks aren't available for this business yet",
-        details: { field: "look", code: LOOK_NOT_AVAILABLE },
-    });
+    if (
+        live?.currentPublication &&
+        snapshotLook(live.currentPublication.snapshot) === look
+    ) {
+        return;
+    }
+    throw new BadRequestException(
+        offered
+            ? {
+                  message: "Looks aren't available for this business yet",
+                  details: { field: "look", code: LOOK_NOT_AVAILABLE },
+              }
+            : {
+                  message: LOOK_NOT_OFFERED,
+                  details: { field: "look", code: LOOK_HIDDEN },
+              },
+    );
+}
+
+/**
+ * The browser stack's switch (`LOOKS_ALL_OFFERED=1`, test only): a save may
+ * switch to a hidden look, so a spec can set Folio or Live on a site.
+ */
+function everyLookOffered(): boolean {
+    return (
+        env.LOOKS_ALL_OFFERED === "1" &&
+        isTestRun({ nodeEnvs: [declaredNodeEnv, env.NODE_ENV], ci: env.CI })
+    );
 }
 
 /**
@@ -94,7 +131,8 @@ export async function newSiteLook(
     organizationId: string,
     templateId: string,
 ): Promise<LookId | undefined> {
-    return (await looksRolloutOn(organizationId))
-        ? defaultLookForTemplate(templateId)
-        : undefined;
+    if (!(await looksRolloutOn(organizationId))) return undefined;
+    const look = defaultLookForTemplate(templateId);
+    // A hidden look is never a new site's (DEC-295): Quiet is the one offered.
+    return isLookOffered(look) ? look : "quiet";
 }

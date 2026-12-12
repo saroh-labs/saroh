@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { BookingRules } from "@/lib/staff/types";
+
 import {
     gapLabel,
     outsideHours,
+    payPlaceOf,
     payWayBlocked,
     payWayHint,
     payWayOf,
@@ -176,6 +179,27 @@ describe("ruleRows: each rule as a sentence in a row", () => {
         expect(said({ ...RULES, bookAheadDays: 56 })[0]).toBe(
             "Up to 8 weeks ahead",
         );
+    });
+
+    it("says where people pay in person in the merchant's words (U4)", () => {
+        const paying = (rules: BookingRules) =>
+            ruleRows(rules).find((r) => r.key === "bookingPayment")?.sentence;
+        expect(
+            paying({
+                ...RULES,
+                bookingPayment: "DESK",
+                payInPersonPlace: "at reception",
+            }),
+        ).toBe("Pay at reception");
+        expect(
+            paying({
+                ...RULES,
+                bookingPayment: "BOTH",
+                payInPersonPlace: "at reception",
+            }),
+        ).toBe("Pay online or at reception");
+        // An API older than the setting sends none.
+        expect(payPlaceOf(RULES)).toBe("at the desk");
     });
 
     it("offers the same choices as before, with the help they had", () => {

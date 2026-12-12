@@ -106,20 +106,12 @@ export function finalLabel({
     return "Confirm booking";
 }
 
-/** The button that goes on from a step, by the step after it. */
-export function nextLabel(next: LookStep): string {
-    switch (next) {
-        case "who":
-            return "Next: pick who";
-        case "when":
-            return "Next: pick a time";
-        case "details":
-            return "Next: your details";
-        case "pay":
-            return "Next: pay";
-        default:
-            return "Next";
-    }
+/**
+ * The button that goes on from a step (board C, #11): "Continue · ₹900",
+ * the price said on it so it is never hidden; "Continue" with none.
+ */
+export function continueLabel(price: string): string {
+    return price ? `Continue · ${price}` : "Continue";
 }
 
 /**

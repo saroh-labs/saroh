@@ -3,12 +3,12 @@ import type {
     DockTab,
     ModulePageStates,
     SiteHeaderAction,
+    SitePrimaryKind,
 } from "@saroh/site-blocks";
 import {
-    contactPageHref,
     dockTabs,
+    siteMainAction,
     siteMenuEntries,
-    sitePrimaryAction,
     withoutPrimaryAction,
 } from "@saroh/site-blocks";
 
@@ -17,8 +17,9 @@ import type { BookingPageLookup } from "./booking-page";
 /**
  * The site header's main button (G17): the site's ONE primary action,
  * "Book", "Order", "Contact us" or nothing. The rule itself is
- * `sitePrimaryAction` in site-blocks, shared with the hero and the closing
- * band a template writes; this reads what the site has now and asks it.
+ * `siteMainAction` in site-blocks, shared with the hero, the closing band
+ * a template writes and the editor's canvas; this reads what the site has
+ * now and asks it.
  *
  * - **Book**, to `/book`, when the booking page would take a booking: the
  *   business has Appointments on and offers at least one service here.
@@ -37,30 +38,33 @@ import type { BookingPageLookup } from "./booking-page";
  *   API couldn't vouch for.
  *
  * `pages` are the published pages (the snapshot's); `modules` says which
- * module pages show now.
+ * module pages show now. `chosen` is the owner's pick
+ * (`SiteChrome.action`, KTD-12): it leads while the site offers it, else
+ * the rule above.
  */
 export function headerAction({
     booking,
     shopServes,
     pages = [],
     modules,
+    chosen,
 }: {
     booking: BookingPageLookup | null;
     shopServes: boolean;
     pages?: readonly { path: string; kind?: string | null }[];
     modules?: ModulePageStates | null;
+    chosen?: SitePrimaryKind | null;
 }): SiteHeaderAction | null {
-    return sitePrimaryAction({
+    return siteMainAction({
+        chosen,
         books: Boolean(
             booking?.ok &&
             booking.page.open &&
             booking.page.services.length > 0,
         ),
         sells: shopServes,
-        contactHref: contactPageHref(
-            pages.map((page) => ({ href: page.path, kind: page.kind })),
-            modules,
-        ),
+        pages,
+        modules,
     });
 }
 

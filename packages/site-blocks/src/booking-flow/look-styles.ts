@@ -1,7 +1,17 @@
-import type { LookId } from "@saroh/block-contract";
+import type { BookingPresentation, LookId } from "@saroh/block-contract";
 
 import { cn } from "../lib/utils";
 import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import {
+    classicField,
+    classicHeading,
+    classicIcon,
+    classicLabel,
+    classicOutline,
+    classicPrimary,
+    optionClasses,
+    textAction,
+} from "./styles";
 
 /**
  * The shapes a look's booking frames draw with (DEC-172, U10), from
@@ -197,3 +207,82 @@ export const STEP_HEADING: Record<LookId, string> = {
     // VB08: heavy and tight, 40px on a phone (`.d3`), 56 on a desk (`.d2`).
     live: "font-site-heading text-[calc(2.5rem*var(--site-heading-scale,1))] font-extrabold leading-[0.95] tracking-[-0.035em] [font-stretch:80%] min-[700px]:text-[calc(3.5rem*var(--site-heading-scale,1))] min-[700px]:leading-[0.9] min-[700px]:tracking-[-0.04em]",
 };
+
+/** The booking screens' shapes and frame, for a look or for Classic. */
+export interface BookStyles {
+    primary: (blocked: boolean) => string;
+    outline: string;
+    link: string;
+    icon: string;
+    field: string;
+    fieldBad: string;
+    choice: LookChoice;
+    heading: string;
+    /** Which frame draws the steps. */
+    frame: BookingPresentation;
+    /** The frame's outer and inner style: the look's corners moved. */
+    pill?: React.CSSProperties;
+    radii?: React.CSSProperties;
+}
+
+/** Classic's choice rows: its option rows, the radio first. */
+const CLASSIC_CHOICE: LookChoice = {
+    list: "grid gap-2",
+    label: cn(classicLabel, "pb-1.5 pt-5 first:pt-0"),
+    row: optionClasses,
+    name: "block text-[15px] font-semibold",
+    meta: "text-site-body mt-0.5 block text-sm",
+    price: "whitespace-nowrap font-semibold tabular-nums",
+    mark: "start",
+    dot: (on) =>
+        cn(
+            "size-5 shrink-0 rounded-full border-2",
+            on
+                ? "border-site-accent bg-site-accent shadow-[inset_0_0_0_3px_hsl(var(--site-surface))]"
+                : "border-site-muted",
+        ),
+};
+
+/**
+ * Board C, "two columns with your booking" (FTB-BookFlow, plan U11): the
+ * one frame every look and Classic draw the steps in. Each look's own
+ * frame from DEC-172 (`LOOKS[look].booking`: Folio's panel, Quiet's page)
+ * is parked, unwired, beside it in `frames/`.
+ */
+export const BOOKING_FRAME: BookingPresentation = "sheets";
+
+/**
+ * The one place the booking screens decide "no look" (plan U16, KTD-1): a
+ * look gets exactly its shapes above; no look (Classic; DEC-288 keeps the
+ * look list at three) gets Classic's own button, quiet button, text
+ * action, field and option rows (`styles.ts`), Classic's corners left as
+ * they are. Both draw board C's frame.
+ */
+export function bookStyles(look?: LookId): BookStyles {
+    if (look) {
+        return {
+            primary: lookPrimary,
+            outline: lookOutline,
+            link: lookLink,
+            icon: lookIcon,
+            field: lookField,
+            fieldBad: lookFieldBad,
+            choice: LOOK_CHOICE[look],
+            heading: STEP_HEADING[look],
+            frame: BOOKING_FRAME,
+            pill: FRAME_PILL,
+            radii: FRAME_RADII,
+        };
+    }
+    return {
+        primary: classicPrimary,
+        outline: classicOutline,
+        link: textAction,
+        icon: classicIcon,
+        field: classicField,
+        fieldBad: "border-site-fg border-2",
+        choice: CLASSIC_CHOICE,
+        heading: classicHeading,
+        frame: BOOKING_FRAME,
+    };
+}

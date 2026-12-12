@@ -175,7 +175,8 @@ function TextBody({
                         // A one-line field keeps to one line.
                         typeInto(
                             field.el,
-                            field.el instanceof HTMLInputElement
+                            field.el instanceof HTMLInputElement ||
+                                field.el.hasAttribute("data-one-line")
                                 ? value.replace(/\s*\n+\s*/g, " ")
                                 : value,
                         );

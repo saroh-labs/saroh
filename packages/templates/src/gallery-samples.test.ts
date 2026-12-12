@@ -5,6 +5,13 @@ import { instantiateTemplate } from "./instantiate";
 import { SHOWCASE_ONLY_TEMPLATES } from "./look-showcase";
 import type { TemplateContext, TemplateManifest } from "./manifest";
 import { listTemplates } from "./registry";
+import { gallerySampleIn, isGallerySample } from "./sample-words";
+import { completeTemplate } from "./templates/complete";
+import {
+    COMPLETE_PROFILES,
+    completeProfileContext,
+    withCompleteProfileSample,
+} from "./templates/complete-profiles";
 
 /**
  * The gallery's sample words (KTD-6) never reach a site through its
@@ -66,6 +73,15 @@ function runsOf(text: string): string[] {
         .filter(Boolean);
 }
 
+/** Whether any of the words reach a site's text: the test below's rule. */
+function leaked(words: string[], texts: string[]): string[] {
+    const site = texts.join("\n");
+    const runs = new Set(texts.flatMap(runsOf));
+    return words.filter((word) =>
+        word.length >= 40 ? site.includes(word) : runs.has(word),
+    );
+}
+
 describe("gallery samples (KTD-6)", () => {
     it("gives every gallery template its design's words, footer line and all", () => {
         expect(gallery.length).toBe(9);
@@ -116,6 +132,107 @@ describe("gallery samples (KTD-6)", () => {
                         );
                     }
                 }
+            }
+        },
+    );
+});
+
+/*
+ * The Complete template's profiles (layout library U10): each profile's
+ * sample words dress a preview only. A site made from the template, for a
+ * business of any trade with everything on, or with nothing on, carries
+ * none of any profile's words.
+ */
+describe("Complete's profile samples (KTD-6)", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "lays none of %s's sample words on a site made from it",
+        (_id, profile) => {
+            const words = sampleWords(profile.sample);
+            expect(words.length).toBeGreaterThan(10);
+            for (const ctx of [
+                {
+                    ...completeProfileContext(profile),
+                    organizationName: "Asha's Corner",
+                    tagline: "A line the owner wrote",
+                    contactEmail: "owner@example.com",
+                },
+                { organizationName: "Asha's Corner", trade: profile.kinds[0] },
+            ]) {
+                const built = instantiateTemplate(completeTemplate, ctx);
+                const texts = [
+                    ...built.pages.flatMap((p) =>
+                        p.sections.flatMap((s) => strings(s.content)),
+                    ),
+                    completeTemplate.footer?.line ?? "",
+                ];
+                expect(leaked(words, texts), profile.id).toEqual([]);
+            }
+        },
+    );
+});
+
+/*
+ * The pre-publish check's matcher (`sample-words.ts`) knows every
+ * profile's words, as it knows the gallery's: a preview's page held in a
+ * draft would be named block by block, and a site made from Complete is
+ * named for none.
+ */
+describe("Complete's profile samples and the pre-publish matcher", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "names %s's sample words, and none on a site made from Complete",
+        (_id, profile) => {
+            const built = instantiateTemplate(
+                completeTemplate,
+                completeProfileContext(profile),
+            );
+            const named = withCompleteProfileSample(profile, built)
+                .pages.flatMap((p) => p.sections)
+                .flatMap((s) => {
+                    const found = gallerySampleIn(strings(s.content));
+                    return found ? [found] : [];
+                });
+            expect(named.length).toBeGreaterThan(2);
+            expect(named.every((f) => f.templateId === "complete")).toBe(true);
+            const made = instantiateTemplate(completeTemplate, {
+                ...completeProfileContext(profile),
+                organizationName: "Asha's Corner",
+                tagline: "A line the owner wrote",
+                contactEmail: "owner@example.com",
+            });
+            for (const p of made.pages) {
+                for (const s of p.sections) {
+                    expect(
+                        gallerySampleIn(strings(s.content)),
+                        `${profile.id}${p.path} ${s.type}`,
+                    ).toBeNull();
+                }
+            }
+        },
+    );
+});
+
+/**
+ * What a profile's preview draws in its bound blocks (`sample.bound`: the
+ * shop, classes, plans, packs, posts and place) is a sample business's
+ * too: the matcher knows each name, line and title.
+ */
+describe("Complete's bound sample data and the pre-publish matcher", () => {
+    it.each(COMPLETE_PROFILES.map((p) => [p.id, p] as const))(
+        "knows %s's services, products, classes, plans, packs and posts",
+        (_id, profile) => {
+            const { bound } = profile.sample;
+            const words = [
+                bound.address,
+                ...bound.services.flatMap((s) => [s.name, s.description]),
+                ...bound.products.flatMap((p) => [p.name, p.blurb, p.brief]),
+                ...bound.classes.map((c) => c.name),
+                ...bound.plans.flatMap((p) => [p.name, p.description]),
+                ...bound.packs.flatMap((p) => [p.name, p.description]),
+                ...bound.posts.flatMap((p) => [p.title, p.excerpt]),
+            ];
+            expect(words.length).toBeGreaterThan(5);
+            for (const w of words) {
+                expect(isGallerySample(w), w).toBe(true);
             }
         },
     );

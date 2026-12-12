@@ -1,6 +1,7 @@
 "use client";
 
 import type { LookId, SitePalette } from "@saroh/block-contract";
+import { PICKABLE_FONT_PAIRS } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { TabStrip } from "@saroh/ui/tabs";
@@ -11,9 +12,15 @@ import { SAVE_LINES } from "@/components/sites/shell/save-footer";
 import { mediaSrc } from "@/lib/media/media-src";
 import { colourName } from "@/lib/share-item/share";
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
-import { activeColourway, contrastOk, inColourway } from "@/lib/sites/style";
+import {
+    activeColourway,
+    contrastOk,
+    inColourway,
+    resolveStyleVariables,
+} from "@/lib/sites/style";
 import type { PaidKind, StyleChoiceRules } from "@/lib/sites/style-access";
 import { ALL_FREE } from "@/lib/sites/style-access";
+import { AccountLookPicker, AccountLookRow } from "./account-look-picker";
 import type { SiteIconSource } from "./brand-groups";
 import {
     BrandColourButton,
@@ -24,9 +31,11 @@ import {
 import { BrandInline } from "./brand-picker";
 import type { ColourPart } from "./brand-sheet-parts";
 import { PhoneColours } from "./brand-sheet-parts";
+import { ChromePicker, ChromeRow } from "./chrome-picker";
 import { Chip, ColourRow, SwatchGrid, unreadableWords } from "./colour-picker";
 import { ComponentStyleList, ComponentStylesRow } from "./component-styles";
 import { DraftTools } from "./draft-tools";
+import { FontPicker } from "./font-picker";
 import type { LookChanges } from "./look-changes";
 import { LookChangesPanel, ROW_NAMES } from "./look-changes";
 import type { LookChoices } from "./look-picker";
@@ -361,8 +370,42 @@ export function StylePanel({
                 {templateRow}
             </div>
         ) : null;
+    // Any Google family for headings and body (DEC-295), over the pair's:
+    // `style.text.<role>.family`. Needs the site, to fetch a family's files.
+    const siteId = siteIcon?.siteId;
+    function setRoleFamily(role: "heading" | "body", family: string | null) {
+        const { family: _previous, ...roleRest } = style.text?.[role] ?? {};
+        const roleStyle = family ? { ...roleRest, family } : roleRest;
+        const text = { ...style.text, [role]: roleStyle };
+        if (Object.keys(roleStyle).length === 0) delete text[role];
+        const { text: _text, ...rest } = style;
+        onChange(Object.keys(text).length > 0 ? { ...rest, text } : rest);
+    }
+    const roleFonts = siteId
+        ? (["heading", "body"] as const).map((role) => (
+              <FontPicker
+                  key={role}
+                  label={role === "heading" ? "Headings" : "Body"}
+                  value={style.text?.[role]?.family}
+                  presets={PICKABLE_FONT_PAIRS.map(
+                      (p) => p[role].family,
+                  ).filter(
+                      (f, i, all): f is string =>
+                          f !== null && all.indexOf(f) === i,
+                  )}
+                  onChoose={(family) => setRoleFamily(role, family)}
+                  prepare={async (family) => {
+                      // Loaded on use, as the site icon's save is.
+                      const { prepareSiteFont } =
+                          await import("@/lib/sites/actions");
+                      const r = await prepareSiteFont(siteId, family);
+                      return r.ok ? r.data : null;
+                  }}
+              />
+          ))
+        : null;
     // The pairing picker (DEC-046); an older API serving no pairs shows none.
-    const fontsGroup =
+    const pairPicker =
         fontPairs.length > 0 ? (
             <TypefacePicker
                 pairs={fontPairs}
@@ -377,6 +420,13 @@ export function StylePanel({
                 }
             />
         ) : null;
+    const fontsGroup =
+        pairPicker || roleFonts ? (
+            <>
+                {pairPicker}
+                {roleFonts}
+            </>
+        ) : null;
     const logoGroup = siteIcon ? (
         <LogoGroup
             icon={siteIcon}
@@ -385,6 +435,12 @@ export function StylePanel({
             hideTitle={phoneTabs}
         />
     ) : null;
+    // Header, footer and the customer account (U9): pictured in the
+    // site's own colours. The account only while its area is on.
+    const variables = resolveStyleVariables(style, options);
+    const chromeProps = { style, onChange, variables };
+    const accountOn = options.accountArea === true;
+
     const versions = looks?.preview?.starter ? (
         <DraftTools starter={looks.preview.starter} lookName={lookName} />
     ) : null;
@@ -419,6 +475,10 @@ export function StylePanel({
                     shapes: (
                         <ComponentStyleList style={style} onChange={onChange} />
                     ),
+                    chrome: <ChromePicker {...chromeProps} />,
+                    account: accountOn ? (
+                        <AccountLookPicker {...chromeProps} />
+                    ) : null,
                 }}
                 saveLine={saveLine}
                 changes={changes}
@@ -508,6 +568,8 @@ export function StylePanel({
                 {fontsGroup}
                 {logoGroup}
                 <ComponentStylesRow style={style} onChange={onChange} />
+                <ChromeRow {...chromeProps} />
+                {accountOn ? <AccountLookRow {...chromeProps} /> : null}
                 {aside}
             </div>
 
@@ -559,13 +621,16 @@ export function BrandAside({
     );
 }
 
-type PhoneGroup = "look" | "colours" | "fonts" | "logo" | "shapes";
+type PhoneGroup =
+    "look" | "colours" | "fonts" | "logo" | "shapes" | "chrome" | "account";
 const PHONE_TABS: { key: PhoneGroup; label: string }[] = [
     { key: "look", label: "Look" },
     { key: "colours", label: "Colours" },
     { key: "fonts", label: "Fonts" },
     { key: "logo", label: "Logo" },
     { key: "shapes", label: "Buttons and shapes" },
+    { key: "chrome", label: "Header and footer" },
+    { key: "account", label: "Customer account" },
 ];
 
 /**

@@ -122,3 +122,31 @@ describe("CustomerCard — Needs attention (DEC-073)", () => {
         expect(html).not.toContain("Needs attention");
     });
 });
+
+describe("CustomerCard — a pick-up's phone (plan 2026-12-07-001 U9)", () => {
+    it('names it "Pick-up phone" and rings it', () => {
+        const html = renderToStaticMarkup(
+            <CustomerCard
+                customer={{
+                    id: "c1",
+                    name: "Priya Raman",
+                    phone: null,
+                    contactId: "ct_1",
+                    orderCount: 1,
+                    firstOrderAt: null,
+                }}
+                href="/commerce/customers/ct_1"
+                notes={null}
+                attention={null}
+                address={null}
+                deliveryPhone="+919811122233"
+                phoneWord="Pick-up phone"
+                shipment={null}
+                onChangeTracking={() => undefined}
+                orderNote={null}
+            />,
+        );
+        expect(seen(html)).toContain("Pick-up phone +919811122233");
+        expect(html).toContain('href="tel:+919811122233"');
+    });
+});

@@ -15,6 +15,7 @@ import { OrgContext } from "../../common/decorators/org-context.decorator";
 import { BetterAuthGuard } from "../../common/guards/better-auth.guard";
 import { OrganizationGuard } from "../../common/guards/organization.guard";
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { assertOfferedForNewSites } from "../sites/site-template";
 import { ModuleMutationDto } from "./dto";
 import { ModuleAvailabilityService } from "./module-availability.service";
 import { ModuleLifecycleService } from "./module-lifecycle.service";
@@ -106,6 +107,14 @@ export class CapabilitiesController {
                     message: "Only turning a module on takes a setup.",
                     details: { field: "setup" },
                 });
+            }
+            // The Turn on sheet's template is a new site's (DEC-295); the
+            // booking page's own site is made past this, as before.
+            if (moduleKey === "WEBSITE") {
+                assertOfferedForNewSites(
+                    (dto.setup as { templateId?: unknown } | null)?.templateId,
+                    "setup.templateId",
+                );
             }
             const outcome = await this.setup.enable(ctx, moduleKey, dto.setup);
             return {

@@ -31,6 +31,7 @@ export function CustomerCard({
     contact = true,
     address,
     deliveryPhone = null,
+    phoneWord = "Delivery phone",
     shipment,
     onChangeTracking,
     orderNote,
@@ -57,6 +58,8 @@ export function CustomerCard({
      * order's own, which whoever works it sees.
      */
     deliveryPhone?: string | null;
+    /** What that number is called: a pick-up's is "Pick-up phone" (U9). */
+    phoneWord?: string;
     /** Who took it and how to follow it, once it's with a courier (B10). */
     shipment: Shipment | null;
     /** Opens the panel to add or correct them. */
@@ -128,7 +131,7 @@ export function CustomerCard({
                             data-ph-unmask=""
                             className="text-muted-foreground"
                         >
-                            Delivery phone{" "}
+                            {phoneWord}{" "}
                         </span>
                         <a
                             href={`tel:${deliveryPhone.replace(/[^\d+]/g, "")}`}

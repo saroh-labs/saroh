@@ -131,6 +131,19 @@ export interface PublicationSite {
      */
     styleVariables?: Record<string, string> | null;
     /**
+     * The chosen Google families' files (DEC-295), on Saroh's storage:
+     * `SiteFontFiles[]`, re-checked by `SiteTheme` before any is written.
+     */
+    fonts?: unknown;
+    /**
+     * The merchant's style choices as published. The renderer reads only
+     * `chrome` from it (the header and footer layouts, KTD-6), re-checked
+     * by `chromeOf`, and `account` (the customer account's layouts, KTD-8),
+     * re-checked by `accountOf`, so a value this build doesn't know draws
+     * today's.
+     */
+    style?: { chrome?: unknown; account?: unknown } | null;
+    /**
      * The site's look (DEC-172): Folio, Quiet or Live. Absent is Classic,
      * which every snapshot published before looks is, and draws exactly as
      * it always did. The publisher has already made the colours in

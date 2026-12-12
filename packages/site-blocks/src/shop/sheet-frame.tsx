@@ -50,9 +50,12 @@ export function SheetFrame({
     onClose,
     footer,
     look,
+    big = false,
     children,
 }: {
-    title: string;
+    title: ReactNode;
+    /** The look bag's title, set large (5 Dec board, Bag A: 34px). */
+    big?: boolean;
     lead?: ReactNode;
     /** A tick in the accent over the title: it worked. */
     mark?: "done";
@@ -172,7 +175,9 @@ export function SheetFrame({
                                     "font-site-heading font-semibold tracking-[-0.015em] [text-wrap:balance]",
                                     mark
                                         ? "text-[calc(1.625rem*var(--site-heading-scale,1))] leading-[1.15]"
-                                        : "text-[calc(1.3125rem*var(--site-heading-scale,1))]",
+                                        : big
+                                          ? "text-[calc(2.125rem*var(--site-heading-scale,1))] leading-[1.1]"
+                                          : "text-[calc(1.3125rem*var(--site-heading-scale,1))]",
                                 )}
                             >
                                 {title}

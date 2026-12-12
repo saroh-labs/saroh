@@ -15,7 +15,9 @@ import { MediaPicker } from "@/components/shared/fields/media-picker";
 import { pickedSizes } from "@/components/shared/fields/picked-image";
 import type { ProjectItem, ProjectsContent } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import { ImageBrief } from "@/components/sites/section-fields/image-brief";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { RepeatedItems } from "@/components/sites/section-fields/repeated-items";
@@ -48,6 +50,46 @@ export function ProjectsFields({
                     placeholder="Selected work"
                 />
             </Field>
+            <LayoutWordField
+                label="Link words"
+                field="linkLabel"
+                value={c.linkLabel}
+                fallback="View project"
+                onChange={(linkLabel) => patch({ linkLabel })}
+            />
+            {/* The Case rows layout's own words (5 Dec). */}
+            {c.variant === "caseRows" ? (
+                <>
+                    <LayoutWordField
+                        label="Line under the title"
+                        field="intro"
+                        value={c.intro}
+                        fallback=""
+                        maxLength={600}
+                        onChange={(intro) => patch({ intro })}
+                    />
+                    {(
+                        [
+                            [
+                                "roleLabel",
+                                "Label for what you did",
+                                "What we did",
+                            ],
+                            ["clientLabel", "Label for who it was for", "For"],
+                            ["sizeLabel", "Label for how big", "Size"],
+                        ] as const
+                    ).map(([key, label, fallback]) => (
+                        <LayoutWordField
+                            key={key}
+                            label={label}
+                            field={key}
+                            value={c[key]}
+                            fallback={fallback}
+                            onChange={(next) => patch({ [key]: next })}
+                        />
+                    ))}
+                </>
+            ) : null}
 
             <RepeatedItems
                 items={c.items}
@@ -64,6 +106,7 @@ export function ProjectsFields({
                         item={item}
                         set={set}
                         rows={resolveVariant("projects", c) === "rows"}
+                        caseRows={c.variant === "caseRows"}
                     />
                 )}
             </RepeatedItems>
@@ -82,11 +125,14 @@ function ProjectFields({
     item,
     set,
     rows,
+    caseRows,
 }: {
     item: ProjectItem;
     set: (next: Partial<ProjectItem>) => void;
     /** The rows look draws no photos, so it asks for none. */
     rows: boolean;
+    /** The Case rows layout (U2) names the client and the size. */
+    caseRows: boolean;
 }) {
     const linkHint = useId();
     const link = item.link ?? "";
@@ -125,8 +171,33 @@ function ProjectFields({
                     placeholder="What the project was"
                 />
             </Field>
+            {caseRows ? (
+                <div className="grid grid-cols-2 gap-2">
+                    <Field optional label="Client">
+                        <Input
+                            value={item.client ?? ""}
+                            onChange={(e) =>
+                                set({ client: e.target.value || undefined })
+                            }
+                            maxLength={120}
+                            placeholder="Hotel Sonar"
+                        />
+                    </Field>
+                    <Field optional label="Size">
+                        <Input
+                            value={item.size ?? ""}
+                            onChange={(e) =>
+                                set({ size: e.target.value || undefined })
+                            }
+                            maxLength={120}
+                            placeholder="3 floors, 40 rooms"
+                        />
+                    </Field>
+                </div>
+            ) : null}
             <Field optional label="About it">
                 <Textarea
+                    grow
                     value={item.summary ?? ""}
                     onChange={(e) =>
                         set({ summary: e.target.value || undefined })
@@ -136,7 +207,9 @@ function ProjectFields({
                 />
             </Field>
             <Field optional label="Details">
-                <Input
+                <BlockText
+                    block="projects"
+                    field="items.meta"
                     value={item.meta ?? ""}
                     onChange={(e) => set({ meta: e.target.value || undefined })}
                     maxLength={160}
@@ -261,7 +334,9 @@ function ProjectPhoto({
             ) : null}
             {image ? (
                 <Field optional label="Caption">
-                    <Input
+                    <BlockText
+                        block="projects"
+                        field="items.caption"
                         value={item.caption ?? ""}
                         onChange={(e) =>
                             set({ caption: e.target.value || undefined })

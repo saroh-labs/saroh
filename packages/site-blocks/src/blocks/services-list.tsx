@@ -11,14 +11,32 @@ import { quietFill } from "../booking-flow/styles";
 import { EditableText } from "../editable-text";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { LookIcon } from "../look-icons";
 import { useQrSource } from "../qr-source";
-import { SiteLink } from "../site-link";
+import type { Slot } from "./booking";
 import { CtaButton, ctaClasses } from "./cta";
+import {
+    LAYOUT_SECTION,
+    layoutButton,
+    layoutH2,
+    SectionHead,
+} from "./layout-kit";
+import { FrontCta, LookEyebrow } from "./look-front";
 import type { PublicService, ServicesFeed } from "./service-words";
-import { formatDuration, servicePriceWords } from "./service-words";
-import { focusRing, ServiceCards, serviceHref } from "./services-cards";
-import LookServices, { SeeAllServices } from "./services-look";
+import {
+    formatDuration,
+    isPublicService,
+    servicePriceWords,
+} from "./service-words";
+import {
+    focusRing,
+    NoTimesYet,
+    ServiceBook,
+    ServiceCards,
+} from "./services-cards";
+import { SeeAllServices } from "./services-look";
 import { ServicesMenu } from "./services-menu";
+import { ServicesNextOpen } from "./services-next-open";
 
 export {
     formatDuration,
@@ -60,19 +78,6 @@ type LoadState =
     | { kind: "ready"; services: PublicService[] }
     | { kind: "error" };
 
-function isPublicService(value: unknown): value is PublicService {
-    if (typeof value !== "object" || value === null) return false;
-    const v = value as Record<string, unknown>;
-    return (
-        typeof v.id === "string" &&
-        typeof v.name === "string" &&
-        (v.description === null || typeof v.description === "string") &&
-        typeof v.durationMinutes === "number" &&
-        (v.priceCents === null || typeof v.priceCents === "number") &&
-        (v.currency === null || typeof v.currency === "string")
-    );
-}
-
 /** How long the first failed read waits before its one quiet retry. */
 const RETRY_AFTER_MS = 800;
 
@@ -83,6 +88,7 @@ export default function ServicesListSection({
     services,
     feed,
     bookHref: siteBookHref,
+    slots,
     look,
 }: LookProps & {
     content: RenderedServicesList;
@@ -92,6 +98,8 @@ export default function ServicesListSection({
     siteId?: string | null;
     /** Sample services to draw instead of fetching (catalog, tests). */
     services?: PublicService[];
+    /** Sample open times for the Next open layout (previews, tests). */
+    slots?: Slot[];
     /** What the page that serves the site read for it (a Book page). */
     feed?: ServicesFeed;
     /**
@@ -183,6 +191,8 @@ export default function ServicesListSection({
         variant === "cards" ||
         (variant === "default" && content.layout === "cards");
     const menu = variant === "menu";
+    // Each row's next open time, read in the browser (5 Dec boards).
+    const nextOpen = variant === "nextOpen";
     // One appointment, one price (template polish).
     if (variant === "priceCard") {
         return (
@@ -197,51 +207,39 @@ export default function ServicesListSection({
         );
     }
 
-    // Under a look (U6), a list is the look's rows; cards and the price
-    // card keep their own layouts, restyled by the look's tokens.
-    if (look && !cards && !menu) {
-        return (
-            <LookServices
-                content={content}
-                look={look}
-                state={state}
-                retry={retry}
-                bookHref={bookHref}
-                moreHref={moreHref}
-            />
-        );
-    }
-
     const showPrices = content.showPrices !== false;
     const showDescriptions = content.showDescriptions !== false;
     const label = said(content.buttonLabel);
 
     return (
-        <section
-            className={
-                // Cards sit on the page's width, level with the Plans and
-                // Product grid beside them (the design's Book and Prices
-                // pages); a list keeps its reading column.
-                cards || menu
-                    ? "mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-                    : "mx-auto w-full max-w-3xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
-            }
-        >
-            {content.heading ? (
-                <h2
-                    data-site-title=""
-                    className="font-site-heading text-site-fg text-[calc(1.875rem*var(--site-heading-scale))] font-bold tracking-tight"
-                >
-                    <EditableText field="heading">
-                        {content.heading}
-                    </EditableText>
-                </h2>
+        <section className={LAYOUT_SECTION}>
+            {/* Every look draws the board's rows (DEC-295, FTS-Services A),
+                in its own tokens; a look adds only its eyebrow. */}
+            {look ? (
+                <LookEyebrow content={content} look={look} className="mb-3" />
             ) : null}
-            {content.intro ? (
-                <p className="text-site-body mt-3 text-lg">
-                    <EditableText field="intro">{content.intro}</EditableText>
-                </p>
-            ) : null}
+            <SectionHead
+                look={look}
+                title={
+                    content.heading ? (
+                        <EditableText field="heading">
+                            {content.heading}
+                        </EditableText>
+                    ) : null
+                }
+                intro={
+                    content.intro ? (
+                        <EditableText field="intro">
+                            {content.intro}
+                        </EditableText>
+                    ) : null
+                }
+                end={
+                    moreHref ? (
+                        <SeeAllServices href={moreHref} look={look} />
+                    ) : null
+                }
+            />
 
             {state.kind === "loading" ? (
                 // The list's own shape while it is read, so the section
@@ -282,7 +280,7 @@ export default function ServicesListSection({
                     <button
                         type="button"
                         onClick={retry}
-                        className={cn(ctaClasses("secondary"), "mt-3")}
+                        className={layoutButton(look, "outline", "mt-3")}
                     >
                         Try again
                     </button>
@@ -298,7 +296,26 @@ export default function ServicesListSection({
                         askHref={askHref}
                         look={look}
                     />
-                    <ListFoot content={content} moreHref={moreHref} />
+                    <ListFoot content={content} look={look} />
+                </>
+            ) : nextOpen ? (
+                <>
+                    <ServicesNextOpen
+                        services={state.services}
+                        showPrices={showPrices}
+                        showDescriptions={showDescriptions}
+                        label={label}
+                        showBook={content.showBook !== false}
+                        nothingOpen={said(content.nothingOpenText) ?? undefined}
+                        askLabel={said(content.askLabel) ?? undefined}
+                        bookHref={bookHref}
+                        askHref={askHref}
+                        look={look}
+                        apiUrl={apiUrl}
+                        siteId={siteId}
+                        slots={slots}
+                    />
+                    <ListFoot content={content} look={look} />
                 </>
             ) : menu ? (
                 <>
@@ -309,100 +326,115 @@ export default function ServicesListSection({
                         askHref={askHref}
                         look={look}
                     />
-                    <ListFoot content={content} moreHref={moreHref} />
+                    <ListFoot content={content} look={look} />
                 </>
             ) : (
                 <>
-                    <ul className="border-site-border mt-8 border-t">
+                    <ul className="border-site-border mt-8 border-t md:mt-10">
                         {state.services.map((service) => {
                             const price = showPrices
                                 ? servicePriceWords(service)
                                 : null;
+                            const words = label ?? "Book";
+                            const book = (
+                                <>
+                                    {words}
+                                    <span className="md:hidden">
+                                        <LookIcon name="arrow" size={16} />
+                                    </span>
+                                </>
+                            );
                             return (
                                 <li
                                     key={service.id}
-                                    className="border-site-border flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b py-5"
+                                    // The board's row (DEC-295): the name and
+                                    // its line, how long with a clock, the
+                                    // price and an outline Book in columns
+                                    // at a desk; on a phone the price and
+                                    // Book keep to the right of the name.
+                                    className="border-site-border grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b py-[18px] md:grid-cols-[minmax(0,1fr)_110px_110px_120px] md:items-center md:gap-x-7 md:py-6"
                                 >
-                                    {/* A floor, so on a phone the length, price and Book wrap below the words instead of squeezing them to a column. */}
-                                    <div className="min-w-[min(100%,14rem)] flex-1">
-                                        <h3 className="font-site-heading text-site-fg text-[calc(1.125rem*var(--site-heading-scale))] font-semibold">
+                                    <div className="col-start-1 row-start-1 min-w-0 md:col-start-auto md:row-start-auto">
+                                        <h3 className="font-site-heading text-site-fg text-[calc(1.3125rem*var(--site-heading-scale))] font-semibold leading-tight [overflow-wrap:anywhere] md:text-[calc(1.625rem*var(--site-heading-scale))]">
                                             {service.name}
                                         </h3>
                                         {showDescriptions &&
                                         service.description ? (
-                                            <p className="text-site-body mt-1 whitespace-pre-line leading-relaxed">
+                                            <p className="text-site-muted mt-0.5 whitespace-pre-line text-[15px] leading-relaxed md:text-[16px]">
                                                 {service.description}
                                             </p>
                                         ) : null}
+                                        <NoTimesYet
+                                            service={service}
+                                            askHref={askHref}
+                                        />
                                     </div>
-                                    <p className="text-site-fg shrink-0 text-sm tabular-nums">
-                                        <span className="text-site-muted">
-                                            {formatDuration(
-                                                service.durationMinutes,
+                                    <span className="text-site-body col-start-1 row-start-2 inline-flex items-center gap-1.5 text-[15px] tabular-nums md:col-start-auto md:row-start-auto md:text-[16px]">
+                                        <LookIcon name="clock" size={18} />
+                                        {formatDuration(
+                                            service.durationMinutes,
+                                        )}
+                                    </span>
+                                    <span className="text-site-fg col-start-2 row-start-1 whitespace-nowrap text-right text-[17px] font-semibold tabular-nums md:col-start-auto md:row-start-auto md:text-left">
+                                        {price}
+                                    </span>
+                                    {/* The editor's canvas has no booking
+                                    page: the merchant's words show, and go
+                                    nowhere. */}
+                                    {bookHref || label ? (
+                                        <ServiceBook
+                                            bookHref={bookHref}
+                                            serviceId={service.id}
+                                            source={source}
+                                            ariaLabel={
+                                                label
+                                                    ? `${label}: ${service.name}`
+                                                    : `Book ${service.name}`
+                                            }
+                                            linkClassName={cn(
+                                                BOOK_IN_ROW,
+                                                "md:hover:border-site-fg cursor-pointer hover:underline active:opacity-70 md:hover:no-underline",
+                                                focusRing,
                                             )}
-                                        </span>
-                                        {price ? (
-                                            <span className="ml-3 font-semibold">
-                                                {price}
-                                            </span>
-                                        ) : null}
-                                        {bookHref ? (
-                                            <SiteLink
-                                                href={serviceHref(
-                                                    bookHref,
-                                                    service.id,
-                                                    source,
-                                                )}
-                                                aria-label={
-                                                    label
-                                                        ? `${label}: ${service.name}`
-                                                        : `Book ${service.name}`
-                                                }
-                                                className={cn(
-                                                    "text-site-fg coarse:min-h-11 ml-3 inline-flex cursor-pointer items-center justify-center rounded-sm font-semibold underline underline-offset-4 hover:no-underline active:opacity-70 max-[699px]:min-h-11 max-[699px]:min-w-11",
-                                                    focusRing,
-                                                )}
-                                            >
-                                                {label ?? "Book"}
-                                            </SiteLink>
-                                        ) : label ? (
-                                            // The editor's canvas has no
-                                            // booking page: the merchant's
-                                            // words show, and go nowhere.
-                                            <span className="text-site-fg ml-3 font-semibold underline underline-offset-4">
-                                                {label}
-                                            </span>
-                                        ) : null}
-                                    </p>
+                                            className={BOOK_IN_ROW}
+                                        >
+                                            {book}
+                                        </ServiceBook>
+                                    ) : null}
                                 </li>
                             );
                         })}
                     </ul>
-                    <ListFoot content={content} moreHref={moreHref} />
+                    <ListFoot content={content} look={look} />
                 </>
             )}
         </section>
     );
 }
 
-/** Under the list: the merchant's button, and the way to every service. */
+/**
+ * A row's Book: "Book →" in the accent on a phone, an outline button
+ * 44px tall at a desk (the board's `.btn.sec`).
+ */
+const BOOK_IN_ROW =
+    "text-site-accent-text col-start-2 row-start-2 inline-flex min-h-11 items-center justify-end gap-1 justify-self-end rounded-[var(--site-radius)] text-[15px] font-semibold underline-offset-4 md:col-start-auto md:row-start-auto md:w-full md:justify-center md:justify-self-auto md:border md:border-site-border md:px-5 md:text-[16px] md:text-site-fg";
+
+/** Under the list: the merchant's button. */
 function ListFoot({
     content,
-    moreHref,
+    look,
 }: {
     content: RenderedServicesList;
-    moreHref: string | null;
+    look?: LookId;
 }) {
-    if (!content.cta && !moreHref) return null;
+    if (!content.cta) return null;
     return (
-        <div
-            className={cn(
-                "mt-8",
-                moreHref && "flex flex-wrap items-center gap-4",
+        <div className="mt-8">
+            {look ? (
+                <FrontCta content={content.cta} look={look} />
+            ) : (
+                <CtaButton content={content.cta} />
             )}
-        >
-            {content.cta ? <CtaButton content={content.cta} /> : null}
-            {moreHref ? <SeeAllServices href={moreHref} /> : null}
         </div>
     );
 }
@@ -479,24 +511,21 @@ function PriceCardSection({
             <div
                 className={
                     words
-                        ? "grid items-start gap-10 md:grid-cols-[minmax(0,1fr)_316px] md:gap-14"
-                        : "max-w-[316px]"
+                        ? "grid items-start gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,380px)] md:gap-16"
+                        : "max-w-[380px]"
                 }
             >
                 {words ? (
                     <div className="min-w-0">
                         {heading ? (
-                            <h2
-                                data-site-title=""
-                                className="font-site-heading text-[calc(1.6875rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-                            >
+                            <h2 data-site-title="" className={layoutH2(look)}>
                                 <EditableText field="heading">
                                     {heading}
                                 </EditableText>
                             </h2>
                         ) : null}
                         {intro ? (
-                            <p className="text-site-body mt-3 max-w-[var(--site-measure,62ch)] whitespace-pre-line text-[length:var(--site-body-size,1rem)] leading-relaxed">
+                            <p className="text-site-body mt-4 max-w-[var(--site-measure,62ch)] whitespace-pre-line text-[17px] leading-relaxed">
                                 <EditableText field="intro">
                                     {intro}
                                 </EditableText>
@@ -505,7 +534,7 @@ function PriceCardSection({
                         {includes.length > 0 ? (
                             <div className="mt-7">
                                 {includesLabel ? (
-                                    <p className="text-site-muted mb-2 text-[12px] font-semibold uppercase tracking-[0.1em]">
+                                    <p className="text-site-fg mb-2 text-[15px] font-semibold">
                                         {includesLabel}
                                     </p>
                                 ) : null}
@@ -513,8 +542,13 @@ function PriceCardSection({
                                     {includes.map((line, i) => (
                                         <li
                                             key={i}
-                                            className="border-site-border text-site-body border-t py-2.5 text-[15px] leading-snug"
+                                            className="text-site-body flex gap-2.5 py-1.5 text-[16px] leading-snug"
                                         >
+                                            <LookIcon
+                                                name="check"
+                                                look={look}
+                                                size={20}
+                                            />
                                             {line}
                                         </li>
                                     ))}
@@ -556,27 +590,25 @@ function PriceCard({
     const mode = said(content.modeLine);
     const followUp = said(content.followUpLine);
     const words = said(content.buttonLabel) ?? "Book";
-    const button = cn(
-        "inline-flex min-h-11 w-full items-center justify-center rounded-[var(--site-radius)] bg-site-accent px-4 text-[15px] font-semibold text-site-accent-fg",
-    );
+    const button = layoutButton(look, "fill", "w-full justify-center");
     return (
         <div
             data-price-card=""
             className={
                 look
                     ? "border-site-border bg-site-surface rounded-site-s border p-6"
-                    : "border-site-border bg-site-surface rounded-[calc(var(--site-radius)*1.4)] border p-6"
+                    : "border-site-border bg-site-surface rounded-site-s border p-6 sm:p-10"
             }
         >
-            <h3 className="text-site-muted text-[12px] font-semibold uppercase tracking-[0.1em]">
+            <h3 className="font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold leading-tight">
                 {service.name}
             </h3>
             {price ? (
                 <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-site-heading text-[calc(2.25rem*var(--site-heading-scale))] font-medium tabular-nums leading-none tracking-[-0.02em]">
+                    <span className="font-site-heading text-[calc(3.5rem*var(--site-heading-scale))] font-normal tabular-nums leading-none tracking-[-0.02em]">
                         {price}
                     </span>
-                    <span className="text-site-muted text-[14px]">
+                    <span className="text-site-muted text-[16px]">
                         for {duration}
                     </span>
                 </p>
@@ -591,22 +623,21 @@ function PriceCard({
             <div className="mt-5">
                 {content.cta ? (
                     <CtaButton content={content.cta} />
-                ) : bookHref ? (
-                    <SiteLink
-                        href={serviceHref(bookHref, service.id, source)}
-                        aria-label={`${words}: ${service.name}`}
-                        className={cn(
+                ) : (
+                    <ServiceBook
+                        bookHref={bookHref}
+                        serviceId={service.id}
+                        source={source}
+                        ariaLabel={`${words}: ${service.name}`}
+                        linkClassName={cn(
                             button,
                             "cursor-pointer transition-[opacity,transform] duration-100 ease-out hover:opacity-90 active:scale-[0.98]",
                             focusRing,
                         )}
+                        className={button}
                     >
                         {words}
-                    </SiteLink>
-                ) : (
-                    // The editor's canvas has no booking page: the words
-                    // show, and go nowhere.
-                    <span className={button}>{words}</span>
+                    </ServiceBook>
                 )}
             </div>
             {followUp ? (

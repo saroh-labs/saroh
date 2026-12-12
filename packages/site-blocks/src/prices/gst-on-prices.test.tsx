@@ -224,21 +224,22 @@ describe("a plan's price words", () => {
 describe("the plan card beside Join", () => {
     it("GST added: names the amount to pay each period, and the sum under it", () => {
         const card = planCard({ ...MONTHLY, gst: ADDED }, actions().prices);
-        expect(within(card).getByText("₹2,360 / month")).toBeInTheDocument();
+        // The amount set large, its period beside it (DEC-295).
+        expect(card.textContent).toContain("₹2,360 a month");
         expect(
             within(card).getByText("₹2,000 + ₹360 GST (18%)"),
         ).toBeInTheDocument();
-        expect(card.textContent).not.toContain("₹2,000 / month");
+        expect(card.textContent).not.toContain("₹2,000 a month");
         expect(
             within(card).getByRole("button", {
-                name: "Join: Monthly unlimited",
+                name: "Join for ₹2,360 a month: Monthly unlimited",
             }),
         ).toBeInTheDocument();
     });
 
     it("GST included: the price as typed, and the GST inside it", () => {
         const card = planCard({ ...MONTHLY, gst: INCLUDED }, actions().prices);
-        expect(within(card).getByText("₹2,000 / month")).toBeInTheDocument();
+        expect(card.textContent).toContain("₹2,000 a month");
         expect(
             within(card).getByText("Includes ₹305.08 GST (18%)"),
         ).toBeInTheDocument();
@@ -248,7 +249,7 @@ describe("the plan card beside Join", () => {
         for (const gst of [undefined, null, "18", { mode: "ADDED" }]) {
             const plan = { ...MONTHLY, gst } as PublicPlan;
             const card = planCard(plan, actions().prices);
-            expect(within(card).getByText("₹2,000 / month")).toBeTruthy();
+            expect(card.textContent).toContain("₹2,000 a month");
             expect(card.querySelector("[data-price-gst]")).toBeNull();
             expect(card.textContent).not.toMatch(/GST/);
             cleanup();
@@ -279,9 +280,7 @@ describe("the plan card beside Join", () => {
 
     it("only browsed (Ask about joining): the typed price, + GST after it when added", () => {
         const card = planCard({ ...MONTHLY, gst: ADDED }, null);
-        expect(
-            within(card).getByText("₹2,000 / month + GST"),
-        ).toBeInTheDocument();
+        expect(card.textContent).toContain("₹2,000 a month + GST");
         expect(card.querySelector("[data-price-gst]")).toBeNull();
         expect(
             within(card).getByRole("link", {
@@ -292,7 +291,7 @@ describe("the plan card beside Join", () => {
 
     it("only browsed, GST included: the price alone", () => {
         const card = planCard({ ...MONTHLY, gst: INCLUDED }, null);
-        expect(within(card).getByText("₹2,000 / month")).toBeInTheDocument();
+        expect(card.textContent).toContain("₹2,000 a month");
         expect(card.textContent).not.toMatch(/GST/);
     });
 

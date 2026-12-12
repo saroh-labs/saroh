@@ -24,6 +24,8 @@ export type { Section } from "./section-renderer";
 export type { FrontDoor, PageProof } from "./blocks/look-front";
 // A look's button classes, for a state page's ways on (DEC-172, U15).
 export { frontButton } from "./blocks/look-front";
+// A name's mark (initials, a first letter): the editor's site tile too.
+export type { NameMarkProps } from "./blocks/no-photo";
 // The look a page is drawn in, and whether it is the owner's preview
 // (DEC-172, U4): handed to every block as props.
 export { lookOf, lookScope } from "./look-context";
@@ -75,6 +77,10 @@ export {
     TIMETABLE_TITLE,
     default as TimetableSection,
 } from "./blocks/timetable";
+export {
+    AccountFixturePreview,
+    ChromeFixturePreview,
+} from "./brand-fixture-preview";
 // Server-safe: the Timetable read's shape, check and words.
 export {
     default as JournalSection,
@@ -123,6 +129,8 @@ export {
     default as ProductGridSection,
 } from "./blocks/product-grid";
 export { PROJECTS_LINK, default as ProjectsSection } from "./blocks/projects";
+// The Highlights icons (U2): the editor's icon picker draws the same marks.
+export { FeatureIconMark } from "./blocks/feature-icon";
 export {
     plansAutopayMethods,
     plansNotTakingOrders,
@@ -219,20 +227,25 @@ export type {
     ProductSelection,
     StockWord,
 } from "./product/product-page";
+export { ProductPageSkeleton } from "./product/product-page-skeleton";
 
 // The shop on a merchant's site (G11), `/shop`: every product its
 // sells-from storefront sells, each card opening the product page.
+export { hasValidCardExtras } from "./lib/product-grid-read";
+export { shopCategoryOf } from "./product/shop-category";
+export { ShopUnavailable } from "./product/shop-listing";
+export type { QuickAddOption, ShopListingCard } from "./product/shop-listing";
 export {
-    default as ShopListing,
-    ShopUnavailable,
-} from "./product/shop-listing";
-export type { ShopListingCard } from "./product/shop-listing";
+    SHOP_SORTS,
+    ShopListingSkeleton,
+    shopSortOf,
+} from "./product/shop-sort";
+export type { ShopSort } from "./product/shop-sort";
 
-// The bag and checkout on a merchant's site (G13): Add to bag or "Ask about
-// ordering" in the product page's action slot, and the header's bag with
-// its sheets. The site's server actions arrive as a `ShopCheckoutApi`.
-export { AddToBag } from "./shop/add-to-bag";
-// The shop under a look (DEC-172, U11, #1102). Classic keeps the above.
+// The shop, bag and checkout on a merchant's site (G13), one for every look
+// and Classic (DEC-172, DEC-289): Add to bag or "Ask about ordering" in the
+// product page's action slot, the header's bag drawer and `/checkout`. The
+// site's server actions arrive as a `ShopCheckoutApi`.
 export { pickupReadyWords } from "./lib/shop-facts";
 export { LookShopListing } from "./product/shop-listing-look";
 export { SHOP_OFFLINE } from "./shop/api";
@@ -281,8 +294,8 @@ export type {
     WatchTaken,
     WatchView,
 } from "./shop/back-in-stock-shape";
-export { LookCheckout } from "./shop/look-checkout";
-export { LookOrderPlaced } from "./shop/look-placed";
+export { CheckoutSkeleton, LookCheckout } from "./shop/look-checkout";
+export { LookOrderPlaced, PlacedSkeleton } from "./shop/look-placed";
 export {
     DEMO_TEXT,
     NOT_TAKING_ORDERS_TEXT,
@@ -291,11 +304,9 @@ export {
 export { StopWaitingPage } from "./shop/stop-waiting-page";
 // The order confirmation page after a shop payment (P4).
 export type { ShopBagProps } from "./shop/bag";
+export { openBagOnArrival } from "./shop/bag-store";
 export type { BagItem } from "./shop/bag-store";
-export {
-    OrderConfirmation,
-    orderConfirmationHref,
-} from "./shop/order-confirmation";
+export { orderConfirmationHref } from "./shop/order-confirmation";
 export type {
     OrderConfirmationData,
     OrderConfirmationLine,
@@ -329,12 +340,14 @@ export {
     isBookResult,
     isBookingPage,
     isCreditAnswer,
+    isOwnStarts,
 } from "./booking-flow/model";
 export type {
     BookResult,
     BookingPageData,
     BookingService,
     CreditAnswer,
+    OwnStarts,
 } from "./booking-flow/model";
 export {
     BOOKING_STEPS,
@@ -413,6 +426,7 @@ export type {
     AccountBooking,
     AccountClasses,
     AccountHome as AccountHomeData,
+    AccountLinePhoto,
     AccountMessage,
     AccountNote,
     AccountOrder,
@@ -430,6 +444,8 @@ export type {
     AccountTrackStep,
     AccountView,
 } from "./account/model";
+export { orderAgainPick } from "./account/order-again-pick";
+export type { OrderAgainPick } from "./account/order-again-pick";
 export { AccountOrders } from "./account/orders-list";
 // From the plain module: a server page reads these as values, which a
 // constant exported from a client file never is.
@@ -479,6 +495,7 @@ export type {
 // G20: joining a plan and buying a pack from the site's Prices page.
 export { AccountTabBar } from "./account/tab-bar";
 // The account in a look (DEC-172, plan U12).
+export { AccountLayoutFrame } from "./account/account-layout";
 export { AccountLookFrame, AccountsOffNote } from "./account/look-account";
 export {
     ACCOUNTS_OFF_TEXT,
@@ -486,6 +503,7 @@ export {
     lookTabLabel,
 } from "./account/look-account-words";
 export { LookSignIn } from "./account/look-sign-in";
+export { SignInBeside } from "./account/sign-in-beside";
 export { SignInOpener } from "./account/sign-in-return";
 export { orderStatusWords } from "./account/status-words";
 // The account's compact header, and the site's chrome stepping aside for it
@@ -585,7 +603,7 @@ export {
 } from "./booking-flow/hosted-checkout";
 // The business's /paid page after Stripe's hosted Checkout (U8).
 export type { OpenCheckout } from "./booking-flow/checkout";
-export { PayOption } from "./booking-flow/steps/pay-option";
+export { PayOption } from "./booking-flow/pay-option";
 export { PaymentReturn } from "./payment-return/done";
 export type { PaymentReturnProps } from "./payment-return/done";
 export {
@@ -623,6 +641,7 @@ export {
     SiteFooter,
     SiteHeader,
     footerLine,
+    footerPolicies,
     madeWithSarohHref,
     siteMenu,
     siteMenuEntries,
@@ -640,7 +659,15 @@ export type {
 } from "./site-chrome";
 // A look's chrome (DEC-172, U5): the one fixed bar on a phone and Live's
 // dock, mounted by the site's layout under a look.
-export { dockTabs, withVisitUs } from "./look-chrome";
+export {
+    CHROME_WORD_DEFAULTS,
+    chromeAction,
+    chromeOf,
+    dockTabs,
+    footerLookOf,
+    headerLookOf,
+    withVisitUs,
+} from "./look-chrome";
 export type { DockTab } from "./look-chrome";
 export { StickyActions } from "./sticky-actions";
 // The one thing a site asks of a visitor: the header's main button, and
@@ -652,6 +679,7 @@ export {
     chromePageKind,
     contactPageHref,
     opensPrimaryAction,
+    siteMainAction,
     sitePrimaryAction,
     withoutPrimaryAction,
 } from "./site-primary-action";

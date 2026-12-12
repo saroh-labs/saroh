@@ -124,6 +124,12 @@ export interface BookingRules {
      * business unless an owner or admin turns it off.
      */
     memberRuleChangesNeedApproval?: boolean;
+    /**
+     * Where people pay in person, the words the booking page finishes
+     * "Pay …" with (plan 2026-12-07-001 U4): "at the desk" unless the
+     * merchant says otherwise. Absent from an older API.
+     */
+    payInPersonPlace?: string;
 }
 
 /**

@@ -1,11 +1,11 @@
-// @covers site:/ site:/shop site:/book site:/account site:/[slug] site:/test-release-gate api:sites api:contacts api:enquiry pkg:site-blocks
+// @covers site:/ site:/shop site:/checkout site:/book site:/account site:/[slug] site:/test-release-gate api:sites api:contacts api:enquiry pkg:site-blocks
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { northwind, ORDER_LINE, stamp } from "../fixtures/own-data";
 import { useSession } from "../fixtures/sessions";
 import { ignoreHTTPSErrors, urls } from "../playwright.config";
-import { asNewVisitor } from "./site-codes";
+import { asNewVisitor, stepAction, stepOf } from "./site-codes";
 
 /**
  * A test release on its own host (DEC-071, T5).
@@ -249,26 +249,30 @@ test.describe("flows stop short on a test release (T6)", () => {
         // would be. No booking, no hold.
         await page.goto(`${TEST}/book`);
         await expect(
-            page.getByRole("heading", { name: "Make a booking" }),
+            page.getByRole("heading", { name: "What would you like to book?" }),
         ).toBeVisible();
         await page
             .getByRole("radio", { name: /Warehouse walkthrough/ })
             .click();
+        // One question a screen (C3): the step's button moves on to When.
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toMatch(/^(who|when)$/);
+        if (stepOf(page) === "who") await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toBe("when");
         await page
             .getByRole("radio", { name: /times? free/ })
             .first()
             .click();
         const times = page.locator('[role="radiogroup"] button[role="radio"]', {
-            hasText: /^\d{1,2}:\d{2} [ap]m$/,
+            hasText: /^\d{1,2}:\d{2} [ap]m/,
         });
         await expect(times.first()).toBeVisible({ timeout: 15_000 });
         await times.first().click();
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toBe("details");
         const bookWrites = watchWrites(page);
-        await page
-            .getByRole("button", { name: "Continue to sign in" })
-            .filter({ visible: true })
-            .first()
-            .click();
+        // Signed out, Your details' button is where the code would go.
+        await stepAction(page).click();
         const sheet = page.getByRole("dialog", {
             name: "This is a test release",
         });
@@ -278,8 +282,9 @@ test.describe("flows stop short on a test release (T6)", () => {
         await expect(sheet).toContainText(
             "Nothing is booked on a test release.",
         );
-        // Signing in is where the live site would go next; here it doesn't.
-        await expect(page.getByLabel("Email")).toHaveCount(0);
+        // Signing in is where the live site would go next; here no code
+        // is sent and its field never opens.
+        await expect(page.getByLabel("Code", { exact: true })).toHaveCount(0);
         expect(bookWrites).toEqual([]);
         await sheet.getByRole("button", { name: "Back" }).click();
         await expect(sheet).toHaveCount(0);
@@ -291,7 +296,7 @@ test.describe("flows stop short on a test release (T6)", () => {
         expect(found).toEqual([]);
     });
 
-    test("the bag is priced, then stops before signing in: no order", async ({
+    test("the bag is priced at checkout, then stops at signing in: no order", async ({
         page,
     }, testInfo) => {
         const mark = stamp(testInfo);
@@ -313,36 +318,49 @@ test.describe("flows stop short on a test release (T6)", () => {
             `${ORDER_LINE} isn't on sale on Northwind's site here`,
         );
         await product.click();
-        const add = page.getByRole("button", { name: "Add to bag" });
+        // Classic walks the one checkout every look has (DEC-289).
+        const add = page
+            .getByRole("button", { name: /Add to bag/ })
+            .filter({ visible: true })
+            .first();
         test.skip(
             (await add.count()) === 0,
             "Northwind's site doesn't take online orders on this stack",
         );
         await add.click();
-        await page.getByRole("button", { name: /^Your bag, / }).click();
+        await page
+            .getByRole("button", { name: /^Your bag, / })
+            .filter({ visible: true })
+            .first()
+            .click();
         const bag = page.getByRole("dialog");
-        await expect(
-            bag.getByRole("heading", { name: "Your bag" }),
-        ).toBeVisible();
-        const pickUp = bag.getByRole("radio", { name: /Pick-up/ });
+        await bag
+            .getByRole("link", { name: /Check out/ })
+            .filter({ visible: true })
+            .first()
+            .click();
+        await expect(page).toHaveURL(/\/checkout$/);
+        const ways = page.getByRole("radiogroup", {
+            name: "Pick-up or delivery",
+        });
+        await expect(ways).toHaveCount(1, { timeout: 15_000 });
+        const pickUp = ways.getByRole("radio", { name: /Pick-up/ });
         if (await pickUp.isVisible()) await pickUp.click();
-        const cont = bag.getByRole("button", {
-            name: /^Sign in and (pay|place order) · /,
-        });
-        await expect(cont).toBeEnabled({ timeout: 15_000 });
-        const total = ((await cont.innerText()).split("·")[1] ?? "").trim();
+        const place = page
+            .locator("[data-place-order]")
+            .filter({ visible: true })
+            .first();
+        // Priced as usual: the button names the amount.
+        await expect(place).toHaveText(/₹|\$/, { timeout: 15_000 });
 
+        // Signing in is where the live site would go next; here it stops.
         const writes = watchWrites(page);
-        await cont.click();
-        const sheet = page.getByRole("dialog", {
-            name: "This is a test release",
-        });
-        await expect(sheet).toContainText(
-            `the customer signs in here and pays ${total} for 1 item.`,
+        await page.getByLabel("Email").fill(`t6-${mark}@example.in`);
+        await place.click();
+        await expect(stop(page)).toContainText(
+            "Signing in is off on a test release.",
         );
-        await expect(sheet).toContainText(
-            "Nothing is ordered on a test release.",
-        );
+        await expect(page.getByLabel("Code", { exact: true })).toHaveCount(0);
         expect(writes).toEqual([]);
     });
 });

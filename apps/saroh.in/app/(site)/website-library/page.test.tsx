@@ -2,6 +2,7 @@
 import {
     BLOCK_META,
     blockFamilies,
+    orderedVariants,
     SECTION_TYPES,
 } from "@saroh/block-contract";
 import {
@@ -130,6 +131,30 @@ describe("/website-library", () => {
         expect(BLOCK_META.servicesList.variants.length).toBeGreaterThan(1);
     });
 
+    it("lists every layout of every block, recommended first and tagged", () => {
+        render(<WebsiteLibraryRoute />);
+        for (const f of blockFamilies(SECTION_TYPES)) {
+            const expected = f.layouts.flatMap((m) =>
+                orderedVariants(m.type).map((v) => ({
+                    label: v.label === "Default" ? m.label : v.label,
+                    recommended: v.recommended === true,
+                })),
+            );
+            const radios = within(card(f.name)).queryAllByRole("radio");
+            // A family of one layout draws its preview with no choice.
+            if (expected.length === 1) {
+                expect(radios).toHaveLength(0);
+                continue;
+            }
+            expect(
+                radios.map((r) => ({
+                    label: r.firstChild?.textContent,
+                    recommended: r.textContent.endsWith("Recommended"),
+                })),
+            ).toEqual(expected);
+        }
+    });
+
     it("shows Subscribe as Coming, with no preview and no form", () => {
         render(<WebsiteLibraryRoute />);
         const subscribe = card("Subscribe");
@@ -144,7 +169,7 @@ describe("/website-library", () => {
             within(looks)
                 .getAllByRole("radio")
                 .map((r) => r.textContent),
-        ).toEqual(["Classic", "Quiet", "Folio", "Live"]);
+        ).toEqual(["Quiet"]); // the one look offered (DEC-295)
         expect(
             screen.getByRole("radiogroup", { name: "Colours" }),
         ).toBeTruthy();
@@ -160,20 +185,19 @@ describe("/website-library", () => {
 
         const hero = frameOf("Top of the page");
         expect(hero.getAttribute("src")).toBe(
-            "/library-preview/hero?variant=centered",
+            "/library-preview/hero?variant=split",
         );
-        expect(hero.title).toBe("Top of the page, Centered layout, preview");
+        expect(hero.title).toBe("Top of the page, Split layout, preview");
 
-        fireEvent.click(within(looks).getByRole("radio", { name: "Live" }));
         fireEvent.click(
             within(screen.getByRole("radiogroup", { name: "Cards" })).getByRole(
                 "radio",
                 { name: "Flat" },
             ),
         );
-        expect(window.location.search).toBe("?look=live&cards=flat");
+        expect(window.location.search).toBe("?cards=flat");
         expect(frameOf("Top of the page").getAttribute("src")).toBe(
-            "/library-preview/hero?variant=centered&look=live&cards=flat",
+            "/library-preview/hero?variant=split&cards=flat",
         );
 
         // Phone lays the frame out at a phone's width; the address says so.
@@ -202,13 +226,14 @@ describe("/website-library", () => {
             "/website-library?look=folio&palette=tide&look2=x",
         );
         render(<WebsiteLibraryRoute />);
+        // A hidden look's old address (DEC-295) opens in Quiet.
         expect(
             screen
-                .getByRole("radio", { name: "Folio" })
+                .getByRole("radio", { name: "Quiet" })
                 .getAttribute("aria-checked"),
         ).toBe("true");
         expect(frameOf("Timetable").getAttribute("src")).toBe(
-            "/library-preview/timetable?variant=grid&look=folio&palette=tide",
+            "/library-preview/timetable?variant=byClass&palette=tide",
         );
     });
 

@@ -1,5 +1,6 @@
 import type {
     ComponentStyles,
+    LookChoice,
     LookId,
     SectionType,
 } from "@saroh/block-contract";
@@ -12,9 +13,11 @@ import {
     COMPONENT_OPTION_LABELS,
     COMPONENT_STYLE_OPTIONS,
     isLookId,
+    isLookOffered,
     isSectionType,
     LOOK_IDS,
     LOOKS,
+    orderedVariants,
     pickComponentStyles,
     SECTION_TYPES,
 } from "@saroh/block-contract";
@@ -51,6 +54,20 @@ const LOOK_ORDER: readonly LookId[] = (
     ["quiet", "folio", "live"] as const
 ).filter((id) => LOOK_IDS.includes(id));
 
+/** The looks the toolbar shows: the offered ones only (DEC-295), Quiet today. */
+const [FIRST_CHOICE = "quiet", ...MORE_CHOICES] = (
+    ["classic", ...LOOK_ORDER] as LookChoice[]
+).filter(isLookOffered);
+
+/** A preview's look when its address names none: the toolbar's first. */
+const FIRST_LOOK: LookId | undefined =
+    FIRST_CHOICE === "classic" ? undefined : FIRST_CHOICE;
+
+const lookOption = (id: LookChoice): LibraryOption => ({
+    value: id,
+    label: id === "classic" ? "Classic" : LOOKS[id].name,
+});
+
 const colourwayOption = (c: { id: string; name: string }): LibraryOption => ({
     value: c.id,
     label: c.name,
@@ -61,10 +78,7 @@ export const LIBRARY_CONTROLS: readonly LibraryControl[] = [
     {
         key: "look",
         label: LIBRARY.toolbar.look,
-        options: [
-            { value: "classic", label: "Classic" },
-            ...LOOK_ORDER.map((id) => ({ value: id, label: LOOKS[id].name })),
-        ],
+        options: [lookOption(FIRST_CHOICE), ...MORE_CHOICES.map(lookOption)],
     },
     {
         key: "palette",
@@ -101,15 +115,19 @@ export const COMPONENT_CONTROLS: readonly LibraryControl[] =
         };
     });
 
-/** A family's layouts: each member's variants, a "Default" named for its member. */
-function layoutsOf(family: {
+/**
+ * A family's layouts: each member's variants in the editor's order
+ * (recommended first, KTD-3), a "Default" named for its member.
+ */
+export function layoutsOf(family: {
     layouts: { type: SectionType; label: string }[];
 }): LibraryLayout[] {
     return family.layouts.flatMap((member) =>
-        BLOCK_META[member.type].variants.map((v) => ({
+        orderedVariants(member.type).map((v) => ({
             type: member.type,
             variant: v.id,
             label: v.label === "Default" ? member.label : v.label,
+            recommended: v.recommended === true,
         })),
     );
 }
@@ -197,7 +215,7 @@ export function previewChoice(
     return {
         type,
         variant: (variant ?? variants[0]).id,
-        look: isLookId(look) ? look : undefined,
+        look: isLookId(look) ? look : FIRST_LOOK,
         palette: colourway.id,
         components: pickComponentStyles(Object.fromEntries(q)),
     };

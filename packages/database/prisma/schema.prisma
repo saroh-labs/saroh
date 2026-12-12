@@ -1299,6 +1299,13 @@ model Product {
   stockTracked   Boolean   @default(false)
   stockTrackedAt DateTime?
 
+  // Pre-order (plan 2026-12-07-001 KTD-6): an option with nothing left can
+  // still be ordered and paid; its hold may promise past what is on hand
+  // (`stock/reserve.ts`). preOrderShipsFrom: the day it ships from, said to
+  // the customer and kept on the order line; null when not set.
+  preOrder          Boolean   @default(false)
+  preOrderShipsFrom DateTime? @db.Date
+
   // The one store option its variants are chosen by ("Customers choose by").
   optionId String?
   option   ProductOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
@@ -2098,7 +2105,8 @@ model Order {
   // Where a local delivery or a shipment goes. `deliveryState` is also the place of
   // supply for GST when no bill-to state is set (U5). A Global business's
   // delivery keeps its region there and its country, ISO 3166-1 alpha-2, in
-  // `deliveryCountry`; India's is null (DEC-207).
+  // `deliveryCountry`; India's is null (DEC-207). A pick-up keeps only
+  // `deliveryPhone`: the number to ring when it is ready (plan 2026-12-07-001 U1).
   deliveryName       String?
   deliveryPhone      String?
   deliveryLine1      String?
@@ -2107,6 +2115,10 @@ model Order {
   deliveryState      String?
   deliveryPostalCode String?
   deliveryCountry    String?
+  // The buyer's GSTIN typed at the site's checkout, upper-cased and checked;
+  // the invoice's bill-to prefers it over the contact's own. Only a business
+  // under GST stores one; null otherwise and on every order before it.
+  gstin              String?
 
   // What the counter needs to know ("no sesame", "ring the bell").
   notes       String?
@@ -2260,6 +2272,10 @@ model OrderItem {
   // (#511): a kitchen undo holds them again, and a return puts back at most
   // this many less what was already put back.
   soldQuantity Int         @default(0)
+
+  // Placed while its product took pre-orders with a ships-from day (KTD-6):
+  // that day, as the customer was told it. Null for every other line.
+  shipsFrom DateTime? @db.Date
 
   review ProductReview?
 
@@ -6471,6 +6487,12 @@ model BookingRules {
   /// take it) and at the desk. A deposit or full price at booking is always
   /// paid online, so DESK leaves a service that asks one unbookable online.
   bookingPayment String @default("BOTH")
+
+  /// Where people pay in person, as the booking page finishes "Pay …"
+  /// (plan 2026-12-07-001 U4, KTD-11): the merchant's own words, one line,
+  /// at most 40 characters. "at the desk" by default, what the page said
+  /// before.
+  payInPersonPlace String @default("at the desk")
 }
 
 /// A change someone asked for to their own booking rules while "Members'

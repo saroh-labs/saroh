@@ -28,6 +28,7 @@ const BUSINESS_FIELDS = [
     "refundInTimeCancels",
     "bookingPayment",
     "memberRuleChangesNeedApproval",
+    "payInPersonPlace",
 ] as const satisfies readonly (keyof BookingRulesValue)[];
 
 /** The business's rules as they were and became; nothing when unchanged. */

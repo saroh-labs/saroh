@@ -1,32 +1,28 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BookingCancelSheet } from "./booking-cancel-sheet";
+import { BookingDetail } from "./booking-detail";
 import type { BookingsApi } from "./bookings-api";
 import type { AccountBookingRow } from "./bookings-model";
 import {
     bookingOver,
     BOOKINGS_HREF,
-    bookingSub,
-    bookingTag,
     bookingTitle,
     cancelledText,
-    cancelNote,
-    moveClassHref,
     movedText,
 } from "./bookings-model";
 import { CallSheet, TimesSheet } from "./move-sheet";
-import { AccountCard, BackLink, buttonClasses, Tag } from "./parts";
+import { AccountCard, BackLink } from "./parts";
 
 /**
  * One booking on a page of its own (DEC-142), at
  * `/account/bookings/‹ref›`, so an email can link straight to it: what it
- * is, when and with whom, what was paid, and — while it is still to come —
- * Move and Cancel, in the same sheets the Bookings tab opens, here on this
- * page.
+ * is, when and with whom, where, what was paid, and — while it is still to
+ * come — Move first, Add to calendar, Send a message and Cancel, in the
+ * same sheets the Bookings tab opens, here on this page (`BookingDetail`).
  *
  * A booking that isn't theirs, or isn't there, says so here with the way
  * back; one that couldn't be read says that instead. Neither reads as the
@@ -53,6 +49,8 @@ export function AccountBookingPage({
     api,
     bookingsTab,
     now,
+    where = null,
+    messagesHref = null,
 }: {
     lookup: BookingLookup;
     businessName: string;
@@ -63,6 +61,10 @@ export function AccountBookingPage({
     bookingsTab: boolean;
     /** When the page was drawn (ISO), so "over" doesn't shift on hydration. */
     now: string;
+    /** The business's one place, for "where"; null says none. */
+    where?: string | null;
+    /** The account's Messages; null hides Send a message. */
+    messagesHref?: string | null;
 }) {
     const router = useRouter();
     const [open, setOpen] = useState<Open>(null);
@@ -94,8 +96,6 @@ export function AccountBookingPage({
 
     const row = lookup.booking;
     const over = bookingOver(row, new Date(now));
-    const tag = bookingTag(row, over);
-    const sub = bookingSub(row);
 
     function done(words: string) {
         setOpen(null);
@@ -105,33 +105,6 @@ export function AccountBookingPage({
         router.refresh();
     }
 
-    const move =
-        row.move === "page" ? (
-            <Link
-                href={moveClassHref(row.ref)}
-                className={buttonClasses(false)}
-            >
-                Move
-            </Link>
-        ) : row.move ? (
-            <button
-                type="button"
-                className={buttonClasses(false)}
-                onClick={() => setOpen(row.move === "call" ? "call" : "move")}
-            >
-                Move
-            </button>
-        ) : null;
-    const cancel = row.cancel ? (
-        <button
-            type="button"
-            className={buttonClasses(false)}
-            onClick={() => setOpen("cancel")}
-        >
-            Cancel
-        </button>
-    ) : null;
-
     return (
         <div className="grid gap-1.5">
             {back}
@@ -140,32 +113,16 @@ export function AccountBookingPage({
                     {said}
                 </p>
             ) : null}
-            <AccountCard
+            <BookingDetail
+                row={row}
+                over={over}
+                where={where}
+                messagesHref={messagesHref}
                 labelledBy="account-booking"
-                title={bookingTitle(row)}
-                lead={
-                    tag || sub ? (
-                        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                            {tag ? <Tag tone="quiet">{tag}</Tag> : null}
-                            {sub ? <span>{sub}</span> : null}
-                        </span>
-                    ) : undefined
-                }
-                actions={
-                    move || cancel ? (
-                        <>
-                            {move}
-                            {cancel}
-                        </>
-                    ) : undefined
-                }
-            >
-                {row.cancel ? (
-                    <p className="text-site-body mt-3 max-w-[60ch] text-[14px] leading-normal">
-                        {cancelNote(row.cancel, row.timezone)}
-                    </p>
-                ) : null}
-            </AccountCard>
+                pay={api.pay}
+                onMove={() => setOpen(row.move === "call" ? "call" : "move")}
+                onCancel={() => setOpen("cancel")}
+            />
 
             <TimesSheet
                 open={open === "move"}

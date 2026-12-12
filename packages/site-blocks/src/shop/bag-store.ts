@@ -197,16 +197,42 @@ export function useBag(site: string): readonly BagItem[] {
 
 // ── Opening the bag from elsewhere on the page ─────────────────────────────
 
-const openers = new Set<() => void>();
+/**
+ * Opens the header's bag. `leave` is given only by `/cart`: what closing
+ * the bag (not Check out) does there, since `/cart` is the bag.
+ */
+type BagOpener = (leave?: () => void) => void;
+
+const openers = new Set<BagOpener>();
+/** `/cart`'s ask, made before the header's bag was listening. */
+let waiting: (() => void) | null = null;
 
 /** Ask the header's bag to open (the product page's "View bag"). */
 export function openBag(): void {
     openers.forEach((open) => open());
 }
 
+/**
+ * `/cart` (KTD-3): open the bag on arrival, and `leave` when the visitor
+ * closes it. Waits for the header's bag when it isn't listening yet (a
+ * page load, where the page's effect may run first); returns how to stop.
+ */
+export function openBagOnArrival(leave: () => void): () => void {
+    if (openers.size > 0) openers.forEach((open) => open(leave));
+    else waiting = leave;
+    return () => {
+        if (waiting === leave) waiting = null;
+    };
+}
+
 /** The header's bag listens here; returns how to stop. */
-export function onOpenBag(open: () => void): () => void {
+export function onOpenBag(open: BagOpener): () => void {
     openers.add(open);
+    if (waiting) {
+        const leave = waiting;
+        waiting = null;
+        open(leave);
+    }
     return () => {
         openers.delete(open);
     };

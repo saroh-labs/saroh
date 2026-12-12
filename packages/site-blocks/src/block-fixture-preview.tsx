@@ -16,7 +16,7 @@ import type {
     RenderedVisitUs,
     SectionType,
 } from "@saroh/block-contract";
-import { blockFixture } from "@saroh/block-contract";
+import { blockFixture, toRendered } from "@saroh/block-contract";
 
 import type { Slot } from "./blocks/booking";
 import BookingSection from "./blocks/booking";
@@ -36,6 +36,7 @@ import type { PublicVisit } from "./blocks/visit-us";
 import VisitUsSection from "./blocks/visit-us";
 import type { PublicTimetable, TimetableSession } from "./lib/timetable-read";
 import type { ShopListingCard } from "./product/shop-listing";
+import type { BusinessReach } from "./reach-links";
 import SectionRenderer from "./section-renderer";
 
 /**
@@ -261,6 +262,13 @@ const [MON, TUE, WED, , FRI, SAT] = [
 ] as const;
 const WEEK_DATES = [MON, TUE, WED, "2026-10-08", FRI, SAT, "2026-10-11"];
 
+/** Each sample class's line, as its service's description would say it. */
+const SAMPLE_CLASS_LINES: Record<string, string> = {
+    Strength: "Barbell basics in a small group, coached rep by rep.",
+    Conditioning: "Intervals that build your engine. Bring water.",
+    Mobility: "Slow, guided stretching for hips, back and shoulders.",
+};
+
 function sampleSession(
     date: string,
     time: string,
@@ -271,6 +279,7 @@ function sampleSession(
     return {
         serviceId: `sample-${name.toLowerCase().replace(/\W+/g, "-")}`,
         serviceName: name,
+        serviceDescription: SAMPLE_CLASS_LINES[name] ?? null,
         durationMinutes: 45,
         startAt: `${date}T${time}:00.000Z`,
         date,
@@ -293,6 +302,24 @@ export const SAMPLE_TIMETABLE: PublicTimetable = {
         sampleSession(FRI, "07:00", "Strength", "Meera", 7),
         sampleSession(SAT, "09:00", "Open gym", "Arjun", 12),
     ],
+};
+
+/**
+ * How to reach a sample business, for the layouts that offer Call,
+ * WhatsApp and Message (U6): the contact fixture's reserved drama number
+ * and a reserved domain, never a real business's.
+ */
+export const SAMPLE_REACH: BusinessReach = {
+    phone: "+441134960000",
+    whatsapp: "https://wa.me/441134960000",
+    email: "hello@example.com",
+};
+
+/** The reviews layout's average and count in a picture (U6): a sample. */
+export const SAMPLE_REVIEW_SUMMARY = {
+    average: 4.8,
+    count: 126,
+    byStar: [1, 1, 4, 17, 103],
 };
 
 /**
@@ -364,12 +391,15 @@ const LIVE_DATA_PREVIEWS: Partial<
         <BookingSection
             content={content as RenderedBooking}
             slots={sampleSlots()}
+            service={SAMPLE_SERVICES[0]}
         />
     ),
     servicesList: (content) => (
         <ServicesListSection
             content={content as RenderedServicesList}
             services={SAMPLE_SERVICES}
+            // Next open's times (5 Dec layouts), as booking's.
+            slots={sampleSlots()}
         />
     ),
     journal: (content) => (
@@ -450,9 +480,16 @@ export function BlockFixturePreview({
     type,
     variant,
     look,
+    own,
 }: {
     type: SectionType;
     variant: string;
+    /**
+     * A section's own content, drawn in `variant` over the example: the
+     * merchant's words in each layout, the example only where they have
+     * none (the Style tab's layout pictures).
+     */
+    own?: unknown;
     /**
      * The site's look (DEC-172), for the editor's Add block pictures
      * (U16): the block in that look's tokens and treatment, the
@@ -461,17 +498,40 @@ export function BlockFixturePreview({
     look?: LookId;
 }) {
     const mounted = useMounted();
-    const content = blockFixture(type, variant);
-    if (!content) return null;
+    const fixture = blockFixture(type, variant);
+    if (!fixture) return null;
+    const content =
+        own !== null && typeof own === "object"
+            ? // Saved content carries a button's action, not its href: the
+              // section alone is drawn as publish would (no page to go to
+              // from a picture), then laid over the example, which is drawn
+              // already and whose actions carry only their kind.
+              {
+                  ...fixture,
+                  ...(toRendered(type, own, {
+                      resolvePage: () => undefined,
+                  }) as object),
+                  variant,
+              }
+            : fixture;
     const live = LIVE_DATA_PREVIEWS[type];
     if (live) return mounted ? live(content) : null;
+    // The reviews layout's average is the API's live read: a sample here.
+    const drawn =
+        type === "testimonials" && variant === "reviews"
+            ? { reviewSummary: SAMPLE_REVIEW_SUMMARY, ...content }
+            : content;
     return look ? (
         <SectionRenderer
-            section={{ type, content }}
+            section={{ type, content: drawn }}
             look={look}
             isOwnerPreview
+            reach={SAMPLE_REACH}
         />
     ) : (
-        <SectionRenderer section={{ type, content }} />
+        <SectionRenderer
+            section={{ type, content: drawn }}
+            reach={SAMPLE_REACH}
+        />
     );
 }

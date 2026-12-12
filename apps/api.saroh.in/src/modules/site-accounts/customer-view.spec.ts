@@ -165,9 +165,9 @@ describe("the account's allow-list", () => {
             status: "Ready",
             fulfilment: "Pick-up",
             items: [
-                { name: "Sourdough", quantity: 2 },
-                { name: "Cinnamon bun", quantity: 1 },
-                { name: "Rye", quantity: 1 },
+                { name: "Sourdough", quantity: 2, photo: null },
+                { name: "Cinnamon bun", quantity: 1, photo: null },
+                { name: "Rye", quantity: 1, photo: null },
             ],
             moreItems: 2,
         });
@@ -482,8 +482,75 @@ describe("the account's allow-list", () => {
                             state: "to-book",
                         },
                     ],
+                    photo: null,
+                    productId: null,
+                    variantId: null,
+                    listingId: null,
+                    offered: false,
                 },
             ]);
+            expect(leaks(view)).toEqual([]);
+        });
+
+        it("a product's line carries its first photo, its ids and whether Order again can add it (U2)", () => {
+            const items = [
+                {
+                    quantity: 2,
+                    productId: "p1",
+                    serviceId: null,
+                    variantId: "v1",
+                    product: {
+                        name: "Sourdough",
+                        images: [
+                            { url: "https://cdn.example.com/a.jpg", alt: " " },
+                        ],
+                        ...noisy,
+                    },
+                    service: null,
+                },
+                {
+                    quantity: 1,
+                    productId: "p2",
+                    serviceId: null,
+                    variantId: null,
+                    product: { name: "Rye", images: [] },
+                    service: null,
+                },
+            ];
+            const view = orderDetailView({ ...order, items } as never, [
+                "listing_1",
+                null,
+            ]);
+            expect(view.lines).toEqual([
+                {
+                    name: "Sourdough",
+                    quantity: 2,
+                    kind: "product",
+                    visits: null,
+                    photo: { url: "https://cdn.example.com/a.jpg", alt: null },
+                    productId: "p1",
+                    variantId: "v1",
+                    listingId: "listing_1",
+                    offered: true,
+                },
+                {
+                    name: "Rye",
+                    quantity: 1,
+                    kind: "product",
+                    visits: null,
+                    photo: null,
+                    productId: "p2",
+                    variantId: null,
+                    listingId: null,
+                    offered: false,
+                },
+            ]);
+            // Without the offer read, nothing is offered.
+            expect(
+                orderDetailView({ ...order, items } as never).lines.map(
+                    (l) => l.offered,
+                ),
+            ).toEqual([false, false]);
             expect(leaks(view)).toEqual([]);
         });
     });

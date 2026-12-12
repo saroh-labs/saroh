@@ -1,6 +1,6 @@
 "use client";
 
-import { FRAME_PILL, FRAME_RADII } from "../look-styles";
+import { bookStyles } from "../look-styles";
 import type { FrameProps } from "./frame-parts";
 import {
     BackButton,
@@ -34,23 +34,24 @@ export function PageFrame(props: FrameProps) {
         bar,
     } = props;
     useFrameEscape(onClose);
+    const shape = bookStyles(look);
     return (
         <div
             data-booking-frame="page"
-            style={FRAME_PILL}
+            style={shape.pill}
             className="bg-site-bg text-site-fg"
         >
             <div className="mx-auto max-w-[1060px] px-4 pt-3 min-[700px]:px-10 min-[700px]:pt-5">
                 <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center">
                     {onBack ? (
-                        <BackButton onBack={onBack} />
+                        <BackButton onBack={onBack} icon={shape.icon} />
                     ) : (
                         <span aria-hidden="true" />
                     )}
                     <p className="font-site-heading truncate text-center text-[22px] font-medium min-[700px]:text-[26px]">
                         {business}
                     </p>
-                    <CloseButton onClose={onClose} />
+                    <CloseButton onClose={onClose} icon={shape.icon} />
                 </div>
                 {count ? (
                     <Progress
@@ -62,7 +63,7 @@ export function PageFrame(props: FrameProps) {
             </div>
             <div
                 data-site-fade=""
-                style={FRAME_RADII}
+                style={shape.radii}
                 className="mx-auto max-w-[600px] px-5 pb-40 pt-8 min-[700px]:box-content min-[700px]:pb-16 min-[700px]:pt-10"
             >
                 {countText ? (

@@ -3,8 +3,30 @@ import {
     BLOCK_META,
     blockFamilies,
     blockHeading,
+    orderedVariants,
     SECTION_TYPES,
 } from "@saroh/block-contract";
+
+/**
+ * A block's layouts as an agent may pick them: every variant the registry
+ * has (`blockVariantIds`), recommended first (KTD-3), as the editor offers
+ * them.
+ */
+export function layoutChoices(type: SectionType) {
+    const ordered = orderedVariants(type);
+    return {
+        variants: ordered.map((v) => v.id),
+        recommended: ordered.filter((v) => v.recommended).map((v) => v.id),
+    };
+}
+
+/** "split (recommended), centered, …": the layouts as an agent reads them. */
+export function layoutsText(type: SectionType): string {
+    const { variants, recommended } = layoutChoices(type);
+    return variants
+        .map((id) => (recommended.includes(id) ? `${id} (recommended)` : id))
+        .join(", ");
+}
 
 /**
  * `list_section_types`' catalogue (U3, KD5): one entry per family with its
@@ -18,7 +40,7 @@ export function sectionTypeListing() {
         type: t,
         label: blockHeading(t),
         description: BLOCK_META[t].description,
-        variants: BLOCK_META[t].variants.map((v) => v.id),
+        ...layoutChoices(t),
     }));
     const byType = new Map(types.map((t) => [t.type, t]));
     const of = (t: SectionType) => {
@@ -39,11 +61,11 @@ export function sectionTypeListing() {
         `${families.length} blocks (${types.length} section types). Add a layout by its type. Call again with type for one type's fields and an example.`,
         ...families.map((f) =>
             f.layouts.length === 1
-                ? `- ${f.layouts[0].type} (${f.family}): ${f.description} Variants: ${f.layouts[0].variants.join(", ")}.`
+                ? `- ${f.layouts[0].type} (${f.family}): ${f.description} Variants: ${layoutsText(f.layouts[0].type)}.`
                 : `- ${f.family}: ${f.description} Layouts: ${f.layouts
                       .map(
                           (l) =>
-                              `${l.type} (${l.label}; variants ${l.variants.join(", ")})`,
+                              `${l.type} (${l.label}; variants ${layoutsText(l.type)})`,
                       )
                       .join(", ")}.`,
         ),

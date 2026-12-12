@@ -267,13 +267,11 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
                 .getByRole("button", { name: /Add to bag/ })
                 .filter({ visible: true })
                 .first();
-            const stepper = page
-                .getByRole("button", {
-                    name: `Take ${PRODUCT} out of your bag`,
-                })
+            const added = page
+                .getByRole("button", { name: "Added · View bag" })
                 .filter({ visible: true })
                 .first();
-            await pressUntil(add, stepper);
+            await pressUntil(add, added);
             await page
                 .getByRole("button", { name: "Your bag, 1 item" })
                 .filter({ visible: true })
@@ -298,7 +296,7 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
 
             // Pick-up, the email's code, pay at pick-up, place it.
             const ways = page.getByRole("radiogroup", {
-                name: "1 · Pick-up or delivery",
+                name: "Pick-up or delivery",
             });
             await expect(ways).toHaveCount(1, { timeout: 15_000 });
             await ways.getByRole("radio", { name: /Pick-up/ }).click();
@@ -311,8 +309,13 @@ test.describe("where a visit came from", { tag: "@serial" }, () => {
             await expect(page.getByText(/^Ordering as/)).toBeVisible({
                 timeout: 15_000,
             });
+            // A pick-up asks for a phone to ring (plan U9); by role, as the
+            // label's " *" is drawn, not read.
+            await page
+                .getByRole("textbox", { name: "Phone", exact: true })
+                .fill("98765 43210");
             const pays = page.getByRole("radiogroup", {
-                name: "3 · How you'll pay",
+                name: "How you'll pay",
             });
             if (ONLINE) {
                 await fakeRazorpayWindow(page);

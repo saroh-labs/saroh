@@ -5,6 +5,7 @@ import type {
     AccountTimes,
     AccountTreatment,
 } from "./bookings-model";
+import type { PayNowResult } from "./plan-api";
 
 /**
  * What the account's Bookings ask of the site's server (round-2 plan A,
@@ -39,7 +40,15 @@ export interface BookingsApi {
     /** Free times for a treatment's next visit. */
     visitTimes: (orderRef: string) => Promise<TimesResult>;
     bookVisit: (orderRef: string, startAt: string) => Promise<VisitResult>;
+    /**
+     * "Pay ₹X" on a booking with money due: a pay link made when it is
+     * pressed, the amount the API's. Absent: no Pay button.
+     */
+    pay?: PayBooking;
 }
+
+/** A booking's pay link, made when "Pay ₹X" is pressed. */
+export type PayBooking = (ref: string) => Promise<PayNowResult>;
 
 /** What a sheet says when the business couldn't be reached. */
 export const OFFLINE = "We couldn't reach the business. Try again in a moment.";

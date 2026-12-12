@@ -29,6 +29,20 @@ export interface PublicService {
     noTimesSoon?: boolean;
 }
 
+/** A service from the public endpoint, narrowed, never cast (#264). */
+export function isPublicService(value: unknown): value is PublicService {
+    if (typeof value !== "object" || value === null) return false;
+    const v = value as Record<string, unknown>;
+    return (
+        typeof v.id === "string" &&
+        typeof v.name === "string" &&
+        (v.description === null || typeof v.description === "string") &&
+        typeof v.durationMinutes === "number" &&
+        (v.priceCents === null || typeof v.priceCents === "number") &&
+        (v.currency === null || typeof v.currency === "string")
+    );
+}
+
 /**
  * A services list's services, read by the page that serves it: on a Book
  * page, what the booking flow offers (`lib/book-page-offer.ts` in saroh.app).

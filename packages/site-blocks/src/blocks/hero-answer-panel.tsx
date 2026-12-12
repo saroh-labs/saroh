@@ -23,13 +23,17 @@ import type { LiveToday } from "../live/next-free";
 import { useTodayRead } from "../live/next-free";
 import type { LiveRead } from "../live/use-live-read";
 import { LookIcon } from "../look-icons";
+import type { ShopListingCard } from "../product/shop-listing";
 import { useQrSource, withQrSource } from "../qr-source";
 import { AnswerRow, useVisitRead } from "./answer-row";
 import { HeroByline } from "./byline";
 import { CtaButton, ctaClasses } from "./cta";
+import { HERO_DISPLAY_BESIDE, heroSecondCta } from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { panelHasWords, panelKind } from "./hero-panel";
+import type { ShelfLoad } from "./hero-shelf";
+import { ShelfPanel, shelfFallsBack, useShelfRead } from "./hero-shelf";
 import { FRONT_WRAP, FrontCta, frontButton, said } from "./look-front";
 import type { PublicToday, PublicTodayItem } from "./on-today";
 import { todayHref } from "./on-today";
@@ -54,6 +58,7 @@ import { formatDuration, servicePriceWords } from "./service-words";
  * - **consultation**: the booking page's one-to-one service, its price and
  *   length, and Book.
  * - **pick-up**: the owner's order-by and where words.
+ * - **shelf**: up to three picked products, read live (`hero-shelf.tsx`).
  *
  * LIVE FACTS ARE READ IN THE BROWSER (R18). The cached page carries the
  * panel's plain way in, "See times", and never a time; a failed read keeps
@@ -80,6 +85,10 @@ export interface AnswerHeroProps {
     today?: PublicToday;
     /** A sample service (tests): Consultation. */
     service?: PanelService;
+    /** Sample products (fixtures, tests): the Shelf. */
+    products?: readonly ShopListingCard[];
+    /** The site whose bag the Shelf's Add fills, where it takes orders (D22). */
+    bagSite?: string | null;
     now?: Date;
     /** The hero's Centered layout, drawn when the panel has nothing to say. */
     fallback: ReactNode;
@@ -105,12 +114,25 @@ export default function AnswerHero(props: AnswerHeroProps) {
             needsVisit ? props.visit : undefined,
         ),
     };
+    const shelf = useShelfRead(
+        kind === "shelf",
+        content,
+        props.siteId,
+        props.apiUrl,
+        props.products,
+    );
     if (answerFallsBack(content, kind, reads)) return <>{props.fallback}</>;
+    // An empty shelf on a site (not the editor's canvas, which says what
+    // will show): the Centered layout, as any panel with nothing to say.
+    if (
+        kind === "shelf" &&
+        props.siteId !== undefined &&
+        shelfFallsBack(shelf)
+    ) {
+        return <>{props.fallback}</>;
+    }
 
-    const second =
-        content.secondaryCta?.label.trim() && content.secondaryCta.href.trim()
-            ? content.secondaryCta
-            : null;
+    const second = heroSecondCta(content);
     return (
         <section
             data-site-answer-hero={kind}
@@ -133,7 +155,14 @@ export default function AnswerHero(props: AnswerHeroProps) {
                 <div className="flex min-w-0 flex-col items-start gap-5">
                     <HeroHeading
                         level={level}
-                        className="font-site-heading text-balance text-[calc(clamp(2.25rem,5vw_+_0.75rem,3.75rem)*var(--site-heading-scale,1))] font-semibold leading-[1.04] tracking-[-0.03em] [overflow-wrap:anywhere]"
+                        className={cn(
+                            "font-site-heading text-balance leading-[1.02] tracking-[-0.03em] [overflow-wrap:anywhere]",
+                            // Classic: the board's 76px beside the panel
+                            // (FTT-Hero D); a look keeps its own size.
+                            look
+                                ? "text-[calc(clamp(2.25rem,5vw_+_0.75rem,3.75rem)*var(--site-heading-scale,1))] font-semibold"
+                                : cn(HERO_DISPLAY_BESIDE, "font-bold"),
+                        )}
                     >
                         <EditableText field="heading">
                             {content.heading}
@@ -172,7 +201,10 @@ export default function AnswerHero(props: AnswerHeroProps) {
                                     />
                                 ) : (
                                     <CtaButton
-                                        content={{ ...second, style: "link" }}
+                                        content={{
+                                            ...second,
+                                            style: "secondary",
+                                        }}
                                         surface="hero"
                                     />
                                 )
@@ -189,7 +221,7 @@ export default function AnswerHero(props: AnswerHeroProps) {
                         />
                     ) : null}
                 </div>
-                <Panel {...props} kind={kind} reads={reads} />
+                <Panel {...props} kind={kind} reads={reads} shelf={shelf} />
             </div>
         </section>
     );
@@ -421,8 +453,20 @@ const LINE = "text-site-body mb-4 text-[15px] leading-[1.5]";
 
 type PanelProps = AnswerHeroProps & { reads: Reads };
 
-function Panel(props: PanelProps & { kind: Kind }) {
+function Panel(props: PanelProps & { kind: Kind; shelf: ShelfLoad }) {
     const { kind } = props;
+    if (kind === "shelf") {
+        return (
+            <ShelfPanel
+                content={props.content}
+                look={props.look}
+                level={props.level}
+                load={props.shelf}
+                canvas={props.siteId === undefined && !props.products}
+                bagSite={props.bagSite ?? null}
+            />
+        );
+    }
     if (kind === "today") return <TodayPanel {...props} />;
     if (kind === "nextFree") return <NextFreePanel {...props} />;
     if (kind === "sameDayCall") return <CallPanel {...props} />;

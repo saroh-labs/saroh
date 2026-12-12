@@ -4,8 +4,9 @@ import type { LookId } from "@saroh/block-contract";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
+import { destructiveAlertClasses } from "../../alert";
 import { cn } from "../../lib/utils";
-import { lookIcon, lookPrimary } from "../look-styles";
+import { bookStyles, lookIcon } from "../look-styles";
 
 /**
  * What every look's booking frame shares (DEC-172, KD8, plan U10). A frame
@@ -27,13 +28,31 @@ export interface FrameBarProps {
     summary: string;
     /** "₹2,500", or "" for none. */
     price: string;
-    /** What is still missing, or a booking error, said by the bar. */
+    /** What is still missing, said by the bar. */
     status?: string | null;
+    /**
+     * A booking that failed ("That time is fully booked"), said in the
+     * site's error colour above the button that failed (R13).
+     */
+    error?: string | null;
+    /** Null: nothing to go on with yet, so no bar on a phone (board C, #11). */
     action: FrameAction | null;
+    /**
+     * "Your booking" beside the steps on a desk (board C): What, Length,
+     * When, Where, and how they pay, filling as each step is answered.
+     */
+    rows?: [string, string][];
+    /** "Total ₹900": the price never hidden once a service is picked. */
+    total?: { label: string; amount: string } | null;
+    /** "Includes GST at 18%. …", under the total. */
+    gst?: string | null;
+    /** In place of the button while nothing can go on: "Pick a time to go on." */
+    hint?: string | null;
 }
 
 export interface FrameProps {
-    look: LookId;
+    /** Absent: Classic, drawn in its own shapes (plan U16). */
+    look?: LookId;
     business: string;
     /** The frame's name, its dialog label: "Book a time". */
     label: string;
@@ -56,6 +75,8 @@ export interface FrameProps {
      * being asked (What, Who and When together, B16). Hidden on a phone.
      */
     earlier?: ReactNode;
+    /** The one quiet line above the steps: the phone and the zone. */
+    note?: ReactNode;
     bar: FrameBarProps | null;
 }
 
@@ -113,13 +134,23 @@ export function holdTab(
     }
 }
 
-export function BackButton({ onBack }: { onBack: () => void }) {
+export function BackButton({
+    onBack,
+    icon = lookIcon,
+    withWord = false,
+}: {
+    onBack: () => void;
+    /** The button's shape: the look's, or Classic's (`bookStyles`). */
+    icon?: string;
+    /** "Back" beside the arrow (board C's desk head). */
+    withWord?: boolean;
+}) {
     return (
         <button
             type="button"
             onClick={onBack}
             aria-label="Back a step"
-            className={lookIcon}
+            className={cn(icon, withWord && "w-auto gap-1.5 px-3")}
         >
             <svg
                 aria-hidden="true"
@@ -136,6 +167,9 @@ export function BackButton({ onBack }: { onBack: () => void }) {
                     strokeLinejoin="round"
                 />
             </svg>
+            {withWord ? (
+                <span className="text-[14.5px] font-semibold">Back</span>
+            ) : null}
         </button>
     );
 }
@@ -143,8 +177,11 @@ export function BackButton({ onBack }: { onBack: () => void }) {
 export function CloseButton({
     onClose,
     withWord = false,
+    icon = lookIcon,
 }: {
     onClose: () => void;
+    /** The button's shape: the look's, or Classic's (`bookStyles`). */
+    icon?: string;
     /** "Close" beside the cross (Live's desk). */
     withWord?: boolean;
 }) {
@@ -153,7 +190,7 @@ export function CloseButton({
             type="button"
             onClick={onClose}
             aria-label={withWord ? undefined : "Close booking"}
-            className={cn(lookIcon, withWord && "w-auto gap-1.5 px-3")}
+            className={cn(icon, withWord && "w-auto gap-1.5 px-3")}
         >
             <svg
                 aria-hidden="true"
@@ -181,11 +218,14 @@ export function Progress({
     count,
     className,
     segment,
+    done = "bg-site-fg",
 }: {
     count: { at: number; of: number };
     className?: string;
     /** Each hairline's size, per look's board. */
     segment?: string;
+    /** The colour of a hairline already walked. */
+    done?: string;
 }) {
     return (
         <div aria-hidden="true" className={cn("flex gap-1.5", className)}>
@@ -195,7 +235,7 @@ export function Progress({
                     className={cn(
                         "h-[3px] flex-1 rounded-full",
                         segment,
-                        i < count.at ? "bg-site-fg" : "bg-site-border",
+                        i < count.at ? done : "bg-site-border",
                     )}
                 />
             ))}
@@ -232,13 +272,13 @@ export function BarContent({
     stack = false,
 }: {
     bar: FrameBarProps;
-    look: LookId;
+    look?: LookId;
     className?: string;
     /** The button under the words, full width (Live's desk card). */
     stack?: boolean;
 }) {
     const { action } = bar;
-    const style = BAR_STYLE[look];
+    const style = look ? BAR_STYLE[look] : {};
     return (
         <div
             className={cn(
@@ -276,26 +316,55 @@ export function BarContent({
                         {bar.status}
                     </p>
                 ) : null}
+                <BarError text={bar.error} className="mt-2" />
             </div>
             {action ? (
-                <button
-                    type="button"
-                    data-booking-action=""
-                    onClick={action.onPress}
-                    aria-disabled={
-                        action.blocked || action.busy === true
-                            ? true
-                            : undefined
-                    }
-                    className={cn(
-                        lookPrimary(action.blocked),
-                        style.action,
-                        stack ? "w-full" : "shrink-0",
-                    )}
-                >
-                    {action.busy ? "Booking…" : action.label}
-                </button>
+                <ActionButton
+                    action={action}
+                    look={look}
+                    className={cn(style.action, stack ? "w-full" : "shrink-0")}
+                />
             ) : null}
         </div>
+    );
+}
+
+/** A booking that failed, in the site's error colour, above its button. */
+export function BarError({
+    text,
+    className,
+}: {
+    text?: string | null;
+    className?: string;
+}) {
+    return text ? (
+        <p role="alert" className={cn(destructiveAlertClasses, className)}>
+            {text}
+        </p>
+    ) : null;
+}
+
+/** The step's one filled button. */
+export function ActionButton({
+    action,
+    look,
+    className,
+}: {
+    action: FrameAction;
+    look?: LookId;
+    className?: string;
+}) {
+    return (
+        <button
+            type="button"
+            data-booking-action=""
+            onClick={action.onPress}
+            aria-disabled={
+                action.blocked || action.busy === true ? true : undefined
+            }
+            className={cn(bookStyles(look).primary(action.blocked), className)}
+        >
+            {action.busy ? "Booking…" : action.label}
+        </button>
     );
 }

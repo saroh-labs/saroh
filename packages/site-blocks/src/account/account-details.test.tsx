@@ -927,12 +927,23 @@ describe("one order's own page", () => {
         expect(
             within(card).getByText(/12 MG Road, Bengaluru/),
         ).toBeInTheDocument();
+        // Board C: the receipt and help side by side, under the items.
         expect(
-            within(card).getByRole("link", { name: "See the receipt" }),
+            within(screen.getByRole("region", { name: "Receipt" })).getByRole(
+                "link",
+                { name: "See the receipt" },
+            ),
         ).toHaveAttribute("href", "/account/receipts/inv_9");
         expect(
-            within(card).getByRole("link", { name: "Message Pulse Fitness" }),
+            within(
+                screen.getByRole("region", {
+                    name: "Something wrong with it?",
+                }),
+            ).getByRole("link", { name: "Send a message" }),
         ).toHaveAttribute("href", "/account/messages");
+        expect(
+            screen.getByRole("region", { name: "Items" }),
+        ).toBeInTheDocument();
     });
 
     it("another customer's order, or one that isn't there, is said as not found, with the way back", () => {
@@ -1036,17 +1047,26 @@ describe("one booking's own page", () => {
             "href",
             "/account/bookings",
         );
-        const card = screen.getByRole("region", {
-            name: "Check-up · Thu 15 Oct, 10:00 am",
-        });
+        const card = screen.getByRole("region", { name: "Check-up" });
         expect(within(card).getByText("Booked")).toBeInTheDocument();
+        expect(
+            within(card).getByText("Thu 15 Oct, 10:00 am to 10:30 am"),
+        ).toBeInTheDocument();
         expect(within(card).getByText("With Dr. Rao")).toBeInTheDocument();
         expect(within(card).getByText("Free to cancel.")).toBeInTheDocument();
+        // Move first (board C).
+        expect(within(card).getAllByRole("button")[0]).toHaveAccessibleName(
+            "Move Check-up · Thu 15 Oct, 10:00 am",
+        );
         expect(
-            within(card).getByRole("button", { name: "Move" }),
-        ).toBeInTheDocument();
+            within(card).getByRole("link", { name: "Add to calendar" }),
+        ).toHaveAttribute("href", "/account/bookings/bk_1/ics");
 
-        await press(within(card).getByRole("button", { name: "Cancel" }));
+        await press(
+            within(card).getByRole("button", {
+                name: "Cancel Check-up · Thu 15 Oct, 10:00 am",
+            }),
+        );
         const sheet = screen.getByRole("dialog");
         await press(
             within(sheet).getByRole("button", { name: "Yes, cancel it" }),
@@ -1080,11 +1100,15 @@ describe("one booking's own page", () => {
             />,
         );
         expect(
-            screen.getByRole("heading", {
-                name: "Check-up · Mon 5 Oct, 10:00 am",
-            }),
+            screen.getByRole("heading", { name: "Check-up" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText("Mon 5 Oct, 10:00 am to 10:30 am"),
         ).toBeInTheDocument();
         expect(screen.queryByText("Booked")).toBeNull();
+        expect(
+            screen.queryByRole("link", { name: "Add to calendar" }),
+        ).toBeNull();
         expect(screen.queryByText("Attended")).toBeNull();
         expect(screen.queryByRole("button")).toBeNull();
         unmount();
@@ -1191,22 +1215,22 @@ describe("the Bookings tab, with what DEC-142 added", () => {
         const past = screen.getByRole("region", { name: "Past" });
         expect(within(past).queryByText("Booked")).toBeNull();
         expect(
-            within(past).getByText("Check-up · Mon 5 Oct, 10:00 am"),
+            within(past).getByRole("link", {
+                name: /^Check-up Mon 5 Oct, 10:00 am/,
+            }),
         ).toBeInTheDocument();
         expect(within(past).getByText("Attended")).toBeInTheDocument();
         expect(within(past).getByText("Missed")).toBeInTheDocument();
         // What is still to come may say so.
         const up = screen.getByRole("region", { name: "Coming up" });
         expect(within(up).getByText("Booked")).toBeInTheDocument();
-        // Each booking's title leads to its own page.
+        // Each booking's row leads to its own page.
         expect(
-            within(up).getByRole("link", {
-                name: "Check-up · Thu 15 Oct, 10:00 am",
-            }),
+            within(up).getByRole("link", { name: /^Check-up Thu 15 Oct/ }),
         ).toHaveAttribute("href", "/account/bookings/bk_1");
     });
 
-    it("lists their places in line first, and their courses, when they have any", () => {
+    it("lists Coming up, then Waitlist, Past and their courses (board C)", () => {
         render(
             <AccountBookingsTab
                 bookings={{ ok: true, value: lists }}
@@ -1219,10 +1243,12 @@ describe("the Bookings tab, with what DEC-142 added", () => {
                 now={NOW}
             />,
         );
+        // The open booking stands beside the list (its own heading).
         expect(headings()).toEqual([
-            "Places in line",
             "Coming up",
+            "Waitlist",
             "Past",
+            "Check-up",
             "Your courses",
         ]);
     });
@@ -1240,7 +1266,7 @@ describe("the Bookings tab, with what DEC-142 added", () => {
                 now={NOW}
             />,
         );
-        expect(headings()).toEqual(["Coming up", "Past"]);
+        expect(headings()).toEqual(["Coming up", "Past", "Check-up"]);
     });
 });
 

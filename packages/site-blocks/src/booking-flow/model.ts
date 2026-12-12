@@ -6,12 +6,9 @@
 
 import { clockParts, clockValue } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
-import {
-    browsePriceWords,
-    gstOnPriceOf,
-    gstPriceWords,
-} from "../lib/gst-price";
+import { browsePriceWords, gstOnPriceOf } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
+import { payInPersonWords } from "../lib/pay-in-person";
 import type { NoticeReach } from "../lib/told";
 import type { PayInstructions } from "../pay-instructions/model";
 
@@ -81,6 +78,11 @@ export interface BookingRules {
      * only, or both. Absent from an older API: both.
      */
     bookingPayment?: BookingPayment;
+    /**
+     * Where people pay in person, in the business's words ("at the
+     * salon"; KTD-11). Absent from an older API: "at the desk".
+     */
+    payInPersonPlace?: string;
 }
 
 /** How the business lets people pay when they book (DEC-088). */
@@ -135,6 +137,11 @@ export interface BookingStart {
      * one way — online outside the business's opening hours (DEC-087).
      */
     only?: BookingWhere;
+    /**
+     * The signed-in customer's own (KTD-9), merged in by the page
+     * (`withOwnStarts`): drawn, never chosen. Never from the API.
+     */
+    own?: OwnStart["state"];
 }
 
 export interface BookingDay {
@@ -147,6 +154,30 @@ export interface BookingDay {
      */
     closed?: boolean;
     starts: BookingStart[];
+    /**
+     * Why there is nothing to book that day (KTD-10), when nothing can be
+     * had. Absent from an older API, or on a day with a time free.
+     */
+    whyNone?: NoStartsReason;
+}
+
+/** Why a day has nothing to book, as the day read says it (KTD-10). */
+export type NoStartsReason =
+    "closed" | "full" | "not-offered" | "beyond-book-ahead";
+
+/**
+ * One of the signed-in customer's own times for a service (KTD-9): a
+ * confirmed booking, or a pay-now hold still live.
+ */
+export interface OwnStart {
+    startAt: string;
+    endAt: string;
+    state: "CONFIRMED" | "HELD";
+}
+
+/** `GET public/site-accounts/bookings/mine`'s answer. */
+export interface OwnStarts {
+    starts: OwnStart[];
 }
 
 /** One service's two weeks: `GET /public/sites/:siteId/services/:id/days`. */
@@ -321,6 +352,20 @@ export function isBookingDays(v: unknown): v is BookingDays {
                 v.staff.every(
                     (p: unknown) => isObj(p) && isStr(p.id) && isStr(p.name),
                 )))
+    );
+}
+
+export function isOwnStarts(v: unknown): v is OwnStarts {
+    return (
+        isObj(v) &&
+        Array.isArray(v.starts) &&
+        v.starts.every(
+            (s: unknown) =>
+                isObj(s) &&
+                isInstant(s.startAt) &&
+                isInstant(s.endAt) &&
+                (s.state === "CONFIRMED" || s.state === "HELD"),
+        )
     );
 }
 
@@ -520,6 +565,8 @@ export function payChoices(
     payOnline: boolean,
     business: string,
     way: BookingPayment = "BOTH",
+    /** The business's pay-in-person words (`payInPersonPlace`). */
+    place?: string,
 ): PayChoice[] {
     // Every amount here is what is paid, GST and all: the API's sum.
     const toPay = payCentsOf(service);
@@ -539,7 +586,7 @@ export function payChoices(
         sub: "Online, booked straight away",
         amount: price,
     };
-    const words = laterWords(service, business);
+    const words = laterWords(service, business, place);
     const desk: PayChoice = {
         pay: "DESK",
         label: words.label,
@@ -591,7 +638,10 @@ export interface LaterWords {
 export function laterWords(
     service: Pick<BookingService, "online"> | null | undefined,
     business: string,
+    /** The business's pay-in-person words; absent, "at the desk". */
+    place?: string,
 ): LaterWords {
+    const where = payInPersonWords(place);
     return service?.online
         ? {
               label: "Pay later",
@@ -599,24 +649,25 @@ export function laterWords(
               confirm: "Book and pay later",
           }
         : {
-              label: "Pay at the desk",
+              label: `Pay ${where}`,
               sub: "Held for you. Pay when you arrive.",
-              confirm: "Book and pay at the desk",
+              confirm: `Book and pay ${where}`,
           };
 }
 
 /**
- * What the booked card says is still to pay: at the front desk for a visit
- * in person, to the business directly for one held online.
+ * What the booked card says is still to pay: where the business is paid in
+ * person (`payInPersonWords`), or to it directly for one held online.
  */
 export function payLaterText(
     price: string,
     online: boolean,
     business: string,
+    place?: string,
 ): string {
     return online
         ? `Pay ${price} to ${business} directly.`
-        : `Pay ${price} at the front desk when you arrive.`;
+        : `Pay ${price} ${payInPersonWords(place)} when you arrive.`;
 }
 
 /**
@@ -683,18 +734,6 @@ export function payCentsOf(service: BookingService): number | null {
 }
 
 /**
- * The price with its GST, before paying and on the confirmation: "₹1,000,
- * includes ₹152.54 GST (18%)" or "₹1,000 + ₹180 GST (18%)". Null when the
- * API said none: nothing is said about GST.
- */
-export function serviceGstWords(service: BookingService | null): string | null {
-    const gst = gstOnPriceOf(service?.gst);
-    return gst && service?.currency
-        ? gstPriceWords(gst, service.currency)
-        : null;
-}
-
-/**
  * A service's price where it is only being picked: the price the business
  * typed, with "+ GST" after it when GST comes on top.
  */
@@ -721,12 +760,6 @@ export function formatMoney(
     return siteMoney(cents / 100, currency, locale);
 }
 
-/** "Karan", "Karan or Vikram", "Asha, Karan or Vikram". */
-export function orList(names: string[]): string {
-    if (names.length <= 1) return names.join("");
-    return `${names.slice(0, -1).join(", ")} or ${names.at(-1) ?? ""}`;
-}
-
 // ── Visits (E10) ─────────────────────────────────────────────────────────
 
 /** How many visits one booking of the service is: 1 unless a treatment. */
@@ -735,43 +768,11 @@ export function visitsOf(service: BookingService | null): number {
     return Number.isInteger(n) && n > 1 ? n : 1;
 }
 
-/**
- * The summary's "Then" for a treatment (the Kavi Dental design): "We'll
- * book visits 2 and 3 with you at the first visit". Null for one
- * visit.
- */
-export function laterVisitsText(visits: number): string | null {
-    if (visits <= 1) return null;
-    const which =
-        visits === 2
-            ? "visit 2"
-            : visits === 3
-              ? "visits 2 and 3"
-              : `visits 2 to ${visits}`;
-    return `We'll book ${which} with you at the first visit`;
-}
-
 /** The confirmation's word on a treatment: "Visit 1 of 3. We'll book the rest with you then". */
 export function firstVisitText(visits: number): string | null {
     return visits > 1
         ? `Visit 1 of ${visits}. We'll book the rest with you then`
         : null;
-}
-
-/** "60 min · one-to-one · with Karan or Vikram"; "3 visits of 60 min · …". */
-export function serviceLine(service: BookingService): string {
-    const kind =
-        service.kind === "class"
-            ? `class of ${service.capacity}`
-            : "one-to-one";
-    const visits = visitsOf(service);
-    const length =
-        visits > 1
-            ? `${visits} visits of ${service.durationMinutes} min`
-            : `${service.durationMinutes} min`;
-    const parts = [length, kind];
-    if (service.staff.length > 0) parts.push(`with ${orList(service.staff)}`);
-    return parts.join(" · ");
 }
 
 /**
@@ -844,40 +845,115 @@ export function dateIn(iso: string, zone: string): string {
 }
 
 /**
- * What a day button says under its date: how many times are free, or Full
+ * What a day button says under its date: how many times are open ("3
+ * times", "1 time"; slot words never say free), or Full
  * (it is open and all taken), Closed (the business is closed that day), or
  * No times (it is open, but nobody takes this service then) — UX-054: never
  * Closed on a day the header says it's open. On a phone the count stands
  * alone; the words are the same on both.
  */
 export function dayCountLabel(day: BookingDay, phone: boolean): string {
-    const n = day.starts.length;
-    if (n > 0) return phone ? String(n) : `${n} free`;
-    if (day.open) return "Full";
-    return day.closed ? "Closed" : "No times";
+    const n = freeStarts(day).length;
+    if (n > 0) return phone ? String(n) : `${n} ${n === 1 ? "time" : "times"}`;
+    const own = ownOn(day);
+    if (own) return own === "HELD" ? "Held" : "Booked";
+    return { full: "Full", closed: "Closed", none: "No times" }[noneOf(day)];
+}
+
+/**
+ * Why a day with nothing free has nothing: the read's reason (KTD-10) —
+ * past book-ahead and not offered both read "No times", and "Full" covers
+ * everyone being away (never why) — else, from an older API, its flags.
+ */
+function noneOf(day: BookingDay): "full" | "closed" | "none" {
+    if (day.whyNone === "closed") return "closed";
+    if (day.whyNone === "full") return "full";
+    if (day.whyNone) return "none";
+    if (day.open) return "full";
+    return day.closed ? "closed" : "none";
 }
 
 /** The screen-reader name of a day button. */
 export function dayAria(day: BookingDay): string {
-    const n = day.starts.length;
+    const n = freeStarts(day).length;
+    const own = ownOn(day);
     const what = n
         ? `${n} ${n === 1 ? "time" : "times"} free`
-        : day.open
-          ? "full"
-          : day.closed
-            ? "closed"
-            : "no times";
+        : own
+          ? own === "HELD"
+              ? "held for you"
+              : "you're booked"
+          : { full: "full", closed: "closed", none: "no times" }[noneOf(day)];
     return `${dateText(day.date, true)}: ${what}`;
 }
 
-export interface SlotGroup {
+/** A day's starts that can be chosen: not the customer's own (KTD-9). */
+export function freeStarts(day: BookingDay): BookingStart[] {
+    return day.starts.filter((s) => !s.own);
+}
+
+/** A day with only their own left says so: booked, else held. */
+function ownOn(day: BookingDay): OwnStart["state"] | undefined {
+    const own = day.starts.filter((s) => s.own);
+    if (own.length === 0) return undefined;
+    return own.some((s) => s.own === "CONFIRMED") ? "CONFIRMED" : "HELD";
+}
+
+/**
+ * The days with the signed-in customer's own times in them (KTD-9): one
+ * still offered is marked, and one no longer offered (most often a
+ * one-to-one whose only person they have now taken) is put back in its
+ * place, in time order, so they see it rather than a Full day.
+ */
+export function withOwnStarts(days: BookingDays, own: OwnStart[]): BookingDays {
+    if (own.length === 0) return days;
+    const zone = days.timezone;
+    const mineAt = new Map(own.map((o) => [Date.parse(o.startAt), o]));
+    return {
+        ...days,
+        days: days.days.map((day) => {
+            const offered = new Set<number>();
+            const marked = day.starts.map((s) => {
+                const at = Date.parse(s.startAt);
+                offered.add(at);
+                const mine = mineAt.get(at);
+                return mine ? { ...s, own: mine.state } : s;
+            });
+            const missing: BookingStart[] = own
+                .filter(
+                    (o) =>
+                        dateIn(o.startAt, zone) === day.date &&
+                        !offered.has(Date.parse(o.startAt)),
+                )
+                .map((o) => ({
+                    startAt: o.startAt,
+                    endAt: o.endAt,
+                    staffId: null,
+                    staffName: null,
+                    placesLeft: days.kind === "class" ? 0 : null,
+                    own: o.state,
+                }));
+            return {
+                ...day,
+                starts: [...marked, ...missing].sort(
+                    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+                ),
+            };
+        }),
+    };
+}
+
+export interface SlotGroup<T extends { startAt: string } = BookingStart> {
     label: "Morning" | "Afternoon" | "Evening";
-    starts: BookingStart[];
+    starts: T[];
 }
 
 /** Morning (before noon), Afternoon (to 5pm), Evening — empty ones dropped. */
-export function groupStarts(starts: BookingStart[], zone: string): SlotGroup[] {
-    const groups: [SlotGroup["label"], number, number][] = [
+export function groupStarts<T extends { startAt: string }>(
+    starts: T[],
+    zone: string,
+): SlotGroup<T>[] {
+    const groups: [SlotGroup<T>["label"], number, number][] = [
         ["Morning", 0, 12],
         ["Afternoon", 12, 17],
         ["Evening", 17, 24],

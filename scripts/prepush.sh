@@ -458,6 +458,8 @@ e2e_stack() {
     export SAROH_TOKENS_FAKE=1 E2E_SAROH_TOKENS=1
     # Email keys connect without asking Resend, as CI (test only).
     export COMMS_KEYS_FAKE=1
+    # The look specs set looks DEC-295 hides on Northwind, as CI (test only).
+    export LOOKS_ALL_OFFERED=1
     export PAYMENTS_ENC_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow (test key, as in the API specs)
     # Ask AI on a script, as CI: nothing calls Anthropic. Test only, as above;
     # the text key is a throwaway for this stack's test conversations.

@@ -29,7 +29,7 @@ import { siteMovedTo } from "./site-moved";
 import { SitePreviewLinksService } from "./site-preview-links.service";
 import { SitesService } from "./sites.service";
 import type { CatalogueTemplate } from "./template-catalogue";
-import { templateCatalogue } from "./template-catalogue";
+import { newSiteCatalogue } from "./template-catalogue";
 import type { TestReleaseView } from "./test-release-lookup";
 import { resolveTestRelease, TEST_TOKEN_HEADER } from "./test-release-lookup";
 
@@ -85,7 +85,8 @@ export class PublicSitesController {
      */
     @Get("templates")
     templates(): CatalogueTemplate[] {
-        return templateCatalogue();
+        // What a visitor can start a site from (DEC-295).
+        return newSiteCatalogue();
     }
 
     /** Current publication snapshot for the site on `<subdomain>.saroh.app`. */

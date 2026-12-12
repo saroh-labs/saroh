@@ -52,11 +52,12 @@ const content: RenderedGallery = {
 };
 
 describe("Gallery Lookbook (DEC-228, U5)", () => {
-    function draw(look?: "folio" | "quiet" | "live") {
+    function draw(look?: "folio" | "quiet" | "live", isOwnerPreview = false) {
         return render(
             <GallerySection
                 content={content}
                 look={look}
+                isOwnerPreview={isOwnerPreview}
                 bookHref="/book"
                 linked={{
                     services: [colour],
@@ -92,10 +93,36 @@ describe("Gallery Lookbook (DEC-228, U5)", () => {
         expect(photo.closest("[data-site-photo='product']")).toBeTruthy();
     });
 
-    it("a gone service keeps its name with no price and no Book; no photo is a colour field", () => {
+    it("a gone service keeps its name with no price and no Book; no photo, no frame", () => {
         draw();
         expect(screen.getByText("Fresh roots")).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(2);
+        // A visitor never sees a brief or an empty frame (KTD-5, 10 Dec).
+        expect(document.querySelector("[data-photo-brief]")).toBeNull();
+        const gone = screen.getByText("Fresh roots").closest("li");
+        expect(gone?.children).toHaveLength(1);
+    });
+
+    it("shows a look with no photo as its brief in the owner's preview", () => {
+        draw(undefined, true);
+        const brief = document.querySelector("[data-photo-brief]");
+        expect(brief?.textContent).toContain("Photograph");
+    });
+
+    it("fills the page's column, four across on a desk, with no empty foot", () => {
+        render(
+            <GallerySection
+                content={{
+                    variant: "lookbook",
+                    images: [{ src: "https://cdn.test/a.jpg", alt: "A" }],
+                }}
+            />,
+        );
+        const list = document.querySelector("[data-gallery-lookbook] ul");
+        expect(list).toHaveClass("grid", "lg:grid-cols-4");
+        // A photo with no words draws only the photo.
+        const item = document.querySelector("[data-lookbook-item]");
+        expect(item?.children).toHaveLength(1);
     });
 
     it("draws the same under a look", () => {

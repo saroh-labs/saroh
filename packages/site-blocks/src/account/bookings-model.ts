@@ -1,5 +1,7 @@
 import type { BookingDays } from "../booking-flow/model";
 import { dateIn } from "../booking-flow/model";
+import { timeWords } from "../lib/clock";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { accountMoney, bookingWhen } from "./model";
 
 /**
@@ -37,6 +39,18 @@ export interface AccountBookingRow {
     cancel: AccountCancelTerms | null;
     /** What was paid for it (UX-049); absent from an older API. */
     paid?: AccountBookingPaid | null;
+    /** Still to pay for it (U13); absent from an older API. */
+    due?: { amount: string; currency: string } | null;
+    /**
+     * The video link to join (U13): sent only while it is booked, online
+     * and not over; absent from an older API.
+     */
+    meetingUrl?: string | null;
+    /**
+     * Its due can be paid online now ("Pay ₹X", owner 10 Dec): the
+     * business takes money online. Absent from an older API: no.
+     */
+    payOnline?: boolean;
 }
 
 /** What a customer has paid for one booking (UX-049). */
@@ -54,6 +68,8 @@ export interface AccountBookingPaid {
  */
 export function paidText(
     paid: AccountBookingPaid | null | undefined,
+    /** Where the business is paid in person (`payInPersonWords`). */
+    place?: string | null,
 ): string | null {
     if (!paid) return null;
     if (paid.how === "pack") return "Paid with your class pack";
@@ -66,9 +82,35 @@ export function paidText(
         paid.how === "online"
             ? "online"
             : paid.how === "desk"
-              ? "at the desk"
-              : "online and at the desk";
+              ? payInPersonWords(place)
+              : `online and ${payInPersonWords(place)}`;
     return money ? `Paid ${money} ${how}` : `Paid ${how}`;
+}
+
+/**
+ * What is still to pay (U13), on a line of its own; null when nothing is.
+ * Before an in-person visit it names where they pay ("₹800 to pay at the
+ * salon", the merchant's `payInPersonWords`). A video call has no desk,
+ * and after the visit it is simply owed (DEC-273): "₹800 still to pay".
+ * Cancelled or missed is not owed.
+ */
+export function dueText(
+    row: Pick<AccountBookingRow, "due" | "online"> & {
+        state?: AccountBookingState;
+    },
+    /** Where the business is paid in person (`payInPersonWords`). */
+    place?: string | null,
+    /** Its time has passed. */
+    over = false,
+): string | null {
+    if (!row.due || row.state === "cancelled" || row.state === "missed") {
+        return null;
+    }
+    const money = accountMoney(row.due.amount, row.due.currency);
+    if (over || row.state === "attended" || row.online === true) {
+        return `${money} still to pay`;
+    }
+    return `${money} to pay ${payInPersonWords(place)}`;
 }
 
 export interface AccountTreatmentVisit {
@@ -143,13 +185,73 @@ export function bookingTitle(row: AccountBookingRow): string {
     return `${row.service} · ${bookingWhen(row.startAt, row.timezone)}`;
 }
 
+/** Where its calendar file is served (`ics/route.ts`, U13). */
+export function calendarHref(ref: string): string {
+    return `/account/bookings/${encodeURIComponent(ref)}/ics`;
+}
+
+/**
+ * A row's first line under the service (board C): "Sat 13 Dec, 11:00 am,
+ * with Tenzing", or ", class" for a class with nobody named.
+ */
+export function bookingWhenLine(row: AccountBookingRow): string {
+    const when = bookingWhen(row.startAt, row.timezone);
+    if (row.staff) return `${when}, with ${row.staff}`;
+    return row.kind === "class" ? `${when}, class` : when;
+}
+
+/** "11:00 am to 11:45 am" after the day: the booking page's time. */
+export function bookingSpan(row: AccountBookingRow): string {
+    const start = bookingWhen(row.startAt, row.timezone);
+    const end = new Date(row.endAt);
+    if (!start || Number.isNaN(end.getTime())) return start;
+    return `${start} to ${timeWords(end, row.timezone)}`;
+}
+
+/**
+ * Where it happens: a video call says so; in person, the business's one
+ * place (`where`), else nothing, since the row can't know which.
+ */
+export function bookingWhere(
+    row: AccountBookingRow,
+    where?: string | null,
+): string | null {
+    if (row.online === true) return "Video call";
+    const said = where?.trim();
+    if (!said) return null;
+    return said;
+}
+
+/**
+ * A row's line under its time (board C): the visit, what's paid, where, a
+ * late cancel. "Paid ₹900 online. 12 MG Road, Bengaluru". What is still
+ * due has a line of its own (`dueText`).
+ */
+export function bookingRowLine(
+    row: AccountBookingRow,
+    place?: string | null,
+    where?: string | null,
+): string {
+    return [
+        row.visit ? `Visit ${row.visit.number} of ${row.visit.of}` : null,
+        row.state === "cancelled" ? null : paidText(row.paid, place),
+        bookingWhere(row, where),
+        row.cancelledLate ? "Cancelled late" : null,
+    ]
+        .filter(Boolean)
+        .join(". ");
+}
+
 /** "Visit 2 of 3 · With Dr. Rao · Video call · Paid ₹800 online · Cancelled late". */
-export function bookingSub(row: AccountBookingRow): string {
+export function bookingSub(
+    row: AccountBookingRow,
+    place?: string | null,
+): string {
     return [
         row.visit ? `Visit ${row.visit.number} of ${row.visit.of}` : null,
         row.staff ? `With ${row.staff}` : null,
         row.online === true ? "Video call" : null,
-        row.state === "cancelled" ? null : paidText(row.paid),
+        row.state === "cancelled" ? null : paidText(row.paid, place),
         row.cancelledLate ? "Cancelled late" : null,
     ]
         .filter(Boolean)

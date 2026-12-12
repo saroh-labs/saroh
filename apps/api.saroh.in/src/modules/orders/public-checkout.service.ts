@@ -10,11 +10,15 @@ import {
 } from "@nestjs/common";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { editionProfile } from "@saroh/edition";
+
+import { editionOf } from "../../common/app-url";
 import { isCustomerPhone } from "../../common/customer-phone";
 import { toMinor, toMoneyString } from "../../common/money";
 import { notTakingOrders } from "../billing/paused-errors";
 import { reservedAccountEmail } from "../contacts/contact-email";
 import { DiscountsService } from "../discounts/discounts.service";
+import { gstinProblem, normaliseGstin } from "../invoices/gst-states";
 import {
     assertOrganizationOpen,
     demoRefusal,
@@ -472,6 +476,29 @@ export class PublicCheckoutService {
                 });
             }
 
+            // Pick-up: a number to ring when it is ready, the one typed or
+            // else the account's own. Required since every site's checkout
+            // sends it (plan 2026-12-07-001 KTD-5, the Classic switch).
+            let pickupPhone: string | null = null;
+            if (!shipsToAddress(type)) {
+                if (dto.phone && !isCustomerPhone(dto.phone)) {
+                    throw new BadRequestException({
+                        message: "Enter a phone number we can ring.",
+                        details: { reason: "phone", field: "phone" },
+                    });
+                }
+                // An empty one typed falls back to the account's.
+                pickupPhone = account.phone ?? null;
+                if (dto.phone) pickupPhone = dto.phone;
+                if (!pickupPhone) {
+                    throw new BadRequestException({
+                        message: "Add a phone number for the pick-up.",
+                        details: { reason: "phone", field: "phone" },
+                    });
+                }
+            }
+            const gstin = await checkoutGstin(scope.organizationId, dto.gstin);
+
             if (dto.address) {
                 dto.address = await settleDeliveryAddress(
                     scope.organizationId,
@@ -497,6 +524,8 @@ export class PublicCheckoutService {
                 payOnHandover: payBy === "ON_HANDOVER",
                 discount: applied,
                 sourceCode,
+                pickupPhone,
+                gstin,
             });
             return payBy === "ON_HANDOVER"
                 ? this.placed(orderId)
@@ -657,6 +686,7 @@ export class PublicCheckoutService {
             },
             select: {
                 email: true,
+                phoneE164: true,
                 contactId: true,
                 contact: { select: { firstName: true, lastName: true } },
             },
@@ -670,6 +700,7 @@ export class PublicCheckoutService {
             contactId: row.contactId,
             firstName: row.contact.firstName,
             lastName: row.contact.lastName,
+            phone: row.phoneE164,
         };
     }
 
@@ -727,6 +758,30 @@ export class PublicCheckoutService {
             payment: null,
         };
     }
+}
+
+/**
+ * The GSTIN an order keeps (KTD-4): upper-cased, checked with the one GSTIN
+ * check, field named when it fails. A business not under GST keeps none,
+ * and a GSTIN sent to one anyway is ignored, never refused.
+ */
+export async function checkoutGstin(
+    organizationId: string,
+    given: string | null | undefined,
+): Promise<string | null> {
+    const gstin = normaliseGstin(given);
+    if (!gstin) return null;
+    if (editionProfile(await editionOf(organizationId)).taxSystem !== "gst") {
+        return null;
+    }
+    const problem = gstinProblem(gstin);
+    if (problem) {
+        throw new BadRequestException({
+            message: problem,
+            details: { reason: "gstin", field: "gstin" },
+        });
+    }
+    return gstin;
 }
 
 /** How a storefront can be paid; neither when it can't take orders. */

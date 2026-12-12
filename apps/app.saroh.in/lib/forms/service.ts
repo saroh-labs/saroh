@@ -30,7 +30,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /** The field types a Form supports (mirrors the forms API `FIELD_TYPES`). */
-export type FormFieldType = "text" | "email" | "tel" | "textarea";
+export type FormFieldType = "text" | "email" | "tel" | "textarea" | "choice";
 
 /** One field descriptor in a Form (and in the enquiry section it backs). */
 export interface FormField {
@@ -38,6 +38,8 @@ export interface FormField {
     label: string;
     type: FormFieldType;
     required?: boolean;
+    /** A choice field's options. */
+    options?: string[];
 }
 
 /** A Form as returned by the forms API (only the fields the editor needs). */

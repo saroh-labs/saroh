@@ -24,11 +24,17 @@ import {
 } from "@saroh/api-contract";
 import type { SectionType } from "@saroh/block-contract";
 import {
+    ACCOUNT_LAYOUTS,
     blockExample,
+    CHROME_ACTIONS,
+    CHROME_FOOTERS,
+    CHROME_HEADERS,
     getSectionContract,
     latestContractVersion,
     liftToLatest,
     SECTION_TYPES,
+    SIGN_IN_LAYOUTS,
+    unknownVariantError,
 } from "@saroh/block-contract";
 import type { PageKind } from "@saroh/database";
 import { Prisma, prisma } from "@saroh/database";
@@ -37,6 +43,8 @@ import type { TemplateFit } from "@saroh/templates";
 import {
     gatingModules,
     getTemplate,
+    isOfferedForNewSites,
+    TEMPLATE_NOT_OFFERED,
     templateModulePageKinds,
     templatesByFit,
 } from "@saroh/templates";
@@ -80,7 +88,10 @@ import {
 } from "../../sites/site-template";
 import { SitesService } from "../../sites/sites.service";
 import { restorePages } from "../../sites/starter-content";
-import { templateCatalogue } from "../../sites/template-catalogue";
+import {
+    newSiteCatalogue,
+    templateCatalogue,
+} from "../../sites/template-catalogue";
 import type { McpCall } from "../activity.service";
 import { siteTarget } from "../activity.service";
 import {
@@ -101,7 +112,7 @@ import {
     ToolError,
 } from "../tool-registry";
 import { quoteUntrusted, untrusted } from "../untrusted";
-import { sectionTypeListing } from "./section-types";
+import { layoutsText, sectionTypeListing } from "./section-types";
 import type { SectionWordField } from "./section-words";
 import { SECTION_WORD_FIELDS, withWords } from "./section-words";
 import type { SiteFromTemplatePayload } from "./site-from-template.job";
@@ -187,6 +198,21 @@ async function linksFor(
         preview_url,
         editor_url: await editorUrl(ctx.organizationId, siteId, pageId),
     };
+}
+
+/**
+ * An op naming a layout this build lacks, refused before the save with the
+ * layouts it has (KTD-4); `replaceDraftSections` refuses it too.
+ */
+function assertKnownLayout(at: string, type: string, content: unknown) {
+    const error = unknownVariantError(type, content);
+    if (error) {
+        // A known type: `unknownVariantError` answers only for those.
+        throw new ToolError(
+            `${at}: ${error}`,
+            `Use one of its variants: ${layoutsText(type as SectionType)}.`,
+        );
+    }
 }
 
 function linksText(links: {
@@ -413,7 +439,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                 return [...new Set([...t.pages, ...added])];
             };
             const page = pageList(
-                templatesByFit(templateCatalogue(), fit),
+                templatesByFit(newSiteCatalogue(), fit),
                 { cursor, limit: 20 },
                 (t) => t.template.id,
                 ({ template: t, fit: where }) => ({
@@ -519,6 +545,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
             return Promise.resolve({
                 text: [
                     `${one[0].type} (${one[0].label}): ${one[0].description}`,
+                    `Variants (content.variant; none is the default): ${layoutsText(type as SectionType)}.`,
                     `Fields (JSON schema): ${JSON.stringify(schema)}`,
                     example ? `Example: ${JSON.stringify(example)}` : null,
                     "An image field takes an image_url from upload_image.",
@@ -619,6 +646,13 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                 : kindTemplate(
                       await organizationKind(prisma, ctx.organizationId),
                   );
+            // Hidden for new sites (DEC-295): refused whatever the switch.
+            if (input.template_id && !isOfferedForNewSites(input.template_id)) {
+                throw new ToolError(
+                    TEMPLATE_NOT_OFFERED,
+                    "Call list_templates and use one of its template_id values.",
+                );
+            }
             if (
                 choice &&
                 input.template_id &&
@@ -795,6 +829,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                             op.position ?? list.length,
                             list.length,
                         );
+                        assertKnownLayout(`ops[${i}]`, op.type, op.content);
                         list.splice(at, 0, {
                             type: op.type,
                             contractVersion: latestContractVersion(op.type),
@@ -827,6 +862,7 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
                         );
                         s.contractVersion = lifted.version;
                         s.content = { ...lifted.content, ...op.content };
+                        assertKnownLayout(`ops[${i}]`, s.type, s.content);
                     }
                     if (op.hidden !== undefined) s.hidden = op.hidden;
                     return `updated section ${op.section_key}`;
@@ -1209,7 +1245,9 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         name: "update_site_settings",
         title: "Change a website's style, menu or footer",
         description:
-            'Use this when the person wants their website\'s look (style), menu (navigation) or footer changed. Pass only what changes; navigation is the whole menu. Don\'t use it for page content: use edit_page. Example: navigation [{"page_id":"p1"},{"page_id":"p2","label":"Book"}].',
+            "Use this when the person wants their website's look (style), menu (navigation) or footer changed. Pass only what changes; navigation is the whole menu. " +
+            `style.chrome sets the header and footer layouts for every page (header ${CHROME_HEADERS.join(", ")}; footer ${CHROME_FOOTERS.join(", ")}; announcement {text, link}; action ${CHROME_ACTIONS.join(", ")}: where the header's main button, the phone dock and the hero lead, auto being Book, else Shop, else Contact, and a choice the site doesn't offer falls back to auto); style.account sets the customer account's (layout ${ACCOUNT_LAYOUTS.join(", ")}; signIn ${SIGN_IN_LAYOUTS.join(", ")}). Each is set whole; null puts back today's. Free on every plan. ` +
+            'Don\'t use it for page content: use edit_page. Example: navigation [{"page_id":"p1"},{"page_id":"p2","label":"Book"}].',
         contract: updateSiteSettingsTool,
         capability: "site:update",
         module: "WEBSITE",

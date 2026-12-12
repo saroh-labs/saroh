@@ -29,7 +29,15 @@ describe("an error sentence with a way out (setErrorAction)", () => {
             description: undefined,
             duration: Number.POSITIVE_INFINITY,
             closeButton: true,
+            id: "error:Couldn't save the service",
         });
+    });
+
+    it("the same error said three times is one toast", () => {
+        showError("Couldn't save the service");
+        showError("Couldn't save the service");
+        const ids = error.mock.calls.map((c) => (c[1] as { id?: string }).id);
+        expect(new Set(ids).size).toBe(1);
     });
 
     it("the registered sentence gets its button, from any call site, as one toast", () => {

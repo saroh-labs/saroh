@@ -15,6 +15,7 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard";
 import { RequireModule } from "../capabilities/require-module.decorator";
 import { BringInSectionDto, CopyStarterContentDto } from "./dto";
+import { assertOfferedForNewSites } from "./site-template";
 import {
     bringInSection,
     copyStarterContent,
@@ -45,6 +46,8 @@ export class StarterContentController {
         @Param("siteId") siteId: string,
         @Body() dto: CopyStarterContentDto,
     ) {
+        // Starting over from another template is a new start (DEC-295).
+        assertOfferedForNewSites(dto.templateId);
         return copyStarterContent(
             ctx,
             siteId,

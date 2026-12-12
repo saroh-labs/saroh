@@ -656,6 +656,150 @@ describe("Track", () => {
     });
 });
 
+describe("photos and Order again (U2)", () => {
+    interface Line {
+        name: string;
+        photo: { url: string; alt: string | null } | null;
+        productId: string | null;
+        variantId: string | null;
+        listingId: string | null;
+        offered: boolean;
+    }
+
+    /** A product of the shop's, listed at its storefront unless said. */
+    async function product(
+        s: Shop,
+        name: string,
+        over: { status?: string; listed?: boolean; soldOut?: boolean } = {},
+    ) {
+        const p = await prisma.product.create({
+            data: {
+                organizationId: s.organizationId,
+                storeId: s.storeId,
+                name,
+                slug: `${name.toLowerCase()}-${next()}`,
+                price: "90",
+                status: over.status ?? "PUBLISHED",
+            },
+        });
+        const listing =
+            over.listed === false
+                ? null
+                : await prisma.productListing.create({
+                      data: {
+                          organizationId: s.organizationId,
+                          storeId: s.storeId,
+                          productId: p.id,
+                          soldOutAt: over.soldOut ? new Date() : null,
+                      },
+                  });
+        return { id: p.id, listingId: listing?.id ?? null };
+    }
+
+    it("each line carries its first photo, and only what is still offered at this storefront can be ordered again", async () => {
+        const s = await shop();
+        await prisma.product.update({
+            where: { id: s.productId },
+            data: { status: "PUBLISHED" },
+        });
+        const sourdough = await prisma.productListing.create({
+            data: {
+                organizationId: s.organizationId,
+                storeId: s.storeId,
+                productId: s.productId,
+            },
+        });
+        await prisma.productImage.createMany({
+            data: [
+                {
+                    organizationId: s.organizationId,
+                    productId: s.productId,
+                    url: "https://cdn.example.com/second.jpg",
+                    position: 1,
+                },
+                {
+                    organizationId: s.organizationId,
+                    productId: s.productId,
+                    url: "https://cdn.example.com/first.jpg",
+                    alt: "A loaf",
+                    position: 0,
+                },
+            ],
+        });
+        const archived = await product(s, "Rye", { status: "ARCHIVED" });
+        const soldOut = await product(s, "Bun", { soldOut: true });
+        const unlisted = await product(s, "Bagel", { listed: false });
+        // The site sells from this storefront.
+        await prisma.site.updateMany({
+            where: { organizationId: s.organizationId },
+            data: { storefrontId: s.storeId },
+        });
+
+        const { token, account } = await signIn(s.host);
+        const placed = await order(s, (await storeCustomer(s, null)).id, {
+            customerAccountId: account.id,
+            placedOnline: true,
+        });
+        await prisma.orderItem.createMany({
+            data: [archived, soldOut, unlisted].map((p) => ({
+                orderId: placed.id,
+                productId: p.id,
+                quantity: 1,
+                price: "90",
+            })),
+        });
+
+        const res = await call("GET", `${ORDERS}/${placed.id}`, {
+            host: s.host,
+            token,
+        });
+        expect(res.status).toBe(200);
+        const lines = (res.body as { lines: Line[] }).lines;
+        expect(lines.map((l) => [l.name, l.offered, l.listingId])).toEqual([
+            ["Sourdough", true, sourdough.id],
+            ["Rye", false, null],
+            ["Bun", false, null],
+            ["Bagel", false, null],
+        ]);
+        expect(lines[0]).toMatchObject({
+            photo: { url: "https://cdn.example.com/first.jpg", alt: "A loaf" },
+            productId: s.productId,
+            variantId: null,
+        });
+        expect(lines[1].photo).toBeNull();
+        // Never a price from the old order: the bag re-quotes.
+        for (const key of ["price", "amount", "total"]) {
+            expect(Object.keys(lines[0])).not.toContain(key);
+        }
+
+        // The list's rows carry the photo too.
+        const list = await call("GET", ORDERS, { host: s.host, token });
+        expect(
+            (list.body as { items: Line[] }[])[0].items[0].photo,
+        ).toMatchObject({ url: "https://cdn.example.com/first.jpg" });
+
+        // Sold from another storefront now: nothing is offered here.
+        const other = await prisma.store.create({
+            data: {
+                organizationId: s.organizationId,
+                name: "Second shop",
+                slug: `a7-store-${next()}`,
+            },
+        });
+        await prisma.site.updateMany({
+            where: { organizationId: s.organizationId },
+            data: { storefrontId: other.id },
+        });
+        const moved = await call("GET", `${ORDERS}/${placed.id}`, {
+            host: s.host,
+            token,
+        });
+        expect(
+            (moved.body as { lines: Line[] }).lines.some((l) => l.offered),
+        ).toBe(false);
+    });
+});
+
 describe("'This isn't them' after ordering signed in", () => {
     it("moves the link the account's order made, counts the order, and the account still sees it", async () => {
         const s = await shop();

@@ -37,7 +37,8 @@ import { walkInOf } from "./walk-in";
  * `contact:read` (review #19), on this read, the list's rows and the quick
  * view alike: a Member holding `contact:read` sees both. The delivery
  * address's phone is the order's, not the customer's record: whoever works
- * the order sees it, since a local delivery can't go out without it.
+ * the order sees it, since a local delivery can't go out without it. A
+ * pick-up's phone is usually the customer's own, so it needs `contact:read`.
  */
 
 interface DecimalLike {
@@ -102,6 +103,11 @@ export interface OrderLineDto {
     returnable: number;
     /** Unit price — only with a money read. */
     price?: string;
+    /**
+     * A pre-order line's ships-from day as the customer was told it
+     * (KTD-6), "2027-01-09"; null on every other line.
+     */
+    shipsFrom: string | null;
 }
 
 export interface DeliveryAddressDto {
@@ -230,6 +236,12 @@ export interface OrderReadDto extends FulfilmentView, LateView {
     walkIn: { name: string; phone: string | null } | null;
     /** Null when no address was ever given. */
     deliveryAddress: DeliveryAddressDto | null;
+    /**
+     * A pick-up's number to ring (plan 2026-12-07-001 U1): the delivery
+     * phone kept with no address beside it. Only with `contact:read`, like
+     * the customer's own phone. Null otherwise.
+     */
+    pickupPhone: string | null;
     notes: string | null;
     trackingUrl: string | null;
     /**
@@ -373,6 +385,8 @@ export interface RawOrderRead {
         }[];
         /** What the line took off its shelf when fulfilled (#511). */
         soldQuantity?: number;
+        /** A pre-order's ships-from day (KTD-6). */
+        shipsFrom?: Date | null;
         stockLevelId?: string | null;
     }[];
     events: {
@@ -516,7 +530,10 @@ export function serializeOrderRead(
         postalCode: order.deliveryPostalCode,
         country: order.deliveryCountry,
     };
-    const hasAddress = Object.values(address).some((v) => v !== null);
+    // A pick-up keeps only its phone (U1): a phone alone is not an address.
+    const hasAddress = Object.entries(address).some(
+        ([k, v]) => k !== "phone" && v !== null,
+    );
     // Their details were removed for a privacy request (C11).
     const removed = isRemovedStoreCustomer(order.customer);
     const shownEmail = contactEmailForDisplay(order.customer?.email);
@@ -583,6 +600,8 @@ export function serializeOrderRead(
             opts.contact,
         ),
         deliveryAddress: hasAddress ? address : null,
+        // Most pick-ups carry the customer's own number (checkout's fallback).
+        pickupPhone: hasAddress || !opts.contact ? null : order.deliveryPhone,
         notes: order.notes,
         trackingUrl: order.trackingUrl,
         courierName: order.courierName,
@@ -619,6 +638,9 @@ export function serializeOrderRead(
                       )
                     : 0),
             ...(opts.money ? { price: toMoneyString(i.price) } : {}),
+            shipsFrom: i.shipsFrom
+                ? i.shipsFrom.toISOString().slice(0, 10)
+                : null,
         })),
         events: order.events.map((e) => ({
             id: e.id,

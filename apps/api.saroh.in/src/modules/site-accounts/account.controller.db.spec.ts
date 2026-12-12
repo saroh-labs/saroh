@@ -651,6 +651,10 @@ describe("Home", () => {
                     timezone: "Asia/Kolkata",
                     staff: null,
                     online: null,
+                    // No price and no video link: nothing due, nothing to join.
+                    due: null,
+                    payOnline: false,
+                    meetingUrl: null,
                 },
             },
             classes: {
@@ -674,7 +678,9 @@ describe("Home", () => {
                         total: "240.00",
                         open: true,
                         status: "Ready",
-                        items: [{ name: "Protein bar", quantity: 2 }],
+                        items: [
+                            { name: "Protein bar", quantity: 2, photo: null },
+                        ],
                     }),
                 ],
             },

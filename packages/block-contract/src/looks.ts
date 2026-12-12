@@ -250,6 +250,26 @@ export const LOOKS: Readonly<Record<LookId, SiteLook>> = {
     },
 };
 
+/** A choice in a Look row: one of the looks, or Classic (no look). */
+export type LookChoice = LookId | "classic";
+
+/**
+ * Looks hidden from every picker (DEC-295, owner 10 Dec): Quiet, the
+ * Complete template's look, is the only one offered. Hidden, never
+ * removed: a site already on one keeps it, and every look still renders.
+ * Taking a choice out of this list offers it again, the only place the
+ * rule is written, like the templates' `HIDDEN_FOR_NEW_SITES`.
+ */
+export const HIDDEN_LOOKS: readonly LookChoice[] = ["classic", "folio", "live"];
+
+/** Whether a site may switch to `choice` (DEC-295). */
+export function isLookOffered(choice: LookChoice): boolean {
+    return !HIDDEN_LOOKS.includes(choice);
+}
+
+/** Said when a save asks for a hidden look the site doesn't have (DEC-295). */
+export const LOOK_NOT_OFFERED = "That look isn't offered any more.";
+
 /** Whether `value` is a look this build has. */
 export function isLookId(value: unknown): value is LookId {
     return (
@@ -297,6 +317,14 @@ export const TEMPLATE_LOOKS: Readonly<Record<string, LookId>> = {
     bakery: "quiet",
     ceramics: "quiet",
     starter: "quiet",
+    // The Complete template's profiles (KTD-7): keyed under the template,
+    // never bare, since yoga, salon and clinic are template ids too.
+    "complete:florist": "quiet",
+    "complete:cafe": "live",
+    "complete:pottery": "folio",
+    "complete:yoga": "folio",
+    "complete:salon": "quiet",
+    "complete:clinic": "quiet",
 };
 
 /** The look a site made from `templateId` starts in. */

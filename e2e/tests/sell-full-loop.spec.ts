@@ -1,4 +1,4 @@
-// @covers site:/shop site:/shop/[productSlug] site:/account/orders app:/open app:/commerce/orders app:/customers api:orders api:products api:stores api:sites api:site-accounts api:customer-workspace pkg:site-blocks
+// @covers site:/shop site:/shop/[productSlug] site:/checkout site:/account/orders app:/open app:/commerce/orders app:/customers api:orders api:products api:stores api:sites api:site-accounts api:customer-workspace pkg:site-blocks
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -6,7 +6,7 @@ import { northwind } from "../fixtures/own-data";
 import { useSession } from "../fixtures/sessions";
 import { takeProduct } from "../fixtures/throwaway-products";
 import { ignoreHTTPSErrors, NORTHWIND_ORG, urls } from "../playwright.config";
-import { asNewVisitor, signInOnSheet } from "./site-codes";
+import { asNewVisitor, signInOnCheckout } from "./site-codes";
 
 /**
  * The whole paid path of an order, end to end (#122): a product in the
@@ -136,78 +136,91 @@ test.describe("selling, end to end (#122)", () => {
                 await asNewVisitor(site);
                 const email = `loop-${testInfo.project.name}-${Date.now()}@example.in`;
 
-                // Checkout on the merchant's site.
+                // Checkout on the merchant's site: the one checkout every
+                // look has, Classic included (DEC-289).
                 await site.goto(`${SITE}/shop/${slug}`);
                 await expect(
                     site.getByRole("heading", { name: LOOP_PRODUCT }),
                 ).toBeVisible();
                 await pressUntil(
-                    site.getByRole("button", { name: "Add to bag" }),
                     site
-                        .getByRole("status")
-                        .filter({ hasText: "added to your bag" }),
+                        .getByRole("button", { name: /Add to bag/ })
+                        .filter({ visible: true })
+                        .first(),
+                    site
+                        .getByRole("button", { name: "Added · View bag" })
+                        .filter({ visible: true })
+                        .first(),
                 );
-                await site.getByRole("button", { name: /^Your bag, / }).click();
+                await site
+                    .getByRole("button", { name: /^Your bag, / })
+                    .filter({ visible: true })
+                    .first()
+                    .click();
                 const bag = site.getByRole("dialog");
-                await expect(
-                    bag.getByRole("heading", { name: "Your bag" }),
-                ).toBeVisible();
                 await expect(bag).toContainText(LOOP_PRODUCT);
+                await bag
+                    .getByRole("link", { name: /Check out/ })
+                    .filter({ visible: true })
+                    .first()
+                    .click();
+                await expect(site).toHaveURL(/\/checkout$/);
+
                 // The ways come with the server's quote: Pick-up is on.
-                const pickUp = bag.getByRole("radio", { name: /Pick-up/ });
+                const pickUp = site
+                    .getByRole("radiogroup", { name: "Pick-up or delivery" })
+                    .getByRole("radio", { name: /Pick-up/ });
                 await expect(pickUp).toBeVisible({ timeout: 15_000 });
                 await pickUp.click();
                 await expect(pickUp).toHaveAttribute("aria-checked", "true");
-                // Signed out, the button says what pressing it does.
-                const go = bag.getByRole("button", {
-                    name: /^Sign in and (pay|place order) · /,
-                });
-                await expect(go).toBeEnabled({ timeout: 15_000 });
+
+                await signInOnCheckout(site, email);
+                // A pick-up asks for a phone to ring (KTD-5); by role, as
+                // the label's " *" is drawn, not read.
+                await site
+                    .getByRole("textbox", { name: "Phone", exact: true })
+                    .fill("98765 43210");
+
                 // Offered beside paying online only when both are open;
                 // alone, it is the way and no choice is drawn.
-                const collect = bag.getByRole("radio", {
-                    name: "Pay at pick-up",
-                });
+                const collect = site
+                    .getByRole("radiogroup", { name: "How you'll pay" })
+                    .getByRole("radio", { name: /Pay at pick-up/ });
                 if ((await collect.count()) > 0) {
                     await collect.click();
                     await expect(collect).toHaveAttribute(
                         "aria-checked",
                         "true",
                     );
-                    // Paid at the handover: the code is the last step.
-                    await expect(go).toHaveText(/^Sign in and place order · /);
                 }
+                const place = site
+                    .locator("[data-place-order]")
+                    .filter({ visible: true })
+                    .first();
+                await expect(place).toHaveText(
+                    /^Place order, pay .+ at pick-up$/,
+                );
                 // Nothing here may open a provider's window.
                 await site.route("https://checkout.razorpay.com/**", (r) =>
                     r.abort(),
                 );
-                await go.click();
-                await signInOnSheet(site, email);
+                await place.click();
 
-                // Signed in, the bag goes on to place it; pressed again only
-                // if it came back asking.
-                const placed = site.getByRole("dialog", {
-                    name: "Order placed",
+                // Order placed, on the business's own page.
+                await expect(site).toHaveURL(/\/shop\/order\//, {
+                    timeout: 30_000,
                 });
-                await expect(async () => {
-                    const place = site.getByRole("button", {
-                        name: /^Place order · /,
-                    });
-                    if (await place.isVisible()) await place.click();
-                    await expect(placed).toBeVisible({ timeout: 3_000 });
-                }).toPass({ timeout: 30_000 });
-                await expect(placed).toContainText("You'll pay at pick-up.");
+                const placed = site.locator("[data-look-placed]");
+                await expect(placed).toContainText(/Order \S+/);
                 const number =
-                    /Order (\S+) ·/.exec(await placed.innerText())?.[1] ?? "";
-                expect(number, "the sheet names the order").not.toBe("");
-                const href =
-                    (await placed
-                        .getByRole("link", { name: "See your order" })
-                        .getAttribute("href")) ?? "";
+                    /Order (?!placed\b)([A-Za-z0-9-]+)/.exec(
+                        await placed.innerText(),
+                    )?.[1] ?? "";
+                expect(number, "the page names the order").not.toBe("");
                 const orderId = decodeURIComponent(
-                    href.split("/shop/order/")[1] ?? "",
+                    new URL(site.url()).pathname.split("/shop/order/")[1] ?? "",
                 );
-                expect(orderId, "the sheet links the order").not.toBe("");
+                expect(orderId, "the page is the order's").not.toBe("");
 
                 // Paid: the counter takes the money and records it.
                 await page.goto(`/commerce/orders/${orderId}`);

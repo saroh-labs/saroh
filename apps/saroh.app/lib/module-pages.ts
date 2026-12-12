@@ -71,6 +71,18 @@ export function findModulePage<P extends KindedPage>(
     return pages.find((p) => p.kind === kind) ?? null;
 }
 
+/**
+ * Where `/` sends a visitor while the site has no home page: its Book page
+ * (a bookings-only site, DEC-175 as amended 10 Dec). Null once a home page
+ * is added, or when there is no Book page to go to.
+ */
+export function noHomeRedirect(
+    pages: readonly (KindedPage & { isHome?: boolean })[],
+): string | null {
+    if (pages.some((p) => p.isHome)) return null;
+    return findModulePage(pages, "BOOK")?.path ?? null;
+}
+
 /** Whether a page is a module page whose module is off now. */
 export function moduleOff(
     page: KindedPage,

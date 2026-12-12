@@ -128,6 +128,7 @@ export function SiteChromeFrame({
     footer,
     account,
     look,
+    accountLayout = false,
     children,
 }: {
     header: ReactNode;
@@ -135,10 +136,16 @@ export function SiteChromeFrame({
     account: boolean;
     /** The site's look; absent is Classic. */
     look?: LookId;
+    /**
+     * The owner picked an account layout (KTD-8): the account is then a
+     * page of the site on Classic too, with the bag in its header.
+     */
+    accountLayout?: boolean;
     children: ReactNode;
 }) {
     const pathname = usePathname();
-    const inAccount = !look && account && isAccountPath(pathname);
+    const inAccount =
+        !look && !accountLayout && account && isAccountPath(pathname);
     return (
         <>
             {inAccount ? null : header}

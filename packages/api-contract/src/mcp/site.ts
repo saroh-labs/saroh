@@ -127,7 +127,10 @@ export const listSectionTypesTool = {
                 type: z.string(),
                 label: z.string(),
                 description: z.string(),
+                /** Every layout id, recommended first (KTD-3). */
                 variants: z.array(z.string()),
+                /** The layouts Saroh recommends; optional for older readers. */
+                recommended: z.array(z.string()).optional(),
             }),
         ),
         /**

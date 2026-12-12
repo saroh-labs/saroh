@@ -20,19 +20,20 @@ import {
     RemovedNotice,
     returnsLines,
 } from "./bag-lines";
-import type { BagDraft } from "./bag-sheet";
-import { overStock, stockNotice } from "./bag-sheet";
 import { BagStepper } from "./bag-stepper";
 import type { BagItem } from "./bag-store";
 import { addToBag, MAX_ITEM_QUANTITY, setQuantity } from "./bag-store";
-import { cleanCode, CodeField, codeSettled } from "./code-field";
-import { shopLink, shopPrimary } from "./look-shop";
+import type { BagDraft } from "./checkout-helpers";
+import { overStock, stockNotice } from "./checkout-helpers";
+import { CodeField, codeSettled, readCode } from "./code-field";
+import { shopStyles } from "./look-shop";
 import { SheetFrame } from "./sheet-frame";
 
 /**
  * The bag under a look (DEC-172, plan U11, #1102): the boards VA15, VD15
  * and VB15. A dialog: a drawer from the right on a desk, a sheet from the
- * foot on a phone. Classic keeps `BagSheet`.
+ * foot on a phone. Classic opens it too since the Classic switch (DEC-289),
+ * in Classic's shapes.
  *
  * It holds what is in the bag and nothing about how it reaches the
  * customer: **pick-up or delivery is asked once, in checkout** (owner, 20
@@ -107,8 +108,9 @@ export function LookBagSheet({
     onDraft,
     checkoutHref,
     onClose,
+    onCheckout = onClose,
 }: {
-    look: LookId;
+    look?: LookId;
     site: string;
     items: readonly BagItem[];
     api: ShopCheckoutApi;
@@ -117,8 +119,11 @@ export function LookBagSheet({
     /** Where Check out leads: the checkout page. */
     checkoutHref: string;
     onClose: () => void;
+    /** Closes the bag as Check out or Shop leads away; `onClose` by default. */
+    onCheckout?: () => void;
 }) {
     const seller = useSiteBusiness();
+    const shape = shopStyles(look);
     const [load, setLoad] = useState<Load>({ kind: "loading" });
     const [round, setRound] = useState(0);
     const [caps, setCaps] = useState<Readonly<Record<string, number>>>({});
@@ -182,10 +187,22 @@ export function LookBagSheet({
     }, [bagPrint, api, round, draft.code]);
 
     const count = items.reduce((n, i) => n + i.quantity, 0);
+    const counted = `${count} ${count === 1 ? "item" : "items"}`;
+    // A look's bag (5 Dec board, Bag A): "Your bag" set large, the count
+    // beside it in muted words. Classic's stays as pinned (DEC-289).
     const title =
-        items.length === 0
-            ? "Your bag"
-            : `Your bag · ${count} ${count === 1 ? "item" : "items"}`;
+        items.length === 0 ? (
+            "Your bag"
+        ) : look ? (
+            <>
+                Your bag{" "}
+                <span className="text-site-muted font-site-body text-[15px] font-normal tracking-normal">
+                    {counted}
+                </span>
+            </>
+        ) : (
+            `Your bag · ${counted}`
+        );
 
     function undoRemove() {
         if (!removed) return;
@@ -199,13 +216,26 @@ export function LookBagSheet({
 
     if (items.length === 0) {
         return (
-            <SheetFrame look={look} title={title} onClose={onClose}>
+            <SheetFrame
+                look={look}
+                big={!!look}
+                title={title}
+                onClose={onClose}
+            >
                 <p className="text-site-body mt-3 text-[15px]">
                     Your bag is empty. Add something from the shop.
                 </p>
                 {removed ? (
                     <RemovedNotice removed={removed} onUndo={undoRemove} />
                 ) : null}
+                <Link
+                    href="/shop"
+                    onClick={onCheckout}
+                    data-bag-shop=""
+                    className={cn(shape.primary(), "mt-4 flex w-full")}
+                >
+                    Shop
+                </Link>
             </SheetFrame>
         );
     }
@@ -223,13 +253,9 @@ export function LookBagSheet({
         (settled && discount && !discount.applied ? discount.message : null);
 
     function applyCode() {
-        const next = cleanCode(codeInput);
+        const { code: next, error } = readCode(codeInput);
         if (!next) {
-            setCodeError(
-                codeInput.trim()
-                    ? "That isn't a code this shop has. Check it and try again."
-                    : "Type your code first.",
-            );
+            setCodeError(error);
             return;
         }
         setCodeError(null);
@@ -271,10 +297,10 @@ export function LookBagSheet({
             {ready ? (
                 <Link
                     href={checkoutHref}
-                    onClick={onClose}
+                    onClick={onCheckout}
                     data-bag-checkout=""
                     className={cn(
-                        shopPrimary(),
+                        shape.primary(),
                         "mt-3 flex w-full justify-between",
                     )}
                 >
@@ -287,7 +313,7 @@ export function LookBagSheet({
                     disabled
                     aria-describedby={held ? `${site}-bag-held` : undefined}
                     className={cn(
-                        shopPrimary(true),
+                        shape.primary(true),
                         "mt-3 w-full justify-between",
                     )}
                 >
@@ -295,11 +321,28 @@ export function LookBagSheet({
                     {total ? <span>{total}</span> : null}
                 </button>
             )}
+            {look ? (
+                // Back to the page under the bag (5 Dec board, Bag A).
+                <button
+                    type="button"
+                    onClick={onClose}
+                    data-bag-keep-shopping=""
+                    className={cn(shape.link, "mx-auto mt-2 flex min-h-11")}
+                >
+                    Keep shopping
+                </button>
+            ) : null}
         </div>
     );
 
     return (
-        <SheetFrame look={look} title={title} onClose={onClose} footer={footer}>
+        <SheetFrame
+            look={look}
+            big={!!look}
+            title={title}
+            onClose={onClose}
+            footer={footer}
+        >
             {load.kind === "error" ? (
                 <div className="mt-3">
                     <p role="alert" className={destructiveAlertClasses}>
@@ -311,7 +354,7 @@ export function LookBagSheet({
                             setLoad({ kind: "loading" });
                             setRound((r) => r + 1);
                         }}
-                        className={cn(shopLink, "mt-1")}
+                        className={cn(shape.link, "mt-1")}
                     >
                         Try again
                     </button>
@@ -326,6 +369,7 @@ export function LookBagSheet({
                     Checking prices…
                 </p>
             ) : null}
+            {look && quote ? <FreeDeliveryBar quote={quote} /> : null}
             {quote ? (
                 <ul className="m-0 mt-2 list-none p-0">
                     {quote.lines.map((line) => (
@@ -337,6 +381,7 @@ export function LookBagSheet({
                             cap={caps[lineKey(line)]}
                             anyPhoto={quote.lines.some((l) => l.image)}
                             onRemoved={setRemoved}
+                            look={look}
                         />
                     ))}
                 </ul>
@@ -363,7 +408,7 @@ export function LookBagSheet({
                             setCodeError(null);
                         }}
                         aria-label={`Remove code ${discount.code}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Remove
                     </button>
@@ -404,8 +449,46 @@ export function LookBagSheet({
     );
 }
 
+/**
+ * "Add ₹119 more for free delivery." with a bar of how far the bag has
+ * come (5 Dec board, Bag A), while the location's free-delivery amount is
+ * still ahead. Nothing once it is reached, or with no such amount.
+ */
+export function FreeDeliveryBar({ quote }: { quote: CheckoutQuote }) {
+    const free = quote.freeDelivery;
+    const over = Number(free?.over);
+    const short = Number(free?.short);
+    if (!free?.short || !(over > 0) || !(short > 0)) return null;
+    const reached = Math.min(over, Math.max(0, over - short));
+    return (
+        <div data-bag-free-delivery="" className="mt-3.5">
+            <p className="text-[15px]">
+                Add{" "}
+                <b className="font-semibold tabular-nums">
+                    {formatAmount(free.short, quote.currency)}
+                </b>{" "}
+                more for free delivery.
+            </p>
+            <div
+                role="progressbar"
+                aria-label="Towards free delivery"
+                aria-valuemin={0}
+                aria-valuemax={over}
+                aria-valuenow={reached}
+                className="bg-site-border mt-2 h-1.5 overflow-hidden rounded-full"
+            >
+                <div
+                    className="bg-site-accent h-full rounded-full"
+                    style={{ width: `${(reached / over) * 100}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
 /** One line, set like a receipt: a dotted rule under each. */
 function LookBagLine({
+    look,
     site,
     line,
     currency,
@@ -413,6 +496,7 @@ function LookBagLine({
     anyPhoto,
     onRemoved,
 }: {
+    look?: LookId;
     site: string;
     line: QuoteLine;
     currency: string;
@@ -420,6 +504,7 @@ function LookBagLine({
     anyPhoto: boolean;
     onRemoved: (line: RemovedLine) => void;
 }) {
+    const shape = shopStyles(look);
     const name = lineName(line);
     const note = lineNote(line);
     const gst = lineGstWords(line, currency);
@@ -496,7 +581,7 @@ function LookBagLine({
                             onRemoved({ ...at, quantity: line.quantity, name });
                         }}
                         aria-label={`Remove ${name}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Remove
                     </button>

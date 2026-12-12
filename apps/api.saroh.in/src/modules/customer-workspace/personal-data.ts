@@ -99,6 +99,10 @@ export const PERSONAL_FIELDS: Readonly<Record<string, PersonalField>> = {
         rule: "cleared",
         why: "Where a Global delivery went; no tax reads it (DEC-207). Only a business with no GST has one.",
     },
+    "Order.gstin": {
+        rule: "cleared",
+        why: "Their GSTIN; an issued invoice keeps its own printed copy.",
+    },
     "Order.notes": { rule: "cleared", why: "Free text about the order." },
     // A walk-in who leaves only a name (B13) is the order's only record of
     // them: no customer or contact, so no removal ever reaches it. One who

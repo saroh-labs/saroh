@@ -79,6 +79,41 @@ describe("the site's primary action", () => {
     });
 });
 
+describe("the owner's main action (KTD-12)", () => {
+    const all = { books: true, sells: true, contactHref: "/contact" };
+
+    it("leads with the owner's pick while the site offers it", () => {
+        expect(sitePrimaryAction({ ...all, chosen: "shop" })).toEqual(ORDER);
+        expect(sitePrimaryAction({ ...all, chosen: "contact" })).toEqual(
+            contact("/contact"),
+        );
+        expect(
+            sitePrimaryAction({ books: true, sells: false, chosen: "book" }),
+        ).toEqual(BOOK);
+    });
+
+    it("falls back to today's rule when the pick isn't offered: never a dead button", () => {
+        expect(
+            sitePrimaryAction({ books: false, sells: true, chosen: "book" }),
+        ).toEqual(ORDER);
+        expect(
+            sitePrimaryAction({ books: true, sells: false, chosen: "shop" }),
+        ).toEqual(BOOK);
+        expect(
+            sitePrimaryAction({ books: false, sells: true, chosen: "contact" }),
+        ).toEqual(ORDER);
+        expect(
+            sitePrimaryAction({ books: false, sells: false, chosen: "shop" }),
+        ).toBeNull();
+    });
+
+    it("with no pick, or one this build doesn't know, is today's rule", () => {
+        for (const chosen of [undefined, null, "call" as never]) {
+            expect(sitePrimaryAction({ ...all, chosen })).toEqual(BOOK);
+        }
+    });
+});
+
 describe("the site's contact page", () => {
     it("is its Contact module page, wherever the merchant put it", () => {
         expect(

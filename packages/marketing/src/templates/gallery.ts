@@ -1,8 +1,16 @@
-import type { SiteFontPair, TemplateManifest } from "@saroh/templates";
+import type {
+    InstantiatedTemplate,
+    SiteFontPair,
+    TemplateManifest,
+} from "@saroh/templates";
 import {
+    COMPLETE_PROFILES,
+    COMPLETE_TEMPLATE_ID,
+    completeProfileContext,
     findFontPair,
     instantiateTemplate,
-    listTemplates,
+    templatesForNewSites,
+    withCompleteProfileSample,
 } from "@saroh/templates";
 
 /**
@@ -83,6 +91,7 @@ const IDEAS: Readonly<Partial<Record<string, string>>> = {
     blogs: "your writing, newest first",
     studio: "the work first, the biggest project at the top",
     developer: "your work, your rates and when you're free",
+    complete: "one site, shown as six businesses",
     salon: "who's free today, and what it costs",
     clinic: "the next appointment, and what a treatment involves",
 };
@@ -196,6 +205,20 @@ export interface PreviewPage {
     sections: PreviewSection[];
 }
 
+/**
+ * One business a dressed template is shown as (Complete's profiles,
+ * KTD-7): what changes when the detail page's "See it as" switches.
+ */
+export interface GalleryProfile {
+    id: string;
+    name: string;
+    sample: { name: string; host: string };
+    type: string;
+    fonts: { heading: string; body: string };
+    colours: PreviewColours;
+    pages: PreviewPage[];
+}
+
 /** A gallery template, as the pages draw it. Plain data: it crosses to client components. */
 export interface GalleryTemplate {
     id: string;
@@ -221,6 +244,8 @@ export interface GalleryTemplate {
     pages: PreviewPage[];
     /** Each page's 2× render where the site has one, by path: else it is drawn. */
     shots: Readonly<Partial<Record<string, TemplatePageShots>>>;
+    /** The businesses it is shown as, the default first (Complete only). */
+    profiles?: GalleryProfile[];
 }
 
 /**
@@ -229,7 +254,12 @@ export interface GalleryTemplate {
  * template by the same rule (`WAITLIST_TEMPLATES` in `waitlist-keys.ts`).
  */
 export function isGalleryTemplate(t: TemplateManifest): boolean {
-    return (t.kinds?.length ?? 0) > 0 && t.sample !== undefined;
+    return (
+        (t.kinds?.length ?? 0) > 0 &&
+        // A dressed template's sample businesses are its profiles'
+        // (Complete, layout library U11).
+        (t.sample !== undefined || (t.profiles?.length ?? 0) > 0)
+    );
 }
 
 const KIND_LABEL = new Map(GALLERY_KINDS.map((k) => [k.id, k.label]));
@@ -240,8 +270,13 @@ function galleryKinds(t: TemplateManifest): GalleryTemplate["kinds"] {
     );
 }
 
-function previewColours(t: TemplateManifest, slug: string): PreviewColours {
-    const palette = t.styles?.[0]?.style.palette;
+function previewColours(
+    t: TemplateManifest,
+    slug: string,
+    styleId?: string,
+): PreviewColours {
+    const palette = (t.styles?.find((s) => s.id === styleId) ?? t.styles?.[0])
+        ?.style.palette;
     if (palette) {
         return {
             paper: palette.bg,
@@ -336,12 +371,17 @@ function previewSection(type: string, content: unknown): PreviewSection {
  * `instantiateTemplate` with every module it uses switched on, so no page
  * that needs one is left out.
  */
-function previewPages(t: TemplateManifest): PreviewPage[] {
+function previewPages(
+    t: TemplateManifest,
+    made?: InstantiatedTemplate,
+): PreviewPage[] {
     const sample = t.sample ?? { name: t.name, host: "" };
-    const built = instantiateTemplate(t, {
-        organizationName: sample.name,
-        modules: ["WEBSITE", ...offeredUses(t)],
-    });
+    const built =
+        made ??
+        instantiateTemplate(t, {
+            organizationName: sample.name,
+            modules: ["WEBSITE", ...offeredUses(t)],
+        });
     return built.pages.map((p) => ({
         path: p.path,
         title: p.title,
@@ -349,12 +389,47 @@ function previewPages(t: TemplateManifest): PreviewPage[] {
     }));
 }
 
+/**
+ * Complete's businesses (KTD-7), each drawn as its preview is: its
+ * modules, its colourway's colours and type, its sample words.
+ */
+function galleryProfiles(
+    t: TemplateManifest,
+    slug: string,
+): GalleryProfile[] | undefined {
+    if (t.id !== COMPLETE_TEMPLATE_ID) return undefined;
+    return COMPLETE_PROFILES.map((p) => {
+        const pair = findFontPair(
+            t.styles?.find((s) => s.id === p.styleId)?.style.fontPair,
+        );
+        return {
+            id: p.id,
+            name: p.name,
+            sample: { name: p.sample.name, host: p.sample.host },
+            type: pair?.name ?? "Your visitor's system font",
+            fonts: {
+                heading: pair ? fontStack(pair.heading) : "inherit",
+                body: pair ? fontStack(pair.body) : "inherit",
+            },
+            colours: previewColours(t, slug, p.styleId),
+            pages: previewPages(
+                t,
+                withCompleteProfileSample(
+                    p,
+                    instantiateTemplate(t, completeProfileContext(p)),
+                ),
+            ),
+        };
+    });
+}
+
 function toGallery(t: TemplateManifest, site: GallerySite): GalleryTemplate {
     const slug = t.slug ?? t.id;
     const kinds = galleryKinds(t);
     const firstKind = kinds.at(0);
     const pair = findFontPair(t.styles?.[0]?.style.fontPair);
-    const pages = previewPages(t);
+    const profiles = galleryProfiles(t, slug);
+    const pages = profiles?.[0]?.pages ?? previewPages(t);
     return {
         id: t.id,
         slug,
@@ -365,7 +440,7 @@ function toGallery(t: TemplateManifest, site: GallerySite): GalleryTemplate {
         kinds,
         kindLabel: firstKind ? (KIND_LABEL.get(firstKind) ?? "") : "",
         shape: t.shape ?? "",
-        sample: t.sample ?? { name: t.name, host: "" },
+        sample: profiles?.[0]?.sample ?? t.sample ?? { name: t.name, host: "" },
         uses: usesWords(t, pages),
         type: pair?.name ?? "Your visitor's system font",
         fonts: {
@@ -379,6 +454,7 @@ function toGallery(t: TemplateManifest, site: GallerySite): GalleryTemplate {
         colours: previewColours(t, slug),
         pages,
         shots: site.shots?.[slug] ?? {},
+        ...(profiles ? { profiles } : {}),
     };
 }
 
@@ -393,7 +469,9 @@ const caches = new Map<string, GalleryTemplate[]>();
 export function galleryTemplates(site: GallerySite): GalleryTemplate[] {
     const hit = caches.get(site.base);
     if (hit) return hit;
-    const shown = listTemplates()
+    // Only what a new site can start from (DEC-295): a hidden template is
+    // not listed, named or given a page, on either site.
+    const shown = templatesForNewSites()
         .filter(isGalleryTemplate)
         .map((t) => toGallery(t, site))
         .filter((t) => t.kinds.length > 0);
@@ -433,7 +511,11 @@ export function relatedTemplates(
     template: GalleryTemplate,
     templates: readonly GalleryTemplate[],
 ): GalleryTemplate[] {
-    const others = templates.filter((t) => t.slug !== template.slug);
+    // Complete shares every kind: it would lead every page's list, so it
+    // is not offered as another's relation (it still has its own).
+    const others = templates.filter(
+        (t) => t.slug !== template.slug && !t.profiles,
+    );
     const sharesKind = (t: GalleryTemplate) =>
         t.kinds.some((k) => template.kinds.includes(k));
     return [

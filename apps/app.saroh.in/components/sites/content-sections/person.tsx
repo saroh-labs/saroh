@@ -16,6 +16,7 @@ import { pickedSizes } from "@/components/shared/fields/picked-image";
 import { TeamPeople } from "@/components/sites/editor/inspector/team-people";
 import type { PersonContent, PersonCredential } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     CtaActionFields,
     actionOf,
@@ -56,6 +57,21 @@ export function PersonFields({
 
     return (
         <div className="grid gap-3">
+            {/* The Statement layout's opening line (U2). */}
+            {c.variant === "statement" ? (
+                <Field optional label="A line under the heading">
+                    <Textarea
+                        grow
+                        value={c.intro ?? ""}
+                        onChange={(e) =>
+                            patch({ intro: e.target.value || undefined })
+                        }
+                        rows={2}
+                        maxLength={600}
+                        placeholder="Three of us run the studio."
+                    />
+                </Field>
+            ) : null}
             {team ? (
                 // Who appears, in order (round 3, EBTeamPicker).
                 <TeamPeople
@@ -211,7 +227,9 @@ export function PersonFields({
                                                 Remove
                                             </Button>
                                         </div>
-                                        <Input
+                                        <BlockText
+                                            block="person"
+                                            field="credentials.detail"
                                             value={row.detail}
                                             aria-label={`Where qualification ${i + 1} is from`}
                                             onChange={(e) =>
@@ -272,6 +290,7 @@ export function PersonFields({
             {team ? null : (
                 <Field optional label="About them">
                     <Textarea
+                        grow
                         value={c.bio ?? ""}
                         onChange={(e) =>
                             patch({ bio: e.target.value || undefined })

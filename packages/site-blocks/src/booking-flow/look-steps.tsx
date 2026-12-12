@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { InitialsPlate } from "../blocks/no-photo";
 import { LookIcon } from "../look-icons";
 import { taxWordOf, useSiteBusiness } from "../site-business";
-import { LOOK_CHOICE, lookLink } from "./look-styles";
+import { bookStyles } from "./look-styles";
 import { holdBeforeText, lookGstText } from "./look-words";
 import type {
     BookingPerson,
@@ -40,7 +40,7 @@ function Choice({
     children,
     end,
 }: {
-    look: LookId;
+    look?: LookId;
     on: boolean;
     onPick: () => void;
     /** Drawn before the words: a person's initials. */
@@ -49,7 +49,7 @@ function Choice({
     /** The price or a tag, before an end mark. */
     end?: ReactNode;
 }) {
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
     const dot = <span aria-hidden="true" className={style.dot(on)} />;
     return (
         <button
@@ -71,9 +71,19 @@ function Choice({
     );
 }
 
-/** "60 min · with Meera", short: the line under a service's name. */
+/**
+ * "60 min · one-to-one · with Meera", short: the line under a service's
+ * name, its length and size (board C: one-to-one or the class's size).
+ */
 export function serviceShort(service: BookingService): string {
-    const parts = [`${service.durationMinutes} min`];
+    const parts = [
+        `${service.durationMinutes} min`,
+        service.kind === "class"
+            ? `class of ${service.capacity}`
+            : service.capacity > 1
+              ? `up to ${service.capacity}`
+              : "one-to-one",
+    ];
     if (service.staff.length === 1) parts.push(`with ${service.staff[0]}`);
     else if (service.staff.length > 1) parts.push("any teacher");
     return parts.join(" · ");
@@ -87,7 +97,7 @@ export function LookWhat({
     serviceId,
     onPick,
 }: {
-    look: LookId;
+    look?: LookId;
     services: BookingService[];
     serviceId: string | null;
     onPick: (id: string) => void;
@@ -103,7 +113,7 @@ export function LookWhat({
         },
     ].filter((g) => g.list.length > 0);
     const titled = groups.length > 1;
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
     return (
         <div
             role="radiogroup"
@@ -165,7 +175,7 @@ export function LookWho({
     onPick,
     onRetry,
 }: {
-    look: LookId;
+    look?: LookId;
     times: Times;
     person: string | null;
     /** "Earliest: Wed 21 Oct, 7 am" for Anyone free, once times are read. */
@@ -173,6 +183,7 @@ export function LookWho({
     onPick: (id: string | null) => void;
     onRetry: () => void;
 }) {
+    const shape = bookStyles(look);
     const { daysState } = times;
     const people: BookingPerson[] = times.days?.staff ?? [];
     if (daysState.kind === "loading" && people.length === 0) {
@@ -198,13 +209,13 @@ export function LookWho({
                 <p role="alert" className="text-site-fg text-[15px]">
                     We couldn&apos;t load who&apos;s free. Please try again.
                 </p>
-                <button type="button" onClick={onRetry} className={lookLink}>
+                <button type="button" onClick={onRetry} className={shape.link}>
                     Try again
                 </button>
             </div>
         );
     }
-    const style = LOOK_CHOICE[look];
+    const style = shape.choice;
     return (
         <div
             role="radiogroup"
@@ -253,7 +264,7 @@ export function LookPay({
     time,
     rules,
 }: {
-    look: LookId;
+    look?: LookId;
     choices: PayChoice[];
     pay: BookPay;
     onPick: (pay: BookPay) => void;
@@ -268,37 +279,47 @@ export function LookPay({
         ? lookGstText(service, taxName)
         : null;
     const holds = choices.some((c) => c.pay === "NOW" || c.pay === "DEPOSIT");
-    const style = LOOK_CHOICE[look];
+    const style = bookStyles(look).choice;
+    // One way to pay is said, not asked: a plain line on Your details,
+    // where the step's button books (audit 8 Dec).
+    const only = choices.length === 1 ? choices[0] : null;
     return (
         <div>
-            <div
-                role="radiogroup"
-                aria-label="How would you like to pay?"
-                className={style.list}
-            >
-                {choices.map((choice) => (
-                    <Choice
-                        key={choice.pay}
-                        look={look}
-                        on={choice.pay === pay}
-                        onPick={() => onPick(choice.pay)}
-                        end={
-                            choice.tag ? (
-                                <span className="bg-site-accent text-site-accent-fg rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    {choice.tag}
-                                </span>
-                            ) : (
-                                <span className={style.price}>
-                                    {choice.amount}
-                                </span>
-                            )
-                        }
-                    >
-                        <span className={style.name}>{choice.label}</span>
-                        <span className={style.meta}>{choice.sub}</span>
-                    </Choice>
-                ))}
-            </div>
+            {only ? (
+                <p data-booking-one-pay="">
+                    <span className={style.name}>{only.label}</span>
+                    <span className={style.meta}>{only.sub}</span>
+                </p>
+            ) : (
+                <div
+                    role="radiogroup"
+                    aria-label="How would you like to pay?"
+                    className={style.list}
+                >
+                    {choices.map((choice) => (
+                        <Choice
+                            key={choice.pay}
+                            look={look}
+                            on={choice.pay === pay}
+                            onPick={() => onPick(choice.pay)}
+                            end={
+                                choice.tag ? (
+                                    <span className="bg-site-accent text-site-accent-fg rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                                        {choice.tag}
+                                    </span>
+                                ) : (
+                                    <span className={style.price}>
+                                        {choice.amount}
+                                    </span>
+                                )
+                            }
+                        >
+                            <span className={style.name}>{choice.label}</span>
+                            <span className={style.meta}>{choice.sub}</span>
+                        </Choice>
+                    ))}
+                </div>
+            )}
             {gst ? (
                 <p
                     data-booking-gst=""

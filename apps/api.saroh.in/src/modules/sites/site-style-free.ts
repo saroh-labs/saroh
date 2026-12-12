@@ -42,7 +42,9 @@ import { recordedTemplate, templateColourways } from "./site-style-offer";
  *   pair or palette, and the live site's look.
  *
  * Colour swatches and the sliders are the merchant's own choices, never a
- * look, pair or colourway, so they are never paid.
+ * look, pair or colourway, so they are never paid. Nor are the header and
+ * footer layouts (`chrome`, KTD-6b), nor the customer account's layouts
+ * (`account`, KTD-8): free on every plan, so no rule here reads them.
  */
 
 const logger = new Logger("SiteStyleFree");

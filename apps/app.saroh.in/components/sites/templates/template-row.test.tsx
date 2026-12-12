@@ -30,6 +30,17 @@ vi.mock("@/lib/sites/actions", () => ({
             facts: { team: [{ name: "Farah" }, { name: "Imran" }] },
         }),
 }));
+// The row's mechanics are tested with every template offered; the last
+// test puts the real rule back (DEC-295: Complete only for new sites).
+const rule = vi.hoisted(() => ({ real: false }));
+vi.mock("@saroh/templates", async (actual) => {
+    const mod = await actual<typeof import("@saroh/templates")>();
+    return {
+        ...mod,
+        isOfferedForNewSites: (id: string) =>
+            !rule.real || mod.isOfferedForNewSites(id),
+    };
+});
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ refresh }),
@@ -122,6 +133,7 @@ beforeEach(() => {
     ).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("ResizeObserver", NoResize);
     refresh.mockClear();
+    rule.real = false;
     host = document.createElement("div");
     document.body.appendChild(host);
     root = createRoot(host);
@@ -252,5 +264,87 @@ describe("the Template row (DEC-216)", () => {
         await click(button("Preview"));
         expect(dialog()?.textContent).toContain("Your site's template.");
         expect(dialog()?.textContent).not.toContain("Use Salon");
+    });
+
+    it("uses Complete as the business's own trade, whichever business it was seen as (U11)", async () => {
+        Element.prototype.scrollIntoView = () => undefined;
+        Element.prototype.hasPointerCapture = () => false;
+        const s = starter();
+        await render({
+            starter: s,
+            source: {
+                ...SOURCE,
+                templates: [
+                    ...TEMPLATES,
+                    t("complete", "Complete", {
+                        kinds: ["salon", "clinic"],
+                        uses: ["APPOINTMENTS"],
+                        colourways: [
+                            { id: "florist", name: "Florist", chips: [] },
+                            { id: "salon", name: "Salon", chips: [] },
+                            { id: "clinic", name: "Clinic", chips: [] },
+                        ],
+                    }),
+                ],
+            },
+        });
+        await click(button("See templates"));
+        const pick = document.querySelector<HTMLButtonElement>(
+            '[data-template-preview-pick="complete"]',
+        );
+        if (!pick) throw new Error("Complete is not in the list");
+        await click(pick);
+        const trigger = document.querySelector<HTMLElement>(
+            "[data-template-profile]",
+        );
+        expect(trigger?.getAttribute("data-template-profile")).toBe("salon");
+        act(() => {
+            trigger?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        const clinic = Array.from(
+            document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ).find((o) => o.textContent.trim().startsWith("Clinic"));
+        act(() => {
+            clinic?.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+            );
+        });
+        await settle();
+        expect(trigger?.getAttribute("data-template-profile")).toBe("clinic");
+        expect(dialog()?.textContent).toContain("Your site starts as Salon");
+        // Its colours too: the business's own trade's, not the clinic's.
+        const colours = Array.from(document.querySelectorAll("label")).find(
+            (l) => l.textContent.startsWith("Use Complete's colours too"),
+        );
+        expect(colours?.textContent).toContain("(Salon)");
+        await click(button("Use Complete and its pages"));
+        expect(s.copyTemplate).toHaveBeenCalledWith(
+            "complete",
+            null,
+            null,
+            true,
+        );
+    });
+
+    it("names a site's hidden template and offers only Complete in its place (DEC-295)", async () => {
+        rule.real = true;
+        await render({
+            source: {
+                ...SOURCE,
+                current: "salon",
+                templates: [...TEMPLATES, t("complete", "Complete")],
+            },
+        });
+        expect(host.textContent).toContain("Salon");
+        expect(host.textContent).toContain("Your site started from it");
+        await click(button("See templates"));
+        const picks = Array.from(
+            document.querySelectorAll("[data-template-preview-pick]"),
+        ).map((p) => p.getAttribute("data-template-preview-pick"));
+        expect(picks).not.toContain("starter");
+        expect(picks).not.toContain("personal");
+        expect(picks).toContain("complete");
     });
 });

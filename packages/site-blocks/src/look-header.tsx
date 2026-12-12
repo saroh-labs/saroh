@@ -1,4 +1,9 @@
-import type { LookId } from "@saroh/block-contract";
+import type {
+    ChromeAnnouncement,
+    ChromeHeader,
+    ChromeWords,
+    LookId,
+} from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -13,6 +18,7 @@ import type { SiteContact } from "./site-footer-contact";
 import { hasFooterFacts, shownContact } from "./site-footer-contact";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
 import { PhonePageRow } from "./site-header-menu";
+import { underBasePath } from "./site-menu";
 
 /**
  * The site's header under a look (DEC-172, plan U5, #1092), as the fixed
@@ -55,8 +61,10 @@ const HEADER: Record<
         actions: "gap-1 min-[700px]:gap-[18px]",
     },
     quiet: {
+        // On a phone the name takes the room between the menu and the
+        // button and cuts with "…", so a long name never runs under Book.
         header: "",
-        row: "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-1 py-2.5 pl-3 pr-4 min-[700px]:gap-8 min-[700px]:px-[var(--site-page-margin)] min-[700px]:py-[22px]",
+        row: "grid-cols-[auto_minmax(0,1fr)_auto] gap-1 py-2.5 pl-3 pr-4 min-[700px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[700px]:gap-8 min-[700px]:px-[var(--site-page-margin)] min-[700px]:py-[22px]",
         name: "justify-center text-2xl font-medium tracking-[0.01em] min-[700px]:text-[30px]",
         actions: "gap-0.5 min-[700px]:gap-[22px]",
     },
@@ -67,6 +75,82 @@ const HEADER: Record<
         actions: "gap-1.5 min-[700px]:gap-3",
     },
 };
+
+/**
+ * The row per header layout (KTD-6, the FTT chrome boards), when the owner
+ * picked one: `split` is Folio's row, `centred` Quiet's, `minimal` the name
+ * and the menu button on the left with the actions on the right at every
+ * width. The name keeps the look's own type. No layout: the look's row.
+ */
+const LAYOUT_ROW: Record<"split" | "centred" | "minimal", string> = {
+    split: HEADER.folio.row,
+    centred: HEADER.quiet.row,
+    minimal:
+        "grid-cols-[minmax(0,1fr)_auto] gap-2 py-2.5 pl-3 pr-3 min-[700px]:gap-8 min-[700px]:px-[var(--site-page-margin)] min-[700px]:py-5",
+};
+
+/**
+ * `overPhoto` (KTD-6): over a page that opens with a full-bleed hero
+ * (`data-site-first-hero`, `section-renderer.tsx`) the header lies on the
+ * photo, taking no room (the hero leaves it), on a band of the page's ink
+ * fading down; over any other page none of this applies and it is `split`.
+ * The page's ink is kept as `--site-photo-ink` before the row swaps its
+ * ink for the paper, so the words read on any photo. Literal strings, so
+ * Tailwind finds them; joined, not merged (see `site-chrome.tsx`).
+ */
+const OVER_PHOTO_HEADER = [
+    "[--site-photo-ink:var(--site-fg)]",
+    "[body:has([data-site-first-hero])_&]:absolute",
+    "[body:has([data-site-first-hero])_&]:inset-x-0",
+    "[body:has([data-site-first-hero])_&]:top-0",
+    "[body:has([data-site-first-hero])_&]:border-transparent",
+    "[body:has([data-site-first-hero])_&]:bg-transparent",
+    "[body:has([data-site-first-hero])_&]:bg-gradient-to-b",
+    "[body:has([data-site-first-hero])_&]:from-site-fg/75",
+    "[body:has([data-site-first-hero])_&]:to-transparent",
+].join(" ");
+const OVER_PHOTO_ROW = [
+    "[body:has([data-site-first-hero])_&]:[--site-fg:var(--site-bg)]",
+    "[body:has([data-site-first-hero])_&]:[--site-body:var(--site-bg)]",
+    "[body:has([data-site-first-hero])_&]:[--site-border:var(--site-bg)]",
+    "[body:has([data-site-first-hero])_&]:[--site-rule:var(--site-bg)]",
+    "[body:has([data-site-first-hero])_&]:[--site-surface:var(--site-photo-ink)]",
+    "[body:has([data-site-first-hero])_&]:[--site-accent-soft:var(--site-photo-ink)]",
+].join(" ");
+
+/**
+ * The owner's one line over the header (`announcement`, KTD-6): their
+ * words as plain text in the accent's band, and their link after it. No
+ * words, no strip.
+ */
+function AnnouncementStrip({
+    note,
+    basePath,
+}: {
+    note: ChromeAnnouncement;
+    basePath: string;
+}) {
+    const text = note.text.trim();
+    if (text === "") return null;
+    return (
+        <div
+            data-site-announcement=""
+            className="bg-site-accent text-site-accent-fg font-site-body px-5 py-1.5 text-center text-[15px] font-medium leading-snug min-[700px]:px-10"
+        >
+            <p className="max-w-site-content mx-auto my-0 flex flex-wrap items-center justify-center gap-x-2">
+                <span className="py-2">{text}</span>
+                {note.link ? (
+                    <Link
+                        href={underBasePath(basePath, note.link.href)}
+                        className="focus-visible:ring-site-accent-fg inline-flex min-h-11 cursor-pointer items-center rounded-sm underline decoration-1 underline-offset-[3px] hover:decoration-2 focus-visible:outline-none focus-visible:ring-2"
+                    >
+                        {note.link.label}
+                    </Link>
+                ) : null}
+            </p>
+        </div>
+    );
+}
 
 /** The facts the phone menu says, from the footer's contact. */
 export function lookMenuFacts(
@@ -109,8 +193,21 @@ export function LookHeader({
     contact,
     session,
     basePath,
+    layout,
+    announcement,
+    words,
 }: {
     look: LookId;
+    /** The merchant's words for the chrome (`chrome.words`); absent, today's. */
+    words?: ChromeWords;
+    /**
+     * The owner's header layout (KTD-6); absent is the look's own header,
+     * unchanged. With one, a phone shows the name, the bag and the menu
+     * only: the main action is the one sticky bar's (`sticky-actions`).
+     */
+    layout?: ChromeHeader;
+    /** The strip's words, drawn when `layout` is `announcement`. */
+    announcement?: ChromeAnnouncement;
     name: string;
     /** The menu less the main action's page, each address prefixed. */
     items: SiteNavItem[];
@@ -124,8 +221,24 @@ export function LookHeader({
     basePath: string;
 }) {
     const style = HEADER[look];
+    // The name in the middle and the menu first: Quiet's, or `centred`.
+    const centred = layout ? layout === "centred" : look === "quiet";
+    const minimal = layout === "minimal";
+    const over = layout === "overPhoto";
+    const row = layout
+        ? LAYOUT_ROW[centred ? "centred" : minimal ? "minimal" : "split"]
+        : style.row;
+    const rule = layout
+        ? centred
+            ? ""
+            : "border-site-border border-b"
+        : style.header;
     // "Visit us" opens the footer's facts, on every page that has some.
-    const withVisit = withVisitUs(items, hasFooterFacts(contact));
+    const withVisit = withVisitUs(
+        items,
+        hasFooterFacts(contact),
+        words?.visitUs,
+    );
     const facts = lookMenuFacts(contact);
     const menu = (
         <LookMenu
@@ -137,7 +250,9 @@ export function LookHeader({
             facts={facts}
             session={session ?? null}
             basePath={basePath}
-            side={look === "quiet" ? "start" : "end"}
+            side={centred || minimal ? "start" : "end"}
+            desk={minimal}
+            words={words}
         />
     );
     const nameLink = (
@@ -168,7 +283,7 @@ export function LookHeader({
             className={`flex min-w-0 items-center justify-end ${style.actions}`}
         >
             {bag ? <span className={SLOT}>{bag}</span> : null}
-            {account ? (
+            {account && !minimal ? (
                 <span
                     // Folio and Quiet keep Sign in in the phone menu, as
                     // their boards draw it; Live keeps it in the row.
@@ -182,26 +297,44 @@ export function LookHeader({
                     action={action}
                     look={look}
                     basePath={basePath}
+                    phone={!layout}
+                    // The announcement and minimal layouts' one main
+                    // button is filled (FTT-Chrome C, D).
+                    filled={layout === "announcement" || minimal}
                 />
             ) : null}
-            {look === "quiet" ? null : menu}
+            {centred || minimal ? null : menu}
         </div>
     );
 
-    return (
+    const header = (
         <header
             data-site-header=""
             data-site-look-header={look}
-            className={`bg-site-bg font-site-body relative z-30 min-[700px]:sticky min-[700px]:top-0 ${style.header}`}
+            data-site-header-layout={layout}
+            className={`bg-site-bg font-site-body relative z-30 min-[700px]:sticky min-[700px]:top-0 ${rule}${over ? ` ${OVER_PHOTO_HEADER}` : ""}`}
         >
             <div
-                className={`max-w-site-content mx-auto grid items-center ${style.row}`}
+                className={`max-w-site-content mx-auto grid items-center ${row}${over ? ` ${OVER_PHOTO_ROW}` : ""}`}
             >
-                {look === "quiet" ? (
+                {minimal ? (
+                    <>
+                        <div className="flex min-w-0 items-center gap-1">
+                            {menu}
+                            {nameLink}
+                        </div>
+                        {actions}
+                    </>
+                ) : centred ? (
                     <>
                         <div className="flex min-w-0 items-center">
                             {menu}
-                            <LookNavRow items={withVisit} look={look} />
+                            <LookNavRow
+                                items={withVisit}
+                                look={look}
+                                start={layout === "centred"}
+                                big={layout !== undefined}
+                            />
                         </div>
                         {nameLink}
                         {actions}
@@ -209,18 +342,30 @@ export function LookHeader({
                 ) : (
                     <>
                         {nameLink}
-                        <LookNavRow items={withVisit} look={look} />
+                        <LookNavRow
+                            items={withVisit}
+                            look={look}
+                            big={layout !== undefined}
+                        />
                         {actions}
                     </>
                 )}
             </div>
-            {/* Live's dock carries its pages on a phone. */}
-            {look === "live" ? null : (
+            {/* Live's dock carries its pages on a phone; a chosen layout
+                keeps them in the menu (the boards' one-row phone header). */}
+            {look === "live" || layout ? null : (
                 <PhonePageRow
                     items={withVisit}
                     className="-mt-1 px-5 pb-1 min-[700px]:hidden"
                 />
             )}
         </header>
+    );
+    if (layout !== "announcement" || !announcement) return header;
+    return (
+        <>
+            <AnnouncementStrip note={announcement} basePath={basePath} />
+            {header}
+        </>
     );
 }

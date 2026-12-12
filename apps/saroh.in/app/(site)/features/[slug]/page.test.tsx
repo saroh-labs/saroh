@@ -179,11 +179,16 @@ describe("/features/[slug]", () => {
             ).toBe("/templates");
         });
 
-        it("draws only gallery templates, and claims no lossless switching", async () => {
+        it("draws only templates a new site can start from, and claims no lossless switching", async () => {
             const { galleryTemplate } = await import("@/content/templates");
+            const { templatesForNewSites } = await import("@saroh/templates");
+            const offered = templatesForNewSites().map((t) => t.slug ?? t.id);
             const words = found(features.website.templates);
+            // A pick hidden for new sites (DEC-295) is not drawn.
             for (const slug of words.picks) {
-                expect(galleryTemplate(slug), slug).toBeTruthy();
+                expect(!!galleryTemplate(slug), slug).toBe(
+                    offered.includes(slug),
+                );
             }
             expect(JSON.stringify(words)).not.toMatch(
                 /without losing|any ?time/i,

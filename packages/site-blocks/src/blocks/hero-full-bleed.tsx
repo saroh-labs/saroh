@@ -9,7 +9,7 @@ import type { PublicVisit } from "../lib/public-visit";
 import { siteImage } from "../lib/site-image";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
-import { CtaButton } from "./cta";
+import { HeroButtons } from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { PhoneText } from "./phone-text";
@@ -114,7 +114,7 @@ export default function FullBleedHero({
                 className="from-site-fg/85 via-site-fg/45 to-site-fg/25 absolute inset-0 -z-10 bg-gradient-to-t"
             />
             <div className="mx-auto w-full max-w-screen-xl px-5 py-[calc(var(--site-section-padding)*1.25)] sm:px-[var(--site-page-margin)]">
-                <div className="max-w-[40rem]">
+                <div className="max-w-[44rem]">
                     {status ? (
                         <p className="mb-4 flex items-center gap-2 text-[13.5px] font-semibold">
                             <span
@@ -133,7 +133,7 @@ export default function FullBleedHero({
                     ) : null}
                     <HeroHeading
                         level={level}
-                        className="font-site-heading text-balance text-[clamp(calc(40px*var(--site-heading-scale)),8vw,calc(var(--site-display-size,76px)*var(--site-heading-scale)))] font-semibold leading-[1.02] tracking-[-0.035em]"
+                        className="font-site-heading text-balance text-[clamp(calc(40px*var(--site-heading-scale)),8vw,calc(var(--site-display-size,88px)*var(--site-heading-scale)))] font-semibold leading-[1.02] tracking-[-0.035em]"
                     >
                         <EditableText field="heading">
                             {content.heading}
@@ -148,11 +148,11 @@ export default function FullBleedHero({
                             />
                         </p>
                     ) : null}
-                    {content.cta ? (
-                        <div className="mt-6">
-                            <CtaButton content={content.cta} surface="photo" />
-                        </div>
-                    ) : null}
+                    <HeroButtons
+                        content={content}
+                        surface="photo"
+                        className="mt-8"
+                    />
                 </div>
             </div>
         </section>

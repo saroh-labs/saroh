@@ -1,4 +1,4 @@
-// @covers site:/shop site:/checkout api:orders api:sites pkg:site-blocks
+// @covers site:/shop site:/cart site:/checkout api:orders api:sites pkg:site-blocks
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -16,8 +16,12 @@ import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
  *
  * For Folio, Quiet and Live, a new visitor:
  *
- * - adds two of this spec's own products from their pages, the second
- *   page's Add to bag turning into the − 1 + stepper;
+ * - sorts `/shop` by price: the sort lands in the address, a reload keeps
+ *   it, the cheaper product comes first, and an unknown sort is dropped;
+ * - adds two of this spec's own products from their pages, each page's
+ *   Add to bag turning into "Added · View bag" (plan U7);
+ * - opens `/cart` with a QR tag: the bag over the shop, Check out
+ *   carrying the tag, closing it back to `/shop` (plan U8);
  * - opens the bag, which asks nothing about pick-up or delivery and leads
  *   to the checkout page;
  * - in checkout, chooses pick-up once, confirms the email with the code
@@ -96,15 +100,64 @@ async function addFromItsPage(page: Page, slug: string, name: string) {
         .getByRole("button", { name: /Add to bag/ })
         .filter({ visible: true })
         .first();
-    const stepper = page
-        .getByRole("button", { name: `Take ${name} out of your bag` })
+    const added = page
+        .getByRole("button", { name: "Added · View bag" })
         .filter({ visible: true })
         .first();
-    await pressUntil(add, stepper);
-    // The stepper is 44px a button, on a phone too.
-    const box = await stepper.boundingBox();
+    await pressUntil(add, added);
+    // The quantity's buttons are 44px each, on a phone too (plan U7).
+    const box = await page
+        .getByRole("button", { name: "One more" })
+        .filter({ visible: true })
+        .first()
+        .boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+}
+
+/** Where a product's name sits on the shop page, top to bottom. */
+async function rowOf(page: Page, name: string): Promise<number> {
+    const box = await page
+        .getByRole("heading", { level: 2, name })
+        .first()
+        .boundingBox();
+    expect(box, `${name} is on the shop page`).not.toBeNull();
+    return (box?.y ?? 0) * 10_000 + (box?.x ?? 0);
+}
+
+/**
+ * `/shop` sorted by price: the choice lands in the address, survives a
+ * reload, and puts the cheaper of this spec's two products first.
+ */
+async function shopSortedByPrice(page: Page, look: string) {
+    await page.goto(`${SITE}/shop`);
+    await expect(page.locator(`[data-shop-look="${look}"]`)).toBeVisible();
+    const sort = page.getByRole("combobox", { name: "Sort" });
+    await expect(sort).toHaveValue("");
+    // Chosen again until it lands: a choice before hydration does nothing.
+    await expect(async () => {
+        await sort.selectOption("price-asc");
+        await expect(page).toHaveURL(/\/shop\?sort=price-asc$/, {
+            timeout: 3_000,
+        });
+    }).toPass({ timeout: 20_000 });
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue(
+        "price-asc",
+    );
+    // Jam (₹180) before Loaf (₹240) in reading order.
+    expect(await rowOf(page, PRODUCTS[1])).toBeLessThan(
+        await rowOf(page, PRODUCTS[0]),
+    );
+    // An unknown sort leaves the address: one page for the page cache.
+    await page.goto(`${SITE}/shop?sort=nonsense`);
+    await expect(page).toHaveURL(/\/shop$/);
+    // The every-product address draws the listing (D46: it once threw on
+    // the server's category read), and a category the shop has none of
+    // leaves the address, keeping ?all and the sort.
+    await page.goto(`${SITE}/shop?all=1&sort=price-asc&category=nothing-here`);
+    await expect(page).toHaveURL(/\/shop\?all=1&sort=price-asc$/);
+    await expect(page.locator(`[data-shop-look="${look}"]`)).toBeVisible();
 }
 
 test.describe("the shop in each look", { tag: "@serial" }, () => {
@@ -169,10 +222,34 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 }
                 await look.publish();
 
+                // The shop page (plan U6): the look's grid, the sort in the
+                // address, kept on reload, cheaper first.
+                await shopSortedByPrice(page, id);
+
                 // Two items, each from its page.
                 for (const [i, name] of PRODUCTS.entries()) {
                     await addFromItsPage(page, slugs[i] ?? "", name);
                 }
+
+                // `/cart` (plan U8): the shop with the bag open over it,
+                // never kept or indexed, a QR visit's tag carried to Check
+                // out; closing it leaves for the shop.
+                const cart = await page.goto(`${SITE}/cart?src=qr-e2e01`);
+                expect(cart?.headers()["x-robots-tag"]).toContain("noindex");
+                const opened = page.getByRole("dialog");
+                await expect(opened).toHaveAttribute("data-sheet-look", id);
+                for (const name of PRODUCTS)
+                    await expect(opened).toContainText(name);
+                await expect(
+                    opened
+                        .getByRole("link", { name: /Check out/ })
+                        .filter({ visible: true })
+                        .first(),
+                ).toHaveAttribute("href", "/checkout?src=qr-e2e01");
+                await opened.getByRole("button", { name: "Close" }).click();
+                await expect(page).toHaveURL(/\/shop$/);
+                // A fresh page, so the bag holds no tag from `/cart`.
+                await page.goto(`${SITE}/shop`);
 
                 // The bag: the lines and the total, no pick-up question.
                 await page
@@ -196,7 +273,7 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 // Checkout asks pick-up or delivery once.
                 await expect(page).toHaveURL(/\/checkout$/);
                 const ways = page.getByRole("radiogroup", {
-                    name: "1 · Pick-up or delivery",
+                    name: "Pick-up or delivery",
                 });
                 await expect(ways).toHaveCount(1, { timeout: 15_000 });
                 await ways.getByRole("radio", { name: /Pick-up/ }).click();
@@ -219,10 +296,16 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 await expect(page.getByText(/^Ordering as/)).toBeVisible({
                     timeout: 15_000,
                 });
+                // A pick-up asks for a phone to ring (plan U9).
+                // By role: the label's " *" is drawn, not read, so the
+                // field's name is "Phone".
+                await page
+                    .getByRole("textbox", { name: "Phone", exact: true })
+                    .fill("98765 43210");
 
                 // Pay at pick-up: the button follows the choice.
                 const pays = page.getByRole("radiogroup", {
-                    name: "3 · How you'll pay",
+                    name: "How you'll pay",
                 });
                 const collect = pays.getByRole("radio", {
                     name: /Pay at pick-up/,
@@ -233,7 +316,7 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                 await expect(collect).toHaveAttribute("aria-checked", "true");
                 const place = visible(page, "[data-place-order]");
                 await expect(place).toHaveText(
-                    /^Place order · pay .+ at pick-up$/,
+                    /^Place order, pay .+ at pick-up$/,
                 );
                 // Nothing here may open a provider's window.
                 await page.route("https://checkout.razorpay.com/**", (r) =>
@@ -246,7 +329,8 @@ test.describe("the shop in each look", { tag: "@serial" }, () => {
                     timeout: 30_000,
                 });
                 await expect(
-                    page.getByRole("heading", { name: "Order placed." }),
+                    // Board FTS-Placed A: the page thanks them (plan U10).
+                    page.getByRole("heading", { name: "Thank you", level: 1 }),
                 ).toBeVisible();
                 await expect(
                     page.locator(`[data-look-placed="${id}"]`),

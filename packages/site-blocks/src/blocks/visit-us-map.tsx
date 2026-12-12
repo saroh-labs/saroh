@@ -59,31 +59,29 @@ export function useBrowserWeekday(
     }
 }
 
-export function VisitUsMap({
-    look,
-    title,
-    address,
-    extraLine,
-    week,
-    timeZone,
-    now,
-    closedDates,
-    phone,
-    directions,
-}: {
-    /** Absent: Classic. */
-    look?: LookId;
+/** The place every Visit us layout is given, read once in `visit-us.tsx`. */
+export interface VisitPlaceProps {
     title: string;
     address: string | null;
+    /** The owner's own line under the address, "Parking at the back". */
     extraLine: string | null;
     week: PublicVisit["hours"];
     timeZone: string;
     now?: Date;
+    /** Days closed for the whole of their hours (E3). */
     closedDates: readonly string[];
     phone: string | null;
     directions: string | null;
-}) {
-    const today = useBrowserWeekday(timeZone, now);
+}
+
+export function VisitUsMap(
+    props: VisitPlaceProps & {
+        /** Absent: Classic. */
+        look?: LookId;
+    },
+) {
+    const { look, title, address, extraLine, week, phone, directions } = props;
+    const today = useBrowserWeekday(props.timeZone, props.now);
     const rows = hoursRows(week, true);
     const button = (kind: "fill" | "outline") =>
         look
@@ -120,15 +118,7 @@ export function VisitUsMap({
                         >
                             {title}
                         </h2>
-                        {week ? (
-                            <OpenLine
-                                week={week}
-                                timeZone={timeZone}
-                                now={now}
-                                closedDates={closedDates}
-                                todayHours={null}
-                            />
-                        ) : null}
+                        <OpenNow {...props} />
                         {address ? (
                             <p
                                 data-visit-address=""
@@ -185,56 +175,89 @@ export function VisitUsMap({
                             </div>
                         ) : null}
                     </div>
-                    {rows ? (
-                        <dl
-                            data-visit-hours=""
-                            className="border-site-border grid content-start border-t text-[15px] tabular-nums"
-                        >
-                            {rows.map((row) => {
-                                const on = row.day === today;
-                                return (
-                                    <div
-                                        key={row.day}
-                                        className="border-site-border flex min-h-[46px] items-center justify-between gap-4 border-b"
-                                    >
-                                        <dt
-                                            className={cn(
-                                                "inline-flex items-center gap-2",
-                                                on
-                                                    ? "text-site-fg font-semibold"
-                                                    : "text-site-body",
-                                            )}
-                                        >
-                                            {LONG_DAY[row.day]}
-                                            {on ? (
-                                                <span
-                                                    data-visit-today=""
-                                                    className="bg-site-accent text-site-accent-fg rounded-full px-2 py-0.5 text-[12px] font-semibold"
-                                                >
-                                                    Today
-                                                </span>
-                                            ) : null}
-                                        </dt>
-                                        <dd
-                                            className={
-                                                on
-                                                    ? "text-site-fg font-semibold"
-                                                    : row.hours
-                                                      ? "text-site-body"
-                                                      : "text-site-muted"
-                                            }
-                                        >
-                                            {row.hours ?? "Closed"}
-                                        </dd>
-                                    </div>
-                                );
-                            })}
-                        </dl>
-                    ) : null}
+                    {rows ? <HoursTable rows={rows} today={today} /> : null}
                 </div>
             </div>
         </section>
     );
+}
+
+/**
+ * The week by day, between hairlines, today marked by weight and a
+ * "Today" tag in the browser (`useBrowserWeekday`): Visit us's `map` and
+ * `default` layouts (boards FTB-VisitUs A, B).
+ */
+export function HoursTable({
+    rows,
+    today,
+}: {
+    rows: NonNullable<ReturnType<typeof hoursRows>>;
+    today: Weekday | null;
+}) {
+    return (
+        <dl
+            data-visit-hours=""
+            className="border-site-border grid content-start border-t text-[15px] tabular-nums"
+        >
+            {rows.map((row) => {
+                const on = row.day === today;
+                return (
+                    <div
+                        key={row.day}
+                        className="border-site-border flex min-h-[46px] items-center justify-between gap-4 border-b"
+                    >
+                        <dt
+                            className={cn(
+                                "inline-flex items-center gap-2",
+                                on
+                                    ? "text-site-fg font-semibold"
+                                    : "text-site-body",
+                            )}
+                        >
+                            {LONG_DAY[row.day]}
+                            {on ? (
+                                <span
+                                    data-visit-today=""
+                                    className="bg-site-accent text-site-accent-fg rounded-full px-2 py-0.5 text-[12px] font-semibold"
+                                >
+                                    Today
+                                </span>
+                            ) : null}
+                        </dt>
+                        <dd
+                            className={
+                                on
+                                    ? "text-site-fg font-semibold"
+                                    : row.hours
+                                      ? "text-site-body"
+                                      : "text-site-muted"
+                            }
+                        >
+                            {row.hours ?? "Closed"}
+                        </dd>
+                    </div>
+                );
+            })}
+        </dl>
+    );
+}
+
+/** Open now for a layout with the week's hours; nothing without them. */
+export function OpenNow({
+    week,
+    timeZone,
+    now,
+    closedDates,
+}: Pick<VisitPlaceProps, "week" | "timeZone" | "now" | "closedDates">) {
+    return week ? (
+        <OpenLine
+            week={week}
+            timeZone={timeZone}
+            now={now}
+            closedDates={closedDates}
+            todayHours={null}
+        />
+    ) : null;
 }
 
 /**

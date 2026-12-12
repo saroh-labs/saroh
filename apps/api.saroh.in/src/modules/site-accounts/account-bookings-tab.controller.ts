@@ -14,6 +14,7 @@ import { notTakingOrders } from "../billing/paused-errors";
 import { takingNewActivity } from "../orders/checkout-paused";
 import { assertNotDemo } from "../organizations/organization-lifecycle.gate";
 import { AccountAreaGuard } from "./account-area";
+import { takeBookingPay } from "./account-booking-pay";
 import type {
     AccountBookingRow,
     AccountBookings,
@@ -97,6 +98,23 @@ export class AccountBookingsTabController {
     ): Promise<AccountCancelResult> {
         await takeBookingChange(customer, ref);
         return this.bookings.cancel(customer, ref);
+    }
+
+    /**
+     * "Pay ₹X": a fresh pay link for what is due on the customer's own
+     * booking, the amount the server's (`account-booking-pay.ts`). 409
+     * when nothing is due or it can't be paid online now; another
+     * customer's is a 404.
+     */
+    @Post("bookings/:ref/pay")
+    @HttpCode(HttpStatus.OK)
+    @Header("Cache-Control", "no-store")
+    async pay(
+        @CurrentCustomer() customer: CustomerContext,
+        @Param("ref") ref: string,
+    ): Promise<{ url: string }> {
+        await takeBookingPay(customer, ref);
+        return this.bookings.pay(customer, ref);
     }
 
     /** Free times for a treatment's next visit. */

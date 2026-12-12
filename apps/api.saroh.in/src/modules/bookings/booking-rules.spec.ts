@@ -6,6 +6,8 @@ import {
     freeCancelDeadline,
     isLateCancel,
     NO_BOOKING_RULES,
+    PAY_IN_PERSON_PLACE_MAX,
+    payInPersonPlaceOf,
     refundsAutomatically,
     withinBookingWindow,
 } from "./booking-rules";
@@ -130,5 +132,36 @@ describe("how people pay when they book (DEC-088)", () => {
         expect(bookingPaymentOf("DESK")).toBe("DESK");
         expect(bookingPaymentOf(undefined)).toBe("BOTH");
         expect(bookingPaymentOf("desk")).toBe("BOTH");
+    });
+});
+
+describe("where people pay in person (plan 2026-12-07-001 U4, KTD-11)", () => {
+    it("defaults to at the desk", () => {
+        expect(NO_BOOKING_RULES.payInPersonPlace).toBe("at the desk");
+        expect(payInPersonPlaceOf("")).toEqual({ place: "at the desk" });
+        expect(payInPersonPlaceOf("   ")).toEqual({ place: "at the desk" });
+    });
+
+    it("keeps the merchant's words, trimmed", () => {
+        expect(payInPersonPlaceOf("  at reception ")).toEqual({
+            place: "at reception",
+        });
+        const longest = "a".repeat(PAY_IN_PERSON_PLACE_MAX);
+        expect(payInPersonPlaceOf(longest)).toEqual({ place: longest });
+    });
+
+    it("refuses a line break or more than the cap, naming the field", () => {
+        for (const value of [
+            "at the\ndesk",
+            "at the\rdesk",
+            "at the\tdesk",
+            "a".repeat(PAY_IN_PERSON_PLACE_MAX + 1),
+        ]) {
+            expect(payInPersonPlaceOf(value)).toEqual({
+                refusal: expect.objectContaining({
+                    field: "payInPersonPlace",
+                }),
+            });
+        }
     });
 });

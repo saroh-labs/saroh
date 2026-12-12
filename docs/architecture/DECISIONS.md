@@ -2267,6 +2267,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     - Turning Bookings on switches Website on too for a business with no website, so Website shows in the menu, as it does after selling online.
     - The Turn on sheet says the booking page comes with Bookings, from `setup-defaults`' `alsoBookingPage`.
 - Rules: `docs/patterns/backend-auth-and-access.md` → "Bookings makes the booking page, as selling online makes the shop".
+- **Amended 2026-12-10 (owner):** a bookings-only site is only its Book page and what bookings need: no Home, no Contact, no other page until the merchant adds one. Its `/` goes to `/book` (a 307) until a home page is added at `/`, which then shows as normal. It takes Complete's style and look (DEC-295), not the starter's. Sites made before stay as they are.
 
 ## DEC-176 The GST rate is chosen with buttons: 0, 5, 18 and 40%, with the rest behind Other rate
 
@@ -3723,6 +3724,31 @@ yearly offer price
 - Unchanged: Ask AI is for paying plans (DEC-220); it receives no Google Calendar data.
 - Rules: `apps/api.saroh.in/src/modules/feature-flags/flags.ts` (`ASK_AI` purpose), `apps/saroh.in/content/privacy.ts` and `apps/saroh.tech/content/legal.ts` (the Anthropic row).
 
+## DEC-288 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
+
+**Status: Accepted — 2026-12-05** · owner (5 Dec 2026: merchants see all layouts, recommended first; one template with a business switcher; the merchant chooses the customer account's look) · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` (KTD-1 to KTD-8) · builds on DEC-172, DEC-216, DEC-228, DEC-237
+
+- Context: the 5 Dec layout boards add many layouts across the blocks, a Complete template and looks for the header, footer and customer account. Live Classic sites must not move, and the editor and the API deploy at different times (API on Coolify, editors on Cloudflare).
+- Decision:
+    - **Every layout is open to every merchant, on every plan.** Each block marks one layout `recommended` in `BLOCK_META` and the editor offers it first (`orderedVariants`), then the rest as declared. A layout's `needs` (e.g. a photo) is a hint for the picker; `VARIANT_REQUIREMENTS` stays the only enforcement. Recommending never changes the default: that is still the first declared variant, the least demanding one.
+    - **A layout is a variant on an existing block, and existing variants are frozen.** A new layout is a new variant id with optional new fields; no contract version, no change to an existing variant's markup. Where a board polishes a layout that exists, the polish ships as a new id; migrating an existing one needs the owner's yes.
+    - **An unknown layout id is refused only at a write boundary.** `unknownVariantError` runs in `replaceDraftSections` (for sections the request changed; an unchanged stored row passes as before) and in the MCP `edit_page` ops, with "That layout isn't available for this section." `parseSectionContent` does not check it: publish, pending changes, version restore, instantiate, seeds and the editor's read keep accepting the row, and `resolveVariant` draws the block's default.
+    - **Deploy order:** a release that adds layout ids ships the API before the editor offers them, or a pick is refused with a 400.
+    - **Header, footer and customer-account looks are optional `SiteStyle` keys** (`chrome`, `account`), absent by default so an untouched site's style stays byte-stable (later units).
+    - **One Complete template with business profiles** (`complete@1`, profiles such as `complete:florist`) rather than one template per trade (later units).
+- Rules: `packages/block-contract/src/fixtures.ts` (`recommended`, `order`, `needs`), `packages/block-contract/src/variants.ts` (`orderedVariants`, `unknownVariantError`), `apps/api.saroh.in/src/modules/sites/sites.service.ts` (`replaceDraftSections`), `apps/api.saroh.in/src/modules/mcp/tools/site.tools.ts` (`assertKnownLayout`).
+
+## DEC-289 One checkout for every look; Classic's in-sheet checkout is retired
+
+**Status: Accepted — 2026-12-07** · owner (7 Dec 2026, asked about retiring Classic's in-sheet checkout for the 5 Dec shop pages: "yes you can replace these") · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` → Deferred to Follow-Up Work · builds on DEC-288
+
+- Context: the 5 Dec boards (`ft-shop`) design one shop page, product page, bag, checkout and order-placed page for every look. Today Classic checks out in a sheet over the page while the other looks use their own pages.
+- Decision: **the next plan builds one checkout, from the `ft-shop` boards, for every look, and Classic's in-sheet checkout goes.** The same yes covers replacing today's shop, product, bag and order-placed pages and the booking flow with the `ft-shop` and `ft-book` designs.
+- Limits: the payment steps and what an order records stay as they are; only the screens change. The `classic-pin` snapshots move only in the unit that replaces Classic's checkout, with that unit's own owner review of the pictures.
+- Amended 2026-12-07 (owner, after the pictures: "Yes, merge it"): Classic sites now use the one shop page, product action, bag drawer (`/cart` opens it), `/checkout` and order-placed page. With it a pick-up order needs a phone (typed, or the account's), and on a test release the checkout asks for sign-in before it shows the price. Classic's in-sheet files are removed in the next step.
+- Amended 2026-12-08 (owner, after the pictures: "Merge, keep a short header"): Classic sites book in the board C flow too. Classic's big "Make a booking" header goes; every look keeps a one-line header above the flow with the time zone, and the phone link when the business has one. The address stays under Where in Your booking.
+- Rules: `apps/saroh.app/app/[domain]/checkout/page.tsx`, `apps/saroh.app/app/[domain]/cart/page.tsx`, `packages/site-blocks/src/shop/look-shop.ts` (`shopStyles`: no look draws Classic), `apps/api.saroh.in/src/modules/orders/public-checkout.service.ts` (pick-up phone).
+
 ## DEC-291 saroh.tech names a team once its paid plans are on sale
 
 **Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "update all the content and make sure it is synced with the features we have") · follows DEC-203
@@ -3731,3 +3757,21 @@ yearly offer price
 - Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
 - Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
 - Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).
+
+## DEC-295 One publishable template, Complete, and everything on it configurable
+
+**Status: Accepted — 2026-12-10** · owner (10 Dec 2026) · builds on DEC-237, DEC-253, DEC-254, DEC-288, DEC-289
+
+- Context: the Complete template (as on the local Kiln Street site, Quiet look) has every block, layout and page the 5 Dec designs drew. Keeping several templates in step costs every change twice.
+- Decision:
+    - **Complete is the only template a new site can start from.** Every block and component matches it, and it is the base for future work, carrying every layout.
+    - **The other templates are hidden for new sites, never removed.** The owner will improve them and use them in the app later: every template's code, fixtures, tests and render route stay, compiling and tested, and showing one again is a one-line change to a single hidden list. Existing sites keep working as they are.
+    - **Everything is configurable at three levels: the whole site, one block, one element** (a heading, a paragraph, a button, a photo), closest wins. That covers background and text colour, text style (bold, underline, size, family, weight), padding and margins, and button styles. It extends DEC-237 (site component styles) and DEC-253/254 (section and element styles).
+    - **Controls are curated steps with a checked custom value**: sizes, weights and spacing from a few steps, fonts from the site's font list, colours from the palette or any colour that still reads at 4.5:1. A custom value is accepted only when the text stays readable and the page does not break on a phone.
+    - **Every frozen layout moves to its board** (owner, 10 Dec, the 14 questions of the 9 Dec design-match audit): hero, text, call to action, gallery, highlights, people, projects, product grid, services, plans, booking, timetable, FAQ, reviews, enquiry, visit, journal, the footer, Classic's 48px button and sentence-case labels. This lifts DEC-288's freeze for these; `classic-pin`, `classic-account-pin` and the look snapshots move with before/after pictures. Classic's account takes the looks' five-tab layout.
+    - **The font picker offers every free Google Font**, not a short curated list. Picking one is free on every plan (owner, 10 Dec): a single Google family never needs the plan's "Themes, fonts and templates" row; only the curated font pairs and looks stay catalogue-gated (DEC-177).
+    - **The editor gives long text a text box that grows** (descriptions, quotes, lines), not a one-line input.
+    - **A photo's brief is shown to the merchant only** (owner, 10 Dec; KTD-5): the "Photograph" box with the template's note (`PhotoBrief`) is drawn in the owner's preview and the editor (`isOwnerPreview`), and the template gallery renders draw briefs as pictures (`drawBriefs`); a live site never shows one, and a slot with no photo draws nothing, its block laid out without it (DEC-172).
+    - **Only Quiet is offered** (owner, 10 Dec), the Complete template's look: Folio, Live and Classic are hidden, never removed (`HIDDEN_LOOKS` in `@saroh/block-contract`); a site keeps the one it has, draft or live, and the API refuses switching to a hidden one.
+    - **The footer shows the site's main action** (owner, 10 Dec): whatever the header's is, Book, Order or Contact us, with its link and the merchant's words for it (`chrome.words.action`), as an outline in the `columns` footer. The merchant can turn it off with one switch beside the footer layouts (`chrome.footerAction: false`; absent is shown), free on every plan (KTD-6b). `band`, `line` and `address` draw none: their boards have no place for it.
+- Rules: to be written in the plan for this work.

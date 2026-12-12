@@ -16,10 +16,11 @@ import { NORTHWIND_ORG, urls } from "../playwright.config";
  * A look's Preview and its starter content (DEC-182).
  *
  * The Northwind owner, with `SITE_LOOKS` on for Northwind alone
- * (`fixtures/site-look.ts`), opens Live's Preview in Website › Style: it
+ * (`fixtures/site-look.ts`), opens Quiet's Preview in Website › Style
+ * (the one look offered, DEC-295): it
  * draws Prana Yoga, its board's sample business, not Northwind's own
  * page. "Use this look with its starter content" says what it replaces
- * first; going on copies Prana's pages into the draft and sets Live, the
+ * first; going on copies Prana's pages into the draft and sets Quiet, the
  * editor starts afresh on it, and the check before publishing names the
  * sample words left. Undo in the toast puts the draft back as it was.
  *
@@ -123,7 +124,7 @@ async function northwindAsItWas(
 }
 
 test.describe("a look's starter content", { tag: "@serial" }, () => {
-    test("previews Live's Prana Yoga, takes its starter content, and Undo puts the draft back", async ({
+    test("previews Quiet's Prana Yoga, takes its starter content, and Undo puts the draft back", async ({
         browser,
         page,
     }, testInfo) => {
@@ -144,14 +145,14 @@ test.describe("a look's starter content", { tag: "@serial" }, () => {
             await page.goto(`${urls.APP_URL}${site}?page=${home.id}`);
             await openBrand(page, phone);
 
-            // Live's Preview is on its card in the gallery behind Change
+            // Quiet's Preview is on its card in the gallery behind Change
             // (DEC-184), the Look tab itself on a phone (DEC-185).
             await (
                 await lookGallery(page, phone)
             )
-                .getByRole("button", { name: "Preview Live" })
+                .getByRole("button", { name: "Preview Quiet" })
                 .click();
-            const preview = page.getByRole("dialog", { name: "Live" });
+            const preview = page.getByRole("dialog", { name: "Quiet" });
             await expect(preview).toBeVisible();
             // Prana Yoga, the board's sample business, not Northwind (94399ac1d).
             // A phone opens the Preview at phone width: the page is drawn
@@ -177,7 +178,7 @@ test.describe("a look's starter content", { tag: "@serial" }, () => {
             await expect(confirm).toContainText("a sample business's");
             await confirm
                 .getByRole("button", {
-                    name: "Use Live and its starter content",
+                    name: "Use Quiet and its starter content",
                 })
                 .click();
             await expect(preview).toHaveCount(0);
@@ -185,11 +186,11 @@ test.describe("a look's starter content", { tag: "@serial" }, () => {
                 page.getByText("Starter content added to your draft."),
             ).toBeVisible();
 
-            // Live in the draft, Prana's home page in it, and the check
+            // Quiet in the draft, Prana's home page in it, and the check
             // before publishing names its sample words.
             await expect
                 .poll(async () => (await nw.get<SiteView>(site)).style.look)
-                .toBe("live");
+                .toBe("quiet");
             await expect
                 .poll(async () =>
                     (await nw.get<Flags>(`${site}/flags`)).flags.some((f) =>
@@ -259,14 +260,14 @@ test.describe("a look's starter content", { tag: "@serial" }, () => {
             await page.goto(`${urls.APP_URL}${site}?page=${home.id}`);
             await openBrand(page, phone);
 
-            // Live's Preview is on its card in the gallery behind Change
+            // Quiet's Preview is on its card in the gallery behind Change
             // (DEC-184), the Look tab itself on a phone (DEC-185).
             await (
                 await lookGallery(page, phone)
             )
-                .getByRole("button", { name: "Preview Live" })
+                .getByRole("button", { name: "Preview Quiet" })
                 .click();
-            const preview = page.getByRole("dialog", { name: "Live" });
+            const preview = page.getByRole("dialog", { name: "Quiet" });
             await preview
                 .getByRole("button", {
                     name: "Use this look with its starter content",
@@ -282,7 +283,7 @@ test.describe("a look's starter content", { tag: "@serial" }, () => {
             await expect(fill).not.toBeChecked();
             await confirm
                 .getByRole("button", {
-                    name: "Use Live and its starter content",
+                    name: "Use Quiet and its starter content",
                 })
                 .click();
             await expect(preview).toHaveCount(0);

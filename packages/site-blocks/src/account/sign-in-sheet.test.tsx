@@ -390,6 +390,16 @@ describe("SignInSheet: focus and keys", () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    it("takes its Escape, so a booking under it stays open (useFrameEscape)", () => {
+        // In a browser the sheet is gone before the booking frame's own
+        // listener on the document runs: only a taken Escape stops it.
+        setup();
+        const notTaken = fireEvent.keyDown(screen.getByRole("dialog"), {
+            key: "Escape",
+        });
+        expect(notTaken).toBe(false);
+    });
+
     it("closes from the backdrop and the close button", () => {
         const { onClose } = setup();
         fireEvent.click(screen.getByRole("button", { name: "Close" }));

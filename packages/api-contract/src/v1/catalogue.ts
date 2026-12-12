@@ -66,6 +66,14 @@ export const patchProductBody = z
         price: price.optional(),
         description: text(5000, 0).nullable().optional(),
         status: productStatus.optional(),
+        /** Takes pre-orders: an option with nothing left can still be ordered. */
+        preOrder: z.boolean().optional(),
+        /** The day a pre-order ships from, YYYY-MM-DD; null clears it. */
+        preOrderShipsFrom: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, "A day as YYYY-MM-DD")
+            .nullable()
+            .optional(),
     })
     .refine((b) => Object.keys(b).length > 0, "Send at least one field");
 export type PatchProductBody = z.infer<typeof patchProductBody>;

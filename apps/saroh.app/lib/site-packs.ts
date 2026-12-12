@@ -5,7 +5,7 @@ import { packsOf } from "@saroh/site-blocks";
 
 import { shopFetch } from "./catalogue";
 import type { PacksRead } from "./packs-feed";
-import { packsFeed } from "./packs-feed";
+import { packsFeed, timetablePacksHref } from "./packs-feed";
 import { dontCachePage } from "./page-cache/site-rules";
 import { underPrefix } from "./plans-feed";
 import { enquiryPagePath } from "./shop-checkout-shape";
@@ -45,6 +45,17 @@ export function getPacksFeed(
     siteId: string | null,
 ): Promise<PacksFeed | undefined> {
     return packsFeed(sections, enquiryPagePath(snapshot), () =>
+        siteId ? getPublicPacks(siteId) : NONE,
+    );
+}
+
+/** A By class Timetable's pack line's link on a live page (D19), or null. */
+export function getTimetablePacksHref(
+    sections: readonly { type: string; content?: unknown }[],
+    snapshot: Snapshot,
+    siteId: string | null,
+): Promise<string | null> {
+    return timetablePacksHref(sections, snapshot.pages, () =>
         siteId ? getPublicPacks(siteId) : NONE,
     );
 }

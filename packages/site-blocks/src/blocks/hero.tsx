@@ -1,11 +1,17 @@
-import type { LookId, RenderedHero } from "@saroh/block-contract";
+import type {
+    LookId,
+    RenderedHero,
+    RouteModuleStates,
+} from "@saroh/block-contract";
 import { LOOKS, resolveVariant } from "@saroh/block-contract";
 
 import { EditableText } from "../editable-text";
 import type { PublicVisit } from "../lib/public-visit";
 import type { LookProps } from "../look-context";
+import type { ShopListingCard } from "../product/shop-listing";
 import { AnswerRow, VisitStamp } from "./answer-row";
 import { HeroByline } from "./byline";
+import { heroWithLiveActions } from "./hero-actions";
 import type { PanelService } from "./hero-answer-panel";
 import AnswerHero from "./hero-answer-panel";
 import FullBleedHero from "./hero-full-bleed";
@@ -56,6 +62,13 @@ import { PhoneText } from "./phone-text";
  * business under the line (`byline.tsx`). A Classic split hero with no
  * photo puts the Stamp in its image slot (`stamp.tsx`).
  *
+ * THE SHELF (`shelf`, U4) is the Answer panel with the Shelf kind: up to
+ * three picked products beside the heading (`hero-shelf.tsx`).
+ *
+ * BUTTONS FOLLOW THE MODULES (KTD-9). With `routes`, a button to the shop,
+ * the checkout or the booking page whose module is off is dropped, and the
+ * second button takes the main one's place (`hero-actions.ts`).
+ *
  * ONE H1 A PAGE. Only the page's first hero draws its headline as the `h1`;
  * a later one is an `h2` (`level`, from `hero-level.ts`), whichever look it
  * wears.
@@ -85,6 +98,15 @@ type HeroProps = LookProps & {
     today?: PublicToday;
     /** A service to draw the Consultation panel from instead of reading (fixtures). */
     service?: PanelService;
+    /** Products to draw the Shelf from instead of reading (fixtures). */
+    products?: readonly ShopListingCard[];
+    /** The site whose bag the Shelf's Add fills, set only where it takes orders. */
+    bagSite?: string | null;
+    /**
+     * Which modules the site's own routes need are on (KTD-9), from the
+     * live site's reads. Absent: every button is drawn as it is.
+     */
+    routes?: RouteModuleStates | null;
     /** The moment "Open now" is worked out for (fixtures, tests). */
     now?: Date;
     /**
@@ -103,8 +125,8 @@ type HeroProps = LookProps & {
 };
 
 export default function HeroSection(props: HeroProps) {
+    const content = heroWithLiveActions(props.content, props.routes);
     const {
-        content,
         siteId,
         apiUrl,
         bookHref,
@@ -121,17 +143,22 @@ export default function HeroSection(props: HeroProps) {
         town = null,
     } = props;
     const look = resolveVariant("hero", content);
-    if (look === "answer") {
+    if (look === "answer" || look === "shelf") {
         const centered = (
             <HeroSection
                 {...props}
                 content={{ ...content, variant: "centered" }}
             />
         );
-        if (!panelHasWords(content)) return centered;
+        // The Shelf layout is the Answer panel, always of the Shelf kind.
+        const panelled: RenderedHero =
+            look === "shelf"
+                ? { ...content, panel: { ...content.panel, kind: "shelf" } }
+                : content;
+        if (!panelHasWords(panelled)) return centered;
         return (
             <AnswerHero
-                content={content}
+                content={panelled}
                 look={siteLook}
                 level={level}
                 siteId={siteId}
@@ -140,6 +167,8 @@ export default function HeroSection(props: HeroProps) {
                 visit={visit}
                 today={today}
                 service={props.service}
+                products={props.products}
+                bagSite={props.bagSite}
                 now={now}
                 fallback={centered}
             />

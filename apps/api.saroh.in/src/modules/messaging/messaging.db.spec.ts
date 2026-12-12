@@ -83,7 +83,8 @@ describe("OTP widget token, against a stub MSG91", () => {
             new Msg91Provider({
                 authKey: "stub-key",
                 baseUrl: `http://127.0.0.1:${port}`,
-                timeoutMs: 300,
+                // Room for a busy CI runner: 300 ms flaked "used" into "unavailable".
+                timeoutMs: 2000,
             }),
         );
     });

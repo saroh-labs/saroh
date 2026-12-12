@@ -104,18 +104,27 @@ function siteMediaBase(): { main?: string; global?: string } {
     };
 }
 
+/**
+ * How a template render's photo brief begins (`showcase/brief-image.ts`):
+ * an SVG drawn into the page, nothing to fetch.
+ */
+export const BRIEF_IMAGE_PREFIX = "data:image/svg+xml;charset=utf-8,";
+
 export function siteImage(
     place: ImagePlace = "below",
     image?: SiteImageSource,
 ): SiteImageProps {
+    const src = image?.src?.trim();
+    // A template render's photo brief is already in the page: never lazy,
+    // so a full-page capture shows it instead of an empty frame.
+    const brief = src?.startsWith(BRIEF_IMAGE_PREFIX) ?? false;
     const loading: SiteImageProps =
         place === "first-hero"
             ? { loading: "eager", decoding: "async", fetchPriority: "high" }
             : {
-                  loading: place === "above" ? "eager" : "lazy",
+                  loading: place === "above" || brief ? "eager" : "lazy",
                   decoding: "async",
               };
-    const src = image?.src?.trim();
     if (!image || !src) return loading;
     const position = image.focus
         ? `${image.focus.x}% ${image.focus.y}%`

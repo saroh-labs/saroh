@@ -1,5 +1,5 @@
 import { TEMPLATE_KINDS, getTemplate, listTemplates } from "@saroh/templates";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
     GALLERY_KINDS,
@@ -13,6 +13,12 @@ import {
     templatesPage,
 } from "./templates";
 import { WAITLIST_KINDS } from "./waitlist";
+
+// The gallery's mechanics, on every template: DEC-295 hides all but
+// Complete from new sites, and `app/(site)/templates/page.test.tsx` pins that.
+vi.mock("@saroh/templates", async (load) =>
+    (await import("@/lib/every-template.fixture")).everyTemplateOffered(load),
+);
 
 /**
  * The Templates gallery's content (industry templates plan U13, Resources
@@ -30,7 +36,7 @@ function must(slug: string) {
 }
 
 describe("which templates the gallery shows (KTD-6)", () => {
-    it("shows the nine industry templates, in the design's order", () => {
+    it("shows the nine industry templates and Complete, in the design's order", () => {
         expect(templates.map((t) => t.slug)).toEqual([
             "bakery",
             "salon",
@@ -41,6 +47,8 @@ describe("which templates the gallery shows (KTD-6)", () => {
             "blogs",
             "studio",
             "developer",
+            // One structure shown as six businesses (layout library U11).
+            "complete",
         ]);
     });
 
@@ -114,7 +122,7 @@ describe("kinds and chips", () => {
 describe("what the pages say", () => {
     it("derives the count, and claims only blocks the templates lay down", () => {
         expect(templatesPage.intro(templates)).toBe(
-            "Nine templates, each made for a kind of business, each with its own type and colours. Bookings, products and memberships are already wired in.",
+            "Ten templates, each made for a kind of business, each with its own type and colours. Bookings, products and memberships are already wired in.",
         );
         const blogs = templates.filter((t) => t.slug === "blogs");
         expect(templatesPage.intro(blogs)).toBe(

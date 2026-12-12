@@ -143,6 +143,10 @@ export interface StartCheckout {
     lines: BagItem[];
     fulfilment: ShopWay;
     address?: DeliveryAddress;
+    /** A pick-up's number to ring; a delivery's is on `address`. */
+    phone?: string;
+    /** The buyer's GSTIN for this order's invoice (a business under GST). */
+    gstin?: string;
     notes?: string;
     /** How it is paid; left out, online. */
     payment?: ShopPayment;

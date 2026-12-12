@@ -105,6 +105,8 @@ export interface OrderReadLine {
     returnable?: number;
     /** Unit price — only with a money read. */
     price?: string;
+    /** A pre-order line's ships-from day, "2027-01-09"; absent from an older API. */
+    shipsFrom?: string | null;
 }
 
 export interface OrderReadEvent {
@@ -288,6 +290,8 @@ export interface OrderRead extends FulfilmentFields {
      */
     walkIn?: { name: string; phone: string | null } | null;
     deliveryAddress: DeliveryAddress | null;
+    /** A pick-up's number to ring; absent from an older API. */
+    pickupPhone?: string | null;
     notes: string | null;
     trackingUrl: string | null;
     /**

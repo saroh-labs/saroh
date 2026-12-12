@@ -110,10 +110,11 @@ describe("a site made from a template with colourways (KTD-1)", () => {
         expect(site.style).toBeNull();
     });
 
-    it("starts a site with no template asked for in the starter's first colourway", async () => {
+    it("starts a starter site with no colourway asked for in its first colourway", async () => {
         const ctx = await business();
         const { siteId } = await sites.createFromTemplate(ctx, {
             name: "Crumb",
+            templateId: "starter",
         });
         const site = await prisma.site.findUniqueOrThrow({
             where: { id: siteId },
@@ -125,5 +126,30 @@ describe("a site made from a template with colourways (KTD-1)", () => {
             palette: { bg: "#F6F3EC", accent: "#235847" },
             type: { displaySize: 56, bodySize: 17 },
         });
+    });
+
+    it("starts a Complete site in its trade's profile, Florist when none (U10)", async () => {
+        const made = async (trade: string | null, styleId?: string) => {
+            const ctx = await business();
+            await prisma.organization.update({
+                where: { id: ctx.organizationId },
+                data: { trade },
+            });
+            const { siteId } = await sites.createFromTemplate(ctx, {
+                name: "Crumb",
+                templateId: "complete",
+                ...(styleId ? { styleId } : {}),
+            });
+            return prisma.site.findUniqueOrThrow({
+                where: { id: siteId },
+                select: { style: true, templateStyleId: true },
+            });
+        };
+        const salon = await made("salon");
+        expect(salon.templateStyleId).toBe("salon");
+        expect(salon.style).toMatchObject({ palette: { accent: "#8E3B5E" } });
+        expect((await made(null)).templateStyleId).toBe("florist");
+        // A colourway asked for wins over the trade.
+        expect((await made("salon", "clinic")).templateStyleId).toBe("clinic");
     });
 });

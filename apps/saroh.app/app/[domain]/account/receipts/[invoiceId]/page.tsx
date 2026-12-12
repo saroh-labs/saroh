@@ -55,15 +55,20 @@ export default async function ReceiptPage({
     return (
         <div>
             <BackLink href="/account/me">Your details</BackLink>
-            {/* A paid invoice: InvoicePay never draws its Pay button, so the
-                token it would pay with is never used. */}
-            <InvoicePay token="" invoice={result.receipt} />
-            <div className="mx-auto w-full max-w-xl px-5 sm:px-8">
+            {/* Download PDF first, over the paper (board A, U14). */}
+            <div
+                data-receipt-actions=""
+                className="mx-auto mt-4 w-full max-w-xl px-5 sm:px-8"
+            >
                 <InvoiceCopyActions
                     pdfHref={receiptPdfHref(invoiceId)}
                     number={result.receipt.number}
+                    primary
                 />
             </div>
+            {/* A paid invoice: InvoicePay never draws its Pay button, so the
+                token it would pay with is never used. */}
+            <InvoicePay token="" invoice={result.receipt} />
         </div>
     );
 }

@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BrandInline } from "./brand-picker";
+import { FontPicker } from "./font-picker";
+
+/**
+ * Any free Google Font for a role (DEC-295): search, a category filter,
+ * the pairs' families on top, the keyboard, and a family still being
+ * fetched said as such.
+ */
+
+let host: HTMLDivElement;
+let root: Root;
+const chosen: (string | null)[] = [];
+const prepare = vi.fn((family: string) =>
+    Promise.resolve({ ready: family !== "Lora", files: null }),
+);
+
+beforeEach(() => {
+    (
+        globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    // cmdk measures and scrolls; jsdom does neither.
+    (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+        observe() {
+            // Nothing to measure in jsdom.
+        }
+        unobserve() {
+            // Nothing observed.
+        }
+        disconnect() {
+            // Nothing observed.
+        }
+    };
+    Element.prototype.scrollIntoView = vi.fn();
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    chosen.length = 0;
+    prepare.mockClear();
+});
+afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+});
+
+async function draw(value?: string) {
+    act(() => {
+        root.render(
+            <BrandInline.Provider value>
+                <FontPicker
+                    label="Headings"
+                    value={value}
+                    presets={["Fraunces", "Newsreader"]}
+                    onChoose={(f) => chosen.push(f)}
+                    prepare={prepare}
+                />
+            </BrandInline.Provider>,
+        );
+    });
+    // The catalogue loads on first show.
+    await vi.waitFor(() => {
+        expect(families().length).toBeGreaterThan(10);
+    });
+}
+
+function families(): (string | null)[] {
+    return Array.from(host.querySelectorAll("[data-font-family]")).map((e) =>
+        e.getAttribute("data-font-family"),
+    );
+}
+
+function search(): HTMLInputElement {
+    const input = host.querySelector<HTMLInputElement>(
+        'input[aria-label="Search fonts"]',
+    );
+    if (!input) throw new Error("no search field");
+    return input;
+}
+
+/** Type into the search the way React hears it. */
+function type(value: string) {
+    const input = search();
+    act(() => {
+        Object.getOwnPropertyDescriptor(
+            HTMLInputElement.prototype,
+            "value",
+        )?.set?.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+}
+
+function press(key: string) {
+    act(() => {
+        search().dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+    });
+}
+
+describe("FontPicker", () => {
+    it("puts the pairs' families on top, then the most used", async () => {
+        await draw();
+        const list = families();
+        expect(list.slice(0, 2)).toEqual(["Fraunces", "Newsreader"]);
+        expect(list).toContain("Roboto");
+        expect(list.length).toBeLessThanOrEqual(62);
+    });
+
+    it('finds Playfair Display for "play"', async () => {
+        await draw();
+        type("play");
+        expect(families()).toContain("Playfair Display");
+        expect(families().every((f) => f?.toLowerCase().includes("play"))).toBe(
+            true,
+        );
+    });
+
+    it("lists serif families only under Serif", async () => {
+        await draw();
+        const serif = Array.from(host.querySelectorAll("button")).find(
+            (b) => b.textContent === "Serif",
+        );
+        if (!serif) throw new Error("no Serif filter");
+        act(() => serif.click());
+        expect(serif.getAttribute("aria-pressed")).toBe("true");
+        expect(families()).toContain("Playfair Display");
+        expect(families()).not.toContain("Roboto");
+    });
+
+    it("moves with the arrow keys and chooses with Enter", async () => {
+        await draw();
+        type("playfair display");
+        press("ArrowDown");
+        press("Enter");
+        expect(chosen[0]).toMatch(/^Playfair Display/);
+    });
+
+    it('says "Font is being prepared" while its files are fetched', async () => {
+        await draw("Lora");
+        await vi.waitFor(() => {
+            expect(prepare).toHaveBeenCalledWith("Lora");
+        });
+        await vi.waitFor(() => {
+            expect(host.textContent).toContain("Font is being prepared");
+        });
+    });
+});

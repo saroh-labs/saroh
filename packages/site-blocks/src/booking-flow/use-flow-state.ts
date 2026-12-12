@@ -6,9 +6,9 @@ import type { SignedInCustomer } from "../account/api";
 import { customerHandle } from "../account/api";
 import type { BookingLookup } from "../account/booking-page";
 import { accountPhone } from "./booking-account";
+import type { FlowMessage } from "./flow-message";
 import type { Phase } from "./flow-state";
 import type { BookingWhere, BookPay } from "./model";
-import type { FlowMessage } from "./steps/flow-message";
 import type { ChooseStep, Finished } from "./traverse";
 import type { Paying } from "./use-hold-watch";
 

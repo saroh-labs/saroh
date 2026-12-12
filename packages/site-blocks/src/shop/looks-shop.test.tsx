@@ -29,13 +29,13 @@ import { viewport } from "../test-viewport";
 import type { CheckoutQuote, CheckoutStarted, ShopCheckoutApi } from "./api";
 import { ShopBag } from "./bag";
 import { readBagDraft, writeBagDraft } from "./bag-draft-store";
-import { EMPTY_DRAFT } from "./bag-sheet";
-import { addToBag, readBag } from "./bag-store";
+import { addToBag, openBagOnArrival, readBag } from "./bag-store";
+import { EMPTY_DRAFT } from "./checkout-helpers";
 import { LookAddToBag } from "./look-add-to-bag";
 import { bagHold, waysLine } from "./look-bag";
 import {
     chargeWords,
-    checkoutTitle,
+    CHECKOUT_TITLE,
     LookCheckout,
     lookPlaceLabel,
     payingWords,
@@ -63,9 +63,7 @@ const SITE = "site-rye";
 
 /** The checkout's aside Place order button. */
 function placeButton(): HTMLElement {
-    const button = document.querySelector<HTMLElement>(
-        '[data-place-order="aside"]',
-    );
+    const button = document.querySelector<HTMLElement>("[data-place-order]");
     if (!button) throw new Error("no Place order button");
     return button;
 }
@@ -478,47 +476,6 @@ const bread: ProductPageData = {
 };
 
 describe.each(LOOKS)("the product page under %s", (look) => {
-    it("adds one, then is the stepper showing the bag, with a note that says so", () => {
-        render(
-            <ProductPage
-                product={bread}
-                preview={false}
-                look={look}
-                action={
-                    <LookAddToBag
-                        look={look}
-                        site={SITE}
-                        listingId="l-sourdough"
-                    />
-                }
-            />,
-        );
-        // The options are a real radio group under a look.
-        expect(
-            screen.getByRole("radiogroup", { name: "Whole or sliced" }),
-        ).toBeInTheDocument();
-        const add = screen.getByRole("button", { name: /Add to bag/ });
-        expect(add).toHaveAttribute("data-site-primary");
-        expect(add).toHaveTextContent("₹280");
-        fireEvent.click(add);
-        expect(readBag(SITE)).toEqual([
-            { listingId: "l-sourdough", variantId: "v-whole", quantity: 1 },
-        ]);
-        expect(screen.getByText("1 in your bag")).toBeInTheDocument();
-        expect(document.querySelector("[data-added-slip]")).toHaveTextContent(
-            "Added to your bag",
-        );
-        fireEvent.click(
-            screen.getByRole("button", {
-                name: "Take Country sourdough out of your bag",
-            }),
-        );
-        expect(readBag(SITE)).toEqual([]);
-        expect(
-            screen.getByRole("button", { name: /Add to bag/ }),
-        ).toBeInTheDocument();
-    });
-
     it("sold out: says so, offers Ask about it and the shop, and no button", () => {
         render(
             <ProductPage
@@ -559,15 +516,7 @@ describe.each(LOOKS)("the bag under %s", (look) => {
     it("asks nothing about pick-up or delivery, and checks out to /checkout", async () => {
         fillBag();
         const { api, quote } = makeApi();
-        render(
-            <ShopBag
-                look={look}
-                site={SITE}
-                businessName="Rye & Co."
-                api={api}
-                account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
-            />,
-        );
+        render(<ShopBag look={look} site={SITE} api={api} customer={null} />);
         fireEvent.click(
             screen.getByRole("button", { name: "Your bag, 3 items" }),
         );
@@ -604,6 +553,111 @@ describe.each(LOOKS)("the bag under %s", (look) => {
         });
         expect(bagHold(sold)).toBe("Take out what's sold out to check out.");
         expect(bagHold(quoteOf())).toBeNull();
+    });
+});
+
+describe("/cart, the bag opened on arrival (KTD-3)", () => {
+    const bag = (look: LookId | null = "folio") => (
+        <ShopBag
+            look={look ?? undefined}
+            site={SITE}
+            api={makeApi().api}
+            customer={null}
+        />
+    );
+
+    it("opens the drawer over the shop; closing it leaves /cart, Check out doesn't", async () => {
+        fillBag();
+        const leave = vi.fn();
+        // The page's ask comes before the header's bag listens.
+        const stop = openBagOnArrival(leave);
+        render(bag());
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet).toHaveAttribute("aria-modal", "true");
+        const out = await within(sheet).findByRole("link", {
+            name: /Check out/,
+        });
+        expect(out).toHaveAttribute("href", "/checkout");
+        fireEvent.click(out);
+        expect(leave).not.toHaveBeenCalled();
+        stop();
+
+        openBagOnArrival(leave)();
+        // Asked and taken back before the bag listened: nothing opens.
+        cleanup();
+        render(bag());
+        expect(screen.queryByRole("dialog")).toBeNull();
+
+        const again = openBagOnArrival(leave);
+        fireEvent.click(
+            await within(await screen.findByRole("dialog")).findByRole(
+                "button",
+                { name: "Close" },
+            ),
+        );
+        expect(leave).toHaveBeenCalledTimes(1);
+        again();
+    });
+
+    it("carries a QR visit's tag from /cart to Check out", async () => {
+        fillBag();
+        window.history.replaceState(null, "", "/cart?src=qr-abc");
+        try {
+            render(bag());
+            const stop = openBagOnArrival(() => undefined);
+            const out = await within(
+                await screen.findByRole("dialog"),
+            ).findByRole("link", { name: /Check out/ });
+            expect(out).toHaveAttribute("href", "/checkout?src=qr-abc");
+            stop();
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
+    });
+
+    it("titles a look's bag large with its count beside it, and Keep shopping closes it (Bag A)", async () => {
+        fillBag();
+        const leave = vi.fn();
+        render(bag());
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        const title = within(sheet).getByRole("heading", { level: 2 });
+        expect(title).toHaveTextContent(/^Your bag 3 items$/);
+        expect(title.className).toContain("2.125rem");
+        expect(title.textContent).not.toContain("·");
+        fireEvent.click(
+            await within(sheet).findByRole("button", {
+                name: "Keep shopping",
+            }),
+        );
+        expect(leave).toHaveBeenCalledTimes(1);
+        stop();
+    });
+
+    it("offers the shop from an empty bag", async () => {
+        const leave = vi.fn();
+        render(bag());
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        expect(within(sheet).getByText(/Your bag is empty/)).toBeVisible();
+        const shop = within(sheet).getByRole("link", { name: "Shop" });
+        expect(shop).toHaveAttribute("href", "/shop");
+        fireEvent.click(shop);
+        // Shop leads on by itself: /cart's going back doesn't race it.
+        expect(leave).not.toHaveBeenCalled();
+        stop();
+    });
+
+    it("opens Classic's own bag sheet on a site with no look", async () => {
+        fillBag();
+        const leave = vi.fn();
+        render(bag(null));
+        const stop = openBagOnArrival(leave);
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet).not.toHaveAttribute("data-sheet-look");
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+        expect(leave).toHaveBeenCalledTimes(1);
+        stop();
     });
 });
 
@@ -668,7 +722,7 @@ describe("the place button follows the choice", () => {
                 total: "₹560",
                 busy: false,
             }),
-        ).toBe("Pay ₹560 and place order");
+        ).toBe("Pay ₹560");
         expect(
             lookPlaceLabel({
                 pay: "ON_HANDOVER",
@@ -676,7 +730,7 @@ describe("the place button follows the choice", () => {
                 total: "₹560",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹560 at pick-up");
+        ).toBe("Place order, pay ₹560 at pick-up");
         expect(
             lookPlaceLabel({
                 pay: "ON_HANDOVER",
@@ -684,7 +738,7 @@ describe("the place button follows the choice", () => {
                 total: "₹600",
                 busy: false,
             }),
-        ).toBe("Place order · pay ₹600 on delivery");
+        ).toBe("Place order, pay ₹600 on delivery");
         expect(chargeWords("ON_HANDOVER", "PICKUP")).toBe(
             "Nothing is charged now. Pay at the counter when you pick it up.",
         );
@@ -718,13 +772,8 @@ describe("the place button follows the choice", () => {
         expect(body).toMatch(/no need to pay again/);
     });
 
-    it("titles the page per look", () => {
-        expect(checkoutTitle("folio", "PICKUP")).toBe("Pick-up and pay");
-        expect(checkoutTitle("folio", "LOCAL_DELIVERY")).toBe(
-            "Delivery and pay",
-        );
-        expect(checkoutTitle("quiet", null)).toBe("Your order");
-        expect(checkoutTitle("live", null)).toBe("Place your order");
+    it("titles the page Check out for every look", () => {
+        expect(CHECKOUT_TITLE).toBe("Check out");
         expect(
             sameAddress("3 Hill Road, Indiranagar", "3 hill road indiranagar"),
         ).toBe(true);
@@ -764,7 +813,7 @@ describe("a look's checkout for a Global business", () => {
             </SiteBusinessProvider>,
         );
         const ways = await screen.findByRole("radiogroup", {
-            name: "1 · Pick-up or delivery",
+            name: "Pick-up or delivery",
         });
         fireEvent.click(
             within(ways).getByRole("radio", { name: /Local delivery/ }),
@@ -826,11 +875,11 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             />,
         );
         const ways = await screen.findByRole("radiogroup", {
-            name: "1 · Pick-up or delivery",
+            name: "Pick-up or delivery",
         });
         expect(
             screen.getAllByRole("radiogroup", {
-                name: "1 · Pick-up or delivery",
+                name: "Pick-up or delivery",
             }),
         ).toHaveLength(1);
         fireEvent.click(within(ways).getByRole("radio", { name: /Pick-up/ }));
@@ -850,18 +899,22 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             "Ordering as Asha · asha.kumar@example.com",
         );
 
+        // A pick-up asks for a phone (U9), sent with the order.
+        fireEvent.change(screen.getByLabelText(/^Phone/), {
+            target: { value: "98765 43210" },
+        });
         const pays = await screen.findByRole("radiogroup", {
-            name: "3 · How you'll pay",
+            name: "How you'll pay",
         });
         // Online first: the button names it.
-        expect(
-            document.querySelector('[data-place-order="aside"]'),
-        ).toHaveTextContent("Pay ₹560 and place order");
+        expect(document.querySelector("[data-place-order]")).toHaveTextContent(
+            "Pay ₹560",
+        );
         fireEvent.click(
             within(pays).getByRole("radio", { name: /Pay at pick-up/ }),
         );
         const place = placeButton();
-        expect(place).toHaveTextContent("Place order · pay ₹560 at pick-up");
+        expect(place).toHaveTextContent("Place order, pay ₹560 at pick-up");
         await act(async () => {
             fireEvent.click(place);
             await Promise.resolve();
@@ -870,6 +923,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
             expect.objectContaining({
                 fulfilment: "PICKUP",
                 payment: "ON_HANDOVER",
+                phone: "+919876543210",
             }),
         );
         await waitFor(() =>
@@ -894,7 +948,7 @@ describe.each(LOOKS)("the checkout under %s", (look) => {
                 account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
             />,
         );
-        await screen.findByRole("radiogroup", { name: "3 · How you'll pay" });
+        await screen.findByRole("radiogroup", { name: "How you'll pay" });
         expect(screen.queryByText(/Sign in and pay/)).toBeNull();
         expect(
             screen.getByText(
@@ -916,7 +970,12 @@ describe("the checkout asks for a place when it is a delivery", () => {
     it("pay online opens the window, then waits for the UPI app, then is placed", async () => {
         stubVisit();
         fillBag();
-        writeBagDraft(SITE, { ...EMPTY_DRAFT, way: "PICKUP", pay: "ONLINE" });
+        writeBagDraft(SITE, {
+            ...EMPTY_DRAFT,
+            way: "PICKUP",
+            pay: "ONLINE",
+            address: { ...EMPTY_DRAFT.address, phone: "+919876543210" },
+        });
         const { api } = makeApi({
             started: {
                 ...STARTED,
@@ -952,7 +1011,7 @@ describe("the checkout asks for a place when it is a delivery", () => {
                 }}
             />,
         );
-        await screen.findByRole("radiogroup", { name: "3 · How you'll pay" });
+        await screen.findByRole("radiogroup", { name: "How you'll pay" });
         await act(async () => {
             fireEvent.click(placeButton());
             await Promise.resolve();
@@ -1015,7 +1074,7 @@ describe.each(LOOKS)("Order placed under %s", (look) => {
             />,
         );
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-            "Order placed.",
+            "Thank you",
         );
         expect(document.body.textContent).not.toMatch(/on its way/);
         expect(screen.getByText(/ready for pick-up/)).toBeInTheDocument();
@@ -1048,7 +1107,10 @@ describe("Order placed's next step", () => {
 
     it("never promises an email the business can't send (review 04 H2)", () => {
         expect(
-            placedNext({ ...ORDER, toPay: null, reach: "ACCOUNT" }, "Rye & Co."),
+            placedNext(
+                { ...ORDER, toPay: null, reach: "ACCOUNT" },
+                "Rye & Co.",
+            ),
         ).toBe("Rye & Co. will be in touch when it's ready for pick-up.");
     });
 });
@@ -1056,7 +1118,7 @@ describe("Order placed's next step", () => {
 // ── Words ───────────────────────────────────────────────────────────────
 
 describe("the shop's words under a look", () => {
-    it("never promise today, tomorrow, a pre-order, a return date or a notify list", () => {
+    it("never promise today, tomorrow, a return date or a notify list", () => {
         const root = join(__dirname, "..");
         const files = [
             "product/shop-listing-look.tsx",
@@ -1070,10 +1132,14 @@ describe("the shop's words under a look", () => {
             const words = readFileSync(join(root, file), "utf8")
                 .split("\n")
                 // Customer words are in strings and JSX text, not comments.
+                // (Pre-order is said, but only where the product read says
+                // the product takes one: KTD-6, plan U7.)
                 .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line))
                 .join("\n");
             expect(words, file).not.toMatch(
-                /["'`>][^"'`<]*\b(today|tomorrow|tonight|pre-?order|back in stock|notify me|tell me when)\b/i,
+                // A pre-order is the product's own setting now (KTD-6), with
+                // its own day, so the grid may say it.
+                /["'`>][^"'`<]*\b(today|tomorrow|tonight|back in stock|notify me|tell me when)\b/i,
             );
         }
         // The folder holds no other look file this list has missed.
@@ -1105,7 +1171,7 @@ describe("Classic", () => {
         expect(sheet.className).toContain("max-w-[560px]");
     });
 
-    it("keeps asking pick-up or delivery in its bag", async () => {
+    it("opens the drawer, which checks out to /checkout, since the Classic switch (DEC-289)", async () => {
         viewport("desk");
         addToBag(SITE, {
             listingId: "l-sourdough",
@@ -1113,21 +1179,75 @@ describe("Classic", () => {
             quantity: 1,
         });
         const { api } = makeApi();
-        render(
-            <ShopBag
-                site={SITE}
-                businessName="Rye & Co."
-                api={api}
-                account={{ customer: null, options: OPTIONS, signIn: SIGN_IN }}
-            />,
-        );
+        render(<ShopBag site={SITE} api={api} customer={null} />);
         fireEvent.click(
             screen.getByRole("button", { name: "Your bag, 1 item" }),
         );
         const sheet = await screen.findByRole("dialog");
-        expect(
-            await within(sheet).findByRole("radiogroup", { name: "How" }),
-        ).toBeInTheDocument();
+        const out = await within(sheet).findByRole("link", {
+            name: /Check out/,
+        });
+        expect(out).toHaveAttribute("href", "/checkout");
+        expect(within(sheet).queryByRole("radiogroup")).toBeNull();
+        expect(sheet).not.toHaveAttribute("data-sheet-look");
+    });
+
+    it("carries a QR visit's tag to /checkout", async () => {
+        window.history.replaceState(null, "", "/shop?src=qr-ab12cd");
+        try {
+            addToBag(SITE, {
+                listingId: "l-sourdough",
+                variantId: null,
+                quantity: 1,
+            });
+            render(<ShopBag site={SITE} api={makeApi().api} customer={null} />);
+            fireEvent.click(
+                screen.getByRole("button", { name: "Your bag, 1 item" }),
+            );
+            const sheet = await screen.findByRole("dialog");
+            expect(
+                await within(sheet).findByRole("link", { name: /Check out/ }),
+            ).toHaveAttribute("href", "/checkout?src=qr-ab12cd");
+        } finally {
+            window.history.replaceState(null, "", "/");
+        }
+    });
+
+    it("opens on an old in-sheet draft, and settles a payment it left being confirmed", async () => {
+        addToBag(SITE, {
+            listingId: "l-sourdough",
+            variantId: null,
+            quantity: 1,
+        });
+        // What Classic's own sheet kept before the switch: the same keys.
+        window.sessionStorage.setItem(
+            `saroh.bag-draft.${SITE}`,
+            JSON.stringify({
+                way: "LOCAL_DELIVERY",
+                pay: "ONLINE",
+                address: { name: "Asha", phone: "98450 12345" },
+                saved: "typing",
+                code: "SAVE10",
+                checkout: { print: "{}", key: "old_key_1" },
+            }),
+        );
+        window.localStorage.setItem(`saroh.checkout.${SITE}`, "ord_old_1");
+        const { api, standing } = makeApi();
+        render(
+            <ShopBag
+                site={SITE}
+                api={api}
+                customer={{ email: "asha@example.in", name: "Asha" }}
+            />,
+        );
+        // Placed meanwhile: the bag empties and the wait ends.
+        await waitFor(() => expect(standing).toHaveBeenCalledWith("ord_old_1"));
+        await waitFor(() =>
+            expect(window.localStorage.getItem(`saroh.checkout.${SITE}`)).toBe(
+                null,
+            ),
+        );
+        expect(readBag(SITE)).toEqual([]);
     });
 });
 

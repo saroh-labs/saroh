@@ -231,288 +231,310 @@ export function Me({
                 </p>
             ) : null}
 
-            {askPhone ? (
-                <AccountCard
-                    labelledBy="me-phone-ask"
-                    title="Add your WhatsApp number"
-                    lead={`${account.businessName} now signs you in with a code on WhatsApp.`}
-                    actions={
-                        <>
+            {/* Two columns of sections from tablet width up (board A):
+                who they are and notes on the left; paying, receipts,
+                emails, GST, their data and signing out on the right. */}
+            <div
+                data-account-details-grid=""
+                className="grid gap-3.5 md:grid-cols-2 md:items-start md:gap-5"
+            >
+                <div className="grid min-w-0 gap-3.5 md:gap-5">
+                    {askPhone ? (
+                        <AccountCard
+                            labelledBy="me-phone-ask"
+                            title="Add your WhatsApp number"
+                            lead={`${account.businessName} now signs you in with a code on WhatsApp.`}
+                            actions={
+                                <>
+                                    <button
+                                        type="button"
+                                        className={buttonClasses(true)}
+                                        onClick={() => {
+                                            dismissAsk();
+                                            setOpen("phone");
+                                        }}
+                                    >
+                                        Add WhatsApp number
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={quietButton}
+                                        onClick={dismissAsk}
+                                    >
+                                        Not now
+                                    </button>
+                                </>
+                            }
+                        />
+                    ) : null}
+
+                    <AccountCard
+                        labelledBy="me-details"
+                        title="Name and contact"
+                    >
+                        <AccountRow
+                            title={account.name ?? "Add your name"}
+                            sub={contact}
+                            actions={
+                                <>
+                                    <button
+                                        type="button"
+                                        className={smallButton}
+                                        onClick={() => setOpen("details")}
+                                    >
+                                        Edit
+                                    </button>
+                                    {signInRow ? null : (
+                                        <button
+                                            type="button"
+                                            className={smallButton}
+                                            onClick={() => setOpen("email")}
+                                        >
+                                            Change email
+                                        </button>
+                                    )}
+                                </>
+                            }
+                        />
+                        {signInRow ? (
+                            <AccountRow
+                                title="Signing in"
+                                sub={signIn}
+                                actions={
+                                    <>
+                                        <button
+                                            type="button"
+                                            className={smallButton}
+                                            onClick={() => setOpen("email")}
+                                        >
+                                            {account.email
+                                                ? "Change email"
+                                                : "Add email"}
+                                        </button>
+                                        {canAddPhone ? (
+                                            <button
+                                                type="button"
+                                                className={smallButton}
+                                                onClick={() => setOpen("phone")}
+                                            >
+                                                {account.signInPhone
+                                                    ? "Change WhatsApp number"
+                                                    : "Add WhatsApp number"}
+                                            </button>
+                                        ) : null}
+                                    </>
+                                }
+                            />
+                        ) : null}
+                    </AccountCard>
+
+                    {account.healthNotes && notes ? (
+                        <AccountCard
+                            labelledBy="me-notes"
+                            title={words.title}
+                            lead={words.lead}
+                            actions={
+                                <button
+                                    type="button"
+                                    className={buttonClasses(false)}
+                                    onClick={() => setOpen("note")}
+                                >
+                                    Add a note
+                                </button>
+                            }
+                        >
+                            {notes.ok ? null : (
+                                <Unavailable what="Your notes" />
+                            )}
+                            {shownNotes.map((note) => (
+                                <AccountRow
+                                    key={note.ref}
+                                    title={note.text}
+                                    sub={
+                                        note.state === "ON_RECORD"
+                                            ? "On your record"
+                                            : "Sent · the team will confirm it"
+                                    }
+                                />
+                            ))}
+                        </AccountCard>
+                    ) : null}
+                </div>
+                <div className="grid min-w-0 gap-3.5 md:gap-5">
+                    {invoices ? (
+                        <InvoicesDue
+                            id={TO_PAY_ID}
+                            invoices={invoices}
+                            businessName={account.businessName}
+                            payNow={api.payInvoice}
+                            whenNone="Nothing to pay."
+                        />
+                    ) : null}
+
+                    <AccountCard
+                        labelledBy="me-receipts"
+                        title="Receipts"
+                        lead={
+                            receipts.ok && receipts.value.length === 0
+                                ? "No receipts yet."
+                                : undefined
+                        }
+                    >
+                        {receipts.ok ? (
+                            receipts.value.map((r) => (
+                                <AccountRow
+                                    key={r.ref}
+                                    title={`${r.billOfSupply ? "Bill of supply" : "Receipt"} ${r.number}`}
+                                    sub={[
+                                        accountDate(r.paidAt ?? r.issuedAt),
+                                        accountMoney(r.total, r.currency),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    tag={<Tag tone="quiet">Paid</Tag>}
+                                    actions={
+                                        <Link
+                                            href={`/account/receipts/${encodeURIComponent(r.ref)}`}
+                                            className={smallButton}
+                                        >
+                                            View
+                                        </Link>
+                                    }
+                                />
+                            ))
+                        ) : (
+                            <Unavailable what="Receipts" />
+                        )}
+                    </AccountCard>
+
+                    {/* No email to send to: a phone-only account (DEC-196). */}
+                    {notices && account.email ? (
+                        <EmailChoice
+                            notices={notices}
+                            account={account}
+                            save={api.saveNotices}
+                        />
+                    ) : null}
+
+                    {gstCard ? (
+                        <AccountCard
+                            labelledBy="me-gst"
+                            title="Business details for GST"
+                            lead={
+                                account.gstin
+                                    ? undefined
+                                    : "Buying for a business? Add your GSTIN and it prints on your invoices from now on."
+                            }
+                            actions={
+                                account.gstin ? undefined : (
+                                    <button
+                                        type="button"
+                                        className={buttonClasses(false)}
+                                        onClick={() => setOpen("gstin")}
+                                    >
+                                        Add GSTIN
+                                    </button>
+                                )
+                            }
+                        >
+                            {account.gstin ? (
+                                <AccountRow
+                                    title={
+                                        <span
+                                            {...NO_CAPTURE_ATTRS}
+                                            className={NO_CAPTURE_CLASS}
+                                        >
+                                            GSTIN {account.gstin}
+                                        </span>
+                                    }
+                                    sub="On your invoices from now on"
+                                    actions={
+                                        <button
+                                            type="button"
+                                            className={smallButton}
+                                            onClick={() => setOpen("gstin")}
+                                        >
+                                            Change
+                                        </button>
+                                    }
+                                />
+                            ) : null}
+                        </AccountCard>
+                    ) : null}
+
+                    {dataRequest && api.askDataRemoval ? (
+                        <DataRequestCard
+                            request={dataRequest}
+                            businessName={account.businessName}
+                            ask={api.askDataRemoval}
+                        />
+                    ) : null}
+
+                    <section
+                        aria-label="Signing out"
+                        className="border-site-border mt-1 border-t pt-4"
+                    >
+                        <div className="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
-                                className={buttonClasses(true)}
-                                onClick={() => {
-                                    dismissAsk();
-                                    setOpen("phone");
-                                }}
+                                className={buttonClasses(false)}
+                                disabled={signingOut !== null}
+                                onClick={() => void signOut(false)}
                             >
-                                Add WhatsApp number
+                                {signingOut === "one"
+                                    ? "Signing out…"
+                                    : "Sign out"}
                             </button>
                             <button
                                 type="button"
                                 className={quietButton}
-                                onClick={dismissAsk}
+                                aria-expanded={more}
+                                aria-controls="me-sign-out-more"
+                                onClick={() => setMore((m) => !m)}
                             >
-                                Not now
-                            </button>
-                        </>
-                    }
-                />
-            ) : null}
-
-            <AccountCard labelledBy="me-details" title="Name and contact">
-                <AccountRow
-                    title={account.name ?? "Add your name"}
-                    sub={contact}
-                    actions={
-                        <>
-                            <button
-                                type="button"
-                                className={smallButton}
-                                onClick={() => setOpen("details")}
-                            >
-                                Edit
-                            </button>
-                            {signInRow ? null : (
-                                <button
-                                    type="button"
-                                    className={smallButton}
-                                    onClick={() => setOpen("email")}
-                                >
-                                    Change email
-                                </button>
-                            )}
-                        </>
-                    }
-                />
-                {signInRow ? (
-                    <AccountRow
-                        title="Signing in"
-                        sub={signIn}
-                        actions={
-                            <>
-                                <button
-                                    type="button"
-                                    className={smallButton}
-                                    onClick={() => setOpen("email")}
-                                >
-                                    {account.email
-                                        ? "Change email"
-                                        : "Add email"}
-                                </button>
-                                {canAddPhone ? (
-                                    <button
-                                        type="button"
-                                        className={smallButton}
-                                        onClick={() => setOpen("phone")}
-                                    >
-                                        {account.signInPhone
-                                            ? "Change WhatsApp number"
-                                            : "Add WhatsApp number"}
-                                    </button>
-                                ) : null}
-                            </>
-                        }
-                    />
-                ) : null}
-            </AccountCard>
-
-            {gstCard ? (
-                <AccountCard
-                    labelledBy="me-gst"
-                    title="Business details for GST"
-                    lead={
-                        account.gstin
-                            ? undefined
-                            : "Buying for a business? Add your GSTIN and it prints on your invoices from now on."
-                    }
-                    actions={
-                        account.gstin ? undefined : (
-                            <button
-                                type="button"
-                                className={buttonClasses(false)}
-                                onClick={() => setOpen("gstin")}
-                            >
-                                Add GSTIN
-                            </button>
-                        )
-                    }
-                >
-                    {account.gstin ? (
-                        <AccountRow
-                            title={
+                                More
                                 <span
-                                    {...NO_CAPTURE_ATTRS}
-                                    className={NO_CAPTURE_CLASS}
+                                    aria-hidden="true"
+                                    className={cn(
+                                        "ml-1 inline-block transition-transform duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] motion-reduce:transition-none",
+                                        more && "rotate-180",
+                                    )}
                                 >
-                                    GSTIN {account.gstin}
+                                    ▾
                                 </span>
-                            }
-                            sub="On your invoices from now on"
-                            actions={
-                                <button
-                                    type="button"
-                                    className={smallButton}
-                                    onClick={() => setOpen("gstin")}
-                                >
-                                    Change
-                                </button>
-                            }
-                        />
-                    ) : null}
-                </AccountCard>
-            ) : null}
-
-            {account.healthNotes && notes ? (
-                <AccountCard
-                    labelledBy="me-notes"
-                    title={words.title}
-                    lead={words.lead}
-                    actions={
-                        <button
-                            type="button"
-                            className={buttonClasses(false)}
-                            onClick={() => setOpen("note")}
+                            </button>
+                        </div>
+                        <div
+                            id="me-sign-out-more"
+                            hidden={!more}
+                            className="mt-3"
                         >
-                            Add a note
-                        </button>
-                    }
-                >
-                    {notes.ok ? null : <Unavailable what="Your notes" />}
-                    {shownNotes.map((note) => (
-                        <AccountRow
-                            key={note.ref}
-                            title={note.text}
-                            sub={
-                                note.state === "ON_RECORD"
-                                    ? "On your record"
-                                    : "Sent · the team will confirm it"
-                            }
-                        />
-                    ))}
-                </AccountCard>
-            ) : null}
-
-            {invoices ? (
-                <InvoicesDue
-                    id={TO_PAY_ID}
-                    invoices={invoices}
-                    businessName={account.businessName}
-                    payNow={api.payInvoice}
-                    whenNone="Nothing to pay."
-                />
-            ) : null}
-
-            <AccountCard
-                labelledBy="me-receipts"
-                title="Receipts"
-                lead={
-                    receipts.ok && receipts.value.length === 0
-                        ? "No receipts yet."
-                        : undefined
-                }
-            >
-                {receipts.ok ? (
-                    receipts.value.map((r) => (
-                        <AccountRow
-                            key={r.ref}
-                            title={`${r.billOfSupply ? "Bill of supply" : "Receipt"} ${r.number}`}
-                            sub={[
-                                accountDate(r.paidAt ?? r.issuedAt),
-                                accountMoney(r.total, r.currency),
-                            ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            tag={<Tag tone="quiet">Paid</Tag>}
-                            actions={
-                                <Link
-                                    href={`/account/receipts/${encodeURIComponent(r.ref)}`}
-                                    className={smallButton}
-                                >
-                                    View
-                                </Link>
-                            }
-                        />
-                    ))
-                ) : (
-                    <Unavailable what="Receipts" />
-                )}
-            </AccountCard>
-
-            {/* No email to send to: a phone-only account (DEC-196). */}
-            {notices && account.email ? (
-                <EmailChoice
-                    notices={notices}
-                    account={account}
-                    save={api.saveNotices}
-                />
-            ) : null}
-
-            {dataRequest && api.askDataRemoval ? (
-                <DataRequestCard
-                    request={dataRequest}
-                    businessName={account.businessName}
-                    ask={api.askDataRemoval}
-                />
-            ) : null}
-
-            <section
-                aria-label="Signing out"
-                className="border-site-border mt-1 border-t pt-4"
-            >
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        className={buttonClasses(false)}
-                        disabled={signingOut !== null}
-                        onClick={() => void signOut(false)}
-                    >
-                        {signingOut === "one" ? "Signing out…" : "Sign out"}
-                    </button>
-                    <button
-                        type="button"
-                        className={quietButton}
-                        aria-expanded={more}
-                        aria-controls="me-sign-out-more"
-                        onClick={() => setMore((m) => !m)}
-                    >
-                        More
-                        <span
-                            aria-hidden="true"
-                            className={cn(
-                                "ml-1 inline-block transition-transform duration-150 [transition-timing-function:var(--site-ease,cubic-bezier(0.2,0.8,0.2,1))] motion-reduce:transition-none",
-                                more && "rotate-180",
-                            )}
-                        >
-                            ▾
-                        </span>
-                    </button>
+                            <p className="text-site-body max-w-[60ch] text-[14px] leading-normal">
+                                Signed in on a phone or computer you no longer
+                                use? This signs you out on every one of them.
+                            </p>
+                            <button
+                                type="button"
+                                className={cn(smallButton, "mt-2")}
+                                disabled={signingOut !== null}
+                                onClick={() => void signOut(true)}
+                            >
+                                {signingOut === "all"
+                                    ? "Signing out…"
+                                    : "Sign out everywhere"}
+                            </button>
+                        </div>
+                        {problem ? (
+                            <p
+                                role="alert"
+                                className={cn(destructiveAlertClasses, "mt-3")}
+                            >
+                                {problem}
+                            </p>
+                        ) : null}
+                    </section>
                 </div>
-                <div id="me-sign-out-more" hidden={!more} className="mt-3">
-                    <p className="text-site-body max-w-[60ch] text-[14px] leading-normal">
-                        Signed in on a phone or computer you no longer use? This
-                        signs you out on every one of them.
-                    </p>
-                    <button
-                        type="button"
-                        className={cn(smallButton, "mt-2")}
-                        disabled={signingOut !== null}
-                        onClick={() => void signOut(true)}
-                    >
-                        {signingOut === "all"
-                            ? "Signing out…"
-                            : "Sign out everywhere"}
-                    </button>
-                </div>
-                {problem ? (
-                    <p
-                        role="alert"
-                        className={cn(destructiveAlertClasses, "mt-3")}
-                    >
-                        {problem}
-                    </p>
-                ) : null}
-            </section>
+            </div>
 
             {saveGstin ? (
                 <GstinSheet

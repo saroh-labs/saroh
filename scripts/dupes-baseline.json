@@ -3,6 +3,458 @@
     "minLines": 6,
     "groups": [
         {
+            "lines": 135,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/draft-tools.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/draft-tools.tsx"
+            ],
+            "windows": [
+                "6455ba4b55c8",
+                "ec4ca4881916",
+                "d61903b82b25",
+                "d5a5144a4d1a",
+                "c5c64c3864a3",
+                "835ab8652f39",
+                "8a06712d00fc",
+                "2e44e6965404",
+                "7c29c6b83baf",
+                "eed987e929f8",
+                "f7a6ee5e1bb7",
+                "b8ec92765b7b",
+                "cf481e7aec31",
+                "5e30cc0fb5ae",
+                "8423c803c257",
+                "27831033f1ac",
+                "6744a1c40e52",
+                "7cbe433b207d",
+                "a97312f6f4a4",
+                "3cad44aca07a",
+                "6979783f89ce",
+                "3484d701e091",
+                "f580a66f663b",
+                "9bef3c3f4d95",
+                "9f28d5a58ddb",
+                "26df49ee54ca",
+                "11ed0fec2c36",
+                "e4d0c4b27c70",
+                "a6332114e695",
+                "efcfaca17014",
+                "ea9662077298",
+                "342b8d36fa51",
+                "2864d3cbb4ee",
+                "552907709fdb",
+                "e4c9275fd007",
+                "379be68a53dc",
+                "1cbc2169d898",
+                "401d511ff4ae",
+                "fff1c2773626",
+                "9978f5194918",
+                "33859ce37e66",
+                "1485df098be0",
+                "609e88a9bf32",
+                "9141728e6f51",
+                "5af7d5d5cfc4",
+                "1102c9e6361d",
+                "ffc91e585211",
+                "6001e73e2c9b",
+                "abb57435532a",
+                "298f9b4a4ecc",
+                "82408ee7fe1b",
+                "3c90f6cf6264",
+                "519fbb676e79",
+                "78f050676e92",
+                "82897077a538",
+                "76f30a87717f",
+                "bb8ccf0da68e",
+                "0cb4da85bb77",
+                "34940bfd0fac",
+                "9b638d9e08c5",
+                "8261d550895d",
+                "6dddefdb35bf",
+                "2d36005c637b",
+                "65e427f1b39d",
+                "5453593f2065",
+                "e9b35208872d",
+                "9ae59ec039df",
+                "8f46381085ff",
+                "d4dba344c15d",
+                "dd9d69351c10",
+                "ae83d0aeb1e8",
+                "6cb92a168048",
+                "b8fbb437b515",
+                "11073d620472",
+                "1aa852379ee2",
+                "3686aa2a7731",
+                "b78f5541bde2",
+                "703d781e7995",
+                "b0e30ceb279a",
+                "44e217ef2d54",
+                "874bf2a4233f",
+                "55a01b085ec0",
+                "2c1962de1d89",
+                "d9350bd846e5",
+                "78a6fb62500c",
+                "a922c2bfba06",
+                "88521dd57e56",
+                "7450fe4b41dc",
+                "81e6b0bd3bc3",
+                "8e6a2c82ae98",
+                "e66e2b3c5bd7",
+                "e89a41a8d115",
+                "694ea8fad1a7",
+                "291e09c7ee97",
+                "d053f6beb1a1",
+                "8b15cba1b98f",
+                "4b3019710b75",
+                "acc3190deef5",
+                "a3aaa9aaae01",
+                "5f8ba92d09fa",
+                "1099e2e3f23a",
+                "6ecee3eebb70",
+                "e52c33839f0f",
+                "f192699b9169",
+                "d0472a802ab5",
+                "14ae4415ee03",
+                "1e97e19a915e",
+                "8dcd48df6fa9",
+                "5d1651e4cda7",
+                "113c48cd36f2",
+                "f09a6c9ba122",
+                "718c70dbd369",
+                "5e88caf66e5c",
+                "b2fb0be64d98",
+                "d46317d16278",
+                "a6d38c040da9",
+                "866db3753114",
+                "0791f2075a08",
+                "24bf214bb75f",
+                "6006997dd596",
+                "01e2bb5cba97",
+                "7c623f0aea3c",
+                "bd5d546030ac",
+                "d4bd0cc673c5",
+                "bebb733c957e",
+                "fdcb6205b197",
+                "59375c0b947a",
+                "c553566dfea5",
+                "1064d16efcfc",
+                "42fa744b7dc0"
+            ]
+        },
+        {
+            "lines": 101,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "d7880328f643",
+                "966b208140e5",
+                "375ff1bc8316",
+                "61ef0fb365d7",
+                "93e1e32e764a",
+                "c6e783be08d0",
+                "ea0c1b28cf43",
+                "23ff093cbced",
+                "42ffaa28ab74",
+                "db1fd319b5e8",
+                "c12a0715e60e",
+                "402539625dec",
+                "835f17151d72",
+                "45736035aece",
+                "709b720b3f76",
+                "50bc83f45581",
+                "ccbaddd2474e",
+                "08b54afee14c",
+                "9ac1560bc1b8",
+                "38b688293392",
+                "0a7cf6395931",
+                "9e81c8b99ccb",
+                "ad5ac7cff336",
+                "9a2ba07ce1a1",
+                "edbbc5028880",
+                "08bb5a7bd4e7",
+                "1f15201e6df7",
+                "fc7794c34bf6",
+                "f6ae168c46e6",
+                "ebc82fc6b2ea",
+                "d82a9e94e430",
+                "b8d20ca42952",
+                "62ed8339cccb",
+                "5916275f5532",
+                "a0b3e36e5942",
+                "6ac02d903466",
+                "723fadcdc8d3",
+                "852bf9925d4a",
+                "2bb5cf2fc01f",
+                "ac84e4555e29",
+                "cfc83fb39b90",
+                "2b2651aa3173",
+                "9d78c9f5d9a1",
+                "3907ae7fdb66",
+                "c14577e4e909",
+                "b87a320fcc12",
+                "1b4f23cacaf7",
+                "37857f1b004d",
+                "8f54b23fe009",
+                "e30771df117e",
+                "f2027e9e6e0a",
+                "26265e28b05f",
+                "6b7b23b7a9de",
+                "7b7d5bc98a2d",
+                "a110d3c2e300",
+                "1325944e4e4e",
+                "c678094fc984",
+                "5cfda5b9bc8e",
+                "c59faa55d22d",
+                "c679a658b80c",
+                "caab14bc52f5",
+                "ba58bee6d5c0",
+                "4fc166cd944b",
+                "bcb1d5d33ea0",
+                "c001d168e43b",
+                "79af1e9e342b",
+                "3634e94e0d25",
+                "10d91681c2ba",
+                "6d11437388dd",
+                "5f785be24aea",
+                "def6f3fa6bfe",
+                "df7a8cbf3432",
+                "8e8091cad15e",
+                "3dcbdf2b85f4",
+                "b2576d3e7806",
+                "4d71b7f03787",
+                "dfd4c7b4ce7d",
+                "b45d5b1fcd4f",
+                "b1d5c8b8ce97",
+                "d0318b42d22d",
+                "8f17766b8b32",
+                "0877b6ef0143",
+                "b03f3506ff31",
+                "0f507fd028f6",
+                "f312c7bca5b1",
+                "e2bb9bbd136f",
+                "c94ad2397810",
+                "91ed21ad6587",
+                "812b2c568a24",
+                "e73880ed959c",
+                "1da3ad9544a8",
+                "8e873ba0d3be",
+                "27dadc5cba9e",
+                "38f0b905658d",
+                "9da6a0043427",
+                "e345132ee919"
+            ]
+        },
+        {
+            "lines": 56,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "793e7f4bdc1c",
+                "a9182a7b0061",
+                "ef702d30ed10",
+                "4f46b62f5d95",
+                "97878db5b4e4",
+                "42aa8342bd55",
+                "2f15e52bf4cf",
+                "49083d592970",
+                "0d0ae9531fd3",
+                "e05efd57040b",
+                "7611386f4b02",
+                "7ed01ed486bb",
+                "d96f3c566340",
+                "4727a6f8fc9e",
+                "6c6603137935",
+                "dcb79824a039",
+                "a2c949e9dd7b",
+                "d3008714d59d",
+                "e33395c20cfd",
+                "07f7dda1d1bb",
+                "5dc774bb3351",
+                "77f42bcde8e8",
+                "65dfb65e0eb2",
+                "07549a5ad25b",
+                "bbd80c0bcccb",
+                "b60d0906c8d2",
+                "447e57ea102e",
+                "bd554c1c3ca8",
+                "b7445d22f5e7",
+                "5885865d884b",
+                "7ad5f9779d7f",
+                "302cce7217dd",
+                "8dc5b11a69da",
+                "3284de979445",
+                "93d6713b80a9",
+                "d44b8b606bc8",
+                "3c860fe592c0",
+                "bb9fa971e286",
+                "2eef0f886a76",
+                "ff0690a332d3",
+                "e60f3e2e2310",
+                "9d871cdb2779",
+                "6e4acf9ada42",
+                "067601043cbd",
+                "33890fb56976",
+                "6df1edb5e217",
+                "ef0adc01ac95",
+                "dfdaa9f10c5e",
+                "f16d15b6151b",
+                "5cae2ad8e2ec",
+                "091c44ef4831"
+            ]
+        },
+        {
+            "lines": 52,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "d59c78ad54e3",
+                "9a08adb3dc73",
+                "25c9ad65cd21",
+                "47d9a819303a",
+                "d81894b3d09e",
+                "9133f6086d1d",
+                "63225c683315",
+                "dcd60060b1ad",
+                "29897844315b",
+                "389340fae2c6",
+                "9fb2f55aed09",
+                "dced8821f100",
+                "46dfa7cde7e3",
+                "58025c185f70",
+                "8751f5239992",
+                "dec996915bf9",
+                "ade3e1d91a49",
+                "f9d5ae7e94c9",
+                "54445c308442",
+                "ca81eae8912f",
+                "274fc508da20",
+                "4e2b99bd8e41",
+                "2f6fa5874ee3",
+                "007d356e1db9",
+                "6c4309196e6f",
+                "678e72aaddab",
+                "5173eac0548d",
+                "97ec9beff4b2",
+                "04522d1e2986",
+                "7fa09d710862",
+                "d6445ea79b4b",
+                "01544af7bb0c",
+                "76f690bb4cef",
+                "af09bf28c10d",
+                "ea9e3be1173f",
+                "cb9373856f44",
+                "fdf594d070e4",
+                "70861a9746f1",
+                "15abbdb5eba4",
+                "5cff1730b1fc",
+                "133936ac428c",
+                "0b1366d17bd4",
+                "5b2b3e7e3e43",
+                "a657de39a599",
+                "7011b55d3c10",
+                "ea726e042cae",
+                "517649eb3cbf"
+            ]
+        },
+        {
+            "lines": 43,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "3b3a30f6a369",
+                "f8cf6ea0ff39",
+                "749337078355",
+                "577b281cd453",
+                "dd73de7910fa",
+                "3d800b5d8f4d",
+                "9af32b6d0986",
+                "15ad589c129a",
+                "61c00c3c1f21",
+                "2871cf16457f",
+                "33154ddfffc0",
+                "80396ae967eb",
+                "bb23b96041a1",
+                "c03a2bcb5741",
+                "8ddddca1b12e",
+                "3198479900f9",
+                "ff5e67c8b8db",
+                "4af598bdbbe3",
+                "84dd6abdb692",
+                "af337e1fdabb",
+                "14ec68d92c8e",
+                "a7ddad963242",
+                "edd7bcba787d",
+                "5cd6b2796a35",
+                "083311fc6ea9",
+                "111d0aace6f0",
+                "ccffddb91b0e",
+                "a9d60fcdf9a1",
+                "846f59aaa282",
+                "df7b4724398e",
+                "c58e1896bb18",
+                "896dd98b42bf",
+                "2aec598571fc",
+                "cc14e43137e2",
+                "359bad31a72f",
+                "b7e5b84284a0",
+                "767f59fe1252",
+                "ba8f423128b6"
+            ]
+        },
+        {
+            "lines": 41,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "6d17a9f8ae34",
+                "050d611bd140",
+                "7b47541714d1",
+                "feccc388ff71",
+                "5e48b9bd1535",
+                "d390dad33d88",
+                "8d4863da0dd1",
+                "673c4f6ac9a9",
+                "ad74fb570f82",
+                "9820fb6e6416",
+                "7609d6733fa9",
+                "db972c5fce1d",
+                "1432bb0b5cc1",
+                "bb36536bd435",
+                "e3a87844080c",
+                "11d690d4cdf0",
+                "00dc25ca53e8",
+                "e9c2256147e6",
+                "7b7fad52919f",
+                "69d849adcfed",
+                "f1069fe25075",
+                "89abaaae73d8",
+                "296451361a47",
+                "75011c6569dc",
+                "d48a6afa07a2",
+                "0402304143f0",
+                "a41cdc30bea6",
+                "8a1035a81997",
+                "4236847a4746",
+                "bb83b7016a82",
+                "8774fffb4d0b",
+                "4bb844df1647",
+                "de2045b572e4",
+                "0ec30bc41fb8",
+                "9d724c203d12",
+                "7f587075f647"
+            ]
+        },
+        {
             "lines": 39,
             "files": [
                 "apps/accounts.saroh.in/lib/gst-states.ts",
@@ -46,6 +498,165 @@
             ]
         },
         {
+            "lines": 32,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "cbd690f328a5",
+                "0545d69f3acf",
+                "840dcbcad93d",
+                "50dc219870b0",
+                "934040d75a88",
+                "91bca9f19d3c",
+                "bca72cbad2d5",
+                "9fee6b0687a2",
+                "bf5077bbcb5b",
+                "be35957489e7",
+                "1cc8b0c46f83",
+                "7ff84f2faa73",
+                "5b0ff13f4416",
+                "83997a869f2a",
+                "020ffc51676d",
+                "ac02d3a46ac5",
+                "db6b8ac9840d",
+                "436d0df4c2f8",
+                "9464966dd687",
+                "71e019a18a26",
+                "3288a2665fcb",
+                "2a6440a16e40",
+                "e64d62884777",
+                "f3335c227577",
+                "5242bc95661a",
+                "5b6214b3ed12",
+                "b8d3f72fad84"
+            ]
+        },
+        {
+            "lines": 29,
+            "files": [
+                "apps/saroh.app/lib/invoice-pay.ts",
+                "apps/saroh.app/lib/order-pay.ts"
+            ],
+            "windows": [
+                "5527500a4763",
+                "8fa85b34c899",
+                "3d11fdfb50b8",
+                "10094b450c4d",
+                "487b1d4ef028",
+                "d4d0c7e98930",
+                "e293b772ea2e",
+                "ef4b10b489c6",
+                "c33a1abfe946",
+                "579e4259049d",
+                "979d29e9b6b4",
+                "30140984b856",
+                "7ad48ff650f7",
+                "c4a9adaf74db",
+                "67fbc2d4b8ad",
+                "c2fbe67eb637",
+                "5a5f48459d52",
+                "077d964d1ee8",
+                "7fa2af7755e8",
+                "2dd8550e9036",
+                "b654925a3070",
+                "507689f45f56",
+                "36e11e204d8d",
+                "f639f3c675b1"
+            ]
+        },
+        {
+            "lines": 28,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "c9cdb8a4d4cf",
+                "16477db7273e",
+                "b03a231fa99e",
+                "d11d9efebcc6",
+                "88cf28c16179",
+                "da4ba8c19c5b",
+                "dc1a816cc49d",
+                "ce705c408241",
+                "14f61422bd9a",
+                "84ef97638e58",
+                "6f4f15cfe03f",
+                "0b3c1a4ab3f6",
+                "fe150a33c76c",
+                "904e86995641",
+                "bbf96b4576fa",
+                "25667cf71781",
+                "7895d0747722",
+                "ba19d1fdfa08",
+                "66779ebe7c89",
+                "7c487d8db5de",
+                "1f0a68ef4302",
+                "d728729f727c",
+                "598bd883f1fb"
+            ]
+        },
+        {
+            "lines": 25,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "6be456c374c9",
+                "6c534be21d3d",
+                "0668c12ea22e",
+                "6d553ebe1227",
+                "9e20ba42085b",
+                "38a8777ccf8b",
+                "02075199cfa3",
+                "12299661498b",
+                "baa192a8f85e",
+                "f2d8222ec3e8",
+                "e77306a1f22a",
+                "2092c5da0dc3",
+                "ceea16df4453",
+                "40099b4a776c",
+                "d3540add4da0",
+                "d71a8ba99154",
+                "d462019758de",
+                "4f3b514e6cf8",
+                "16bed7fc6e67",
+                "acb597dc9884"
+            ]
+        },
+        {
+            "lines": 25,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "ce59a3cfc5a9",
+                "e97757caea30",
+                "cda9c5109ed8",
+                "06a28680ced5",
+                "8340ddddadcf",
+                "ec620f6691c0",
+                "e89da931eedc",
+                "ca089211d15a",
+                "492f84588fb8",
+                "4f58e24bd447",
+                "c62757d53273",
+                "c12cc53a3118",
+                "75cdb52a64d2",
+                "bdc6db0eac40",
+                "30296c774cb1",
+                "0183efdd117a",
+                "4fd908e34800",
+                "d2917f2cde26",
+                "42041e46bd2b",
+                "ff1de032d386"
+            ]
+        },
+        {
             "lines": 21,
             "files": [
                 "packages/search-pages/src/checks.tsx",
@@ -71,6 +682,753 @@
             ]
         },
         {
+            "lines": 20,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/draft-tools.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/draft-tools.tsx"
+            ],
+            "windows": [
+                "89b9e5dbf94a",
+                "59170a550318",
+                "283d80871ac9",
+                "81c387be952e",
+                "f7a244f465b3",
+                "e948716924f5",
+                "dbd847a944c1",
+                "905f085a1a54",
+                "f983cd78781d",
+                "096b10fa7c5c",
+                "7ba674e391c9",
+                "196965679b25",
+                "0878bdf8ac89",
+                "d6aecc356130",
+                "ad9625997c22"
+            ]
+        },
+        {
+            "lines": 20,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "3fcc8eb632c8",
+                "81c77dd3415d",
+                "9bd6f3c9b31b",
+                "31207211f9dc",
+                "4f4119f2b549",
+                "7a3990e19580",
+                "64aa5ea8017d",
+                "f91ac8a34b0e",
+                "82f70ee4f862",
+                "55e496ff4bdb",
+                "178916ebc91b",
+                "c738d48b3d34",
+                "26c49843020e",
+                "6900c61816fb",
+                "e6aa6d3a9780"
+            ]
+        },
+        {
+            "lines": 20,
+            "files": [
+                "apps/saroh.app/components/invoice-pay.tsx",
+                "apps/saroh.app/components/order-pay.tsx"
+            ],
+            "windows": [
+                "93a7f9ed859a",
+                "975d8471064d",
+                "c1f757f0a56a",
+                "0161486b0d02",
+                "62985a712a6b",
+                "6a05bf4365e5",
+                "ecf746ef5224",
+                "139ccc4d3cb7",
+                "caefdf098578",
+                "d8afeccf7c62",
+                "864f42abc333",
+                "317b4af68af1",
+                "b2c4caca0d6e",
+                "12a671c2a80e",
+                "223212c33b25"
+            ]
+        },
+        {
+            "lines": 19,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "ff15ac462757",
+                "addc6d25f6f7",
+                "1f57a0255b3e",
+                "40be041e4df6",
+                "f9a3b76d7c55",
+                "ea55c22139b0",
+                "c03f90545b4e",
+                "9936bc99fb30",
+                "6323ee91ffac",
+                "4fe83bdf4d13",
+                "e90377487403",
+                "29766011bd2e",
+                "e1e0d98302f6",
+                "2096aa3b3f4e"
+            ]
+        },
+        {
+            "lines": 18,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "bb048dfc293a",
+                "f99573ff6296",
+                "b9560b8cfcaa",
+                "661e9f896fdf",
+                "b6a843f574c7",
+                "dfa4080d7b40",
+                "9dea374d810c",
+                "4968bc27786e",
+                "8ea0982b71eb",
+                "fa6dae01851a",
+                "db06da57f6b2",
+                "6bcb684906dd",
+                "71716808e261"
+            ]
+        },
+        {
+            "lines": 18,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "97adfef423cb",
+                "b493d2831e02",
+                "4997c3b5f71e",
+                "0010606eb8bb",
+                "33789809bcb9",
+                "c86213f48f68",
+                "219d705c3ab7",
+                "1954b73b6c07",
+                "3d7c98f4385b",
+                "c0a92472cd84",
+                "0208e2e5b6e1",
+                "d71369886000",
+                "77f45fd56353"
+            ]
+        },
+        {
+            "lines": 17,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "5f72af9a25b3",
+                "b69b3f634bc1",
+                "dbd5afc2ba2d",
+                "7dd0e42d0b21",
+                "cfc68f6b6f7e",
+                "974dcecc406b",
+                "b5e7a90c3a1c",
+                "dffbb86c957e",
+                "832e97a642dd",
+                "551c85d76882",
+                "4255799be8fd",
+                "04cc65bb5781"
+            ]
+        },
+        {
+            "lines": 17,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "2ff4afd89276",
+                "b85542ce7945",
+                "b17778c1ee16",
+                "c160ab8a8669",
+                "5d45c1f53f98",
+                "4a33463bf028",
+                "3317e63287e3",
+                "fbed1a7da289",
+                "bfd96e50e5d8",
+                "0d2a011353ae",
+                "ea28582e9d42",
+                "6649bc1dad6d"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/content-tab.tsx"
+            ],
+            "windows": [
+                "7b3da183ce7d",
+                "c54152cc235a",
+                "11b9453a2d8b",
+                "0207fbd8b5ce",
+                "36a648b19b08",
+                "53218129f2fb",
+                "bd82c2ba5c86",
+                "4bf18f6e2fe0",
+                "941f42da90c7",
+                "12323d4e04fc",
+                "f43dde8ddcff"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "9b836a961b2f",
+                "f30dfc184bf6",
+                "19b30544c3ed",
+                "9fc99b13e1da",
+                "54c7c2cbcd32",
+                "83322b774f78",
+                "8531d3c1712e",
+                "1c42c92d6a62",
+                "f9ee8f6e2cae",
+                "c3c90906efab",
+                "9e49ad20ac2a"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "340348494e0a",
+                "552df522ab2a",
+                "3b4af23df663",
+                "6d85425e38ae",
+                "4d8a15881778",
+                "37f38492a268",
+                "49466848b5ef",
+                "77ba90b0d8e2",
+                "a1364d5f2e24",
+                "c79aa2e9bb83",
+                "a7eed28af98d"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-preview.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-preview.tsx"
+            ],
+            "windows": [
+                "80d7b9bee100",
+                "042b53122ff6",
+                "d9347429b6bd",
+                "ad0b0588d198",
+                "1e34782c2917",
+                "55dcba1e6d4d",
+                "bde309ad0e5f",
+                "79829147187f",
+                "139f262f94bf",
+                "57d78d7755fd",
+                "51785384f8fb"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "7afb657af059",
+                "00e1e97d426c",
+                "86525452a67c",
+                "201bcfa8c65d",
+                "002ec8c373dc",
+                "ead46c0719e1",
+                "d3c1b59d878c",
+                "3b8035dae469",
+                "841cab14482d",
+                "7c878c83ea7e",
+                "f1e68f4599d5"
+            ]
+        },
+        {
+            "lines": 16,
+            "files": [
+                "apps/saroh.app/app/[domain]/paid/page.tsx",
+                "apps/saroh.app/app/pay/paid/page.tsx"
+            ],
+            "windows": [
+                "b2f7057edcac",
+                "e4deb181ba93",
+                "86525187dba7",
+                "0a6431f1eeba",
+                "8f64e1b4eb62",
+                "89853457673a",
+                "307695f2ad35",
+                "f6523b56e147",
+                "3b4ab5dfa36c",
+                "83dfd663edc9",
+                "82b0479b89fd"
+            ]
+        },
+        {
+            "lines": 15,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/brand-read-only.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-read-only.tsx"
+            ],
+            "windows": [
+                "e2df020bcb0d",
+                "16559a15ad6a",
+                "eb93e395bd42",
+                "001e9b380069",
+                "4d01e98bebbe",
+                "9b66cb5d27d6",
+                "c66fdf7f3017",
+                "fa0dede0002f",
+                "57f0e5fed0a9",
+                "da5e5a29dff5"
+            ]
+        },
+        {
+            "lines": 15,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "f035f612fcec",
+                "6521ea98ec82",
+                "266bbf99516f",
+                "5b2288e5de17",
+                "5e4bfc957e78",
+                "5139fe56a813",
+                "ff63e1dbde3a",
+                "6c5fcb24fdd3",
+                "b9dd8be3b570",
+                "2ca878f4d46e"
+            ]
+        },
+        {
+            "lines": 15,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "d9b79d58deb7",
+                "bd2b199f170c",
+                "829e65df492c",
+                "31eccfbf43b0",
+                "9e0e365cb386",
+                "e5da1bd80b18",
+                "481f378aa6f0",
+                "95aae314ff78",
+                "165f7a390fa2",
+                "392c1dff15b3"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-bar.tsx",
+                "apps/app.saroh.in/components/sites/publish/status-readout.ts"
+            ],
+            "windows": [
+                "a2b5d882a410",
+                "72f416e303b7",
+                "02b0e385b389",
+                "0820215f3220",
+                "fffb5b705946",
+                "0f5026624e54",
+                "17f6bc8a45c1",
+                "a15b21811a5f",
+                "b303c4714a6a"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "2251898a98b5",
+                "903198e42f53",
+                "4823f7958b34",
+                "7f8df00c42bf",
+                "c7582995761b",
+                "59afb11c10d4",
+                "26029aaed3d0",
+                "2ff3114f2b3c",
+                "5352a7cdcf45"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "58537f258b0f",
+                "d538b608cbda",
+                "dba41826cf13",
+                "c3c53986bc55",
+                "43f7f7054ead",
+                "b1a8aff5c5d2",
+                "c15a595510c0",
+                "3ea9e474eb91",
+                "26200c65222e"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "9d2a093cd459",
+                "945373336447",
+                "0a5e198905c3",
+                "eb6ee7c3eb49",
+                "2d3f26b5ad14",
+                "e01e3c4d8f1d",
+                "9ec7cd176ca9",
+                "ce7727cf279c",
+                "c34ff4ef18c2"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx"
+            ],
+            "windows": [
+                "cf7bfe5d0df6",
+                "a0b79368fbaa",
+                "734afc1066bc",
+                "805a90d8a41e",
+                "e4685afa9dc1",
+                "5e56f802a25d",
+                "856699edc6cc",
+                "5fc4b8fda0f4",
+                "3a42e5486d3a"
+            ]
+        },
+        {
+            "lines": 14,
+            "files": [
+                "packages/site-blocks/src/blocks/cta-photo.tsx",
+                "packages/site-blocks/src/blocks/layout-kit.tsx",
+                "packages/site-blocks/src/blocks/rich-text.tsx"
+            ],
+            "windows": [
+                "591410ed4352",
+                "d9f1cbb62891",
+                "6c84fec376d2",
+                "4ec628181367",
+                "9db656ef36cb",
+                "5ca8e1be23b2",
+                "e2a2ad4e35b2",
+                "7bd403532864",
+                "92878d528fa0"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "16c55c27cb47",
+                "64e02ca7fd75",
+                "0078daf5d9b1",
+                "671fe651ba0f",
+                "e58ac1eb4285",
+                "f66d81e28b1d",
+                "096f3b8198d3",
+                "d5cced5e2b5a"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-preview.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-row.tsx"
+            ],
+            "windows": [
+                "6577eefad3df",
+                "a990724822a5",
+                "927a3bc1d7d8",
+                "72a12909e5e9",
+                "3f92f73af798",
+                "9207693875e4",
+                "962d77f3cc68",
+                "fd044a19e672"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "packages/search-pages/src/tools/_documents/logic.ts",
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/lib/timetable-read.ts"
+            ],
+            "windows": [
+                "b23599bae53c",
+                "66baf2a4960f",
+                "e56ccce825ff",
+                "eab173d781d0",
+                "916f26ee1a2c",
+                "5d838270a47d",
+                "9e5eff83854c",
+                "93d9d128cb86"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx"
+            ],
+            "windows": [
+                "aff344716115",
+                "690e294a265b",
+                "6cc846541bd8",
+                "6d968750c8b8",
+                "f36d2824b8b5",
+                "c5d75872f99e",
+                "14584cfeb2c2",
+                "c01f116bfb6e"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "packages/site-blocks/src/blocks/hours.tsx",
+                "packages/site-blocks/src/blocks/timetable.tsx"
+            ],
+            "windows": [
+                "05f2e07f9e7f",
+                "87bd8aef27b5",
+                "3bbf50e876ca",
+                "5fad51063280",
+                "57cf18e9ee92",
+                "d92c48dccb33",
+                "69e0830e06e6",
+                "b2ae3f963dfe"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "packages/site-blocks/src/blocks/product-grid-lead.tsx",
+                "packages/site-blocks/src/blocks/product-grid-plates.tsx"
+            ],
+            "windows": [
+                "cc5e56d9b2ed",
+                "28816ec815df",
+                "9a3eaf8128ab",
+                "04dcc5e2a20a",
+                "73a5be9913ee",
+                "34241d1699b1",
+                "c3b347abbfe6",
+                "22bf7dc0df0f"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/phone-top-bar.tsx"
+            ],
+            "windows": [
+                "951b97cc91aa",
+                "af6489f47b9c",
+                "c2d93fb3206d",
+                "65089d55c3aa",
+                "ebe7c56d593f",
+                "95950610aad4",
+                "71868c2a4432"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/phone-blocks.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/sections-sheet.tsx"
+            ],
+            "windows": [
+                "da0473f5efcd",
+                "0ef4f18b74a2",
+                "80fc1c9c6a26",
+                "3d933532ff5e",
+                "09bdecee3fe6",
+                "a29924470fe4",
+                "cb50b8069f43"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/phone-blocks.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/sections-sheet.tsx"
+            ],
+            "windows": [
+                "4cfc84855d7a",
+                "f2067b4a45ae",
+                "fa1a45a31064",
+                "f75790f98a17",
+                "d027ecd5fdc0",
+                "13a08526b45e",
+                "fa4b2c3c7bfb"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/header/website-header.tsx",
+                "apps/app.saroh.in/components/sites/shell/site-header.tsx"
+            ],
+            "windows": [
+                "94f929b5b4d5",
+                "fa1ffdfc77c9",
+                "5f7295a1a5a8",
+                "19e48065b235",
+                "f0480a5b29de",
+                "add240f2d6ce",
+                "8944a4ef25a5"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/draft-tools.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/draft-tools.tsx"
+            ],
+            "windows": [
+                "083def2d7e1c",
+                "1263221759b7",
+                "e9e1ca8534c9",
+                "2f31f1fe1e7b",
+                "a39c34383002",
+                "47409d86a7c1",
+                "bcaee416f968"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "91579e7daf4f",
+                "ccbcd7500567",
+                "fddc7a093f1f",
+                "6d6c8f914a05",
+                "bc3e4b80fdfe",
+                "e83f75498e05",
+                "af76c3c9997c"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "0907a5f1a887",
+                "5d38e82bbf61",
+                "f3af89f475ab",
+                "e82fe651544f",
+                "87d4fc84e9ec",
+                "ac57066e99e6",
+                "085ba7333649"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "8068508a7410",
+                "028b5ec42dcb",
+                "3b2be086e912",
+                "7e8b2a549dbb",
+                "f67939de2f6d",
+                "772a233344ec",
+                "fce9682eafc7"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/post-more-menu.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-menus.tsx"
+            ],
+            "windows": [
+                "f0a204423377",
+                "ae0bfb603cd1",
+                "4ad901a10303",
+                "11bf8ffbe95f",
+                "bca673c6e414",
+                "a62fd425e6d7",
+                "43c39aa8c8fa"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
+                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
+            ],
+            "windows": [
+                "f973849317ba",
+                "231b153e967d",
+                "d8393a006d7b",
+                "9d558cd926f2",
+                "e412113e76b2",
+                "23b11b4122ef",
+                "9bf60354ef9a"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "fb1e3c015b2e",
+                "65e7e14289a3",
+                "0e93001842ef",
+                "dd8020f997bb",
+                "a6e9b84e7866",
+                "50f0fe2d82a5",
+                "7ab9294e2b8b"
+            ]
+        },
+        {
             "lines": 12,
             "files": [
                 "apps/saroh.in/components/shared/nav/mobile-menu.tsx",
@@ -84,6 +1442,191 @@
                 "939b9570e1aa",
                 "acbd15b1327a",
                 "e8c69d472cb0"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "1cb9cbc90f42",
+                "d552021034de",
+                "d0af29c2cb5c",
+                "634476ccef16",
+                "aa2503431af7",
+                "d1639f3953a6",
+                "62f738630de4"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "8bea1c559c9a",
+                "1aded890a30e",
+                "220f5873cede",
+                "e90a926cb30f",
+                "8df2aceeeba3",
+                "7a4ffd778182",
+                "4e096fd041ec"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "packages/site-blocks/src/blocks/product-grid-lead.tsx",
+                "packages/site-blocks/src/blocks/product-grid-plates.tsx"
+            ],
+            "windows": [
+                "5b045627f0e2",
+                "28e62963224c",
+                "2fc3802ffac5",
+                "a8045b92571a",
+                "f18977092c50",
+                "cd7136182142",
+                "caf11f50e500"
+            ]
+        },
+        {
+            "lines": 12,
+            "files": [
+                "packages/site-blocks/src/booking-flow/booking-flow.tsx",
+                "packages/site-blocks/src/product/shop-listing.tsx"
+            ],
+            "windows": [
+                "1f7a0a439b77",
+                "8154a1b4f67e",
+                "b066dc87338a",
+                "7cdf8daaf394",
+                "a4adcd45d277",
+                "2df11c24d6ca",
+                "a543e1d17454"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "f891737853e2",
+                "e575e213d260",
+                "a4c90d949588",
+                "b2ef8a3091ed",
+                "901e9445bfe6",
+                "e74b5e26b6f7"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
+            ],
+            "windows": [
+                "ac65fa3ffb2e",
+                "7847ece44276",
+                "166b153ed488",
+                "b57c0ef5bb97",
+                "6fcec8d2f227",
+                "c9c5f44648c2"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "9ce4f58aa410",
+                "f9be2422ea25",
+                "2019673ab05b",
+                "5fd76c5b8001",
+                "0dfd120eac81",
+                "342434a3186b"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/draft-tools.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/draft-tools.tsx"
+            ],
+            "windows": [
+                "b43683115d6e",
+                "8cbd54a9c1e4",
+                "624140413921",
+                "1c57bf94110a",
+                "34f99f6e2af9",
+                "351f318a65ba"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/pages-area/page-sheet.tsx",
+                "apps/app.saroh.in/components/sites/pages/add-page-panel.tsx",
+                "apps/app.saroh.in/components/sites/pages/page-settings.tsx"
+            ],
+            "windows": [
+                "de42453405e6",
+                "6b77660b659e",
+                "b52a4f813ccb",
+                "de6d22002994",
+                "1ae3272b6792",
+                "b2d4b523c215"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "c812df07c013",
+                "b086acee7b05",
+                "4b9fe0ed9621",
+                "74e4557ed370",
+                "1b75ac1b9a79",
+                "e87e82fe89c4"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/phone/writing-tools.tsx",
+                "apps/app.saroh.in/components/sites/rich-text/writing-menus.tsx"
+            ],
+            "windows": [
+                "fda052c70310",
+                "6367e43445fc",
+                "2c5fad001e4f",
+                "5ed17aa4629f",
+                "e8ca7738627d",
+                "2a68f2be4bc1"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "apps/saroh.app/lib/invoice-pay.ts",
+                "apps/saroh.app/lib/order-pay.ts"
+            ],
+            "windows": [
+                "f94b256aa006",
+                "e1a82f80adb4",
+                "922ee43eb36e",
+                "2eadcc8ecb9b",
+                "8a079802a176",
+                "872c2b32b224"
             ]
         },
         {
@@ -117,6 +1660,38 @@
             ]
         },
         {
+            "lines": 11,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "4a89b1143a89",
+                "72e4659c0203",
+                "285980bc39ca",
+                "73b926e3fcb2",
+                "3710391e3feb",
+                "e9af70302462"
+            ]
+        },
+        {
+            "lines": 11,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx",
+                "packages/site-blocks/src/blocks/product-grid.tsx"
+            ],
+            "windows": [
+                "5a31c73f89c0",
+                "6b7acb62bc4e",
+                "b18b3c7afe5a",
+                "61d8ec3ebe61",
+                "41e7adc4d3d4",
+                "50e2554fb528"
+            ]
+        },
+        {
             "lines": 10,
             "files": [
                 "apps/accounts.saroh.in/app/layout.tsx",
@@ -128,6 +1703,160 @@
                 "7052ef59c495",
                 "c0d0c78201ca",
                 "489fff4c0289"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "562eb5e54429",
+                "3949f26f93eb",
+                "3c7284c59a22",
+                "c0e6700169d6",
+                "e27d93798a0e"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/brand-read-only.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-read-only.tsx"
+            ],
+            "windows": [
+                "75f3964675da",
+                "3504f3c113da",
+                "4bf128aca914",
+                "ee4f775538f8",
+                "e65538a52706"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "cd45ee8ce8af",
+                "9dff83a9d5b8",
+                "9406d9fb1940",
+                "b3537d07a7a0",
+                "40c7e849d72f"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "b83c354053a9",
+                "9c6c7375bc80",
+                "32b7676d7c19",
+                "811317938ffc",
+                "2fc845aae32d"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "49c0c6fd5673",
+                "989a7b6ae7ea",
+                "0d6241072016",
+                "bd7265786483",
+                "8654319e331b"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "b1d7f974b250",
+                "dd4534c0bf66",
+                "4b84fc8047fb",
+                "f18e19673df4",
+                "a2113d7141cd"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-preview.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-row.tsx"
+            ],
+            "windows": [
+                "f9166175dc15",
+                "5948b516b6e4",
+                "2201b9b7e80d",
+                "ba83ebd4303d",
+                "55391b929adb"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "efe2cb3fd455",
+                "510de06fc564",
+                "0e775f597fa3",
+                "534bde300185",
+                "924e96621dbe"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/product-grid.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "67f0386889ff",
+                "e1616dee0e99",
+                "659ad1610609",
+                "d962cce33024",
+                "8cfa3440b4b4"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
+                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
+            ],
+            "windows": [
+                "79fd089ffc1f",
+                "1f44650744e7",
+                "37ad6d5ffd6a",
+                "2cf16309d10a",
+                "41036195c417"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "apps/saroh.app/components/invoice-pay.tsx",
+                "apps/saroh.app/components/order-pay.tsx"
+            ],
+            "windows": [
+                "399cc643cfb4",
+                "db214838de6d",
+                "45965103334f",
+                "bb9dd999ffd9",
+                "4c50b39ad20c"
             ]
         },
         {
@@ -172,6 +1901,255 @@
                 "fce481b58908",
                 "eb2f1ac2ccc4",
                 "c687e56d23e2"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx"
+            ],
+            "windows": [
+                "606299b9c1da",
+                "bdb71a417f68",
+                "69571bfc5b05",
+                "32a095e9f809",
+                "dd616d1781b7"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "e173b1febf2d",
+                "12527590cd44",
+                "41513b6a873e",
+                "4ee34f8e7ecb",
+                "b4805490e9d6"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "4b834fa8dc9d",
+                "24d90abfb9e3",
+                "82748de5feba",
+                "252caffa5a8f",
+                "0e40aa39f60d"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-photo.tsx"
+            ],
+            "windows": [
+                "9d8a44aeaa61",
+                "4b09e64bcc76",
+                "160ec441fcb3",
+                "63de102a114f",
+                "7f088b9ea53e"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/blocks/cta-quiet.tsx",
+                "packages/site-blocks/src/blocks/cta-split.tsx",
+                "packages/site-blocks/src/blocks/cta-statement.tsx"
+            ],
+            "windows": [
+                "0560840d2ef4",
+                "b2da635c7f98",
+                "d24f2b5557a2",
+                "816854a165da",
+                "01b6dd6f1654"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/blocks/gallery-feature.tsx",
+                "packages/site-blocks/src/blocks/gallery-look.tsx",
+                "packages/site-blocks/src/blocks/gallery-lookbook.tsx",
+                "packages/site-blocks/src/blocks/gallery.tsx"
+            ],
+            "windows": [
+                "a877aa2bad4e",
+                "0e997f1c78d0",
+                "d14b40a06f8f",
+                "e641328bd4b3",
+                "576bed0537af"
+            ]
+        },
+        {
+            "lines": 10,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx",
+                "packages/site-blocks/src/blocks/product-grid.tsx",
+                "packages/site-blocks/src/blocks/timetable.tsx"
+            ],
+            "windows": [
+                "cca846ba0b24",
+                "d0f85aed348e",
+                "6813cdef959b",
+                "1ad6129f34d5",
+                "12e9c1aa16b2"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/hours.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/visit-us.tsx"
+            ],
+            "windows": [
+                "88225cd14eb3",
+                "16ec849797b4",
+                "2c30bdafba3d",
+                "cffa91f18ff5"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/editor/shell/desk-top-bar.tsx"
+            ],
+            "windows": [
+                "02888eb5dd34",
+                "73007dcbfae6",
+                "77fb7daa2b2f",
+                "17f5b1425496"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "50dbcb73edbf",
+                "cb5a175dc591",
+                "c45c35eb4c8e",
+                "9ac0a76df92a"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "01d2de3c7d7d",
+                "57805777e464",
+                "5b179b29d02f",
+                "ce2c86bab223"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "798c9a590952",
+                "163df88dd7fc",
+                "c34d6a1f0fd9",
+                "c470685e22bc"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "92bb6bac46b0",
+                "62034016b8a3",
+                "6a96a0b43751",
+                "cdcfd8c33fcb"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "900e1b89fde7",
+                "cdb50988ac97",
+                "dd0d7342f02c",
+                "c52260ddeef3"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/phone/phone-menus.tsx",
+                "apps/app.saroh.in/components/sites/rich-text/writing-menus.tsx"
+            ],
+            "windows": [
+                "2cdfe5d62a6e",
+                "5b88cff1e7d2",
+                "9d300351a600",
+                "121363ef1382"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "bad08322bf07",
+                "64a9447eeec9",
+                "10062b9ebc94",
+                "bfd680abe90a"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/saroh.app/app/[domain]/account/bookings/[bookingRef]/page.tsx",
+                "apps/saroh.app/app/[domain]/account/bookings/page.tsx"
+            ],
+            "windows": [
+                "a90f5f035576",
+                "f8faf6119a1f",
+                "a47543b7f67b",
+                "4b716687ecfa"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "apps/saroh.app/app/preview/[token]/[slug]/page.tsx",
+                "apps/saroh.app/app/preview/[token]/page.tsx"
+            ],
+            "windows": [
+                "bbd5507cc011",
+                "365821b88e24",
+                "62c12e882c3c",
+                "b0930565808d"
             ]
         },
         {
@@ -255,6 +2233,114 @@
             ]
         },
         {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/account/autopay-sheet.tsx",
+                "packages/site-blocks/src/account/pause-sheet.tsx"
+            ],
+            "windows": [
+                "5afa12296b9f",
+                "4b4904ba9c11",
+                "c36472640fb3",
+                "7c8ab5077e88"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "bdd36b8b877c",
+                "ef6924bdcd90",
+                "60026158681e",
+                "6e2f09b375eb"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/blocks/lightbox.tsx",
+                "packages/site-blocks/src/booking-flow/frames/frame-parts.tsx",
+                "packages/site-blocks/src/look-menu.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "1c654dad97c6",
+                "796bb4590a38",
+                "c5ae2e88a4e7",
+                "67bd21c46050"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-layout.tsx",
+                "packages/site-blocks/src/blocks/booking-next-open.tsx"
+            ],
+            "windows": [
+                "99b8f607f0a1",
+                "bf43bb40685b",
+                "fbea9caed6cb",
+                "f802c1662dd0"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-layout.tsx",
+                "packages/site-blocks/src/blocks/booking-next-open.tsx"
+            ],
+            "windows": [
+                "daa95291ee98",
+                "4daf893440bf",
+                "7655673d0cc9",
+                "2d0d40a8730d"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/blocks/faq-all-open.tsx",
+                "packages/site-blocks/src/blocks/faq-split.tsx"
+            ],
+            "windows": [
+                "0ad0188ced3b",
+                "1d1c56eee9ad",
+                "529bfaad71b9",
+                "a0d5c37b1d49"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/blocks/lightbox.tsx",
+                "packages/site-blocks/src/look-menu.tsx"
+            ],
+            "windows": [
+                "3555e1499378",
+                "f4b14fdea50f",
+                "041995439911",
+                "22f02a003f9b"
+            ]
+        },
+        {
+            "lines": 9,
+            "files": [
+                "packages/site-blocks/src/booking-flow/look-paying.tsx",
+                "packages/site-blocks/src/shop/look-checkout.tsx"
+            ],
+            "windows": [
+                "5fbf86904625",
+                "68ae4c0d12bd",
+                "86d13f651962",
+                "012f7123b13c"
+            ]
+        },
+        {
             "lines": 8,
             "files": [
                 "apps/accounts.saroh.in/components/auth/login-form.tsx",
@@ -264,6 +2350,248 @@
                 "d3d55003f6e7",
                 "1efa38466796",
                 "0ced5e7beb0f"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/content-tab.tsx"
+            ],
+            "windows": [
+                "455ab47766d5",
+                "0719765e08a7",
+                "d9eac08eca15"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/hero.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "37f540ac0876",
+                "fe3679e6ecf2",
+                "dba51b41172c"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/visit-us.tsx",
+                "apps/app.saroh.in/components/sites/rich-text/embeds/embed-picker.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-load-notice.tsx"
+            ],
+            "windows": [
+                "936f38a17704",
+                "5c0abc632959",
+                "bdfb9dadd3ab"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/phone-top-bar.tsx"
+            ],
+            "windows": [
+                "c97524b40556",
+                "4fd49330849c",
+                "4f7942df46af"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/header-menu-in-place.tsx",
+                "apps/app.saroh.in/components/sites/menu-footer/menu-editor.tsx"
+            ],
+            "windows": [
+                "593d4ccc6c85",
+                "944c1cf33fa8",
+                "1ad106d68667"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "5f72af9a25b3",
+                "70c39dac5722",
+                "0a4adc9f6630"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/use-editor-review.ts",
+                "apps/app.saroh.in/components/sites/review/review-panel.tsx"
+            ],
+            "windows": [
+                "f6edc9ab91f1",
+                "0ffd65df59d9",
+                "3538986e2fdf"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/account-look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/chrome-picker.tsx"
+            ],
+            "windows": [
+                "d87bb1179cb1",
+                "1c921f1a6fca",
+                "2518f689d741"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-sheet-parts.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-sheet-parts.tsx"
+            ],
+            "windows": [
+                "3c2d840fa85d",
+                "84277959ef79",
+                "cf893b43a999"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "c011ceaaf9b9",
+                "6f579f9ebf72",
+                "7ce3e8ef5cc6"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/pages-area/page-row-menu.tsx",
+                "apps/app.saroh.in/components/sites/pages-area/page-sheet.tsx"
+            ],
+            "windows": [
+                "41e4df48419b",
+                "dca5ef175fa9",
+                "88a2ae98bb1b"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "decddaa16ced",
+                "8e2f954d7989",
+                "b7d5ccbbe093"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-tracking/privacy-field.tsx",
+                "apps/app.saroh.in/components/sites/search-tracking/verification-field.tsx"
+            ],
+            "windows": [
+                "1002aa9d8822",
+                "931da9b96d97",
+                "846751ed723d"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-tracking/site-search-tracking-read.tsx",
+                "apps/app.saroh.in/components/sites/search-tracking/site-search-tracking.tsx"
+            ],
+            "windows": [
+                "59d70b50c46b",
+                "ea68248fb355",
+                "36bdd107f64e"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/app/[domain]/favicon.ico/route.ts",
+                "apps/saroh.app/app/[domain]/site-icon.svg/route.ts"
+            ],
+            "windows": [
+                "97b947189f3b",
+                "074ab46f3ae0",
+                "07a776569ba9"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/app/[domain]/robots.txt/route.ts",
+                "apps/saroh.app/app/[domain]/sitemap.xml/route.ts"
+            ],
+            "windows": [
+                "9eb936a8562b",
+                "2c8ae670fa77",
+                "1f902f2d38c6"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx",
+                "apps/saroh.app/app/template-renders/route.ts"
+            ],
+            "windows": [
+                "a6ec9837b2f5",
+                "88a407543335",
+                "897e6b493765"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/components/invoice-pay.tsx",
+                "apps/saroh.app/components/order-pay.tsx"
+            ],
+            "windows": [
+                "70fcbb37f0c1",
+                "8bf2abc79431",
+                "ad892ff48708"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/lib/account-bookings-shape.ts",
+                "apps/saroh.app/lib/account-shape.ts"
+            ],
+            "windows": [
+                "34c629138796",
+                "a6c26fee2b2a",
+                "29b67c96486e"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/saroh.app/lib/shop-checkout-shape.ts",
+                "packages/site-blocks/src/shop/back-in-stock-shape.ts"
+            ],
+            "windows": [
+                "b482f35c57e1",
+                "c85b5d83aa5f",
+                "f112b92aa098"
             ]
         },
         {
@@ -379,10 +2707,212 @@
             ]
         },
         {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx"
+            ],
+            "windows": [
+                "69571bfc5b05",
+                "32a095e9f809",
+                "dd616d1781b7"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/account/booking-page.tsx",
+                "packages/site-blocks/src/account/order-page.tsx"
+            ],
+            "windows": [
+                "82e67d3d13c0",
+                "d1c460965af7",
+                "bba03a3c805b"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "2bdfce034d1e",
+                "80104fad561f",
+                "50bf0b49a85a"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "a4c973017bb1",
+                "02fe4501a4b0",
+                "1926d2df2b40"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-picker.tsx"
+            ],
+            "windows": [
+                "aa7727f754f0",
+                "9e96057dfff9",
+                "a362df975a9f"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/contact.tsx",
+                "packages/site-blocks/src/blocks/visit-us.tsx"
+            ],
+            "windows": [
+                "7dcc22104661",
+                "6f7dc72ac9df",
+                "7ad7b09d51c2"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/hero-answer-panel.tsx",
+                "packages/site-blocks/src/blocks/hero.tsx"
+            ],
+            "windows": [
+                "6b143324d13d",
+                "d75ee4cdbdc1",
+                "4de0f8a1da72"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/hours.tsx",
+                "packages/site-blocks/src/lib/opening-hours.ts"
+            ],
+            "windows": [
+                "dc6ec48ab6d4",
+                "53b56023d874",
+                "52c9f7edf880"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "8f4411900381",
+                "461afa536fb9",
+                "6dfe3f4dfe0e"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx",
+                "packages/site-blocks/src/blocks/product-grid.tsx"
+            ],
+            "windows": [
+                "5f8056bcdec2",
+                "e9ad33b707b0",
+                "0e400a9a3116"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "a74d61ea55e0",
+                "d7564dcfba28",
+                "5f103d0391e1"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/product-grid-lead.tsx",
+                "packages/site-blocks/src/blocks/product-grid-plates.tsx"
+            ],
+            "windows": [
+                "1e80bf246905",
+                "b3c5a4d0063c",
+                "6d1bfb6935a8"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/projects-case-rows.tsx",
+                "packages/site-blocks/src/blocks/projects-rhythm.tsx",
+                "packages/site-blocks/src/blocks/projects.tsx"
+            ],
+            "windows": [
+                "52a4ed5ae5a5",
+                "0409713f9c20",
+                "598c958ffdf1"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/blocks/testimonials-photo.tsx",
+                "packages/site-blocks/src/blocks/testimonials-reviews.tsx"
+            ],
+            "windows": [
+                "b6121a67edf8",
+                "93c6118b7e89",
+                "b8ba19c39738"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/shop/back-in-stock.tsx",
+                "packages/site-blocks/src/shop/stop-waiting-page.tsx"
+            ],
+            "windows": [
+                "d4cea4de5393",
+                "057e1775c81f",
+                "4c4d2ad30ca3"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "packages/site-blocks/src/shop/look-bag.tsx",
+                "packages/site-blocks/src/shop/look-checkout.tsx"
+            ],
+            "windows": [
+                "65831a6d2194",
+                "338d8dfd3b7f",
+                "d237193e3bb3"
+            ]
+        },
+        {
             "lines": 7,
             "files": [
                 "apps/accounts.saroh.in/app/error.tsx",
                 "apps/accounts.saroh.in/app/global-error.tsx",
+                "apps/saroh.app/app/[domain]/account/error.tsx",
+                "apps/saroh.app/app/[domain]/error.tsx",
+                "apps/saroh.app/app/error.tsx",
+                "apps/saroh.app/app/global-error.tsx",
+                "apps/saroh.app/app/preview/[token]/error.tsx",
                 "apps/saroh.in/app/(site)/error.tsx",
                 "apps/saroh.in/app/(standalone)/error.tsx",
                 "apps/saroh.in/app/global-error.tsx"
@@ -395,24 +2925,519 @@
         {
             "lines": 7,
             "files": [
-                "apps/accounts.saroh.in/app/error.tsx",
-                "apps/saroh.in/app/(site)/error.tsx",
-                "apps/saroh.in/app/(standalone)/error.tsx"
-            ],
-            "windows": [
-                "26e06a642a80",
-                "6bf56b49b46f"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "apps/accounts.saroh.in/app/global-error.tsx",
+                "apps/saroh.app/app/global-error.tsx",
                 "apps/saroh.in/app/global-error.tsx"
             ],
             "windows": [
                 "e1f6a6a8e3c6",
                 "6e76627e5c7e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/accounts.saroh.in/components/auth/field.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx"
+            ],
+            "windows": [
+                "a27d90d3c3ca",
+                "d78be47fd2df"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "278739768c22",
+                "18ce4e1e31b7"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/faq.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/features.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "b2dbe69a462e",
+                "fb8683b2b549"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/hero.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "bf0bb89afd55",
+                "ad9f420f02a1"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/hours.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/journal.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/visit-us.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/packs.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/plans.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/timetable.tsx"
+            ],
+            "windows": [
+                "5ed5a225803c",
+                "2835841cd569"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
+            ],
+            "windows": [
+                "f58b379fba87",
+                "a8d79097b3bc"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/booking.tsx"
+            ],
+            "windows": [
+                "e5c38af8c0c6",
+                "6c58fd371496"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-bar.tsx",
+                "apps/app.saroh.in/components/sites/editor/editor-top-bar.tsx"
+            ],
+            "windows": [
+                "f8a697761390",
+                "a00df544e27a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "34685a81cc8f",
+                "35f3a6702193"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/panels/command-menu.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-find.tsx"
+            ],
+            "windows": [
+                "baf9b419aa52",
+                "26dd02eef719"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/save-failed.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-states.tsx"
+            ],
+            "windows": [
+                "55f4eb1989e9",
+                "69cf61216a7a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/shell/desk-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-top-bar.tsx"
+            ],
+            "windows": [
+                "3b05681d3266",
+                "8bba122a4f68"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/shell/desk-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-top-bar.tsx"
+            ],
+            "windows": [
+                "7af9a5f5a442",
+                "bf9666297d93"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "3bac19625237",
+                "a81e2e7886eb"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "86e0949637d2",
+                "44898513aa68"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "df5c5e0f0cd6",
+                "62b6a44665fc"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "16e5fd7dbe3b",
+                "0dca097ae098"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-thumbnail.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-picker.tsx"
+            ],
+            "windows": [
+                "f5ba9927d904",
+                "f6e5f74ecca9"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "a44b85038660",
+                "90288559991c"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "b9a823ef8c71",
+                "5517a3fd622a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "dc91c20458fa",
+                "37c32d5b89ad"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/phone/writing-tools.tsx",
+                "apps/app.saroh.in/components/sites/rich-text/writing-menus.tsx"
+            ],
+            "windows": [
+                "6050dc4b1cd5",
+                "b41571877472"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-tracking/privacy-field.tsx",
+                "apps/app.saroh.in/components/sites/search-tracking/verification-field.tsx"
+            ],
+            "windows": [
+                "dd365168032b",
+                "e80654fad63a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-tracking/privacy-field.tsx",
+                "apps/app.saroh.in/components/sites/search-tracking/verification-field.tsx"
+            ],
+            "windows": [
+                "71c86356e565",
+                "a54cb925c81d"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/booking.tsx",
+                "packages/site-blocks/src/blocks/booking-layout.tsx"
+            ],
+            "windows": [
+                "d2744b047610",
+                "9ecda6ed61d1"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/plans.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "6bbb5154b3ed",
+                "ebdd6ca44ccb"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/product-grid.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "55d0ed8d4b06",
+                "621b5d321452"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/product-grid.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "98d4412e6447",
+                "82d7758e004e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
+                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
+            ],
+            "windows": [
+                "b66ebbe88200",
+                "313b054d3d1e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/restore-version.tsx",
+                "apps/app.saroh.in/components/sites/versions/restore-version.tsx"
+            ],
+            "windows": [
+                "fbf440dc7177",
+                "b605869aee00"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/restore-version.tsx",
+                "apps/app.saroh.in/components/sites/versions/restore-version.tsx"
+            ],
+            "windows": [
+                "4a31f7456d1f",
+                "f119cd4625bc"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "ea93f02e338e",
+                "17ce6ef3b20f"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/account/bookings/page.tsx",
+                "apps/saroh.app/app/[domain]/account/orders/page.tsx"
+            ],
+            "windows": [
+                "983fc72d2bfd",
+                "16dfe7cc8cea"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/account/layout.tsx",
+                "apps/saroh.app/app/[domain]/layout.tsx"
+            ],
+            "windows": [
+                "1991cda31641",
+                "7c7e2a984b42"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/account/layout.tsx",
+                "packages/site-blocks/src/brand-fixture-preview.tsx"
+            ],
+            "windows": [
+                "038294f5945d",
+                "2495e439671e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
+                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
+            ],
+            "windows": [
+                "0cdd639fe098",
+                "b9092de67449"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/page.tsx",
+                "apps/saroh.app/app/[domain]/checkout/page.tsx",
+                "apps/saroh.app/components/published-page.tsx"
+            ],
+            "windows": [
+                "7067d5eaa2cf",
+                "85983e6568cd"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/page.tsx",
+                "apps/saroh.app/lib/module-pages.ts"
+            ],
+            "windows": [
+                "d7db10c0c0ed",
+                "100706300edd"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/app/pay/o/[token]/page.tsx",
+                "apps/saroh.app/app/review/[token]/page.tsx"
+            ],
+            "windows": [
+                "c6628311673e",
+                "ad1bcbf42e47"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/components/invoice-pay.tsx",
+                "apps/saroh.app/components/order-pay.tsx"
+            ],
+            "windows": [
+                "4808afaccfff",
+                "38dd3d1a706f"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/lib/account-packs-shape.ts",
+                "apps/saroh.app/lib/plan-join-shape.ts"
+            ],
+            "windows": [
+                "42f435477930",
+                "1bc55dd4b4a8"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/lib/booking-page.ts",
+                "apps/saroh.app/lib/catalogue.ts",
+                "apps/saroh.app/lib/site-contact.ts",
+                "apps/saroh.app/lib/site-footer.ts",
+                "apps/saroh.app/lib/site-head.ts",
+                "apps/saroh.app/lib/stock-watch.ts",
+                "apps/saroh.app/lib/waitlist-claim.ts"
+            ],
+            "windows": [
+                "1be70beecc31",
+                "9ab794659644"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/lib/images/resize.ts",
+                "apps/saroh.app/lib/page-cache/worker.ts"
+            ],
+            "windows": [
+                "bb1829cff75b",
+                "45bb7dfa90d2"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/lib/invoice-pay.ts",
+                "apps/saroh.app/lib/order-pay.ts"
+            ],
+            "windows": [
+                "e6bb9b2c4aba",
+                "26bc3a7b7a8e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "apps/saroh.app/lib/invoice-pay.ts",
+                "apps/saroh.app/lib/order-pay.ts"
+            ],
+            "windows": [
+                "4c3f224b80d6",
+                "94ced19a8280"
             ]
         },
         {
@@ -447,6 +3472,17 @@
             "windows": [
                 "7e3b45c11018",
                 "0e76aee884b7"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/marketing/src/feature-pages/reach/page-top.tsx",
+                "packages/site-blocks/src/account/parts.tsx"
+            ],
+            "windows": [
+                "29ff72b48c62",
+                "7e07a51ae010"
             ]
         },
         {
@@ -487,6 +3523,306 @@
             ]
         },
         {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "12cd765185b2",
+                "340bdf9a45f4"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx"
+            ],
+            "windows": [
+                "fa302ff19ab6",
+                "9581518ba2ed"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/data-request.tsx",
+                "packages/site-blocks/src/account/me-sheets.tsx",
+                "packages/site-blocks/src/account/me.tsx",
+                "packages/site-blocks/src/account/move-class.tsx"
+            ],
+            "windows": [
+                "d3bc0346db29",
+                "67b68f1af88b"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx"
+            ],
+            "windows": [
+                "257fc244a94a",
+                "35011e0231a6"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/move-sheet.tsx",
+                "packages/site-blocks/src/account/track-sheet.tsx"
+            ],
+            "windows": [
+                "b86ba1ef6581",
+                "b906f5d99406"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "e8533b784a3d",
+                "babd6e9b43ad"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "68ce149af64b",
+                "97d516051ae3"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/answer-row.tsx",
+                "packages/site-blocks/src/blocks/visit-us.tsx",
+                "packages/site-blocks/src/lib/opening-hours.ts"
+            ],
+            "windows": [
+                "c062e19e74a5",
+                "f8d10547c6e6"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-photo.tsx"
+            ],
+            "windows": [
+                "066511422a56",
+                "5a30dd77ad8c"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/feature-icon.tsx",
+                "packages/site-blocks/src/look-icons.tsx"
+            ],
+            "windows": [
+                "6ceaf9e802f9",
+                "a57de748c16a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/hours.tsx",
+                "packages/site-blocks/src/blocks/visit-us-map.tsx"
+            ],
+            "windows": [
+                "deee8824960a",
+                "cee60e020b03"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "15e0eaf52fa2",
+                "5ad2a22c65fa"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx",
+                "packages/site-blocks/src/blocks/product-grid.tsx",
+                "packages/site-blocks/src/blocks/timetable.tsx"
+            ],
+            "windows": [
+                "144623478183",
+                "b0ce1a23c645"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/lightbox.tsx",
+                "packages/site-blocks/src/look-menu.tsx"
+            ],
+            "windows": [
+                "10a0e9ebb700",
+                "e3a7f4d9f3be"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/on-today.tsx",
+                "packages/site-blocks/src/lib/timetable-read.ts"
+            ],
+            "windows": [
+                "fdfc2ecd5474",
+                "c29aed92003d"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "2ecd71b90c95",
+                "a4ed30972823"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "d1c23c18aab8",
+                "ace9de615198"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/blocks/plans-compare.tsx",
+                "packages/site-blocks/src/blocks/services-next-open.tsx"
+            ],
+            "windows": [
+                "0f948abe3eb2",
+                "193a357a8d6b"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/booking-flow/look-paying.tsx",
+                "packages/site-blocks/src/shop/look-checkout.tsx"
+            ],
+            "windows": [
+                "d7bf3e43f2e5",
+                "8e9f1920249a"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/booking-flow/sentence-picker.tsx",
+                "packages/site-blocks/src/product/shop-listing-look.tsx"
+            ],
+            "windows": [
+                "a75bd64e0e93",
+                "0fbcc94b2d3b"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/look-header-parts.tsx",
+                "packages/site-blocks/src/site-header-menu.tsx"
+            ],
+            "windows": [
+                "b521876379a1",
+                "705bdc9c641e"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/shop/bag-stepper.tsx",
+                "packages/site-blocks/src/shop/look-add-to-bag.tsx"
+            ],
+            "windows": [
+                "20b15c3d43f9",
+                "d673367fed66"
+            ]
+        },
+        {
+            "lines": 7,
+            "files": [
+                "packages/site-blocks/src/shop/bag.tsx",
+                "packages/site-blocks/src/site-header-menu.tsx"
+            ],
+            "windows": [
+                "3707b994f80d",
+                "6402a27a79e7"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/accounts.saroh.in/app/error.tsx",
+                "apps/saroh.app/app/[domain]/account/error.tsx",
+                "apps/saroh.app/app/[domain]/error.tsx",
+                "apps/saroh.app/app/error.tsx",
+                "apps/saroh.app/app/preview/[token]/error.tsx",
+                "apps/saroh.in/app/(site)/error.tsx",
+                "apps/saroh.in/app/(standalone)/error.tsx"
+            ],
+            "windows": [
+                "6bf56b49b46f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/accounts.saroh.in/app/error.tsx",
+                "apps/saroh.app/app/[domain]/account/error.tsx",
+                "apps/saroh.app/app/error.tsx",
+                "apps/saroh.app/app/preview/[token]/error.tsx",
+                "apps/saroh.in/app/(site)/error.tsx",
+                "apps/saroh.in/app/(standalone)/error.tsx"
+            ],
+            "windows": [
+                "26e06a642a80"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/accounts.saroh.in/app/global-error.tsx",
+                "apps/saroh.app/app/[domain]/account/error.tsx"
+            ],
+            "windows": [
+                "ab5e7f6515d7"
+            ]
+        },
+        {
             "lines": 6,
             "files": [
                 "apps/accounts.saroh.in/components/auth/forgot-password-form.tsx",
@@ -519,6 +3855,16 @@
         {
             "lines": 6,
             "files": [
+                "apps/accounts.saroh.in/components/billing-profiles/profile-page.tsx",
+                "apps/app.saroh.in/components/sites/publish/address-fix.tsx"
+            ],
+            "windows": [
+                "1041673e2c02"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
                 "apps/accounts.saroh.in/lib/api.ts",
                 "apps/accounts.saroh.in/lib/sign-in-options.ts"
             ],
@@ -544,6 +3890,1017 @@
             ],
             "windows": [
                 "ca18f31d8006"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "4785e53d322a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "4d9c4e522909"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-feedback.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-feedback.tsx"
+            ],
+            "windows": [
+                "eee7c3cee761"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/content-tab.tsx"
+            ],
+            "windows": [
+                "c049183c4683"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/content-tab.tsx"
+            ],
+            "windows": [
+                "bd1def3cd3b9"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/content-tab.tsx"
+            ],
+            "windows": [
+                "64f5d286f646"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/blocks/block-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/inspector/style-tab.tsx"
+            ],
+            "windows": [
+                "69cf8b3b134a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/canvas/device-frame.tsx",
+                "apps/app.saroh.in/components/sites/publish/publish-list.tsx",
+                "apps/saroh.in/components/legal/legal-page.tsx"
+            ],
+            "windows": [
+                "04b2ce5505c7"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/enquiry.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/gallery.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "c9a014f00df4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/enquiry.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx"
+            ],
+            "windows": [
+                "43520445d65d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/enquiry.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/booking.tsx"
+            ],
+            "windows": [
+                "5b1a9645b408"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/faq.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/features.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/testimonials.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "840022750608"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/faq.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/testimonials.tsx"
+            ],
+            "windows": [
+                "2097fc559873"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/features.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/product-grid.tsx"
+            ],
+            "windows": [
+                "a293b3690770"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx"
+            ],
+            "windows": [
+                "c4cd1002702e"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
+            ],
+            "windows": [
+                "0db9133b54f7"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/plans.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/timetable.tsx"
+            ],
+            "windows": [
+                "16c611ab7f16"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/person.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-list.tsx"
+            ],
+            "windows": [
+                "3815c9f6fc0f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/content-sections/text-photo.tsx"
+            ],
+            "windows": [
+                "7da606e177bb"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/projects.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/plans.tsx"
+            ],
+            "windows": [
+                "ee64c78d5214"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/content-sections/rich-text.tsx",
+                "apps/app.saroh.in/components/sites/menu-footer/menu-footer-sheets.tsx"
+            ],
+            "windows": [
+                "e58dd74590aa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/brand-read-only.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/brand-read-only.tsx"
+            ],
+            "windows": [
+                "758aa813715f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-bar.tsx",
+                "apps/app.saroh.in/components/sites/editor/top-bar-actions.tsx"
+            ],
+            "windows": [
+                "7e3266b764fe"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/editor-panels.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/phone-shell.tsx"
+            ],
+            "windows": [
+                "72d1cab63ed5"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "5d18293edb63"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "fe7e7585646a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/site-inspector.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx"
+            ],
+            "windows": [
+                "c0e534e508b9"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/inspector/style-tab.tsx",
+                "apps/app.saroh.in/components/sites/section-fields/variant-field.tsx"
+            ],
+            "windows": [
+                "6b7bca9fe399"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/layout-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/brand-choice-cards.tsx"
+            ],
+            "windows": [
+                "c0709cc2e104"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/more-actions.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/page-menu-sheet.tsx"
+            ],
+            "windows": [
+                "055e1193a94b"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/panels/command-menu.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-find.tsx"
+            ],
+            "windows": [
+                "95e45ebca45a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/phone/page-menu-sheet.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/sections-sheet.tsx"
+            ],
+            "windows": [
+                "1afb47712caa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/phone/section-sheet.tsx",
+                "apps/app.saroh.in/components/sites/editor/phone/sections-sheet.tsx"
+            ],
+            "windows": [
+                "0863a3807328"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/shell/desk-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-top-bar.tsx"
+            ],
+            "windows": [
+                "feb7d8f1d1e1"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/shell/desk-top-bar.tsx",
+                "apps/app.saroh.in/components/sites/posts/editor/post-top-bar.tsx"
+            ],
+            "windows": [
+                "6e2d80b6ec2a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/site-editor.tsx",
+                "apps/app.saroh.in/components/sites/publish/use-publish.ts"
+            ],
+            "windows": [
+                "cc1a0ba3723f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/editor/use-editor-review.ts",
+                "apps/app.saroh.in/components/sites/posts/review/approval-band.tsx",
+                "apps/app.saroh.in/components/sites/review/review-panel.tsx"
+            ],
+            "windows": [
+                "41850fa1d28d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/header/website-header.tsx",
+                "apps/app.saroh.in/components/sites/shell/site-switcher.tsx"
+            ],
+            "windows": [
+                "a1d52fd339d1"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/header/website-header.tsx",
+                "apps/app.saroh.in/components/sites/shell/site-switcher.tsx"
+            ],
+            "windows": [
+                "4ded47cfb278"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/account-look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/chrome-picker.tsx"
+            ],
+            "windows": [
+                "8b00587b5267"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-choice-cards.tsx",
+                "apps/app.saroh.in/components/sites/looks/colour-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "8e118417ed0c"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-choice-cards.tsx",
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "785e40849785"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/brand-choice-cards.tsx",
+                "apps/app.saroh.in/components/sites/looks/component-styles.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/component-styles.tsx"
+            ],
+            "windows": [
+                "15b0f39f8629"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/draft-tools.tsx",
+                "apps/app.saroh.in/components/sites/looks/legacy/draft-tools.tsx"
+            ],
+            "windows": [
+                "93bfbf6844aa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "2d01959efb89"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/look-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/look-picker.tsx"
+            ],
+            "windows": [
+                "233d6a0d4f94"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "0dd9a1deb02c"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "0b3f2a0bf071"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/style-panel.tsx",
+                "apps/app.saroh.in/components/sites/looks/style-panel.tsx"
+            ],
+            "windows": [
+                "d1c0e22d4112"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/legacy/typeface-picker.tsx",
+                "apps/app.saroh.in/components/sites/looks/typeface-picker.tsx"
+            ],
+            "windows": [
+                "1b74b5e50f20"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-preview.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-preview.tsx"
+            ],
+            "windows": [
+                "a136d390bcc8"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/looks/look-preview.tsx",
+                "apps/app.saroh.in/components/sites/templates/template-preview.tsx"
+            ],
+            "windows": [
+                "b9f74dfe508d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/details-tab.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/details-sheet.tsx"
+            ],
+            "windows": [
+                "b49133bc87a1"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/details-tab.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/details-sheet.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-editor.tsx"
+            ],
+            "windows": [
+                "c77c8306dd53"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/details-tab.tsx",
+                "apps/app.saroh.in/components/sites/posts/publish/publish-post.tsx"
+            ],
+            "windows": [
+                "039b1157ed9f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx"
+            ],
+            "windows": [
+                "f7562c422d4e"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx",
+                "apps/app.saroh.in/components/sites/posts/post-editor.tsx"
+            ],
+            "windows": [
+                "66f5ad59fc62"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/posts/phone/phone-post-bar.tsx",
+                "apps/app.saroh.in/components/sites/posts/phone/phone-post-editor.tsx"
+            ],
+            "windows": [
+                "676adc018dd5"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/publish/publish-changes.tsx",
+                "apps/app.saroh.in/components/sites/publish/publish-list.tsx"
+            ],
+            "windows": [
+                "a00438fe28d1"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/publish/publish-list.tsx",
+                "apps/saroh.in/components/legal/legal-page.tsx"
+            ],
+            "windows": [
+                "4901c75de6c8"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/review/review-sheet.tsx",
+                "apps/app.saroh.in/components/sites/review/verdict-controls.tsx"
+            ],
+            "windows": [
+                "d9554b0a5390"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/review/review-sheet.tsx",
+                "apps/app.saroh.in/components/sites/review/verdict-controls.tsx"
+            ],
+            "windows": [
+                "e13321b322f4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/review/review-sheet.tsx",
+                "apps/app.saroh.in/components/sites/review/verdict-controls.tsx"
+            ],
+            "windows": [
+                "15ad6dff8b56"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/rich-text/embeds/business-embed.ts",
+                "apps/app.saroh.in/components/sites/rich-text/embeds/post-blocks.ts"
+            ],
+            "windows": [
+                "cec6471b86fc"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/rich-text/embeds/embed-card.tsx",
+                "apps/app.saroh.in/components/sites/rich-text/embeds/embed-picker.tsx"
+            ],
+            "windows": [
+                "8b144b1f7e72"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-sharing/search-sharing-group.tsx",
+                "apps/app.saroh.in/components/sites/settings/site-settings-read.tsx"
+            ],
+            "windows": [
+                "319e05f90925"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/search-tracking/privacy-field.tsx",
+                "apps/app.saroh.in/components/sites/search-tracking/verification-field.tsx"
+            ],
+            "windows": [
+                "56361ecc501f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/plans.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/timetable.tsx"
+            ],
+            "windows": [
+                "42e1d6061786"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/selling-sections/product-grid.tsx",
+                "apps/app.saroh.in/components/sites/selling-sections/services-load-notice.tsx"
+            ],
+            "windows": [
+                "5ab92163a00f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/settings/site-settings-read.tsx",
+                "apps/app.saroh.in/components/sites/settings/site-settings.tsx"
+            ],
+            "windows": [
+                "3334ecc60ca6"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/settings/site-settings-read.tsx",
+                "apps/app.saroh.in/components/sites/settings/site-settings.tsx"
+            ],
+            "windows": [
+                "ab9bc475d023"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/settings/site-settings-read.tsx",
+                "apps/app.saroh.in/components/sites/settings/site-settings.tsx"
+            ],
+            "windows": [
+                "fcd4f64a605c"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/shell/changes-bar.tsx",
+                "apps/app.saroh.in/components/sites/shell/site-header.tsx"
+            ],
+            "windows": [
+                "47901320a6b1"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/test-releases/open-on-test-address.tsx",
+                "apps/app.saroh.in/components/sites/test-releases/release-screen.tsx"
+            ],
+            "windows": [
+                "7b7bd5c639f5"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/test-releases/release-review-view.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-version-screen.tsx"
+            ],
+            "windows": [
+                "762917d87a3f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/test-releases/release-screen.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-version-screen.tsx"
+            ],
+            "windows": [
+                "497e9e034676"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
+                "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
+            ],
+            "windows": [
+                "a3cdae2c8f40"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/[slug]/page.tsx",
+                "apps/saroh.app/app/[domain]/layout.tsx"
+            ],
+            "windows": [
+                "d91c6f40c039"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/[slug]/page.tsx",
+                "apps/saroh.app/app/[domain]/page.tsx"
+            ],
+            "windows": [
+                "3ea92bdfe418"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/account/layout.tsx",
+                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
+                "apps/saroh.app/app/[domain]/page.tsx",
+                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
+            ],
+            "windows": [
+                "734853829c2e"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/claim/[token]/page.tsx",
+                "apps/saroh.app/app/[domain]/page.tsx",
+                "apps/saroh.app/app/[domain]/shop/stop-waiting/[token]/page.tsx"
+            ],
+            "windows": [
+                "6f7b736e0163"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/page.tsx",
+                "apps/saroh.app/app/[domain]/layout.tsx"
+            ],
+            "windows": [
+                "f076d78d158a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/book/page.tsx",
+                "apps/saroh.app/app/[domain]/shop/(listing)/page.tsx"
+            ],
+            "windows": [
+                "e98e3d0c609e"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/cart/page.tsx",
+                "apps/saroh.app/app/[domain]/checkout/page.tsx",
+                "apps/saroh.app/app/[domain]/cookie-notice/page.tsx",
+                "apps/saroh.app/app/[domain]/page.tsx"
+            ],
+            "windows": [
+                "690346464e89"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/checkout/page.tsx",
+                "apps/saroh.app/components/published-page.tsx"
+            ],
+            "windows": [
+                "c222c9184aa3"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/[domain]/layout.tsx",
+                "apps/saroh.app/app/[domain]/shop/order/[orderId]/page.tsx"
+            ],
+            "windows": [
+                "df9fc7c4ff41"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/pay/[token]/actions.ts",
+                "apps/saroh.app/app/pay/o/[token]/actions.ts"
+            ],
+            "windows": [
+                "28bb83098d70"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/pay/o/[token]/page.tsx",
+                "apps/saroh.app/app/review/[token]/page.tsx",
+                "apps/saroh.app/components/pay-link-gone.tsx"
+            ],
+            "windows": [
+                "332f835f79ea"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/app/preview/[token]/layout.tsx",
+                "apps/saroh.app/components/post-view.tsx"
+            ],
+            "windows": [
+                "639d9838e09d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/invoice-autopay.tsx",
+                "packages/site-blocks/src/account/plan-tab.tsx"
+            ],
+            "windows": [
+                "80be9a1f0dba"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/invoice-pay.tsx",
+                "apps/saroh.app/components/order-pay.tsx"
+            ],
+            "windows": [
+                "02f130c3a18f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/post-view.tsx",
+                "apps/saroh.app/lib/publication.ts"
+            ],
+            "windows": [
+                "4134b6859068"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/post-view.tsx",
+                "packages/site-blocks/src/account/parts.tsx"
+            ],
+            "windows": [
+                "6afaa844de33"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/post-view.tsx",
+                "packages/site-blocks/src/blocks/journal-lead-two.tsx"
+            ],
+            "windows": [
+                "5605148fab85"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/components/post-view.tsx",
+                "packages/site-blocks/src/blocks/journal-lead-two.tsx",
+                "packages/site-blocks/src/blocks/journal-look.tsx"
+            ],
+            "windows": [
+                "b1525830b98a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/lib/account-packs-shape.ts",
+                "apps/saroh.app/lib/plan-join-shape.ts",
+                "apps/saroh.app/lib/shop-checkout-shape.ts"
+            ],
+            "windows": [
+                "7129d7215592"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/lib/booking-page.ts",
+                "apps/saroh.app/lib/site-contact.ts",
+                "apps/saroh.app/lib/site-footer.ts",
+                "apps/saroh.app/lib/site-head.ts",
+                "apps/saroh.app/lib/stock-watch.ts",
+                "apps/saroh.app/lib/waitlist-claim.ts"
+            ],
+            "windows": [
+                "cd83628b65f8"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "apps/saroh.app/lib/booking-page.ts",
+                "apps/saroh.app/lib/site-contact.ts",
+                "apps/saroh.app/lib/site-footer.ts",
+                "apps/saroh.app/lib/site-head.ts",
+                "apps/saroh.app/lib/stock-watch.ts",
+                "apps/saroh.app/lib/waitlist-claim.ts"
+            ],
+            "windows": [
+                "e2d13d4289e4"
             ]
         },
         {
@@ -868,6 +5225,567 @@
             ],
             "windows": [
                 "489dbad5277d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-home.tsx",
+                "packages/site-blocks/src/account/bookings-list.tsx"
+            ],
+            "windows": [
+                "66a1d280ad3a"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "14ef20fab463"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "0eb43254aede"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "a6c2de56d7bf"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "de8161edc0bb"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx"
+            ],
+            "windows": [
+                "c634cd825ef4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx",
+                "packages/site-blocks/src/product/shop-listing-look.tsx",
+                "packages/site-blocks/src/shop/bag.tsx",
+                "packages/site-blocks/src/site-header-menu.tsx"
+            ],
+            "windows": [
+                "9696aad0f07b"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/account-layout.tsx",
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/account/tab-bar.tsx",
+                "packages/site-blocks/src/shop/bag.tsx",
+                "packages/site-blocks/src/site-header-menu.tsx"
+            ],
+            "windows": [
+                "e13b25975f79"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/autopay-sheet.tsx",
+                "packages/site-blocks/src/account/booking-cancel-sheet.tsx",
+                "packages/site-blocks/src/account/cancel-sheet.tsx",
+                "packages/site-blocks/src/account/move-sheet.tsx"
+            ],
+            "windows": [
+                "f57f1235c768"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/autopay-sheet.tsx",
+                "packages/site-blocks/src/account/booking-cancel-sheet.tsx",
+                "packages/site-blocks/src/account/cancel-sheet.tsx",
+                "packages/site-blocks/src/account/move-sheet.tsx",
+                "packages/site-blocks/src/account/pause-sheet.tsx"
+            ],
+            "windows": [
+                "1123a611237b"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/autopay-sheet.tsx",
+                "packages/site-blocks/src/account/email-choice.tsx"
+            ],
+            "windows": [
+                "6d356f384164"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/autopay-sheet.tsx",
+                "packages/site-blocks/src/account/move-sheet.tsx",
+                "packages/site-blocks/src/account/pause-sheet.tsx"
+            ],
+            "windows": [
+                "e08e37438638"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/booking-cancel-sheet.tsx",
+                "packages/site-blocks/src/account/cancel-sheet.tsx"
+            ],
+            "windows": [
+                "b905eb704e75"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/booking-detail.tsx",
+                "packages/site-blocks/src/account/order-page.tsx"
+            ],
+            "windows": [
+                "23fcfa0479a2"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/bookings-list.tsx",
+                "packages/site-blocks/src/account/plan-tab.tsx"
+            ],
+            "windows": [
+                "370f9525dcf3"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "732a6a5f2e7d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/buy-pack-sheet.tsx",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "b860ff3be19f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/data-request.tsx",
+                "packages/site-blocks/src/account/me-sheets.tsx"
+            ],
+            "windows": [
+                "346c8ef7e29d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/details-model.ts",
+                "packages/site-blocks/src/index.ts"
+            ],
+            "windows": [
+                "53ee8b76c7ca"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/look-account.tsx",
+                "packages/site-blocks/src/product/shop-listing-look.tsx"
+            ],
+            "windows": [
+                "f223fe8cb695"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/orders-list.tsx",
+                "packages/site-blocks/src/blocks/layout-kit.tsx"
+            ],
+            "windows": [
+                "58e03069c4d8"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/packs-api.ts",
+                "packages/site-blocks/src/prices/pack-words.ts"
+            ],
+            "windows": [
+                "98a1599773da"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "2c0a7e295fb6"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "becebcf550f6"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/account/sign-in-sheet.tsx",
+                "packages/site-blocks/src/booking-flow/inline-code.tsx"
+            ],
+            "windows": [
+                "5e8bf31725be"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/answer-row.tsx",
+                "packages/site-blocks/src/lib/opening-hours.ts"
+            ],
+            "windows": [
+                "a532c9c7c667"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-next-open.tsx"
+            ],
+            "windows": [
+                "e6849773b561"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-one-line.tsx"
+            ],
+            "windows": [
+                "d56d659f81b0"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/booking-month-strip.tsx",
+                "packages/site-blocks/src/blocks/booking-picker.tsx"
+            ],
+            "windows": [
+                "2280ccd10549"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/booking.tsx",
+                "packages/site-blocks/src/blocks/enquiry.tsx"
+            ],
+            "windows": [
+                "c30ea30e2d72"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/faq-band.tsx",
+                "packages/site-blocks/src/blocks/visit-us-headline.tsx",
+                "packages/site-blocks/src/look-footer.tsx"
+            ],
+            "windows": [
+                "0fb28915c54f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/hero-answer-panel.tsx",
+                "packages/site-blocks/src/blocks/hero-shelf.tsx",
+                "packages/site-blocks/src/blocks/on-today.tsx"
+            ],
+            "windows": [
+                "004508a5a1ed"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/hero-shelf.tsx",
+                "packages/site-blocks/src/blocks/on-today.tsx"
+            ],
+            "windows": [
+                "7da0be3a4d9f"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx",
+                "packages/site-blocks/src/blocks/product-grid.tsx"
+            ],
+            "windows": [
+                "f0af3739cad4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/lib/timetable-read.ts"
+            ],
+            "windows": [
+                "04de51cfbe9d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/lightbox.tsx",
+                "packages/site-blocks/src/look-menu.tsx"
+            ],
+            "windows": [
+                "8ba6d7d435e6"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "2f051bca0854"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "821693930b8d"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/service-words.ts",
+                "packages/site-blocks/src/lib/plans-read.ts",
+                "packages/site-blocks/src/prices/pack-words.ts"
+            ],
+            "windows": [
+                "43b1d686cd17"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/testimonials-lead.tsx",
+                "packages/site-blocks/src/blocks/testimonials-photo.tsx"
+            ],
+            "windows": [
+                "96dee629ec89"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/booking-flow.tsx",
+                "packages/site-blocks/src/product/shop-listing.tsx"
+            ],
+            "windows": [
+                "717565320569"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/frames/frame-parts.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "35996bed3674"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/frames/frame-parts.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "35996bed3674"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/frames/page-frame.tsx",
+                "packages/site-blocks/src/booking-flow/frames/panel-frame.tsx"
+            ],
+            "windows": [
+                "5c777f4efa58"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/frames/page-frame.tsx",
+                "packages/site-blocks/src/booking-flow/frames/panel-frame.tsx",
+                "packages/site-blocks/src/booking-flow/frames/sheets-frame.tsx"
+            ],
+            "windows": [
+                "04d20149b9f3"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/hold-actions.ts",
+                "packages/site-blocks/src/booking-flow/use-booking-actions.ts"
+            ],
+            "windows": [
+                "aa6370cece7b"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/look-steps.tsx",
+                "packages/site-blocks/src/booking-flow/pay-option.tsx"
+            ],
+            "windows": [
+                "689c2bee83f6"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/one-to-one.tsx",
+                "packages/site-blocks/src/booking-flow/sessions.tsx"
+            ],
+            "windows": [
+                "9174d0358cb3"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/booking-flow/waitlist-claim-page.tsx",
+                "packages/site-blocks/src/shop/stop-waiting-page.tsx"
+            ],
+            "windows": [
+                "828c685d8bac"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/lib/plans-read.ts",
+                "packages/site-blocks/src/prices/join-sheet.tsx"
+            ],
+            "windows": [
+                "6a1c14935ada"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/look-header.tsx",
+                "packages/site-blocks/src/site-chrome.tsx"
+            ],
+            "windows": [
+                "64874459fd77"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/shop/look-bag.tsx",
+                "packages/site-blocks/src/shop/look-checkout.tsx"
+            ],
+            "windows": [
+                "ab3ed23b7c4c"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/shop/look-bag.tsx",
+                "packages/site-blocks/src/shop/look-checkout.tsx"
+            ],
+            "windows": [
+                "7badcfeabd96"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/showcase/brief-image.ts",
+                "packages/site-blocks/src/site-icon.ts"
+            ],
+            "windows": [
+                "e67c81a329d1"
             ]
         }
     ]

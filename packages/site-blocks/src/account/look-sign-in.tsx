@@ -37,7 +37,8 @@ export function LookSignIn({
     api,
     lead,
 }: {
-    look: LookId;
+    /** The site's look; absent is Classic (an account layout, KTD-8). */
+    look?: LookId;
     options: SignInOptions;
     api: SignInApi;
     /** What signing in is for here, in this business's words. */
@@ -60,7 +61,7 @@ export function LookSignIn({
 
     return (
         <div
-            data-account-sign-in={look}
+            data-account-sign-in={look ?? "classic"}
             // The look's own corner for its one button: a pill under Quiet.
             style={FRAME_PILL}
             className="max-w-[480px] min-[700px]:pt-2"

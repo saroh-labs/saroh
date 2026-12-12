@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,8 +8,6 @@ import { laterWords, payChoices, payLaterText } from "./booking-flow/model";
 import { fullSessionText } from "./booking-flow/waitlist";
 import type { ProductPageData } from "./product/product-page";
 import ProductPage from "./product/product-page";
-import { ADDED_SHOWN_MS, AddToBag } from "./shop/add-to-bag";
-import { payWords } from "./shop/bag-sheet";
 import { toPayLead } from "./shop/order-confirmation";
 
 /**
@@ -109,9 +107,6 @@ describe("the customer's words, across every block", () => {
 
 describe("paying after the order or the booking is made", () => {
     it("is at pick-up or on delivery for an order", () => {
-        expect(payWords({ type: "ON_HANDOVER", label: "Pay at pick-up" })).toBe(
-            "You'll pay at pick-up. Your order is placed now.",
-        );
         expect(toPayLead("Pay at pick-up")).toBe("You'll pay at pick-up.");
         expect(toPayLead("Pay on delivery")).toBe(
             "You'll pay when your order is delivered.",
@@ -141,7 +136,7 @@ describe("paying after the order or the booking is made", () => {
         const [desk] = payChoices(service(), false, "Kavi Dental");
         expect(desk).toMatchObject({ pay: "DESK", label: "Pay at the desk" });
         expect(payLaterText("₹800", false, "Kavi Dental")).toBe(
-            "Pay ₹800 at the front desk when you arrive.",
+            "Pay ₹800 at the desk when you arrive.",
         );
     });
 
@@ -231,45 +226,6 @@ describe("a product nobody has reviewed", () => {
         expect(screen.getByRole("status")).toHaveTextContent(
             "This is a preview. Nothing is added to a bag.",
         );
-    });
-});
-
-describe("the added-to-your-bag message", () => {
-    it("goes by itself after four seconds, and the button still offers another", () => {
-        vi.useFakeTimers();
-        expect(ADDED_SHOWN_MS).toBe(4_000);
-        render(
-            <ProductPage
-                product={loaf}
-                preview={false}
-                action={<AddToBag site="site-words" listingId="l-loaf" />}
-            />,
-        );
-        fireEvent.click(
-            screen.getByRole("button", { name: "Add to bag · ₹250" }),
-        );
-        expect(screen.getByRole("status")).toHaveTextContent(
-            "Sourdough added to your bag.",
-        );
-        act(() => {
-            vi.advanceTimersByTime(3_900);
-        });
-        expect(screen.getByRole("status")).toBeInTheDocument();
-        act(() => {
-            vi.advanceTimersByTime(200);
-        });
-        expect(screen.queryByRole("status")).toBeNull();
-        // Adding again says it again, for another four seconds.
-        fireEvent.click(
-            screen.getByRole("button", { name: "Add another · ₹250" }),
-        );
-        expect(screen.getByRole("status")).toHaveTextContent(
-            "Sourdough added to your bag.",
-        );
-        act(() => {
-            vi.advanceTimersByTime(4_100);
-        });
-        expect(screen.queryByRole("status")).toBeNull();
     });
 });
 
