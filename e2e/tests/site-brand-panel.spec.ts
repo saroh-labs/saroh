@@ -201,7 +201,7 @@ test.describe("one Brand panel", { tag: "@serial" }, () => {
             // An empty box shows the words the page has.
             await expect(
                 page.locator('[data-chrome-word="hours"]'),
-            ).toHaveAttribute("placeholder", "Hours");
+            ).toHaveAttribute("placeholder", "Today");
             // A phone has two save lines (the sheet's head and the panel's foot).
             await expect(
                 page.locator("[data-style-save-line]", { hasText: "Saving…" }),

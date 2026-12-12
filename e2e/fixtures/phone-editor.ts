@@ -132,7 +132,7 @@ export async function lookGallery(
 export async function typefaces(page: Page, phone: boolean): Promise<Locator> {
     if (phone) {
         const sheet = await brandTab(page, "Fonts");
-        return sheet.getByRole("group", { name: "Fonts" });
+        return sheet.getByRole("group", { name: "Fonts", exact: true });
     }
     await page.locator("[data-typeface-change]").click();
     return page.getByRole("dialog", { name: "Fonts" });

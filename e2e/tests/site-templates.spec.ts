@@ -118,8 +118,8 @@ test.describe("a new site starts from Complete (DEC-295)", () => {
             new URL(page.url()).pathname,
         )?.[1];
         if (id === undefined) throw new Error(`no site id in ${page.url()}`);
-        // Complete's home with no selling module on: its Projects, and the
-        // enquiry form last.
+        // Complete's home with no selling module on: its Projects and the
+        // enquiry form (Visit us follows it).
         await expect(
             page
                 .getByRole("button", { name: /^Projects section, \d+ of \d+/ })
@@ -129,7 +129,7 @@ test.describe("a new site starts from Complete (DEC-295)", () => {
         await expect(
             page
                 .getByRole("button", {
-                    name: /^Enquiry form section, (\d+) of \1\b/,
+                    name: /^Enquiry form section, \d+ of \d+/,
                 })
                 .filter({ visible: true })
                 .first(),

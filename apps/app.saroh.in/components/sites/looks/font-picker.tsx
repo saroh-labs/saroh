@@ -250,6 +250,7 @@ export function FontPicker({
                                 size="sm"
                                 variant={category === c ? "default" : "outline"}
                                 aria-pressed={category === c}
+                                data-ph-unmask=""
                                 onClick={() =>
                                     setCategory(category === c ? null : c)
                                 }
