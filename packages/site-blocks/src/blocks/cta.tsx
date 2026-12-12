@@ -361,7 +361,7 @@ export default function CtaSection({
                     {heading}
                 </h2>
                 {text ? (
-                    <p className="text-site-cta-fg/80 mt-4 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[18px]">
+                    <p className="mt-4 max-w-[52ch] text-pretty text-[17px] leading-relaxed md:text-[18px]">
                         {text}
                     </p>
                 ) : null}

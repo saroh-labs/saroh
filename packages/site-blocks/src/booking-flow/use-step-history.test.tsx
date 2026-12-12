@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { useInsertionEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { StepUrl } from "./step-url";
@@ -40,6 +41,34 @@ describe("the step in the address", () => {
         expect(q.get("service")).toBe("svc_walk");
         expect(q.get("src")).toBe("qr");
         expect(window.history.length).toBe(length);
+        flow.unmount();
+    });
+
+    it("writes on the page it was opened on, not the one a link left", () => {
+        // A client navigation from Home: the page draws while the address
+        // is still Home's, and Next's router moves it in an insertion
+        // effect, before the page's own effects run.
+        window.history.replaceState(null, "", "/?v=1");
+        function Router() {
+            useInsertionEffect(() => {
+                window.history.pushState(
+                    null,
+                    "",
+                    "/book?service=svc_walk&date=2026-11-02&start=14:00&step=details",
+                );
+            }, []);
+            return null;
+        }
+        const flow = render(
+            <>
+                <Router />
+                <Flow want={at("when")} />
+            </>,
+        );
+        expect(window.location.pathname).toBe("/book");
+        expect(new URLSearchParams(window.location.search).get("step")).toBe(
+            "when",
+        );
         flow.unmount();
     });
 
