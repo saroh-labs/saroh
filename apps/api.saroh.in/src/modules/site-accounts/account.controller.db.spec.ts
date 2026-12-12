@@ -653,6 +653,7 @@ describe("Home", () => {
                     online: null,
                     // No price and no video link: nothing due, nothing to join.
                     due: null,
+                    payOnline: false,
                     meetingUrl: null,
                 },
             },

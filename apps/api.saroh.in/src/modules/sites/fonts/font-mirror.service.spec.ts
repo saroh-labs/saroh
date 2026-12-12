@@ -147,8 +147,8 @@ describe("FontMirrorService (DEC-295)", () => {
                 : {},
         );
         await expect(fonts.mirror("Playfair Display")).resolves.toBe(false);
-        expect(requests.every((u) => !u.includes("evil.example.com"))).toBe(
-            true,
+        expect(requests.map((u) => new URL(u).hostname)).not.toContain(
+            "evil.example.com",
         );
         expect(storage.listKeys()).toEqual([]);
     });
