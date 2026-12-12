@@ -3740,5 +3740,5 @@ yearly offer price
 - Decision: **A** first: services, slots and plans answer from the business whether its site is published, unpublished or missing. **B** next: the shop and posts the same way.
 - Unchanged: a paused, closing or deleted business answers nothing new; only services shown online and plans on sale are listed; an unpublished site is still not served anywhere; every `hostedUrl` is null until the site is published.
 - B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
-- Still open (owner, before B): for a business with no Saroh site, whether the API reads its main location directly or Saroh makes an invisible site that points at one.
+- No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
 - Plan: private, saroh-internal `plans/api-without-website/plan.md`.
