@@ -82,7 +82,11 @@ export function useStepHistory({
     const written = useRef<string | null>(null);
     useEffect(() => {
         if (written.current === null) {
-            written.current = wanted;
+            // Read the address now, not at render: on a client-side link in
+            // (the waitlist claim's Book my spot), the render ran while the
+            // address was still the page before, and its path would stick.
+            const here = addressFor(want);
+            written.current = here;
             // A link to a step the page can't stand on is put right in
             // place, and so is a link to a service that names no step
             // (`?service=`, a services list's Book): the address then says
@@ -94,7 +98,7 @@ export function useStepHistory({
                 (named !== null || opened.service !== null)
             ) {
                 try {
-                    write("replace", wanted);
+                    write("replace", here);
                 } catch {
                     // As below.
                 }
