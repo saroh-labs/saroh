@@ -4,13 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import type { SignInOptions } from "@saroh/site-blocks";
 import { LookCheckout, lookOf, reachOf } from "@saroh/site-blocks";
 
-import {
-    requestPhoneSignInCode,
-    requestSignInCode,
-    saveSignInName,
-    verifyPhoneSignInCode,
-    verifySignInCode,
-} from "@/app/[domain]/account/actions";
+import { SIGN_IN_API } from "@/app/[domain]/account/sign-in-api";
 import {
     checkoutStanding,
     quoteBag,
@@ -92,13 +86,7 @@ export default async function LookCheckoutPage({
                         phone: null,
                         challenge: { required: false, siteKey: null },
                     },
-                    signIn: {
-                        requestCode: requestSignInCode,
-                        verifyCode: verifySignInCode,
-                        requestPhoneCode: requestPhoneSignInCode,
-                        verifyPhoneCode: verifyPhoneSignInCode,
-                        updateName: saveSignInName,
-                    },
+                    signIn: SIGN_IN_API,
                 }}
             />
         </main>

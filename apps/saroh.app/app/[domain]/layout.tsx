@@ -73,12 +73,11 @@ import { lookDock } from "@/lib/header-action";
 import { SITE_FACES } from "@/lib/site-fonts";
 import {
     loadSignInOptions,
-    requestPhoneSignInCode,
     requestSignInCode,
     saveSignInName,
-    verifyPhoneSignInCode,
     verifySignInCode,
 } from "./account/actions";
+import { SIGN_IN_API } from "./account/sign-in-api";
 import {
     checkoutStanding,
     quoteBag,
@@ -357,13 +356,7 @@ export default async function SiteLayout({
         <AccountEntry
             customer={await readCustomer()}
             businessName={snapshot.site.name}
-            api={{
-                requestCode: requestSignInCode,
-                verifyCode: verifySignInCode,
-                requestPhoneCode: requestPhoneSignInCode,
-                verifyPhoneCode: verifyPhoneSignInCode,
-                updateName: saveSignInName,
-            }}
+            api={SIGN_IN_API}
             loadOptions={loadSignInOptions}
         />
     ) : undefined;

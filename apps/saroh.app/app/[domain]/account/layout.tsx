@@ -22,14 +22,8 @@ import { getBookingPage } from "@/lib/booking-page";
 import { getSiteForPage } from "@/lib/publication";
 import { getSignInOptions } from "@/lib/sign-in";
 
-import {
-    requestPhoneSignInCode,
-    requestSignInCode,
-    saveSignInName,
-    signOut,
-    verifyPhoneSignInCode,
-    verifySignInCode,
-} from "./actions";
+import { signOut } from "./actions";
+import { SIGN_IN_API } from "./sign-in-api";
 
 /**
  * The customer's account on a merchant's site (round-2 plan A, A5; ADR-011):
@@ -207,14 +201,6 @@ async function LookAccount({
         </AccountLookFrame>
     );
 }
-
-const SIGN_IN_API = {
-    requestCode: requestSignInCode,
-    verifyCode: verifySignInCode,
-    requestPhoneCode: requestPhoneSignInCode,
-    verifyPhoneCode: verifyPhoneSignInCode,
-    updateName: saveSignInName,
-};
 
 /** What signing in is for, in this business's words. */
 function signInLead(businessName: string): string {

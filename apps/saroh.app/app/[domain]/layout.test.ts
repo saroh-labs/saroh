@@ -73,6 +73,7 @@ vi.mock("@/lib/test-release-chrome", () => ({ HEADER_BELOW_BAR: "" }));
 vi.mock("@/lib/trackers", () => ({ needsConsent: vi.fn() }));
 vi.mock("@/lib/site-fonts", () => ({ SITE_FACES: {} }));
 vi.mock("./account/actions", () => ({}));
+vi.mock("./account/sign-in-api", () => ({ SIGN_IN_API: {} }));
 vi.mock("./shop/actions", () => ({}));
 
 const OWN = "https://media.saroh.test/org/o1/site-image/icon.png";
