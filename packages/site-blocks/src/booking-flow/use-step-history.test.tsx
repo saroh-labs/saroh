@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { StepUrl } from "./step-url";
@@ -40,6 +41,29 @@ describe("the step in the address", () => {
         expect(q.get("service")).toBe("svc_walk");
         expect(q.get("src")).toBe("qr");
         expect(window.history.length).toBe(length);
+        flow.unmount();
+    });
+
+    it("names the step on the address it landed on, not the page before", () => {
+        // A client-side link in (the waitlist claim's Book my spot): the
+        // page draws while the address is still the claim's, and the
+        // router moves it to /book before the page's effects run.
+        window.history.replaceState(null, "", "/book/claim/tok");
+        function Landing() {
+            useStepHistory({
+                want: at("details"),
+                onTraverse: () => undefined,
+            });
+            useLayoutEffect(() => {
+                window.history.replaceState(null, "", "/book?service=svc_walk");
+            }, []);
+            return null;
+        }
+        const flow = render(<Landing />);
+        expect(window.location.pathname).toBe("/book");
+        expect(new URLSearchParams(window.location.search).get("step")).toBe(
+            "details",
+        );
         flow.unmount();
     });
 
