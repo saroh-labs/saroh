@@ -75,6 +75,10 @@ export interface NorthwindLook {
 
 const FLAG = "SITE_LOOKS";
 
+/** Said beside a refusal: the stack's API needs the test-only switch. */
+const HINT =
+    " (a hidden look, Classic among them, needs LOOKS_ALL_OFFERED=1 on the stack's API, DEC-295)";
+
 /**
  * Turn `SITE_LOOKS` on for Northwind and give its website `look` (or
  * Classic, for null), in the draft. See the module comment.
@@ -108,7 +112,7 @@ export async function setNorthwindLook(
             },
         );
     const saved = await saveLook(look);
-    expect(saved.ok(), await saved.text()).toBe(true);
+    expect(saved.ok(), `${await saved.text()}${HINT}`).toBe(true);
 
     let published = false;
     return {
@@ -121,7 +125,11 @@ export async function setNorthwindLook(
             published = true;
         },
         restore: async () => {
-            await nw.put(`/sites/${site.id}/style`, style);
+            const back = await ownerPage.request.put(
+                `${urls.API_URL}/organizations/${NORTHWIND_ORG}/sites/${site.id}/style`,
+                { headers: nw.headers, data: style },
+            );
+            expect(back.ok(), `${await back.text()}${HINT}`).toBe(true);
             if (published) {
                 await nw.post(`/sites/${site.id}/publish`, { override: true });
             }
