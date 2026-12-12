@@ -8,6 +8,8 @@ import {
     parseLook,
 } from "@saroh/templates";
 
+import { isTestRun } from "../../common/test-run";
+import { declaredNodeEnv, env } from "../../env";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
 import type { SiteStyle } from "./site-style";
@@ -84,7 +86,7 @@ export async function assertLookAllowed(
         select: { style: true },
     });
     if (storedLook(site?.style) === look) return;
-    const offered = isLookOffered(look ?? "classic");
+    const offered = isLookOffered(look ?? "classic") || everyLookOffered();
     if (offered && (!look || (await looksRolloutOn(organizationId)))) return;
     // Only now the live snapshot, which is the larger read.
     const live = await prisma.site.findFirst({
@@ -107,6 +109,17 @@ export async function assertLookAllowed(
                   message: LOOK_NOT_OFFERED,
                   details: { field: "look", code: LOOK_HIDDEN },
               },
+    );
+}
+
+/**
+ * The browser stack's switch (`LOOKS_ALL_OFFERED=1`, test only): a save may
+ * switch to a hidden look, so a spec can set Folio or Live on a site.
+ */
+function everyLookOffered(): boolean {
+    return (
+        env.LOOKS_ALL_OFFERED === "1" &&
+        isTestRun({ nodeEnvs: [declaredNodeEnv, env.NODE_ENV], ci: env.CI })
     );
 }
 

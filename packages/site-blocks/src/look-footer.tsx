@@ -612,7 +612,7 @@ export function BoardFooter({
             basePath={basePath}
             heading={words?.account ?? CHROME_WORD_DEFAULTS.account}
             headingClassName={`${CHOSEN_FOOTER_HEADING} mb-3`}
-            linkClassName="focus-visible:ring-site-footer-fg inline-flex min-h-9 items-center rounded-sm underline decoration-transparent decoration-1 underline-offset-[3px] hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-site-footer-bg"
+            linkClassName="focus-visible:ring-site-footer-fg coarse:min-h-11 coarse:min-w-11 inline-flex min-h-9 items-center rounded-sm max-[699px]:min-h-11 max-[699px]:min-w-11 underline decoration-transparent decoration-1 underline-offset-[3px] hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-site-footer-bg"
             listClassName="m-0 -mt-1.5 grid list-none gap-0.5 p-0"
             everyTab
         />

@@ -26,6 +26,14 @@ import { useSession } from "./sessions";
  * Northwind, so no plan row is asked. A spec that turns it on and wants a
  * look saved grants the row with `grantNorthwindThemes`.
  *
+ * Only Quiet is offered since 10 Dec (DEC-295): Folio, Live and Classic
+ * are hidden, and the API refuses switching to one. The browser stack's
+ * API runs with `LOOKS_ALL_OFFERED=1` (test only, CI and `prepush`), so
+ * this helper can still set a hidden look and put Classic back: a site
+ * that has one keeps rendering it, and these specs check that it does.
+ * The refusal itself is `site-looks.db.spec.ts`'s, and the editor's row
+ * offering only Quiet is `site-looks-picker.spec.ts`'s.
+ *
  * A spec that uses it changes Northwind's site style, so it is tagged
  * `@serial` (the saroh-browser-tests skill), and calls `restore()` in a
  * `finally` or an `afterEach`.
@@ -67,6 +75,10 @@ export interface NorthwindLook {
 
 const FLAG = "SITE_LOOKS";
 
+/** Said beside a refusal: the stack's API needs the test-only switch. */
+const HINT =
+    " (a hidden look, Classic among them, needs LOOKS_ALL_OFFERED=1 on the stack's API, DEC-295)";
+
 /**
  * Turn `SITE_LOOKS` on for Northwind and give its website `look` (or
  * Classic, for null), in the draft. See the module comment.
@@ -100,7 +112,7 @@ export async function setNorthwindLook(
             },
         );
     const saved = await saveLook(look);
-    expect(saved.ok(), await saved.text()).toBe(true);
+    expect(saved.ok(), `${await saved.text()}${HINT}`).toBe(true);
 
     let published = false;
     return {
@@ -113,7 +125,11 @@ export async function setNorthwindLook(
             published = true;
         },
         restore: async () => {
-            await nw.put(`/sites/${site.id}/style`, style);
+            const back = await ownerPage.request.put(
+                `${urls.API_URL}/organizations/${NORTHWIND_ORG}/sites/${site.id}/style`,
+                { headers: nw.headers, data: style },
+            );
+            expect(back.ok(), `${await back.text()}${HINT}`).toBe(true);
             if (published) {
                 await nw.post(`/sites/${site.id}/publish`, { override: true });
             }
