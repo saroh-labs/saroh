@@ -86,16 +86,19 @@ test("a toolbar choice moves the previews and the address, and a reload keeps it
     const hero = page.getByTitle(/^Top of the page, /);
     // The recommended layout leads (KTD-3).
     await expect(hero).toHaveAttribute("src", /variant=split/);
+    // Quiet is the one look offered (DEC-295), so the choice is a
+    // component style: Cards, under Component styles.
+    await page.getByRole("button", { name: "Component styles" }).click();
     await page
-        .getByRole("radiogroup", { name: "Look" })
-        .getByRole("radio", { name: "Live" })
+        .getByRole("radiogroup", { name: "Cards" })
+        .getByRole("radio", { name: "Flat" })
         .click();
-    await expect(hero).toHaveAttribute("src", /look=live/);
-    await expect(page).toHaveURL(/look=live/);
+    await expect(hero).toHaveAttribute("src", /cards=flat/);
+    await expect(page).toHaveURL(/cards=flat/);
     await page.reload();
     await expect(page.getByTitle(/^Top of the page, /)).toHaveAttribute(
         "src",
-        /look=live/,
+        /cards=flat/,
     );
     // The preview drew: its frame is measured, with no failure note.
     await page.getByTitle(/^Top of the page, /).scrollIntoViewIfNeeded();

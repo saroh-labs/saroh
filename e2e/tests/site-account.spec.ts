@@ -111,7 +111,10 @@ test.describe("the account area (A5)", () => {
         await sheet.getByRole("button", { name: "Save" }).click();
         await expect(page.getByText("Saved.")).toBeVisible();
         await page.reload();
-        await expect(page.getByText("Asha Rao")).toBeVisible();
+        // The side menu says the name too; the details card is the one saved.
+        await expect(
+            page.getByRole("main").getByText("Asha Rao"),
+        ).toBeVisible();
 
         // The site's own header and footer stay around the account (owner,
         // 10 Dec): their initials, and "My account" beside them (a screen
@@ -240,7 +243,9 @@ test.describe("the account area (A5)", () => {
         await page.getByRole("button", { name: "Sign in" }).first().click();
         await signInOnSheet(page, email);
         await page.goto(`${SITE}/account/me`);
+        // Details has its own Signing out card beside the menu's Sign out.
         await page
+            .getByRole("region", { name: "Signing out" })
             .getByRole("button", { name: "Sign out", exact: true })
             .click();
         await expect(page).toHaveURL(`${SITE}/`);
