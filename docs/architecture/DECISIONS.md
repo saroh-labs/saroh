@@ -3731,3 +3731,14 @@ yearly offer price
 - Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
 - Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
 - Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).
+
+## DEC-296 The API works without a published Saroh website: services, slots and plans first, then the shop and posts
+
+**Status: Accepted — 2026-12-12** · owner (12 Dec 2026: "in order to book any service we need the booking page or website to be published … and we dont want to use the Website"; chose C, A then B)
+
+- Context: taking a booking through the storefront API needs no site, but every storefront read that starts from the business's site (`StorefrontService.site()`) refuses one that isn't published, so a business on its own website can't even list what to book.
+- Decision: **A** first: services, slots and plans answer from the business whether its site is published, unpublished or missing. **B** next: the shop and posts the same way.
+- Unchanged: a paused, closing or deleted business answers nothing new; only services shown online and plans on sale are listed; an unpublished site is still not served anywhere; every `hostedUrl` is null until the site is published.
+- B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
+- Still open (owner, before B): for a business with no Saroh site, whether the API reads its main location directly or Saroh makes an invisible site that points at one.
+- Plan: private, saroh-internal `plans/api-without-website/plan.md`.
