@@ -9,6 +9,7 @@ import type { PublicVisit } from "../lib/public-visit";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 
 /**
  * `hours` v1 — the week's opening hours on their own, read live (industry
@@ -228,20 +229,35 @@ export default function HoursSection({
     );
 
     return (
-        <Frame title={title}>
-            {status ? (
-                <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                    <span
-                        aria-hidden="true"
-                        className={cn(
-                            "inline-block size-2 rounded-full",
-                            status.open ? "bg-site-status" : "bg-site-muted",
-                        )}
-                    />
-                    {openStateText(status)}
-                </p>
-            ) : null}
-            <table className="w-full max-w-md border-collapse text-left text-[15px]">
+        <Frame
+            title={title}
+            aside={
+                status || address ? (
+                    <div className="grid justify-items-start gap-3">
+                        {status ? (
+                            <p className="flex items-center gap-2 text-sm font-semibold">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        "inline-block size-2 rounded-full",
+                                        status.open
+                                            ? "bg-site-status"
+                                            : "bg-site-muted",
+                                    )}
+                                />
+                                {openStateText(status)}
+                            </p>
+                        ) : null}
+                        {address ? (
+                            <address className="text-site-muted whitespace-pre-line text-[15px] not-italic leading-relaxed">
+                                {address}
+                            </address>
+                        ) : null}
+                    </div>
+                ) : null
+            }
+        >
+            <table className="border-site-border w-full border-collapse border-t text-left text-[15px] md:text-[18px]">
                 <caption className="sr-only">{title}</caption>
                 <tbody>
                     {lines.map((row) => {
@@ -251,12 +267,12 @@ export default function HoursSection({
                             <tr
                                 key={row.days[0]}
                                 aria-current={isToday ? "date" : undefined}
-                                className="border-site-border border-b last:border-b-0"
+                                className="border-site-border border-b"
                             >
                                 <th
                                     scope="row"
                                     className={cn(
-                                        "py-2 pr-6 font-semibold",
+                                        "w-[40%] py-3 pr-6 font-semibold md:py-4",
                                         row.hours === null && "text-site-muted",
                                     )}
                                 >
@@ -269,7 +285,8 @@ export default function HoursSection({
                                 </th>
                                 <td
                                     className={cn(
-                                        "py-2 text-right tabular-nums",
+                                        "py-3 tabular-nums md:py-4",
+                                        isToday && "font-semibold",
                                         row.hours === null && "text-site-muted",
                                     )}
                                 >
@@ -280,31 +297,38 @@ export default function HoursSection({
                     })}
                 </tbody>
             </table>
-            {address ? (
-                <address className="text-site-body mt-4 max-w-md whitespace-pre-line text-[14.5px] not-italic leading-relaxed">
-                    {address}
-                </address>
-            ) : null}
         </Frame>
     );
 }
 
+/**
+ * Board FTB-VisitUs C (DEC-295): the heading at the section size, with
+ * whether it is open and the address under it, on the left; the week on
+ * the right. Stacked on a phone.
+ */
 function Frame({
     title,
+    aside = null,
     children,
 }: {
     title: string;
+    aside?: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
-        <section className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <h2
-                data-site-title=""
-                className="font-site-heading mb-3 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            >
-                {title}
-            </h2>
-            {children}
+        <section
+            className={cn(
+                LAYOUT_SECTION,
+                "text-site-fg grid items-start gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12 lg:gap-16",
+            )}
+        >
+            <div className="grid content-start gap-4">
+                <h2 data-site-title="" className={layoutH2()}>
+                    {title}
+                </h2>
+                {aside}
+            </div>
+            <div className="min-w-0">{children}</div>
         </section>
     );
 }

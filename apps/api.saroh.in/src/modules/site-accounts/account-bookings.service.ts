@@ -20,6 +20,7 @@ import type { BookingLocationType } from "../bookings/dto";
 import { loadRulesFor } from "../bookings/person-rules";
 import { bookVisit, refuseClosedTreatment } from "../bookings/visits";
 import { PaymentsService } from "../payments/payments.service";
+import { payBookingLink, withPayOnline } from "./account-booking-pay";
 import type { Ctx, Row } from "./account-booking-rules";
 import {
     businessName,
@@ -130,10 +131,18 @@ export class AccountBookingsService {
         const upcoming = await Promise.all(
             comingUp.map((row) => this.rowWithActions(ctx, row, rules, now)),
         );
+        const shown = await withPayOnline(ctx.organizationId, [
+            ...comingUp.map((row, i) => [row, upcoming[i]] as const),
+            ...past.map(
+                (row) => [row, bookingRowView(row, undefined, now)] as const,
+            ),
+        ]);
         return {
-            comingUp: upcoming,
-            past: past.map((row) => bookingRowView(row)),
-            cancelled: cancelled.map((row) => bookingRowView(row)),
+            comingUp: shown.slice(0, upcoming.length),
+            past: shown.slice(upcoming.length),
+            cancelled: cancelled.map((row) =>
+                bookingRowView(row, undefined, now),
+            ),
             treatments,
         };
     }
@@ -146,7 +155,23 @@ export class AccountBookingsService {
     ): Promise<AccountBookingRow> {
         const row = await this.ownRow(ctx, ref);
         const rules = await loadBookingRules(prisma, ctx.organizationId);
-        return this.rowWithActions(ctx, row, rules, now);
+        const view = await this.rowWithActions(ctx, row, rules, now);
+        const [shown = view] = await withPayOnline(ctx.organizationId, [
+            [row, view],
+        ]);
+        return shown;
+    }
+
+    /**
+     * "Pay ₹X": a fresh pay link for what is due on the customer's own
+     * booking (`account-booking-pay.ts`).
+     */
+    pay(
+        ctx: Ctx,
+        ref: string,
+        now: Date = new Date(),
+    ): Promise<{ url: string }> {
+        return payBookingLink(ctx, ref, now);
     }
 
     /**
@@ -257,7 +282,11 @@ export class AccountBookingsService {
                 ),
         );
         const after = await this.ownRow(ctx, ref);
-        return cancelResultView(bookingRowView(after), done.money, done.told);
+        return cancelResultView(
+            bookingRowView(after, undefined, now),
+            done.money,
+            done.told,
+        );
     }
 
     // ---- A treatment's next visit (E9, E10) ------------------------------
@@ -379,7 +408,7 @@ export class AccountBookingsService {
             row.startAt.getTime() <= now.getTime() ||
             row.courseEnrollmentId
         ) {
-            return bookingRowView(row);
+            return bookingRowView(row, undefined, now);
         }
         const late = isLateCancel(row, now, rules);
         const closedTreatment =
@@ -393,9 +422,13 @@ export class AccountBookingsService {
               : row.service.capacity > 1
                 ? "page"
                 : "sheet";
-        return bookingRowView(row, {
-            move,
-            cancel: await cancelTerms(ctx, row, rules, late),
-        });
+        return bookingRowView(
+            row,
+            {
+                move,
+                cancel: await cancelTerms(ctx, row, rules, late),
+            },
+            now,
+        );
     }
 }

@@ -26,6 +26,7 @@ import {
 } from "../account/sign-in-sheet";
 import { cn } from "../lib/utils";
 import { useTestRelease } from "../test-release/context";
+import type { BookStyles } from "./look-styles";
 import { lookField, lookFieldBad, lookLink } from "./look-styles";
 
 /**
@@ -73,14 +74,22 @@ export function waitClock(seconds: number): string {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+const LOOK_FIELDS = {
+    field: lookField,
+    fieldBad: lookFieldBad,
+    link: lookLink,
+};
+
 export function InlineCode({
     ids,
     options,
     api,
     onSignedIn,
     onSent,
+    onCanSend,
     handle,
     askName = false,
+    shape = LOOK_FIELDS,
 }: {
     /** The flow's `useId()`, so each field's id is its own. */
     ids: string;
@@ -92,12 +101,20 @@ export function InlineCode({
      * sign-in page (U12) hides its "Send me a code" then.
      */
     onSent?: (sent: boolean) => void;
+    /**
+     * Whether `press` would send a code now: a whole address, the check
+     * passed where one is asked, and none on its way yet. A step's button
+     * looks live exactly then.
+     */
+    onCanSend?: (can: boolean) => void;
     handle?: Ref<InlineCodeHandle>;
     /**
      * Ask a new customer's name before handing them over. Off for
      * booking, whose Your details asks the name itself.
      */
     askName?: boolean;
+    /** Its fields and links: the looks' unless given (Classic's, plan U16). */
+    shape?: Pick<BookStyles, "field" | "fieldBad" | "link">;
 }) {
     const testRelease = useTestRelease() !== null;
     const emailField = useRef<HTMLInputElement>(null);
@@ -162,6 +179,12 @@ export function InlineCode({
     }, [sentTo, resendAt, now]);
 
     const ready = looksLikeEmail(email) && (!siteKey || token !== null);
+    const canSend = ready && sentTo === null;
+    useEffect(() => {
+        onCanSend?.(canSend);
+        // Told when it changes, not when the caller's function does.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [canSend]);
 
     async function send(force = false) {
         const address = email.trim();
@@ -305,7 +328,7 @@ export function InlineCode({
                         void send();
                     }}
                     className={cn(
-                        lookField,
+                        shape.field,
                         "min-w-0 flex-1",
                         sent && "text-site-body",
                     )}
@@ -315,7 +338,7 @@ export function InlineCode({
                         type="button"
                         onClick={change}
                         aria-label={`Change email, ${sentTo}`}
-                        className={cn(lookLink, "shrink-0")}
+                        className={cn(shape.link, "shrink-0")}
                     >
                         Change
                     </button>
@@ -360,9 +383,9 @@ export function InlineCode({
                         aria-invalid={wrong ? true : undefined}
                         aria-describedby={codeHint}
                         className={cn(
-                            lookField,
+                            shape.field,
                             "mt-1.5 w-full tracking-[0.4em]",
-                            wrong && lookFieldBad,
+                            wrong && shape.fieldBad,
                         )}
                     />
                     <p
@@ -387,7 +410,7 @@ export function InlineCode({
                             onClick={resend}
                             aria-disabled={waiting > 0 || busy !== null}
                             className={cn(
-                                lookLink,
+                                shape.link,
                                 (waiting > 0 || busy !== null) &&
                                     "text-site-muted cursor-default no-underline",
                             )}

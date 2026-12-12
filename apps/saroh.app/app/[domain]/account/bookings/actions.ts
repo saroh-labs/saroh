@@ -6,6 +6,7 @@ import type {
     AccountTimesAnswer,
     AccountVisitAnswer,
     LeaveResult,
+    PayNowResult,
 } from "@saroh/site-blocks";
 
 import { accountAreaOn } from "@/lib/account-area";
@@ -15,7 +16,7 @@ import {
     isTreatment,
     timesResult,
 } from "@/lib/account-bookings-shape";
-import { refusalMessage } from "@/lib/account-shape";
+import { payNowAnswer, refusalMessage } from "@/lib/account-shape";
 import { accountFetch } from "@/lib/customer-session";
 import { siteOrigin } from "@/lib/origin";
 import { testMode } from "@/lib/test-release";
@@ -137,6 +138,33 @@ export async function cancelBooking(ref: string): Promise<AccountCancelAnswer> {
         cancelResult,
     );
     return got.ok ? { ok: true, result: got.value } : got;
+}
+
+/**
+ * "Pay ₹X" on a booking with money due (owner, 10 Dec): the API makes a
+ * pay link that moment for the booking it finds by its ref **and** the
+ * signed-in customer, for the amount it works out itself (nothing about
+ * money is sent from here), and this answers only ever with a pay page's
+ * address (`payNowAnswer`).
+ */
+export async function payBookingNow(ref: string): Promise<PayNowResult> {
+    if (!(await siteOrigin()) || !accountAreaOn()) {
+        return { ok: false, message: OFFLINE };
+    }
+    if (await testMode()) return TEST_RELEASE_REFUSAL;
+    const id = cleanRef(ref);
+    if (!id) return { ok: false, message: OFFLINE };
+    const call = await accountFetch(`me/bookings/${id}/pay`, {
+        method: "POST",
+        body: {},
+    });
+    if (!call?.ok) return { ok: false, message: OFFLINE };
+    if (call.res.status === 404) return { ok: false, message: GONE };
+    return payNowAnswer(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        OFFLINE,
+    );
 }
 
 export async function visitTimes(

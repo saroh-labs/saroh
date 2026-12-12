@@ -78,12 +78,12 @@ export function ServicesMenu({
     return (
         <div
             data-services-menu=""
-            className="mt-8 grid gap-x-12 gap-y-6 md:grid-cols-2"
+            className="mt-8 grid gap-x-16 gap-y-10 md:mt-10 md:grid-cols-2"
         >
             {groups.map((group, g) => (
                 <section key={group.name ?? g} className="min-w-0">
                     {group.name ? (
-                        <h3 className="font-site-heading text-site-fg border-site-fg mb-1 border-b-[1.5px] pb-1.5 text-[calc(1.1875rem*var(--site-heading-scale))] font-semibold">
+                        <h3 className="font-site-heading text-site-fg mb-2 text-[calc(1.75rem*var(--site-heading-scale))] font-semibold leading-tight">
                             {group.name}
                         </h3>
                     ) : null}
@@ -105,10 +105,10 @@ export function ServicesMenu({
                             return (
                                 <li
                                     key={service.id}
-                                    className="border-site-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 border-b py-1.5 last:border-b-0"
+                                    className="border-site-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-0.5 border-b py-3.5"
                                 >
                                     <span className="flex min-w-0 items-baseline gap-2">
-                                        <span className="text-site-fg min-w-0 text-[16px] font-medium [overflow-wrap:anywhere]">
+                                        <span className="font-site-heading text-site-fg min-w-0 text-[calc(1.3125rem*var(--site-heading-scale))] [overflow-wrap:anywhere]">
                                             {service.name}
                                         </span>
                                         {price ? (
@@ -117,7 +117,7 @@ export function ServicesMenu({
                                                     aria-hidden="true"
                                                     className="border-site-border min-w-4 flex-1 -translate-y-1 border-b-[1.5px] border-dotted"
                                                 />
-                                                <span className="text-site-fg shrink-0 whitespace-nowrap text-[16px] font-semibold tabular-nums">
+                                                <span className="text-site-fg shrink-0 whitespace-nowrap text-[17px] font-semibold tabular-nums">
                                                     {price}
                                                 </span>
                                             </>
@@ -145,7 +145,7 @@ export function ServicesMenu({
                                             {book}
                                         </span>
                                     )}
-                                    <span className="text-site-muted col-start-1 flex flex-wrap gap-x-2 text-[13px] leading-snug">
+                                    <span className="text-site-muted col-start-1 flex flex-wrap gap-x-2 text-[15px] leading-snug">
                                         <span>
                                             {formatDuration(
                                                 service.durationMinutes,

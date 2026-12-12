@@ -245,6 +245,21 @@ describe("Classic's gallery", () => {
         expect(screen.queryAllByRole("button")).toHaveLength(0);
         expect(document.querySelector("[data-site-look-gallery]")).toBeNull();
     });
+
+    it("draws a carousel as the board's row: arrows, and photos off the right edge", () => {
+        page([gallery({ variant: "carousel" })]);
+        expect(
+            screen.getByRole("button", { name: "More photos" }),
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: "Earlier photos" }),
+        ).toBeTruthy();
+        const row = document.querySelector("[data-gallery-carousel] ul");
+        expect(row?.className).toContain("overflow-x-auto");
+        // Lined up with the column on the left, nothing holding it on the right.
+        expect(row?.className).toContain("pl-[max(var(--gallery-gutter)");
+        expect(row?.closest("section")?.className).not.toContain("max-w-");
+    });
 });
 
 // ── Timetable ───────────────────────────────────────────────────────────
@@ -709,6 +724,10 @@ describe.each(LOOKS)("%s: the journal", (look) => {
         expect(container.querySelector("img")?.className).toContain(
             "rounded-site-photo",
         );
+        // Left-aligned under every look, Quiet's too (owner, 10 Dec).
+        expect(container.querySelector("article")?.outerHTML).not.toMatch(
+            /text-center|mx-auto/,
+        );
     });
 
     it("draws the archive as the look's rows, every post dated", () => {
@@ -826,16 +845,17 @@ describe("Live's plans and packs: one row (VB01)", () => {
     };
     it("draws the pack, then the ink membership, in the plans' one row", () => {
         const { container } = page([plans, packs], "live", feeds);
-        const lists = container.querySelectorAll(
-            "[data-site-look-prices] ul:not([data-price-rules])",
+        const row = must(
+            container.querySelector("[data-plan-column]")?.parentElement,
         );
-        expect(lists).toHaveLength(1);
-        const cards = lists[0].querySelectorAll(
-            "[data-pack-column], [data-plan-column]",
+        const cards = row.querySelectorAll(
+            ":scope > [data-pack-column], :scope > [data-plan-column]",
         );
         expect(cards[0]).toHaveAttribute("data-pack-column");
         expect(cards[1]).toHaveAttribute("data-plan-column");
-        expect(cards[1].className).toContain("bg-site-cta-bg");
+        // The highlighted plan on the accent, as every look draws it
+        // (DEC-295, board FTS-Plans A).
+        expect(cards[1].className).toContain("bg-site-accent");
         // Its one filled button stays the plan's Join.
         expect(container.querySelectorAll("[data-site-primary]")).toHaveLength(
             1,
@@ -846,9 +866,9 @@ describe("Live's plans and packs: one row (VB01)", () => {
     it("keeps two sections under Folio and Quiet", () => {
         for (const look of ["folio", "quiet"] as const) {
             const { container, unmount } = page([plans, packs], look, feeds);
-            expect(
-                container.querySelectorAll("[data-site-look-prices]"),
-            ).toHaveLength(2);
+            const plan = must(container.querySelector("[data-plan-column]"));
+            const pack = must(container.querySelector("[data-pack-column]"));
+            expect(plan.closest("section")).not.toBe(pack.closest("section"));
             unmount();
         }
     });

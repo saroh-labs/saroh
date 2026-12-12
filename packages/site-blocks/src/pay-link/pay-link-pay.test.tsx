@@ -7,7 +7,10 @@ import type {
     CheckoutRequest,
     OpenCheckout,
 } from "../booking-flow/checkout";
-import { STANDING_POLL_MS, STANDING_POLL_TRIES } from "../shop/checkout-sheet";
+import {
+    STANDING_POLL_MS,
+    STANDING_POLL_TRIES,
+} from "../shop/checkout-helpers";
 import type { PayLinkStart } from "./pay-link-pay";
 import { PayLinkPay } from "./pay-link-pay";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { LookId } from "@saroh/block-contract";
 import { phoneNumberProblem } from "@saroh/block-contract";
 import type { Ref } from "react";
 
@@ -13,9 +14,9 @@ import { cn } from "../lib/utils";
 import { SitePhoneInput } from "../phone-input";
 import type { InlineCodeHandle } from "./inline-code";
 import { InlineCode } from "./inline-code";
-import { lookField, lookFieldBad, lookLink } from "./look-styles";
+import { bookStyles } from "./look-styles";
 import type { BookingWhere } from "./model";
-import { WhereAndNote } from "./steps/where-and-note";
+import { WhereAndNote } from "./where-and-note";
 
 /**
  * Your details in a look (DEC-172, KD9, U10): signed in, "Booking as Asha
@@ -25,6 +26,7 @@ import { WhereAndNote } from "./steps/where-and-note";
  */
 
 export function LookDetails({
+    look,
     ids,
     business,
     customer,
@@ -35,12 +37,14 @@ export function LookDetails({
     onNotYou,
     signIn,
     codeRef,
+    onCanSend,
     onSignedIn,
     phone,
     onPhone,
     where,
     forWaitlist,
 }: {
+    look?: LookId;
     ids: string;
     business: string;
     customer: SignedInCustomer | null;
@@ -51,6 +55,8 @@ export function LookDetails({
     onNotYou: () => void;
     signIn: { options: SignInOptions; api: SignInApi };
     codeRef: Ref<InlineCodeHandle>;
+    /** Whether the code field would send a code now (`InlineCode`). */
+    onCanSend?: (can: boolean) => void;
     onSignedIn: (who: SignedInCustomer) => void;
     phone: string;
     onPhone: (phone: string) => void;
@@ -65,6 +71,7 @@ export function LookDetails({
     /** A full class's line: who they are is all it needs. */
     forWaitlist: boolean;
 }) {
+    const shape = bookStyles(look);
     // Asked of everyone not signed in (the words are the same for every
     // email), and after signing in only of an account with no name.
     const asksName = !customer?.name;
@@ -101,7 +108,7 @@ export function LookDetails({
                         type="button"
                         onClick={onNotYou}
                         aria-disabled={signingOut}
-                        className={cn(lookLink, signingOut && "opacity-60")}
+                        className={cn(shape.link, signingOut && "opacity-60")}
                     >
                         Not you?
                     </button>
@@ -126,9 +133,9 @@ export function LookDetails({
                             nameBad ? `${ids}-name-error` : undefined
                         }
                         className={cn(
-                            lookField,
+                            shape.field,
                             "mt-1.5 w-full",
-                            nameBad && lookFieldBad,
+                            nameBad && shape.fieldBad,
                         )}
                     />
                     {nameBad ? (
@@ -149,6 +156,8 @@ export function LookDetails({
                     api={signIn.api}
                     onSignedIn={onSignedIn}
                     handle={codeRef}
+                    onCanSend={onCanSend}
+                    shape={shape}
                 />
             )}
 
@@ -167,10 +176,10 @@ export function LookDetails({
                         <SitePhoneInput
                             id={`${ids}-phone`}
                             className="mt-1.5"
-                            box={cn(lookField, "w-full")}
+                            box={cn(shape.field, "w-full")}
                             value={phone}
                             onValueChange={onPhone}
-                            placeholder={`So ${business} can call you`}
+                            placeholder="So we can call you"
                             invalid={Boolean(phoneError)}
                             describedBy={
                                 phoneError ? `${ids}-phone-error` : undefined

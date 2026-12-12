@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isOfferedForNewSites } from "@saroh/templates";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -201,11 +202,17 @@ export const newSiteServer: ServerRead<Record<string, never>, NewSiteScreen> = {
     read: newSiteRead,
     service: async () => {
         const [templates, defaults, modules] = await Promise.all([
+            // Complete only (DEC-295): the catalogue still names every
+            // template, for the sites built from the hidden ones.
             templateChoiceOn()
-                ? listTemplates().catch((error: unknown): null => {
-                      unstable_rethrow(error);
-                      return null;
-                  })
+                ? listTemplates()
+                      .then((all) =>
+                          all.filter((t) => isOfferedForNewSites(t.id)),
+                      )
+                      .catch((error: unknown): null => {
+                          unstable_rethrow(error);
+                          return null;
+                      })
                 : Promise.resolve<Template[]>([]),
             // The business's own address, or a free one like it (DEC-069, L5).
             getNewSiteDefaults(),

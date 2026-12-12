@@ -7,8 +7,8 @@ import {
     Optional,
     ServiceUnavailableException,
 } from "@nestjs/common";
-import { firstPhotoOf } from "@saroh/block-contract";
-import type { PageKind } from "@saroh/database";
+import { firstPhotoOf, unknownVariantError } from "@saroh/block-contract";
+import type { PageKind, RouteModuleStates } from "@saroh/database";
 import {
     getSectionContract,
     parseSectionContent,
@@ -37,6 +37,7 @@ import {
     authorize,
     ROLE_DENIED,
 } from "../organizations/organization-policy";
+import { accountAreaOn } from "../site-accounts/account-area";
 import type { ChangeVerdict, UnitApproval } from "./change-approvals";
 import {
     APPROVAL_OFF_MESSAGE,
@@ -72,6 +73,7 @@ import type {
     UpdatePageDto,
     UpdateSiteSettingsDto,
 } from "./dto";
+import { FontMirrorService } from "./fonts/font-mirror.service";
 import { lockSite, putLive, readReviewStanding } from "./live-pointer";
 import {
     createModulePage,
@@ -83,6 +85,7 @@ import {
     addableModulePageKinds,
     packsBlockOffered,
     publicModulePageStates,
+    routeModuleStates,
 } from "./module-pages";
 import type { ModulePageKind } from "./page-kinds";
 import { isModulePageKind, MODULE_PAGE_DEFAULTS } from "./page-kinds";
@@ -657,6 +660,11 @@ export interface SiteDetailView {
      */
     packsBlockOffered: boolean;
     /**
+     * Whether the shop and bookings are on (KTD-9), for the editor's hint
+     * under a button's address: the pre-publish check reads the same.
+     */
+    routeModules: RouteModuleStates;
+    /**
      * How many sections publishing would change (#190). Null before the first
      * publish. See {@link SitesService.pendingSectionChanges} — every surface
      * that shows this number reads this one computation.
@@ -1055,6 +1063,10 @@ interface StoredSection {
 }
 
 /** The current draft's sections for `pageId`, by key (#275). */
+function variantOf(content: unknown): unknown {
+    return (content as { variant?: unknown } | null)?.variant;
+}
+
 async function storedDraftSectionsByKey(
     ctx: OrganizationContext,
     pageId: string,
@@ -1106,6 +1118,8 @@ export class SitesService {
         @Optional() private readonly activation?: ActivationEvents,
         /** The library photo a page's share image is chosen from (KTD-7). */
         @Optional() private readonly media?: MediaService,
+        /** Chosen Google families' files (DEC-295). */
+        @Optional() private readonly fonts?: FontMirrorService,
     ) {}
 
     /**
@@ -1733,12 +1747,16 @@ export class SitesService {
             }),
             style: parseSiteStyle(style),
             // The template's colourways join the choices (DEC-090).
-            styleOptions: siteStyleOptions(
-                templateColourways(
-                    recordedTemplate({ templateId, templateVersion }),
+            styleOptions: {
+                ...siteStyleOptions(
+                    templateColourways(
+                        recordedTemplate({ templateId, templateVersion }),
+                    ),
+                    templateStyleId,
                 ),
-                templateStyleId,
-            ),
+                // Brand offers the account's layouts only while it is on.
+                accountArea: accountAreaOn(),
+            },
             footer: parseSiteFooter(footer),
             footerPreview: sanitizedFooter(parseSiteFooter(footer)),
             navigation: parseSiteNavigation(navigation),
@@ -1762,6 +1780,7 @@ export class SitesService {
                   )
                 : [],
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
+            routeModules: await routeModuleStates(ctx.organizationId),
         };
     }
 
@@ -1925,6 +1944,9 @@ export class SitesService {
             select: { id: true },
         });
         await stampDraftEditors(prisma, siteId, ctx.userId, ["site:style"]);
+        // Its files are fetched in the background; the page sets the
+        // fallback stack until they are stored.
+        await this.fonts?.prepare(style.text);
         return { id: siteId, style };
     }
 
@@ -2345,12 +2367,22 @@ export class SitesService {
         await assertPageInSite(ctx, siteId, pageId);
 
         // Validate the entire list up front — reject before touching the DB.
-        const parsed = dto.sections.map((section) =>
+        const results = dto.sections.map((section) =>
             parseSectionContent(
                 section.type,
                 section.contractVersion,
                 section.content,
             ),
+        );
+        /*
+         * A layout this build doesn't know is refused HERE, where a merchant
+         * or agent writes, never in the contract: read and publish paths keep
+         * drawing the block's default (KTD-4).
+         */
+        const layoutErrors = dto.sections.map((section, index) =>
+            results[index].success
+                ? unknownVariantError(section.type, section.content)
+                : undefined,
         );
         /*
          * A section this request does not CHANGE is not re-validated (#275,
@@ -2364,9 +2396,25 @@ export class SitesService {
          * invalid can be ADDED this way. Read only when something fails, so
          * an ordinary save costs nothing extra.
          */
-        const stored = parsed.some((r) => !r.success)
-            ? await storedDraftSectionsByKey(ctx, pageId)
-            : new Map<string, StoredSection>();
+        const stored =
+            results.some((r) => !r.success) || layoutErrors.some(Boolean)
+                ? await storedDraftSectionsByKey(ctx, pageId)
+                : new Map<string, StoredSection>();
+        const parsed = dto.sections.map((section, index) => {
+            const layout = layoutErrors[index];
+            if (!layout) return results[index];
+            /*
+             * Only a CHANGE of layout is refused. A stored section whose
+             * layout this build lacks (say, after a rollback) can still have
+             * its words edited; a new section, or one switched to an unknown
+             * layout, cannot.
+             */
+            const was = section.key ? stored.get(section.key) : undefined;
+            return was?.type === section.type &&
+                variantOf(was.content) === variantOf(section.content)
+                ? results[index]
+                : ({ success: false, error: { message: layout } } as const);
+        });
         const seenKeys = new Set<string>();
         const validated = dto.sections.map((section, index) => {
             const result = parsed[index];
@@ -2706,6 +2754,7 @@ export class SitesService {
         );
 
         const publishedStyle = parseSiteStyle(site.style);
+        const fontFiles = this.fonts?.filesFor(publishedStyle.text) ?? [];
         const draftFooter = parseSiteFooter(site.footer);
         /*
          * The footer travels SANITIZED (#202).
@@ -2782,6 +2831,13 @@ export class SitesService {
                  * site's snapshot is byte for byte what it was.
                  */
                 ...(publishedStyle.look ? { look: publishedStyle.look } : {}),
+                /*
+                 * The chosen Google families' files on Saroh's storage
+                 * (DEC-295), for the renderer's `@font-face` rules. Only
+                 * when the site chose one: otherwise the snapshot is byte
+                 * for byte what it was.
+                 */
+                ...(fontFiles.length > 0 ? { fonts: fontFiles } : {}),
                 footer: publishedFooter,
                 /*
                  * The menu, RESOLVED (#206): page ids become paths and default
@@ -4417,6 +4473,8 @@ export class SitesService {
             footer: parseSiteFooter(site.footer),
             templateFooterLine: templateFooterLine(site),
             formerTemplateFooterLines: templateFormerFooterLines(site),
+            // A button to the shop or the booking page while it is off (KTD-9).
+            routes: await routeModuleStates(ctx.organizationId),
             pages: site.pages.map((page) => ({
                 id: page.id,
                 path: page.path,
@@ -4512,10 +4570,18 @@ export class SitesService {
         authorize(ctx, "site:update");
         await assertSiteInOrg(ctx, siteId);
 
-        // "/" is the home page's path and the home page already exists. Caught
-        // here so the merchant is told what is wrong rather than being handed
-        // a unique-constraint violation.
-        if (dto.path === "/") {
+        // "/" is the home page's path. Free only on a site with no home page
+        // (a bookings-only site, DEC-175), where the page made there is its
+        // home; else refused here so the merchant is told what is wrong
+        // rather than being handed a unique-constraint violation.
+        const homeWanted =
+            dto.path === "/" &&
+            !isModulePageKind(dto.kind) &&
+            !(await prisma.page.findFirst({
+                where: { siteId, isHome: true },
+                select: { id: true },
+            }));
+        if (dto.path === "/" && !homeWanted) {
             throw new BadRequestException(
                 "The path / already belongs to this site's home page. Choose another, for example /about.",
             );
@@ -4566,6 +4632,7 @@ export class SitesService {
                 : null;
             // A site with no pages yet: its first page is its home (owner, 22 Nov 2026).
             const firstPage =
+                homeWanted ||
                 (await tx.page.count({ where: { siteId } })) === 0;
             return tx.page.create({
                 data: {

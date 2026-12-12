@@ -1,13 +1,22 @@
 import { describe, expect, it } from "vitest";
 
+import type { BlockVariant } from "./fixtures";
 import { BLOCK_META } from "./fixtures";
-import { parseSectionContent, SECTION_TYPES } from "./section-contract";
+import {
+    getSectionContract,
+    latestContractVersion,
+    parseSectionContent,
+    SECTION_TYPES,
+} from "./section-contract";
 import { toRendered } from "./to-rendered";
 import {
     defaultVariant,
     isKnownVariant,
+    orderedVariants,
     productGridPhoneColumns,
     resolveVariant,
+    UNKNOWN_LAYOUT_MESSAGE,
+    unknownVariantError,
 } from "./variants";
 
 /**
@@ -689,5 +698,86 @@ describe("productGridPhoneColumns", () => {
             1,
         );
         expect(productGridPhoneColumns("default", {})).toBe(1);
+    });
+});
+
+/*
+ * KTD-3: every layout is open to everyone, the editor offers the
+ * recommended one first. The default is still the first DECLARED variant.
+ */
+const variantsOf = (type: (typeof SECTION_TYPES)[number]) =>
+    BLOCK_META[type].variants as readonly BlockVariant[];
+
+describe("recommended layouts", () => {
+    it.each([...SECTION_TYPES])("%s recommends exactly one layout", (type) => {
+        const recommended = variantsOf(type).filter((v) => v.recommended);
+        expect(recommended).toHaveLength(1);
+    });
+
+    it.each([...SECTION_TYPES])(
+        "%s offers the recommended first, then the rest as declared",
+        (type) => {
+            const ordered = orderedVariants(type).map((v) => v.id);
+            const rest = variantsOf(type)
+                .filter((v) => !v.recommended)
+                .map((v) => v.id);
+            expect(ordered.slice(1)).toEqual(rest);
+            expect(orderedVariants(type)[0].recommended).toBe(true);
+            expect(new Set(ordered).size).toBe(ordered.length);
+            // Ordering never moves the default.
+            expect(defaultVariant(type)).toBe(BLOCK_META[type].variants[0].id);
+        },
+    );
+
+    it("puts the 5 Dec picks first", () => {
+        expect(orderedVariants("hero")[0].id).toBe("split");
+        expect(orderedVariants("booking")[0].id).toBe("nextOpen");
+        expect(orderedVariants("visitUs")[0].id).toBe("map");
+        expect(orderedVariants("person")[0].id).toBe("team");
+    });
+
+    it.each([...SECTION_TYPES])(
+        "%s needs only fields its latest schema has",
+        (type) => {
+            const schema = getSectionContract(type, latestContractVersion(type))
+                ?.schema as unknown as { shape: Record<string, unknown> };
+            for (const v of variantsOf(type)) {
+                for (const need of v.needs ?? []) {
+                    expect(Object.keys(schema.shape)).toContain(need);
+                }
+            }
+        },
+    );
+});
+
+/* KTD-4: refused where a merchant or agent writes, never on read. */
+describe("unknownVariantError", () => {
+    it("passes a known layout", () => {
+        expect(
+            unknownVariantError("hero", { variant: "split" }),
+        ).toBeUndefined();
+    });
+
+    it("passes content that names none", () => {
+        expect(unknownVariantError("hero", { heading: "Hi" })).toBeUndefined();
+    });
+
+    it("refuses a layout this build lacks, in a merchant's words", () => {
+        expect(unknownVariantError("hero", { variant: "nope" })).toBe(
+            UNKNOWN_LAYOUT_MESSAGE,
+        );
+        expect(UNKNOWN_LAYOUT_MESSAGE).toBe(
+            "That layout isn't available for this section.",
+        );
+    });
+
+    it("leaves an unknown type to the contract", () => {
+        expect(unknownVariantError("nope", { variant: "x" })).toBeUndefined();
+    });
+
+    it("leaves the read path alone: a stored unknown layout still parses and resolves", () => {
+        const content = { variant: "nope", heading: "Fresh bread" };
+        expect(parseSectionContent("hero", 2, content).success).toBe(true);
+        expect(resolveVariant("hero", content)).toBe(defaultVariant("hero"));
     });
 });

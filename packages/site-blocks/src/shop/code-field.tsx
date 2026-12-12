@@ -27,6 +27,23 @@ export function cleanCode(raw: string): string | null {
 }
 
 /**
+ * A typed code as Apply takes it: the tidied code, or why it isn't one.
+ * The bag and the checkout both apply codes through this.
+ */
+export function readCode(
+    raw: string,
+): { code: string; error: null } | { code: null; error: string } {
+    const code = cleanCode(raw);
+    if (code) return { code, error: null };
+    return {
+        code: null,
+        error: raw.trim()
+            ? "That isn't a code this shop has. Check it and try again."
+            : "Type your code first.",
+    };
+}
+
+/**
  * Whether the quote on screen has judged the code applied in the bag yet:
  * until it has, its total isn't the one the customer would pay.
  */

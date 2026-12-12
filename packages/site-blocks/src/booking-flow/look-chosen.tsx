@@ -1,8 +1,10 @@
 "use client";
 
+import type { LookId } from "@saroh/block-contract";
+
 import { timeWords } from "../lib/clock";
 import { serviceShort } from "./look-steps";
-import { lookLink } from "./look-styles";
+import { bookStyles } from "./look-styles";
 import type { LookStep } from "./look-words";
 import { momentText } from "./look-words";
 import type { BookingPageData, BookingStart } from "./model";
@@ -12,10 +14,11 @@ import { SentencePicker } from "./sentence-picker";
 import type { BookingFlowEngine } from "./use-booking-flow";
 
 /**
- * What is chosen so far, over a look's step (DEC-172, U10): Folio's
- * sentence (each phrase a list to change it), Quiet's line ("Private
- * session · with Meera · Thu 22 Oct, 8 am") and Live's chips; and, for
- * Live on a desk, the steps already answered above the one being asked.
+ * What is chosen so far, over a step: board C's chips on a phone (U11).
+ * The parked frames' own (DEC-172, U10) stay beside them: Folio's
+ * sentence (each phrase a list to change it) and Quiet's line ("Private
+ * session · with Meera · Thu 22 Oct, 8 am"). On a desk, the steps already
+ * answered sit above the one being asked (`AnsweredSoFar`).
  */
 
 export interface ChosenProps {
@@ -133,7 +136,9 @@ export function ChosenSoFar({
     }
     function startOptions() {
         return startsShown()
-            .filter((x) => !times.isClass || (x.placesLeft ?? 0) > 0)
+            .filter(
+                (x) => !x.own && (!times.isClass || (x.placesLeft ?? 0) > 0),
+            )
             .map((x) => ({
                 id: x.startAt,
                 label: times.isClass
@@ -153,46 +158,71 @@ export function ChosenSoFar({
     );
 }
 
-/** Live on a desk: the steps answered, above the one asked (B16). */
-export function LiveAnswered({
+/**
+ * On a desk (board C `.ans`): the steps answered, each a hairline row with
+ * Change, above the one being asked — What; then Who; then When.
+ */
+export function AnsweredSoFar({
+    look,
     flow,
     view,
     who,
     personName,
     go,
-}: Pick<ChosenProps, "flow" | "view" | "who" | "personName" | "go">) {
-    const { service } = flow.times;
-    const answered = (step: LookStep, title: string, value: string) => (
-        <div
-            key={step}
-            className="bg-site-surface border-site-border rounded-site-s flex items-center gap-4 border p-4"
-        >
-            <div className="min-w-0 flex-1">
-                <p className="text-site-muted text-[13px] font-semibold">
-                    {title}
-                </p>
-                <p className="text-[15.5px] font-semibold">{value}</p>
-            </div>
-            <button
-                type="button"
-                onClick={() => go(step)}
-                aria-label={`Change ${title.toLowerCase()}, ${value}`}
-                className={lookLink}
-            >
-                Change
-            </button>
+}: Pick<ChosenProps, "flow" | "view" | "who" | "personName" | "go"> & {
+    look?: LookId;
+}) {
+    const { service, zone } = flow.times;
+    const chosen = flow.chosenStart;
+    const link = bookStyles(look).link;
+    if (!service || !view || view === "what") return null;
+    const order: LookStep[] = ["what", "who", "when", "details", "pay"];
+    const before = (step: LookStep) =>
+        order.indexOf(step) < order.indexOf(view);
+    const rows: [LookStep, string, string][] = [
+        ["what", "What", service.name],
+        ...(who && before("who")
+            ? [
+                  ["who", "Who", personName ?? "Anyone free"] as [
+                      LookStep,
+                      string,
+                      string,
+                  ],
+              ]
+            : []),
+        ...(chosen && before("when")
+            ? [
+                  ["when", "When", momentText(chosen.startAt, zone)] as [
+                      LookStep,
+                      string,
+                      string,
+                  ],
+              ]
+            : []),
+    ];
+    return (
+        <div className="border-site-border border-t">
+            {rows.map(([step, title, value]) => (
+                <div
+                    key={step}
+                    className="border-site-border flex min-h-[60px] items-center justify-between gap-4 border-b py-2 text-[16px]"
+                >
+                    <p className="min-w-0">
+                        <span className="text-site-muted inline-block w-[72px]">
+                            {title}
+                        </span>
+                        <span className="font-semibold">{value}</span>
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => go(step)}
+                        aria-label={`Change ${title.toLowerCase()}, ${value}`}
+                        className={link}
+                    >
+                        Change
+                    </button>
+                </div>
+            ))}
         </div>
     );
-    return service && (view === "who" || view === "when") ? (
-        <>
-            {answered(
-                "what",
-                "What",
-                `${service.name} · ${service.durationMinutes} min`,
-            )}
-            {view === "when" && who
-                ? answered("who", "Who", personName ?? "Anyone free")
-                : null}
-        </>
-    ) : null;
 }

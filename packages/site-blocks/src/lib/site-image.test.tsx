@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PageSections } from "../section-renderer";
+import { briefImage } from "../showcase/brief-image";
 import {
     IMAGE_WIDTHS,
     mediaKeyOf,
@@ -13,6 +14,8 @@ import {
     resizedSources,
 } from "./image-sizes";
 import { siteImage } from "./site-image";
+
+const BRIEF = { ground: "#eee", ink: "#555" };
 
 /** One rule for how every picture on a merchant's page is loaded. */
 describe("siteImage", () => {
@@ -34,6 +37,16 @@ describe("siteImage", () => {
             decoding: "async",
         });
         expect(siteImage()).toEqual(siteImage("below"));
+    });
+
+    it("draws a picture already in the page (a template render's brief) at once", () => {
+        expect(
+            siteImage("below", { src: briefImage("A bench", BRIEF) }),
+        ).toMatchObject({ loading: "eager" });
+        // Any other picture below the first screen still waits.
+        expect(
+            siteImage("below", { src: "data:image/svg+xml,%3Csvg/%3E" }),
+        ).toMatchObject({ loading: "lazy" });
     });
 });
 

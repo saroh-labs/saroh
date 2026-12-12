@@ -35,7 +35,9 @@
  * connect and the AI activity log kept 90 days, 5 Dec, drafted from the
  * owner's 13 Nov resolution (release ticket 06), wording approved by the
  * owner 6 Dec; Ask AI conversations kept 90 days, 6 Dec, the owner said
- * yes, as the code deletes them).
+ * yes, as the code deletes them; Google Fonts on businesses' websites
+ * served from the website itself, never from Google, 10 Dec, DEC-295, the
+ * owner said yes, NOT YET in the owner's doc).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -68,6 +70,8 @@ This policy covers saroh.in, app.saroh.in, accounts.saroh.in and the emails we s
 If your website uses analytics or advertising tools that you connect (such as Google Analytics, Meta Pixel or Microsoft Clarity), they run on your site on your behalf. Your business chose them and decides how what they collect is used. Saroh asks your visitors before any of them sets cookies, never loads them on checkout, payment or account pages, and stores only the tools' public IDs.
 
 Sites on Saroh also count visits for your business without cookies or personal data: which pages were opened, which page a booking was started or a question sent from, and where visits came from (Instagram, Google, WhatsApp, a link you made in Saroh, or typed in), kept only as totals. Nothing that identifies a visitor is stored, and nothing is counted when a browser asks not to be tracked.
+
+Fonts on your website may come from Google Fonts, but Saroh copies the font files to its own storage and serves them from your website itself, so your visitors' browsers never contact Google and no visitor data goes to Google.
 
 ## What we collect
 

@@ -84,6 +84,7 @@ export const VALUE_FIELDS = [
     "refundInTimeCancels",
     "bookingPayment",
     "memberRuleChangesNeedApproval",
+    "payInPersonPlace",
 ] as const;
 
 /**

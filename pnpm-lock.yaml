@@ -1073,6 +1073,9 @@ importers:
       '@saroh/block-contract':
         specifier: workspace:*
         version: link:../../packages/block-contract
+      '@saroh/edition':
+        specifier: workspace:*
+        version: link:../../packages/edition
       '@saroh/error-tracking':
         specifier: workspace:*
         version: link:../../packages/error-tracking
@@ -6803,7 +6806,7 @@ packages:
     resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
     peerDependencies:
       msw: ^2.4.9
-      vite: 7.3.7
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       msw:
         optional: true

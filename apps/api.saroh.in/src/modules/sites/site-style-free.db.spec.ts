@@ -19,7 +19,7 @@ jest.mock("../../common/guards/better-auth.guard", () => ({
     BetterAuthGuard: class BetterAuthGuard {},
 }));
 
-import { ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { prisma, writeCatalogueVersion } from "@saroh/database";
 import type { Catalog } from "@saroh/pricing-catalog";
 import { planRows } from "@saroh/pricing-catalog";
@@ -36,6 +36,7 @@ import { CatalogueWritesService } from "../pricing/catalogue-writes.service";
 import { CatalogueService } from "../pricing/catalogue.service";
 import { CouponsService } from "../pricing/coupons.service";
 import { ImpactService } from "../pricing/impact.service";
+import { LOOK_HIDDEN } from "./site-looks";
 import type { SiteStyle } from "./site-style";
 import { templateColourways } from "./site-style-offer";
 import { SitesService } from "./sites.service";
@@ -138,6 +139,20 @@ async function stored(siteId: string): Promise<SiteStyle> {
     return row.style as unknown as SiteStyle;
 }
 
+/** A hidden look's refusal (DEC-295): `details.code`. */
+async function hiddenLook(p: Promise<unknown>) {
+    const err = await p.then(
+        () => null,
+        (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(BadRequestException);
+    return (
+        (err as BadRequestException).getResponse() as {
+            details: { code?: string };
+        }
+    ).details.code;
+}
+
 async function lockedRow(p: Promise<unknown>) {
     const err = await p.then(
         () => null,
@@ -170,10 +185,11 @@ afterAll(async () => {
 });
 
 describe("free looks, typefaces and colourways (DEC-177)", () => {
-    it("refuses Quiet, Folio and Live on a plan without themes, and keeps Classic", async () => {
+    // Folio and Live are hidden (DEC-295), refused before the plan is read.
+    it("refuses Quiet on a plan without themes, and keeps Classic", async () => {
         const { owner, siteId } = await business("free");
         const before = await stored(siteId);
-        for (const look of ["quiet", "folio", "live"] as const) {
+        for (const look of ["quiet"] as const) {
             expect(
                 await lockedRow(
                     sites.updateStyle(owner, siteId, { ...before, look }),
@@ -190,7 +206,7 @@ describe("free looks, typefaces and colourways (DEC-177)", () => {
         expect((await stored(siteId)).colours.accent).toBe("teal");
     });
 
-    it("lets a plan with themes pick Quiet, and go back to Classic", async () => {
+    it("lets a plan with themes pick Quiet; Classic, hidden (DEC-295), isn't offered back", async () => {
         const { owner, siteId } = await business("pro");
         await sites.updateStyle(owner, siteId, {
             ...(await stored(siteId)),
@@ -198,8 +214,10 @@ describe("free looks, typefaces and colourways (DEC-177)", () => {
         });
         expect((await stored(siteId)).look).toBe("quiet");
         const { look: _look, ...classic } = await stored(siteId);
-        await sites.updateStyle(owner, siteId, classic);
-        expect((await stored(siteId)).look).toBeUndefined();
+        expect(
+            await hiddenLook(sites.updateStyle(owner, siteId, classic)),
+        ).toBe(LOOK_HIDDEN);
+        expect((await stored(siteId)).look).toBe("quiet");
     });
 
     it("keeps a look the site already has, and lets it go back to Classic, on a plan without themes", async () => {
@@ -217,9 +235,12 @@ describe("free looks, typefaces and colourways (DEC-177)", () => {
             colours: { ...held.colours, accent: "teal" },
         });
         expect((await stored(siteId)).look).toBe("folio");
+        // Classic is hidden (DEC-295) and never this site's: refused.
         const { look: _look, ...classic } = await stored(siteId);
-        await sites.updateStyle(owner, siteId, classic);
-        expect((await stored(siteId)).look).toBeUndefined();
+        expect(
+            await hiddenLook(sites.updateStyle(owner, siteId, classic)),
+        ).toBe(LOOK_HIDDEN);
+        expect((await stored(siteId)).look).toBe("folio");
     });
 
     it("refuses a paid typeface, then lets it go back to its own", async () => {
@@ -329,10 +350,12 @@ describe("free looks, typefaces and colourways (DEC-177)", () => {
         expect(after.fontPair).toBe("archivo");
         expect(after.palette).toEqual(mauve.style.palette);
         expect(after.look).toBe("quiet");
-        // A look still paid stays refused.
-        await lockedRow(
-            sites.updateStyle(owner, siteId, { ...after, look: "folio" }),
-        );
+        // Folio, still paid, is hidden too (DEC-295): refused.
+        expect(
+            await hiddenLook(
+                sites.updateStyle(owner, siteId, { ...after, look: "folio" }),
+            ),
+        ).toBe(LOOK_HIDDEN);
 
         // And the editor's read says so.
         const read = await sites.getSite(owner, siteId);

@@ -53,7 +53,7 @@ export const RETENTION_ERASED: readonly ErasedThing[] = [
         how: "cleared",
     },
     {
-        what: "On every order: the delivery name, phone, street, city and postcode, the free-text note, and a walk-in's name and phone; with no GST, its region and country too (DEC-207)",
+        what: "On every order: the delivery name, phone, street, city and postcode, the buyer's GSTIN, the free-text note, and a walk-in's name and phone; with no GST, its region and country too (DEC-207)",
         how: "cleared",
     },
     {

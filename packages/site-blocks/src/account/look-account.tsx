@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "../lib/utils";
 import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
 import { DOCK_BAR, DOCK_TAB } from "../site-dock";
-import { ACCOUNT_TAB_HREF, currentTab } from "./hrefs";
+import { ACCOUNT_TAB_HREF, currentTab, phoneBarTabs } from "./hrefs";
 import { accountLookRules } from "./look-account-rules";
 import {
     ACCOUNTS_OFF_TEXT,
@@ -17,6 +17,7 @@ import {
     lookTabLabel,
 } from "./look-account-words";
 import type { AccountTab } from "./model";
+import { initials } from "./model";
 import { ICON } from "./tab-bar";
 
 /**
@@ -45,7 +46,7 @@ import { ICON } from "./tab-bar";
  */
 
 /** The page's title per look, on the site's own scale. */
-const TITLE: Record<LookId, string> = {
+export const LOOK_ACCOUNT_TITLE: Record<LookId, string> = {
     folio: "font-site-heading text-site-fg text-[calc(2.75rem*var(--site-heading-scale,1))] font-light leading-[1.04] tracking-[-0.02em] min-[700px]:text-[calc(4rem*var(--site-heading-scale,1))]",
     quiet: "font-site-heading text-site-fg text-[calc(3rem*var(--site-heading-scale,1))] font-light leading-[1.02] tracking-[-0.015em] min-[700px]:text-[calc(4.5rem*var(--site-heading-scale,1))]",
     live: "font-site-heading text-site-fg text-[calc(2.25rem*var(--site-heading-scale,1))] font-extrabold leading-[1.04] tracking-[-0.03em] min-[700px]:text-[calc(3rem*var(--site-heading-scale,1))]",
@@ -136,6 +137,9 @@ export function AccountLookBar({
     const current = currentTab(usePathname(), tabs);
     const unread = useUnread(current, unreadMessages);
     const bar = BAR[look];
+    // Five at most, one line each (audit 15): with six, Your details
+    // stands behind the avatar beside the title.
+    const shown = phoneBarTabs(tabs);
     return (
         <nav
             aria-label="Account pages"
@@ -143,14 +147,14 @@ export function AccountLookBar({
             data-account-bar={look}
             data-site-rise=""
             style={{
-                gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`,
             }}
             className={cn(
                 "font-site-body fixed z-40 grid min-[700px]:hidden [html[data-site-bar=none]_&]:hidden",
                 bar.nav,
             )}
         >
-            {tabs.map((tab) => {
+            {shown.map((tab) => {
                 const on = tab.key === current;
                 const dot = tab.key === "messages" && !on && unread > 0;
                 return (
@@ -181,7 +185,10 @@ export function AccountLookBar({
                                 strokeLinejoin="round"
                             />
                         </svg>
-                        <span className="max-w-full truncate">
+                        <span
+                            data-tab-label=""
+                            className="max-w-full truncate whitespace-nowrap px-0.5"
+                        >
                             {lookTabLabel(tab)}
                         </span>
                         {dot ? (
@@ -264,7 +271,7 @@ export function AccountLookTabs({
                 "min-[1000px]:sticky min-[1000px]:top-28",
             )}
         >
-            <p className="text-site-muted mb-4 hidden text-[12px] font-semibold uppercase tracking-[0.16em] min-[1000px]:block">
+            <p className="text-site-fg mb-4 hidden text-[15px] font-semibold min-[1000px]:block">
                 Your account
             </p>
             <div className="relative">
@@ -358,7 +365,12 @@ export function AccountLookTitle({
         ? { text: title, name: null }
         : lookAccountTitle({ pathname, tabs, name, look, greeting });
     return (
-        <h1 className={cn("m-0 [text-wrap:balance]", TITLE[look])}>
+        <h1
+            className={cn(
+                "m-0 min-w-0 [text-wrap:balance]",
+                LOOK_ACCOUNT_TITLE[look],
+            )}
+        >
             {words.text}
             {words.name ? (
                 <>
@@ -405,6 +417,67 @@ export function AccountLookSignOut({
     );
 }
 
+/** On a phone, the way back over the title: "← ‹Business›" (audit 14). */
+function LookBackLink({ businessName }: { businessName: string }) {
+    return (
+        <Link
+            href="/"
+            data-account-back=""
+            className={cn(
+                "text-site-body hover:text-site-fg mb-3 inline-flex min-h-11 items-center gap-2 text-[15px] font-medium min-[700px]:hidden",
+                LOOK_RING,
+            )}
+        >
+            <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="shrink-0"
+            >
+                <path
+                    d="M19 12H5M11 6l-6 6 6 6"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+            </svg>
+            {businessName}
+        </Link>
+    );
+}
+
+/** Your details behind the avatar on a phone, once it left the bar. */
+function LookAvatar({
+    tabs,
+    name,
+}: {
+    tabs: AccountTab[];
+    name: string | null;
+}) {
+    const pathname = usePathname();
+    const me = tabs.find((t) => t.key === "me");
+    if (!me || phoneBarTabs(tabs).length === tabs.length) return null;
+    return (
+        <Link
+            href={ACCOUNT_TAB_HREF.me}
+            aria-label={me.label}
+            aria-current={
+                currentTab(pathname, tabs) === "me" ? "page" : undefined
+            }
+            data-account-avatar=""
+            className={cn(
+                "bg-site-surface border-site-border text-site-fg aria-[current=page]:ring-site-accent grid size-11 shrink-0 place-items-center rounded-full border text-[14px] font-semibold aria-[current=page]:ring-2 min-[700px]:hidden",
+                LOOK_RING,
+            )}
+        >
+            <span aria-hidden="true">{initials(name, "")}</span>
+        </Link>
+    );
+}
+
 /**
  * The account's frame under a look: its stylesheet, its tabs, the page's
  * heading and the page. `tabs` is empty while signed out (the sign-in
@@ -412,6 +485,7 @@ export function AccountLookSignOut({
  */
 export function AccountLookFrame({
     look,
+    businessName,
     tabs,
     name = null,
     unreadMessages = 0,
@@ -463,13 +537,21 @@ export function AccountLookFrame({
                             side && "min-[1000px]:pt-0",
                         )}
                     >
-                        <AccountLookTitle
-                            look={look}
-                            tabs={tabs}
-                            name={name}
-                            greeting={greeting}
-                            title={title}
-                        />
+                        {side ? (
+                            <LookBackLink businessName={businessName} />
+                        ) : null}
+                        <header className="flex items-start justify-between gap-4">
+                            <AccountLookTitle
+                                look={look}
+                                tabs={tabs}
+                                name={name}
+                                greeting={greeting}
+                                title={title}
+                            />
+                            {lookHasAccountBar(look) ? (
+                                <LookAvatar tabs={tabs} name={name} />
+                            ) : null}
+                        </header>
                         <div className="mt-6 min-[700px]:mt-10">{children}</div>
                     </main>
                 </div>

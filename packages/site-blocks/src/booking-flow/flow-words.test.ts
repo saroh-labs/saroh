@@ -19,7 +19,6 @@ const due = (p: BookingPageData) =>
         service: null,
         credit: null,
         payChoice: null,
-        signedIn: true,
         waitMode: null,
     }).due;
 

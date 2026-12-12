@@ -5,7 +5,9 @@ import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { SiteLink } from "../site-link";
-import { listCard, listPhoto } from "./list-layout";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
+import { PhotoBrief } from "./no-photo";
+import { ProjectCaseRows } from "./projects-case-rows";
 import { RhythmGallery } from "./projects-rhythm";
 import { ProjectRows, projectsCount } from "./projects-rows";
 
@@ -16,23 +18,25 @@ import { ProjectRows, projectsCount } from "./projects-rows";
  * A static block (KTD-13): everything it draws was typed by the merchant, so
  * it reads nothing live and has no loading or failed state.
  *
- * Two looks, the same content. `cards` puts the projects side by side with
- * the photo on top, as the Journal's cards do; `list` gives each a row with
- * the photo on the left, the list rows Product grid and Journal share
- * (`list-layout.ts`). A project with no photo draws without a gap where one
- * would be, and one with no link has no "View project".
+ * DEC-295 (10 Dec 2026) moved the four older layouts to their boards
+ * (FTT-Projects A–D), every heading at the section size:
  *
- * The card is not itself a link, because the link is optional: "View
- * project" is, and it carries the project's title for a screen reader so
- * three of them on a page aren't three identical links. A link to another
- * site opens in the same tab, with `rel="noopener"`. The link is re-checked
- * here, as Contact re-checks its map link, rather than trusting that the
- * snapshot was written by today's contract.
+ * - `cards`: three across, no box: the photo, what it was for (`meta`),
+ *   the title (the link, when there is one) and the line about it;
+ * - `list`: one project a row between hairlines, the photo on the left,
+ *   the words and "Read about it" beside it;
+ * - `rhythm` (`projects-rhythm.tsx`) and `rows` (`projects-rows.tsx`).
  *
- * The template polish adds two looks, `rhythm` (`projects-rhythm.tsx`) and
- * `rows` (`projects-rows.tsx`), a `meta` line under the summary in every
- * look, and an optional count beside the title ("5 projects across 8
- * years"), counted from the projects shown.
+ * A project with no photo but a brief (KTD-5) shows the brief where the
+ * photo goes (`PhotoBrief`) in the owner's preview; a visitor never sees
+ * a brief, and a project with no photo draws without a gap. An
+ * optional count beside the title ("5 projects across 8 years") is counted
+ * from the projects shown.
+ *
+ * A link carries the project's title for a screen reader, so three of them
+ * on a page aren't three identical links. A link to another site opens in
+ * the same tab, with `rel="noopener"`. The link is re-checked here, rather
+ * than trusting that the snapshot was written by today's contract.
  *
  * Everything is drawn from the `--site-*` layer (gate G2) and set in the
  * site's faces (G7): merchant sites never inherit Saroh's brand.
@@ -41,11 +45,14 @@ import { ProjectRows, projectsCount } from "./projects-rows";
 /** The words on a project's link. */
 export const PROJECTS_LINK = "View project";
 
+/** The list's and case rows' link words (boards B, E); editable too. */
+export const CASE_ROWS_LINK = "Read about it";
+
 const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
 const linkClasses = cn(
-    "text-site-accent-text mx-4 mt-1 inline-flex cursor-pointer items-center gap-1 justify-self-start rounded-[var(--site-radius)] text-sm font-semibold underline-offset-4 transition-opacity hover:underline active:opacity-70",
+    "text-site-fg mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--site-radius)] text-[15px] font-semibold underline decoration-1 underline-offset-[5px] transition-opacity active:opacity-70",
     focusRing,
 );
 
@@ -63,41 +70,61 @@ function safeLink(value: string | undefined): string | null {
     return href && isSafeHref(href) ? href : null;
 }
 
+function external(href: string): "noopener" | undefined {
+    return /^https?:\/\//i.test(href) ? "noopener" : undefined;
+}
+
 export default function ProjectsSection({
     content,
+    look: siteLook,
+    isOwnerPreview = false,
 }: LookProps & {
     content: RenderedProjects;
 }) {
-    const items = Array.isArray(content.items)
-        ? content.items.filter((item) => said(item.title) !== null)
+    // Briefs are the owner's notes: drawn in their preview only (KTD-5).
+    const shown = Array.isArray(content.items)
+        ? isOwnerPreview
+            ? content.items
+            : content.items.map(({ imageBrief: _brief, ...item }) => item)
         : [];
+    const items = shown.filter((item) => said(item.title) !== null);
     if (items.length === 0) return null;
     const look = resolveVariant("projects", content);
     const list = look === "list";
+    const linkWords =
+        said(content.linkLabel) ??
+        (look === "rows" ? PROJECTS_LINK : CASE_ROWS_LINK);
     const title = said(content.title);
     // Words over the photo (DEC-090): the cards look only; a row keeps its
     // words beside the photo, where there is room for them.
     const over = !list && content.captionPlacement === "over";
     // A count beside the title (template polish), from the projects shown.
     const count = content.showCount ? projectsCount(items) : null;
+    const gap =
+        look === "caseRows"
+            ? "mb-3.5"
+            : list || look === "rows"
+              ? "mb-6 md:mb-10"
+              : "mb-7 md:mb-12";
     const heading = title ? (
         <h2
             data-site-title=""
-            className={
-                count
-                    ? "font-site-heading text-site-fg text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-                    : "font-site-heading text-site-fg mb-3.5 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-            }
+            className={cn(!count && gap, layoutH2(siteLook))}
         >
             {title}
         </h2>
     ) : null;
     const header = count ? (
-        <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <div
+            className={cn(
+                "flex flex-wrap items-end justify-between gap-x-6 gap-y-1.5",
+                gap,
+            )}
+        >
             {heading}
             <span
                 data-project-count=""
-                className="text-site-muted text-[13.5px]"
+                className="text-site-muted text-[15px] md:text-[17px]"
             >
                 {count}
             </span>
@@ -108,34 +135,55 @@ export default function ProjectsSection({
 
     if (look === "rhythm" || look === "rows") {
         return (
-            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+            <section className={LAYOUT_SECTION}>
                 {header}
                 {look === "rhythm" ? (
                     <RhythmGallery items={items} over={over} />
                 ) : (
-                    <ProjectRows items={items} linkWords={PROJECTS_LINK} />
+                    <ProjectRows items={items} linkWords={linkWords} />
                 )}
+            </section>
+        );
+    }
+    if (look === "caseRows") {
+        const intro = said(content.intro);
+        return (
+            <section className={LAYOUT_SECTION}>
+                {header}
+                {intro ? (
+                    <p className="text-site-body -mt-1.5 mb-6 max-w-[60ch] text-[17px] leading-relaxed">
+                        {intro}
+                    </p>
+                ) : null}
+                <ProjectCaseRows
+                    items={items}
+                    linkWords={linkWords}
+                    labels={content}
+                />
             </section>
         );
     }
 
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+        <section className={LAYOUT_SECTION}>
             {header}
             <ul
-                className={cn(
-                    "grid",
+                className={
                     list
-                        ? "grid-cols-1 gap-2.5"
-                        : "gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))]",
-                )}
+                        ? "border-site-border border-b"
+                        : "grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
+                }
             >
                 {items.map((item, i) => (
                     <li key={i} className="min-w-0">
                         {list ? (
-                            <ProjectRow item={item} />
+                            <ProjectRow item={item} linkWords={linkWords} />
                         ) : (
-                            <ProjectCard item={item} over={over} />
+                            <ProjectCard
+                                item={item}
+                                over={over}
+                                linkWords={linkWords}
+                            />
                         )}
                     </li>
                 ))}
@@ -144,76 +192,216 @@ export default function ProjectsSection({
     );
 }
 
-function ProjectCard({ item, over }: { item: Project; over: boolean }) {
+/** A project's photo, or its brief where the photo will go; else nothing. */
+export function ProjectPhoto({
+    item,
+    sizes,
+    className,
+}: {
+    item: Project;
+    sizes: string;
+    /** The frame's shape, shared by the photo and the brief. */
+    className: string;
+}) {
     const src = said(item.image?.src);
-    if (over && src) return <ProjectPlate item={item} src={src} />;
-    return (
-        <article
+    if (src) {
+        return (
+            // A merchant's own photo, a plain <img> as every block's:
+            // next/image would need each origin allowlisted.
+            <img
+                src={src}
+                alt={item.image?.alt ?? ""}
+                {...siteImage("below", {
+                    src,
+                    width: item.image?.width,
+                    placeholder: item.image?.placeholder,
+                    widths: item.image?.widths,
+                    sizes,
+                })}
+                className={cn(
+                    "bg-site-surface w-full rounded-[var(--site-radius-photo,var(--site-radius))] object-cover",
+                    className,
+                )}
+            />
+        );
+    }
+    const brief = said(item.imageBrief);
+    return brief ? (
+        <PhotoBrief
+            brief={brief}
             className={cn(
-                "border-site-border bg-site-surface text-site-fg grid h-full min-w-0 content-start gap-1.5 overflow-hidden rounded-[calc(var(--site-radius)*1.4)] border pb-4",
-                src ? null : "pt-4",
+                "rounded-[var(--site-radius-photo,var(--site-radius))]",
+                className,
             )}
-        >
-            {src ? (
-                // A merchant's own photo, a plain <img> as every block's:
-                // next/image would need each origin allowlisted.
-                <img
-                    src={src}
-                    alt={item.image?.alt ?? ""}
-                    {...siteImage("below", {
-                        src,
-                        width: item.image?.width,
-                        placeholder: item.image?.placeholder,
-                        widths: item.image?.widths,
-                        sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
-                    })}
-                    className="mb-1.5 aspect-[4/3] w-full object-cover"
-                />
-            ) : null}
-            {src ? <PhotoCaption text={item.caption} /> : null}
-            <ProjectWords item={item} />
-        </article>
-    );
+        />
+    ) : null;
 }
 
-function ProjectRow({ item }: { item: Project }) {
+/** Whether a project has something in its photo's place. */
+function hasPhoto(item: Project): boolean {
+    return Boolean(said(item.image?.src) ?? said(item.imageBrief));
+}
+
+/**
+ * A card (board FTT-Projects A): the photo, then what it was for, the
+ * title and the line about it; no box. With a link, "Read about it".
+ */
+function ProjectCard({
+    item,
+    over,
+    linkWords,
+}: {
+    item: Project;
+    over: boolean;
+    linkWords: string;
+}) {
     const src = said(item.image?.src);
+    if (over && src)
+        return <ProjectPlate item={item} src={src} linkWords={linkWords} />;
+    const meta = said(item.meta);
+    const photo = hasPhoto(item);
     return (
-        <article className={listCard(Boolean(src))}>
-            {src ? (
-                <img
-                    src={src}
-                    alt={item.image?.alt ?? ""}
-                    {...siteImage("below", {
-                        src,
-                        width: item.image?.width,
-                        placeholder: item.image?.placeholder,
-                        widths: item.image?.widths,
-                        sizes: "(min-width: 640px) 240px, 40vw",
-                    })}
-                    className={listPhoto}
-                />
+        <article className="text-site-fg grid min-w-0 content-start">
+            <ProjectPhoto
+                item={item}
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                className="aspect-[6/5]"
+            />
+            {src ? <PhotoCaption text={item.caption} /> : null}
+            {meta ? (
+                <p
+                    className={cn(
+                        "text-site-muted text-[15px] leading-snug [overflow-wrap:anywhere]",
+                        photo && "mt-4",
+                    )}
+                >
+                    {meta}
+                </p>
             ) : null}
-            <div className="grid min-w-0 content-start gap-1.5 py-4">
-                {src ? <PhotoCaption text={item.caption} /> : null}
-                <ProjectWords item={item} />
-            </div>
+            <ProjectTitle
+                item={item}
+                className={cn(
+                    "text-[calc(1.375rem*var(--site-heading-scale))] leading-[1.2] md:text-[calc(1.5rem*var(--site-heading-scale))]",
+                    meta ? "mt-1" : photo ? "mt-4" : null,
+                )}
+            />
+            <Summary item={item} className="mt-2" />
+            <MoreLink item={item} linkWords={linkWords} />
         </article>
     );
 }
 
 /**
+ * A row (board FTT-Projects B): the photo on the left, what it was for,
+ * the title, the line about it and "Read about it", between hairlines. On
+ * a phone the photo sits above the words.
+ */
+function ProjectRow({ item, linkWords }: { item: Project; linkWords: string }) {
+    const meta = said(item.meta);
+    const photo = hasPhoto(item);
+    return (
+        <article
+            className={cn(
+                "border-site-border text-site-fg grid items-center gap-5 border-t py-6 md:py-8",
+                photo &&
+                    "sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8 md:grid-cols-[280px_minmax(0,1fr)] md:gap-10",
+            )}
+        >
+            <ProjectPhoto
+                item={item}
+                sizes="(min-width: 768px) 280px, (min-width: 640px) 200px, 100vw"
+                className="aspect-[7/5]"
+            />
+            <div className="min-w-0">
+                {said(item.image?.src) ? (
+                    <PhotoCaption text={item.caption} />
+                ) : null}
+                {meta ? (
+                    <p className="text-site-muted text-[15px] leading-snug [overflow-wrap:anywhere]">
+                        {meta}
+                    </p>
+                ) : null}
+                <h3
+                    className={cn(
+                        "font-site-heading text-[calc(1.5rem*var(--site-heading-scale))] font-semibold leading-[1.2] tracking-[-0.01em] [overflow-wrap:anywhere] md:text-[calc(1.75rem*var(--site-heading-scale))]",
+                        meta && "mt-1",
+                    )}
+                >
+                    {said(item.title)}
+                </h3>
+                <Summary item={item} className="mt-2 max-w-[60ch]" />
+                <MoreLink item={item} linkWords={linkWords} />
+            </div>
+        </article>
+    );
+}
+
+/** "Read about it →": the project's own page, named for a screen reader. */
+function MoreLink({ item, linkWords }: { item: Project; linkWords: string }) {
+    const href = safeLink(item.link);
+    if (!href) return null;
+    return (
+        <SiteLink href={href} rel={external(href)} className={linkClasses}>
+            {linkWords}
+            <span className="sr-only">: {said(item.title)}</span>
+            <span aria-hidden="true">→</span>
+        </SiteLink>
+    );
+}
+
+/** The project's title. */
+function ProjectTitle({
+    item,
+    className,
+}: {
+    item: Project;
+    className?: string;
+}) {
+    return (
+        <h3
+            className={cn(
+                "font-site-heading font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]",
+                className,
+            )}
+        >
+            {said(item.title)}
+        </h3>
+    );
+}
+
+function Summary({ item, className }: { item: Project; className?: string }) {
+    const summary = said(item.summary);
+    return summary ? (
+        <p
+            className={cn(
+                "text-site-muted whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty] md:text-[17px]",
+                className,
+            )}
+        >
+            {summary}
+        </p>
+    ) : null;
+}
+
+/**
  * A card whose title and caption sit over its photo (DEC-090), on a band of
  * a fixed 66px: one line each, an ellipsis past it, the page colour on a
- * scrim of the text colour. What does not fit a band — the description and
- * the link — follows below, as on any card.
+ * scrim of the text colour. What does not fit a band follows below.
  */
-function ProjectPlate({ item, src }: { item: Project; src: string }) {
+function ProjectPlate({
+    item,
+    src,
+    linkWords,
+}: {
+    item: Project;
+    src: string;
+    linkWords: string;
+}) {
     const caption = said(item.caption);
-    const summary = said(item.summary);
+    const meta = said(item.meta);
     return (
-        <article className="text-site-fg grid h-full min-w-0 content-start gap-1.5 overflow-hidden">
-            <div className="bg-site-surface relative overflow-hidden rounded-[var(--site-radius)]">
+        <article className="text-site-fg grid h-full min-w-0 content-start gap-2">
+            <div className="bg-site-surface relative overflow-hidden rounded-[var(--site-radius-photo,var(--site-radius))]">
                 <img
                     src={src}
                     alt={item.image?.alt ?? ""}
@@ -224,15 +412,16 @@ function ProjectPlate({ item, src }: { item: Project; src: string }) {
                         widths: item.image?.widths,
                         sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
                     })}
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-[6/5] w-full object-cover"
                 />
                 <div
                     data-plate-band=""
                     className="from-site-fg/90 via-site-fg/85 to-site-fg/0 text-site-bg absolute inset-x-0 bottom-0 flex h-[66px] flex-col justify-end overflow-hidden bg-gradient-to-t px-3.5 pb-2.5"
                 >
-                    <h3 className="font-site-heading truncate text-[calc(0.9375rem*var(--site-heading-scale))] font-semibold leading-tight">
-                        {said(item.title) ?? ""}
-                    </h3>
+                    <ProjectTitle
+                        item={item}
+                        className="truncate text-[calc(0.9375rem*var(--site-heading-scale))] leading-tight"
+                    />
                     {caption ? (
                         <p className="truncate text-[12.5px] leading-snug">
                             {caption}
@@ -240,56 +429,14 @@ function ProjectPlate({ item, src }: { item: Project; src: string }) {
                     ) : null}
                 </div>
             </div>
-            {summary || said(item.meta) || safeLink(item.link) ? (
-                <div className="-mx-4 grid gap-1.5">
-                    <ProjectWords item={item} titled={false} />
-                </div>
-            ) : null}
-        </article>
-    );
-}
-
-function ProjectWords({
-    item,
-    titled = true,
-}: {
-    item: Project;
-    /** False where the title is already drawn, over the photo. */
-    titled?: boolean;
-}) {
-    const title = said(item.title) ?? "";
-    const summary = said(item.summary);
-    const meta = said(item.meta);
-    const href = safeLink(item.link);
-    return (
-        <>
-            {titled ? (
-                <h3 className="font-site-heading px-4 text-[calc(1.1875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:anywhere]">
-                    {title}
-                </h3>
-            ) : null}
-            {summary ? (
-                <p className="text-site-body whitespace-pre-line px-4 text-[13.5px] leading-normal [overflow-wrap:anywhere] [text-wrap:pretty]">
-                    {summary}
-                </p>
-            ) : null}
             {meta ? (
-                <p className="font-site-mono text-site-muted px-4 text-[12.5px] [overflow-wrap:anywhere]">
+                <p className="text-site-muted text-[15px] [overflow-wrap:anywhere]">
                     {meta}
                 </p>
             ) : null}
-            {href ? (
-                <SiteLink
-                    href={href}
-                    rel={/^https?:\/\//i.test(href) ? "noopener" : undefined}
-                    className={linkClasses}
-                >
-                    {PROJECTS_LINK}
-                    <span className="sr-only">: {title}</span>
-                    <span aria-hidden="true">→</span>
-                </SiteLink>
-            ) : null}
-        </>
+            <Summary item={item} />
+            <MoreLink item={item} linkWords={linkWords} />
+        </article>
     );
 }
 
@@ -301,7 +448,7 @@ function PhotoCaption({ text }: { text?: string }) {
     const caption = said(text);
     if (!caption) return null;
     return (
-        <p className="text-site-muted px-4 text-[12.5px] leading-snug [overflow-wrap:anywhere]">
+        <p className="text-site-muted mt-2 text-[12.5px] leading-snug [overflow-wrap:anywhere]">
             {caption}
         </p>
     );

@@ -14,6 +14,8 @@ import type { Section } from "@/lib/sites/service";
 
 import { HeroFields } from "@/components/sites/content-sections/hero";
 
+// The hero's shelf (U2) reads the catalogue through an action.
+vi.mock("@/lib/sites/actions", () => ({ listGridCatalogue: vi.fn() }));
 vi.mock("@/components/shared/fields/media-picker", () => ({
     MediaPicker: () => null,
 }));

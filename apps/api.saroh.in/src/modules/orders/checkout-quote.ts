@@ -49,6 +49,12 @@ export interface QuoteListing {
         /** The collection it sits in, for a collection-wide code. */
         categoryId?: string | null;
         stockTracked: boolean;
+        /**
+         * Takes pre-orders (KTD-6): never sold out here, and the day it
+         * ships from when set. Absent in an older fixture: off.
+         */
+        preOrder?: boolean;
+        preOrderShipsFrom?: Date | null;
         fulfilmentTypes: readonly string[];
         /**
          * The product's own returns rule, where its page shows one (the
@@ -113,6 +119,11 @@ export interface QuotedLine {
     fulfilmentTypes: readonly string[];
     /** The returns rule its page shows; null for none, or a line gone. */
     returns: string | null;
+    /**
+     * A pre-order (KTD-6), with the day it ships from (YYYY-MM-DD) when
+     * set; null for every other line.
+     */
+    preOrder: { shipsFrom: string | null } | null;
 }
 
 /** The most lines, and of each, a bag may hold. */
@@ -185,6 +196,7 @@ export function quoteLines(
             available: 0,
             fulfilmentTypes: [],
             returns: null,
+            preOrder: null,
         });
         if (!listing || product?.status !== "PUBLISHED") {
             return gone();
@@ -207,7 +219,10 @@ export function quoteLines(
 
         let state: LineState = "ok";
         let available: number | null = null;
-        if (product.stockTracked && businessTracks) {
+        if (product.preOrder) {
+            // A pre-order sells past the shelf (KTD-6): the hold goes short
+            // (`stock/reserve.ts`), so it is never sold out or short here.
+        } else if (product.stockTracked && businessTracks) {
             const shelf = shelfOf(shelves, product.id, variant?.id ?? null);
             available = shelf ? Math.max(0, shelf.onHand - shelf.promised) : 0;
             if (available <= 0) state = "sold-out";
@@ -239,6 +254,14 @@ export function quoteLines(
             available,
             fulfilmentTypes: product.fulfilmentTypes,
             returns: product.returns?.trim() ? product.returns.trim() : null,
+            preOrder: product.preOrder
+                ? {
+                      shipsFrom:
+                          product.preOrderShipsFrom
+                              ?.toISOString()
+                              .slice(0, 10) ?? null,
+                  }
+                : null,
         };
     });
 }
@@ -363,6 +386,8 @@ export interface CheckoutQuote {
         available: number | null;
         /** The returns rule the product's page shows; null for none. */
         returns: string | null;
+        /** A pre-order, with the day it ships from when set; else null. */
+        preOrder: { shipsFrom: string | null } | null;
     }[];
     ways: CheckoutWay[];
     /** The way asked for, when it is one of `ways`; else null. */
@@ -502,6 +527,7 @@ export function buildQuote(input: {
             state: l.state,
             available: l.available,
             returns: l.returns,
+            preOrder: l.preOrder,
         })),
         ways: ways.map((type) => {
             const fee = deliveryCents(type, input.fees, items);

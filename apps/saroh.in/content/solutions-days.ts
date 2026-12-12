@@ -391,6 +391,7 @@ const RYE_DAY: TradeDay = {
                 },
             ],
             used: [{ feature: "social" }],
+            release: "social",
         },
         {
             anchor: "4pm",
@@ -798,6 +799,7 @@ const PETAL_DAY: TradeDay = {
                 },
             ],
             used: [{ feature: "social" }],
+            release: "social",
         },
         {
             anchor: "3pm",

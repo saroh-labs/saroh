@@ -32,6 +32,7 @@ vi.mock("@/lib/sites/actions", () => actions);
 
 const toast = vi.hoisted(() => ({
     showError: vi.fn(),
+    showRefusal: vi.fn(),
     showSuccess: vi.fn(),
 }));
 vi.mock("@saroh/ui/toast", async (importOriginal) => ({
@@ -201,7 +202,7 @@ describe("the page menu's list (G16)", () => {
         render({ dirty: true });
         await press(options()[1]);
         expect(push).not.toHaveBeenCalled();
-        expect(toast.showError).toHaveBeenCalledWith(
+        expect(toast.showRefusal).toHaveBeenCalledWith(
             "Save this page before opening another.",
         );
     });

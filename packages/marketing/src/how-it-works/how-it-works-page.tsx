@@ -278,7 +278,11 @@ export function HowItWorksPage({
                 caption: 0,
                 panel: (
                     <TemplatePanel
-                        title={P.template.title}
+                        title={
+                            isOn({ release: "templates" })
+                                ? P.template.title
+                                : P.template.offTitle
+                        }
                         meta={P.template.meta(
                             P.template.plural[rye.trade] ?? rye.kind,
                         )}

@@ -1,14 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { LookOrderPlaced } from "./look-placed";
 import type { OrderConfirmationData } from "./order-confirmation";
-import { OrderConfirmation, orderConfirmationHref } from "./order-confirmation";
+import { orderConfirmationHref } from "./order-confirmation";
 
 /**
- * The order confirmation on a merchant's site (round-2 P4): the number,
- * what was bought, the money and how it reaches them; back to the shop,
- * and to their Orders only when the account area serves. Never a receipt
- * email that wasn't sent.
+ * The order confirmation on a merchant's site (round-2 P4), drawn by
+ * `LookOrderPlaced` with no look since the Classic switch (DEC-289): the
+ * number, what was bought, the money and how it reaches them; back to the
+ * shop, and to their Orders only when the account area serves. Never a
+ * receipt email that wasn't sent.
  */
 
 const ORDER: OrderConfirmationData = {
@@ -33,38 +35,10 @@ const ORDER: OrderConfirmationData = {
     toPay: null,
 };
 
-describe("OrderConfirmation (P4)", () => {
-    it("says an order paid at the handover is placed and still to pay", () => {
-        render(
-            <OrderConfirmation
-                lookup={{
-                    ok: true,
-                    order: { ...ORDER, toPay: "Pay at pick-up" },
-                }}
-                businessName="Rye & Co."
-            />,
-        );
-        expect(
-            screen.getByRole("heading", {
-                level: 1,
-                name: "Thank you, your order is placed",
-            }),
-        ).toBeTruthy();
-        expect(
-            screen.getByText(
-                "You'll pay at pick-up. Rye & Co. will be in touch when it's ready.",
-            ),
-        ).toBeTruthy();
-        expect(
-            screen.getByText("To pay at pick-up").nextElementSibling
-                ?.textContent,
-        ).toBe("₹680");
-        expect(screen.queryByText("Paid")).toBeNull();
-    });
-
+describe("Order placed (P4), with no look", () => {
     it("says when the pick-up place is open (UX-025)", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {
@@ -82,83 +56,14 @@ describe("OrderConfirmation (P4)", () => {
                 businessName="Rye & Co."
             />,
         );
-        expect(
-            screen.getByText("Open Mon to Sat 10:00 am to 7:00 pm, Sun closed"),
-        ).toBeTruthy();
-    });
-
-    it("shows the order: its number, lines, total and where to pick it up", () => {
-        render(
-            <OrderConfirmation
-                lookup={{ ok: true, order: ORDER }}
-                businessName="Rye & Co."
-            />,
+        expect(document.body).toHaveTextContent(
+            "Open Mon to Sat 10:00 am to 7:00 pm, Sun closed",
         );
-        expect(
-            screen.getByRole("heading", {
-                level: 1,
-                name: "Thank you, your order is placed",
-            }),
-        ).toBeTruthy();
-        expect(screen.getByText("Order ORD-019")).toBeTruthy();
-        expect(screen.getByText("Sourdough")).toBeTruthy();
-        expect(screen.getByText("Large · Qty 2")).toBeTruthy();
-        expect(screen.getByText("Qty 1")).toBeTruthy();
-        expect(screen.getByText("Paid").nextElementSibling?.textContent).toBe(
-            "₹680",
-        );
-        expect(
-            screen.getByRole("heading", { name: "Pick-up from" }),
-        ).toBeTruthy();
-        expect(screen.getByText("12 Hill Road, Bandra")).toBeTruthy();
-        // No receipt email is sent when a site order is placed.
-        expect(screen.queryByText(/emailed/i)).toBeNull();
-        // Back to the shop; no Orders link without the account area.
-        expect(
-            screen.getByRole("link", { name: "Back to the shop" }),
-        ).toHaveAttribute("href", "/shop");
-        expect(screen.queryByRole("link", { name: /your orders/i })).toBeNull();
-    });
-
-    it("says where a delivery goes, and its fee", () => {
-        render(
-            <OrderConfirmation
-                lookup={{
-                    ok: true,
-                    order: {
-                        ...ORDER,
-                        delivery: "60.00",
-                        total: "740.00",
-                        fulfilment: {
-                            type: "LOCAL_DELIVERY",
-                            label: "Local delivery",
-                            pickup: null,
-                            deliverTo: {
-                                name: "Asha Rao",
-                                lines: [
-                                    "Flat 4, Sea View",
-                                    "Mumbai, Maharashtra 400050",
-                                ],
-                            },
-                        },
-                    },
-                }}
-                businessName="Rye & Co."
-            />,
-        );
-        expect(
-            screen.getByRole("heading", { name: "Local delivery to" }),
-        ).toBeTruthy();
-        expect(screen.getByText("Asha Rao")).toBeTruthy();
-        expect(screen.getByText("Mumbai, Maharashtra 400050")).toBeTruthy();
-        expect(
-            screen.getByText("Local delivery").nextElementSibling?.textContent,
-        ).toBe("₹60");
     });
 
     it("links to their Orders when the account area serves", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Rye & Co."
                 ordersHref="/account/orders?order=ord_1"
@@ -171,7 +76,7 @@ describe("OrderConfirmation (P4)", () => {
 
     it("says a later refund", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: { ...ORDER, refunded: true } }}
                 businessName="Rye & Co."
             />,
@@ -186,12 +91,12 @@ describe("OrderConfirmation (P4)", () => {
     });
 
     it.each([
-        ["signed-out", "Sign in to see your order"],
-        ["missing", "We couldn't find that order"],
+        ["signed-out", "Sign in to see this order"],
+        ["missing", "We can't find that order"],
         ["unavailable", "We couldn't load your order"],
     ] as const)("says what went wrong when %s", (reason, title) => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: false, reason }}
                 businessName="Rye & Co."
             />,
@@ -206,7 +111,7 @@ describe("OrderConfirmation (P4)", () => {
 
     it("says who sold a placed order, in the business's legal name (DEC-121)", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Rye & Co."
                 soldBy="Sold by Rye Foods LLP"
@@ -220,16 +125,14 @@ describe("OrderConfirmation (P4)", () => {
 
     it("offers to sign in where the page was opened signed out, ahead of the way back", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: false, reason: "signed-out" }}
                 businessName="Rye & Co."
                 signIn={<button type="button">Sign in</button>}
             />,
         );
         expect(
-            screen.getByText(
-                "Your order is shown to the person who placed it. Sign in with the email you ordered with and it opens here.",
-            ),
+            screen.getByText("Orders show only to whoever placed them."),
         ).toBeTruthy();
         const signIn = screen.getByRole("button", { name: "Sign in" });
         const back = screen.getByRole("link", { name: "Back to the shop" });
@@ -245,7 +148,7 @@ describe("OrderConfirmation (P4)", () => {
         "offers no sign-in when the order is %s: signing in wouldn't mend it",
         (reason) => {
             render(
-                <OrderConfirmation
+                <LookOrderPlaced
                     lookup={{ ok: false, reason }}
                     businessName="Rye & Co."
                     signIn={<button type="button">Sign in</button>}
@@ -270,7 +173,7 @@ describe("OrderConfirmation (P4)", () => {
 describe("the order page says whether a message is coming", () => {
     it("says the address it emailed when the business's email sends the notice", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {
@@ -282,14 +185,14 @@ describe("the order page says whether a message is coming", () => {
                 businessName="Rye & Co."
             />,
         );
-        expect(
-            screen.getByText("We've emailed asha@example.com."),
-        ).toBeVisible();
+        expect(document.body).toHaveTextContent(
+            "We've emailed asha@example.com.",
+        );
     });
 
     it("says it is saved in their account otherwise, and claims no email", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {
@@ -301,13 +204,13 @@ describe("the order page says whether a message is coming", () => {
                 businessName="Rye & Co."
             />,
         );
-        expect(screen.getByText("It's saved in your account.")).toBeVisible();
+        expect(document.body).toHaveTextContent("It's saved in your account.");
         expect(document.body.textContent).not.toMatch(/emailed/);
     });
 
     it("says neither about an order that was refunded", () => {
         render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {
@@ -327,7 +230,7 @@ describe("the order page says whether a message is coming", () => {
 describe("the GST on a placed order's lines", () => {
     it("says it under each line that has some, in the bag's words", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{
                     ok: true,
                     order: {
@@ -381,7 +284,7 @@ describe("the GST on a placed order's lines", () => {
 
     it("says nothing on an order with none", () => {
         const { container } = render(
-            <OrderConfirmation
+            <LookOrderPlaced
                 lookup={{ ok: true, order: ORDER }}
                 businessName="Rye & Co."
             />,

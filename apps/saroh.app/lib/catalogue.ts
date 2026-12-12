@@ -62,11 +62,19 @@ export async function shopFetch(path: string): Promise<Response | null> {
  * Everything the site's storefront sells. `cache` shares one read within a
  * request: once the header asks whether to offer "Order" (G13), `/shop`
  * draws the same list without a second read.
+ *
+ * `sort` is the shop's order (KTD-8: newest, price-asc, price-desc), passed
+ * through as asked; the API answers anything else in its own order. The
+ * page normalises `?sort` before it reaches here.
  */
 export const getCatalogue = cache(async function getCatalogue(
     siteId: string,
+    sort?: string | null,
 ): Promise<CatalogueLookup<Catalogue>> {
-    const res = await shopFetch(`${encodeURIComponent(siteId)}/shop/products`);
+    const query = sort ? `?sort=${encodeURIComponent(sort)}` : "";
+    const res = await shopFetch(
+        `${encodeURIComponent(siteId)}/shop/products${query}`,
+    );
     if (!res) return { ok: false, reason: "unavailable" };
     return lookupOf(res, isCatalogue);
 });

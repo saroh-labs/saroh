@@ -55,6 +55,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "sites/site-tracking.controller.ts": "WEBSITE",
     // A site's own icon (DEC-124).
     "sites/site-icon.controller.ts": "WEBSITE",
+    // A Google family for the font picker (DEC-295).
+    "sites/fonts/site-fonts.controller.ts": "WEBSITE",
     // A site's QR codes (Settings › Share).
     "sites/qr-codes.controller.ts": "WEBSITE",
     // Old page links that forward (KTD-3).

@@ -194,6 +194,25 @@ describe("the services list's states (starter audit)", () => {
         expect(screen.queryByRole("alert")).toBeNull();
     });
 
+    it("sits in the page column, its rows in the board's columns with a clock (DEC-295)", () => {
+        const { container } = render(
+            <ServicesListSection
+                siteId="site_1"
+                content={content}
+                services={[cut]}
+                bookHref="/book"
+            />,
+        );
+        const section = container.querySelector("section");
+        expect(section?.className).toContain("max-w-screen-xl");
+        expect(section?.className).not.toContain("max-w-3xl");
+        const row = container.querySelector("li");
+        expect(row?.className).toContain(
+            "md:grid-cols-[minmax(0,1fr)_110px_110px_120px]",
+        );
+        expect(row?.querySelector("svg")).not.toBeNull();
+    });
+
     it("gives Book in a row a ring, a pressed state and 44px under a finger", () => {
         render(
             <ServicesListSection
@@ -207,7 +226,8 @@ describe("the services list's states (starter audit)", () => {
             name: /Cut and finish/,
         });
         expect(book).toHaveAttribute("href", "/book?service=fixture-cut");
-        expect(book.className).toContain("coarse:min-h-11");
+        // 44px at every width (DEC-295's outline Book at a desk).
+        expect(book.className).toMatch(/(^| )min-h-11( |$)/);
         expect(book.className).toContain("focus-visible:ring-2");
         expect(book.className).toContain("active:opacity-70");
     });
@@ -237,8 +257,9 @@ describe("the services list's states (starter audit)", () => {
             />,
         );
         const book = screen.getByRole("link", { name: /Cut and finish/ });
-        expect(book.className).toContain("coarse:h-11");
-        expect(book.className).toContain("bg-site-accent");
+        expect(book.className).toMatch(/(^| )min-h-11( |$)/);
+        // The board's outline Book (DEC-295, FTS-Services C).
+        expect(book.className).toContain("border-site-border");
     });
 });
 

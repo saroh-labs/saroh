@@ -6,7 +6,7 @@ import { DetailsSheet, NoteSheet } from "./account/me-sheets";
 import { AccountMessages } from "./account/messages";
 import type { AccountView } from "./account/model";
 import EnquirySection, { autoCompleteFor } from "./blocks/enquiry";
-import { DetailsStep } from "./booking-flow/steps/details-step";
+import { LookDetails } from "./booking-flow/look-details";
 import { CodeField } from "./shop/code-field";
 
 /**
@@ -52,7 +52,7 @@ const ENQUIRY: RenderedEnquiry = {
 describe("form controls on a merchant's site are 16px or more", () => {
     it("the booking page's details: name, phone and the note", () => {
         render(
-            <DetailsStep
+            <LookDetails
                 ids="b"
                 business="Kavi Dental"
                 // Signed in with no name yet: the one time a name is asked.
@@ -64,11 +64,18 @@ describe("form controls on a merchant's site are 16px or more", () => {
                 phone=""
                 onPhone={() => undefined}
                 touched={false}
-                asksWhere={false}
-                where="IN_PERSON"
-                note=""
-                onWhere={() => undefined}
-                onNote={() => undefined}
+                signIn={{ options: {}, api: {} } as never}
+                codeRef={null}
+                onSignedIn={() => undefined}
+                where={{
+                    asksWhere: false,
+                    where: "IN_PERSON",
+                    onlyWhere: null,
+                    note: "",
+                    onWhere: () => undefined,
+                    onNote: () => undefined,
+                }}
+                forWaitlist={false}
             />,
         );
         // The phone is two controls: its country code and the number.

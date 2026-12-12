@@ -23,7 +23,7 @@ import type { HowItWorksWords } from "@saroh/marketing/how-it-works/words";
 import { planWords } from "./plan-words";
 
 /** The day these words last changed. */
-export const UPDATED = "2026-12-08";
+export const UPDATED = "2026-12-09";
 
 /** The page's words, its domain lines in the wording `on` asks for. */
 export const howItWorksWords = (on: boolean): HowItWorksWords => ({
@@ -136,13 +136,18 @@ export const howItWorksWords = (on: boolean): HowItWorksWords => ({
             line: "A website in your look, live today",
             chip: "Your site",
             lead: {
-                text: `A website builder that starts from **a template made for your trade**, in your colours, live at a saroh.app address from the first day, and at a domain you own ${planWords(on).domainWhen}. Your booking page is already in it, and prices and hours come from where you keep them.`,
+                text: `A website builder that starts **in your own colours**, live at a saroh.app address from the first day, and at a domain you own ${planWords(on).domainWhen}. Your booking page is already in it, and prices and hours come from where you keep them.`,
             },
             captions: [
                 {
                     title: "Pick your trade's template.",
                     body: {
                         text: "See it with your own name and details before you choose.",
+                    },
+                    off: {
+                        gate: { release: "templates" },
+                        title: "Make it yours.",
+                        body: "Choose a colourway, a pair of typefaces and the spacing, and every page follows.",
                     },
                 },
                 {
@@ -352,6 +357,8 @@ export const howItWorksWords = (on: boolean): HowItWorksWords => ({
         },
         template: {
             title: "Pick a template",
+            /** The drawing's title while templates are off: the colourways. */
+            offTitle: "Pick your colours",
             meta: (trade) => `For ${trade}`,
             plural: {
                 bakery: "bakeries",

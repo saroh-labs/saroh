@@ -85,7 +85,28 @@ describe("the Product grid on a served page (G12)", () => {
             "/shop/rye-loaf",
         ]);
         expect(
-            screen.getByRole("link", { name: "Shop" }).getAttribute("href"),
+            screen
+                .getByRole("link", { name: "See the whole shop" })
+                .getAttribute("href"),
+        ).toBe("/shop");
+    });
+
+    it("says the merchant's own words for the shop link, and their line under the title", () => {
+        render(
+            <ProductGridSection
+                content={{
+                    ...content,
+                    intro: "Baked before seven.",
+                    moreLabel: "Everything we bake",
+                }}
+                feed={{ products: BREADS, basePath: "/shop" }}
+            />,
+        );
+        expect(screen.getByText("Baked before seven.")).toBeTruthy();
+        expect(
+            screen
+                .getByRole("link", { name: "Everything we bake" })
+                .getAttribute("href"),
         ).toBe("/shop");
     });
 
@@ -97,8 +118,10 @@ describe("the Product grid on a served page (G12)", () => {
             />,
         );
         expect(cards()).toHaveLength(4);
-        expect(screen.queryByRole("link", { name: "Shop" })).toBeNull();
-        expect(screen.queryByText("Shop")).toBeNull();
+        expect(
+            screen.queryByRole("link", { name: "See the whole shop" }),
+        ).toBeNull();
+        expect(screen.queryByText("See the whole shop")).toBeNull();
     });
 
     it("on the Shop page, offers what its grids don't draw", () => {
@@ -120,7 +143,7 @@ describe("the Product grid on a served page (G12)", () => {
         ).toBe("/shop?all=1");
     });
 
-    it("draws the photo, the options, the name, one line and the price", () => {
+    it("draws the photo, the name, one line and the price", () => {
         render(
             <ProductGridSection
                 content={content}
@@ -135,8 +158,8 @@ describe("the Product grid on a served page (G12)", () => {
             within(focaccia).getByText("Olive oil and rosemary."),
         ).toBeTruthy();
         expect(within(focaccia).getByText("₹120")).toBeTruthy();
-        expect(within(sourdough).getByText("2 sizes")).toBeTruthy();
-        // The card sums its options up (DEC-073 #12), never lists them.
+        // The even grid says a product has options by "From" (DEC-295);
+        // it never lists them (DEC-073 #12).
         expect(within(sourdough).queryByText(/Small/)).toBeNull();
         expect(within(sourdough).getByText("From ₹250")).toBeTruthy();
         expect(within(brioche).getByText("Sold out")).toBeTruthy();

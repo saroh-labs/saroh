@@ -15,6 +15,7 @@ import type {
     LibraryControl,
     LibraryGroup,
     LibraryLayout,
+    LibraryOption,
     LibraryWords,
 } from "./types";
 
@@ -232,6 +233,19 @@ export function LibraryBlocks({
     );
 }
 
+/** A layout's choice on its card, tagged when the registry recommends it. */
+function layoutOption(
+    layout: LibraryLayout,
+    index: number,
+    words: LibraryWords,
+): LibraryOption {
+    return {
+        value: String(index),
+        label: layout.label,
+        mark: layout.recommended ? words.card.recommended : undefined,
+    };
+}
+
 function BlockCard({
     block,
     words,
@@ -274,11 +288,10 @@ function BlockCard({
                         key: "layout",
                         label: words.card.layouts,
                         options: [
-                            { value: "0", label: block.layouts[0].label },
-                            ...block.layouts.slice(1).map((l, i) => ({
-                                value: String(i + 1),
-                                label: l.label,
-                            })),
+                            layoutOption(block.layouts[0], 0, words),
+                            ...block.layouts
+                                .slice(1)
+                                .map((l, i) => layoutOption(l, i + 1, words)),
                         ],
                     }}
                     value={String(picked)}

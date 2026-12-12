@@ -114,6 +114,9 @@ export interface ProductDto {
     fulfilmentTypes: ProductFulfilmentType[];
     /** Track stock, the product's own switch (#515); it counts only while the business tracks stock too. */
     stockTracked: boolean;
+    /** Takes pre-orders (KTD-6), and the day it ships from (YYYY-MM-DD) or null. */
+    preOrder: boolean;
+    preOrderShipsFrom: string | null;
     createdAt: Date;
     updatedAt: Date;
     category?: { id: string; name: string } | null;
@@ -266,6 +269,9 @@ interface RawProduct {
     /** Absent in an older fixture: no list of its own. */
     fulfilmentTypes?: string[];
     stockTracked: boolean;
+    /** Absent in an older fixture: not taking pre-orders. */
+    preOrder?: boolean;
+    preOrderShipsFrom?: Date | null;
     createdAt: Date;
     updatedAt: Date;
     category?: { id: string; name: string } | null;
@@ -396,6 +402,9 @@ export function serializeProduct(
         optionId: product.optionId,
         fulfilmentTypes: productTypesOf(product.fulfilmentTypes ?? []),
         stockTracked: product.stockTracked,
+        preOrder: product.preOrder ?? false,
+        preOrderShipsFrom:
+            product.preOrderShipsFrom?.toISOString().slice(0, 10) ?? null,
         createdAt: product.createdAt,
         updatedAt: product.updatedAt,
         category: product.category ?? null,

@@ -15,7 +15,7 @@ export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
 /** The root card's alt (`app/opengraph-image.tsx`), which Home names itself. */
-export const HOME_OG_ALT = `Saroh: ${home.headlineLabel}`;
+export const HOME_OG_ALT = `Saroh: ${home.titleLabel}`;
 
 /**
  * A page's `<title>`: what the page is, then the brand, with " · " between.

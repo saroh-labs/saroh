@@ -1,15 +1,15 @@
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 import type { InstantiatedPage, TemplateContext } from "@saroh/templates";
 import {
     BUSINESS_LINE_MAX_NAMES,
     businessArea,
+    COMPLETE_TEMPLATE_ID,
     composeBusinessLine,
     getTemplate,
-    PERSONAL_TEMPLATE_ID,
-    PORTFOLIO_TEMPLATE_ID,
-    STARTER_TEMPLATE_ID,
+    isOfferedForNewSites,
+    TEMPLATE_NOT_OFFERED,
 } from "@saroh/templates";
 
 import { NOT_SAMPLE } from "../bookings/sample-services";
@@ -37,12 +37,33 @@ import { publicWeek, registeredAddress } from "./public-visit.service";
  *   in the editor.
  */
 
-/** The template a new site starts from, per kind (plan KTD-6). */
+/**
+ * The template a new site starts from, per kind (plan KTD-6). Complete for
+ * every kind since DEC-295: it is the only template a new site starts from.
+ */
 export const KIND_TEMPLATE: Record<OrganizationKind, string> = {
-    BUSINESS: STARTER_TEMPLATE_ID,
-    SOLO: PERSONAL_TEMPLATE_ID,
-    WORK: PORTFOLIO_TEMPLATE_ID,
+    BUSINESS: COMPLETE_TEMPLATE_ID,
+    SOLO: COMPLETE_TEMPLATE_ID,
+    WORK: COMPLETE_TEMPLATE_ID,
 };
+
+/**
+ * A new site asking for a template hidden for new sites (DEC-295) is
+ * refused; the template itself stays, for the sites built from it. Called
+ * where a merchant or an AI app starts a site, never in the shared create
+ * path, so staff tooling and the tests of every template still reach it.
+ */
+export function assertOfferedForNewSites(
+    templateId: unknown,
+    field = "templateId",
+): void {
+    if (typeof templateId === "string" && !isOfferedForNewSites(templateId)) {
+        throw new BadRequestException({
+            message: TEMPLATE_NOT_OFFERED,
+            details: { field },
+        });
+    }
+}
 
 /** The kind's template id and its name, for "Starts from Portfolio". */
 export function kindTemplate(kind: OrganizationKind): {
@@ -50,7 +71,7 @@ export function kindTemplate(kind: OrganizationKind): {
     name: string;
 } {
     const id = KIND_TEMPLATE[kind];
-    return { id, name: getTemplate(id)?.name ?? "Starter" };
+    return { id, name: getTemplate(id)?.name ?? "Complete" };
 }
 
 /** A services list holds at most this many (its contract). */

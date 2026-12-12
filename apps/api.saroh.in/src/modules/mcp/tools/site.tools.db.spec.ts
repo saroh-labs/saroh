@@ -956,7 +956,7 @@ describe("MCP website tools (U11)", () => {
         template_choice: boolean;
     };
 
-    it("lists the business's trade's templates first, then the suggested, then the rest as also available (DEC-216)", async () => {
+    it("lists Complete only, for a salon too: the others are hidden for new sites (DEC-295)", async () => {
         const { org, as } = await connect();
         await prisma.organization.update({
             where: { id: org.id },
@@ -968,19 +968,9 @@ describe("MCP website tools (U11)", () => {
         expect(listed.isError).toBeFalsy();
         const body = data<Listed>(listed);
         expect(body).toMatchObject({ trade: "salon", template_choice: true });
-        expect(body.templates[0]).toMatchObject({
-            template_id: "salon",
-            suggested: true,
-        });
-        expect(body.templates[0].why).toContain("salon");
-        // Once the also-available start, nothing suggested follows.
-        const firstAlso = body.templates.findIndex((t) => !t.suggested);
-        expect(firstAlso).toBeGreaterThan(0);
-        expect(body.templates.slice(firstAlso).every((t) => !t.suggested)).toBe(
-            true,
-        );
-        expect(body.templates[firstAlso].why).toMatch(/^Also available/);
-        expect(textOf(listed)).toContain("[also available]");
+        expect(body.templates.map((t) => t.template_id)).toEqual(["complete"]);
+        expect(body.templates[0].suggested).toBe(true);
+        expect(textOf(listed)).not.toContain("template_id salon");
         expect(textOf(listed)).not.toContain("aren't chosen yet");
     });
 
@@ -999,33 +989,22 @@ describe("MCP website tools (U11)", () => {
             });
             await templateChoice(org.id, true);
             const listed = await call(as, "list_templates", {});
-            const salon = data<Listed>(listed).templates[0];
-            const preview = new URL(salon.preview_url ?? "");
+            const complete = data<Listed>(listed).templates[0];
+            const preview = new URL(complete.preview_url ?? "");
             expect(preview.pathname).toBe(`/open/${org.id}`);
             expect(preview.searchParams.get("to")).toBe(
-                "/sites/new?template=salon",
+                "/sites/new?template=complete",
             );
-            expect(salon.picture_url).toMatch(/\/templates\/salon\.webp$/);
-            expect(textOf(listed)).toContain(salon.preview_url);
+            expect(textOf(listed)).toContain(complete.preview_url);
+            // A picture only where the app has one (template-previews.ts).
             const images = (
                 listed.content as { type: string; mimeType?: string }[]
             ).filter((c) => c.type === "image");
-            expect(images.length).toBeGreaterThan(0);
-            expect(images.length).toBeLessThanOrEqual(4);
-            expect(images[0].mimeType).toBe("image/webp");
-            expect(textOf(listed)).toMatch(
-                /pictures that follow are the home pages of, in order: Salon/,
-            );
-            // A template without a sample business has no picture.
-            const plain = data<Listed>(listed).templates.find(
-                (t) => t.template_id === "starter",
-            );
-            if (plain) expect(plain.picture_url).toBeNull();
+            expect(images).toHaveLength(complete.picture_url ? 1 : 0);
             // The pages a site starts with, its added Contact page among them.
-            expect(plain?.pages).toEqual(
+            expect(complete.pages).toEqual(
                 expect.arrayContaining(["Home", "Contact"]),
             );
-            expect(textOf(listed)).toMatch(/Pages: Home, About, .*Contact/);
         } finally {
             fetched.mockRestore();
         }
@@ -1046,31 +1025,49 @@ describe("MCP website tools (U11)", () => {
         ).toBe(true);
         expect(listed.content.some((c) => c.type === "image")).toBe(false);
 
-        const started = await call(as, "create_site_from_template", {
+        // A template hidden for new sites is refused (DEC-295).
+        const hidden = await call(as, "create_site_from_template", {
             name: "Asha's Salon",
             template_id: "salon",
+        });
+        expect(hidden.isError).toBe(true);
+        expect(textOf(hidden)).toContain(
+            "That template isn't offered any more.",
+        );
+
+        const started = await call(as, "create_site_from_template", {
+            name: "Asha's Salon",
+            template_id: "complete",
             colourway_id: "anything",
         });
         expect(started.isError).toBeFalsy();
-        expect(textOf(started)).toContain("aren't chosen yet");
         const job = await prisma.job.findUniqueOrThrow({
             where: { id: data<{ job_id: string }>(started).job_id },
         });
         expect(
             (job.payload as { request: Record<string, unknown> }).request,
-        ).toMatchObject({ templateId: "starter" });
+        ).toMatchObject({ templateId: "complete" });
         expect(
             (job.payload as { request: Record<string, unknown> }).request
                 .styleId,
         ).toBeUndefined();
     });
 
-    it("with templates on, starts from the template asked for", async () => {
+    it("with templates on, starts from the template asked for, and refuses a hidden one (DEC-295)", async () => {
         const { org, as } = await connect();
         await templateChoice(org.id, true);
+        const bakery = await call(as, "create_site_from_template", {
+            name: "Rye Bakery",
+            template_id: "bakery",
+        });
+        expect(bakery.isError).toBe(true);
+        expect(textOf(bakery)).toContain(
+            "That template isn't offered any more.",
+        );
+
         const started = await call(as, "create_site_from_template", {
             name: "Asha's Salon",
-            template_id: "salon",
+            template_id: "complete",
         });
         expect(textOf(started)).not.toContain("aren't chosen yet");
         const job = await prisma.job.findUniqueOrThrow({
@@ -1078,7 +1075,7 @@ describe("MCP website tools (U11)", () => {
         });
         expect(
             (job.payload as { request: Record<string, unknown> }).request,
-        ).toMatchObject({ templateId: "salon" });
+        ).toMatchObject({ templateId: "complete" });
         const unknown = await call(as, "create_site_from_template", {
             name: "Nope",
             template_id: "no-such-template",

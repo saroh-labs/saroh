@@ -8,6 +8,7 @@ import {
     useSyncExternalStore,
 } from "react";
 
+import { destructiveAlertClasses } from "../alert";
 import { focusRing, inputFill, quietFill } from "../booking-flow/styles";
 import { cn } from "../lib/utils";
 import type { TestReleaseRefusal } from "../test-release/words";
@@ -111,7 +112,7 @@ export function AccountMessages({
         <div className="grid gap-3.5 md:max-w-[640px]">
             <section
                 aria-labelledby={`${id}-title`}
-                className="bg-site-surface border-site-border grid gap-2 rounded-[calc(var(--site-radius)+14px)] border p-3.5"
+                className="bg-site-surface border-site-border grid gap-2 rounded-[calc(var(--site-radius)+14px)] border p-3.5 md:p-6"
             >
                 <h2 id={`${id}-title`} className="sr-only">
                     Your messages with {businessName}
@@ -165,6 +166,17 @@ export function AccountMessages({
                     </ol>
                 ) : null}
                 <div ref={end} />
+                {/* Above the button that failed (R13), the words kept in
+                    the box, and the button says Try again. */}
+                {problem ? (
+                    <p
+                        id={`${id}-problem`}
+                        role="alert"
+                        className={cn(destructiveAlertClasses, "mt-1.5")}
+                    >
+                        {problem}
+                    </p>
+                ) : null}
                 <form
                     className="mt-1.5 flex gap-2"
                     onSubmit={(e) => {
@@ -201,18 +213,9 @@ export function AccountMessages({
                             focusRing,
                         )}
                     >
-                        {sending ? "Sending…" : "Send"}
+                        {sending ? "Sending…" : problem ? "Try again" : "Send"}
                     </button>
                 </form>
-                {problem ? (
-                    <p
-                        id={`${id}-problem`}
-                        role="alert"
-                        className="text-site-fg text-[12.5px]"
-                    >
-                        {problem}
-                    </p>
-                ) : null}
                 <p id={`${id}-note`} className="text-site-muted text-[12px]">
                     The team replies here. Come back to Messages to see their
                     answer.

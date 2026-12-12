@@ -17,6 +17,10 @@ import {
     ENQUIRY_FIELD_TYPES,
     FIELD_LABEL,
 } from "@/components/sites/section-fields/constants";
+import {
+    AskWordFields,
+    LayoutWordField,
+} from "@/components/sites/section-fields/layout-words";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import type {
     EnquiryContent,
@@ -24,6 +28,9 @@ import type {
     EnquiryFieldType,
 } from "@/lib/sites/service";
 import { CheckRow } from "@saroh/ui/check-row";
+
+import { BlockText } from "@/components/sites/section-fields/block-text";
+import { TextPhotoFields } from "./text-photo";
 
 /**
  * The `enquiry` section's editor fields.
@@ -60,6 +67,7 @@ export function EnquiryFields({
             </Field>
             <Field label="Description">
                 <Textarea
+                    grow
                     value={c.description ?? ""}
                     onChange={(e) => patch({ description: e.target.value })}
                     rows={2}
@@ -74,12 +82,103 @@ export function EnquiryFields({
                 />
             </Field>
             <Field label="Success message">
-                <Input
+                <BlockText
+                    block="enquiry"
+                    field="successMessage"
                     value={c.successMessage ?? ""}
                     onChange={(e) => patch({ successMessage: e.target.value })}
                     placeholder="Thanks, we'll be in touch soon."
                 />
             </Field>
+            {/* The Photo layout's photo (U2); no other layout reads it. */}
+            {c.variant === "photo" ? (
+                <TextPhotoFields
+                    sides={false}
+                    note="Behind the form, full width."
+                    value={{ image: c.image }}
+                    brief={c.imageBrief}
+                    onChange={({ image }) => patch({ image })}
+                />
+            ) : null}
+            {/* The Reason layout's line over its choices (U2). */}
+            {c.variant === "reason" ? (
+                <Field optional label="Line over the reasons">
+                    <BlockText
+                        block="enquiry"
+                        field="reasonLine"
+                        value={c.reasonLine ?? ""}
+                        onChange={(e) =>
+                            patch({ reasonLine: e.target.value || undefined })
+                        }
+                        maxLength={160}
+                        placeholder="Pick what it is about, so it reaches the right person."
+                    />
+                </Field>
+            ) : null}
+            {/* The Split layout's ways to reach (5 Dec). */}
+            {c.variant === "split" ? (
+                <>
+                    <AskWordFields
+                        value={c}
+                        onChange={patch}
+                        only={["callLabel", "whatsappLabel"]}
+                    />
+                    <Field optional label="Note beside Call">
+                        <BlockText
+                            block="enquiry"
+                            field="callNote"
+                            value={c.callNote ?? ""}
+                            onChange={(e) =>
+                                patch({ callNote: e.target.value || undefined })
+                            }
+                            maxLength={160}
+                            placeholder="Tue to Sun, 10 am to 8 pm"
+                        />
+                    </Field>
+                    <Field optional label="Note beside WhatsApp">
+                        <BlockText
+                            block="enquiry"
+                            field="whatsappNote"
+                            value={c.whatsappNote ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    whatsappNote: e.target.value || undefined,
+                                })
+                            }
+                            maxLength={160}
+                            placeholder="Usually within an hour"
+                        />
+                    </Field>
+                </>
+            ) : null}
+            {/* Every 5 Dec layout's line beside Send. */}
+            {c.variant === "split" ||
+            c.variant === "photo" ||
+            c.variant === "reason" ? (
+                <>
+                    <Field optional label="Line beside Send">
+                        <BlockText
+                            block="enquiry"
+                            field="replyLine"
+                            value={c.replyLine ?? ""}
+                            onChange={(e) =>
+                                patch({
+                                    replyLine: e.target.value || undefined,
+                                })
+                            }
+                            maxLength={160}
+                            placeholder="We reply within a day."
+                        />
+                    </Field>
+                    <LayoutWordField
+                        field="neededLabel"
+                        label="Mark on a box that must be filled"
+                        value={c.neededLabel}
+                        fallback="(needed)"
+                        onChange={(neededLabel) => patch({ neededLabel })}
+                    />
+                </>
+            ) : null}
             <div className="grid gap-2">
                 <Label className={FIELD_LABEL}>Fields</Label>
                 <p className="text-xs text-muted-foreground">
@@ -175,6 +274,24 @@ export function EnquiryFields({
                                 Required
                             </CheckRow>
                         </div>
+                        {/* A choice field's options (U6), one a line. */}
+                        {field.type === "choice" ? (
+                            <Field label="Choices, one a line">
+                                <Textarea
+                                    grow
+                                    value={(field.options ?? []).join("\n")}
+                                    onChange={(e) =>
+                                        patchField(i, {
+                                            options: e.target.value.split("\n"),
+                                        })
+                                    }
+                                    rows={3}
+                                    placeholder={
+                                        "An order\nA group booking\nSomething else"
+                                    }
+                                />
+                            </Field>
+                        ) : null}
                     </div>
                 ))}
                 <Button

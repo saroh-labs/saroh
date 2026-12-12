@@ -14,6 +14,7 @@ import { FeedFailed } from "./feed-failed";
 import type { ArchiveYear } from "./journal-archive";
 import { JournalArchive, JournalArchiveByYear } from "./journal-archive";
 import { JournalLead } from "./journal-lead";
+import { JournalLeadTwo } from "./journal-lead-two";
 import type { LookPostCard } from "./journal-look";
 import {
     LookAllPosts,
@@ -23,6 +24,7 @@ import {
 } from "./journal-look";
 import type { JournalFeed, JournalPost } from "./journal-posts";
 import { JOURNAL_DEFAULT_COUNT, journalCardPosts } from "./journal-posts";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import { cardLink, listCard, listPhoto } from "./list-layout";
 
 /**
@@ -270,6 +272,22 @@ export function readingMinutes(html: string | null | undefined): number | null {
     return Math.max(1, Math.round(words / 230));
 }
 
+/** "6 minute read" (the 5 Dec boards), or null with no body to count. */
+export function minuteRead(html: string | null | undefined): string | null {
+    const minutes = readingMinutes(html);
+    return minutes === null ? null : `${minutes} minute read`;
+}
+
+/**
+ * A card's line over its title (board FTB-Journal A, DEC-295): who wrote
+ * it, when, and how long it takes to read, in sentence case.
+ */
+export function postMeta(post: JournalPost): string {
+    return [postEyebrow(post).replace(" · ", ", "), minuteRead(post.content)]
+        .filter(Boolean)
+        .join(", ");
+}
+
 /**
  * The small line over a post's title: who wrote it and when. A post behind a
  * preview token that hasn't gone out says so instead of a date.
@@ -476,11 +494,11 @@ function JournalFrame({
     children: React.ReactNode;
 }) {
     return (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            <div className="mb-3.5 flex items-baseline gap-3">
+        <section className={LAYOUT_SECTION}>
+            <div className="mb-7 flex items-end gap-3 md:mb-10">
                 <h2
                     data-site-title=""
-                    className="font-site-heading text-site-fg min-w-0 flex-1 text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
+                    className={cn("min-w-0 flex-1", layoutH2())}
                 >
                     {title}
                 </h2>
@@ -537,6 +555,44 @@ function JournalCards({
     if (look === "lead") {
         return <LeadSection content={content} feed={feed} look={siteLook} />;
     }
+    // Lead and two (U6): the newest large, the next two as rows.
+    if (look === "leadTwo") {
+        const base = trimTrailingSlashes(feed.basePath);
+        const posts = journalCardPosts(content, feed).slice(0, 3);
+        return (
+            <JournalLeadTwo
+                look={siteLook}
+                title={title}
+                indexHref={base || "/"}
+                indexLabel={said(content.indexLabel) ?? undefined}
+                posts={posts.map((post) => {
+                    const live =
+                        post.live !== false && post.publishedAt !== null;
+                    const minutes = readingMinutes(post.content);
+                    return {
+                        key: post.slug,
+                        href: `${base}/${encodeURIComponent(post.slug)}`,
+                        title: post.title,
+                        date: live
+                            ? (postDay(post.publishedAt ?? "") ?? "")
+                            : "Not published",
+                        dateTime: live
+                            ? (post.publishedAt ?? "").slice(0, 10)
+                            : null,
+                        excerpt:
+                            content.showExcerpts !== false
+                                ? postExcerpt(post)
+                                : null,
+                        image:
+                            content.showImages !== false
+                                ? said(post.image)
+                                : null,
+                        minutes: minutes ? `${minutes} min read` : null,
+                    };
+                })}
+            />
+        );
+    }
     // The archive look (U2): every post, dated, whatever the count says.
     const archive = look === "archive";
     const limit = archive ? content.archiveLimit : undefined;
@@ -565,6 +621,7 @@ function JournalCards({
                 dateTime: live ? iso.slice(0, 10) : null,
                 excerpt:
                     content.showExcerpts !== false ? postExcerpt(post) : null,
+                minutes: minuteRead(post.content),
                 year: live ? postYear(iso) : null,
             };
         });
@@ -677,9 +734,12 @@ function JournalCards({
             more={
                 <SiteLink
                     href={base || "/"}
-                    className={cn(textButton, "shrink-0")}
+                    className={cn(
+                        "text-site-fg coarse:min-h-11 inline-flex shrink-0 items-center rounded-[var(--site-radius)] text-[15px] font-semibold underline-offset-4 hover:underline",
+                        focusRing,
+                    )}
                 >
-                    All posts <span aria-hidden="true">→</span>
+                    All posts
                 </SiteLink>
             }
         >
@@ -688,13 +748,13 @@ function JournalCards({
                     "grid",
                     list
                         ? "grid-cols-1 gap-2.5"
-                        : "gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))]",
+                        : "gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3",
                 )}
             >
                 {posts.map((post) => {
                     const image = showImages ? post.image?.trim() : null;
                     const excerpt = showExcerpts ? postExcerpt(post) : null;
-                    const eyebrow = postEyebrow(post);
+                    const eyebrow = postMeta(post);
                     if (list) {
                         return (
                             <li key={post.slug} className="min-w-0">
@@ -719,7 +779,7 @@ function JournalCards({
                                     ) : null}
                                     <span className="grid min-w-0 content-start gap-1.5 py-4">
                                         {eyebrow ? (
-                                            <span className="text-site-muted px-4 text-[12px] font-bold uppercase tracking-[0.08em]">
+                                            <span className="text-site-muted px-4 text-[14px]">
                                                 {eyebrow}
                                             </span>
                                         ) : null}
@@ -743,11 +803,13 @@ function JournalCards({
                     }
                     return (
                         <li key={post.slug} className="min-w-0">
+                            {/* Board FTB-Journal A (DEC-295): no box; the
+                                photo, then when and how long, the title and
+                                its line. */}
                             <SiteLink
                                 href={`${base}/${encodeURIComponent(post.slug)}`}
                                 className={cn(
-                                    "border-site-border bg-site-surface text-site-fg hover:border-site-fg/40 group grid h-full min-w-0 cursor-pointer content-start gap-1.5 overflow-hidden rounded-[calc(var(--site-radius)*1.4)] border pb-4 transition-[border-color,transform] active:scale-[0.99]",
-                                    image ? null : "pt-4",
+                                    "text-site-fg group grid h-full min-w-0 cursor-pointer content-start rounded-[var(--site-radius)] transition-transform active:scale-[0.99]",
                                     focusRing,
                                 )}
                             >
@@ -762,24 +824,26 @@ function JournalCards({
                                             src: image,
                                             sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
                                         })}
-                                        className="mb-1.5 h-[130px] w-full object-cover"
+                                        className="bg-site-surface mb-4 aspect-[4/3] w-full rounded-[var(--site-radius-photo,var(--site-radius))] object-cover"
                                     />
                                 ) : null}
                                 {eyebrow ? (
-                                    <span className="text-site-muted px-4 text-[12px] font-bold uppercase tracking-[0.08em]">
+                                    <span className="text-site-muted text-[14px]">
                                         {eyebrow}
                                     </span>
                                 ) : null}
-                                <span className="font-site-heading px-4 text-[calc(1.1875rem*var(--site-heading-scale))] font-semibold leading-tight tracking-[-0.015em] underline-offset-4 group-hover:underline">
+                                <span className="font-site-heading mt-1 text-[calc(1.375rem*var(--site-heading-scale))] font-semibold leading-[1.2] tracking-[-0.01em] underline-offset-4 group-hover:underline md:text-[calc(1.5rem*var(--site-heading-scale))]">
                                     {post.title}
                                 </span>
                                 {excerpt ? (
-                                    <span className="text-site-body px-4 text-[13.5px] leading-normal [text-wrap:pretty]">
+                                    <span className="text-site-muted mt-2 text-[15px] leading-normal [text-wrap:pretty] md:text-[16px]">
                                         {excerpt}
                                     </span>
                                 ) : null}
                                 {label ? (
-                                    <span className={cardLink}>{label}</span>
+                                    <span className="text-site-accent-text mt-2 text-sm font-semibold underline-offset-4 group-hover:underline">
+                                        {label}
+                                    </span>
                                 ) : null}
                             </SiteLink>
                         </li>
@@ -815,6 +879,7 @@ function LeadSection({
             <LookJournalFrame look={look} title={own}>
                 <LookLead
                     look={look}
+                    continueLabel={said(content.continueLabel) ?? undefined}
                     titled={own !== null}
                     post={{
                         href: `${index}/${encodeURIComponent(post.slug)}`,
@@ -840,13 +905,15 @@ function LeadSection({
     const lead = (
         <JournalLead
             titled={own !== null}
+            continueLabel={said(content.continueLabel) ?? undefined}
             post={{
                 href: `${index}/${encodeURIComponent(post.slug)}`,
                 title: post.title,
                 date: live ? postDay(post.publishedAt ?? "") : "Not published",
                 dateTime: live ? (post.publishedAt ?? "").slice(0, 10) : null,
                 dek: said(post.excerpt),
-                minutes: readingTime(post.content),
+                minutes: minuteRead(post.content),
+                author: said(post.author),
                 paragraphs: openingParagraphs(post.content),
             }}
         />
@@ -854,8 +921,6 @@ function LeadSection({
     return own ? (
         <JournalFrame title={own}>{lead}</JournalFrame>
     ) : (
-        <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-            {lead}
-        </section>
+        <section className={LAYOUT_SECTION}>{lead}</section>
     );
 }

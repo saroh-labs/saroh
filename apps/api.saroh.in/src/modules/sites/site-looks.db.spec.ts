@@ -34,7 +34,7 @@ import { isRlsTestMode } from "../../../test/rls-mode";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { EntitlementService } from "../billing/entitlement.service";
 import { SITE_PAGES_REVALIDATE_TYPE } from "./page-cache-revalidate";
-import { LOOK_NOT_AVAILABLE } from "./site-looks";
+import { LOOK_HIDDEN, LOOK_NOT_AVAILABLE } from "./site-looks";
 import { defaultSiteStyle } from "./site-style";
 import { SitesService } from "./sites.service";
 
@@ -99,6 +99,7 @@ async function refusal(promise: Promise<unknown>) {
     );
     expect(error).toBeInstanceOf(BadRequestException);
     return (error as BadRequestException).getResponse() as {
+        message?: string;
         details?: { field?: string; code?: string };
     };
 }
@@ -153,22 +154,24 @@ describe("choosing a look (SITE_LOOKS)", () => {
             colours: { accent: "teal" },
         });
 
-        // Another look: refused.
+        // Another look, hidden (DEC-295): refused.
         const body = await refusal(
             sites.updateStyle(ctx, siteId, {
                 ...defaultSiteStyle(),
                 look: "folio",
             }),
         );
-        expect(body.details?.code).toBe(LOOK_NOT_AVAILABLE);
+        expect(body.details?.code).toBe(LOOK_HIDDEN);
 
-        // Back to Classic, by leaving it out or by null: saved.
-        const cleared = await sites.updateStyle(ctx, siteId, {
-            ...defaultSiteStyle(),
-            look: null,
-        });
-        expect(cleared.style.look).toBeUndefined();
-        expect(await storedStyle(siteId)).not.toHaveProperty("look");
+        // Back to Classic, hidden too and never this site's: refused.
+        const classic = await refusal(
+            sites.updateStyle(ctx, siteId, {
+                ...defaultSiteStyle(),
+                look: null,
+            }),
+        );
+        expect(classic.details?.code).toBe(LOOK_HIDDEN);
+        expect(await storedStyle(siteId)).toMatchObject({ look: "quiet" });
     });
 
     it("saves a look to the draft and a publish carries it, with safe colours", async () => {
@@ -181,10 +184,10 @@ describe("choosing a look (SITE_LOOKS)", () => {
         await sites.updateStyle(ctx, siteId, {
             ...defaultSiteStyle(),
             colours: { ...defaultSiteStyle().colours, accent: "rose" },
-            look: "folio",
+            look: "quiet",
         });
         const view = await sites.getSite(ctx, siteId);
-        expect(view.style.look).toBe("folio");
+        expect(view.style.look).toBe("quiet");
         expect(view.looksAvailable).toBe(true);
         // Not live until published.
         expect(view.pendingSiteChanges).toEqual(
@@ -204,8 +207,8 @@ describe("choosing a look (SITE_LOOKS)", () => {
                 styleVariables: Record<string, string>;
             };
         };
-        expect(snapshot.site.look).toBe("folio");
-        expect(snapshot.site.style.look).toBe("folio");
+        expect(snapshot.site.look).toBe("quiet");
+        expect(snapshot.site.style.look).toBe("quiet");
         expect(snapshot.site.styleVariables["--site-accent-text"]).toBeTruthy();
         expect(snapshot.site.styleVariables["--site-rule"]).toBeTruthy();
 
@@ -250,9 +253,13 @@ describe("choosing a look (SITE_LOOKS)", () => {
         await sites.publishSite(ctx, siteId);
         expect((await sites.getSite(ctx, siteId)).liveLook).toBe("quiet");
 
-        // The flag off, the draft back to Classic: the live site stays Quiet.
+        // The flag off, the draft back to Classic (as before DEC-295 hid
+        // Classic): the live site stays Quiet.
         await looks(ctx.organizationId, false);
-        await sites.updateStyle(ctx, siteId, defaultSiteStyle());
+        await prisma.site.update({
+            where: { id: siteId },
+            data: { style: defaultSiteStyle() as object },
+        });
         const draftClassic = await sites.getSite(ctx, siteId);
         expect(draftClassic.style.look).toBeUndefined();
         expect(draftClassic.liveLook).toBe("quiet");
@@ -264,14 +271,58 @@ describe("choosing a look (SITE_LOOKS)", () => {
             look: "quiet",
         });
         expect(back.style.look).toBe("quiet");
-        await sites.updateStyle(ctx, siteId, defaultSiteStyle());
         const body = await refusal(
             sites.updateStyle(ctx, siteId, {
                 ...defaultSiteStyle(),
                 look: "live",
             }),
         );
-        expect(body.details?.code).toBe(LOOK_NOT_AVAILABLE);
+        expect(body.details?.code).toBe(LOOK_HIDDEN);
+    });
+
+    // DEC-295 (owner, 10 Dec): only Quiet is offered; a site keeps the
+    // hidden look it has, draft or live, and may switch to Quiet only.
+    it("keeps a hidden look the site has, switches to Quiet, refuses another hidden one", async () => {
+        const ctx = await business();
+        const { siteId } = await classicSite(ctx);
+        await looks(ctx.organizationId, true);
+        // A Classic site keeps Classic.
+        await sites.updateStyle(ctx, siteId, defaultSiteStyle());
+        // A site in Folio from before DEC-295.
+        await prisma.site.update({
+            where: { id: siteId },
+            data: { style: { ...defaultSiteStyle(), look: "folio" } },
+        });
+        await sites.publishSite(ctx, siteId);
+
+        const kept = await sites.updateStyle(ctx, siteId, {
+            ...defaultSiteStyle(),
+            colours: { ...defaultSiteStyle().colours, accent: "teal" },
+            look: "folio",
+        });
+        expect(kept.style.look).toBe("folio");
+
+        const hidden = await refusal(
+            sites.updateStyle(ctx, siteId, {
+                ...defaultSiteStyle(),
+                look: "live",
+            }),
+        );
+        expect(hidden.message).toBe("That look isn't offered any more.");
+        expect(hidden.details).toEqual({ field: "look", code: LOOK_HIDDEN });
+        expect(await storedStyle(siteId)).toMatchObject({ look: "folio" });
+
+        const quiet = await sites.updateStyle(ctx, siteId, {
+            ...defaultSiteStyle(),
+            look: "quiet",
+        });
+        expect(quiet.style.look).toBe("quiet");
+        // Folio is still the live site's, so the draft may take it back.
+        const back = await sites.updateStyle(ctx, siteId, {
+            ...defaultSiteStyle(),
+            look: "folio",
+        });
+        expect(back.style.look).toBe("folio");
     });
 
     it("reads a Classic live site's look as null", async () => {
@@ -301,7 +352,8 @@ describe("a new site's look (R10)", () => {
     it.each([
         ["salon", "quiet"],
         ["bakery", "quiet"],
-        ["gym", "live"],
+        // Its industry's look is Live, hidden (DEC-295): Quiet instead.
+        ["gym", "quiet"],
     ])("starts a %s site %s while the flag is on", async (templateId, look) => {
         const ctx = await business();
         await looks(ctx.organizationId, true);

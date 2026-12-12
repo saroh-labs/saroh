@@ -9,18 +9,24 @@
  */
 
 import type {
+    BoxStyle,
     ComponentKind,
     ComponentStyles,
     LookId,
+    SiteAccountStyle,
+    SiteChrome,
     SitePalette,
     SiteTypeScale,
+    TextStyles,
 } from "@saroh/block-contract";
 import {
     COMPONENT_KINDS,
     componentDefaults,
     componentStyleVariables,
     fontPairVariables,
+    levelStyleVariables,
     paletteVariables,
+    siteFontFamilyVariables,
     typeScaleVariables,
     withLookColours,
 } from "@saroh/block-contract";
@@ -66,6 +72,11 @@ export interface SiteStyleOptions {
     colourways?: StyleColourway[];
     /** The colourway the site was made in; Reset returns to it. */
     startColourway?: string | null;
+    /**
+     * The customer account area is on (`SITE_ACCOUNT_AREA`): Brand offers
+     * the account's layouts. Absent from an older API, which is off.
+     */
+    accountArea?: boolean;
 }
 
 /** One of the template's colourways, as the API serves it. */
@@ -99,6 +110,17 @@ export interface SiteStyle {
     components?: ComponentStyles;
     /** One brand colour (U24b); `palette` is the one the API derives from it. */
     brandColour?: string;
+    /**
+     * Header and footer layouts and the chrome's words (KTD-6). Absent
+     * until the owner picks one, and absent again when they go back to
+     * their look's own, so an untouched site saves nothing new.
+     */
+    chrome?: SiteChrome;
+    /** The customer account's layouts (KTD-8); the same rule. */
+    account?: SiteAccountStyle;
+    /** The site's text by kind and its box (DEC-295); absent until set. */
+    text?: TextStyles;
+    box?: BoxStyle;
 }
 
 /**
@@ -131,6 +153,45 @@ export function withComponents(
 ): SiteStyle {
     const { components: _previous, ...rest } = style;
     return Object.keys(components).length > 0 ? { ...rest, components } : rest;
+}
+
+/** An object with its blank parts left out: undefined, "" and `{}`. */
+function compact<T extends object>(value: T): Partial<T> | undefined {
+    const kept = Object.entries(value).filter(
+        ([, v]: [string, unknown]) =>
+            v !== undefined &&
+            v !== "" &&
+            !(typeof v === "object" && v !== null && !Object.keys(v).length),
+    );
+    return kept.length > 0
+        ? (Object.fromEntries(kept) as Partial<T>)
+        : undefined;
+}
+
+/**
+ * The style with this header and footer choice (KTD-6). A blank word, an
+ * announcement with no words and a layout set back to the look's own are
+ * left out, and nothing left leaves `chrome` out: going back to today's
+ * saves the style as it was, with nothing to publish.
+ */
+export function withChrome(style: SiteStyle, chrome: SiteChrome): SiteStyle {
+    const { chrome: _previous, ...rest } = style;
+    const words = chrome.words ? compact(chrome.words) : undefined;
+    const announcement = chrome.announcement?.text
+        ? chrome.announcement
+        : undefined;
+    const next = compact({ ...chrome, words, announcement });
+    return next ? { ...rest, chrome: next } : rest;
+}
+
+/** The style with this account choice (KTD-8); the same rule as `withChrome`. */
+export function withAccount(
+    style: SiteStyle,
+    account: SiteAccountStyle,
+): SiteStyle {
+    const { account: _previous, ...rest } = style;
+    const next = compact(account);
+    return next ? { ...rest, account: next } : rest;
 }
 
 /**
@@ -301,12 +362,16 @@ export function resolveStyleVariables(
     // The pair's KEY, as the API's resolver emits it: `SiteTheme` turns it
     // into stacks from its own list. None for the default pair, as there.
     Object.assign(vars, fontPairVariables(style.fontPair));
+    // A Google family a role's text sets wins its role (DEC-295), as the API resolves it.
+    Object.assign(vars, siteFontFamilyVariables(style.text));
     // A template's exact colours and type scale (DEC-090), by the contract's
     // one rule, as the API's resolver applies them.
     if (style.palette) Object.assign(vars, paletteVariables(style.palette));
     Object.assign(vars, typeScaleVariables(style.type));
     // Component choices, by word (DEC-237), as the API's resolver emits them.
     Object.assign(vars, componentStyleVariables(style.components));
+    // Text and box (DEC-295), as the API's resolver emits them.
+    Object.assign(vars, levelStyleVariables(style));
     // A look draws in safe colours, by the contract's one rule, as
     // publishing does (DEC-172, KD4). Classic's variables are unchanged.
     return withLookColours(style, vars);

@@ -60,16 +60,20 @@ const PAGE_KIND: Readonly<Record<SitePrimaryKind, string>> = {
  * - `books`: the booking page would take a booking now;
  * - `sells`: `/shop` serves now;
  * - `contactHref`: the site's contact page, when it has one that shows
- *   (`contactPageHref`).
+ *   (`contactPageHref`);
+ * - `chosen`: the owner's pick (`SiteChrome.action`, KTD-12). It leads
+ *   while the site offers it; else, or with none, the rule above.
  */
 export function sitePrimaryAction({
     books,
     sells,
     contactHref = null,
+    chosen = null,
 }: {
     books: boolean;
     sells: boolean;
     contactHref?: string | null;
+    chosen?: SitePrimaryKind | null;
 }): SitePrimaryAction | null {
     const contact = contactHref?.trim() ?? "";
     const has: Record<SitePrimaryKind, boolean> = {
@@ -77,13 +81,31 @@ export function sitePrimaryAction({
         shop: sells,
         contact: contact !== "",
     };
-    const kind = SITE_PRIMARY_ORDER.find((k) => has[k]);
+    const kind =
+        chosen && has[chosen] ? chosen : SITE_PRIMARY_ORDER.find((k) => has[k]);
     if (!kind) return null;
     return {
         kind,
         label: SITE_PRIMARY_ACTIONS[kind].label,
         href: kind === "contact" ? contact : SITE_PRIMARY_ACTIONS[kind].href,
     };
+}
+
+/**
+ * Whether the site's main action is its booking page: the Book bar's and
+ * the footer's Book read the same answer. An action with no kind is read
+ * by its address.
+ */
+export function isBookAction(
+    action: { href: string; kind?: SitePrimaryKind | null },
+    basePath = "",
+): boolean {
+    if (action.kind) return action.kind === "book";
+    const own =
+        basePath && action.href.startsWith(basePath)
+            ? action.href.slice(basePath.length)
+            : action.href;
+    return own === "/book" || own.startsWith("/book?");
 }
 
 /** A page or a menu entry: an address, and its module kind when it has one. */
@@ -118,6 +140,36 @@ export function contactPageHref(
             pagePath(e.href) === SITE_PRIMARY_ACTIONS.contact.href,
     );
     return own?.href ?? null;
+}
+
+/**
+ * The site's main action from what it has now: `sitePrimaryAction` over
+ * its pages' contact page (`contactPageHref`). The live site's header
+ * (`headerAction`), the draft preview and the editor's canvas all ask
+ * this, so the three never disagree.
+ */
+export function siteMainAction({
+    books,
+    sells,
+    pages = [],
+    modules,
+    chosen,
+}: {
+    books: boolean;
+    sells: boolean;
+    pages?: readonly { path: string; kind?: string | null }[];
+    modules?: Partial<Record<string, "on" | "off">> | null;
+    chosen?: SitePrimaryKind | null;
+}): SitePrimaryAction | null {
+    return sitePrimaryAction({
+        chosen,
+        books,
+        sells,
+        contactHref: contactPageHref(
+            pages.map((page) => ({ href: page.path, kind: page.kind })),
+            modules,
+        ),
+    });
 }
 
 /** Whether a menu entry opens the page the action opens. */
