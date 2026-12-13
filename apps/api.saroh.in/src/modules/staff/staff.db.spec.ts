@@ -122,6 +122,46 @@ afterEach(async () => {
 });
 
 describe("staff and their hours (real database)", () => {
+    it("lists team members not on the diary to who may add them, and links one", async () => {
+        const user = await prisma.user.create({
+            data: {
+                email: `staff-ravi-${process.pid}@example.com`,
+                name: "Ravi Kumar",
+            },
+        });
+        const m = await prisma.membership.create({
+            data: {
+                organizationId: org.organizationId,
+                userId: user.id,
+                role: "MEMBER",
+            },
+        });
+        try {
+            expect((await staff.list(org)).team).toContainEqual({
+                membershipId: m.id,
+                name: "Ravi Kumar",
+            });
+            // A Member reads the diary, but can't put anyone on it.
+            expect((await staff.list(member)).team).toEqual([]);
+
+            const ravi = await staff.create(org, {
+                name: "Ravi Kumar",
+                membershipId: m.id,
+                serviceIds: [ptId],
+            });
+            expect(ravi.membership?.id).toBe(m.id);
+            expect(ravi.serviceIds).toEqual([ptId]);
+            const after = await staff.list(org);
+            expect(after.team.map((t) => t.membershipId)).not.toContain(m.id);
+        } finally {
+            await prisma.staffMember.deleteMany({
+                where: { membershipId: m.id },
+            });
+            await prisma.membership.delete({ where: { id: m.id } });
+            await prisma.user.delete({ where: { id: user.id } });
+        }
+    });
+
     it("offers each person's free starts and takes one away for that person only", async () => {
         const asha = await person("Asha", [ptId]);
         const ben = await person("Ben", [ptId]);

@@ -21,7 +21,15 @@ import {
 import { hoursNotSaved, rulesOf } from "@/lib/services/hours-draft";
 import type { ServicePerson } from "@/lib/services/queries";
 import { useServiceSave } from "@/lib/services/use-services";
-import { setStaffServices } from "@/lib/staff/actions";
+import { addPerson, setStaffServices } from "@/lib/staff/actions";
+import type { TeamMate } from "@/lib/staff/types";
+
+/**
+ * A team member not on the diary yet, as Who does it ticks them: put on
+ * the diary when the service saves (`teamIdOf`).
+ */
+export const TEAM_ID = "team:";
+export const teamIdOf = (t: TeamMate) => `${TEAM_ID}${t.membershipId}`;
 
 /** How a Save went: all of it, or the service and not all the rest. */
 export type SaveOutcome = "saved" | "partly" | "refused";
@@ -44,6 +52,7 @@ export function useServiceEditorSave({
     serviceId: savedServiceId,
     initial,
     people,
+    team = [],
     staffRead,
     hoursRead,
     currency,
@@ -53,6 +62,8 @@ export function useServiceEditorSave({
     initial: ServiceDraft;
     /** The active people on the diary. */
     people: readonly ServicePerson[];
+    /** Team members not on the diary yet, who can be ticked too. */
+    team?: readonly TeamMate[];
     /** Who does it could be read: it is written only then. */
     staffRead: boolean;
     /** Its own hours could be read: they are written only then. */
@@ -73,8 +84,30 @@ export function useServiceEditorSave({
         reason: string;
     } | null>(null);
 
-    /** Who does it, written to each person whose list changes. */
-    async function setWho(id: string, want: readonly string[]) {
+    /**
+     * Who does it, written to each person whose list changes. A team member
+     * ticked goes on the diary with this service, linked to their login;
+     * `ids` answers who does it with the ids they were given.
+     */
+    async function setWho(
+        id: string,
+        want: readonly string[],
+    ): Promise<{ error: string | null; ids: string[] }> {
+        const ids = [...want];
+        for (const t of team) {
+            const at = ids.indexOf(teamIdOf(t));
+            if (at < 0) continue;
+            const res = await addPerson(
+                {
+                    name: t.name,
+                    membershipId: t.membershipId,
+                    serviceIds: [id],
+                },
+                orgId,
+            );
+            if (!res.ok) return { error: res.error, ids: [] };
+            ids[at] = res.data.id;
+        }
         for (const p of people) {
             const has = p.serviceIds.includes(id);
             const should = want.includes(p.id);
@@ -83,9 +116,9 @@ export function useServiceEditorSave({
                 ? [...p.serviceIds, id]
                 : p.serviceIds.filter((x) => x !== id);
             const res = await setStaffServices(p.id, next, orgId);
-            if (!res.ok) return res.error;
+            if (!res.ok) return { error: res.error, ids: [] };
         }
-        return null;
+        return { error: null, ids };
     }
 
     /** A refused save: said where the visits are when it is the storefront. */
@@ -144,14 +177,15 @@ export function useServiceEditorSave({
 
         // 2. Who does it.
         let whoError: string | null = null;
+        let staffIds = draft.staffIds;
         if (staffRead && (creating ? draft.staffIds.length > 0 : parts.who)) {
-            const who = await runAction(
-                async () => ({ error: await setWho(savedId, draft.staffIds) }),
-                { quiet: true },
-            );
+            const who = await runAction(() => setWho(savedId, draft.staffIds), {
+                quiet: true,
+            });
             whoError = who ? who.error : UNREACHED;
+            if (who && !who.error) staffIds = who.ids;
         }
-        if (!whoError) nowSaved = { ...nowSaved, staffIds: draft.staffIds };
+        if (!whoError) nowSaved = { ...nowSaved, staffIds };
 
         // 3. Its own weekly hours.
         let hoursError: string | null = null;

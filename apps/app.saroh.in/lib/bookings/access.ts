@@ -217,6 +217,7 @@ export async function readBookingsDiary(
     return {
         calendar,
         staff: staffList?.staff ?? null,
+        team: staffList?.team ?? [],
         serviceHours,
         googleBusy,
         zone,
@@ -392,6 +393,7 @@ export async function readAvailability(): Promise<AvailabilityView> {
                 ? { ...p, membership: { ...p.membership, email: "" } }
                 : p,
         ),
+        team: staffList.team ?? [],
         closures: staffList.closures,
         openingHours: staffList.openingHours ?? null,
         timezone,

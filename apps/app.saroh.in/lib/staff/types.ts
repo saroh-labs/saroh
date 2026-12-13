@@ -72,6 +72,15 @@ export interface StaffView {
  */
 export type Closure = TimeOff;
 
+/**
+ * A team member who isn't on the diary yet: put on it linked to their
+ * login, they use no seat of their own (DEC-155).
+ */
+export interface TeamMate {
+    membershipId: string;
+    name: string;
+}
+
 /** Staff, and the zone their hours are wall-clock times in. */
 export interface StaffList {
     timezone: string;
@@ -84,6 +93,8 @@ export interface StaffList {
      * bookings fall inside them (DEC-087).
      */
     openingHours?: WeeklyRange[] | null;
+    /** Team members not on the diary; empty unless the caller may add people. */
+    team?: TeamMate[];
 }
 
 /**

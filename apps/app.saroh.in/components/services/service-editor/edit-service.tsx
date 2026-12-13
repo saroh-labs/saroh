@@ -104,6 +104,7 @@ export function EditService(props: EditorProps & { service: Service }) {
         businessPriceMode = null,
         priceHistory,
         others = [],
+        team = [],
         meet = null,
         share = null,
     } = props;
@@ -123,6 +124,7 @@ export function EditService(props: EditorProps & { service: Service }) {
         serviceId: service.id,
         initial,
         people,
+        team,
         staffRead: staff !== null,
         hoursRead: rules !== null,
         currency,
@@ -386,6 +388,7 @@ export function EditService(props: EditorProps & { service: Service }) {
                         currency,
                         staff,
                         people,
+                        team,
                         payment,
                         paymentsLock,
                         saved,

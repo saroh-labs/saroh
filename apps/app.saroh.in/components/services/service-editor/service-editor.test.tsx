@@ -75,6 +75,7 @@ const api = {
     replaceRules: vi.fn(),
     archiveService: vi.fn(),
     setStaffServices: vi.fn(),
+    addPerson: vi.fn(),
 };
 vi.mock("@/lib/services/actions", () => ({
     createService: (...a: unknown[]) => api.createService(...a) as unknown,
@@ -85,6 +86,7 @@ vi.mock("@/lib/services/actions", () => ({
 vi.mock("@/lib/staff/actions", () => ({
     setStaffServices: (...a: unknown[]) =>
         api.setStaffServices(...a) as unknown,
+    addPerson: (...a: unknown[]) => api.addPerson(...a) as unknown,
 }));
 
 const toast = {
@@ -185,6 +187,7 @@ beforeEach(() => {
     api.replaceRules.mockResolvedValue({ ok: true, data: [] });
     api.archiveService.mockResolvedValue({ ok: true, data: {} });
     api.setStaffServices.mockResolvedValue({ ok: true, data: {} });
+    api.addPerson.mockResolvedValue({ ok: true, data: { id: "st_ravi" } });
     Element.prototype.scrollIntoView = () => undefined;
 });
 
@@ -218,6 +221,7 @@ function open({
     hasPage = true,
     others = [],
     share = null,
+    team = [],
 }: {
     saved?: Service | null;
     rules?: AvailabilityRule[] | null;
@@ -228,6 +232,7 @@ function open({
     hasPage?: boolean | null;
     others?: { id: string; name: string }[];
     share?: EditorProps["share"];
+    team?: EditorProps["team"];
 } = {}) {
     act(() =>
         root.render(
@@ -245,6 +250,7 @@ function open({
                         hasPage={hasPage}
                         others={others}
                         share={share}
+                        team={team}
                     />
                 </OrgProvider>
             </QueryClientProvider>,
@@ -644,6 +650,28 @@ describe("New service, adding it", () => {
             { queryKey: servicesKeys("org_1"), refetchType: "none" },
         ]);
         expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    it("offers a team member not on the diary, and puts them on it with the service", async () => {
+        open({ team: [{ membershipId: "mem_ravi", name: "Ravi Kumar" }] });
+        expect(text()).toContain("On your team, not taking bookings yet");
+        fillNew();
+        act(() => tick("Ravi Kumar").click());
+        await press(button("Add service"));
+        expect(api.addPerson).toHaveBeenCalledWith(
+            {
+                name: "Ravi Kumar",
+                membershipId: "mem_ravi",
+                serviceIds: ["sv_new"],
+            },
+            "org_1",
+        );
+        expect(api.setStaffServices).toHaveBeenCalledWith(
+            "st_meera",
+            ["sv_new"],
+            "org_1",
+        );
+        expect(router.replace).toHaveBeenCalledWith("/services/sv_new");
     });
 
     it("says it was added and its hours were not, stays, and Try again sends only the hours", async () => {
