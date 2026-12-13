@@ -7,17 +7,17 @@ import { timeWords } from "../lib/clock";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
 import type { BookingAccount } from "./booking-account";
+import { FlowMessageLine } from "./flow-message";
 import type { InlineCodeHandle } from "./inline-code";
 import { LookDetails } from "./look-details";
 import { LookPay, LookWhat, LookWho } from "./look-steps";
 import type { LookStep } from "./look-words";
 import { momentText } from "./look-words";
 import type { BookingPageData, BookingStart } from "./model";
-import { laterSkip, sessionsOnShow } from "./model";
-import { FlowMessageLine } from "./steps/flow-message";
-import { WhenBody } from "./steps/when-step";
+import { freeStarts, laterSkip, sessionsOnShow } from "./model";
 import type { BookingFlowEngine } from "./use-booking-flow";
 import { SESSIONS_SHOWN } from "./use-times";
+import { WhenBody } from "./when-step";
 
 /**
  * A look's step, under its heading (DEC-172, U10): the same contents in
@@ -33,21 +33,27 @@ export function LookStepBody({
     account,
     callReach,
     codeRef,
+    onCanSend,
     choose,
+    errorAbove = false,
 }: {
     step: LookStep;
-    look: LookId;
+    look?: LookId;
     ids: string;
     flow: BookingFlowEngine;
     page: BookingPageData;
     account: BookingAccount;
     callReach: BusinessReach;
     codeRef: RefObject<InlineCodeHandle | null>;
+    /** Whether Your details' code field would send a code now. */
+    onCanSend?: (can: boolean) => void;
     choose: {
         service: (id: string) => void;
         person: (id: string | null) => void;
         start: (start: BookingStart | null) => void;
     };
+    /** An error is said above the step's button instead (`stepBar`). */
+    errorAbove?: boolean;
 }) {
     const { s, times, words, act, pick } = flow;
     const { service, zone } = times;
@@ -55,13 +61,14 @@ export function LookStepBody({
     const chosen = flow.chosenStart;
     const earliestStart =
         times.person === null
-            ? (times.days?.days.flatMap((d) => d.starts).at(0) ?? null)
+            ? (times.days?.days.flatMap((d) => freeStarts(d)).at(0) ?? null)
             : null;
-    const message = s.message ? (
-        <div className="mb-4">
-            <FlowMessageLine message={s.message} />
-        </div>
-    ) : null;
+    const message =
+        s.message && !(errorAbove && s.message.tone === "error") ? (
+            <div className="mb-4">
+                <FlowMessageLine message={s.message} />
+            </div>
+        ) : null;
     switch (step) {
         case "what":
             return (
@@ -154,6 +161,7 @@ export function LookStepBody({
                 <>
                     {message}
                     <LookDetails
+                        look={look}
                         ids={ids}
                         business={page.businessName}
                         customer={customer}
@@ -167,6 +175,7 @@ export function LookStepBody({
                             api: account.signIn,
                         }}
                         codeRef={codeRef}
+                        onCanSend={onCanSend}
                         onSignedIn={(who) => void act.signedInHere(who)}
                         phone={s.phoneNo}
                         onPhone={s.setPhoneNo}
@@ -180,6 +189,23 @@ export function LookStepBody({
                         }}
                         forWaitlist={words.waiting}
                     />
+                    {!flow.lookPay && words.choices.length === 1 ? (
+                        <div className="mt-4">
+                            <LookPay
+                                look={look}
+                                choices={words.choices}
+                                pay={words.pay}
+                                onPick={pick.pay}
+                                service={service}
+                                time={
+                                    chosen
+                                        ? timeWords(chosen.startAt, zone)
+                                        : ""
+                                }
+                                rules={words.rules}
+                            />
+                        </div>
+                    ) : null}
                     {words.unpayable ? (
                         <div className="mt-4">
                             <p className="text-site-fg text-[15px]">

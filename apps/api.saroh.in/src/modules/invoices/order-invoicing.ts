@@ -299,6 +299,8 @@ export async function ensureOrderInvoice(
             fulfilment: true,
             // Placed signed in: their account's contact, for its GSTIN (R16).
             customerAccount: { select: { contactId: true } },
+            // One typed at the checkout for this order wins (U1, KTD-4).
+            gstin: true,
             deliveryName: true,
             deliveryLine1: true,
             deliveryLine2: true,
@@ -347,12 +349,18 @@ export async function ensureOrderInvoice(
         assertRatesSet(profile.registered, order.items.flatMap(ratedItem));
     }
     const doc = buildOrderInvoice(order, profile);
-    // Goods: the place of supply stays the delivery's; only the GSTIN prints.
-    const { billToGstin } = await contactBillToGst(
-        tx,
-        organizationId,
-        order.customerAccount?.contactId,
-    );
+    // Goods: the place of supply stays the delivery's; only the GSTIN prints,
+    // so the split the quote charged never moves. The order's own GSTIN
+    // (stored only under GST) wins over the contact's.
+    const billToGstin =
+        order.gstin ??
+        (
+            await contactBillToGst(
+                tx,
+                organizationId,
+                order.customerAccount?.contactId,
+            )
+        ).billToGstin;
     const at = opts.at ?? new Date();
     const number = await numberFor(tx, organizationId, profile, "INVOICE", at);
     const created = await tx.invoice.create({

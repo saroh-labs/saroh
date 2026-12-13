@@ -12,8 +12,8 @@ import { ignoreHTTPSErrors, urls } from "../playwright.config";
  * A booking page on the business's address without building a website
  * (DEC-175, #1158), on desk and phone.
  *
- * Turning Bookings on, with no website, makes the starter site on the
- * business's address with its Book page, and nothing is live:
+ * Turning Bookings on, with no website, makes a site on the business's
+ * address with its Book page alone, and nothing is live:
  * `<address>.<renderer>/book` is a 404 and Bookings › Services says "Not
  * live yet: customers can't open it", with no link to copy and no QR code.
  * Publish booking page opens a sheet that publishes it and finishes there,

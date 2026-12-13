@@ -16,6 +16,7 @@ import {
 const STRENGTH = {
     id: "svc_strength",
     name: "Strength",
+    description: "Barbell basics, coached in a small group.",
     durationMinutes: 45,
     priceCents: 70_000,
     currency: "INR",
@@ -67,6 +68,7 @@ describe("timetableRows", () => {
             {
                 serviceId: STRENGTH.id,
                 serviceName: "Strength",
+                serviceDescription: "Barbell basics, coached in a small group.",
                 durationMinutes: 45,
                 startAt: "2026-10-06T01:30:00.000Z",
                 date: "2026-10-06",

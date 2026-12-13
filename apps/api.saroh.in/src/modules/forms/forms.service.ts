@@ -3,6 +3,7 @@ import {
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
+import { choiceOptions, ENQUIRY_CHOICE_MAX } from "@saroh/block-contract";
 import type { Form } from "@saroh/database";
 import { Prisma, prisma } from "@saroh/database";
 
@@ -260,6 +261,18 @@ export class FormsService {
                 );
             }
             seen.add(name);
+        }
+
+        for (const field of fields) {
+            const options = choiceOptions(field).length;
+            if (
+                field.type === "choice" &&
+                (options < 2 || options > ENQUIRY_CHOICE_MAX)
+            ) {
+                throw new BadRequestException(
+                    `A choice field needs 2 to ${ENQUIRY_CHOICE_MAX} options`,
+                );
+            }
         }
 
         const hasEmail = fields.some((f) => f.type === "email");

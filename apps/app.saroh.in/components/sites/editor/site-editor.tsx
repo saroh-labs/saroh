@@ -77,6 +77,7 @@ import { SaveFailedNotice } from "./save-failed";
 import type { EditorModel, TrailKey } from "./shell/editor-model";
 import { EditorShell } from "./shell/editor-shell";
 import type { SiteEditorProps } from "./site-editor-props";
+import { EditorSiteName } from "./site-name";
 import { useEditorAskAi } from "./use-editor-ask-ai";
 import { useEditorDraft } from "./use-editor-draft";
 import { takePendingNote, useEditorJumps } from "./use-editor-jumps";
@@ -924,172 +925,184 @@ export function SiteEditor({
         // The workspace's theme (#335); the page on the canvas is bright.
         <EditorReadOnly.Provider value={readOnly}>
             <EditorReviewCan.Provider value={reviewCan}>
-                <div className="flex h-dvh flex-col bg-background text-foreground">
-                    {model.askAi ? <AskAiPageIs page={askAiHere.page} /> : null}
-                    {desk ? (
-                        <EditorShell
-                            model={model}
-                            bar={topBar.props}
-                            panels={panels.props}
-                            canvas={
-                                selection.selectedChrome ? (
-                                    // Header or footer: it changes every page.
-                                    <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
-                                        <EverywhereBanner
-                                            pages={pages}
-                                            onSeePages={() => openRail("pages")}
-                                            onBack={() => {
-                                                setSelectedIndex(null);
-                                                openRail("pages");
-                                            }}
-                                        />
-                                        {canvasEl}
-                                    </div>
-                                ) : (
-                                    canvasEl
+                <EditorSiteName.Provider value={chrome.displayName}>
+                    <div className="flex h-dvh flex-col bg-background text-foreground">
+                        {model.askAi ? (
+                            <AskAiPageIs page={askAiHere.page} />
+                        ) : null}
+                        {desk ? (
+                            <EditorShell
+                                model={model}
+                                bar={topBar.props}
+                                panels={panels.props}
+                                canvas={
+                                    selection.selectedChrome ? (
+                                        // Header or footer: it changes every page.
+                                        <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+                                            <EverywhereBanner
+                                                pages={pages}
+                                                onSeePages={() =>
+                                                    openRail("pages")
+                                                }
+                                                onBack={() => {
+                                                    setSelectedIndex(null);
+                                                    openRail("pages");
+                                                }}
+                                            />
+                                            {canvasEl}
+                                        </div>
+                                    ) : (
+                                        canvasEl
+                                    )
+                                }
+                                inspector={inspectorEl}
+                                brand={railEl}
+                                flagsBySection={flagsBySection}
+                            />
+                        ) : areaOn ? (
+                            <PhoneShell model={model} topBar={topBar}>
+                                {panels}
+                            </PhoneShell>
+                        ) : (
+                            <>
+                                {topBar}
+                                {panels}
+                            </>
+                        )}
+
+                        <TestReleaseSheets
+                            siteId={siteId}
+                            releases={releases}
+                            // A release freezes what the server holds (the rule Publish
+                            // keeps): unsaved work on screen would not be in it.
+                            unsaved={unsaved}
+                            recordWentLive={publish.recordWentLive}
+                        />
+
+                        {/*
+                         * Publish (below) is a sheet over the editor rather than its own
+                         * route, so nothing is torn down and rebuilt behind it: the
+                         * merchant goes back to exactly the editing state they left
+                         * (DEC-185).
+                         */}
+                        {/*
+                         * Choosing a look before the block goes in (#267). Keyed on the
+                         * block so each opening starts on that block's looks.
+                         */}
+                        <AddSectionDialog
+                            key={lookFor ?? (browsing ? "browse" : "none")}
+                            open={lookFor !== null || browsing}
+                            startType={lookFor}
+                            onOpenChange={(open) => {
+                                if (!open) {
+                                    setLookFor(null);
+                                    setBrowsing(false);
+                                }
+                            }}
+                            variables={resolveStyleVariables(
+                                style,
+                                styleOptions,
+                            )}
+                            look={style.look}
+                            onAdd={(type, variant) => addSection(type, variant)}
+                            shopOpen={shopOpen}
+                            packsOpen={packsOpen}
+                            // "Not here? Describe a section" (A3) waits for the Ask AI
+                            // round (owner, 22 Nov 2026): the dialog keeps it, unwired.
+                        />
+
+                        <PublishSheet
+                            open={publish.checking}
+                            siteId={siteId}
+                            changes={publishChanges}
+                            onFlagsChanged={() => void publish.refreshFlags()}
+                            onAsk={() => void review.askForReview()}
+                            more={{
+                                ...publishMore(
+                                    siteId,
+                                    releases,
+                                    publish.closeCheck,
+                                ),
+                                // A phone's More holds the ask too (P2).
+                                ...(readOnly
+                                    ? {}
+                                    : {
+                                          review: {
+                                              inReview: review.review.pending,
+                                              asking: review.asking,
+                                              onAsk: () => {
+                                                  publish.closeCheck();
+                                                  void review.askForReview();
+                                              },
+                                              onWithdraw: () => {
+                                                  publish.closeCheck();
+                                                  void review.withdrawReview();
+                                              },
+                                          },
+                                      }),
+                            }}
+                            // Tell people about the page open here, once live;
+                            // the home page when this one was left out.
+                            share={
+                                publish.siteAddress
+                                    ? {
+                                          page:
+                                              (publishChanges.leftOut.has(
+                                                  `page:${pageId}`,
+                                              )
+                                                  ? homePage
+                                                  : pages.find(
+                                                        (p) => p.id === pageId,
+                                                    )) ?? pages[0],
+                                          business: chrome.displayName,
+                                          host: publish.siteAddress,
+                                      }
+                                    : null
+                            }
+                            phone={layout === "phone"}
+                            pages={pages}
+                            flags={publish.siteFlags.flags}
+                            awaitingNavigation={
+                                publish.siteFlags.awaitingNavigation
+                            }
+                            publishing={publish.publishing}
+                            unsaved={unsaved}
+                            neverPublished={publish.neverPublished}
+                            pendingSummary={publish.pendingSummary}
+                            pendingKnown={publish.pendingKnown}
+                            pendingChanges={publish.pendingChanges}
+                            pendingSiteChanges={publish.pendingSiteChanges}
+                            review={review.review}
+                            needsApproval={publish.needsApproval}
+                            canOverride={publish.canOverride}
+                            // KTD-14: a scheduled go-live won't run over this.
+                            scheduledWarning={
+                                releases.scheduledRelease
+                                    ? publishOverScheduleWarning(
+                                          releases.scheduledRelease,
+                                          releases.zone,
+                                      )
+                                    : null
+                            }
+                            wentLive={publish.wentLive}
+                            error={publish.publishError}
+                            addressFix={webAddressFix}
+                            onAddressSaved={(host) => {
+                                publish.setSiteAddress(host);
+                                void publish.refreshFlags();
+                            }}
+                            onPublish={(choice) =>
+                                void publish.onPublish(
+                                    chrome.displayName,
+                                    choice,
                                 )
                             }
-                            inspector={inspectorEl}
-                            brand={railEl}
-                            flagsBySection={flagsBySection}
+                            onClose={publish.closeCheck}
+                            onJump={jumpToFlag}
                         />
-                    ) : areaOn ? (
-                        <PhoneShell model={model} topBar={topBar}>
-                            {panels}
-                        </PhoneShell>
-                    ) : (
-                        <>
-                            {topBar}
-                            {panels}
-                        </>
-                    )}
-
-                    <TestReleaseSheets
-                        siteId={siteId}
-                        releases={releases}
-                        // A release freezes what the server holds (the rule Publish
-                        // keeps): unsaved work on screen would not be in it.
-                        unsaved={unsaved}
-                        recordWentLive={publish.recordWentLive}
-                    />
-
-                    {/*
-                     * Publish (below) is a sheet over the editor rather than its own
-                     * route, so nothing is torn down and rebuilt behind it: the
-                     * merchant goes back to exactly the editing state they left
-                     * (DEC-185).
-                     */}
-                    {/*
-                     * Choosing a look before the block goes in (#267). Keyed on the
-                     * block so each opening starts on that block's looks.
-                     */}
-                    <AddSectionDialog
-                        key={lookFor ?? (browsing ? "browse" : "none")}
-                        open={lookFor !== null || browsing}
-                        startType={lookFor}
-                        onOpenChange={(open) => {
-                            if (!open) {
-                                setLookFor(null);
-                                setBrowsing(false);
-                            }
-                        }}
-                        variables={resolveStyleVariables(style, styleOptions)}
-                        look={style.look}
-                        onAdd={(type, variant) => addSection(type, variant)}
-                        shopOpen={shopOpen}
-                        packsOpen={packsOpen}
-                        // "Not here? Describe a section" (A3) waits for the Ask AI
-                        // round (owner, 22 Nov 2026): the dialog keeps it, unwired.
-                    />
-
-                    <PublishSheet
-                        open={publish.checking}
-                        siteId={siteId}
-                        changes={publishChanges}
-                        onFlagsChanged={() => void publish.refreshFlags()}
-                        onAsk={() => void review.askForReview()}
-                        more={{
-                            ...publishMore(
-                                siteId,
-                                releases,
-                                publish.closeCheck,
-                            ),
-                            // A phone's More holds the ask too (P2).
-                            ...(readOnly
-                                ? {}
-                                : {
-                                      review: {
-                                          inReview: review.review.pending,
-                                          asking: review.asking,
-                                          onAsk: () => {
-                                              publish.closeCheck();
-                                              void review.askForReview();
-                                          },
-                                          onWithdraw: () => {
-                                              publish.closeCheck();
-                                              void review.withdrawReview();
-                                          },
-                                      },
-                                  }),
-                        }}
-                        // Tell people about the page open here, once live;
-                        // the home page when this one was left out.
-                        share={
-                            publish.siteAddress
-                                ? {
-                                      page:
-                                          (publishChanges.leftOut.has(
-                                              `page:${pageId}`,
-                                          )
-                                              ? homePage
-                                              : pages.find(
-                                                    (p) => p.id === pageId,
-                                                )) ?? pages[0],
-                                      business: chrome.displayName,
-                                      host: publish.siteAddress,
-                                  }
-                                : null
-                        }
-                        phone={layout === "phone"}
-                        pages={pages}
-                        flags={publish.siteFlags.flags}
-                        awaitingNavigation={
-                            publish.siteFlags.awaitingNavigation
-                        }
-                        publishing={publish.publishing}
-                        unsaved={unsaved}
-                        neverPublished={publish.neverPublished}
-                        pendingSummary={publish.pendingSummary}
-                        pendingKnown={publish.pendingKnown}
-                        pendingChanges={publish.pendingChanges}
-                        pendingSiteChanges={publish.pendingSiteChanges}
-                        review={review.review}
-                        needsApproval={publish.needsApproval}
-                        canOverride={publish.canOverride}
-                        // KTD-14: a scheduled go-live won't run over this.
-                        scheduledWarning={
-                            releases.scheduledRelease
-                                ? publishOverScheduleWarning(
-                                      releases.scheduledRelease,
-                                      releases.zone,
-                                  )
-                                : null
-                        }
-                        wentLive={publish.wentLive}
-                        error={publish.publishError}
-                        addressFix={webAddressFix}
-                        onAddressSaved={(host) => {
-                            publish.setSiteAddress(host);
-                            void publish.refreshFlags();
-                        }}
-                        onPublish={(choice) =>
-                            void publish.onPublish(chrome.displayName, choice)
-                        }
-                        onClose={publish.closeCheck}
-                        onJump={jumpToFlag}
-                    />
-                    {leaveGuard.dialog}
-                </div>
+                        {leaveGuard.dialog}
+                    </div>
+                </EditorSiteName.Provider>
             </EditorReviewCan.Provider>
         </EditorReadOnly.Provider>
     );

@@ -7,7 +7,11 @@ jest.mock("../../common/guards/organization.guard", () => ({
     OrganizationGuard: class OrganizationGuard {},
 }));
 
-import { listTemplates } from "@saroh/templates";
+import {
+    isOfferedForNewSites,
+    listTemplates,
+    templatesForNewSites,
+} from "@saroh/templates";
 
 import type { PublicFooterService } from "./public-footer.service";
 import type { PublicHeadService } from "./public-head.service";
@@ -34,14 +38,22 @@ describe("GET /public/sites/templates", () => {
         {} as unknown as PublicHeadService,
         {} as never,
     );
+    // The org-scoped catalogue: every registered template, hidden ones
+    // included, so a site built from one still names it.
+    const scoped = new SitesController(
+        {} as unknown as SitesService,
+        {} as unknown as SitePreviewLinksService,
+    );
 
-    it("returns every registered template", () => {
-        expect(controller.templates()).toHaveLength(listTemplates().length);
-        expect(controller.templates().length).toBeGreaterThan(0);
+    it("returns the templates a new site can start from: Complete only (DEC-295)", () => {
+        expect(controller.templates().map((t) => t.id)).toEqual(
+            templatesForNewSites().map((t) => t.id),
+        );
+        expect(controller.templates().map((t) => t.id)).toEqual(["complete"]);
     });
 
     it("describes a template well enough for a showcase to render it", () => {
-        const [template] = controller.templates();
+        const [template] = scoped.templates();
 
         expect(template).toEqual({
             id: expect.any(String),
@@ -60,7 +72,7 @@ describe("GET /public/sites/templates", () => {
     // What the picker (U12) and the gallery read: who it is for, what it
     // is built around, the modules it needs and its colourways as chips.
     it("carries the picker's metadata, from the manifest", () => {
-        const bakery = controller.templates().find((t) => t.id === "bakery");
+        const bakery = scoped.templates().find((t) => t.id === "bakery");
         expect(bakery).toMatchObject({
             slug: "bakery",
             kinds: ["food"],
@@ -92,12 +104,11 @@ describe("GET /public/sites/templates", () => {
         }
     });
 
-    it("is the catalogue the org-scoped picker route returns", () => {
-        const scoped = new SitesController(
-            {} as unknown as SitesService,
-            {} as unknown as SitePreviewLinksService,
+    it("is the org-scoped catalogue less the templates hidden for new sites", () => {
+        expect(scoped.templates()).toHaveLength(listTemplates().length);
+        expect(controller.templates()).toEqual(
+            scoped.templates().filter((t) => isOfferedForNewSites(t.id)),
         );
-        expect(scoped.templates()).toEqual(controller.templates());
     });
 
     // The route has no BetterAuthGuard and no OrganizationGuard, so anything

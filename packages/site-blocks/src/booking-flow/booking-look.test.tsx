@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BookingDays, BookingService, BookingStart } from "./model";
-import { OneToOne } from "./steps/one-to-one";
-import { Sessions } from "./steps/sessions";
-import { WhenStep } from "./steps/when-step";
+import { OneToOne } from "./one-to-one";
+import { Sessions } from "./sessions";
 import { card, optionClasses, quietButton, textAction } from "./styles";
+import { WhenBody } from "./when-step";
 
 /**
  * How the booking page's states look (starter audit, 12 Oct 2026): loading
@@ -54,8 +54,8 @@ const days: BookingDays = {
     ],
 };
 
-const when = (over: Partial<Parameters<typeof WhenStep>[0]>) => (
-    <WhenStep
+const when = (over: Partial<Parameters<typeof WhenBody>[0]>) => (
+    <WhenBody
         daysState={{ kind: "loading", serviceId: cut.id }}
         days={null}
         isClass={false}
@@ -82,10 +82,6 @@ describe("the booking page while its times are read", () => {
         // Fourteen day cells, as the strip will have.
         expect(loading.querySelectorAll(".h-\\[62px\\]")).toHaveLength(14);
         expect(loading.querySelectorAll(".h-\\[45px\\]")).toHaveLength(1);
-        // The step's heading is there already, so nothing moves under it.
-        expect(
-            screen.getByRole("heading", { level: 2, name: "When?" }),
-        ).toBeVisible();
     });
 
     it("holds rows for a class's sessions instead", () => {

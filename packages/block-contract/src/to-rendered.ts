@@ -77,13 +77,21 @@ function withHref(cta: unknown, ctx: RenderContext): unknown {
     };
 }
 
+/**
+ * A block that carries one button under `field`. A block without one comes
+ * back untouched (the same object), so its published bytes do not move.
+ */
+const resolvesNested =
+    (field: "cta" | "button"): ToRendered =>
+    (draft, ctx) => {
+        if (draft === null || typeof draft !== "object") return draft;
+        const content = draft as Record<string, unknown>;
+        if (!(field in content)) return draft;
+        return { ...content, [field]: withHref(content[field], ctx) };
+    };
+
 /** A block that carries one button under `cta`. */
-const resolvesNestedCta: ToRendered = (draft, ctx) => {
-    if (draft === null || typeof draft !== "object") return draft;
-    const content = draft as Record<string, unknown>;
-    if (!("cta" in content)) return draft;
-    return { ...content, cta: withHref(content.cta, ctx) };
-};
+const resolvesNestedCta = resolvesNested("cta");
 
 /**
  * A gallery whose lookbook photos link to a page: each such link gains the
@@ -135,8 +143,8 @@ export const TO_RENDERED = {
     gallery: resolvesPhotoLinks,
     enquiry: identity,
     booking: identity,
-    // Text only: nothing to resolve. Stated, not assumed.
-    features: identity,
+    // Text, and an optional button (U2) that resolves like hero's.
+    features: resolvesNested("button"),
     faq: identity,
     testimonials: identity,
     // Contact links are built by the renderer from validated values.

@@ -2,6 +2,7 @@
 
 import { cn } from "../lib/utils";
 import { chooseLabel } from "../product/option-summary";
+import { QuickAdd } from "../product/quick-add";
 import type { ShopListingCard } from "../product/shop-listing";
 import { roomInBag } from "../shop/add-to-bag";
 import { BagStepper } from "../shop/bag-stepper";
@@ -19,8 +20,9 @@ const outline =
  * never both — so a customer fills the bag without leaving the page. It is
  * the shop's own bag (`bag-store.ts`) and stepper (`BagStepper`): the count
  * is what is in the bag now, said politely to a screen reader, and each
- * button is 44px. Sold out is said and can't be pressed. A product with
- * several options is chosen on its page, so it gets nothing here.
+ * button is 44px. Sold out is said and can't be pressed. A product with 2
+ * to 6 options gets quick-add (`QuickAdd`, plan U6); with more, it is
+ * chosen on its page, so it gets nothing here.
  *
  * `bagSite` null (the editor's canvas, or a site not taking orders) draws
  * Add as words that go nowhere on the canvas, and nothing on a live page.
@@ -35,8 +37,36 @@ export function ProductStepper({
     canvas?: boolean;
 }) {
     const bag = useBag(bagSite ?? "");
-    // Several options: chosen on the product's page, which the card opens.
-    if (chooseLabel(p.variantTitles, p.optionName)) return null;
+    // Several options: 2 to 6 are quick-added here (plan U6, R5); more are
+    // chosen on the product's page, which the card opens.
+    if (chooseLabel(p.variantTitles, p.optionName)) {
+        const listingId = p.listingId;
+        if (
+            !p.soldOut &&
+            bagSite &&
+            listingId &&
+            !canvas &&
+            (p.quickAdd?.length ?? 0) >= 2
+        ) {
+            return (
+                <QuickAdd
+                    product={{ ...p, listingId }}
+                    bagSite={bagSite}
+                    toggleClass={cn(
+                        outline,
+                        "hover:bg-site-surface cursor-pointer",
+                        focusRing,
+                    )}
+                    optionClass={cn(
+                        outline,
+                        "hover:bg-site-surface w-auto cursor-pointer",
+                        focusRing,
+                    )}
+                />
+            );
+        }
+        return null;
+    }
     if (p.soldOut) {
         return (
             <button

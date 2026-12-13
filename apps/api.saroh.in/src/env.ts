@@ -244,6 +244,12 @@ const envSchema = z.object({
     // Refused at boot under NODE_ENV=production (below), and honoured only in
     // a test run, as STRIPE_FAKE is (`communications/provider-keys.ts`).
     COMMS_KEYS_FAKE: z.enum(["1"]).optional(),
+    // TEST ONLY. `1`: a style save may switch to a look DEC-295 hides
+    // (Classic, Folio, Live), so the browser specs can set one on Northwind
+    // and check a site that has it still renders it. Refused at boot under
+    // NODE_ENV=production (below), and honoured only in a test run, as
+    // STRIPE_FAKE is (`sites/site-looks.ts`).
+    LOOKS_ALL_OFFERED: z.enum(["1"]).optional(),
     // Cloudflare Turnstile, the bot challenge a code needs past a shared
     // ceiling. Unset: no challenge is ever asked (and an ERROR says when one
     // would have been), so a customer is never stuck on a widget that can't load.
@@ -665,6 +671,7 @@ const TEST_ONLY = [
     "GOOGLE_CALENDAR_FAKE",
     "GOOGLE_CALENDAR_LOCAL_REDIRECT",
     "COMMS_KEYS_FAKE",
+    "LOOKS_ALL_OFFERED",
     // Where Saroh's Meta token and MSG91 key are sent: a value left in
     // production would hand them to that host (03-L8).
     "META_GRAPH_BASE_URL",

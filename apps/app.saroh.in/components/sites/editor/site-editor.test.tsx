@@ -150,6 +150,7 @@ const toast = vi.hoisted(() => {
     let next = 0;
     return {
         showError: vi.fn(),
+        showRefusal: vi.fn(),
         showSuccess: vi.fn(),
         // G3: each Undo toast gets an id, so the editor can take it away.
         showUndo: vi.fn(() => `undo-${++next}`),
@@ -794,7 +795,9 @@ describe("SiteEditor shell", () => {
     it("opens a page linked from the site's menu in Preview, and stays in Preview", () => {
         const contact: SitePage = {
             id: "p-contact",
-            path: "/contact",
+            // Not `/contact`: that page would be the main action (Contact
+            // us), out of the menu, as on the live site.
+            path: "/find-us",
             title: "Contact",
             isHome: false,
             hidden: false,
@@ -901,7 +904,7 @@ describe("SiteEditor shell", () => {
         click(button("Preview"));
         pressLink("Go");
         expect(push).not.toHaveBeenCalledWith(`/sites/${siteId}?page=p-about`);
-        expect(toast.showError).toHaveBeenCalledWith(
+        expect(toast.showRefusal).toHaveBeenCalledWith(
             "Save this page before opening another.",
         );
         await wait(5000);
@@ -1571,7 +1574,7 @@ describe("SiteEditor header and footer text (G6)", () => {
         // Inside the pause, before the name has gone out.
         pressGo();
         expect(push).not.toHaveBeenCalledWith(`/sites/${siteId}?page=p-about`);
-        expect(toast.showError).toHaveBeenCalledWith(
+        expect(toast.showRefusal).toHaveBeenCalledWith(
             "Save this page before opening another.",
         );
 

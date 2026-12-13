@@ -11,6 +11,8 @@ import {
     withGallerySamples,
 } from "@saroh/templates";
 
+import { BUILT_IN_ROUTES } from "@saroh/database";
+
 import {
     ADDRESS_MISSING_MESSAGE,
     checkAddress,
@@ -374,6 +376,7 @@ describe("broken links", () => {
             "/book?service=x",
             "/shop/mats",
             "/checkout",
+            "/pay/abc",
         ]) {
             const flags = checkPage(
                 page([{ type: "cta", content: { label: "Book", href } }]),
@@ -1645,5 +1648,135 @@ describe("linear on adversarial content (W-ReDoS)", () => {
         expect(looksLikeEmail("hello@.in")).toBe(false);
         expect(looksLikeEmail("a b@rye.in")).toBe(false);
         expect(looksLikeEmail("a@b@rye.in")).toBe(false);
+    });
+});
+
+/**
+ * KTD-9, audit finding 2: a button to the shop, the checkout or the booking
+ * page is a dead end while its module is off, and the site drops it. The
+ * routes and their modules are one table (`BUILT_IN_ROUTES`) that the
+ * editor's hint and the site's hero read too; this walks all of it.
+ */
+describe("buttons to a module that is off (KTD-9)", () => {
+    const flagsFor = (
+        sections: { type: string; content: unknown }[],
+        routes: FlagSiteInput["routes"],
+        pages: FlagPageInput[] = [],
+    ) =>
+        checkSite(site({ routes, pages: [page(sections), ...pages] })).filter(
+            (f) => f.type === "brokenLink",
+        );
+
+    it("flags each route only while its own module is off", () => {
+        for (const route of BUILT_IN_ROUTES) {
+            for (const state of ["on", "off", undefined] as const) {
+                const routes =
+                    state === undefined ? null : { SHOP: state, BOOK: state };
+                const flags = flagsFor(
+                    [
+                        {
+                            type: "cta",
+                            content: {
+                                label: "Go",
+                                action: { kind: "url", href: route.root },
+                            },
+                        },
+                    ],
+                    routes,
+                );
+                const off = route.module !== null && state === "off";
+                expect([route.root, state, flags.length]).toEqual([
+                    route.root,
+                    state,
+                    off ? 1 : 0,
+                ]);
+            }
+        }
+    });
+
+    it("a hero to the shop, with the shop off: listed, in words", () => {
+        const flags = flagsFor(
+            [
+                {
+                    type: "hero",
+                    content: {
+                        heading: "Bouquets",
+                        cta: {
+                            label: "Shop the bouquets",
+                            action: { kind: "url", href: "/shop" },
+                        },
+                        secondaryCta: { label: "Book", href: "/book" },
+                    },
+                },
+            ],
+            { SHOP: "off", BOOK: "on" },
+        );
+        expect(flags).toHaveLength(1);
+        expect(flags[0]).toMatchObject({
+            field: "cta",
+            message:
+                "The button at the top of the page goes to your online shop, but the shop is off, so visitors won't see it.",
+        });
+    });
+
+    it("with the shop on, the same hero passes", () => {
+        const flags = flagsFor(
+            [
+                {
+                    type: "hero",
+                    content: {
+                        heading: "Bouquets",
+                        cta: { label: "Shop", href: "/shop" },
+                    },
+                },
+            ],
+            { SHOP: "on", BOOK: "on" },
+        );
+        expect(flags).toEqual([]);
+    });
+
+    it("lists a hero's second button to bookings that are off", () => {
+        const flags = flagsFor(
+            [
+                {
+                    type: "hero",
+                    content: {
+                        heading: "Bouquets",
+                        secondaryCta: { label: "Book", href: "/book" },
+                    },
+                },
+            ],
+            { BOOK: "off" },
+        );
+        expect(flags.map((f) => f.field)).toEqual(["secondaryCta"]);
+    });
+
+    it("a Big button picking the Book page, with bookings off", () => {
+        const book = page([], { id: "page_book", path: "/book", kind: "BOOK" });
+        const flags = flagsFor(
+            [
+                {
+                    type: "cta",
+                    content: {
+                        label: "Book",
+                        action: { kind: "page", pageId: "page_book" },
+                    },
+                },
+            ],
+            { BOOK: "off" },
+            [book],
+        );
+        expect(flags).toHaveLength(1);
+        expect(flags[0]?.message).toContain("bookings are off");
+    });
+
+    it("an unknown page stays a plain page that doesn't exist", () => {
+        const flags = flagsFor(
+            [{ type: "cta", content: { label: "Go", href: "/products" } }],
+            { SHOP: "off", BOOK: "off" },
+        );
+        expect(flags[0]?.message).toBe(
+            "This button points at a page that doesn't exist.",
+        );
     });
 });

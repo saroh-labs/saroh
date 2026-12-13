@@ -105,6 +105,28 @@ export class CheckoutStartDto {
     address?: DeliveryAddressInput;
 
     /**
+     * A number to ring when a pick-up is ready (plan 2026-12-07-001 U1). A
+     * delivery keeps its own on `address.phone`; this is read for Pick-up
+     * only, and checked by the service (`isCustomerPhone`), field named.
+     */
+    @IsOptional()
+    @Transform(trimToNull)
+    @IsString()
+    @MaxLength(32)
+    phone?: string | null;
+
+    /**
+     * The buyer's GSTIN for this order's invoice (U1). Checked by the
+     * service with the one GSTIN check (`gst-states.ts`), field named;
+     * ignored by a business that isn't under GST.
+     */
+    @IsOptional()
+    @Transform(trimToNull)
+    @IsString()
+    @MaxLength(32)
+    gstin?: string | null;
+
+    /**
      * How it is paid: online in the provider's window (the default, and
      * what a site from before offline checkout sends by leaving it out), or
      * on handover — "Pay at pick-up", "Pay on delivery".

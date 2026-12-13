@@ -13,6 +13,11 @@ import type { LookChoices } from "./look-picker";
 import { lookChoices, LookPicker, lookStatus } from "./look-picker";
 import { StylePanel } from "./style-panel";
 
+// Every look offered here; DEC-295's rule is tested on its own.
+vi.mock("@saroh/block-contract", async (original) =>
+    (await import("../every-look-offered.test-kit")).everyLookOffered(original),
+);
+
 /**
  * Website › Style's Look row (DEC-172, plan U16): Classic, Quiet, Folio
  * and Live, the industry default suggested, behind `SITE_LOOKS`, with

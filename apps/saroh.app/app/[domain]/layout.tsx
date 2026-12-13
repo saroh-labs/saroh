@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import type {
-    SignInOptions,
-    SiteContact,
-    SiteSession,
-} from "@saroh/site-blocks";
+import { accountOf } from "@saroh/block-contract";
+import type { SiteContact, SiteSession } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    chromeAction,
+    chromeOf,
+    footerLookOf,
+    headerLookOf,
     lookOf,
     lookScope,
     ShopBag,
@@ -43,9 +44,8 @@ import {
 } from "@/lib/publication";
 import { movedLocation, REQUEST_PATH_HEADER } from "@/lib/request-path";
 import { getCheckoutOptions } from "@/lib/shop-checkout";
-import { getSignInOptions } from "@/lib/sign-in";
 import { getSiteContact } from "@/lib/site-contact";
-import { getFooterFacts, siteSeller, soldByFor } from "@/lib/site-footer";
+import { getFooterFacts, siteSeller } from "@/lib/site-footer";
 import { getSiteHead, NO_HEAD } from "@/lib/site-head";
 import { classifySiteHost } from "@/lib/site-host-mode";
 import { siteIconMetadata } from "@/lib/site-icon";
@@ -59,7 +59,13 @@ import { getTestRelease, rootDomain } from "@/lib/test-release";
 import { HEADER_BELOW_BAR } from "@/lib/test-release-chrome";
 import { needsConsent } from "@/lib/trackers";
 import { editionProfile, siteUrlOf } from "@saroh/edition";
-import { reportBusinessHref, SiteFooter, SiteHeader } from "@saroh/site-blocks";
+import {
+    footerPolicies,
+    reportBusinessHref,
+    SiteFooter,
+    SiteHeader,
+    siteMenuEntries,
+} from "@saroh/site-blocks";
 
 import { lookDock } from "@/lib/header-action";
 
@@ -294,12 +300,14 @@ export default async function SiteLayout({
             booking?.ok === false && booking.reason === "unavailable",
     });
     // The site's one primary action: Book, else Order, else its contact
-    // page (`sitePrimaryAction`). The menu beside it leaves that page out.
+    // page (`sitePrimaryAction`), or the owner's pick while the site offers
+    // it (KTD-12). The menu beside it leaves that page out.
     const action = headerAction({
         booking,
         shopServes,
         pages: snapshot.pages,
         modules: resolved.modules,
+        chosen: chromeOf(snapshot.site.style?.chrome)?.action,
     });
 
     /*
@@ -318,42 +326,22 @@ export default async function SiteLayout({
         if (customer) dontCachePage("signed in");
         return customer;
     });
-    const [customer, signInOptions] = takesOrders
-        ? await Promise.all([
-              readCustomer(),
-              getSignInOptions().catch((): SignInOptions | null => null),
-          ])
-        : [null, null];
+    const customer = takesOrders ? await readCustomer() : null;
     const bag =
         takesOrders && siteId ? (
             <ShopBag
                 site={siteId}
-                businessName={snapshot.site.name}
-                soldBy={soldByFor(footerFacts, snapshot.site.name, true)}
                 api={{
                     quote: quoteBag,
                     start: startCheckout,
                     standing: checkoutStanding,
                     savedAddress: savedDeliveryAddress,
                 }}
-                apiUrl={publicApiUrl()}
-                // A look's bag holds the lines only and leads to the
-                // checkout page (DEC-172, U11); absent, Classic's bag.
+                // Every look's bag holds the lines only and leads to the
+                // checkout page (DEC-172, DEC-289); absent, in Classic's
+                // styles.
                 look={lookOf(snapshot.site.look)}
-                account={{
-                    customer,
-                    options: signInOptions ?? {
-                        businessName: snapshot.site.name,
-                        phone: null,
-                        challenge: { required: false, siteKey: null },
-                    },
-                    signIn: {
-                        requestCode: requestSignInCode,
-                        verifyCode: verifySignInCode,
-                        requestPhoneCode: requestPhoneSignInCode,
-                        verifyPhoneCode: verifyPhoneSignInCode,
-                    },
-                }}
+                customer={customer}
             />
         ) : null;
 
@@ -385,14 +373,24 @@ export default async function SiteLayout({
      * customer accounts.
      */
     const look = lookOf(snapshot.site.look);
-    const session: SiteSession | null =
-        look && accountAreaOn()
-            ? {
-                  signedIn: (await readCustomer()) !== null,
-                  bookings: action?.kind === "book",
-                  orders: takesOrders,
-              }
-            : null;
+    // The owner's header and footer layouts (KTD-6); none is today's. A
+    // Classic site with one is drawn in a look's parts, with its one bar.
+    const chrome = chromeOf(snapshot.site.style?.chrome);
+    // The customer account's layouts (KTD-8). Classic always has one:
+    // `menu` when the owner picked none (owner, 10 Dec), in the site's chrome.
+    const accountLayout =
+        !look || accountOf(snapshot.site.style?.account) !== undefined;
+    const barLook = headerLookOf(look, chrome);
+    const drawnChrome = barLook ?? footerLookOf(look, chrome);
+    // Every footer offers Your account now (DEC-295, board FTT-Chrome F),
+    // Classic's too; a look's header and menu read it as well.
+    const session: SiteSession | null = accountAreaOn()
+        ? {
+              signedIn: (await readCustomer()) !== null,
+              bookings: action?.kind === "book",
+              orders: takesOrders,
+          }
+        : null;
     // The footer's contact group: the business's public phone and contact
     // email, where customers come and its social links (UX-038, DEC-101,
     // DEC-128), read live. A look's phone menu says the same facts.
@@ -434,6 +432,11 @@ export default async function SiteLayout({
                     taxSystem: edition.taxSystem,
                     struckPrice: edition.struckPrice,
                     phoneSignIn: edition.phoneSignIn,
+                    // Where customers pay in person (KTD-11): the booking
+                    // rules' words, for the account and the pack sheet.
+                    payInPersonPlace: booking?.ok
+                        ? booking.page.rules.payInPersonPlace
+                        : null,
                 }}
             >
                 <div
@@ -458,6 +461,8 @@ export default async function SiteLayout({
                     ) : null}
                     <SiteTheme
                         variables={snapshot.site.styleVariables}
+                        // Chosen Google families' files, from Saroh's storage (DEC-295).
+                        fonts={snapshot.site.fonts}
                         faces={SITE_FACES}
                         // Folio, Quiet or Live (DEC-172); absent is Classic,
                         // drawn exactly as before.
@@ -494,6 +499,7 @@ export default async function SiteLayout({
                         // Under a look the account is a page of the site, in
                         // its header and footer (DEC-172, U12).
                         look={look}
+                        accountLayout={accountLayout}
                         header={
                             <SiteHeader
                                 name={snapshot.site.name}
@@ -515,6 +521,7 @@ export default async function SiteLayout({
                                 // and phone menu (DEC-172, U5); absent is
                                 // Classic, unchanged.
                                 look={look}
+                                chrome={chrome}
                                 contact={siteContact}
                                 session={session}
                             />
@@ -523,10 +530,21 @@ export default async function SiteLayout({
                             <>
                                 <SiteFooter
                                     look={look}
+                                    chrome={chrome}
+                                    // The menu again, for the footer layouts
+                                    // that list the pages (band, line, address).
+                                    navigation={siteMenuEntries({
+                                        navigation,
+                                        modules: resolved.modules,
+                                        shopServes,
+                                    })}
                                     // A look's footer offers the main action
                                     // again, as an outline.
                                     action={action}
                                     session={session}
+                                    // Shipping, Refunds, Privacy and Terms,
+                                    // where the site has those pages.
+                                    policies={footerPolicies(snapshot.pages)}
                                     footer={snapshot.site.footer}
                                     name={snapshot.site.name}
                                     // The header's own menu, listed again at the
@@ -565,13 +583,15 @@ export default async function SiteLayout({
                                 {/* Under a look, "Sign in" in the menu or the
                             footer comes back to the page it was pressed on
                             (U12). */}
-                                {look && accountAreaOn() ? (
+                                {(drawnChrome || accountLayout) &&
+                                accountAreaOn() ? (
                                     <SignInOpener />
                                 ) : null}
-                                {look ? (
+                                {barLook ? (
                                     <StickyActions
-                                        look={look}
-                                        action={action}
+                                        look={barLook}
+                                        // The merchant's words for it (`chrome.words`).
+                                        action={chromeAction(action, chrome)}
                                         // Next free beside Book, read in the
                                         // browser (U8, #1042): the cached
                                         // page carries no time.
@@ -584,11 +604,14 @@ export default async function SiteLayout({
                                                 : null
                                         }
                                         dock={lookDock({
-                                            look,
+                                            look: barLook,
                                             navigation,
                                             modules: resolved.modules,
                                             shopServes,
-                                            action,
+                                            action: chromeAction(
+                                                action,
+                                                chrome,
+                                            ),
                                             accountArea: accountAreaOn(),
                                         })}
                                     />

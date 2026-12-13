@@ -504,6 +504,15 @@ export class CreateApprovalDto {
  * (`POST /organizations/:id/media/upload-url`, then `/complete`), as the
  * business logo is set (DEC-124).
  */
+/** A Google family for the site's font picker (DEC-295). */
+export class PrepareSiteFontDto {
+    @IsString()
+    @Matches(/^[A-Za-z0-9 ]{1,64}$/, {
+        message: "Choose one of the fonts offered",
+    })
+    family!: string;
+}
+
 export class SetSiteIconDto {
     @Transform(trim)
     @IsString()

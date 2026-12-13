@@ -198,6 +198,22 @@ export class AccountCreditQueryDto {
     startAt!: string;
 }
 
+/**
+ * "Already booked" (plan 2026-12-07-001 U4): the customer's own times of a
+ * service over `[from, to)`, cut to two weeks by the server.
+ */
+export class AccountOwnStartsQueryDto {
+    @IsString()
+    @MaxLength(64)
+    serviceId!: string;
+
+    @IsISO8601()
+    from!: string;
+
+    @IsISO8601()
+    to!: string;
+}
+
 // ---- The account area (A5) --------------------------------------------------
 
 /**

@@ -6,6 +6,7 @@ import { accountPageTitle } from "./account-title";
 import { getBookingPage } from "./booking-page";
 import { getSiteForHost } from "./publication";
 import { getCheckoutOptions } from "./shop-checkout";
+import { getSiteContact } from "./site-contact";
 
 /**
  * What the account's pages ask about the site they are on (DEC-142), once
@@ -45,4 +46,23 @@ export async function accountDoors(
                 : null,
         shopHref: checkout?.canOrder ? "/shop" : null,
     };
+}
+
+/**
+ * Where an in-person booking happens (plan 2026-12-07-001 U13): the
+ * business's place as one line when it has exactly one, else null, since a
+ * booking doesn't say which of several it is at.
+ */
+export async function businessPlace(
+    siteId: string | null | undefined,
+): Promise<string | null> {
+    if (!siteId) return null;
+    const { places } = await getSiteContact(siteId);
+    if (places.length !== 1) return null;
+    const line = places[0].address
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join(", ");
+    return line || null;
 }

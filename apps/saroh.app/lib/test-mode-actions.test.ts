@@ -50,6 +50,7 @@ import * as account from "../app/[domain]/account/actions";
 import * as bookings from "../app/[domain]/account/bookings/actions";
 import * as me from "../app/[domain]/account/me/actions";
 import * as messages from "../app/[domain]/account/messages/actions";
+import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
 import * as book from "../app/[domain]/book/actions";
@@ -62,6 +63,7 @@ const READS = new Set([
     "checkoutStanding",
     "savedDeliveryAddress",
     "creditFor",
+    "ownStartsFor",
     "waitlistFor",
     "findMyBooking",
     "loadSignInOptions",
@@ -72,6 +74,8 @@ const READS = new Set([
     "readAutopay",
     "readPaid",
     "backInStockOffer",
+    // Order again reads the order; the bag is the browser's (U13).
+    "orderAgainItems",
 ]);
 
 const LINE = { listingId: "lst_1", variantId: null, quantity: 1 };
@@ -110,6 +114,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),
     cancelBooking: () => bookings.cancelBooking("bkg_1"),
+    payBookingNow: () => bookings.payBookingNow("bkg_1"),
     bookVisit: () => bookings.bookVisit("ord_1", AT),
     leaveLine: () => bookings.leaveLine("svc_1", AT),
     updateAccountDetails: () =>
@@ -144,6 +149,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "account/bookings/actions.ts": bookings,
     "account/me/actions.ts": me,
     "account/messages/actions.ts": messages,
+    "account/orders/actions.ts": orders,
     "account/plan/actions.ts": plan,
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,

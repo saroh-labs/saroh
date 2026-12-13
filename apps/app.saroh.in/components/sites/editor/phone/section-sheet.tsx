@@ -28,7 +28,11 @@ import { count } from "@/lib/format/plural";
 import type { Flag, Section } from "@/lib/sites/service";
 
 import { keyboardInsetNow, useKeyboardUp } from "../edit-pill";
-import { SECTION_LABELS, sectionTitle } from "../editor-constants";
+import {
+    addableFamilies,
+    SECTION_LABELS,
+    sectionTitle,
+} from "../editor-constants";
 import { subjectOnCanvas } from "../editor-panels";
 import { EditorSheet } from "../editor-sheet";
 import { ChromePanel } from "../inspector/chrome-panel";
@@ -40,6 +44,7 @@ import { frameOf } from "../inspector/section-frame";
 import type { InspectorTab } from "../inspector/site-inspector";
 import { StyleTab } from "../inspector/style-tab";
 import { VisibilityTab } from "../inspector/visibility-tab";
+import { focusNeededField } from "../layout-choices";
 import { linkPlaces } from "../link-picker";
 import { FeedbackPanel } from "../panels/feedback-panel";
 import { SaveFailedNotice } from "../save-failed";
@@ -399,6 +404,15 @@ export function SectionSheet({
                     styleOptions={model.styleOptions}
                     onChange={onChange}
                     onOpenBrand={onBrand}
+                    onNeed={(need) => {
+                        openTab("content");
+                        focusNeededField(need);
+                    }}
+                    families={addableFamilies(model.shopOpen, model.packsOpen)}
+                    onSwitchType={(type) =>
+                        draft.replaceSectionType(index, type)
+                    }
+                    strip
                 />
             ) : tab === "visibility" ? (
                 <VisibilityTab
@@ -458,7 +472,7 @@ export function SectionSheet({
                             <span className="grid min-w-0 flex-1">
                                 <b className="font-semibold">More</b>
                                 <span className="text-[0.8125rem] text-muted-foreground">
-                                    Look, spacing, who sees it
+                                    Layout, spacing, who sees it
                                 </span>
                             </span>
                             <ChevronRight

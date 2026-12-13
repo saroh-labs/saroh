@@ -413,6 +413,11 @@ export function startBody(v: unknown): Record<string, unknown> | null {
     if (notes) body.notes = notes;
     const code = cleanCode(v.discountCode);
     if (code) body.discountCode = code;
+    // A pick-up's number to ring and the buyer's GSTIN (U1); the API checks both.
+    const phone = text(v.phone, 32);
+    if (phone) body.phone = phone;
+    const gstin = text(v.gstin, 32);
+    if (gstin) body.gstin = gstin;
     // The tag of the QR code whose scan opened the page, if it is one.
     const source = qrSourceTag(v.source);
     if (source) body.source = source;

@@ -5,7 +5,12 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { demoUser, urls } from "../playwright.config";
-import { asNewVisitor, nameThenBook, signInOnSheet } from "./site-codes";
+import {
+    asNewVisitor,
+    signInOnDetails,
+    stepAction,
+    stepOf,
+} from "./site-codes";
 
 /**
  * A customer's session on a merchant's site (ADR-011; round-2 plan A, A3),
@@ -141,15 +146,20 @@ test.describe("site sign-in: in the browser", () => {
 
     /**
      * The booking page, a service and a free time on the first open day that
-     * still has two: the first for the desk, the second for the phone, which
-     * runs at the same moment (`public-booking.spec.ts` books the last days).
-     * Late in the day, today can have a single time left, so the day is read,
-     * never assumed.
+     * still has two, then on to Your details: the first time for the desk,
+     * the second for the phone, which runs at the same moment
+     * (`public-booking.spec.ts` books the last days). Late in the day, today
+     * can have a single time left, so the day is read, never assumed.
      */
     async function chooseTime(page: Page) {
         const nth = test.info().project.name.startsWith("phone") ? 1 : 0;
         await page.goto(`${SITE}/book`);
         await page.getByRole("radio", { name: new RegExp(SERVICE) }).click();
+        // One question a screen (C3): the step's button moves on to When.
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toMatch(/^(who|when)$/);
+        if (stepOf(page) === "who") await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toBe("when");
         const openDays = page.getByRole("radio", { name: /times? free/ });
         await expect(openDays.first()).toBeVisible({ timeout: 15_000 });
         const names = await openDays.evaluateAll((days) =>
@@ -167,29 +177,36 @@ test.describe("site sign-in: in the browser", () => {
         });
         await expect(times.nth(nth)).toBeVisible({ timeout: 15_000 });
         await times.nth(nth).click();
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).toBe("details");
     }
 
-    test("signs in at the last step of booking on Northwind, stays signed in on reload, and is not signed in on another site (A9)", async ({
+    /** Whether the press went on to How would you like to pay?, not booked. */
+    async function isPayStep(page: Page): Promise<boolean> {
+        const pay = page.getByRole("heading", {
+            name: "How would you like to pay?",
+        });
+        const done = page.getByRole("heading", { name: /^You're booked/ });
+        await expect(pay.or(done).first()).toBeVisible({ timeout: 15_000 });
+        return pay.isVisible();
+    }
+
+    test("signs in on Your details while booking on Northwind, stays signed in on reload, and is not signed in on another site (A9)", async ({
         page,
     }, testInfo) => {
         test.setTimeout(120_000);
         const email = `signin-${testInfo.project.name}-${Date.now()}@example.in`;
 
         await chooseTime(page);
-        const desk = page.getByRole("radio", { name: /Pay at the desk/ });
-        if (await desk.count()) await desk.click();
-        await page
-            .getByRole("button", { name: "Continue to sign in" })
-            .first()
-            .click();
-        await expect(
-            page.getByText(
-                "Last step: confirm it's you, then we'll finish. No password.",
-            ),
-        ).toBeVisible();
-        await signInOnSheet(page, email);
-        // A new account: its name is asked once signed in.
-        await nameThenBook(page, "Asha Rao");
+        // The code inside Your details, the name typed with it (C3).
+        await signInOnDetails(page, email, "Asha Rao");
+        await stepAction(page).click();
+        // How to pay, where there is a way to choose: at the desk.
+        if (await isPayStep(page)) {
+            const desk = page.getByRole("radio", { name: /Pay at the desk/ });
+            if (await desk.count()) await desk.first().click();
+            await stepAction(page).click();
+        }
         await expect(
             page.getByRole("heading", { name: "You're booked, Asha." }),
         ).toBeVisible({ timeout: 15_000 });
@@ -202,7 +219,7 @@ test.describe("site sign-in: in the browser", () => {
         expect(session?.sameSite).toBe("Lax");
         expect(session?.domain).toBe(SITE_HOST);
 
-        // A reload: still signed in, and recognised.
+        // A reload: still signed in, and recognised on Your details.
         await chooseTime(page);
         await expect(page.getByText(/Booking as/)).toContainText("Asha Rao");
         await expect(

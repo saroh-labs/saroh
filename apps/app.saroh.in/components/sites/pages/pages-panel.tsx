@@ -2,7 +2,7 @@
 
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
-import { showError, showSuccess } from "@saroh/ui/toast";
+import { showRefusal, showSuccess } from "@saroh/ui/toast";
 import { Check, ChevronRight, FileText, Plus, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { KeyboardEvent } from "react";
@@ -113,7 +113,7 @@ export function PagesPanel({
         // Not while this page has work that hasn't gone out yet.
         const blocked = leavePageMessage(dirty, unfinished);
         if (blocked !== null) {
-            showError(blocked);
+            showRefusal(blocked);
             return;
         }
         onClose();

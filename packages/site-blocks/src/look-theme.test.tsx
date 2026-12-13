@@ -431,17 +431,21 @@ describe("the look reaches every block", () => {
         // is the later units'; here, that drawing with them never throws and
         // draws the same markup for blocks that do not yet use them.
         const sections = [
+            // richText left this list on DEC-295: Classic sets its h2 at the
+            // boards' size, a look keeps its own.
             { type: "faq", content: { items: [{ q: "Q", a: "A" }] } },
-            {
-                type: "richText",
-                content: { format: "html", value: "<p>x</p>" },
-            },
         ];
         for (const s of sections) {
-            const plain = renderToStaticMarkup(<SectionRenderer section={s} />);
             for (const look of [...LOOK_IDS, undefined] as (
                 LookId | undefined
             )[]) {
+                // A text's h2 takes the look's section size (DEC-295).
+                const plain = renderToStaticMarkup(
+                    <SectionRenderer
+                        section={s}
+                        look={s.type === "faq" ? undefined : look}
+                    />,
+                );
                 for (const owner of [true, false]) {
                     expect(
                         renderToStaticMarkup(

@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 import { Logger } from "@nestjs/common";
 import type { LookId } from "@saroh/block-contract";
-import { findFontPair, LOOKS } from "@saroh/block-contract";
+import {
+    findFontPair,
+    GOOGLE_FONT_VARIABLE_PREFIX,
+    LOOKS,
+} from "@saroh/block-contract";
 
 /**
  * The fonts a share picture is set in (#1375).
@@ -163,9 +167,16 @@ export function siteFamilies(
             ? LOOKS[look as LookId].fontPair
             : null);
     const pair = findFontPair(key);
+    // A chosen Google family (DEC-295) wins its role: `google:<family>`.
+    const chosen = (name: string) => {
+        const value = variables?.[name];
+        return value?.startsWith(GOOGLE_FONT_VARIABLE_PREFIX)
+            ? value.slice(GOOGLE_FONT_VARIABLE_PREFIX.length)
+            : undefined;
+    };
     return {
-        heading: pair?.heading.family ?? null,
-        body: pair?.body.family ?? null,
+        heading: chosen("--site-font-heading") ?? pair?.heading.family ?? null,
+        body: chosen("--site-font-body") ?? pair?.body.family ?? null,
     };
 }
 

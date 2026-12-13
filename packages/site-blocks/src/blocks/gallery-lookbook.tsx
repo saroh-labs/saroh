@@ -9,15 +9,17 @@ import { browsePriceWords } from "../lib/gst-price";
 import { productCardsOf } from "../lib/product-grid-read";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
-import { LookIcon } from "../look-icons";
 import { formatAmount } from "../product/product-page";
 import type { ShopListingCard } from "../product/shop-listing";
 import { useQrSource } from "../qr-source";
 import { SiteLink } from "../site-link";
+import { GalleryHeading } from "./gallery-feature";
+import { layoutButton } from "./layout-kit";
 import { said } from "./look-front";
+import { PhotoBrief } from "./no-photo";
 import type { PublicService } from "./service-words";
 import { servicePriceWords } from "./service-words";
-import { focusRing, serviceHref } from "./services-cards";
+import { serviceHref } from "./services-cards";
 
 type LookbookImage = RenderedGallery["images"][number];
 
@@ -124,17 +126,19 @@ function useLinked(
 
 /**
  * The `lookbook` look (DEC-228, LBGallery "Lookbook"): each photo is a way
- * in — the owner's name for the look set large over it, then what it links
- * to (a service, a product or a page), a from-price and a link: "Book" for
- * a service, opening booking on it; "See the product" for a product, which
- * stays when the product is sold out and says so in words; "Have a look"
- * for a page. The price the owner typed wins; else it is read from the
- * service or product, so it never drifts. A service no longer offered
- * leaves the photo and its name, with no price and no Book. A look with no
- * photo keeps its shape as a field in the accent colour, never a grey box.
+ * in — a tall photo, the owner's name for the look under it, then what it
+ * links to (a service, a product or a page) and a from-price, with a small
+ * outline button: "Book" for a service, opening booking on it; "See the
+ * product" for a product, which stays when the product is sold out and
+ * says so in words; "Have a look" for a page. The price the owner typed
+ * wins; else it is read from the service or product, so it never drifts.
+ * A service no longer offered leaves the photo and its name, with no price
+ * and no Book. A look with no photo shows its brief where the photo goes
+ * (`PhotoBrief`) in the owner's preview only (KTD-5, 10 Dec); a visitor
+ * gets its words with no photo frame, never a blank card.
  *
- * Cards stagger at a desk and are one row you swipe on a phone; the row
- * scrolls inside itself, never the page.
+ * Board FTT-Gallery D (DEC-295): four across on a desk, filling the page's
+ * column edge to edge, two on a tablet, one under another on a phone.
  */
 export default function GalleryLookbook({
     content,
@@ -144,9 +148,12 @@ export default function GalleryLookbook({
     bookHref,
     shopBase = "/shop",
     linked: given,
+    isOwnerPreview = false,
 }: {
     content: RenderedGallery;
     look?: LookId;
+    /** The owner's preview: a look with no photo shows its brief. */
+    isOwnerPreview?: boolean;
     apiUrl?: string;
     /**
      * The site, for its services' and products' reads. Absent: they show
@@ -171,7 +178,12 @@ export default function GalleryLookbook({
             data-gallery-lookbook=""
             className="text-site-fg mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]"
         >
-            <ul className="-mx-5 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto overscroll-x-contain px-5 pb-3 sm:mx-0 sm:px-0">
+            <GalleryHeading
+                title={said(content.title)}
+                intro={said(content.intro)}
+                look={look}
+            />
+            <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
                 {images.map((img, i) => {
                     const link = img.link;
                     const service =
@@ -191,7 +203,10 @@ export default function GalleryLookbook({
                         service === undefined;
                     const name = said(img.name);
                     const what =
-                        service?.name ?? product?.name ?? img.caption?.trim();
+                        service?.name ?? product?.name ?? said(img.caption);
+                    // The look's own name leads; what it links to follows.
+                    const title = name ?? what;
+                    const also = name && what && what !== name ? what : null;
                     const typed = said(img.fromPrice);
                     const price = serviceGone
                         ? null
@@ -219,27 +234,28 @@ export default function GalleryLookbook({
                         serviceGone,
                         source,
                     });
+                    const line = also !== null || price !== null || soldOut;
+                    // A visitor never sees a brief: no photo, no frame.
+                    const photo = Boolean(img.src.trim());
                     return (
                         <li
                             key={i}
                             data-lookbook-item=""
-                            className={cn(
-                                "border-site-border bg-site-surface flex w-[min(252px,78vw)] flex-none snap-start flex-col overflow-hidden rounded-[calc(var(--site-radius)*1.4)] border",
-                                i % 2 === 0 && "md:mt-10",
-                            )}
+                            className="flex min-w-0 flex-col"
                         >
-                            <span
-                                {...(link?.kind === "product"
-                                    ? { "data-site-photo": "product" }
-                                    : {})}
-                                className={cn(
-                                    "relative block h-[320px] overflow-hidden",
-                                    !img.src.trim() &&
-                                        "bg-site-accent text-site-accent-fg flex flex-col justify-between p-[18px]",
-                                )}
-                            >
-                                {img.src.trim() ? (
-                                    <>
+                            {photo || isOwnerPreview ? (
+                                <span
+                                    {...(link?.kind === "product"
+                                        ? { "data-site-photo": "product" }
+                                        : {})}
+                                    className={cn(
+                                        "relative block aspect-square overflow-hidden sm:aspect-[4/5] lg:aspect-[1/2]",
+                                        look
+                                            ? "rounded-site-photo"
+                                            : "rounded-[var(--site-radius)]",
+                                    )}
+                                >
+                                    {photo ? (
                                         <img
                                             src={img.src}
                                             alt={img.alt ?? ""}
@@ -250,66 +266,60 @@ export default function GalleryLookbook({
                                                 width: img.width,
                                                 placeholder: img.placeholder,
                                                 widths: img.widths,
-                                                sizes: "252px",
+                                                sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
                                             })}
                                             className="h-full w-full object-cover"
                                         />
-                                        {name ? (
-                                            <span className="from-site-fg/80 to-site-fg/0 text-site-bg font-site-heading absolute inset-x-0 bottom-0 bg-gradient-to-t px-[18px] pb-4 pt-12 text-[calc(1.875rem*var(--site-heading-scale))] italic leading-none tracking-[-0.02em] [overflow-wrap:anywhere]">
-                                                {name}
+                                    ) : (
+                                        // No photo yet: the brief, as the hero's.
+                                        <PhotoBrief
+                                            className="h-full"
+                                            brief={
+                                                said(img.alt) ??
+                                                said(content.imageBrief)
+                                            }
+                                        />
+                                    )}
+                                </span>
+                            ) : null}
+                            {title ? (
+                                <span className="font-site-heading text-site-fg mt-4 text-[calc(1.125rem*var(--site-heading-scale))] font-semibold leading-snug [overflow-wrap:anywhere]">
+                                    {title}
+                                </span>
+                            ) : null}
+                            {line || action ? (
+                                <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                                    <span className="text-site-muted min-w-0 text-[14px] leading-snug">
+                                        {also ? <span>{also}</span> : null}
+                                        {also && price ? ", " : null}
+                                        {price ? (
+                                            <span
+                                                className={cn(
+                                                    "tabular-nums",
+                                                    !soldOut &&
+                                                        "text-site-body",
+                                                )}
+                                            >
+                                                {fromWord ? (
+                                                    <small className="mr-1 text-[13px]">
+                                                        from
+                                                    </small>
+                                                ) : null}
+                                                {price}
                                             </span>
                                         ) : null}
-                                    </>
-                                ) : (
-                                    <>
-                                        <span className="text-[13px] font-semibold">
-                                            {what}
-                                        </span>
-                                        <span className="font-site-heading text-[calc(1.875rem*var(--site-heading-scale))] italic leading-none tracking-[-0.02em] [overflow-wrap:anywhere]">
-                                            {name}
-                                        </span>
-                                    </>
-                                )}
-                            </span>
-                            <span className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 pb-1.5 pt-3.5">
-                                {what ? (
-                                    <span className="text-site-fg text-[16px] font-semibold">
-                                        {what}
-                                    </span>
-                                ) : (
-                                    <span />
-                                )}
-                                {price ? (
-                                    <span
-                                        className={cn(
-                                            "font-site-heading text-right text-[17px] font-semibold tabular-nums",
-                                            soldOut
-                                                ? "text-site-muted"
-                                                : "text-site-fg",
-                                        )}
-                                    >
-                                        {fromWord ? (
-                                            <small className="text-site-muted font-site-body mr-1 text-[13px] font-normal">
-                                                from
-                                            </small>
+                                        {soldOut ? (
+                                            <span
+                                                data-sold-out=""
+                                                className="text-site-fg block font-semibold"
+                                            >
+                                                Sold out
+                                            </span>
                                         ) : null}
-                                        {price}
                                     </span>
-                                ) : null}
-                                {soldOut ? (
-                                    <span
-                                        data-sold-out=""
-                                        className="text-site-fg col-span-2 text-[14px] font-semibold"
-                                    >
-                                        Sold out
-                                    </span>
-                                ) : null}
-                            </span>
-                            {action ? (
-                                <span className="px-3 pb-1.5">{action}</span>
-                            ) : (
-                                <span className="h-3" />
-                            )}
+                                    {action}
+                                </span>
+                            ) : null}
                         </li>
                     );
                 })}
@@ -350,24 +360,15 @@ export default function GalleryLookbook({
                   : said(link.href);
         // A service no longer offered: no Book at all.
         if (link.kind === "service" && ctx.serviceGone) return null;
-        const inner = (
-            <>
-                {words}
-                <LookIcon name="arrow" look={look ?? "live"} size={16} />
-            </>
-        );
-        const cls =
-            "text-site-accent-text inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold";
+        const inner = words;
+        // The boards' small outline button beside the line (FTT-Gallery D).
+        const cls = layoutButton(look, "outline", "min-h-11 px-4 text-[14px]");
         const name = said(img.name) ?? said(img.alt);
         return href ? (
             <SiteLink
                 href={href}
                 aria-label={name ? `${words}: ${name}` : undefined}
-                className={cn(
-                    cls,
-                    "cursor-pointer rounded-sm underline-offset-4 hover:underline active:opacity-70",
-                    focusRing,
-                )}
+                className={cls}
             >
                 {inner}
             </SiteLink>

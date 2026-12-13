@@ -1,6 +1,13 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readBag } from "../shop/bag-store";
 import { AccountHome } from "./account-home";
 import type {
     AccountOrder,
@@ -9,6 +16,8 @@ import type {
     AccountHome as HomeData,
 } from "./model";
 import { orderLine, stepMark, visitLine } from "./model";
+import { orderAgainPick } from "./order-again-pick";
+import { AccountOrderPage } from "./order-page";
 import { AccountOrders, trackHref } from "./orders-list";
 
 /**
@@ -169,11 +178,56 @@ describe("Orders", () => {
         draw(null, {
             orders: { ok: true, value: [] },
             shopHref: "/shop",
+            messagesHref: "/account/messages",
         });
-        expect(screen.getByText("No orders yet.")).toBeInTheDocument();
+        expect(screen.getByText(/^No orders yet\./)).toBeInTheDocument();
         expect(
             screen.getByRole("link", { name: "Go to the shop" }),
         ).toHaveAttribute("href", "/shop");
+        expect(
+            screen.getByRole("link", { name: "Send a message" }),
+        ).toHaveAttribute("href", "/account/messages");
+    });
+
+    it("under a look, an empty list asks about a phone order, with Call and WhatsApp", () => {
+        draw(null, {
+            orders: { ok: true, value: [] },
+            shopHref: null,
+            messagesHref: "/account/messages",
+            look: "quiet",
+            reach: {
+                phone: "+919800000000",
+                whatsapp: "https://wa.me/919800000000",
+                email: null,
+            },
+        });
+        expect(
+            screen.getByText(
+                /Looking for an order you placed by phone\? Ask the team\./,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Call" })).toHaveAttribute(
+            "href",
+            "tel:+919800000000",
+        );
+        expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+            "href",
+            "https://wa.me/919800000000",
+        );
+        expect(
+            screen.getByRole("link", { name: "Send a message" }),
+        ).toBeInTheDocument();
+    });
+
+    it("Classic's empty list stays as it was", () => {
+        draw(null, {
+            orders: { ok: true, value: [] },
+            shopHref: null,
+            messagesHref: "/account/messages",
+            reach: { phone: "+919800000000", whatsapp: null, email: null },
+        });
+        expect(screen.queryByText(/placed by phone/)).toBeNull();
+        expect(screen.queryByRole("link", { name: "Call" })).toBeNull();
     });
 
     it("a failed read says so and never reads as none", () => {
@@ -181,7 +235,7 @@ describe("Orders", () => {
         expect(
             screen.getByText(/Orders couldn't be loaded/),
         ).toBeInTheDocument();
-        expect(screen.queryByText("No orders yet.")).toBeNull();
+        expect(screen.queryByText(/^No orders yet/)).toBeNull();
     });
 });
 
@@ -377,5 +431,180 @@ describe("Home's orders", () => {
         expect(
             screen.queryByRole("link", { name: "Details of order #1012" }),
         ).toBeNull();
+    });
+});
+
+describe("Order again (U13)", () => {
+    const SITE = "site_again";
+    const SOLD_OUT_TOO: AccountOrderDetail = {
+        ...DETAIL,
+        state: "done",
+        status: "Collected",
+        lines: [
+            {
+                name: "Sourdough",
+                quantity: 2,
+                kind: "product",
+                visits: null,
+                photo: { url: "https://example.com/loaf.jpg", alt: null },
+                productId: "p_1",
+                variantId: "v_1",
+                listingId: "l_1",
+                offered: true,
+            },
+            {
+                name: "Seeded rye",
+                quantity: 1,
+                kind: "product",
+                visits: null,
+                photo: null,
+                productId: "p_2",
+                variantId: null,
+                listingId: "l_2",
+                offered: false,
+            },
+        ],
+    };
+
+    beforeEach(() => {
+        window.localStorage.clear();
+        router.push.mockReset();
+    });
+
+    it("puts only what is still sold here in the bag, and says one isn't", async () => {
+        render(
+            <AccountOrderPage
+                lookup={{ ok: true, order: SOLD_OUT_TOO }}
+                businessName="Rye & Co."
+                messagesHref={null}
+                ordersTab
+                bagSite={SITE}
+            />,
+        );
+        const items = screen.getByRole("region", { name: "Items" });
+        expect(
+            within(items).getByText("Quantity 1 · Not sold here any more"),
+        ).toBeInTheDocument();
+        fireEvent.click(
+            within(items).getByRole("button", { name: "Order these again" }),
+        );
+        // One line, by listing, option and quantity: never a price.
+        expect(readBag(SITE)).toEqual([
+            { listingId: "l_1", variantId: "v_1", quantity: 2 },
+        ]);
+        expect(await within(items).findByRole("status")).toHaveTextContent(
+            "1 item isn't sold here any more, so it isn't in your bag. View bag",
+        );
+        expect(
+            within(items).getByRole("link", { name: "View bag" }),
+        ).toHaveAttribute("href", "/cart");
+        expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("with everything still sold, opens the bag", async () => {
+        const all = {
+            ...SOLD_OUT_TOO,
+            lines: [SOLD_OUT_TOO.lines[0]],
+        };
+        render(
+            <AccountOrderPage
+                lookup={{ ok: true, order: all }}
+                businessName="Rye & Co."
+                messagesHref={null}
+                ordersTab
+                bagSite={SITE}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Order these again" }),
+        );
+        await waitFor(() => expect(router.push).toHaveBeenCalledWith("/cart"));
+        expect(readBag(SITE)).toHaveLength(1);
+    });
+
+    it("isn't offered while the shop takes no orders, nor when nothing is sold here", () => {
+        const { unmount } = render(
+            <AccountOrderPage
+                lookup={{ ok: true, order: SOLD_OUT_TOO }}
+                businessName="Rye & Co."
+                messagesHref={null}
+                ordersTab
+            />,
+        );
+        expect(
+            screen.queryByRole("button", { name: "Order these again" }),
+        ).toBeNull();
+        unmount();
+        render(
+            <AccountOrderPage
+                lookup={{
+                    ok: true,
+                    order: { ...SOLD_OUT_TOO, lines: [SOLD_OUT_TOO.lines[1]] },
+                }}
+                businessName="Rye & Co."
+                messagesHref={null}
+                ordersTab
+                bagSite={SITE}
+            />,
+        );
+        expect(
+            screen.queryByRole("button", { name: "Order these again" }),
+        ).toBeNull();
+    });
+
+    it("from the list, a finished order reads its lines on press", async () => {
+        const orderAgain = vi
+            .fn()
+            .mockResolvedValue(orderAgainPick(SOLD_OUT_TOO.lines));
+        render(
+            <AccountOrders
+                orders={{ ok: true, value: [READY, COLLECTED] }}
+                track={null}
+                businessName="Rye & Co."
+                shopHref="/shop"
+                messagesHref={null}
+                look="quiet"
+                bagSite={SITE}
+                orderAgain={orderAgain}
+            />,
+        );
+        // Only a finished order has it; the row is one link to its page.
+        expect(
+            screen.queryByRole("button", { name: "Order #1019 again" }),
+        ).toBeNull();
+        expect(
+            screen.getByRole("link", { name: /^Order #1012/ }),
+        ).toHaveAttribute("href", "/account/orders/ord_0");
+        fireEvent.click(
+            screen.getByRole("button", { name: "Order #1012 again" }),
+        );
+        expect(await screen.findByRole("status")).toHaveTextContent(
+            /1 item isn't sold here any more/,
+        );
+        expect(orderAgain).toHaveBeenCalledWith("ord_0");
+        expect(readBag(SITE)).toEqual([
+            { listingId: "l_1", variantId: "v_1", quantity: 2 },
+        ]);
+    });
+
+    it("an order that couldn't be read says so, and the bag is untouched", async () => {
+        render(
+            <AccountOrders
+                orders={{ ok: true, value: [COLLECTED] }}
+                track={null}
+                businessName="Rye & Co."
+                shopHref="/shop"
+                messagesHref={null}
+                bagSite={SITE}
+                orderAgain={vi.fn().mockResolvedValue(null)}
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Order #1012 again" }),
+        );
+        expect(await screen.findByRole("status")).toHaveTextContent(
+            "We couldn't read this order. Try again in a moment.",
+        );
+        expect(readBag(SITE)).toEqual([]);
     });
 });

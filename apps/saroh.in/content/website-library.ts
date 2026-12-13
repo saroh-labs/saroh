@@ -6,7 +6,7 @@ import type { TemplateKind } from "@saroh/templates";
  * /website-library (`lib/site-pages.ts`). Change it with the words:
  * `pnpm check:content-dates` fails a batch that doesn't.
  */
-export const UPDATED = "2026-11-18";
+export const UPDATED = "2026-12-06";
 
 export const LIBRARY_PATH = "/website-library";
 
@@ -42,6 +42,7 @@ export const LIBRARY = {
     },
     card: {
         layouts: "Layouts",
+        recommended: "Recommended",
         typed: "Typed on the block.",
         coming: "Coming",
         loading: "Loading preview",

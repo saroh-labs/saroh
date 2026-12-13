@@ -4,11 +4,11 @@ import { payingWords } from "./look-paying";
 import {
     cancelDeadline,
     cancelText,
+    continueLabel,
     finalLabel,
     holdBeforeText,
     lookGstText,
     lookSteps,
-    nextLabel,
     stepCount,
     stepCountText,
     stepTitle,
@@ -97,8 +97,10 @@ describe("the step's button", () => {
         expect(
             finalLabel({ pay: "DESK", payingNow: "", waitMode: "join" }),
         ).toBe("Join the waitlist");
-        expect(nextLabel("when")).toBe("Next: pick a time");
-        expect(nextLabel("pay")).toBe("Next: pay");
+        // Board C: going on says the price, so it is never hidden.
+        expect(continueLabel("₹2,500")).toBe("Continue · ₹2,500");
+        expect(continueLabel("Free")).toBe("Continue · Free");
+        expect(continueLabel("")).toBe("Continue");
     });
 });
 

@@ -17,6 +17,8 @@ import { HeroFields } from "@/components/sites/content-sections/hero";
 import { RichTextFields } from "@/components/sites/content-sections/rich-text";
 import { PHONE_SEARCH_HINT } from "./phone-text-field";
 
+// The hero's shelf (U2) reads the catalogue through an action.
+vi.mock("@/lib/sites/actions", () => ({ listGridCatalogue: vi.fn() }));
 vi.mock("@/components/shared/fields/media-picker", () => ({
     MediaPicker: () => null,
 }));

@@ -83,37 +83,27 @@ describe("the footer with every fact", () => {
         expect(footer.querySelector("[data-site-footer-name]")).toHaveClass(
             "font-site-heading",
         );
-        // Hours, Visit, Talk (U8): never the header's menu again.
-        expect(headings(2)).toEqual(["Hours", "Visit", "Talk"]);
+        // Today, Visit, Talk (board FTT-Chrome F): never the header's menu.
+        expect(headings(2)).toEqual(["Today", "Visit", "Talk"]);
         expect(screen.queryByRole("navigation")).toBeNull();
     });
 
-    it("gives the address as an <address> with Get directions", () => {
+    it("gives the address as an <address> with Directions", () => {
         all();
         const address = document.querySelector("footer address");
-        expect(address?.textContent).toBe("12th Main\nIndiranagar, Bengaluru");
-        const directions = screen.getByRole("link", { name: "Get directions" });
+        expect(address?.textContent).toBe("12th Main, Indiranagar, Bengaluru");
+        const directions = screen.getByRole("link", { name: "Directions" });
         expect(directions).toHaveAttribute("target", "_blank");
         expect(directions).toHaveAttribute("rel", "noopener noreferrer");
     });
 
-    it("lays the week out by day, closed days stated, today marked", () => {
+    it("says the week in a line under Today; open now is read in the browser", () => {
         all();
-        const place = screen.getByRole("heading", { name: "Hours" });
-        expect(week(place.parentElement)).toEqual([
-            { days: "Monday to Friday", hours: "9am to 6pm", today: true },
-            { days: "Saturday", hours: "10am to 2pm", today: false },
-            { days: "Sunday", hours: "Closed", today: false },
-        ]);
-        // Today is marked by weight and a "Today" tag (U8): never by a
-        // tint of the footer's colour nobody checked.
-        const today = document.querySelector("[data-today]");
-        expect(today?.querySelector("dt")).toHaveClass("font-bold");
-        expect(today?.querySelector("dd")).toHaveClass("font-bold");
-        expect(today?.querySelector("dt")?.textContent).toBe(
-            "Monday to Friday, Today",
-        );
-        expect(document.querySelectorAll("[data-today]")).toHaveLength(1);
+        const today = screen.getByRole("heading", { name: "Today" });
+        expect(
+            today.parentElement?.querySelector("[data-site-hours]"),
+        ).not.toBeNull();
+        expect(document.querySelectorAll("[data-today]")).toHaveLength(0);
     });
 
     it("offers the phone, WhatsApp and the email, each its own kind of link", () => {
@@ -121,11 +111,14 @@ describe("the footer with every fact", () => {
         expect(
             screen.getByRole("link", { name: "Call +91 98450 12345" }),
         ).toHaveAttribute("href", "tel:+919845012345");
+        expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+            "href",
+            "https://wa.me/919845012345",
+        );
         expect(
-            screen.getByRole("link", { name: "Message on WhatsApp" }),
-        ).toHaveAttribute("href", "https://wa.me/919845012345");
-        expect(
-            screen.getByRole("link", { name: "hello@rye.example.com" }),
+            screen.getByRole("link", {
+                name: "Email us hello@rye.example.com",
+            }),
         ).toHaveAttribute("href", "mailto:hello@rye.example.com");
         expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute(
             "href",
@@ -133,16 +126,18 @@ describe("the footer with every fact", () => {
         );
     });
 
-    it("keeps the closing line and the credit as they were", () => {
+    it("sets the business's line under the name, and the credit under the hairline", () => {
         all();
         const credit = screen.getByRole("link", { name: "Made with Saroh" });
         expect(credit).toHaveAttribute(
             "href",
             "https://saroh.in/?ref=k7m2p9qa",
         );
-        expect(credit.closest("p")?.textContent).toBe(
-            "Baked every morning · Made with Saroh",
+        const name = document.querySelector("[data-site-footer-name]");
+        expect(name?.parentElement?.textContent).toBe(
+            "Rye & Co.Baked every morning",
         );
+        expect(name?.parentElement?.contains(credit)).toBe(false);
     });
 
     it("says the name once: it leads the columns, so the closing line doesn't repeat it", () => {
@@ -156,10 +151,6 @@ describe("the footer with every fact", () => {
         );
         const footer = screen.getByRole("contentinfo");
         expect(footer.textContent.match(/Rye & Co\./g)).toHaveLength(1);
-        expect(
-            screen.getByRole("link", { name: "Made with Saroh" }).closest("p")
-                ?.textContent,
-        ).toBe("Made with Saroh");
     });
 
     it("stacks on a phone and sits in columns from there up", () => {
@@ -167,7 +158,7 @@ describe("the footer with every fact", () => {
         const grid = document.querySelector("[data-site-contact]");
         expect(grid).toHaveClass("grid", "grid-cols-1");
         expect(grid?.className).toContain(
-            "sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]",
+            "lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))]",
         );
     });
 
@@ -213,7 +204,7 @@ describe("the footer with some of the facts", () => {
         expect(headings(2)).toEqual(["Visit"]);
         expect(headings(3)).toEqual([]);
         expect(
-            screen.getByRole("link", { name: "Get directions" }),
+            screen.getByRole("link", { name: "Directions" }),
         ).toBeInTheDocument();
     });
 
@@ -333,7 +324,7 @@ describe("the footer with several places", () => {
             ),
         ).toEqual(["12th Main", "80 Feet Road", "4 Church Street"]);
         expect(
-            screen.getAllByRole("link", { name: "Get directions" }),
+            screen.getAllByRole("link", { name: "Directions" }),
         ).toHaveLength(3);
 
         const second = screen.getByRole("heading", { name: "Koramangala" });
@@ -426,7 +417,7 @@ describe("the left layout keeps its row under the columns", () => {
                 credit={{ href: "https://saroh.in/?ref=k7m2p9qa" }}
             />,
         );
-        expect(headings(2)).toEqual(["Hours", "Visit", "Talk"]);
+        expect(headings(2)).toEqual(["Today", "Visit", "Talk"]);
         // The row says the name, so nothing leads the columns with it.
         expect(container.querySelector("[data-site-footer-name]")).toBeNull();
         expect(screen.getByText("Rye")).toHaveClass("font-site-heading");

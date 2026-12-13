@@ -46,6 +46,7 @@ import {
     CustomerNotifyHandler,
     CustomerNotifyService,
 } from "./customer-notify.handler";
+import { unreadCount } from "./thread-store";
 
 const comms = new CommunicationsService();
 const notices = new CustomerNotifyService(comms);
@@ -226,6 +227,15 @@ describe("an order's Ready (real database)", () => {
             event: "ORDER_READY",
             body: `Your order ${order.orderId} is ready for pick-up.`,
         });
+        // An automatic notice is in the thread but never unread (U14).
+        expect(
+            await unreadCount(
+                prisma,
+                b.owner.organizationId,
+                b.contactId,
+                "customer",
+            ),
+        ).toBe(0);
         const [message] = await prisma.message.findMany({
             where: { organizationId: b.owner.organizationId },
         });

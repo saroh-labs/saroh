@@ -6,6 +6,7 @@ import {
     NotFoundException,
     Optional,
 } from "@nestjs/common";
+import { choiceOptions } from "@saroh/block-contract";
 import { Prisma, prisma } from "@saroh/database";
 
 import { enquirySubmittedEvent } from "../analytics/enquiry-event";
@@ -360,6 +361,27 @@ export class EnquiryService {
                 throw new BadRequestException({
                     message: `Field "${field.name}" is required`,
                     details: { field: field.name, reason: "required" },
+                });
+            }
+        }
+
+        for (const field of fields) {
+            const value = str(field.name);
+            // A choice answers with one of its options, never free text.
+            // A list or object answer reads as no answer to `str`, so it is
+            // refused here rather than stored as it came.
+            const raw = data[field.name];
+            const notText =
+                raw !== undefined && raw !== null && typeof raw === "object";
+            if (
+                field.type === "choice" &&
+                (notText ||
+                    (value !== undefined &&
+                        !choiceOptions(field).includes(value)))
+            ) {
+                throw new BadRequestException({
+                    message: `Field "${field.name}" must be one of its options`,
+                    details: { field: field.name, reason: "invalid_choice" },
                 });
             }
         }

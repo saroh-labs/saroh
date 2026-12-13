@@ -5,12 +5,12 @@ import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
 
 /**
- * The Projects block's `rows` look (template polish), as the developer
- * design lists its work like a CV: hairline rows, no photos and no boxes.
- * Three columns from the tablet width up — the year, then the work (its
- * title, a link where there is one, the line about it and a meta line such
- * as a stack), then the role — stacked on a phone. Years and the meta line
- * are machine facts and take the site's mono face. Drawn from `--site-*`
+ * The Projects block's `rows` layout (board FTT-Projects D, DEC-295): work
+ * listed like a CV, hairline rows, no photos and no boxes. Three columns
+ * from the tablet width up — the year in the heading face, then the work
+ * (its title in the body face, the line about it, a meta line), then the
+ * role — and on a phone the year above the work. A link follows the
+ * title: a web address's host, or the block's words. Drawn from `--site-*`
  * only (gate G2).
  */
 
@@ -43,7 +43,7 @@ export function ProjectRows({
     linkWords: string;
 }) {
     return (
-        <ol className="border-site-border border-t">
+        <ol className="border-site-border border-b">
             {items.map((item, i) => {
                 const title = said(item.title) ?? "";
                 const year = said(item.year);
@@ -55,13 +55,13 @@ export function ProjectRows({
                 return (
                     <li
                         key={i}
-                        className="border-site-border text-site-fg grid gap-x-6 gap-y-1 border-b py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_9.5rem]"
+                        className="border-site-border text-site-fg grid gap-x-8 gap-y-1 border-t py-5 md:grid-cols-[140px_minmax(0,1fr)_260px] md:py-7"
                     >
-                        <span className="font-site-mono text-site-muted text-[12.5px] tabular-nums sm:pt-1">
+                        <span className="font-site-heading text-[calc(1.125rem*var(--site-heading-scale))] tabular-nums leading-snug md:text-[calc(1.375rem*var(--site-heading-scale))]">
                             {year}
                         </span>
-                        <div className="grid min-w-0 gap-1">
-                            <h3 className="font-site-heading text-[calc(1.03125rem*var(--site-heading-scale))] font-semibold leading-snug [overflow-wrap:anywhere]">
+                        <div className="grid min-w-0 content-start gap-1.5">
+                            <h3 className="font-site-body text-[18px] font-semibold leading-snug [overflow-wrap:anywhere] md:text-[20px]">
                                 {title}
                                 {link ? (
                                     <SiteLink
@@ -72,7 +72,7 @@ export function ProjectRows({
                                                 : undefined
                                         }
                                         className={cn(
-                                            "text-site-body ml-2.5 rounded-[var(--site-radius)] text-[13px] font-normal underline underline-offset-4",
+                                            "text-site-muted ml-3 rounded-[var(--site-radius)] text-[15px] font-normal underline underline-offset-4",
                                             focusRing,
                                         )}
                                     >
@@ -84,19 +84,21 @@ export function ProjectRows({
                                 ) : null}
                             </h3>
                             {summary ? (
-                                <p className="text-site-body whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty]">
+                                <p className="text-site-muted whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere] [text-wrap:pretty] md:text-[17px]">
                                     {summary}
                                 </p>
                             ) : null}
                             {meta ? (
-                                <p className="font-site-mono text-site-muted text-[12.5px] [overflow-wrap:anywhere]">
+                                <p className="text-site-muted text-[15px] [overflow-wrap:anywhere]">
                                     {meta}
                                 </p>
                             ) : null}
                         </div>
-                        <span className="text-site-body text-[13.5px] sm:pt-0.5">
-                            {role}
-                        </span>
+                        {role ? (
+                            <span className="text-site-muted text-[15px] md:pt-0.5 md:text-[17px]">
+                                {role}
+                            </span>
+                        ) : null}
                     </li>
                 );
             })}

@@ -857,6 +857,9 @@ jobs:
       # The open build is a second copy on 3009 (E2E_WEB_OPEN_URL above).
       # A business's email keys connect without asking Resend (test only).
       COMMS_KEYS_FAKE: "1"
+      # A style save may switch to a look DEC-295 hides, so the look specs
+      # can set Folio, Live or Classic on Northwind (test only, as above).
+      LOOKS_ALL_OFFERED: "1"
       # Every real environment has a payments key, and sending an invoice
       # seals its pay link with it (D17): without one, Send answered 500 on
       # this stack. The same throwaway key the API specs use; it opens

@@ -40,7 +40,13 @@ function colourways(t: TemplateManifest) {
     }));
 }
 
-const TEMPLATES = listTemplates();
+/*
+ * Every template that existed when the pin was taken. `complete@1` (the
+ * 5 Dec layout library) is drawn only in the new layouts, none of which a
+ * live Classic site has, and is held by `complete-template.test.tsx`
+ * instead, so this file's snapshots never move for it.
+ */
+const TEMPLATES = listTemplates().filter((t) => t.id !== "complete");
 
 describe("Classic's theme is pinned", () => {
     it("unstyled, at the root", () => {

@@ -35,6 +35,7 @@ export const metadata: Metadata = pageMetadata({
 export default function TemplatesPage() {
     const ctx = resourcesContext();
     if (!templatesLive(ctx)) notFound();
+    // What a new site can start from: Complete only (DEC-295).
     const templates = galleryTemplates();
     const open = earlyAccessOpen(ctx.now);
     return (

@@ -5,7 +5,12 @@ import { expect, test } from "@playwright/test";
 import { northwind } from "../fixtures/own-data";
 import { useSession } from "../fixtures/sessions";
 import { ignoreHTTPSErrors, urls } from "../playwright.config";
-import { nameThenBook, signInOnSheet } from "./site-codes";
+import {
+    pressOnAndBook,
+    signInOnDetails,
+    stepAction,
+    stepOf,
+} from "./site-codes";
 
 /**
  * A QR code's short link on a live site, end to end: the owner makes a code
@@ -211,13 +216,20 @@ test("a booking made on the page a scan opened is counted on the code", async ({
         await phone.goto(`${LIVE}/q/${made.code}`);
         await expect(phone).toHaveURL(`${LIVE}/book?src=qr-${made.code}`);
         await expect(
-            phone.getByRole("heading", { name: "Make a booking" }),
+            phone.getByRole("heading", {
+                name: "What would you like to book?",
+            }),
         ).toBeVisible();
 
         // A time of this test's own: the last of the first day with four
         // free (the phone project's, the one before it). The other booking
         // specs take a day's first times, or days counted from the end.
         await phone.getByRole("radio", { name: new RegExp(SERVICE) }).click();
+        // One question a screen (C3): the step's button moves on to When.
+        await stepAction(phone).click();
+        await expect.poll(() => stepOf(phone)).toMatch(/^(who|when)$/);
+        if (stepOf(phone) === "who") await stepAction(phone).click();
+        await expect.poll(() => stepOf(phone)).toBe("when");
         const openDays = phone.getByRole("radio", { name: /times? free/ });
         await expect(openDays.first()).toBeVisible({ timeout: 15_000 });
         const names = await openDays.evaluateAll((days) =>
@@ -239,21 +251,15 @@ test("a booking made on the page a scan opened is counted on the code", async ({
         await expect(times.first()).toBeVisible({ timeout: 15_000 });
         const fromEnd = testInfo.project.name.startsWith("phone") ? 2 : 1;
         const time = times.nth((await times.count()) - fromEnd);
-        const label = (await time.innerText()).trim();
         await time.click();
-        await expect(
-            phone.getByRole("button", { name: `Edit the time, ${label}` }),
-        ).toBeVisible();
+        await expect(time).toHaveAttribute("aria-checked", "true");
 
-        // The steps stay on the page the scan opened, its tag kept.
-        await phone.getByRole("radio", { name: /Pay at the desk/ }).click();
-        await phone
-            .getByRole("button", { name: "Continue to sign in" })
-            .first()
-            .click();
-        await signInOnSheet(phone, email);
-        // A new account: its name is asked once signed in.
-        await nameThenBook(phone, "Asha Rao");
+        // The steps stay on the page the scan opened, its tag kept: the
+        // code inside Your details, then paying at the desk.
+        await stepAction(phone).click();
+        await expect.poll(() => stepOf(phone)).toBe("details");
+        await signInOnDetails(phone, email, "Asha Rao");
+        await pressOnAndBook(phone, /Pay at the desk/);
         await expect(
             phone.getByRole("heading", { name: "You're booked, Asha." }),
         ).toBeVisible({ timeout: 15_000 });

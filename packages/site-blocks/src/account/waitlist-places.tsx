@@ -35,7 +35,10 @@ export function WaitlistPlaces({
     leave,
     now,
     className,
+    heading,
 }: {
+    /** The card's title, where the page names it ("Waitlist", board C). */
+    heading?: string;
     places: Block<AccountWaitlistPlace[]>;
     show?: "held" | "waiting" | "all";
     leave: LeaveLine;
@@ -50,7 +53,8 @@ export function WaitlistPlaces({
     const [problem, setProblem] = useState<string | null>(null);
 
     const held = show === "held";
-    const title = held ? "A place is held for you" : "Waiting for a place";
+    const title =
+        heading ?? (held ? "A place is held for you" : "Waiting for a place");
     const labelledBy = held ? "account-place-held" : "account-waiting";
 
     if (!places.ok) {
@@ -99,7 +103,9 @@ export function WaitlistPlaces({
         <AccountCard
             labelledBy={labelledBy}
             title={
-                show === "all" && rows.some((p) => p.status === "OFFERED")
+                !heading &&
+                show === "all" &&
+                rows.some((p) => p.status === "OFFERED")
                     ? "Places in line"
                     : title
             }

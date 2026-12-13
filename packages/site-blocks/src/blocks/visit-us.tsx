@@ -4,16 +4,19 @@ import type { LookId, RenderedVisitUs } from "@saroh/block-contract";
 import { ctaHref, resolveVariant } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
-import { useBrowserNow } from "../lib/browser-now";
-import { openState, openStateText, weekSummary } from "../lib/opening-hours";
+import { weekSummary } from "../lib/opening-hours";
 import { phoneText } from "../lib/phone";
 import type { PublicVisit } from "../lib/public-visit";
 import { usePublicVisit } from "../lib/use-public-visit";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
+import type { BusinessReach } from "../reach-links";
 import { hoursRows } from "./hours";
 import { FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
+import { VisitUsDefault } from "./visit-us-default";
+import { VisitUsHeadline } from "./visit-us-headline";
+import type { VisitPlaceProps } from "./visit-us-map";
 import { OpenLine, useBrowserWeekday, VisitUsMap } from "./visit-us-map";
 
 /**
@@ -82,8 +85,11 @@ export default function VisitUsSection({
     visit: given,
     now,
     look,
+    reach = null,
 }: LookProps & {
     content: RenderedVisitUs;
+    /** How to reach the business, for the headline layout's WhatsApp. */
+    reach?: BusinessReach | null;
     /**
      * The live site's id — the read resolves the business from it. `null`:
      * a live render that could not tell (the block draws nothing).
@@ -97,8 +103,6 @@ export default function VisitUsSection({
     /** The moment "Open now" is worked out for. Tests pin it. */
     now?: Date;
 }) {
-    // "Open now" is the browser's (R18): the cached card never says it.
-    const browserNow = useBrowserNow(now);
     const storeId = said(content.storeId);
     // The same read the Opening hours block makes: the chosen shop, or with
     // none the business's own place (template polish).
@@ -157,16 +161,6 @@ export default function VisitUsSection({
     if (!place) return null;
     const showHours = content.showHours !== false;
     const hours = showHours ? weekSummary(place.hours) : null;
-    const status =
-        showHours && browserNow !== null
-            ? // A closure day reads closed here as it does in the hero (G-2).
-              openState(
-                  place.hours,
-                  new Date(browserNow),
-                  place.timezone,
-                  place.closedDates,
-              )
-            : null;
     const address = said(place.address);
     const directions =
         content.showMap !== false && address ? directionsHref(address) : null;
@@ -176,6 +170,26 @@ export default function VisitUsSection({
     if (!address && !hours && !phone) return null;
     const extraLine = said(content.extraLine);
 
+    if (resolveVariant("visitUs", content) === "headline") {
+        return (
+            <VisitUsHeadline
+                look={look}
+                title={title}
+                address={address}
+                extraLine={extraLine}
+                week={showHours ? place.hours : null}
+                timeZone={place.timezone}
+                now={now}
+                closedDates={place.closedDates ?? []}
+                phone={phone}
+                directions={directions}
+                directionsLabel={said(content.directionsLabel)}
+                callLabel={said(content.callLabel)}
+                whatsapp={reach?.whatsapp ?? null}
+                whatsappLabel={said(content.whatsappLabel)}
+            />
+        );
+    }
     if (resolveVariant("visitUs", content) === "map") {
         return (
             <VisitUsMap
@@ -210,68 +224,24 @@ export default function VisitUsSection({
         );
     }
 
+    // Board FTB-VisitUs A (DEC-295): the heading beside a card with the
+    // place, its week and the ways there.
     return (
-        <Card
+        <VisitUsDefault
             title={title}
-            actions={
-                phone || directions ? (
-                    <div className="flex flex-wrap gap-2">
-                        {phone ? (
-                            <a
-                                href={ctaHref(
-                                    { kind: "call", number: phone },
-                                    noPage,
-                                )}
-                                className={primaryButton}
-                            >
-                                Call {phoneText(phone)}
-                            </a>
-                        ) : null}
-                        {directions ? (
-                            <a
-                                href={directions}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={secondaryButton}
-                            >
-                                Get directions
-                            </a>
-                        ) : null}
-                    </div>
-                ) : null
-            }
-        >
-            {address || hours ? (
-                <p className="mt-1.5 text-sm leading-relaxed opacity-85">
-                    {address ? (
-                        <span className="block whitespace-pre-line">
-                            {address}
-                        </span>
-                    ) : null}
-                    {hours ? <span className="block">{hours}</span> : null}
-                </p>
-            ) : null}
-            {extraLine ? (
-                <p
-                    data-visit-extra=""
-                    className="mt-1.5 text-sm leading-relaxed opacity-85"
-                >
-                    {extraLine}
-                </p>
-            ) : null}
-            {status ? (
-                <p className="mt-2 flex items-center gap-2 text-sm font-semibold">
-                    <span
-                        aria-hidden="true"
-                        className={cn(
-                            "inline-block size-2 rounded-full",
-                            status.open ? "bg-site-accent" : "bg-site-bg/50",
-                        )}
-                    />
-                    {openStateText(status)}
-                </p>
-            ) : null}
-        </Card>
+            address={address}
+            extraLine={extraLine}
+            week={showHours ? place.hours : null}
+            timeZone={place.timezone}
+            now={now}
+            closedDates={place.closedDates ?? []}
+            phone={phone}
+            directions={directions}
+            directionsLabel={said(content.directionsLabel)}
+            callLabel={said(content.callLabel)}
+            whatsapp={reach?.whatsapp ?? null}
+            whatsappLabel={said(content.whatsappLabel)}
+        />
     );
 }
 
@@ -283,7 +253,6 @@ export default function VisitUsSection({
  */
 const buttonBase =
     "inline-flex min-h-11 items-center rounded-[var(--site-radius)] px-4 text-[0.9rem] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-fg";
-const primaryButton = cn(buttonBase, "bg-site-accent text-site-accent-fg");
 const secondaryButton = cn(
     buttonBase,
     "border border-site-bg/35 bg-transparent text-site-bg",
@@ -430,21 +399,8 @@ function LookVisit({
     closedDates,
     phone,
     directions,
-    extraLine = null,
-}: {
-    look: LookId;
-    title: string;
-    /** The owner's own line under the address, "Parking at the back". */
-    extraLine?: string | null;
-    address: string | null;
-    week: PublicVisit["hours"];
-    timeZone: string;
-    now?: Date;
-    /** Days closed for the whole of their hours (E3). */
-    closedDates: readonly string[];
-    phone: string | null;
-    directions: string | null;
-}) {
+    extraLine,
+}: VisitPlaceProps & { look: LookId }) {
     const type = FRONT_TYPE[look];
     const measure = VISIT[look];
     const rows = hoursRows(week, true);

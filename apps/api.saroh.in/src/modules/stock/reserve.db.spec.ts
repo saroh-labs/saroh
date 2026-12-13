@@ -1441,6 +1441,91 @@ describe("online orders: reserveOnPayment", () => {
             }),
         ).toBe(0);
     });
+
+    describe("pre-orders (KTD-6)", () => {
+        const preOrder = (productId: string, on: boolean) =>
+            prisma.product.update({
+                where: { id: productId },
+                data: { preOrder: on },
+            });
+
+        it("a paid pre-order with none left is held, not refunded: the shelf goes short", async () => {
+            const kurta = await product("Linen kurta", { online: 0 });
+            await preOrder(kurta, true);
+            const x = await onlineOrder(kurta, 2);
+            const reserve = () =>
+                prisma.$transaction((tx) =>
+                    reserveOnPayment(tx, { organizationId: orgId, ...x }),
+                );
+            expect(await reserve()).toEqual({ kind: "HELD" });
+            expect(await reserve()).toEqual({ kind: "HELD" });
+            expect(
+                await prisma.paymentRefund.count({
+                    where: { paymentIntentId: x.paymentIntentId },
+                }),
+            ).toBe(0);
+            expect(await shelf(online, kurta)).toMatchObject({
+                onHand: 0,
+                promised: 2,
+            });
+            // Cancelled: the promise goes back, and the shelf is even.
+            await orders.updateStatus(online, x.orderId, ownerId, {
+                status: "CANCELLED",
+            });
+            expect(await shelf(online, kurta)).toMatchObject({ promised: 0 });
+        });
+
+        it("pre-order turned off between the quote and the payment: refused with exactly one refund", async () => {
+            const scarf = await product("Silk scarf", { online: 0 });
+            await preOrder(scarf, true);
+            const x = await onlineOrder(scarf, 1);
+            await preOrder(scarf, false);
+            const reserve = () =>
+                prisma.$transaction((tx) =>
+                    reserveOnPayment(tx, { organizationId: orgId, ...x }),
+                );
+            const first = await reserve();
+            expect(first).toMatchObject({
+                kind: "REFUSED",
+                created: true,
+                message: SOLD_OUT_WHILE_PAYING,
+            });
+            // The webhook again, and pre-orders back on: still the one.
+            await preOrder(scarf, true);
+            expect(await reserve()).toMatchObject({
+                kind: "REFUSED",
+                created: false,
+            });
+            expect(
+                await prisma.paymentRefund.count({
+                    where: { paymentIntentId: x.paymentIntentId },
+                }),
+            ).toBe(1);
+            expect(await shelf(online, scarf)).toMatchObject({ promised: 0 });
+        });
+
+        it("a staff order for a pre-order holds past the shelf; a normal product is still refused", async () => {
+            const shawl = await product("Wool shawl", { hill: 1 });
+            const plain = await product("Cotton stole", { hill: 0 });
+            await preOrder(shawl, true);
+            const order = await place(hill, [
+                { productId: shawl, quantity: 3 },
+            ]);
+            expect(await shelf(hill, shawl)).toMatchObject({
+                onHand: 1,
+                promised: 3,
+            });
+            await expect(
+                place(hill, [{ productId: plain, quantity: 1 }]),
+            ).rejects.toThrow("Cotton stole: Sold out");
+            // Fulfilled short: the shelf reads below none, by the sale.
+            await fulfil(order);
+            expect(await shelf(hill, shawl)).toMatchObject({
+                onHand: -2,
+                promised: 0,
+            });
+        });
+    });
 });
 
 describe("lock order", () => {

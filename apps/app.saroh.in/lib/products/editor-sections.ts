@@ -216,6 +216,12 @@ export const detailsSchema = z.object({
     fulfilmentTypes: z.array(
         z.enum(["PICKUP", "LOCAL_DELIVERY", "SHIPPING", "DIGITAL"]),
     ),
+    /** Takes pre-orders, and the day they ship from ("" for none). */
+    preOrder: z.boolean(),
+    preOrderShipsFrom: z.union([
+        z.literal(""),
+        z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a day."),
+    ]),
 });
 export type DetailsValues = z.infer<typeof detailsSchema>;
 
@@ -242,6 +248,8 @@ export function detailsFrom(p: ProductDetail): DetailsValues {
         showHowToUse: shown(p.shopFields, "howToUse"),
         showMaterials: shown(p.shopFields, "materials"),
         fulfilmentTypes: inTableOrder(p.fulfilmentTypes ?? []),
+        preOrder: p.preOrder ?? false,
+        preOrderShipsFrom: p.preOrderShipsFrom ?? "",
     };
 }
 
@@ -255,6 +263,9 @@ export function detailsPatch(v: DetailsValues): ProductPatch {
             materials: v.showMaterials,
         },
         fulfilmentTypes: inTableOrder(v.fulfilmentTypes),
+        preOrder: v.preOrder,
+        // The day means nothing once pre-orders are off: cleared with it.
+        preOrderShipsFrom: v.preOrder ? v.preOrderShipsFrom || null : null,
     };
 }
 

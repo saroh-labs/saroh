@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/format/datetime";
 import { count } from "@/lib/format/plural";
 import { PartialRead } from "@saroh/ui/failed-read";
 import { IntentLink } from "@saroh/ui/intent-link";
@@ -19,6 +20,12 @@ function lineHref(storeId: string, line: OrderReadLine): string {
         return `/services/${encodeURIComponent(line.serviceId ?? "")}`;
     }
     return productHref(storeId, line.productId);
+}
+
+/** A pre-order line's "Ships from 9 Jan 2027"; null without a day. */
+export function shipsFromWords(day: string | null | undefined): string | null {
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    return `Ships from ${formatDay(day)}`;
 }
 
 /**
@@ -50,7 +57,11 @@ export function OrderItems({
             </div>
             <ul>
                 {lines.map((l) => {
-                    const sub = [l.variantTitle, l.sku].filter(Boolean);
+                    const sub = [
+                        l.variantTitle,
+                        l.sku,
+                        shipsFromWords(l.shipsFrom),
+                    ].filter(Boolean);
                     const price =
                         l.price !== undefined ? Number(l.price) : null;
                     return (

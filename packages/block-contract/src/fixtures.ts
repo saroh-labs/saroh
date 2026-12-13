@@ -23,6 +23,22 @@ export interface BlockVariant {
     label: string;
     /** When to reach for this one rather than its siblings. */
     description: string;
+    /**
+     * The layout the editor offers first (KTD-3). Every layout stays open to
+     * every merchant; this only orders the picker. Not the default: the
+     * default is always the first entry, the least demanding one.
+     */
+    recommended?: boolean;
+    /**
+     * Where the picker shows this layout among its block's, lower first.
+     * Absent: recommended first, then declaration order (`orderedVariants`).
+     */
+    order?: number;
+    /**
+     * Fields or modules this layout needs to look right, for the picker's
+     * "needs a photo" hint. A hint only: `VARIANT_REQUIREMENTS` enforces.
+     */
+    needs?: readonly string[];
 }
 
 /**
@@ -99,6 +115,8 @@ const heroVariants = [
     {
         id: "split",
         label: "Split",
+        recommended: true,
+        needs: ["image"],
         description:
             "Copy on one side, image on the other, side by side from the large breakpoint up.",
     },
@@ -120,11 +138,26 @@ const heroVariants = [
         description:
             "The heading beside a panel that answers first: today's classes with places, the next free time, a same-day call, one consultation's price or when to pick up.",
     },
+    {
+        id: "shelf",
+        label: "Shelf",
+        needs: ["panel"],
+        description:
+            "The heading beside up to three products you pick, each with its photo, price and a way to buy, read live from your shop.",
+    },
 ] as const;
 
-/** The single look a block has, when it honestly has one. */
-function soleVariant(description: string): readonly [BlockVariant] {
-    return [{ id: "default", label: "Default", description }] as const;
+/**
+ * The single look a block has, when it honestly has one. Recommended unless
+ * the block's other layouts carry the recommendation.
+ */
+function soleVariant(
+    description: string,
+    recommended = true,
+): readonly [BlockVariant] {
+    return [
+        { id: "default", label: "Default", description, recommended },
+    ] as const;
 }
 
 /**
@@ -180,6 +213,55 @@ const PROJECT_ITEMS = [
         link: "/blog/pricing-a-small-job",
     },
 ] as const;
+
+/** The question layouts' questions (U6). */
+const FAQ_SAMPLE_ITEMS: RenderedContent<"faq">["items"] = [
+    {
+        question: "Do you deliver outside the city?",
+        answer: "Yes, anywhere in the country. Larger orders go free; below that there is a flat delivery charge.",
+    },
+    {
+        question: "Can I collect instead?",
+        answer: "From the counter, Monday to Saturday. We text you when it is ready.",
+    },
+    {
+        question: "How long does it keep?",
+        answer: "About a year sealed. Once open, keep it dry and use it within three months.",
+    },
+    {
+        question: "Do you do gifts for a crowd?",
+        answer: "Yes, from 25 boxes. Tell us the date and the number and we send a quote within a day.",
+    },
+];
+
+/** The quote layouts' quotes (U6): sample words, never a real customer's. */
+const TESTIMONIAL_SAMPLE_ITEMS: RenderedContent<"testimonials">["items"] = [
+    {
+        quote: "We ordered three hundred boxes for my sister's wedding. Every one arrived sealed, and the guests still ask about them.",
+        name: "Pooja G.",
+        role: "Wedding gifts",
+        rating: 5,
+    },
+    {
+        quote: "The class changed my mornings. I finally know why mine came out bitter.",
+        name: "Arjun D.",
+        role: "Morning class",
+        rating: 5,
+    },
+    {
+        quote: "It comes in four days, and it is the only one my father will drink now.",
+        name: "Sneha K.",
+        role: "Member",
+    },
+];
+
+/** The enquiry layouts' fields (U6): name, email, phone and the message. */
+const ENQUIRY_SAMPLE_FIELDS: RenderedContent<"enquiry">["fields"] = [
+    { name: "name", label: "Your name", type: "text" },
+    { name: "email", label: "Email", type: "email", required: true },
+    { name: "phone", label: "Phone", type: "tel" },
+    { name: "message", label: "Message", type: "textarea", required: true },
+];
 
 /**
  * Every block's catalog entry.
@@ -266,6 +348,22 @@ export const BLOCK_META = {
                 panel: { kind: "today" },
                 answerRow: true,
             },
+            shelf: {
+                variant: "shelf",
+                heading: "Out of the oven by eight",
+                subheading:
+                    "Sourdough, pastry and our own coffee, picked up or delivered across town.",
+                cta: {
+                    label: "Shop the bakery",
+                    href: "/shop",
+                    style: "primary",
+                    action: { kind: "page" },
+                },
+                panel: {
+                    kind: "shelf",
+                    productIds: ["sample-sourdough", "sample-almond-croissant"],
+                },
+            },
         },
         cases: {
             // A slot shipped as a brief (KTD-5): no photo yet, so the live
@@ -317,6 +415,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Centred column",
+                recommended: true,
                 description: "A single column of prose, centred on the page.",
             },
             {
@@ -324,6 +423,12 @@ export const BLOCK_META = {
                 label: "Left-aligned",
                 description:
                     "The same column of prose on the page's left edge, in line with the blocks around it.",
+            },
+            {
+                id: "statement",
+                label: "Statement",
+                description:
+                    "The first paragraph set large across the page, the rest in two columns under a hairline. For a story told in a sentence.",
             },
         ] as const,
         fixtures: {
@@ -336,6 +441,11 @@ export const BLOCK_META = {
                 variant: "left",
                 format: "html",
                 value: "<h2>The starter</h2><p>It was made in a rented kitchen in 2015, and it has been fed almost every evening since.</p>",
+            },
+            statement: {
+                variant: "statement",
+                format: "html",
+                value: "<h2>About the bakery</h2><p>We bake what we would eat ourselves, from flour milled a day's drive away.</p><p>The starter was made in a rented kitchen in 2015 and has been fed almost every evening since.</p><p>Everything on the counter is gone by two. What is left goes to the shelter on the corner.</p>",
             },
         },
         cases: {
@@ -377,7 +487,44 @@ export const BLOCK_META = {
         label: "Big button",
         aliases: ["Call to action", "CTA"],
         description: "A band with one button, asking for the next step.",
-        variants: soleVariant("A centred button on the call-to-action colour."),
+        /*
+         * `default` first and unchanged: today's band. The rest are the 5 Dec
+         * layouts of the same words and button; `photo` also reads `image`
+         * and draws as `split` without one.
+         */
+        variants: [
+            {
+                id: "default",
+                label: "Band",
+                description: "A centred button on the call-to-action colour.",
+            },
+            {
+                id: "split",
+                label: "Split band",
+                recommended: true,
+                description:
+                    "The words on the left, a larger button on the right, on the call-to-action colour. Stacks on a phone.",
+            },
+            {
+                id: "photo",
+                label: "With a photo",
+                needs: ["image"],
+                description:
+                    "A photo beside the words and the button, in a card. Without a photo it draws as the split band.",
+            },
+            {
+                id: "statement",
+                label: "Statement",
+                description:
+                    "The heading set huge between two hairlines, the line and the button under it. For a closing ask of a few words.",
+            },
+            {
+                id: "quiet",
+                label: "Quiet line",
+                description:
+                    "No band: the words and the button between two hairlines on the page. For a small ask, like a call.",
+            },
+        ] as const,
         fixtures: {
             default: {
                 variant: "default",
@@ -385,6 +532,40 @@ export const BLOCK_META = {
                 href: "/bookings",
                 style: "primary",
                 action: { kind: "page" },
+            },
+            split: {
+                variant: "split",
+                label: "Book a table",
+                href: "/book",
+                style: "primary",
+                action: { kind: "page" },
+            },
+            photo: {
+                variant: "photo",
+                label: "Book a table",
+                href: "/book",
+                style: "primary",
+                action: { kind: "page" },
+                image: {
+                    src: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='800' height='600' fill='%23d9cbb5'/%3E%3Crect x='120' y='300' width='560' height='180' rx='12' fill='%23a8794c'/%3E%3Ccircle cx='300' cy='260' r='60' fill='%23efe3d3'/%3E%3Ccircle cx='500' cy='260' r='60' fill='%23efe3d3'/%3E%3C/svg%3E",
+                    alt: "A table laid for two by the window",
+                    width: 800,
+                    height: 600,
+                },
+            },
+            statement: {
+                variant: "statement",
+                label: "Order bread",
+                href: "/shop",
+                style: "primary",
+                action: { kind: "page" },
+            },
+            quiet: {
+                variant: "quiet",
+                label: "Call the bakery",
+                href: "tel:00000001001",
+                style: "primary",
+                action: { kind: "call" },
             },
         },
     },
@@ -416,7 +597,14 @@ export const BLOCK_META = {
                     "Columns that keep each image's own proportions rather than cropping to a grid.",
             },
             {
+                id: "feature",
+                label: "Feature",
+                description:
+                    "One large photo with two beside it, the rest in a row under them. For three pictures that tell one story.",
+            },
+            {
                 id: "lookbook",
+                recommended: true,
                 label: "Lookbook",
                 description:
                     "Large photos, each with a name, a from-price and a link to the service, product or page it shows.",
@@ -426,6 +614,7 @@ export const BLOCK_META = {
             grid: { variant: "grid", images: [...GALLERY_IMAGES] },
             carousel: { variant: "carousel", images: [...GALLERY_IMAGES] },
             masonry: { variant: "masonry", images: [...GALLERY_IMAGES] },
+            feature: { variant: "feature", images: [...GALLERY_IMAGES] },
             lookbook: {
                 variant: "lookbook",
                 images: [
@@ -470,8 +659,67 @@ export const BLOCK_META = {
         label: "Enquiry form",
         description:
             "A form a visitor fills in. Backed by a Form record the submit endpoint validates against.",
-        variants: soleVariant("A stacked form with a submit button."),
+        variants: [
+            ...soleVariant("A stacked form with a submit button.", false),
+            {
+                id: "split",
+                label: "Split",
+                recommended: true,
+                description:
+                    "Ways to reach you on the left (call, WhatsApp, email), the form on the right.",
+            },
+            {
+                id: "photo",
+                label: "Over a photo",
+                needs: ["image"],
+                description:
+                    "The form on a card over a full-width photo. Photo above the form on a phone.",
+            },
+            {
+                id: "reason",
+                label: "With a reason",
+                description:
+                    "One column that starts with what the message is about, picked from your choices.",
+            },
+        ] as const,
         fixtures: {
+            split: {
+                variant: "split",
+                formId: "fixture-enquiry-form",
+                title: "Ask about an order",
+                description:
+                    "Tell us the number and the date, and we send a quote within a day.",
+                fields: ENQUIRY_SAMPLE_FIELDS,
+            },
+            photo: {
+                variant: "photo",
+                formId: "fixture-enquiry-form",
+                title: "Gifts for a crowd",
+                description: "Boxes packed by hand, for weddings and offices.",
+                imageBrief: "the shop counter with boxes ready to go",
+                fields: ENQUIRY_SAMPLE_FIELDS,
+            },
+            reason: {
+                variant: "reason",
+                formId: "fixture-enquiry-form",
+                title: "Write to us",
+                reasonLine:
+                    "Pick what it is about, so it reaches the right person.",
+                fields: [
+                    {
+                        name: "about",
+                        label: "What is it about?",
+                        type: "choice",
+                        required: true,
+                        options: [
+                            "An order",
+                            "A group booking",
+                            "Something else",
+                        ],
+                    },
+                    ...ENQUIRY_SAMPLE_FIELDS,
+                ],
+            },
             default: {
                 variant: "default",
                 // Present because the block renders NOTHING without one — a
@@ -535,6 +783,7 @@ export const BLOCK_META = {
             },
             {
                 id: "band",
+                recommended: true,
                 label: "Band",
                 description:
                     "The facts row on a full-width band of colour, for a promise worth stopping on: delivery, pickup, how it works.",
@@ -618,6 +867,42 @@ export const BLOCK_META = {
             },
         },
         cases: {
+            // Line icons on some points (U2, U4): Grid and List draw them.
+            icons: {
+                variant: "grid",
+                heading: "Why buy from us",
+                items: [
+                    {
+                        title: "Packed the week it ships",
+                        body: "Sealed in foil the week your order leaves.",
+                        icon: "box",
+                    },
+                    {
+                        title: "Posted across India",
+                        body: "Three to five days, tracked.",
+                        icon: "truck",
+                    },
+                    {
+                        title: "Tasted first",
+                        body: "Every batch, before it is sold.",
+                    },
+                ],
+            },
+            // A button closing the band (U2, U4).
+            bandButton: {
+                variant: "band",
+                heading: "Made here, posted across India",
+                items: [
+                    { title: "Pieces in the shop", value: "40" },
+                    { title: "Days to reach you", value: "3 to 5" },
+                ],
+                button: {
+                    label: "Shop the studio",
+                    href: "/shop",
+                    style: "primary",
+                    action: { kind: "page" },
+                },
+            },
             // A figure per point, the merchant's own (a rate), and a note.
             values: {
                 variant: "list",
@@ -644,15 +929,68 @@ export const BLOCK_META = {
         description:
             "A widget a visitor reserves a slot through, against one bookable Service.",
         variants: [
-            ...soleVariant("A date and slot picker with a confirm button."),
+            ...soleVariant(
+                "A date and slot picker with a confirm button.",
+                false,
+            ),
             {
                 id: "nextOpen",
                 label: "Next open",
+                recommended: true,
                 description:
                     "The next three open days with their times, and a month strip for the rest. Opens the booking page.",
             },
+            {
+                id: "monthStrip",
+                label: "Month strip",
+                description:
+                    "Two weeks as day tiles, each saying how many times are open; the chosen day's times split morning and afternoon. For many times a day.",
+            },
+            {
+                id: "picker",
+                label: "Picker",
+                description:
+                    "Pick a day, then a time, in one card; Next opens the booking page at that time.",
+            },
+            {
+                id: "photo",
+                label: "Photo with the answer",
+                needs: ["image"],
+                description:
+                    "A photo carries the block, with the next open time and Book on a panel over it.",
+            },
+            {
+                id: "oneLine",
+                label: "One line",
+                description:
+                    "One fact and one button: the next open time and Book.",
+            },
         ] as const,
         fixtures: {
+            monthStrip: {
+                variant: "monthStrip",
+                serviceId: "fixture-service",
+                title: "Book a first visit",
+                description: "An assessment and a plan, about 45 minutes.",
+            },
+            picker: {
+                variant: "picker",
+                serviceId: "fixture-service",
+                title: "Book a first visit",
+                description: "An assessment and a plan, about 45 minutes.",
+            },
+            photo: {
+                variant: "photo",
+                serviceId: "fixture-service",
+                title: "First physio visit",
+                description: "An assessment and a plan, about 45 minutes.",
+                imageBrief: "the treatment room, daylight from the window",
+            },
+            oneLine: {
+                variant: "oneLine",
+                serviceId: "fixture-service",
+                title: "First physio visit, about 45 minutes",
+            },
             nextOpen: {
                 variant: "nextOpen",
                 serviceId: "fixture-service",
@@ -692,10 +1030,50 @@ export const BLOCK_META = {
         aliases: ["FAQ"],
         description:
             "Questions a visitor would otherwise call to ask, each answer one tap away.",
-        variants: soleVariant(
-            "Questions stacked in one column; each opens to show its answer.",
-        ),
+        variants: [
+            ...soleVariant(
+                "Questions stacked in one column; each opens to show its answer.",
+                false,
+            ),
+            {
+                id: "split",
+                label: "Split, with ways to ask",
+                recommended: true,
+                description:
+                    "The heading on the left with Call, WhatsApp and Message under it; the questions on the right.",
+            },
+            {
+                id: "allOpen",
+                label: "All open",
+                description:
+                    "Every answer showing, in columns. Nothing to tap.",
+            },
+            {
+                id: "band",
+                label: "Band",
+                description:
+                    "On your band colour, the questions set in your heading type.",
+            },
+        ] as const,
         fixtures: {
+            split: {
+                variant: "split",
+                heading: "Questions we get asked",
+                intro: "About orders, visits and gifts.",
+                showAsk: true,
+                items: FAQ_SAMPLE_ITEMS,
+            },
+            allOpen: {
+                variant: "allOpen",
+                heading: "Questions we get asked",
+                items: FAQ_SAMPLE_ITEMS,
+            },
+            band: {
+                variant: "band",
+                heading: "Before you visit",
+                intro: "The questions people ask on the phone.",
+                items: FAQ_SAMPLE_ITEMS,
+            },
             default: {
                 variant: "default",
                 heading: "Questions we get asked",
@@ -721,10 +1099,47 @@ export const BLOCK_META = {
         aliases: ["Testimonials", "Reviews"],
         description:
             "What customers said, in their words and under their names.",
-        variants: soleVariant(
-            "Quotes side by side in columns, one column on a phone.",
-        ),
+        variants: [
+            ...soleVariant(
+                "Quotes side by side in columns, one column on a phone.",
+                false,
+            ),
+            {
+                id: "leadQuote",
+                label: "Lead quote",
+                recommended: true,
+                description:
+                    "The first quote large, the next two beside it, so it reads as chosen.",
+            },
+            {
+                id: "photo",
+                label: "One quote with a photo",
+                needs: ["image"],
+                description: "One quote beside a photo of what it praises.",
+            },
+            {
+                id: "reviews",
+                label: "Reviews",
+                description:
+                    "Reviews your customers wrote, with the average and how many. Left off your site until a picked review is published.",
+            },
+        ] as const,
         fixtures: {
+            leadQuote: {
+                variant: "leadQuote",
+                heading: "What our customers say",
+                items: TESTIMONIAL_SAMPLE_ITEMS,
+            },
+            photo: {
+                variant: "photo",
+                imageBrief: "a customer's order on the counter",
+                items: TESTIMONIAL_SAMPLE_ITEMS.slice(0, 1),
+            },
+            reviews: {
+                variant: "reviews",
+                heading: "Reviews",
+                items: TESTIMONIAL_SAMPLE_ITEMS,
+            },
             default: {
                 variant: "default",
                 heading: "What our customers say",
@@ -779,6 +1194,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Services",
+                recommended: true,
                 description:
                     "Services in a list, each with its duration and price.",
             },
@@ -800,8 +1216,24 @@ export const BLOCK_META = {
                 description:
                     "Services under headings you name, like a salon's price list: Hair, Colour, Nails. Anything not in a heading goes under More.",
             },
+            {
+                id: "nextOpen",
+                label: "Next open",
+                description:
+                    "Services in rows, each with its next open time read when the page opens, its duration, price and Book.",
+            },
         ] as const,
         fixtures: {
+            nextOpen: {
+                variant: "nextOpen",
+                heading: "Book a time",
+                intro: "The next open time for each, checked when you open this page.",
+                serviceIds: [
+                    "fixture-cut",
+                    "fixture-colour",
+                    "fixture-consult",
+                ],
+            },
             cards: {
                 variant: "cards",
                 heading: "Services",
@@ -872,15 +1304,28 @@ export const BLOCK_META = {
         variants: [
             ...soleVariant(
                 "A card with the address and the week's hours, a call button and a directions link.",
+                false,
             ),
             {
                 id: "map",
                 label: "With map",
+                recommended: true,
                 description:
                     "A wide band: the shop's photo or map beside the address, today's hours and Directions.",
             },
+            {
+                id: "headline",
+                label: "Address as the headline",
+                description:
+                    "The street set large, with Open now, the week's hours in a line, Directions and Call.",
+            },
         ] as const,
         fixtures: {
+            headline: {
+                variant: "headline",
+                title: "Visit the shop",
+                storeId: "fixture-shop",
+            },
             map: {
                 variant: "map",
                 title: "Find us",
@@ -919,12 +1364,20 @@ export const BLOCK_META = {
                 description:
                     "The newest post in depth: its title set large, its opening paragraphs and Continue reading. For a site that is mostly writing.",
             },
+            {
+                id: "leadTwo",
+                label: "Lead and two",
+                recommended: true,
+                description:
+                    "The newest post large with its photo, the next two as rows beside it.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component sample posts.
             default: { variant: "default", title: "Journal", count: 3 },
             archive: { variant: "archive", title: "All writing" },
             lead: { variant: "lead" },
+            leadTwo: { variant: "leadTwo", title: "From the journal" },
         },
         cases: {
             // Two rows, words only: the switches off and the larger count.
@@ -968,10 +1421,27 @@ export const BLOCK_META = {
                 description:
                     "A table of what each plan includes, row by row, every cell in words, with the buttons under it.",
             },
+            {
+                id: "club",
+                label: "Club",
+                needs: ["image"],
+                description:
+                    "One plan featured beside a large photo, its price set large and its button; every other plan as a line under it, each with its own button.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component sample plans.
             default: { variant: "default", title: "Memberships" },
+            club: {
+                variant: "club",
+                title: "Join the club",
+                image: {
+                    src: GALLERY_IMAGES[0].src,
+                    alt: "Loaves cooling on the counter",
+                    width: 800,
+                    height: 600,
+                },
+            },
             compare: {
                 variant: "compare",
                 title: "Which one fits",
@@ -1016,6 +1486,7 @@ export const BLOCK_META = {
             {
                 id: "default",
                 label: "Even grid",
+                recommended: true,
                 description:
                     "Cards with a photo, the options it comes in, the name, a line about it and the price, each opening its product page.",
             },
@@ -1031,12 +1502,19 @@ export const BLOCK_META = {
                 description:
                     "Photos in fixed-height cells with hairlines between, the first twice the room; the name, a line and a small price sit on a band over each photo.",
             },
+            {
+                id: "list",
+                label: "List",
+                description:
+                    "One product a row: a small photo, its name and line, the price and its button side by side. The photo sits beside the words on a phone.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component sample products.
             default: { variant: "default", title: "From the counter" },
             lead: { variant: "lead", title: "On the counter today" },
             plates: { variant: "plates", title: "Current collection" },
+            list: { variant: "list", title: "The list" },
         },
         cases: {
             // Hand-picked, two of them, no prices.
@@ -1124,6 +1602,13 @@ export const BLOCK_META = {
                 description:
                     "Hairline rows with no photos, like a CV: the year, then the work and a line about it, then your role.",
             },
+            {
+                id: "caseRows",
+                label: "Case rows",
+                recommended: true,
+                description:
+                    "Each project a wide card: the year, the title and a line beside a large photo, with what you did, who it was for and how big it was.",
+            },
         ] as const,
         fixtures: {
             rhythm: {
@@ -1191,6 +1676,25 @@ export const BLOCK_META = {
                 title: "Selected work",
                 items: PROJECT_ITEMS.map((item) => ({ ...item })),
             },
+            caseRows: {
+                variant: "caseRows",
+                title: "Selected work",
+                items: [
+                    {
+                        ...PROJECT_ITEMS[0],
+                        year: "2026",
+                        role: "Design and build",
+                        client: "A physio clinic",
+                        size: "3 clinics, 1 booking page",
+                    },
+                    {
+                        ...PROJECT_ITEMS[1],
+                        year: "2025",
+                        role: "Print and signs",
+                        client: "A neighbourhood bakery",
+                    },
+                ],
+            },
             list: {
                 variant: "list",
                 title: "Selected work",
@@ -1254,6 +1758,13 @@ export const BLOCK_META = {
                 description:
                     "The week grid with the classes that fill set on your accent colour, still saying Fills fast or Full, and times in a clock face. Day by day on a phone.",
             },
+            {
+                id: "byClass",
+                label: "By class",
+                recommended: true,
+                description:
+                    "Each class once, with its next three dates under it to book or join the waitlist. For a few classes a week.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component a sample week.
@@ -1266,6 +1777,11 @@ export const BLOCK_META = {
                 intro: "No contract. Book from your phone on the way in.",
                 weekdaysOnly: true,
                 showCounts: true,
+            },
+            byClass: {
+                variant: "byClass",
+                title: "Classes",
+                intro: "Pick a class, then a date.",
             },
         },
     },
@@ -1318,11 +1834,37 @@ export const BLOCK_META = {
             {
                 id: "team",
                 label: "Team",
+                recommended: true,
                 description:
                     "Several people side by side, each with a tall photo, their name, what they do and a line about them. Four across on a desk, two on a phone.",
             },
+            {
+                id: "statement",
+                label: "Statement and list",
+                description:
+                    "One sentence about the team set large, and beside it everyone in a row each: a round photo or initials, the name, what they do and a line.",
+            },
         ] as const,
         fixtures: {
+            statement: {
+                variant: "statement",
+                intro: "Three people run the studio, and all three will teach you.",
+                name: "Devika Rane",
+                role: "Strength",
+                bio: "Coaches the barbell sessions.",
+                people: [
+                    {
+                        name: "Arjun Patel",
+                        role: "Conditioning",
+                        bio: "Runs the lunchtime thirties.",
+                    },
+                    {
+                        name: "Ritu Bansal",
+                        role: "Mobility",
+                        bio: "Thursday mornings.",
+                    },
+                ],
+            },
             portrait: {
                 variant: "portrait",
                 asTitle: true,

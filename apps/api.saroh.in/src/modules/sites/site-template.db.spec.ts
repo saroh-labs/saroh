@@ -87,19 +87,43 @@ beforeAll(async () => {
 });
 
 describe("a new site starts from the kind's template (K15)", () => {
+    // Complete for every kind since DEC-295: the only template a new site
+    // starts from.
     it.each([
-        // Nothing switched on and nothing said about it yet: no About,
-        // which would have nothing true on it (DEC-141).
-        ["a business", "BUSINESS", ["/", "/contact"]],
-        ["a business from before the kind", undefined, ["/", "/contact"]],
-        ["Just me", "SOLO", ["/", "/about", "/contact"]],
-        ["A site for my work", "WORK", ["/", "/about", "/work"]],
-    ] as [string, Kind | undefined, string[]][])(
-        "%s gets its template's pages",
-        async (_label, kind, paths) => {
+        ["a business", "BUSINESS"],
+        ["a business from before the kind", undefined],
+        ["Just me", "SOLO"],
+        ["A site for my work", "WORK"],
+    ] as [string, Kind | undefined][])(
+        "%s starts from Complete with no template asked for",
+        async (_label, kind) => {
             const ctx = await business("Asha Rao", kind);
             const { siteId } = await sites.createFromTemplate(ctx, {
                 name: "Asha Rao",
+            });
+            const site = await prisma.site.findUniqueOrThrow({
+                where: { id: siteId },
+                select: { templateId: true },
+            });
+            expect(site.templateId).toBe("complete");
+        },
+    );
+
+    // The templates the kinds started from before DEC-295, hidden for new
+    // sites but kept: asked for by id, each still lays down its pages.
+    it.each([
+        // Nothing switched on and nothing said about it yet: no About,
+        // which would have nothing true on it (DEC-141).
+        ["a business", "BUSINESS", "starter", ["/", "/contact"]],
+        ["Just me", "SOLO", "personal", ["/", "/about", "/contact"]],
+        ["A site for my work", "WORK", "portfolio", ["/", "/about", "/work"]],
+    ] as [string, Kind | undefined, string, string[]][])(
+        "%s on its old template gets its pages",
+        async (_label, kind, templateId, paths) => {
+            const ctx = await business("Asha Rao", kind);
+            const { siteId } = await sites.createFromTemplate(ctx, {
+                name: "Asha Rao",
+                templateId,
             });
             expect((await draft(siteId)).map((p) => p.path)).toEqual(paths);
         },
@@ -109,6 +133,7 @@ describe("a new site starts from the kind's template (K15)", () => {
         const ctx = await business("Asha Rao Studio", "WORK");
         const { siteId } = await sites.createFromTemplate(ctx, {
             name: "Asha Rao Studio",
+            templateId: "portfolio",
         });
         const pages = await draft(siteId);
         expect(typesOf(pages.find((p) => p.path === "/"))).toEqual([
@@ -197,6 +222,7 @@ describe("a template's enquiry form works from the first publish (K15)", () => {
         const ctx = await business("Northwind Salon", "BUSINESS");
         const { siteId } = await sites.createFromTemplate(ctx, {
             name: "Northwind Salon",
+            templateId: "starter",
         });
         const enquiries = (await draft(siteId)).flatMap((p) =>
             p.sections
@@ -256,6 +282,7 @@ describe("Personal lists Services only with Appointments on (K14, K15)", () => {
     async function home(ctx: OrganizationContext) {
         const { siteId } = await sites.createFromTemplate(ctx, {
             name: "Asha Rao",
+            templateId: "personal",
         });
         return (await draft(siteId)).find((p) => p.path === "/");
     }

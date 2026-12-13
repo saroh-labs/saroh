@@ -1,5 +1,6 @@
 import { Type } from "class-transformer";
 import {
+    ArrayMaxSize,
     ArrayNotEmpty,
     IsArray,
     IsBoolean,
@@ -16,7 +17,14 @@ import {
  * email field is REQUIRED per form and its value is the Contact dedupe key
  * (see {@link FormsService.assertFieldsWellFormed} and the enquiry command).
  */
-export const FIELD_TYPES = ["text", "email", "tel", "textarea"] as const;
+export const FIELD_TYPES = [
+    "text",
+    "email",
+    "tel",
+    "textarea",
+    // Pick one of `options` (U6): the submitted value must be one of them.
+    "choice",
+] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 /** The set of Form statuses. ACTIVE accepts submissions; ARCHIVED does not. */
@@ -44,6 +52,18 @@ export class FormFieldDto {
     @IsOptional()
     @IsBoolean()
     required?: boolean;
+
+    /**
+     * A choice field's options, as the editor holds them (blank lines
+     * allowed while typing); at least two must say something
+     * ({@link FormsService.assertFieldsWellFormed}).
+     */
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(16)
+    @IsString({ each: true })
+    @MaxLength(80, { each: true })
+    options?: string[];
 }
 
 /**
@@ -57,6 +77,7 @@ export interface FormField {
     label: string;
     type: FieldType;
     required?: boolean;
+    options?: string[];
 }
 
 /**

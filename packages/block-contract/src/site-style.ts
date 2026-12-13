@@ -3,8 +3,10 @@ import {
     componentStyleVariables,
     pickComponentStyles,
 } from "./component-styles";
+import type { ColourRole } from "./element-styles";
 import type { FontPairKey } from "./fonts";
 import { DEFAULT_FONT_PAIR, fontPairVariables, isFontPairKey } from "./fonts";
+import { siteFontFamilyVariables } from "./google-fonts";
 import type { LookId } from "./looks";
 import { LOOKS, parseLook } from "./looks";
 import type { PaletteRole, SitePalette } from "./palette";
@@ -20,6 +22,12 @@ import {
 } from "./palette";
 import type { SafeColours } from "./safe-colours";
 import { deriveSafeColours } from "./safe-colours";
+import type { SiteAccountStyle } from "./site-account";
+import { parseAccount } from "./site-account";
+import type { SiteChrome } from "./site-chrome";
+import { readChrome } from "./site-chrome";
+import type { BoxStyle, StyleGround, TextStyles } from "./text-styles";
+import { levelStyleVariables } from "./text-styles";
 import type { SiteTypeScale } from "./type-scale";
 import { parseTypeScale, typeScaleVariables } from "./type-scale";
 
@@ -232,6 +240,53 @@ export interface SiteStyle {
      * sites, for the reason `look` is.
      */
     brandColour?: string;
+    /**
+     * Header and footer layouts (KTD-6, `site-chrome.ts`). ABSENT until
+     * the owner picks one, for the reason `look` is; absent draws today's
+     * chrome.
+     */
+    chrome?: SiteChrome;
+    /**
+     * The customer account's layout and sign-in layout (KTD-8,
+     * `site-account.ts`). ABSENT until the owner picks one, for the reason
+     * `look` is; absent draws today's account.
+     */
+    account?: SiteAccountStyle;
+    /**
+     * The site's text by kind and its box (DEC-295, `text-styles.ts`).
+     * ABSENT until the owner sets one, for the reason `look` is.
+     */
+    text?: TextStyles;
+    box?: BoxStyle;
+}
+
+/** The variable each style colour role reads (as `component-theme.ts`). */
+const ROLE_VARIABLES: Record<ColourRole, string> = {
+    accent: "--site-accent",
+    tint: "--site-tint",
+    fg: "--site-fg",
+    surface: "--site-surface",
+    bg: "--site-bg",
+    rule: "--site-rule",
+};
+
+/**
+ * The page ground and each role's colour as `#RRGGBB`, for checking a
+ * site's text colours (`parseLevelStyles`) in the colours it publishes in.
+ */
+export function siteStyleGround(style: SiteStyle): StyleGround {
+    const vars = siteStyleVariables(style);
+    const hex = (name: string) => {
+        const triple = vars[name];
+        return triple ? (hslTripleToHex(triple) ?? undefined) : undefined;
+    };
+    const palette: StyleGround["palette"] = {};
+    for (const [role, name] of Object.entries(ROLE_VARIABLES)) {
+        const value =
+            hex(name) ?? (role === "rule" ? hex("--site-border") : undefined);
+        if (value) palette[role as ColourRole] = value;
+    }
+    return { ground: hex("--site-bg"), palette };
 }
 
 /** The look a site has before anyone chooses anything: today's appearance. */
@@ -386,6 +441,9 @@ export function siteStyleVariables(style: SiteStyle): Record<string, string> {
          * names it too (`--site-font-mono`), for its machine facts.
          */
         ...fontPairVariables(style.fontPair),
+        // A chosen family wins its role (DEC-295): `google:<family>`, turned
+        // into a stack by `SiteTheme`. Nothing for a site that chose none.
+        ...siteFontFamilyVariables(style.text),
         /*
          * A template's own colours replace the rows' (DEC-090). Already
          * checked to 4.5:1 per pairing, so none of the corrections above
@@ -397,6 +455,9 @@ export function siteStyleVariables(style: SiteStyle): Record<string, string> {
         ...typeScaleVariables(style.type),
         // Component choices, by word (DEC-237): none for a site with none.
         ...componentStyleVariables(style.components),
+        // Text and box (DEC-295), as JSON the renderer re-checks: none for a
+        // site with none.
+        ...levelStyleVariables(style),
     };
     // A look draws in safe colours (KD4); Classic keeps exactly these.
     return withLookColours(style, vars);
@@ -494,6 +555,8 @@ export function presetSiteStyle(input: {
     type?: unknown;
     look?: unknown;
     components?: unknown;
+    chrome?: unknown;
+    account?: unknown;
 }): SiteStyle {
     const style = defaultSiteStyle();
     for (const row of STYLE_ROW_KEYS) {
@@ -533,5 +596,9 @@ export function presetSiteStyle(input: {
     if (look.ok && look.look) style.look = look.look;
     const components = pickComponentStyles(input.components);
     if (components) style.components = components;
+    const chrome = readChrome(input.chrome);
+    if (chrome) style.chrome = chrome;
+    const account = parseAccount(input.account);
+    if (account.ok && account.account) style.account = account.account;
     return style;
 }
