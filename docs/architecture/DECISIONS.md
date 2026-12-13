@@ -3784,6 +3784,7 @@ yearly offer price
 - Unchanged: the booking page keeps its own Your details step, which already asks for a missing name, so it does not show this step.
 - With it: the waitlist saves the name it asks for, a join or pack purchase never stores an email as the bill-to name, and a placeholder address never shows as a name in the merchant app.
 - Rules: `packages/site-blocks/src/account/name-step.tsx`, `apps/api.saroh.in/src/modules/site-accounts` (`PATCH public/site-accounts/me/name`), `apps/api.saroh.in/src/modules/invoices/serialize.ts` (`contactName`).
+
 ## DEC-295 One publishable template, Complete, and everything on it configurable
 
 **Status: Accepted — 2026-12-10** · owner (10 Dec 2026) · builds on DEC-237, DEC-253, DEC-254, DEC-288, DEC-289
@@ -3802,6 +3803,17 @@ yearly offer price
     - **The footer shows the site's main action** (owner, 10 Dec): whatever the header's is, Book, Order or Contact us, with its link and the merchant's words for it (`chrome.words.action`), as an outline in the `columns` footer. The merchant can turn it off with one switch beside the footer layouts (`chrome.footerAction: false`; absent is shown), free on every plan (KTD-6b). `band`, `line` and `address` draw none: their boards have no place for it.
 - Rules: to be written in the plan for this work.
 
+## DEC-298 A payment provider is connected one step at a time
+
+**Status: Accepted — 2026-12-11** · owner (9 Dec 2026: design the stepped sheet, #36; 11 Dec 2026: "go with your recommendations and build it", and show the address and secrets in full with a Show button)
+
+- Context: the connect sheet held the keys, the webhook form and the signing secret in one column, with a provider picker and the connected list above them. A wrong key was only refused after every field was filled, and the address and a generated secret were clipped in one-line boxes.
+- Decision: **each provider's row opens a sheet for that provider alone, a step at a time: the keys, where it sends payment updates, its signing secret where it has one, and for Stripe where customers pay.** Razorpay is three steps, Cashfree two, Stripe four. Continue on the keys asks the provider whether it accepts them (`POST payment-providers/check`, which stores nothing), so a wrong key is said on its own step. Nothing is saved until the last step, and closing a sheet with something typed asks first (the frame's own rule).
+- With it: the address shows in full on as many lines as it needs, with Copy address under it. Every secret field has Show and Hide, and a generated secret shows in full. A new connection ends on "is connected", and the page reads it when the sheet closes.
+- Changing a connected provider's keys is one step: its webhook and secret stay (DEC-063). Keys of the other mode (test or live) open all the steps, because the saved secret is not carried across modes.
+- Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
+- Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
+- Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
 ## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
 
 **Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023

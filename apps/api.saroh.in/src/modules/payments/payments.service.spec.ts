@@ -1532,6 +1532,63 @@ describe("PaymentsService.initiateRefund", () => {
     });
 });
 
+describe("PaymentsService.checkProviderKeys: the connect sheet's first step", () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    const PAIR = {
+        provider: "razorpay",
+        keyId: "rzp_test_Fake123",
+        keySecret: "fake-secret",
+    };
+
+    it("says yes to keys the provider accepts, and stores nothing", async () => {
+        const { service, fake } = makeService();
+
+        await expect(service.checkProviderKeys(ctx(), PAIR)).resolves.toEqual({
+            accepted: true,
+        });
+        expect(fake.verifyCalls).toEqual([
+            { keyId: "rzp_test_Fake123", keySecret: "fake-secret" },
+        ]);
+        expect(providerUpsert).not.toHaveBeenCalled();
+    });
+
+    it("refuses keys the provider rejects, under the secret, without echoing it", async () => {
+        const { service, fake } = makeService();
+        fake.credentialCheck = "REJECTED";
+
+        const err = await service
+            .checkProviderKeys(ctx(), PAIR)
+            .catch((e: unknown) => e);
+
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+            field: "keySecret",
+        });
+        expect(
+            JSON.stringify((err as BadRequestException).getResponse()),
+        ).not.toContain("fake-secret");
+    });
+
+    it("refuses a key id that isn't Razorpay's before asking Razorpay", async () => {
+        const { service, fake } = makeService();
+
+        await expect(
+            service.checkProviderKeys(ctx(), { ...PAIR, keyId: "not-a-key" }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(fake.verifyCalls).toEqual([]);
+    });
+
+    it("is for those who manage payments only", async () => {
+        const { service, fake } = makeService();
+
+        await expect(
+            service.checkProviderKeys(ctx({ role: "MEMBER" }), PAIR),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(fake.verifyCalls).toEqual([]);
+    });
+});
+
 describe("PaymentsService — keys checked on connect (UX-012)", () => {
     beforeEach(() => {
         jest.clearAllMocks();

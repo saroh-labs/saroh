@@ -1,7 +1,7 @@
 ---
 # Every screen, label, path and event below is copied from the code (audit
 # R4). Sources, from the repo root:
-#   SETUP  apps/app.saroh.in/components/providers/provider-setup-dialog.tsx
+#   SETUP  apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx
 #   HOOK   apps/app.saroh.in/components/providers/connections/payment-webhook-steps.tsx
 #   WORDS  apps/app.saroh.in/lib/providers/webhook.ts
 #   ROWS   apps/app.saroh.in/lib/providers/rows.ts
@@ -16,7 +16,7 @@ category: Payments
 title: "Connect Razorpay: payments into your own account · Saroh"
 description: "Connect your own Razorpay account to Saroh in five steps: API keys, webhook address, events and signing secret. The money goes straight to you."
 intro: "Saroh's Razorpay integration takes payments through your own Razorpay account. Customers pay by UPI, card or the other methods your account has switched on, and the money goes straight to you. Saroh never holds it."
-updated: "2026-11-20"
+updated: "2026-12-13"
 doesTitle: What it does in Saroh
 # PAGE: the screen is titled "Integrations"; SETUP: Razorpay is a provider in it.
 panelPath: [Settings, Integrations, Razorpay]
@@ -32,17 +32,16 @@ events:
 initialStep: 2
 steps:
     # ROWS: a provider not yet connected has a "Connect" button and type "Payments".
-    # SETUP: the "Provider" select offers Razorpay and Cashfree.
     - title: Open Settings › Integrations
       cta: Connect
-      body: "Integrations lists the services behind your business, Razorpay and Cashfree among them. Press Connect on Razorpay's row. The form shows your webhook address straight away, before you connect anything."
+      body: "Integrations lists the services behind your business, Razorpay and Cashfree among them. Press Connect on Razorpay's row. A sheet opens and takes you through it one step at a time."
       rows:
           - { label: Provider, value: Razorpay }
           - { label: Type, value: Payments }
     # SETUP: step 1 "Your API keys", fields "Key ID (public)" and "Key secret",
     # the hint under them, and the dialog's "sealed when saved" line.
     - title: Add your API keys
-      body: "Both are under API Keys in Razorpay's dashboard. The key id starts rzp_live_ or rzp_test_ and opens your checkout window, so customers see it. The key secret never leaves Saroh. Your keys are sealed when saved and never shown again."
+      body: "Both are under API Keys in Razorpay's dashboard. The key id starts rzp_live_ or rzp_test_ and opens your checkout window, so customers see it. The key secret never leaves Saroh. Press Continue and Saroh checks them with Razorpay there and then, so a wrong key is caught before anything else. Your keys are sealed when saved and never shown again."
       rows:
           - {
                 label: Key ID (public),
@@ -57,17 +56,17 @@ steps:
                 mono: true,
                 done: true,
             }
-    # HOOK: step 2 "Tell Razorpay where to send payment updates", "Webhook URL"
-    # with "Copy", "Tick these events", the test-mode note and
+    # HOOK: step 2 "Tell Razorpay where to send payment updates", "Paste this
+    # address" with "Copy address", "Tick these 5 events", the test-mode note and
     # "Autopay adds its own events when it is switched on."
     # WORDS: WEBHOOK_PLACE.RAZORPAY = "Accounts & Settings › Webhooks › Add New Webhook".
     - title: Tell Razorpay where to send payment updates
       body: "In Razorpay, open Accounts & Settings › Webhooks › Add New Webhook. Paste this address, tick the five events and save. The address is made for your business. The id in it isn't a secret, because Saroh checks every message's signature. Using an rzp_test_ key? Add the webhook in Razorpay's test dashboard too. Autopay adds its own events when it is switched on."
       rows:
           - {
-                label: Webhook URL,
+                label: Paste this address,
                 value: "https://api.saroh.in/public/webhooks/razorpay/your-business-id",
-                note: Copy,
+                note: Copy address,
                 tone: ok,
                 mono: true,
             }

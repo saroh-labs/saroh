@@ -453,6 +453,8 @@ e2e_stack() {
     # calling Stripe; only the signed webhook settles. Test only, as above;
     # the stripe-checkout spec runs when the runner sees it too.
     export STRIPE_FAKE=1
+    # Razorpay and Cashfree key checks answered here, as CI (test only).
+    export PAYMENT_KEYS_FAKE=1
     # Saroh's own bills on the fake token provider, as CI (test only). Run
     # the token journeys with E2E_SAROH_TOKENS=1 in the environment.
     export SAROH_TOKENS_FAKE=1 E2E_SAROH_TOKENS=1

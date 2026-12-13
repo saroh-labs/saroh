@@ -89,6 +89,33 @@ export class ConnectProviderDto {
     checkoutStyle?: StripeCheckoutStyle;
 }
 
+/** A pair of keys to check with the provider. Nothing is stored. */
+export class CheckKeysDto {
+    @Transform(upper)
+    @IsIn(SUPPORTED_PROVIDERS, {
+        message: `provider must be one of: ${SUPPORTED_PROVIDERS.join(", ")}`,
+    })
+    provider!: string;
+
+    @Transform(trim)
+    @IsString()
+    @MinLength(1)
+    @MaxLength(255)
+    keyId!: string;
+
+    @Transform(trim)
+    @IsString()
+    @MinLength(1)
+    @MaxLength(1024)
+    keySecret!: string;
+
+    @IsOptional()
+    @Transform(trim)
+    @IsString()
+    @MaxLength(255)
+    publicKey?: string;
+}
+
 /**
  * A connection's webhook signing secret, changed on its own. INBOUND-ONLY
  * like the keys: sealed, never echoed.

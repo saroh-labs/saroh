@@ -78,6 +78,8 @@ jobs:
             # One seeded login drives every shot: the per-person ceiling (04-F9) is off.
             MEMBER_REQUESTS_PER_MINUTE: "0"
             STRIPE_FAKE: "1"
+            # The connect sheet's key check, answered without calling the provider.
+            PAYMENT_KEYS_FAKE: "1"
             BETTER_AUTH_URL: http://localhost:3333
             # Webhook and connect addresses the help shots show (payment connect sheets).
             API_PUBLIC_URL: https://api.saroh.in

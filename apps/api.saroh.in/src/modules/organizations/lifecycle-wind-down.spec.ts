@@ -190,6 +190,8 @@ const CASES = [
         // Choosing where Stripe customers pay is setup, like connecting.
         refused: [
             "connect",
+            // Checking keys is the first step of connecting.
+            "checkKeys",
             "disconnect",
             "setCheckoutStyle",
             "setWebhookSecret",

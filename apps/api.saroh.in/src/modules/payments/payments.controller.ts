@@ -4,6 +4,8 @@ import {
     Delete,
     Get,
     HttpCode,
+    HttpException,
+    HttpStatus,
     Param,
     Patch,
     Post,
@@ -18,7 +20,9 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard";
 import { RequireModule } from "../capabilities/require-module.decorator";
 import { toCents } from "../invoices/totals";
+import { SharedRateLimiter } from "../rate-limits/shared-window";
 import {
+    CheckKeysDto,
     CheckoutStyleDto,
     ConnectProviderDto,
     CreateIntentDto,
@@ -42,6 +46,17 @@ import { PaymentsService } from "./payments.service";
 export class PaymentsController {
     constructor(private readonly payments: PaymentsService) {}
 
+    /**
+     * Each key check is a call out to the provider and says whether a pair
+     * of keys works, so it is braked per person in a business: plenty for
+     * typos, too few to try keys in bulk.
+     */
+    private readonly keyChecks = new SharedRateLimiter(
+        "payment-key-checks",
+        20,
+        10 * 60_000,
+    );
+
     /*
      * Annotated per METHOD, not on the controller. The runbook forbids gating
      * refunds and payment status on a module: money already taken must stay
@@ -57,6 +72,27 @@ export class PaymentsController {
         @Body() dto: ConnectProviderDto,
     ) {
         return this.payments.connectProvider(ctx, dto);
+    }
+
+    /**
+     * Asks the provider whether a pair of keys works, before the rest of
+     * the connect sheet. Stores nothing. A literal path under the POST.
+     */
+    @Post("payment-providers/check")
+    @RequireModule("PAYMENTS")
+    @HttpCode(200)
+    async checkKeys(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: CheckKeysDto,
+    ) {
+        const who = `${ctx.organizationId}:${ctx.userId}`;
+        if (!(await this.keyChecks.take(who))) {
+            throw new HttpException(
+                "You've checked keys many times in a few minutes. Wait ten minutes, then try again.",
+                HttpStatus.TOO_MANY_REQUESTS,
+            );
+        }
+        return this.payments.checkProviderKeys(ctx, dto);
     }
 
     @Get("payment-providers")

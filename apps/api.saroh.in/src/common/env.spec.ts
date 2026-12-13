@@ -130,6 +130,15 @@ describe("the API's environment", () => {
         ).toEqual([]);
     });
 
+    it("refuses the faked payment key check in production", () => {
+        expect(missing({ ...DEPLOYED, PAYMENT_KEYS_FAKE: "1" })).toEqual([
+            "PAYMENT_KEYS_FAKE",
+        ]);
+        expect(
+            missing({ ...BASE, NODE_ENV: "test", PAYMENT_KEYS_FAKE: "1" }),
+        ).toEqual([]);
+    });
+
     it("refuses the fake Saroh token provider in production", () => {
         expect(missing({ ...DEPLOYED, SAROH_TOKENS_FAKE: "1" })).toEqual([
             "SAROH_TOKENS_FAKE",

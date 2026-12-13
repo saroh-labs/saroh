@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Payment setup as guided steps (DEC-063): the API keys, then where the
- * provider sends payment updates — the webhook address from the API, with
- * Copy, and the events to tick — then, for Razorpay, the webhook signing
- * secret, which is required, can be generated, and is copied for pasting
- * into Razorpay. Save stays off until it is filled.
+ * Connecting a payment provider, a step at a time (#36, DEC-063): the API
+ * keys, checked with the provider before going on; where it sends payment
+ * updates, the address shown in full with Copy and the events to tick;
+ * then, for Razorpay and Stripe, the webhook signing secret. Nothing is
+ * saved until the last step, and a connected provider's keys change in one.
  *
  * `react-dom/client` + `act` directly, as the other component tests do.
  */
@@ -21,8 +21,16 @@ import type {
 import { ProviderSetupSheet } from "./provider-setup-sheet";
 
 const connectPaymentProvider = vi.fn();
+const checkPaymentKeys = vi.fn();
 const setStripeCheckoutStyle = vi.fn();
+const saved = vi.fn();
+vi.mock("@/lib/settings/use-settings", () => ({
+    useSettingsSave: () => ({ orgId: undefined, saved }),
+    asOrg: () => [],
+}));
 vi.mock("@/lib/providers/actions", () => ({
+    checkPaymentKeys: (...args: unknown[]) =>
+        checkPaymentKeys(...args) as unknown,
     connectPaymentProvider: (...args: unknown[]) =>
         connectPaymentProvider(...args) as unknown,
     setStripeCheckoutStyle: (...args: unknown[]) =>
@@ -81,7 +89,11 @@ beforeEach(() => {
     document.body.appendChild(host);
     root = createRoot(host);
     edition.name = "INDIA";
+    checkPaymentKeys.mockReset();
+    checkPaymentKeys.mockResolvedValue({ ok: true, data: { accepted: true } });
+    connectPaymentProvider.mockReset();
     for (const fn of [
+        saved,
         connectPaymentProvider,
         setStripeCheckoutStyle,
         refresh,
@@ -155,6 +167,7 @@ const dialog = () => {
 };
 const text = () => dialog().textContent;
 
+/** A field by its label: an input, or the lines a shown secret is drawn on. */
 function byLabel(label: string): HTMLInputElement {
     const lab = Array.from(dialog().querySelectorAll("label")).find((l) =>
         l.textContent.trim().startsWith(label),
@@ -176,219 +189,328 @@ function button(name: RegExp): HTMLButtonElement {
 function typeInto(el: HTMLInputElement, value: string) {
     act(() => {
         Object.getOwnPropertyDescriptor(
-            HTMLInputElement.prototype,
+            Object.getPrototypeOf(el) as object,
             "value",
         )?.set?.call(el, value);
         el.dispatchEvent(new Event("input", { bubbles: true }));
     });
 }
 
-const save = () =>
-    button(/^ ?Connect Razorpay|Save keys|Connect Cashfree|Connect Stripe/);
+/** The sheet's own button, whatever this step calls it. */
+const primary = () =>
+    button(/^ (Continue|Save keys|Connect (Razorpay|Cashfree|Stripe))$/);
 
-describe("Razorpay setup, as guided steps", () => {
-    it("shows the three steps, the webhook URL and the events to tick", () => {
+async function press(which: () => HTMLButtonElement = primary) {
+    await act(async () => {
+        which().click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+const address = () =>
+    dialog().querySelector("[data-webhook-url]")?.textContent ?? null;
+
+const LIVE_RZP: ConnectedPaymentProvider = {
+    id: "mpp_1",
+    provider: "RAZORPAY",
+    status: "CONNECTED",
+    publicKey: "rzp_live_AbC123",
+    webhookSecretMissing: false,
+    updatedAt: "",
+};
+
+/** Razorpay's keys typed and accepted: now on the webhook step. */
+async function pastKeys(keyId = "rzp_live_AbC123") {
+    typeInto(byLabel("Key ID"), keyId);
+    typeInto(byLabel("Key secret"), "super-secret-value");
+    await press();
+}
+
+describe("connecting Razorpay, a step at a time", () => {
+    it("opens on the keys alone, named for its provider, with no picker", () => {
         open("RAZORPAY");
         const t = text();
-        expect(t).toContain("Your API keys");
-        expect(t).toContain("Tell Razorpay where to send payment updates");
-        expect(t).toContain("Accounts & Settings › Webhooks › Add New Webhook");
-        expect(byLabel("Webhook URL").value).toBe(URL_RZP);
-        expect(byLabel("Webhook URL").readOnly).toBe(true);
-        for (const event of HOOKS[0].events) expect(t).toContain(event);
-        expect(t).toContain("Webhook signing secret");
-        expect(t).toContain("Use the same secret here and in Razorpay");
-        // Required, never "optional".
-        expect(byLabel("Webhook signing secret").required).toBe(true);
-        expect(t).not.toMatch(/Webhook signing secret\s*optional/);
-        expect(t).toContain("Autopay adds its own events");
+        expect(t).toContain("Connect Razorpay");
+        expect(t).toContain("Step 1 of 3 · Your API keys");
+        expect(t).toContain("Account & Settings › API Keys");
+        expect(t).not.toContain("Tell Razorpay where to send payment updates");
+        expect(() => byLabel("Provider")).toThrow();
+        expect(() => byLabel("Webhook signing secret")).toThrow();
     });
 
-    it("counts the events and copies them all, one a line", async () => {
+    it("says what is missing instead of going on", async () => {
         open("RAZORPAY");
-        expect(text()).toContain("Tick these 5 events");
-        await act(async () => {
-            button(/Copy all events/).click();
-            await Promise.resolve();
-        });
-        expect(writeText).toHaveBeenCalledWith(HOOKS[0].events.join("\n"));
-    });
-
-    it("copies the webhook URL and says so", async () => {
-        open("RAZORPAY");
-        await act(async () => {
-            button(/Copy webhook URL/).click();
-            await Promise.resolve();
-        });
-        expect(writeText).toHaveBeenCalledWith(URL_RZP);
-        // The button says it, where the eye already is: no toast.
-        expect(button(/Copy webhook URL/).textContent).toBe("Copied");
-    });
-
-    it("connects nothing until the webhook secret is filled, and says what is missing", async () => {
-        open("RAZORPAY");
-        typeInto(byLabel("Key ID"), "rzp_live_AbC123");
-        typeInto(byLabel("Key secret"), "super-secret-value");
-        typeInto(byLabel("Webhook signing secret"), "   ");
-        // The button is never off: pressing it says what is missing.
-        expect(save().disabled).toBe(false);
-        await act(async () => {
-            save().click();
-            await Promise.resolve();
-        });
-        expect(connectPaymentProvider).not.toHaveBeenCalled();
+        await press();
+        expect(checkPaymentKeys).not.toHaveBeenCalled();
         expect(text()).toContain(
-            "Enter the key ID, the key secret and the webhook signing secret to connect.",
+            "Enter the key ID and the key secret to go on.",
         );
+        expect(text()).toContain("Step 1 of 3");
     });
 
-    it("generates a strong secret, shows it, copies it, and sends it on save", async () => {
-        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+    it("shows the key secret when asked, to check what was pasted", () => {
         open("RAZORPAY");
-        typeInto(byLabel("Key ID"), "rzp_live_AbC123");
         typeInto(byLabel("Key secret"), "super-secret-value");
-        const copySecret = button(/Copy webhook signing secret/);
-        expect(copySecret.disabled).toBe(true);
+        expect(byLabel("Key secret").type).toBe("password");
+        act(() => button(/Show key secret/).click());
+        expect(byLabel("Key secret").tagName).toBe("TEXTAREA");
+        expect(byLabel("Key secret").value).toBe("super-secret-value");
+        act(() => button(/Hide key secret/).click());
+        expect(byLabel("Key secret").type).toBe("password");
+    });
 
-        act(() => button(/Generate a webhook signing secret/).click());
-        const field = byLabel("Webhook signing secret");
-        expect(field.value).toMatch(/^[0-9a-f]{48}$/);
-        expect(field.type).toBe("text");
-        expect(save().disabled).toBe(false);
-
-        await act(async () => {
-            button(/Copy webhook signing secret/).click();
-            await Promise.resolve();
+    it("checks the keys with Razorpay before the webhook, and says a refusal under the secret", async () => {
+        checkPaymentKeys.mockResolvedValue({
+            ok: false,
+            error: "Razorpay didn't accept these keys.",
+            field: "keySecret",
         });
-        expect(writeText).toHaveBeenCalledWith(field.value);
-        expect(button(/Copy webhook signing secret/).textContent).toBe(
-            "Copied",
-        );
-
-        await act(async () => {
-            save().click();
-            await Promise.resolve();
-        });
-        expect(connectPaymentProvider).toHaveBeenCalledWith({
+        open("RAZORPAY");
+        await pastKeys();
+        expect(checkPaymentKeys).toHaveBeenCalledWith({
             provider: "RAZORPAY",
             keyId: "rzp_live_AbC123",
             keySecret: "super-secret-value",
-            webhookSecret: field.value,
         });
+        expect(text()).toContain("Step 1 of 3");
+        expect(text()).toContain("Razorpay didn't accept these keys.");
+        expect(showError).not.toHaveBeenCalled();
+        expect(connectPaymentProvider).not.toHaveBeenCalled();
     });
 
-    it("says test mode for a test key", () => {
+    it("then shows the address in full, where it goes and the events to tick", async () => {
         open("RAZORPAY");
-        expect(text()).not.toContain("Test mode");
-        typeInto(byLabel("Key ID"), "rzp_test_AbC123");
+        await pastKeys();
+        const t = text();
+        expect(t).toContain("Step 2 of 3 · Payment updates");
+        expect(t).toContain("Accounts & Settings › Webhooks › Add New Webhook");
+        expect(address()).toBe(URL_RZP);
+        expect(t).toContain("Tick these 5 events");
+        for (const event of HOOKS[0].events) expect(t).toContain(event);
+        expect(t).toContain("Autopay adds its own events");
+        const link = dialog().querySelector('a[target="_blank"]');
+        expect(link?.textContent).toContain("Open Razorpay");
+        expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
+    });
+
+    it("copies the address and all the events, one a line", async () => {
+        open("RAZORPAY");
+        await pastKeys();
+        await press(() => button(/Copy webhook URL/));
+        expect(writeText).toHaveBeenCalledWith(URL_RZP);
+        // The button says it, where the eye already is: no toast.
+        expect(button(/Copy webhook URL/).textContent).toBe("Copied");
+        await press(() => button(/Copy all events/));
+        expect(writeText).toHaveBeenCalledWith(HOOKS[0].events.join("\n"));
+    });
+
+    it("says test mode for a test key", async () => {
+        open("RAZORPAY");
+        await pastKeys("rzp_test_AbC123");
         expect(text()).toContain(
             "Test mode: use Razorpay's test dashboard for the webhook too.",
         );
     });
 
-    it("says the address couldn't be loaded rather than show none", () => {
+    it("says the address couldn't be loaded, or isn't set, rather than show none", async () => {
         open("RAZORPAY", { webhooks: null });
+        await pastKeys();
         expect(text()).toContain("Couldn't load the webhook address.");
-        // The secret is still required.
-        expect(byLabel("Webhook signing secret").required).toBe(true);
-    });
-
-    it("says Saroh hasn't set the address when the server has none", () => {
+        act(() => root.unmount());
+        root = createRoot(host);
         open("RAZORPAY", {
             webhooks: HOOKS.map((h) => ({ ...h, url: null })),
         });
+        await pastKeys();
         expect(text()).toContain(
             "Saroh hasn't set the address Razorpay should send payment updates to yet",
         );
         expect(text()).not.toContain("api.saroh.in");
     });
 
-    it("tells a connection saved without the secret what it's missing", () => {
-        open("RAZORPAY", {
-            connected: [
-                {
-                    id: "mpp_1",
-                    provider: "RAZORPAY",
-                    status: "CONNECTED",
-                    publicKey: "rzp_live_AbC123",
-                    webhookSecretMissing: true,
-                    updatedAt: "",
-                },
-            ],
-        });
-        expect(text()).toContain(
-            "This connection was saved without its webhook signing secret",
-        );
-        expect(text()).toContain("No webhook signing secret yet.");
-        expect(text()).toContain("use Add webhook secret");
+    it("goes back with what was typed kept", async () => {
+        open("RAZORPAY");
+        await pastKeys();
+        act(() => button(/^ Back$/).click());
+        expect(text()).toContain("Step 1 of 3");
+        expect(byLabel("Key ID").value).toBe("rzp_live_AbC123");
+        expect(byLabel("Key secret").value).toBe("super-secret-value");
     });
 
-    it("changes the keys of a connection that has its secret without asking for it", async () => {
-        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
-        open("RAZORPAY", {
-            connected: [
-                {
-                    id: "mpp_1",
-                    provider: "RAZORPAY",
-                    status: "CONNECTED",
-                    publicKey: "rzp_live_AbC123",
-                    webhookSecretMissing: false,
-                    updatedAt: "",
-                },
-            ],
-        });
+    it("connects nothing until the signing secret is there", async () => {
+        open("RAZORPAY");
+        await pastKeys();
+        await press();
+        expect(text()).toContain("Step 3 of 3 · Signing secret");
+        expect(byLabel("Webhook signing secret").required).toBe(true);
+        await press();
+        expect(connectPaymentProvider).not.toHaveBeenCalled();
         expect(text()).toContain(
-            "A secret is already saved. Leave this empty to keep it.",
+            "Enter the webhook signing secret to connect.",
         );
-        expect(byLabel("Webhook signing secret").required).toBe(false);
+    });
+
+    it("generates a secret, shows it in full, copies it, and connects with it", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        open("RAZORPAY");
+        await pastKeys();
+        await press();
+        expect(button(/Copy webhook signing secret/).disabled).toBe(true);
+
+        act(() => button(/Generate a webhook signing secret/).click());
+        const field = byLabel("Webhook signing secret");
+        expect(field.value).toMatch(/^[0-9a-f]{48}$/);
+        // On as many lines as it needs, not clipped in one.
+        expect(field.tagName).toBe("TEXTAREA");
+        const secret = field.value;
+
+        await press(() => button(/Copy webhook signing secret/));
+        expect(writeText).toHaveBeenCalledWith(secret);
+
+        await press();
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "RAZORPAY",
+            keyId: "rzp_live_AbC123",
+            keySecret: "super-secret-value",
+            webhookSecret: secret,
+        });
+    });
+
+    it("says it is connected, and the page reads it only once the sheet closes", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        open("RAZORPAY");
+        await pastKeys("rzp_test_AbC123");
+        await press();
+        typeInto(byLabel("Webhook signing secret"), "typed-secret");
+        await press();
+        const t = text();
+        expect(t).toContain("Razorpay is connected");
+        expect(t).toContain("Test mode: no real money moves.");
+        expect(t).toContain(
+            "Checkout at your locations now charges through Razorpay.",
+        );
+        expect(saved).not.toHaveBeenCalled();
+        await press(() => button(/^ Done$/));
+        expect(saved).toHaveBeenCalledWith({ shell: true });
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it("sends them to Locations when another provider is connected too", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        open("CASHFREE", { connected: [LIVE_RZP] });
+        typeInto(byLabel("Key ID"), "TEST1234app");
+        typeInto(byLabel("Key secret"), "cfsk_secret");
+        await press();
+        await press();
+        expect(text()).toContain("each location chooses which one");
+        expect(
+            dialog().querySelector('a[href="/commerce/locations"]'),
+        ).not.toBeNull();
+    });
+
+    it("takes a refusal of the secret at the end back to nothing lost", async () => {
+        connectPaymentProvider.mockResolvedValue({
+            ok: false,
+            error: "Razorpay didn't accept these keys.",
+            field: "keySecret",
+        });
+        open("RAZORPAY");
+        await pastKeys();
+        await press();
+        typeInto(byLabel("Webhook signing secret"), "typed-secret");
+        await press();
+        expect(text()).toContain("Step 1 of 3");
+        expect(text()).toContain("Razorpay didn't accept these keys.");
+        expect(byLabel("Key ID").value).toBe("rzp_live_AbC123");
+    });
+});
+
+describe("changing a connected Razorpay's keys", () => {
+    it("is one step, and keeps the webhook and its secret", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        open("RAZORPAY", { connected: [LIVE_RZP] });
+        const t = text();
+        expect(t).toContain("Change Razorpay keys");
+        expect(t).not.toContain("Step 1 of");
+        expect(t).toContain(
+            "Razorpay's webhook address and its signing secret stay as they are.",
+        );
         typeInto(byLabel("Key ID"), "rzp_live_New456");
         typeInto(byLabel("Key secret"), "new-secret-value");
-        await act(async () => {
-            save().click();
-            await Promise.resolve();
-        });
-        // No secret is sent: the API keeps the saved one.
+        await press();
+        // Saving checks them itself; no secret is sent, the API keeps it.
+        expect(checkPaymentKeys).not.toHaveBeenCalled();
         expect(connectPaymentProvider).toHaveBeenCalledWith({
             provider: "RAZORPAY",
             keyId: "rzp_live_New456",
             keySecret: "new-secret-value",
         });
+        expect(showSuccess).toHaveBeenCalledWith("Razorpay keys saved.");
+        expect(saved).toHaveBeenCalledWith({ shell: true });
+    });
+
+    it("sets the webhook up again for keys of the other mode", async () => {
+        open("RAZORPAY", { connected: [LIVE_RZP] });
+        typeInto(byLabel("Key ID"), "rzp_test_New456");
+        const t = text();
+        expect(t).toContain(
+            "These are test keys and the saved ones are live, so Razorpay's webhook is set up again in the next steps.",
+        );
+        expect(t).toContain("Step 1 of 3");
+        typeInto(byLabel("Key secret"), "new-secret-value");
+        await press();
+        await press();
+        expect(byLabel("Webhook signing secret").required).toBe(true);
+    });
+
+    it("tells a connection saved without the secret what it's missing, and asks for it", () => {
+        open("RAZORPAY", {
+            connected: [{ ...LIVE_RZP, webhookSecretMissing: true }],
+        });
+        const t = text();
+        expect(t).toContain(
+            "This connection was saved without its webhook signing secret",
+        );
+        expect(t).toContain("use Add webhook secret");
+        expect(t).toContain("Step 1 of 3");
     });
 });
 
 describe("Cashfree setup", () => {
-    it("shows its webhook URL but asks for no separate secret", () => {
+    it("is two steps: its keys, then its address, with no separate secret", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
         open("CASHFREE");
-        const t = text();
-        expect(t).toContain("Tell Cashfree where to send payment updates");
-        expect(byLabel("Webhook URL").value).toBe(HOOKS[1].url);
-        expect(t).toContain("no separate secret to add");
-        expect(() => byLabel("Webhook signing secret")).toThrow();
-        // Cashfree has no autopay (#824).
-        expect(t).not.toContain("Autopay");
-
+        expect(text()).toContain("Step 1 of 2 · Your API keys");
         typeInto(byLabel("Key ID"), "TEST1234app");
         typeInto(byLabel("Key secret"), "cfsk_secret");
-        expect(save().disabled).toBe(false);
+        await press();
+        const t = text();
+        expect(t).toContain("Step 2 of 2 · Payment updates");
+        expect(address()).toBe(HOOKS[1].url);
+        expect(t).toContain("no separate secret to add");
+        // Cashfree has no autopay (#824).
+        expect(t).not.toContain("Autopay");
+        await press(() => button(/^ Connect Cashfree$/));
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "CASHFREE",
+            keyId: "TEST1234app",
+            keySecret: "cfsk_secret",
+        });
     });
 });
 
-describe("which providers each edition offers", () => {
-    it("India: Razorpay first, then Cashfree, never Stripe", () => {
+describe("which provider the sheet is for when none is named", () => {
+    it("India: Razorpay, never Stripe", () => {
         open(undefined);
-        expect(text()).toContain("Tell Razorpay where to send payment updates");
+        expect(text()).toContain("Connect Razorpay");
         expect(text()).not.toContain("Stripe");
-        // A choice of two, opening on Razorpay.
-        expect(byLabel("Provider").textContent).toContain("Razorpay");
     });
 
-    it("Global: Stripe only, with no picker", () => {
+    it("Global: Stripe", () => {
         edition.name = "GLOBAL";
         open(undefined);
-        const t = text();
-        expect(t).toContain("Tell Stripe where to send payment updates");
-        expect(t).not.toMatch(/Razorpay|Cashfree/);
-        expect(() => byLabel("Provider")).toThrow();
+        expect(text()).toContain("Connect Stripe");
+        expect(text()).not.toMatch(/Razorpay|Cashfree/);
     });
 });
 
@@ -422,179 +544,113 @@ function openStripe(over: { connected?: ConnectedPaymentProvider[] } = {}) {
 /** Each field's message under it, by its label. */
 function said(label: string): string | null {
     const field = byLabel(label);
-    const id = field.getAttribute("aria-describedby");
-    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+    const ids = field.getAttribute("aria-describedby")?.split(" ") ?? [];
+    return ids[0]
+        ? (document.getElementById(ids[0])?.textContent ?? null)
+        : null;
 }
 
-function fillStripe(
-    keys: Partial<Record<"pk" | "rk" | "wh", string>> = {},
-): void {
+function typeStripeKeys(keys: Partial<Record<"pk" | "rk", string>> = {}) {
     typeInto(byLabel("Publishable key"), keys.pk ?? "pk_test_example");
     typeInto(byLabel("Restricted key"), keys.rk ?? "rk_test_example");
-    typeInto(byLabel("Webhook signing secret"), keys.wh ?? "whsec_example");
 }
 
-async function press() {
-    await act(async () => {
-        save().click();
-        await Promise.resolve();
-    });
+/** Stripe's keys, its address and its secret done: on Where customers pay. */
+async function toStyle() {
+    typeStripeKeys();
+    await press();
+    await press();
+    typeInto(byLabel("Webhook signing secret"), "whsec_example");
+    await press();
 }
 
 describe("Stripe setup (Global)", () => {
-    it("asks for three things, as the steps taken in Stripe", () => {
+    it("is four steps, as they are taken in Stripe", async () => {
         openStripe();
-        const t = text();
+        let t = text();
+        expect(t).toContain("Step 1 of 4 · Your API keys");
         expect(t).toContain("Developers › API keys");
         expect(t).toContain(
             "create a restricted key with Checkout Sessions: Write, Customers: Write, Payment Intents: Write and Refunds: Write.",
         );
-        expect(STRIPE_EVENTS).toHaveLength(9);
-        expect(t).toContain("Developers › Webhooks › Add endpoint");
-        expect(t).toContain("choose API version 2026-10-28.endive");
-        expect(byLabel("Webhook URL").value).toBe(URL_STRIPE);
-        for (const event of STRIPE_EVENTS) expect(t).toContain(event);
-        expect(t).toContain(
-            "Customers pay on Stripe's own checkout page, by card (Apple Pay and Google Pay included) or Link.",
-        );
-        expect(t).not.toContain("turn on in Stripe");
-        expect(t).toContain("Stripe also emails its own receipt");
         expect(byLabel("Publishable key").type).toBe("text");
         expect(byLabel("Restricted key").type).toBe("password");
-        expect(byLabel("Webhook signing secret").type).toBe("password");
-        // Stripe makes the secret: nothing to generate, no autopay events.
-        expect(() => button(/Generate/)).toThrow();
-        expect(t).not.toContain("Autopay");
         expect(t).not.toContain("Key ID");
+
+        typeStripeKeys();
+        await press();
+        expect(checkPaymentKeys).toHaveBeenCalledWith({
+            provider: "STRIPE",
+            keyId: "pk_test_example",
+            keySecret: "rk_test_example",
+            publicKey: "pk_test_example",
+        });
+        t = text();
+        expect(t).toContain("Step 2 of 4 · Payment updates");
+        expect(t).toContain("Developers › Webhooks › Add endpoint");
+        expect(t).toContain("Choose API version 2026-10-28.endive");
+        expect(address()).toBe(URL_STRIPE);
+        expect(STRIPE_EVENTS).toHaveLength(9);
+        for (const event of STRIPE_EVENTS) expect(t).toContain(event);
+        expect(t).toContain("Test mode");
+        expect(t).not.toContain("Autopay");
+
+        await press();
+        expect(text()).toContain("Step 3 of 4 · Signing secret");
+        expect(byLabel("Webhook signing secret").type).toBe("password");
+        // Stripe makes the secret: nothing to generate.
+        expect(() => button(/Generate/)).toThrow();
     });
 
     it("says what each key should start with, as it is typed", () => {
         openStripe();
-        typeInto(byLabel("Publishable key"), "rk_test_example");
-        expect(said("Publishable key")).toBe(
-            "That isn't a publishable key. It starts pk_live_ or pk_test_.",
-        );
-        typeInto(byLabel("Restricted key"), "pk_test_example");
-        expect(said("Restricted key")).toBe(
-            "That isn't a restricted key. It starts rk_live_ or rk_test_.",
-        );
-        typeInto(byLabel("Webhook signing secret"), "example");
-        expect(said("Webhook signing secret")).toBe(
-            "That isn't a webhook signing secret. It starts whsec_.",
-        );
-        expect(
-            byLabel("Webhook signing secret").getAttribute("aria-invalid"),
-        ).toBe("true");
+        typeInto(byLabel("Publishable key"), "nope");
+        expect(said("Publishable key")).toContain("It starts pk_live_");
+        typeInto(byLabel("Restricted key"), "nope");
+        expect(said("Restricted key")).toContain("It starts rk_live_");
     });
 
-    it("turns away a full secret key", async () => {
+    it("turns away a full secret key, and keys of two modes", async () => {
         openStripe();
-        fillStripe({ rk: "sk_test_example" });
-        expect(said("Restricted key")).toBe(
-            "Use a restricted key, not your secret key. In Stripe, create one with Checkout Sessions: Write, Customers: Write, Payment Intents: Write and Refunds: Write.",
-        );
+        typeStripeKeys({ rk: "sk_test_example" });
         await press();
-        expect(connectPaymentProvider).not.toHaveBeenCalled();
-    });
-
-    it("wants both keys in the same mode", async () => {
-        openStripe();
-        fillStripe({ pk: "pk_live_example", rk: "rk_test_example" });
-        expect(said("Restricted key")).toBe(
-            "The publishable key is a live key and the restricted key is a test key. Use two test keys or two live keys.",
+        expect(said("Restricted key")).toContain(
+            "Use a restricted key, not your secret key.",
         );
+        typeInto(byLabel("Restricted key"), "rk_live_example");
         await press();
-        expect(connectPaymentProvider).not.toHaveBeenCalled();
+        expect(said("Restricted key")).toContain(
+            "Use two test keys or two live keys.",
+        );
+        expect(checkPaymentKeys).not.toHaveBeenCalled();
     });
 
-    it("says what is missing once the button is pressed", async () => {
+    it("wants a signing secret that looks like one", async () => {
         openStripe();
-        expect(said("Publishable key")).toBe(
-            "Opens your checkout, so customers see it.",
-        );
+        typeStripeKeys();
         await press();
-        expect(connectPaymentProvider).not.toHaveBeenCalled();
-        expect(said("Publishable key")).toBe(
-            "Enter the publishable key. It starts pk_live_ or pk_test_.",
-        );
-        expect(said("Restricted key")).toBe(
-            "Enter the restricted key. It starts rk_live_ or rk_test_.",
-        );
-        expect(said("Webhook signing secret")).toBe(
-            "Enter the webhook signing secret. It starts whsec_.",
-        );
-        expect(text()).toContain("Check the keys marked above to connect.");
-    });
-
-    it("reads test keys as test mode", () => {
-        openStripe();
-        expect(text()).not.toContain("Test mode");
-        typeInto(byLabel("Publishable key"), "pk_test_example");
-        expect(text()).toContain(
-            "Test mode: use Stripe's test dashboard for the webhook too.",
-        );
-    });
-
-    it("sends the three keys, the publishable key as the public one", async () => {
-        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
-        openStripe();
-        fillStripe({ pk: " pk_live_example ", rk: "rk_live_example" });
         await press();
-        expect(connectPaymentProvider).toHaveBeenCalledWith({
-            provider: "STRIPE",
-            keyId: "pk_live_example",
-            keySecret: "rk_live_example",
-            publicKey: "pk_live_example",
-            webhookSecret: "whsec_example",
-            checkoutStyle: "HOSTED",
-        });
-        expect(showSuccess).toHaveBeenCalledWith("Stripe connected.");
-    });
-
-    it("changes a connected Stripe's keys without its signing secret, and still checks one typed", async () => {
-        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
-        openStripe({
-            connected: [
-                {
-                    id: "mpp_1",
-                    provider: "STRIPE",
-                    status: "CONNECTED",
-                    publicKey: "pk_live_old",
-                    webhookSecretMissing: false,
-                    updatedAt: "",
-                },
-            ],
-        });
-        fillStripe({ pk: "pk_live_example", rk: "rk_live_example", wh: "x" });
-        expect(said("Webhook signing secret")).toContain("starts whsec_");
-        typeInto(byLabel("Webhook signing secret"), "");
+        await press();
+        expect(said("Webhook signing secret")).toContain("It starts whsec_.");
+        typeInto(byLabel("Webhook signing secret"), "nope");
         expect(said("Webhook signing secret")).toContain(
-            "A secret is already saved. Leave this empty to keep it.",
+            "That isn't a webhook signing secret.",
         );
-        await press();
-        expect(connectPaymentProvider).toHaveBeenCalledWith({
-            provider: "STRIPE",
-            keyId: "pk_live_example",
-            keySecret: "rk_live_example",
-            publicKey: "pk_live_example",
-            checkoutStyle: "HOSTED",
-        });
+        expect(text()).toContain("Step 3 of 4");
     });
 
-    // Each choice is a row whose label holds its radio.
     const radio = (name: string): HTMLElement => byLabel(name);
 
-    it("offers Stripe's page by default or our page, each in one line, and sends the choice with the keys", async () => {
+    it("offers Stripe's page by default or our page, and connects with the choice and the three keys", async () => {
         connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
         openStripe();
+        await toStyle();
         const t = text();
-        expect(t).toContain("Where customers pay");
+        expect(t).toContain("Step 4 of 4 · Where customers pay");
         expect(t).toContain(
             "Recommended. Stripe's checkout page handles each country's payment rules.",
         );
-        expect(t).toContain(
-            "A card window opens on your site, so customers never leave it.",
-        );
+        expect(t).toContain("Stripe also emails its own receipt");
         expect(radio("Pay on Stripe's page").getAttribute("aria-checked")).toBe(
             "true",
         );
@@ -604,11 +660,16 @@ describe("Stripe setup (Global)", () => {
         );
         // Not connected yet: nothing saved until the keys are.
         expect(setStripeCheckoutStyle).not.toHaveBeenCalled();
-        fillStripe();
         await press();
-        expect(connectPaymentProvider).toHaveBeenCalledWith(
-            expect.objectContaining({ checkoutStyle: "WINDOW" }),
-        );
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "STRIPE",
+            keyId: "pk_test_example",
+            keySecret: "rk_test_example",
+            publicKey: "pk_test_example",
+            webhookSecret: "whsec_example",
+            checkoutStyle: "WINDOW",
+        });
+        expect(text()).toContain("Stripe is connected");
     });
 
     const CONNECTED_STRIPE: ConnectedPaymentProvider = {
@@ -620,16 +681,28 @@ describe("Stripe setup (Global)", () => {
         updatedAt: "2026-11-08T00:00:00.000Z",
     };
 
+    it("changes a connected Stripe's keys in one step, without its signing secret", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        openStripe({ connected: [CONNECTED_STRIPE] });
+        expect(text()).toContain("Change Stripe keys");
+        typeStripeKeys({ pk: "pk_test_other", rk: "rk_test_other" });
+        await press();
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "STRIPE",
+            keyId: "pk_test_other",
+            keySecret: "rk_test_other",
+            publicKey: "pk_test_other",
+            checkoutStyle: "WINDOW",
+        });
+    });
+
     it("saves a connected Stripe's choice at once, without the keys", async () => {
         setStripeCheckoutStyle.mockResolvedValue({ ok: true, data: {} });
         openStripe({ connected: [CONNECTED_STRIPE] });
         expect(radio("Pay on our page").getAttribute("aria-checked")).toBe(
             "true",
         );
-        await act(async () => {
-            radio("Pay on Stripe's page").click();
-            await Promise.resolve();
-        });
+        await press(() => radio("Pay on Stripe's page") as HTMLButtonElement);
         expect(setStripeCheckoutStyle).toHaveBeenCalledWith("HOSTED");
         expect(connectPaymentProvider).not.toHaveBeenCalled();
         expect(showSuccess).toHaveBeenCalledWith(
@@ -643,10 +716,7 @@ describe("Stripe setup (Global)", () => {
             error: "Couldn't save where customers pay.",
         });
         openStripe({ connected: [CONNECTED_STRIPE] });
-        await act(async () => {
-            radio("Pay on Stripe's page").click();
-            await Promise.resolve();
-        });
+        await press(() => radio("Pay on Stripe's page") as HTMLButtonElement);
         expect(radio("Pay on our page").getAttribute("aria-checked")).toBe(
             "true",
         );
@@ -654,23 +724,24 @@ describe("Stripe setup (Global)", () => {
     });
 
     it.each([
-        ["keySecret", "Restricted key"],
-        ["publicKey", "Publishable key"],
-        ["keyId", "Publishable key"],
-        ["webhookSecret", "Webhook signing secret"],
+        ["keySecret", "Restricted key", "Step 1 of 4"],
+        ["publicKey", "Publishable key", "Step 1 of 4"],
+        ["keyId", "Publishable key", "Step 1 of 4"],
+        ["webhookSecret", "Webhook signing secret", "Step 3 of 4"],
     ])(
-        "puts the API's refusal about %s under %s, and clears it when that key changes",
-        async (field, label) => {
+        "puts the API's refusal about %s under %s, on its step, and clears it when that key changes",
+        async (field, label, where) => {
             const error =
-                "This key can't make Checkout sessions or customers, or see payments and refunds. Give it Checkout Sessions: Write, Customers: Write, Payment Intents: Write and Refunds: Write.";
+                "This key can't make Checkout sessions or customers, or see payments and refunds.";
             connectPaymentProvider.mockResolvedValue({
                 ok: false,
                 error,
                 field,
             });
             openStripe();
-            fillStripe();
+            await toStyle();
             await press();
+            expect(text()).toContain(where);
             expect(said(label)).toBe(error);
             expect(showError).not.toHaveBeenCalled();
             const typed =
@@ -685,15 +756,16 @@ describe("Stripe setup (Global)", () => {
     );
 
     it("says a refusal with no field as a toast", async () => {
-        connectPaymentProvider.mockResolvedValue({
+        checkPaymentKeys.mockResolvedValue({
             ok: false,
             error: "We couldn't reach Stripe to check these keys. Try again in a minute.",
         });
         openStripe();
-        fillStripe();
+        typeStripeKeys();
         await press();
         expect(showError).toHaveBeenCalledWith(
             "We couldn't reach Stripe to check these keys. Try again in a minute.",
         );
+        expect(text()).toContain("Step 1 of 4");
     });
 });
