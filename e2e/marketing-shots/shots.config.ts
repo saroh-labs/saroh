@@ -250,7 +250,7 @@ const HELP_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_NEW,
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 880 },
         steps: NEW_LOAF,
         clip: { selector: 'section[aria-labelledby="sec-basics"]', pad: 12 },
         mark: '[aria-labelledby="sec-basics"] :text-is("/products/") >> xpath=..',
@@ -393,7 +393,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: AV_PILLAI,
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 880 },
         steps: OPEN_SATURDAY,
         clip: { selector: PANEL, pad: 0 },
         mark: `${PANEL} button:has-text("Add another shift")`,
@@ -405,7 +405,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: AV_PILLAI,
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 880 },
         steps: SATURDAY_TO_8PM,
         clip: { selector: PANEL, pad: 0 },
         mark: `${PANEL} p:has-text("bookable in person")`,
@@ -548,7 +548,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "rye",
         role: "owner",
         route: "/billing/plans/seed_sc_rc_plan_1/edit",
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 880 },
         clip: {
             selector: 'section:has(h2:text-is("Details"))',
             until: 'section:has(h2:text-is("Price and billing"))',
@@ -1168,6 +1168,16 @@ const RAZORPAY_KEYS: Step[] = [
     { click: '[role="dialog"] h2' },
 ];
 
+/**
+ * Past the keys step, to "Tell … where to send payment updates". Continue
+ * only asks whether the keys are accepted (PAYMENT_KEYS_FAKE answers on the
+ * shot stack); nothing is saved until the sheet's last button, never pressed.
+ */
+const TO_WEBHOOK: Step[] = [
+    { click: '[role="dialog"] button[type="submit"]' },
+    { waitFor: paySection("where to send payment updates") },
+];
+
 const CASHFREE_KEYS: Step[] = [
     { click: 'button[aria-label="Connect Cashfree"]' },
     { waitFor: '[role="dialog"]' },
@@ -1231,7 +1241,7 @@ const SIZES_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_CARAWAY,
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 880 },
         steps: [{ waitFor: `${VARIANTS} button:has-text("Add variants")` }],
         clip: { selector: VARIANTS, pad: 12 },
         mark: `${VARIANTS} button:has-text("Add variants")`,
@@ -1402,14 +1412,14 @@ const PAYMENT_SHOTS: Shot[] = [
         role: "owner",
         route: "/settings/integrations",
         viewport: { width: 1280, height: 1600 },
-        steps: RAZORPAY_KEYS,
+        steps: [...RAZORPAY_KEYS, ...TO_WEBHOOK],
         clip: {
             selector: paySection("where to send payment updates"),
             pad: 12,
         },
         mark: 'button[aria-label="Copy webhook URL"]',
-        alt: "Connecting Razorpay at Northwind Supply (demo shop): the webhook URL to copy, and the five events to tick",
-        caption: "The webhook URL to copy, and the events to tick",
+        alt: "Connecting Razorpay at Northwind Supply (demo shop): the webhook address to copy, and the five events to tick",
+        caption: "The webhook address to copy, and the events to tick",
     },
     {
         key: "help-connect-razorpay-4",
@@ -1417,9 +1427,12 @@ const PAYMENT_SHOTS: Shot[] = [
         role: "owner",
         route: "/settings/integrations",
         // The sheet fills the window; a shorter one keeps the Connect button near the secret.
-        viewport: { width: 1280, height: 1000 },
+        viewport: { width: 1280, height: 620 },
         steps: [
             ...RAZORPAY_KEYS,
+            ...TO_WEBHOOK,
+            { click: '[role="dialog"] button[type="submit"]' },
+            { waitFor: paySection("Webhook signing secret") },
             { click: 'button[aria-label="Generate a webhook signing secret"]' },
         ],
         clip: {
@@ -1460,22 +1473,23 @@ const PAYMENT_SHOTS: Shot[] = [
         role: "owner",
         route: "/settings/integrations",
         viewport: { width: 1280, height: 1600 },
-        steps: CASHFREE_KEYS,
+        steps: [...CASHFREE_KEYS, ...TO_WEBHOOK],
         clip: {
             selector: paySection("where to send payment updates"),
             pad: 12,
         },
         mark: 'button[aria-label="Copy webhook URL"]',
-        alt: "Connecting Cashfree at Rye & Co. (demo bakery): the webhook URL to copy, and the four events to tick",
-        caption: "The webhook URL to copy, and the events to tick",
+        alt: "Connecting Cashfree at Rye & Co. (demo bakery): the webhook address to copy, and the four events to tick",
+        caption: "The webhook address to copy, and the events to tick",
     },
     {
         key: "help-connect-cashfree-4",
         business: "rye",
         role: "owner",
         route: "/settings/integrations",
-        viewport: { width: 1280, height: 1600 },
-        steps: CASHFREE_KEYS,
+        // As Razorpay's: a window just taller than the step, so the button sits under the line.
+        viewport: { width: 1280, height: 880 },
+        steps: [...CASHFREE_KEYS, ...TO_WEBHOOK],
         clip: {
             selector:
                 '[role="dialog"] p:has-text("so there\'s no separate secret to add")',

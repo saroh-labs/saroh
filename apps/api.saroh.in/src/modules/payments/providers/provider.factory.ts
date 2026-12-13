@@ -2,6 +2,11 @@ import type { Provider } from "@nestjs/common";
 import { BadRequestException } from "@nestjs/common";
 
 import { CashfreeProvider } from "./cashfree.provider";
+import {
+    KeyFakeCashfreeProvider,
+    KeyFakeRazorpayProvider,
+    paymentKeysFakeOn,
+} from "./payment-keys-fake";
 import type { MerchantProvider, ProviderFactory } from "./provider.port";
 import { PROVIDER_FACTORY } from "./provider.port";
 import { RazorpayProvider } from "./razorpay.provider";
@@ -32,9 +37,11 @@ export class DefaultProviderFactory implements ProviderFactory {
 }
 
 function defaultProviders(): MerchantProvider[] {
+    // PAYMENT_KEYS_FAKE (test only): the key check without the network.
+    const keysFake = paymentKeysFakeOn();
     return [
-        new RazorpayProvider(),
-        new CashfreeProvider(),
+        keysFake ? new KeyFakeRazorpayProvider() : new RazorpayProvider(),
+        keysFake ? new KeyFakeCashfreeProvider() : new CashfreeProvider(),
         // STRIPE_FAKE (test only): Stripe without the network.
         stripeFakeOn() ? new FakeStripeProvider() : new StripeProvider(),
     ];
