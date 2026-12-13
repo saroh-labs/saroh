@@ -16,13 +16,14 @@ import {
     FigureLoading,
     PageLoading,
 } from "@/components/shared/page/page-loading";
+import { SiteLook } from "@/components/sites/looks/site-look";
 import { Overview } from "@/components/sites/overview/overview";
 import { PagesArea } from "@/components/sites/pages-area/pages-area";
 import { PublishRequestScreen } from "@/components/sites/publish-request/publish-request-screen";
 import { LinksList } from "@/components/sites/reach/links-list";
 import { OldLinksList } from "@/components/sites/reach/old-links-list";
 import type { SiteAccess } from "@/components/sites/shell/group-map";
-import { siteGroups } from "@/components/sites/shell/group-map";
+import { useSiteGroups } from "@/components/sites/shell/site-frame";
 import { SiteHome } from "@/components/sites/shell/site-home-phone";
 import { SiteVersions as LegacySiteVersions } from "@/components/sites/versions/legacy/site-versions";
 import { SiteVersions } from "@/components/sites/versions/site-versions";
@@ -38,6 +39,7 @@ import {
     useSitePages,
     useSitePosts,
     useSiteSave,
+    useSiteSettings,
     useSiteVersions,
     whenRefused,
 } from "@/lib/sites/use-sites";
@@ -100,6 +102,7 @@ export function SiteOverviewContainer({
     const read = useSiteOverview(siteId);
     // Writing's own read: a line on a row, and Writing opens warm.
     const posts = useSitePosts(siteId);
+    const groups = useSiteGroups(siteId, access);
     if (!read.data)
         return <Region read={read} what="the overview" shape="panels" />;
     const o = read.data;
@@ -119,7 +122,7 @@ export function SiteOverviewContainer({
             share={o.share}
             phoneHome={
                 <SiteHome
-                    groups={siteGroups(siteId, access)}
+                    groups={groups}
                     lines={{
                         "pages-and-posts":
                             [pages, written].filter(Boolean).join(" · ") ||
@@ -421,6 +424,24 @@ export function SiteLinksContainer({ siteId }: { siteId: string }) {
                 <Region read={read} what="the links" />
             )}
         </div>
+    );
+}
+
+/**
+ * Look › Look and colours: the palette and the logo, changed in place. The
+ * site's settings read holds both (the draft's style, the business's logo).
+ */
+export function SiteLookContainer({ siteId }: { siteId: string }) {
+    const read = useSiteSettings(siteId);
+    const save = useSiteSave(siteId);
+    if (!read.data)
+        return <Region read={read} what="the look" shape="panels" />;
+    return (
+        <SiteLook
+            site={read.data.site}
+            business={read.data.business}
+            save={save}
+        />
     );
 }
 

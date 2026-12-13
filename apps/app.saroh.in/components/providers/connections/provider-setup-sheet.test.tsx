@@ -204,6 +204,16 @@ describe("Razorpay setup, as guided steps", () => {
         expect(t).toContain("Autopay adds its own events");
     });
 
+    it("counts the events and copies them all, one a line", async () => {
+        open("RAZORPAY");
+        expect(text()).toContain("Tick these 5 events");
+        await act(async () => {
+            button(/Copy all events/).click();
+            await Promise.resolve();
+        });
+        expect(writeText).toHaveBeenCalledWith(HOOKS[0].events.join("\n"));
+    });
+
     it("copies the webhook URL and says so", async () => {
         open("RAZORPAY");
         await act(async () => {
@@ -309,9 +319,40 @@ describe("Razorpay setup, as guided steps", () => {
         expect(text()).toContain(
             "This connection was saved without its webhook signing secret",
         );
+        expect(text()).toContain("No webhook signing secret yet.");
+        expect(text()).toContain("use Add webhook secret");
+    });
+
+    it("changes the keys of a connection that has its secret without asking for it", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        open("RAZORPAY", {
+            connected: [
+                {
+                    id: "mpp_1",
+                    provider: "RAZORPAY",
+                    status: "CONNECTED",
+                    publicKey: "rzp_live_AbC123",
+                    webhookSecretMissing: false,
+                    updatedAt: "",
+                },
+            ],
+        });
         expect(text()).toContain(
-            "No webhook signing secret. Enter the keys again below.",
+            "A secret is already saved. Leave this empty to keep it.",
         );
+        expect(byLabel("Webhook signing secret").required).toBe(false);
+        typeInto(byLabel("Key ID"), "rzp_live_New456");
+        typeInto(byLabel("Key secret"), "new-secret-value");
+        await act(async () => {
+            save().click();
+            await Promise.resolve();
+        });
+        // No secret is sent: the API keeps the saved one.
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "RAZORPAY",
+            keyId: "rzp_live_New456",
+            keySecret: "new-secret-value",
+        });
     });
 });
 
@@ -508,6 +549,36 @@ describe("Stripe setup (Global)", () => {
             checkoutStyle: "HOSTED",
         });
         expect(showSuccess).toHaveBeenCalledWith("Stripe connected.");
+    });
+
+    it("changes a connected Stripe's keys without its signing secret, and still checks one typed", async () => {
+        connectPaymentProvider.mockResolvedValue({ ok: true, data: {} });
+        openStripe({
+            connected: [
+                {
+                    id: "mpp_1",
+                    provider: "STRIPE",
+                    status: "CONNECTED",
+                    publicKey: "pk_live_old",
+                    webhookSecretMissing: false,
+                    updatedAt: "",
+                },
+            ],
+        });
+        fillStripe({ pk: "pk_live_example", rk: "rk_live_example", wh: "x" });
+        expect(said("Webhook signing secret")).toContain("starts whsec_");
+        typeInto(byLabel("Webhook signing secret"), "");
+        expect(said("Webhook signing secret")).toContain(
+            "A secret is already saved. Leave this empty to keep it.",
+        );
+        await press();
+        expect(connectPaymentProvider).toHaveBeenCalledWith({
+            provider: "STRIPE",
+            keyId: "pk_live_example",
+            keySecret: "rk_live_example",
+            publicKey: "pk_live_example",
+            checkoutStyle: "HOSTED",
+        });
     });
 
     // Each choice is a row whose label holds its radio.

@@ -199,6 +199,18 @@ export class AccountCreditQueryDto {
 }
 
 /**
+ * The name asked once, right after a first sign-in: the rules and
+ * words of `UpdateDetailsDto.name`, but never optional.
+ */
+export class SessionNameDto {
+    @Transform(trim)
+    @IsString()
+    @MinLength(1, { message: "Enter your name" })
+    @MaxLength(128)
+    name!: string;
+}
+
+/**
  * "Already booked" (plan 2026-12-07-001 U4): the customer's own times of a
  * service over `[from, to)`, cut to two weeks by the server.
  */
@@ -341,6 +353,13 @@ export class WaitlistSessionDto {
 
     @IsISO8601()
     startAt!: string;
+
+    /** The name typed on the booking page, as booking's: joining only. */
+    @IsOptional()
+    @Transform(trim)
+    @IsString()
+    @MaxLength(128)
+    bookerName?: string;
 }
 
 /** The customer's places in line for one service's classes. */

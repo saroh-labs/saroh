@@ -19,7 +19,7 @@ import {
     saleCharge,
     saleChargeInTx,
 } from "../invoices/sale-price";
-import { contactName } from "../invoices/serialize";
+import { contactFullName } from "../invoices/serialize";
 import { toCents } from "../invoices/totals";
 import { siteTakingOrders, withPause } from "../orders/checkout-paused";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
@@ -282,11 +282,12 @@ export class PublicPackPurchaseService {
                 }),
             ]);
             if (!contact) notFound();
-            const name = contactName(contact).trim();
+
             return createPackDraftInTx(tx, {
                 organizationId,
                 contactId,
-                billToName: name.length > 0 ? name : null,
+                // A name or nothing: never the email standing in for one.
+                billToName: contactFullName(contact),
                 billToEmail: contactEmailForDisplay(
                     contact.email,
                     account?.email,

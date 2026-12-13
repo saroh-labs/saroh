@@ -53,7 +53,10 @@ export interface WaitlistSession {
 export interface WaitlistApi {
     /** Their places in line for one service's classes. */
     mine: (request: { serviceId: string }) => Promise<Result<WaitlistPlaces>>;
-    join: (request: WaitlistSession) => Promise<Result<WaitlistJoined>>;
+    /** `bookerName`: the name typed in Your details, for a contact with none. */
+    join: (
+        request: WaitlistSession & { bookerName?: string },
+    ) => Promise<Result<WaitlistJoined>>;
     leave: (request: WaitlistSession) => Promise<Result<{ left: boolean }>>;
 }
 

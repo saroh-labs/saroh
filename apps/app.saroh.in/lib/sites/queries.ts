@@ -114,6 +114,12 @@ export interface SiteFrame {
     status: SiteStatusWords;
     paused: boolean;
     canEdit: boolean;
+    /**
+     * Settings' Shop and Advanced groups, as its screen decides them
+     * (`settingsGroups`): the area's menu lists a row for each it draws.
+     */
+    shop: boolean;
+    advanced: boolean;
     /** The Publish sheet's facts, for whoever may publish; else null. */
     publish: SitePublishData | null;
 }

@@ -15,11 +15,25 @@ import {
 } from "@/lib/sites/use-sites";
 
 import { ChangesBar } from "./changes-bar";
-import type { SiteAccess } from "./group-map";
+import type { SiteAccess, SiteGroup } from "./group-map";
 import { siteGroups } from "./group-map";
 import { SiteSectionHeading } from "./section-heading";
 import { SitePhoneNav, SiteSectionList } from "./section-list";
 import { SiteHeader } from "./site-header";
+
+/**
+ * The area's map for this person on this site. Settings' Shop and Advanced
+ * rows join once the header's read says the site draws them; until then,
+ * and when it can't be read, the map holds the groups every site has.
+ */
+export function useSiteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
+    const site = useSiteFrame(siteId).data;
+    return siteGroups(siteId, {
+        ...access,
+        shop: site?.shop === true,
+        advanced: site?.advanced === true,
+    });
+}
 
 /**
  * The Website area's frame on React Query (DEC-259): the section list,
@@ -50,7 +64,7 @@ export function SiteFrame({
     useFrameFollowsRefresh(siteId, rendered);
     if (frame.isError && !frame.data) whenRefused(frame.error);
 
-    const groups = siteGroups(siteId, access);
+    const groups = useSiteGroups(siteId, access);
     const site = frame.data;
     const waiting = site?.publish ? site.status.waiting : 0;
 

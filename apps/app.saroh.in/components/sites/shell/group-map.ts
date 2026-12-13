@@ -4,13 +4,17 @@
  * phone's site home, the heading over each screen and the switcher all read
  * it, so they can't disagree about where a thing lives.
  *
- * A screen not built yet links to where that capability lives today (Look
- * and colours in the editor, Your own web address in Settings › Web address,
- * Teammates in the business's Team), so nothing is lost before its batch.
+ * Settings' groups are rows here, each opening its group (`?section=`), so
+ * the area has one menu and Settings draws none of its own (owner, 9 Dec
+ * 2026). A screen not built yet links to where that capability lives today
+ * (Teammates in the business's Team), so nothing is lost before its batch.
  * One with no home today (Photos and files, Customers who sign in, From
  * your business) is left out until it is built (RULES §5), never drawn
  * as working. Code shows only on a site built from code: none yet (batch 10).
  */
+
+import type { SettingsGroupId } from "@/lib/sites/settings-page";
+import { SETTINGS_GROUPS, settingsGroups } from "@/lib/sites/settings-page";
 
 export type SiteGroupId =
     "pages-and-posts" | "look" | "reach" | "people-and-settings";
@@ -23,15 +27,19 @@ export type SiteSectionId =
     | "logo"
     | "links"
     | "address"
+    | "search-and-sharing"
     | "social"
     | "teammates"
-    | "settings";
+    | "menu-and-footer"
+    | "shop"
+    | "tracking"
+    | "advanced";
 
 export interface SiteSection {
     id: SiteSectionId;
     label: string;
     href: string;
-    /** Opens outside the site area: the editor or the business's settings. */
+    /** Opens outside the site area: the business's settings. */
     leaves?: boolean;
 }
 
@@ -51,16 +59,30 @@ export interface SiteAccess {
     mayBusiness: boolean;
     /** `member:read`: the business's Team. */
     mayTeam: boolean;
+    /**
+     * Settings' Shop and Advanced groups, which only some sites draw
+     * (`settingsGroups`): known once the site's settings are read.
+     */
+    shop?: boolean;
+    advanced?: boolean;
 }
 
-/**
- * Settings' in-page groups that now belong to Reach (`?section=`). Search
- * and sharing stays under Settings: Links and sharing is its own screen.
- */
-const SETTINGS_IN_REACH: Partial<Record<string, SiteSectionId>> = {
-    address: "address",
-    contact: "social",
+/** Settings' groups under Reach; the rest sit under People and settings. */
+const SETTINGS_IN_REACH: readonly SettingsGroupId[] = [
+    "address",
+    "search-and-sharing",
+    "contact",
+];
+
+/** The two rows the menu named before it held every group keep their names. */
+const SETTINGS_ROW_LABEL: Partial<Record<SettingsGroupId, string>> = {
+    address: "Your own web address",
+    contact: "Social",
 };
+
+/** A Settings group's row in the map. */
+const settingsSection = (group: SettingsGroupId): SiteSectionId =>
+    group === "contact" ? "social" : group;
 
 /**
  * `form:read`, which not everyone who can open the site holds (#385): by
@@ -83,6 +105,20 @@ export function siteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
     const base = `/sites/${siteId}`;
     const settings = (section: string) => `${base}/settings?section=${section}`;
     const author = access.canEdit;
+    // Settings' groups as the screen draws them, one row each.
+    const settingsRows = (inReach: boolean): SiteSection[] =>
+        author
+            ? settingsGroups({
+                  shop: access.shop === true,
+                  advanced: access.advanced === true,
+              })
+                  .filter((g) => SETTINGS_IN_REACH.includes(g.id) === inReach)
+                  .map((g) => ({
+                      id: settingsSection(g.id),
+                      label: SETTINGS_ROW_LABEL[g.id] ?? g.label,
+                      href: settings(g.id),
+                  }))
+            : [];
     const groups: SiteGroup[] = [
         {
             id: "pages-and-posts",
@@ -112,20 +148,17 @@ export function siteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
             label: "Look",
             sections: author
                 ? [
-                      // The Brand panel lives in the editor until batch 5.
                       {
                           id: "look",
                           label: "Look and colours",
-                          href: base,
-                          leaves: true,
+                          href: `${base}/look`,
                       },
                       ...(access.mayBusiness
                           ? [
                                 {
                                     id: "logo" as const,
                                     label: "Logo",
-                                    href: "/settings/organization",
-                                    leaves: true,
+                                    href: `${base}/look#logo`,
                                 },
                             ]
                           : []),
@@ -142,16 +175,7 @@ export function siteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
                           label: "Links and sharing",
                           href: `${base}/reach/links`,
                       },
-                      {
-                          id: "address",
-                          label: "Your own web address",
-                          href: settings("address"),
-                      },
-                      {
-                          id: "social",
-                          label: "Social",
-                          href: settings("contact"),
-                      },
+                      ...settingsRows(true),
                   ]
                 : [],
         },
@@ -169,15 +193,7 @@ export function siteGroups(siteId: string, access: SiteAccess): SiteGroup[] {
                           },
                       ]
                     : []),
-                ...(author
-                    ? [
-                          {
-                              id: "settings" as const,
-                              label: "Settings",
-                              href: `${base}/settings`,
-                          },
-                      ]
-                    : []),
+                ...settingsRows(false),
             ],
         },
     ];
@@ -204,7 +220,17 @@ export function currentSection(
         : "";
     let id: SiteSectionId | null = null;
     if (rest === "settings") {
-        id = SETTINGS_IN_REACH[search.get("section") ?? ""] ?? "settings";
+        // The group the screen opens: the one named, else its first, as
+        // for a group this site doesn't draw.
+        const named = SETTINGS_GROUPS.find(
+            (g) => g.id === search.get("section"),
+        );
+        id = named ? settingsSection(named.id) : "address";
+        if (!groups.some((g) => g.sections.some((s) => s.id === id))) {
+            id = "address";
+        }
+    } else if (rest === "look") {
+        id = "look";
     } else if (rest === "pages" || rest === "writing" || rest === "forms") {
         id = rest;
     } else if (rest === "posts") {
@@ -222,7 +248,15 @@ export function currentSection(
 }
 
 /** The screens a switch to another site keeps you on. */
-const KEPT = ["overview", "pages", "writing", "forms", "settings", "reach"];
+const KEPT = [
+    "overview",
+    "pages",
+    "writing",
+    "forms",
+    "settings",
+    "reach",
+    "look",
+];
 
 /**
  * The same screen on another site (`/sites/a/pages` → `/sites/b/pages`).

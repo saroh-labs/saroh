@@ -243,6 +243,36 @@ describe("Classic, in board C (C3)", () => {
         expect(acc.book).not.toHaveBeenCalled();
     });
 
+    it("sends the name Your details asked a nameless customer for", async () => {
+        days = daysWith(0);
+        const waitlist: WaitlistApi = {
+            mine: vi.fn(() => ok({ places: [] })),
+            join: vi.fn(() =>
+                ok({
+                    startAt: START,
+                    status: "WAITING" as const,
+                    placeInLine: 3,
+                    offeredUntil: null,
+                    reach: "EMAIL" as const,
+                }),
+            ),
+            leave: vi.fn(() => ok({ left: true })),
+        };
+        draw(account({ customer: { ...ASHA, name: null }, waitlist }));
+        await toDetails(/Full. Join the waitlist/);
+        fireEvent.change(screen.getByLabelText(/your name/i), {
+            target: { value: " Asha Rao " },
+        });
+        fireEvent.click(action());
+        await waitFor(() =>
+            expect(waitlist.join).toHaveBeenCalledWith({
+                serviceId: "svc_hiit",
+                startAt: START,
+                bookerName: "Asha Rao",
+            }),
+        );
+    });
+
     it("brings back a booking Classic's page kept before the switch", async () => {
         // As Classic's page wrote it: the same key and fields.
         window.sessionStorage.setItem(

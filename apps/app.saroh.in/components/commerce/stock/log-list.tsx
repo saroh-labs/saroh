@@ -251,7 +251,7 @@ export function LogList({
                         data-list-table=""
                         className={cn(
                             listTable.frame,
-                            "min-[760px]:overflow-x-auto",
+                            "min-[760px]:overflow-x-auto min-[760px]:[--sticky-top:0px]",
                         )}
                     >
                         <div className={grid}>

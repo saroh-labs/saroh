@@ -272,7 +272,7 @@ export function BusinessCalendar({
                 <aside
                     id="calendar-day"
                     aria-labelledby="calendar-day-title"
-                    className="min-w-0 rounded-xl border border-border bg-card px-[18px] py-4 max-[1099px]:hidden min-[1100px]:sticky min-[1100px]:top-3"
+                    className="min-w-0 rounded-xl border border-border bg-card px-[18px] py-4 max-[1099px]:hidden"
                 >
                     {panel(
                         (title) => (

@@ -23,6 +23,7 @@ import {
     ConnectProviderDto,
     CreateIntentDto,
     RefundOrderDto,
+    WebhookSecretDto,
 } from "./dto";
 import { PaymentsService } from "./payments.service";
 
@@ -82,6 +83,17 @@ export class PaymentsController {
         @Body() dto: CheckoutStyleDto,
     ) {
         return this.payments.setCheckoutStyle(ctx, provider, dto.checkoutStyle);
+    }
+
+    /** A connection's webhook signing secret, changed on its own. */
+    @Patch("payment-providers/:provider/webhook-secret")
+    @RequireModule("PAYMENTS")
+    setWebhookSecret(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("provider") provider: string,
+        @Body() dto: WebhookSecretDto,
+    ) {
+        return this.payments.setWebhookSecret(ctx, provider, dto.webhookSecret);
     }
 
     @Delete("payment-providers/:provider")

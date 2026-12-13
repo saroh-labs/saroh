@@ -1,10 +1,17 @@
 "use client";
 
 import { Button } from "@saroh/ui/button";
-import { IntentLink } from "@saroh/ui/intent-link";
+import { showError } from "@saroh/ui/toast";
+import { useState } from "react";
 
+import { WebAddressDialog } from "@/components/organizations/web-address/web-address-dialog";
 import { QrButton } from "@/components/qr/link-qr/qr-button";
+import { useBusinessZone } from "@/components/shared/dates/business-zone";
 import { CopyValue } from "@/components/sites/search-tracking/parts";
+import { useSettingsSaved } from "@/components/sites/settings/settings-saved";
+import { runAction } from "@/lib/api/run-action";
+import type { WebAddressView } from "@/lib/organizations/web-address";
+import { readWebAddressAction } from "@/lib/organizations/web-address-actions";
 import type { SiteAddress } from "@/lib/sites/share-links";
 import { Absent, Group, Row, Section } from "@saroh/ui/settings-rows";
 
@@ -18,13 +25,62 @@ export function breakable(host: string): React.ReactNode[] {
         .flatMap((part, i) => (i === 0 ? [part] : [<wbr key={i} />, part]));
 }
 
-/** Where the web address is changed: its one place (DEC-069). */
-export const WEB_ADDRESS_HREF = "/settings/organization#web-address";
+/**
+ * Change, in place (owner, 9 Dec 2026): Settings › Business's own dialog
+ * opened here, as the Turn on sheet opens it (`FixedWebAddress`). The
+ * address is read when Change is pressed; changed, the site's reads (this
+ * row, the site header) are read again.
+ */
+function ChangeAddress({ onChanged }: { onChanged?: () => void }) {
+    const zone = useBusinessZone();
+    const { saved } = useSettingsSaved();
+    const [view, setView] = useState<WebAddressView | null>(null);
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    async function start() {
+        const read = await runAction(() => readWebAddressAction(), { setBusy });
+        if (!read) return;
+        if (!read.ok) {
+            showError("Couldn't read your web address. Try again.");
+            return;
+        }
+        setView(read.data);
+        setOpen(true);
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-change-address=""
+                disabled={busy}
+                onClick={() => void start()}
+            >
+                Change
+            </Button>
+            {view ? (
+                <WebAddressDialog
+                    open={open}
+                    onOpenChange={setOpen}
+                    view={view}
+                    zone={zone}
+                    onChanged={() => {
+                        void saved();
+                        onChanged?.();
+                    }}
+                />
+            ) : null}
+        </>
+    );
+}
 
 /**
  * Address: the web address once, with Copy, its QR code, View while live,
  * and Change where the owner may change it (`WEB_ADDRESS_CHANGE`, the
- * API's `canChange`), which opens its one place, Settings › Business. Then
+ * API's `canChange`), which opens Settings › Business's dialog here. Then
  * the business's own domain (`domain` is `CustomDomain`, or nothing for a
  * role that can't read it). Both apply as soon as they are saved.
  *
@@ -37,12 +93,15 @@ export function AddressGroup({
     canChangeAddress,
     domain,
     siteId,
+    onAddressChanged,
 }: {
     /** The site, for its QR code; without it the QR button is left out. */
     siteId?: string;
     address: SiteAddress | null;
     live: boolean;
     canChangeAddress: boolean;
+    /** For a caller that holds the address itself (the editor's sheet). */
+    onAddressChanged?: () => void;
     domain?: React.ReactNode;
 }) {
     return (
@@ -83,11 +142,9 @@ export function AddressGroup({
                                     </Button>
                                 ) : null}
                                 {canChangeAddress ? (
-                                    <Button variant="outline" size="sm" asChild>
-                                        <IntentLink href={WEB_ADDRESS_HREF}>
-                                            Change
-                                        </IntentLink>
-                                    </Button>
+                                    <ChangeAddress
+                                        onChanged={onAddressChanged}
+                                    />
                                 ) : null}
                             </div>
                         ) : undefined

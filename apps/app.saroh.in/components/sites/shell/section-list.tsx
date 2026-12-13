@@ -51,77 +51,94 @@ export function SiteSectionList({
     return (
         <nav
             aria-label="Website"
-            className="hidden min-w-0 flex-col gap-0.5 border-r border-border px-2.5 py-3.5 min-[760px]:flex"
+            className="hidden min-w-0 border-r border-border px-2.5 py-3.5 min-[760px]:block"
         >
-            <IntentLink
-                href={overviewHref(siteId)}
-                aria-current={here.section === "overview" ? "page" : undefined}
-                className={cn(ROW, here.section === "overview" ? ON : OFF)}
-            >
-                <LayoutGrid aria-hidden className="size-4 shrink-0" />
-                Overview
-            </IntentLink>
-            {groups.map((group) => {
-                const Icon = GROUP_ICONS[group.id];
-                const isOpen = open(group.id);
-                const listId = `site-group-${group.id}`;
-                return (
-                    <div key={group.id} className="flex flex-col gap-0.5">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            aria-expanded={isOpen}
-                            aria-controls={listId}
-                            onClick={() =>
-                                setOpened(opened === group.id ? null : group.id)
-                            }
-                            className={cn(ROW, OFF, "h-auto justify-start")}
-                        >
-                            <Icon aria-hidden className="size-4 shrink-0" />
-                            <span className="min-w-0 flex-1">
-                                {group.label}
-                            </span>
+            {/* The nav stays stretched (its border is the column's rule);
+                the rows stay in view under the 61px top bar. */}
+            <div className="sticky top-[77px] flex max-h-[calc(100dvh-93px)] flex-col gap-0.5 overflow-y-auto">
+                <IntentLink
+                    href={overviewHref(siteId)}
+                    aria-current={
+                        here.section === "overview" ? "page" : undefined
+                    }
+                    className={cn(ROW, here.section === "overview" ? ON : OFF)}
+                >
+                    <LayoutGrid aria-hidden className="size-4 shrink-0" />
+                    Overview
+                </IntentLink>
+                {groups.map((group) => {
+                    const Icon = GROUP_ICONS[group.id];
+                    const isOpen = open(group.id);
+                    const listId = `site-group-${group.id}`;
+                    return (
+                        <div key={group.id} className="flex flex-col gap-0.5">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                aria-expanded={isOpen}
+                                aria-controls={listId}
+                                onClick={() =>
+                                    setOpened(
+                                        opened === group.id ? null : group.id,
+                                    )
+                                }
+                                className={cn(ROW, OFF, "h-auto justify-start")}
+                            >
+                                <Icon aria-hidden className="size-4 shrink-0" />
+                                <span className="min-w-0 flex-1">
+                                    {group.label}
+                                </span>
+                                {isOpen ? (
+                                    <ChevronDown
+                                        aria-hidden
+                                        className="size-4"
+                                    />
+                                ) : (
+                                    <ChevronRight
+                                        aria-hidden
+                                        className="size-4"
+                                    />
+                                )}
+                            </Button>
                             {isOpen ? (
-                                <ChevronDown aria-hidden className="size-4" />
-                            ) : (
-                                <ChevronRight aria-hidden className="size-4" />
-                            )}
-                        </Button>
-                        {isOpen ? (
-                            <ul id={listId} className="flex flex-col gap-0.5">
-                                {group.sections.map((s) => {
-                                    const on = s.id === here.section;
-                                    return (
-                                        <li key={s.id}>
-                                            <IntentLink
-                                                href={s.href}
-                                                aria-current={
-                                                    on ? "page" : undefined
-                                                }
-                                                className={cn(
-                                                    ROW,
-                                                    "pl-9",
-                                                    on ? ON : OFF,
-                                                )}
-                                            >
-                                                <span className="min-w-0 flex-1">
-                                                    {s.label}
-                                                </span>
-                                                {s.leaves ? (
-                                                    <ArrowUpRight
-                                                        aria-hidden
-                                                        className="size-3.5 shrink-0"
-                                                    />
-                                                ) : null}
-                                            </IntentLink>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        ) : null}
-                    </div>
-                );
-            })}
+                                <ul
+                                    id={listId}
+                                    className="flex flex-col gap-0.5"
+                                >
+                                    {group.sections.map((s) => {
+                                        const on = s.id === here.section;
+                                        return (
+                                            <li key={s.id}>
+                                                <IntentLink
+                                                    href={s.href}
+                                                    aria-current={
+                                                        on ? "page" : undefined
+                                                    }
+                                                    className={cn(
+                                                        ROW,
+                                                        "pl-9",
+                                                        on ? ON : OFF,
+                                                    )}
+                                                >
+                                                    <span className="min-w-0 flex-1">
+                                                        {s.label}
+                                                    </span>
+                                                    {s.leaves ? (
+                                                        <ArrowUpRight
+                                                            aria-hidden
+                                                            className="size-3.5 shrink-0"
+                                                        />
+                                                    ) : null}
+                                                </IntentLink>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            ) : null}
+                        </div>
+                    );
+                })}
+            </div>
         </nav>
     );
 }

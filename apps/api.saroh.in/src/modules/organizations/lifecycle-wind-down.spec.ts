@@ -188,7 +188,12 @@ const CASES = [
         controller: PaymentsController,
         windDown: ["createIntent", "refund", "refundMismatch", "retryRefund"],
         // Choosing where Stripe customers pay is setup, like connecting.
-        refused: ["connect", "disconnect", "setCheckoutStyle"],
+        refused: [
+            "connect",
+            "disconnect",
+            "setCheckoutStyle",
+            "setWebhookSecret",
+        ],
     },
     {
         controller: InvoicesController,
