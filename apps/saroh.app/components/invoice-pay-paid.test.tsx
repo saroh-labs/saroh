@@ -87,6 +87,28 @@ describe("the pay page once money has come in", () => {
         expect(text(html)).toContain("Due");
     });
 
+    it("a booking's draft the customer asked to pay: no number or date yet, and Pay (DEC-297)", () => {
+        const html = renderToStaticMarkup(
+            <InvoicePay
+                token="tok"
+                invoice={{
+                    ...VIVEK,
+                    number: null,
+                    issuedAt: null,
+                    dueAt: null,
+                }}
+                pdfHref="/pay/tok/pdf"
+            />,
+        );
+        const t = text(html);
+        expect(t).toContain("Invoice");
+        expect(t).not.toContain("null");
+        expect(t).not.toContain("Issued");
+        expect(html).toMatch(/<button [^>]*>Pay ₹8,400\.00<\/button>/);
+        // No PDF until it is numbered.
+        expect(html).not.toContain("/pay/tok/pdf");
+    });
+
     it("part paid: what was received, how and when, paid so far and left to pay, and Pay for what is left", () => {
         const html = render({
             ...VIVEK,

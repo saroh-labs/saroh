@@ -2995,8 +2995,9 @@ export class PaymentsService {
      */
     /**
      * Close at the provider each open intent of a booking hold that was let
-     * go or lapsed (DEC-208), so a customer's page still holding one can't
-     * pay for a place that's gone. Only an adapter with `cancelIntent`
+     * go or lapsed (DEC-208), or of a cancelled booking's pay link or
+     * customer's draft (DEC-297), so a customer's page still holding one
+     * can't pay for a place that's gone. Only an adapter with `cancelIntent`
      * (Stripe) is asked; Razorpay and Cashfree orders have nothing to close.
      * Called after the release commits, outside its transaction. An intent
      * the provider closed is marked CANCELLED. Never throws: a failure is

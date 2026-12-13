@@ -68,7 +68,11 @@ import {
 export interface PublicInvoiceView {
     /** The business as named when the invoice was issued (DEC-082). */
     businessName: string;
-    number: string;
+    /**
+     * Null on a booking's draft the customer asked to pay (DEC-297): it is
+     * numbered when it is paid or the business sends it.
+     */
+    number: string | null;
     issuedAt: string | null;
     dueAt: string | null;
     lines: {
@@ -195,13 +199,14 @@ export interface PayAutopay {
  * The pay page reads it by token; the customer's account area (A5) reads a
  * paid one of their own as a receipt. The caller has already found the
  * invoice in `organizationId` and runs this in that business's RLS context.
- * A draft (no number) is a 404.
+ * A draft (no number) is a 404, except a confirmed booking's the customer
+ * asked to pay (DEC-297): owed, with no number or date yet.
  */
 export async function invoicePaper(
     organizationId: string,
     invoiceId: string,
 ): Promise<PublicInvoiceView> {
-    const invoice = await prisma.invoice.findFirst({
+    const found = await prisma.invoice.findFirst({
         where: {
             id: invoiceId,
             organizationId,
@@ -209,6 +214,8 @@ export async function invoicePaper(
         select: {
             number: true,
             status: true,
+            source: true,
+            booking: { select: { status: true } },
             issuedAt: true,
             dueAt: true,
             tax: true,
@@ -243,7 +250,11 @@ export async function invoicePaper(
             },
         },
     });
-    if (!invoice?.number || invoice.status === "DRAFT") notFound();
+    if (!found) notFound();
+    const draft = customerDraft(found);
+    if (!draft && (!found.number || found.status === "DRAFT")) notFound();
+    // The customer's draft reads as owed, as it will be once issued.
+    const invoice = draft ? { ...found, status: "ISSUED" } : found;
     const site = await prisma.site.findFirst({
         where: {
             organizationId,
@@ -305,6 +316,22 @@ function tooManyRequests(): HttpException {
     return new HttpException(
         "Too many requests for this link. Try again shortly.",
         429,
+    );
+}
+
+/**
+ * A confirmed booking's draft, made when the customer asked to pay from
+ * their account (DEC-297): no hold, and numbered once paid or sent.
+ */
+function customerDraft(invoice: {
+    status: string;
+    source: string;
+    booking: { status: string } | null;
+}): boolean {
+    return (
+        invoice.status === "DRAFT" &&
+        invoice.source === "BOOKING" &&
+        invoice.booking?.status === "CONFIRMED"
     );
 }
 
@@ -622,8 +649,14 @@ export class PublicInvoicesService {
             if (!invoice) notFound();
             // A pay-now hold's invoice (U19) is paid as a draft — it takes
             // its number when the money arrives — and only while the hold
-            // lasts: after that its place may be someone else's.
-            if (invoice.status === "DRAFT" && invoice.source === "BOOKING") {
+            // lasts: after that its place may be someone else's. A
+            // confirmed booking's draft the customer asked to pay (DEC-297)
+            // holds no place: it is paid as an issued invoice is, below.
+            if (
+                invoice.status === "DRAFT" &&
+                invoice.source === "BOOKING" &&
+                !customerDraft(invoice)
+            ) {
                 if (
                     !invoice.booking ||
                     holdState(invoice.booking, new Date()) !== "HELD"
@@ -637,7 +670,7 @@ export class PublicInvoicesService {
                     options,
                 );
             }
-            if (invoice.status !== "ISSUED") {
+            if (invoice.status !== "ISSUED" && !customerDraft(invoice)) {
                 throw new ConflictException(
                     invoice.status === "PAID"
                         ? "This invoice is already paid."

@@ -15,6 +15,7 @@ import type { Phase } from "./flow-state";
 import { findInitialStart, INITIAL_TIME_GONE } from "./initial-start";
 import type { BookingService, BookingWhere, BookPay } from "./model";
 import { dateIn, dateText } from "./model";
+import { parseStepUrl } from "./step-url";
 import type { Times } from "./use-times";
 
 /** A booking that came back not standing: a time gone meanwhile. */
@@ -97,12 +98,33 @@ export function useKeptChoice({
             clearBookingDraft();
             return;
         }
-        restoring.current = { startAt: kept.startAt, hadNote: kept.hadNote };
+        // A reload on a step whose address names the time (U9): the
+        // address already carries what was chosen, and the time comes back
+        // through it. Clearing it to bring the kept one back would drop the
+        // page to the time step, and the address with it, until the days
+        // arrive. Only what the address can't say is brought back.
+        const opened = parseStepUrl(window.location.search);
+        const named =
+            opened.service === kept.serviceId &&
+            opened.date !== null &&
+            opened.start !== null;
+        if (!named) {
+            restoring.current = {
+                startAt: kept.startAt,
+                hadNote: kept.hadNote,
+            };
+        }
         // Brought back just after this first draw, never during it: what
         // the browser kept is not what the server drew.
         let on = true;
         void Promise.resolve().then(() => {
             if (!on) return;
+            if (named) {
+                if (kept.where) setWhere(kept.where);
+                if (kept.pay) setPayChoice(kept.pay);
+                if (kept.hadNote) sayNotice(NOTE_NOT_KEPT);
+                return;
+            }
             // What was chosen is later than the time the address names.
             setPending(null);
             times.setServiceId(kept.serviceId);

@@ -101,7 +101,15 @@ async function awaitsPaymentInTx(
  * happened now and its notice is queued (A14's `booking.notify`, which
  * tells the customer, and the team when the customer cancelled it).
  */
-export type CancelledBooking = Booking & { money: CancelMoney; told: boolean };
+export type CancelledBooking = Booking & {
+    money: CancelMoney;
+    told: boolean;
+    /**
+     * A pay link or the customer's draft (DEC-297) was retired with it now:
+     * the caller closes its checkouts still open at the provider.
+     */
+    retired: boolean;
+};
 
 /** Who is cancelling, as the booking's history and the refund rule need. */
 export interface CancelActor {
@@ -166,7 +174,7 @@ export async function cancelFoundBooking(
     send: (refundId: string) => Promise<RefundStatus>,
 ): Promise<CancelledBooking> {
     if (found.status === "CANCELLED") {
-        return { ...found, money: NOTHING_MOVED, told: false };
+        return { ...found, money: NOTHING_MOVED, told: false, retired: false };
     }
     const { organizationId } = actor;
     const rules = await loadBookingRules(prisma, organizationId);
@@ -184,7 +192,13 @@ export async function cancelFoundBooking(
         const booking =
             (await tx.booking.findUnique({ where: { id: found.id } })) ?? found;
         if (booking.status === "CANCELLED") {
-            return { booking, money: NOTHING_MOVED, send: null, told: false };
+            return {
+                booking,
+                money: NOTHING_MOVED,
+                send: null,
+                told: false,
+                retired: false,
+            };
         }
         // Turned down from Home after ten seconds of Undo: a payment that
         // landed meanwhile (the webhook takes the same locks first) wins.
@@ -224,6 +238,7 @@ export async function cancelFoundBooking(
                 money: NOTHING_MOVED,
                 send: null,
                 told: false,
+                retired: false,
             };
         }
         const inTime = !isLateCancel(booking, now, rules);
@@ -264,7 +279,7 @@ export async function cancelFoundBooking(
                 ? null
                 : await bookingPaymentInTx(tx, organizationId, booking.id);
         // A pay link sent for it (E4) stops working with the place.
-        await retirePayLinkInTx(tx, booking.id);
+        const retired = await retirePayLinkInTx(tx, booking.id, now);
         // The place is free: offered to the first in line, or, when the
         // whole class is being cancelled, the line is closed (A12).
         const session = {
@@ -350,6 +365,7 @@ export async function cancelFoundBooking(
             money,
             send: reserved?.reservedNow ? reserved.refundId : null,
             told,
+            retired,
         };
     });
     // Phase two, after commit: the provider, under the row's id.
@@ -357,7 +373,12 @@ export async function cancelFoundBooking(
         done.money.refund.status = await send(done.send);
         await recordRefundOutcome(done.send, done.money.refund.status);
     }
-    return { ...done.booking, money: done.money, told: done.told };
+    return {
+        ...done.booking,
+        money: done.money,
+        told: done.told,
+        retired: done.retired,
+    };
 }
 
 const logger = new Logger("BookingCancel");

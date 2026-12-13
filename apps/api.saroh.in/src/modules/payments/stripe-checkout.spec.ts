@@ -66,6 +66,7 @@ const HOLD = {
     source: "BOOKING",
     number: null,
     bookingId: "bk_1",
+    booking: { status: "PENDING" },
     contactId: "ct_1",
     billToEmail: "Asha@Example.com",
     billToName: "Asha Rao",

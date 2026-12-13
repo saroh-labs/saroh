@@ -23,7 +23,11 @@ import {
 import { toCents } from "../invoices/totals";
 import { lockBookingIntentsInTx } from "../payments/booking-refund";
 import { BookingEventType } from "./booking-event-type";
-import { holdLineDescription, lockBookingInTx } from "./booking-hold";
+import {
+    holdLineDescription,
+    issueBookingDraftInTx,
+    lockBookingInTx,
+} from "./booking-hold";
 import { bookingPrice } from "./booking-money";
 import type { DeskMethod } from "./desk-take";
 import {
@@ -42,7 +46,8 @@ import { bookedPriceMode } from "./service-price";
  * and written PAID with how it was paid, or, after a deposit, a balance
  * invoice against the deposit's for exactly the rest (as a treatment's
  * balance is, `ensureTreatmentBalanceInvoice`). A pay link already out is
- * the same invoice paid at the desk instead, and its link stops working.
+ * the same invoice paid at the desk instead, and its link stops working;
+ * the customer's own draft (DEC-297) is numbered and paid the same way.
  *
  * Under the booking's locks in the documented order (intent → invoice →
  * booking), so a payment the webhook confirms at the same moment wins or
@@ -229,9 +234,24 @@ export async function takeDeskPaymentInTx(
         name: booking.service.name,
         rate: booking.service.gstRate,
     } as const;
-    const issued = paper.find(
+    let issued = paper.find(
         (p) => p.kind === "INVOICE" && p.status === "ISSUED",
     );
+    // The customer's draft (DEC-297, they pressed Pay in their account):
+    // the desk takes it instead, so it is numbered now, never a second bill.
+    const draft = paper.find(
+        (p) => p.kind === "INVOICE" && p.status === "DRAFT",
+    );
+    if (!issued && draft) {
+        const number = await issueBookingDraftInTx(
+            tx,
+            organizationId,
+            draft.id,
+            now,
+            now,
+        );
+        issued = { ...draft, status: "ISSUED", number };
+    }
     const deposit = paper.find(
         (p) => p.kind === "INVOICE" && p.status === "PAID",
     );
