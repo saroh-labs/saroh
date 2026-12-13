@@ -14,6 +14,7 @@ import { ServiceEditor } from "./service-editor";
 function contextProps(c: ServiceEditorContext) {
     return {
         staff: c.staff,
+        team: c.team,
         currency: c.currency,
         timezone: c.timezone,
         openingHours: c.openingHours,

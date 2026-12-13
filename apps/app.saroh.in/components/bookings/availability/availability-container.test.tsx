@@ -42,6 +42,7 @@ import { AvailabilityContainer } from "./availability-container";
 const ORG = "org_1";
 const VIEW: AvailabilityView = {
     staff: [],
+    team: [],
     closures: [],
     openingHours: null,
     timezone: "Asia/Kolkata",

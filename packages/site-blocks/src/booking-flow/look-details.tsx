@@ -94,7 +94,7 @@ export function LookDetails({
                             .toUpperCase()}
                     </span>
                     <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold">
+                        <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">
                             Booking as{" "}
                             {customer.name ?? customerHandle(customer)}
                         </span>

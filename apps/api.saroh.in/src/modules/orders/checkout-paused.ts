@@ -95,9 +95,11 @@ export async function assertLocationTakingOrders(
  */
 export async function siteTakingBookings(
     organizationId: string,
-    siteId: string,
+    // Null: no Saroh website (DEC-296), so only the business's own state.
+    siteId: string | null,
 ): Promise<boolean> {
     if (!(await takingNewActivity(organizationId))) return false;
+    if (siteId === null) return true;
     const paused = await overLimit.pausedNow(organizationId);
     return !paused?.siteIds.has(siteId);
 }

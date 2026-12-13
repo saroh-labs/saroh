@@ -60,6 +60,16 @@ kept, so a slot that goes stops being offered at once.
 Most items carry a `hostedUrl`: the page for it on the business's Saroh
 website. Link to it when you'd rather Saroh took the booking or the order.
 
+### Without a Saroh website
+
+Services, slots, staff and plans work even when the business hasn't
+published a Saroh website, or has none at all, so your own website can
+take bookings on its own. Their `hostedUrl` is `null` until a Saroh website
+is published.
+
+Products, stock and posts still need a published Saroh website for now.
+Without one they answer `404`.
+
 ### It never writes
 
 A publishable key can't book, order or send anything. Any write with it

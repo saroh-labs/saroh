@@ -2,6 +2,7 @@
 
 import { Refusal } from "@/components/shared/states/refusal";
 import { useBookingSave } from "@/lib/bookings/use-bookings";
+import { ChipGroup } from "@saroh/ui/choice-group";
 import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
 import { showSuccess } from "@saroh/ui/toast";
@@ -11,7 +12,11 @@ import { runAction } from "@/lib/api/run-action";
 import { firstName } from "@/lib/names";
 import { addPerson } from "@/lib/staff/actions";
 import { defaultWeek, weekLines } from "@/lib/staff/starting-week";
+import type { TeamMate } from "@/lib/staff/types";
 import { FormDialog } from "@saroh/ui/form-dialog";
+
+/** The "Someone else" chip: a new name, not a team member. */
+const SOMEONE_ELSE = "";
 
 /** The default week in words: "Monday to Saturday, 9:00 am to 6:00 pm". */
 const DEFAULT_WORDS = weekLines(defaultWeek())
@@ -47,6 +52,10 @@ export function weekSentence(week?: "opening" | "default"): string {
  * the calendar's "Nobody is on the diary yet". Cancel, Escape and the close
  * button drop what was typed, it can't be dismissed while it is adding, and
  * the keyboard goes back to the button that opened it.
+ *
+ * Team members not on the diary yet (`team`) are offered first: one
+ * picked goes on linked to their own login, under their own name, and
+ * uses no seat of their own (DEC-155), so no duplicate person is made.
  */
 export function AddPersonDialog({
     open,
@@ -56,6 +65,7 @@ export function AddPersonDialog({
     week,
     seatNote,
     hoursScreen = false,
+    team = [],
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -71,18 +81,23 @@ export function AddPersonDialog({
      * its words, and the button names them ("Add Ishaan").
      */
     hoursScreen?: boolean;
+    /** Team members not on the diary yet, offered before a new name. */
+    team?: readonly TeamMate[];
 }) {
     const { refresh, org } = useBookingSave();
-    const ids = { name: useId(), title: useId() };
+    const ids = { name: useId(), title: useId(), who: useId() };
+    const [mate, setMate] = useState<TeamMate | null>(null);
     const [name, setName] = useState("");
     const [title, setTitle] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [tried, setTried] = useState(false);
-    const nameless = tried && !name.trim();
+    const nameless = tried && !mate && !name.trim();
+    const who = mate?.name ?? name.trim();
 
     function close() {
         if (saving) return;
+        setMate(null);
         setName("");
         setTitle("");
         setError(null);
@@ -92,14 +107,15 @@ export function AddPersonDialog({
 
     async function add() {
         setTried(true);
-        if (!name.trim() || saving) return;
+        if (!who || saving) return;
         setError(null);
         const res = await runAction(
             () =>
                 addPerson(
                     {
-                        name: name.trim(),
+                        name: who,
                         title: title.trim() || undefined,
+                        membershipId: mate?.membershipId,
                     },
                     ...org,
                 ),
@@ -111,6 +127,7 @@ export function AddPersonDialog({
             return;
         }
         showSuccess(`${res.data.name} added.`, hoursHint);
+        setMate(null);
         setName("");
         setTitle("");
         setTried(false);
@@ -119,11 +136,13 @@ export function AddPersonDialog({
         refresh();
     }
 
-    const sentence = hoursScreen
-        ? week === "default"
-            ? `They start with ${DEFAULT_WORDS} and don't need a sign-in.`
-            : "They start with your opening hours and don't need a sign-in."
-        : weekSentence(week);
+    const sentence = mate
+        ? `${firstName(mate.name)} starts with ${week === "default" ? DEFAULT_WORDS : "your opening hours"}, signs in as themselves and uses no extra seat.`
+        : hoursScreen
+          ? week === "default"
+              ? `They start with ${DEFAULT_WORDS} and don't need a sign-in.`
+              : "They start with your opening hours and don't need a sign-in."
+          : weekSentence(week);
     return (
         <FormDialog
             open={open}
@@ -133,11 +152,13 @@ export function AddPersonDialog({
                     ? "Add someone who takes bookings"
                     : "New person who takes bookings"
             }
-            description={seatNote ? `${sentence} ${seatNote}` : sentence}
+            description={
+                seatNote && !mate ? `${sentence} ${seatNote}` : sentence
+            }
             pending={saving}
             saveLabel={
-                hoursScreen && name.trim()
-                    ? `Add ${firstName(name)}`
+                (hoursScreen || mate) && who
+                    ? `Add ${firstName(who)}`
                     : "Add person"
             }
             savingLabel="Adding…"
@@ -145,17 +166,51 @@ export function AddPersonDialog({
             onClose={close}
             onSubmit={add}
         >
-            <Label htmlFor={ids.name} className="text-[12.5px]">
-                Name
-            </Label>
-            <Input
-                id={ids.name}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1"
-                aria-invalid={Boolean(error) || nameless}
-                autoComplete="off"
-            />
+            {team.length ? (
+                <div className="mb-3">
+                    <div
+                        id={ids.who}
+                        data-ph-unmask=""
+                        className="text-[12.5px] font-medium"
+                    >
+                        From your team
+                    </div>
+                    <div className="mt-1" data-ph-mask="">
+                        <ChipGroup
+                            labelledBy={ids.who}
+                            value={mate?.membershipId ?? SOMEONE_ELSE}
+                            onChange={(v) =>
+                                setMate(
+                                    team.find((t) => t.membershipId === v) ??
+                                        null,
+                                )
+                            }
+                            choices={[
+                                ...team.map((t) => ({
+                                    value: t.membershipId,
+                                    label: t.name,
+                                })),
+                                { value: SOMEONE_ELSE, label: "Someone else" },
+                            ]}
+                        />
+                    </div>
+                </div>
+            ) : null}
+            {mate ? null : (
+                <>
+                    <Label htmlFor={ids.name} className="text-[12.5px]">
+                        Name
+                    </Label>
+                    <Input
+                        id={ids.name}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="mt-1"
+                        aria-invalid={Boolean(error) || nameless}
+                        autoComplete="off"
+                    />
+                </>
+            )}
             {nameless ? (
                 <p
                     data-ph-unmask=""

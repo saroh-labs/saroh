@@ -529,7 +529,7 @@ export function eitherWay(
  * page (E1), and of this site or of no site. On today (G18) lists the same
  * ones, so it never shows a time the booking page would not.
  */
-export function offeredOnSite(organizationId: string, siteId: string) {
+export function offeredOnSite(organizationId: string, siteId: string | null) {
     return {
         organizationId,
         deletedAt: null,
@@ -538,7 +538,8 @@ export function offeredOnSite(organizationId: string, siteId: string) {
         showOnBookingPage: true,
         // Never a trade starter's sample before it is kept (DEC-189).
         ...NOT_SAMPLE,
-        OR: [{ siteId: null }, { siteId }],
+        // No site (DEC-296): only the services of no site.
+        OR: siteId ? [{ siteId: null }, { siteId }] : [{ siteId: null }],
     };
 }
 
@@ -567,7 +568,26 @@ export async function publicBookingPage(
         },
     });
     if (!site) throw new NotFoundException("Site not found");
-    const organizationId = site.organizationId;
+    return bookingPageFor(site.organizationId, siteId, site.organization);
+}
+
+/**
+ * What can be booked, for a site or for none (DEC-296): the storefront API
+ * lists a business's services whether its site is published, unpublished or
+ * missing. The booking page above is a web page, so it still needs a
+ * published site.
+ */
+export async function bookingPageFor(
+    organizationId: string,
+    siteId: string | null,
+    known?: { name: string; isDemo: boolean; currency: string | null },
+): Promise<PublicBookingPage> {
+    const organization =
+        known ??
+        (await prisma.organization.findUniqueOrThrow({
+            where: { id: organizationId },
+            select: { name: true, isDemo: true, currency: true },
+        }));
     const open = await appointmentsOpen(organizationId);
     const [services, rules, zone, online, paused, terms] = await Promise.all([
         open
@@ -625,13 +645,13 @@ export async function publicBookingPage(
         ? await siteTakingBookings(organizationId, siteId)
         : true;
     return {
-        businessName: site.organization.name,
+        businessName: organization.name,
         open,
         paused: paused || !siteOpen,
-        ...(site.organization.isDemo ? { demo: true as const } : {}),
+        ...(organization.isDemo ? { demo: true as const } : {}),
         timezone: zone,
         payOnline: online && allowsOnline(rules),
-        currency: site.organization.currency,
+        currency: organization.currency,
         rules,
         services: offered.map((svc) => ({
             id: svc.id,

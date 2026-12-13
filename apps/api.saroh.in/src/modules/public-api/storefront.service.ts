@@ -30,6 +30,7 @@ import { EnquiryService } from "../enquiry/enquiry.service";
 import { hashPayToken } from "../invoices/pay-token";
 import type { CheckoutStartDto } from "../orders/checkout.dto";
 import { PublicCheckoutService } from "../orders/public-checkout.service";
+import { publicSiteOnlineFor } from "../organizations/organization-lifecycle.gate";
 import { publicSiteOnline } from "../organizations/organization-lifecycle.policy";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import type { CreateIntentResult } from "../payments/payments.service";
@@ -195,11 +196,43 @@ export class StorefrontService {
             },
         });
         if (!site || !publicSiteOnline(site.organization.lifecycleStatus)) {
-            throw notFound("This business has no published site.");
+            throw notFound(
+                "This business has no published Saroh website. Products and posts need one for now; services and plans don't.",
+            );
         }
         return {
             id: site.id,
             origin: await siteOriginOf(organizationId, { siteId: site.id }),
+        };
+    }
+
+    /**
+     * The business's site whether or not it's published, or none (DEC-296):
+     * services and plans answer without a published Saroh website. The
+     * published one first, as `site()` picks it; its origin only when it's
+     * published, so the API never links to a page nobody can open. An
+     * offline business still answers nothing.
+     */
+    private async siteIfAny(
+        organizationId: string,
+    ): Promise<{ id: string; origin: string | null } | null> {
+        if (!(await publicSiteOnlineFor(organizationId))) {
+            throw notFound("This business isn't taking anything new.");
+        }
+        const site = await prisma.site.findFirst({
+            where: { organizationId, deletedAt: null },
+            orderBy: [
+                { currentPublicationId: { sort: "asc", nulls: "last" } },
+                { createdAt: "asc" },
+            ],
+            select: { id: true, currentPublicationId: true },
+        });
+        if (!site) return null;
+        return {
+            id: site.id,
+            origin: site.currentPublicationId
+                ? await siteOriginOf(organizationId, { siteId: site.id })
+                : null,
         };
     }
 
@@ -314,8 +347,11 @@ export class StorefrontService {
     }
 
     async services(organizationId: string, q: PageQuery) {
-        const site = await this.site(organizationId);
-        const page = await this.bookings.publicBookingPage(site.id);
+        const site = await this.siteIfAny(organizationId);
+        const page = await this.bookings.bookingPageFor(
+            organizationId,
+            site?.id ?? null,
+        );
         return pageList(
             page.services,
             q,
@@ -329,7 +365,7 @@ export class StorefrontService {
                     s.priceCents === null || !s.currency
                         ? null
                         : { amountMinor: s.priceCents, currency: s.currency },
-                hostedUrl: serviceUrl(site.origin, s.id),
+                hostedUrl: serviceUrl(site?.origin ?? null, s.id),
             }),
         );
     }
@@ -416,8 +452,12 @@ export class StorefrontService {
         q: PageQuery,
         visitor: string | undefined,
     ) {
-        const site = await this.site(organizationId);
-        const read = await this.plans.list(site.id, visitor);
+        const site = await this.siteIfAny(organizationId);
+        const read = await this.plans.listFor(
+            organizationId,
+            site?.id ?? null,
+            visitor ?? `org:${organizationId}`,
+        );
         return {
             ...pageList(
                 read.plans,
@@ -429,7 +469,7 @@ export class StorefrontService {
                     description: p.description,
                     price: toMoney(p.price, p.currency),
                     interval: planInterval.out(p.interval),
-                    hostedUrl: site.origin
+                    hostedUrl: site?.origin
                         ? `${site.origin}/account/plan`
                         : null,
                 }),

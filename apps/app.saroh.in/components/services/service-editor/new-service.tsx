@@ -83,6 +83,7 @@ export function NewService(props: EditorProps) {
         gstRegistered = null,
         businessPriceMode = null,
         others = [],
+        team = [],
         meet = null,
     } = props;
     const router = useRouter();
@@ -106,6 +107,7 @@ export function NewService(props: EditorProps) {
         serviceId: null,
         initial,
         people,
+        team,
         staffRead: staff !== null,
         hoursRead: rules !== null,
         currency,
@@ -319,6 +321,7 @@ export function NewService(props: EditorProps) {
                         currency={currency}
                         staff={staff}
                         people={people}
+                        team={team}
                     />
 
                     <NewServiceSide
@@ -359,6 +362,7 @@ export function NewService(props: EditorProps) {
                     currency,
                     staff,
                     people,
+                    team,
                     payment,
                     paymentsLock,
                     saved: store.saved,
