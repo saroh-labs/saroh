@@ -968,5 +968,40 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
         ).toHaveCount(0);
         await expect(sheet).toContainText("Step 1 of 3 · Your API keys");
         await expect(sheet.getByRole("combobox")).toHaveCount(0);
+
+        // Continue asks Razorpay about the keys (PAYMENT_KEYS_FAKE answers
+        // on this stack: test keys yes, anything else no). Refused keys are
+        // said on the step, and it stays there.
+        const keyId = sheet.getByLabel("Key ID (public)");
+        const go = sheet.getByRole("button", { name: "Continue" });
+        await keyId.fill("rzp_live_example");
+        await sheet.getByLabel("Key secret", { exact: true }).fill("a-secret");
+        await go.click();
+        await expect(sheet).toContainText("Razorpay didn't accept these keys.");
+        await expect(sheet).toContainText("Step 1 of 3");
+
+        await keyId.fill("rzp_test_example");
+        await go.click();
+        await expect(sheet).toContainText("Step 2 of 3 · Payment updates");
+        await expect(sheet).toContainText("Paste this address");
+        await go.click();
+        await expect(sheet).toContainText("Step 3 of 3 · Signing secret");
+        await sheet
+            .getByRole("button", { name: "Generate a webhook signing secret" })
+            .click();
+        await sheet.getByRole("button", { name: "Connect Razorpay" }).click();
+
+        // Connected: said in the sheet, and Done closes it. Its title may
+        // change once the row is connected, so it is found by role alone.
+        const open = page.getByRole("dialog");
+        await expect(open).toContainText("Razorpay is connected");
+        await expect(open).toContainText("Test mode: no real money moves.");
+        await open.getByRole("button", { name: "Done" }).click();
+        await expect(open).toHaveCount(0);
+        await expect(
+            page
+                .getByRole("region", { name: "Connected" })
+                .getByText("Razorpay", { exact: true }),
+        ).toBeVisible();
     });
 });
