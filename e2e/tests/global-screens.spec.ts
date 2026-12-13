@@ -189,25 +189,23 @@ test.describe("the Global app (DEC-204)", () => {
             0,
         );
 
-        const sheet = page.getByRole("dialog", { name: "Payments" });
+        const sheet = page.getByRole("dialog", { name: "Connect Stripe" });
         await pressUntil(
             page.getByRole("button", { name: "Connect Stripe" }),
             sheet,
         );
-        // The restricted key's permissions hosted Checkout needs, and how
-        // customers pay (card, with Apple Pay and Google Pay, or Link).
+        // One step at a time (#36), the keys first, with the restricted
+        // key's permissions hosted Checkout needs.
+        await expect(sheet).toContainText("Step 1 of 4 · Your API keys");
         await expect(sheet).toContainText(
             "create a restricted key with Checkout Sessions: Write, Customers: Write, Payment Intents: Write and Refunds: Write.",
-        );
-        await expect(sheet).toContainText(
-            "Customers pay on Stripe's own checkout page, by card (Apple Pay and Google Pay included) or Link.",
         );
         // Razorpay's field is not asked for.
         await expect(
             sheet.getByLabel("Key secret", { exact: true }),
         ).toHaveCount(0);
         const publishable = sheet.getByLabel("Publishable key");
-        const restricted = sheet.getByLabel("Restricted key");
+        const restricted = sheet.getByLabel("Restricted key", { exact: true });
 
         await restricted.fill("sk_test_example");
         await expect(sheet).toContainText(
@@ -225,14 +223,16 @@ test.describe("the Global app (DEC-204)", () => {
         await restricted.fill("rk_test_example");
         await expect(sheet).not.toContainText("restricted key is a live key");
 
-        // Pressed with no signing secret: said there, nothing connected.
-        await sheet.getByRole("button", { name: "Connect Stripe" }).click();
+        // Pressed with a key missing: said there, and it stays on the step.
+        await restricted.fill("");
+        await sheet.getByRole("button", { name: "Continue" }).click();
         await expect(sheet).toContainText(
-            "Enter the webhook signing secret. It starts whsec_.",
+            "Enter the restricted key. It starts rk_live_ or rk_test_.",
         );
         await expect(sheet.getByRole("alert")).toContainText(
-            "Check the keys marked above to connect.",
+            "Check the keys marked above to go on.",
         );
+        await expect(sheet).toContainText("Step 1 of 4");
         await expect(sheet).toBeVisible();
     });
 

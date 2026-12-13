@@ -12,6 +12,7 @@ import type {
 } from "../account/api";
 import { codeDigits, looksLikeEmail } from "../account/api";
 import { ChallengeWidget } from "../account/challenge";
+import { askNameOf, needsName } from "../account/name-step";
 import {
     clearSignInDraft,
     readSignInDraft,
@@ -87,6 +88,7 @@ export function InlineCode({
     onSent,
     onCanSend,
     handle,
+    askName = false,
     shape = LOOK_FIELDS,
 }: {
     /** The flow's `useId()`, so each field's id is its own. */
@@ -106,6 +108,11 @@ export function InlineCode({
      */
     onCanSend?: (can: boolean) => void;
     handle?: Ref<InlineCodeHandle>;
+    /**
+     * Ask a new customer's name before handing them over. Off for
+     * booking, whose Your details asks the name itself.
+     */
+    askName?: boolean;
     /** Its fields and links: the looks' unless given (Classic's, plan U16). */
     shape?: Pick<BookStyles, "field" | "fieldBad" | "link">;
 }) {
@@ -234,6 +241,9 @@ export function InlineCode({
         setBusy(null);
         if (result.ok) {
             clearSignInDraft();
+            if (askName && needsName(result.customer, api)) {
+                askNameOf(result.customer);
+            }
             onSignedIn(result.customer);
             return;
         }

@@ -90,7 +90,12 @@ import {
     PROVIDER_FACTORY,
     RefundCallError,
 } from "./providers/provider.port";
-import { IN_EDITION, needsPublicKey, publicKeyFor } from "./public-key";
+import {
+    assertStripeWebhookSecret,
+    IN_EDITION,
+    needsPublicKey,
+    publicKeyFor,
+} from "./public-key";
 import { enqueueRefundAlert, enqueueRefundSentNotice } from "./refund-notices";
 import {
     earlierHoldSession,
@@ -103,7 +108,12 @@ import type { StripeCheckoutStyle } from "./stripe-checkout-style";
 import { checkoutStyleOf, paysInWindow } from "./stripe-checkout-style";
 import { belowStripeMinimum } from "./stripe-minimum";
 import type { SealedCredentials } from "./webhook-secret";
-import { webhookSecretFrom } from "./webhook-secret";
+import {
+    needsWebhookSecret,
+    WEBHOOK_SECRET_EMPTY,
+    webhookSecretFrom,
+    webhookSecretRequired,
+} from "./webhook-secret";
 import type { WebhookSetup } from "./webhook-setup";
 import { lacksWebhookSecret, readWebhookSetup } from "./webhook-setup";
 
@@ -114,8 +124,9 @@ export interface ConnectProviderInput {
     keyId: string;
     keySecret: string;
     /**
-     * Webhook signing secret (S5-003) — sealed, never echoed. Required for
-     * Razorpay at the HTTP boundary (`ConnectProviderDto`, DEC-063).
+     * Webhook signing secret (S5-003) — sealed, never echoed. Absent keeps
+     * the one already stored; Razorpay and Stripe are refused when there is
+     * neither (DEC-063).
      */
     webhookSecret?: string;
     /** Stripe only: where customers pay (DEC-208, 8 Nov). Absent keeps what is saved. */
@@ -518,6 +529,15 @@ async function assertCustomerCanPayOnline(
     });
 }
 
+/** Test or live, read from a key's own prefix; "" when it says neither. */
+function keyMode(key: string): string {
+    return key.includes("_test_")
+        ? "test"
+        : key.includes("_live_")
+          ? "live"
+          : "";
+}
+
 @Injectable()
 export class PaymentsService {
     private readonly logger = new Logger(PaymentsService.name);
@@ -528,22 +548,15 @@ export class PaymentsService {
         @Optional() private readonly activation?: ActivationEvents,
     ) {}
 
-    /**
-     * Connect (or re-connect) a provider for the org. `payment:manage`. The
-     * secret is sealed with {@link encryptSecret} and upserted (unique per
-     * org+provider); only the encrypted blob + public key are persisted.
-     * Returns a redacted view.
-     */
-    async connectProvider(
+    /** The provider named, when this business may connect it; else 400. */
+    private async connectable(
         ctx: OrganizationContext,
-        input: ConnectProviderInput,
-    ): Promise<RedactedProvider> {
-        authorize(ctx, "payment:manage");
-
-        const provider = input.provider.toUpperCase();
+        raw: string,
+    ): Promise<string> {
+        const provider = raw.toUpperCase();
         if (!isSupportedProvider(provider)) {
             throw new BadRequestException(
-                `Unsupported payment provider "${input.provider}"`,
+                `Unsupported payment provider "${raw}"`,
             );
         }
 
@@ -570,12 +583,74 @@ export class PaymentsService {
                 field: "provider",
             });
         }
+        return provider;
+    }
+
+    /**
+     * Whether the provider accepts a pair of keys, asked before anything is
+     * typed past them (the connect sheet's first step). `payment:manage`.
+     * The same checks as {@link connectProvider} makes of the keys; nothing
+     * is stored, and the keys are never logged or echoed.
+     */
+    async checkProviderKeys(
+        ctx: OrganizationContext,
+        input: Pick<
+            ConnectProviderInput,
+            "provider" | "keyId" | "keySecret" | "publicKey"
+        >,
+    ): Promise<{ accepted: true }> {
+        authorize(ctx, "payment:manage");
+        const provider = await this.connectable(ctx, input.provider);
+        // Stripe's format check wants its webhook secret too, asked later.
+        if (provider !== "STRIPE") publicKeyFor({ ...input, provider });
+        await assertKeysAccepted(this.factory.get(provider), provider, {
+            keyId: input.keyId,
+            keySecret: input.keySecret,
+        });
+        return { accepted: true };
+    }
+
+    /**
+     * Connect (or re-connect) a provider for the org. `payment:manage`. The
+     * secret is sealed with {@link encryptSecret} and upserted (unique per
+     * org+provider); only the encrypted blob + public key are persisted.
+     * Returns a redacted view.
+     */
+    async connectProvider(
+        ctx: OrganizationContext,
+        input: ConnectProviderInput,
+    ): Promise<RedactedProvider> {
+        authorize(ctx, "payment:manage");
+        const provider = await this.connectable(ctx, input.provider);
+
+        // A change of keys alone keeps the webhook secret already stored;
+        // a provider that signs with its own is refused when there is
+        // neither (DEC-063).
+        const sent = input.webhookSecret?.trim() ?? "";
+        const webhookSecret =
+            sent !== ""
+                ? sent
+                : await this.storedWebhookSecret(
+                      ctx.organizationId,
+                      provider,
+                      input.keyId,
+                  );
+        if (!webhookSecret && needsWebhookSecret(provider)) {
+            throw new BadRequestException({
+                message: webhookSecretRequired(provider),
+                field: "webhookSecret",
+            });
+        }
 
         // Razorpay's checkout opens with the key id, so it is the public key;
         // both it and the secret are checked before anything is stored
         // (DEC-054); Stripe's three values are checked the same way.
         // Throws 400 before any write.
-        const publicKey = publicKeyFor({ ...input, provider });
+        const publicKey = publicKeyFor({
+            ...input,
+            provider,
+            webhookSecret: webhookSecret ?? undefined,
+        });
         // Stripe's choice of page (DEC-208, 8 Nov), kept only when given.
         const checkoutStyle =
             provider === "STRIPE" && input.checkoutStyle
@@ -618,9 +693,7 @@ export class PaymentsService {
             JSON.stringify({
                 keyId: input.keyId,
                 keySecret: input.keySecret,
-                ...(input.webhookSecret
-                    ? { webhookSecret: input.webhookSecret }
-                    : {}),
+                ...(webhookSecret ? { webhookSecret } : {}),
             }),
         );
 
@@ -782,6 +855,112 @@ export class PaymentsService {
             data: { checkoutStyle },
         });
         return redact(updated);
+    }
+
+    /**
+     * Change a connection's webhook signing secret alone. `payment:manage`.
+     * The stored keys are kept as they are, so nothing is asked of the
+     * provider. A missing connection is a 404, a disconnected one a 409.
+     * The secret is sealed with the keys and never returned or logged.
+     */
+    async setWebhookSecret(
+        ctx: OrganizationContext,
+        provider: string,
+        webhookSecret: string,
+    ): Promise<RedactedProvider> {
+        authorize(ctx, "payment:manage");
+        const row = await this.requireOwnedProvider(
+            ctx.organizationId,
+            provider,
+        );
+        const label = providerLabel(row.provider);
+        if (row.status !== "CONNECTED") {
+            throw new ConflictException(`Connect ${label} first.`);
+        }
+        const secret = webhookSecret.trim();
+        if (!secret) {
+            throw new BadRequestException({
+                message: WEBHOOK_SECRET_EMPTY,
+                field: "webhookSecret",
+            });
+        }
+        if (row.provider === "STRIPE") assertStripeWebhookSecret(secret);
+
+        // A blob this API can't open can't be sealed again with a new
+        // secret: the keys have to be entered again.
+        let creds: ProviderCredentials;
+        try {
+            creds = this.openCredentials(row);
+        } catch {
+            throw new ConflictException(
+                `Saroh can't read the saved ${label} keys. Use Change keys to enter them again.`,
+            );
+        }
+        const sealed = encryptSecret(
+            JSON.stringify({
+                keyId: creds.keyId,
+                keySecret: creds.keySecret,
+                webhookSecret: secret,
+            }),
+        );
+        // Only over the blob that was read: keys changed meanwhile are
+        // never put back.
+        const { count } = await prisma.merchantPaymentProvider.updateMany({
+            where: {
+                id: row.id,
+                organizationId: ctx.organizationId,
+                status: "CONNECTED",
+                encryptedCredentials: row.encryptedCredentials,
+            },
+            data: {
+                encryptedCredentials: sealed.ciphertext,
+                credentialsIv: sealed.iv,
+                credentialsAuthTag: sealed.authTag,
+            },
+        });
+        if (count === 0) {
+            throw new ConflictException(
+                `${label}'s connection changed while you were saving. Try again.`,
+            );
+        }
+        return redact({
+            ...row,
+            encryptedCredentials: sealed.ciphertext,
+            credentialsIv: sealed.iv,
+            credentialsAuthTag: sealed.authTag,
+        });
+    }
+
+    /**
+     * The webhook secret already sealed for a connection, for a change of
+     * keys that sends none. Null when there is no row, none was saved, or
+     * the blob can't be opened. Never leaves the server.
+     */
+    private async storedWebhookSecret(
+        organizationId: string,
+        provider: string,
+        newKeyId: string,
+    ): Promise<string | null> {
+        const row = await prisma.merchantPaymentProvider.findUnique({
+            where: { organizationId_provider: { organizationId, provider } },
+        });
+        // A disconnected row's secret may belong to another account: only a
+        // live connection's is kept, and only for keys in the same mode.
+        if (row?.status !== "CONNECTED") return null;
+        try {
+            const creds = JSON.parse(
+                decryptSecret({
+                    ciphertext: row.encryptedCredentials,
+                    iv: row.credentialsIv,
+                    authTag: row.credentialsAuthTag,
+                }),
+            ) as (SealedCredentials & { keyId?: string }) | null;
+            if (keyMode(creds?.keyId ?? "") !== keyMode(newKeyId)) return null;
+            const stored = creds?.webhookSecret?.trim() ?? "";
+            return stored === "" ? null : stored;
+        } catch {
+            return null;
+        }
     }
 
     /**
@@ -2848,8 +3027,9 @@ export class PaymentsService {
      */
     /**
      * Close at the provider each open intent of a booking hold that was let
-     * go or lapsed (DEC-208), so a customer's page still holding one can't
-     * pay for a place that's gone. Only an adapter with `cancelIntent`
+     * go or lapsed (DEC-208), or of a cancelled booking's pay link or
+     * customer's draft (DEC-297), so a customer's page still holding one
+     * can't pay for a place that's gone. Only an adapter with `cancelIntent`
      * (Stripe) is asked; Razorpay and Cashfree orders have nothing to close.
      * Called after the release commits, outside its transaction. An intent
      * the provider closed is marked CANCELLED. Never throws: a failure is

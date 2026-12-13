@@ -15,6 +15,7 @@ import {
     planTakesOnlinePayment,
 } from "../billing/online-payments-plan";
 import { businessTimezone } from "../bookings/staff-availability";
+import { contactEmailForDisplay } from "../contacts/contact-email";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { asksDates, listRange } from "../orders/order-list-filters";
 import { businessPayInstructionsOf } from "../organizations/business-pay-instructions";
@@ -83,7 +84,7 @@ import type {
     InvoiceViewModel,
 } from "./serialize";
 import {
-    contactName,
+    contactFullName,
     INVOICE_DETAIL_SELECT,
     INVOICE_LIST_SELECT,
     serializeInvoice,
@@ -134,6 +135,9 @@ export const PAYMENTS_JUST_CHANGED =
 
 /** A cheque not in the bank yet holds a cancel back (#5). */
 export const CHEQUE_STILL_WAITING = "Wait for the cheque to clear or bounce.";
+/** A booking's draft the customer is paying from their account (DEC-297). */
+export const CUSTOMER_PAYING_DRAFT =
+    "The customer is paying this draft from their booking, so it can't be changed. Issue it as it is, or delete it and make a new invoice.";
 
 /** What the merchant saw when they opened Cancel, checked under the lock. */
 interface CreditSeen {
@@ -719,6 +723,20 @@ export class InvoicesService {
         authorize(ctx, "invoice:write");
         const current = await this.read(ctx.organizationId, id);
         this.assertDraft(current.status, "changed");
+        // A booking's draft the customer is paying from their account
+        // (DEC-297): its checkout charges what it says now, so it never
+        // changes under them.
+        const paying = await prisma.invoice.count({
+            where: {
+                id,
+                organizationId: ctx.organizationId,
+                source: "BOOKING",
+                payTokenHash: { not: null },
+            },
+        });
+        if (paying > 0) {
+            throw new ConflictException(CUSTOMER_PAYING_DRAFT);
+        }
         if (dto.contactId) {
             await this.assertContact(prisma, ctx.organizationId, dto.contactId);
         }
@@ -1673,13 +1691,19 @@ export class InvoicesService {
         tx: Pick<Tx, "contact">,
         organizationId: string,
         contactId: string,
-    ): Promise<{ billToName: string; billToEmail: string }> {
+    ): Promise<{ billToName: string | null; billToEmail: string }> {
         const contact = await tx.contact.findFirst({
             where: { id: contactId, organizationId },
             select: { firstName: true, lastName: true, email: true },
         });
         if (!contact) fieldError("That contact was not found", "contactId");
-        return { billToName: contactName(contact), billToEmail: contact.email };
+        return {
+            // A name, else a real email as before; never words like "No name".
+            billToName:
+                contactFullName(contact) ??
+                contactEmailForDisplay(contact.email),
+            billToEmail: contact.email,
+        };
     }
 
     /** A contact id from the client is checked against the business: a miss is a 404. */

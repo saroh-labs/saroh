@@ -43,6 +43,9 @@ export function isTestKey(keyId: string): boolean {
     return /^(rzp|pk|rk)_test_/.test(keyId.trim());
 }
 
+/** The row's line while no payment update has arrived; its fix is beside it. */
+export const NO_UPDATES_YET = "No payment updates received yet.";
+
 /**
  * The providers row's line about the webhook: when a payment update last
  * arrived — only deliveries whose signature checked out are kept, so one
@@ -56,7 +59,7 @@ export function lastUpdateLine(
     if (!setup) return null;
     const name = providerName(setup.provider);
     if (!setup.lastReceivedAt) {
-        return `No payment updates received yet. Check the webhook in ${name}.`;
+        return NO_UPDATES_YET;
     }
     const at = new Date(setup.lastReceivedAt);
     if (Number.isNaN(at.getTime())) return null;

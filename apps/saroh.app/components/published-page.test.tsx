@@ -20,6 +20,7 @@ vi.mock("@/app/[domain]/account/actions", () => ({
     requestSignInCode: vi.fn(),
     verifySignInCode: vi.fn(),
 }));
+vi.mock("@/app/[domain]/account/sign-in-api", () => ({ SIGN_IN_API: {} }));
 vi.mock("@/app/[domain]/account/messages/actions", () => ({
     sendMessage: vi.fn(),
 }));

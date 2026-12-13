@@ -35,6 +35,9 @@ const STRIP = [
  * each tried live on every page with Keep or Cancel. A paid colourway is
  * refused in place (DEC-177).
  *
+ * Outside the editor (Website › Look and colours) there is no page to try
+ * a palette on: without `onTry` a row is chosen, then Keep or Cancel.
+ *
  * shortcut: only the site's colourways are offered, pending the owner's
  * answer on "any palette on any look".
  */
@@ -52,7 +55,7 @@ export function SiteColoursCard({
     rules?: StyleChoiceRules;
     readOnly?: boolean;
     onChange: (next: SiteStyle) => void;
-    onTry: (next: SiteStyle | null) => void;
+    onTry?: (next: SiteStyle | null) => void;
     /** Change, when the look has no colourways: Brand's colours. */
     onBrand?: () => void;
 }) {
@@ -71,7 +74,7 @@ export function SiteColoursCard({
 
     const stop = () => {
         setTrying(null);
-        onTry(null);
+        onTry?.(null);
     };
     const tryOn = (cw: StyleColourway) => {
         if (rules.refuses("colourway", cw.id)) {
@@ -80,7 +83,7 @@ export function SiteColoursCard({
         }
         setRefused(null);
         setTrying(cw);
-        onTry(inColourway(style, cw));
+        onTry?.(inColourway(style, cw));
     };
 
     return (
@@ -198,9 +201,11 @@ export function SiteColoursCard({
                     {trying ? (
                         <Notice tone="neutral" className="grid gap-2 text-xs">
                             <span>
-                                Trying {trying.name} on every page. Buttons on a
-                                site colour follow. A custom button keeps its
-                                colour.
+                                {onTry
+                                    ? `Trying ${trying.name} on every page.`
+                                    : `Keep puts ${trying.name} on every page of your draft.`}{" "}
+                                Buttons on a site colour follow. A custom button
+                                keeps its colour.
                             </span>
                             <div className="flex gap-2">
                                 <Button

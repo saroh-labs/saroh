@@ -28,7 +28,9 @@ import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
 import { PlanWay } from "@/components/billing/plan-way";
 import type { StatusTone } from "@/components/shared/lists/status-badge";
 import { StatusBadge } from "@/components/shared/lists/status-badge";
+import { webhookFor } from "@/lib/providers/webhook";
 import { CopyButton } from "@saroh/ui/copy-button";
+import { PaymentWebhookSheet } from "./payment-webhook-sheet";
 import { ProviderSetupSheet } from "./provider-setup-sheet";
 
 /*
@@ -99,13 +101,26 @@ export function ProviderRowView({
     const save = useSettingsSave();
     const [open, setOpen] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    // The webhook on its own: its address, events and signing secret.
+    const [webhookOpen, setWebhookOpen] = useState(false);
     const detailsId = useId();
     const connected = entry.state === "CONNECTED";
     const available = entry.state === "NOT_CONNECTED";
     // Connected but not working yet: its keys are entered again right here.
     const attention = entry.state === "ATTENTION";
     // Details has something to show: a reference, or the way to change keys.
-    const hasDetails = entry.refs.length > 0 || connected;
+    const hasDetails =
+        entry.refs.length > 0 || connected || Boolean(entry.fixesWebhook);
+    // The connected payment provider whose webhook this row can open.
+    const webhookOf =
+        entry.target?.kind === "payments"
+            ? payments.find(
+                  (p) =>
+                      p.provider === entry.setup.provider &&
+                      p.status === "CONNECTED",
+              )
+            : undefined;
+    const asksSecret = webhookOf && webhookOf.provider !== "CASHFREE";
 
     const setupDialog = (trigger: string, urgent: boolean) =>
         entry.setup.kind === "payments" ? (
@@ -173,11 +188,42 @@ export function ProviderRowView({
                         {entry.note ? (
                             <p className="text-pretty text-[12px] leading-[1.45] text-muted-foreground">
                                 {entry.note}
+                                {entry.noteLink ? (
+                                    <>
+                                        {" "}
+                                        <Button
+                                            asChild
+                                            variant="link"
+                                            size="inline"
+                                        >
+                                            <IntentLink
+                                                href={entry.noteLink.href}
+                                            >
+                                                {entry.noteLink.label}
+                                            </IntentLink>
+                                        </Button>
+                                        .
+                                    </>
+                                ) : null}
                             </p>
                         ) : null}
                         {entry.update ? (
                             <p className="mt-0.5 text-pretty text-[12px] leading-[1.45] text-muted-foreground">
                                 {entry.update}
+                                {entry.checkWebhook && webhookOf ? (
+                                    <>
+                                        {" "}
+                                        <Button
+                                            type="button"
+                                            variant="link"
+                                            size="inline"
+                                            onClick={() => setWebhookOpen(true)}
+                                        >
+                                            {entry.checkWebhook}
+                                        </Button>
+                                        .
+                                    </>
+                                ) : null}
                             </p>
                         ) : null}
                     </div>
@@ -214,9 +260,20 @@ export function ProviderRowView({
                     ) : null}
                     {/* The one thing this row needs, so the one solid
                         button on it. */}
-                    {attention
-                        ? setupDialog(entry.fix ?? "Enter keys again", true)
-                        : null}
+                    {attention && entry.fixesWebhook && webhookOf ? (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="brand"
+                            className="cursor-pointer"
+                            aria-label={`${entry.fix} ${entry.name}`}
+                            onClick={() => setWebhookOpen(true)}
+                        >
+                            {entry.fix}
+                        </Button>
+                    ) : attention ? (
+                        setupDialog(entry.fix ?? "Enter keys again", true)
+                    ) : null}
                     {entry.manageHref ? (
                         <Button asChild variant="outline" size="sm">
                             <a
@@ -268,10 +325,34 @@ export function ProviderRowView({
                     {entry.refs.map((ref) => (
                         <RefLine key={ref.code} {...ref} />
                     ))}
-                    {connected ? (
-                        <div>{setupDialog("Change keys", false)}</div>
+                    {connected || (entry.fixesWebhook && webhookOf) ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {setupDialog("Change keys", false)}
+                            {connected && webhookOf ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="cursor-pointer"
+                                    aria-label={`${asksSecret ? "Change webhook secret" : "Webhook details"} ${entry.name}`}
+                                    onClick={() => setWebhookOpen(true)}
+                                >
+                                    {asksSecret
+                                        ? "Change webhook secret"
+                                        : "Webhook details"}
+                                </Button>
+                            ) : null}
+                        </div>
                     ) : null}
                 </div>
+            ) : null}
+
+            {webhookOpen && webhookOf ? (
+                <PaymentWebhookSheet
+                    current={webhookOf}
+                    setup={webhookFor(webhooks, webhookOf.provider)}
+                    onClose={() => setWebhookOpen(false)}
+                />
             ) : null}
 
             {confirming ? (
@@ -358,7 +439,7 @@ function RefLine({ label, code }: ProviderRef) {
     return (
         <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-muted-foreground">{label}</span>
-            <code className="break-all rounded-md bg-muted px-[7px] py-0.5 font-mono text-[12px] text-foreground">
+            <code className="min-w-0 break-all rounded-md bg-muted px-[7px] py-0.5 font-mono text-[12px] text-foreground">
                 {code}
             </code>
             <CopyButton

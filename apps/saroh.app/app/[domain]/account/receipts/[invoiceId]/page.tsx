@@ -52,6 +52,9 @@ export default async function ReceiptPage({
             />
         );
     }
+    // A receipt is paid, so numbered; only a draft has none (DEC-297).
+    const { number } = result.receipt;
+    if (!number) notFound();
     return (
         <div>
             <BackLink href="/account/me">Your details</BackLink>
@@ -62,7 +65,7 @@ export default async function ReceiptPage({
             >
                 <InvoiceCopyActions
                     pdfHref={receiptPdfHref(invoiceId)}
-                    number={result.receipt.number}
+                    number={number}
                     primary
                 />
             </div>

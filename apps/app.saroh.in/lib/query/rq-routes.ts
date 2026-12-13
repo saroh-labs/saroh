@@ -87,6 +87,7 @@ export const RQ_ROUTES: readonly string[] = [
     "/sites/[siteId]/forms",
     "/sites/[siteId]/forms/[formId]",
     "/sites/[siteId]/reach/links",
+    "/sites/[siteId]/look",
     "/sites/[siteId]/versions",
     "/sites/[siteId]/versions/[publicationId]",
     "/sites/[siteId]/releases/[releaseId]",

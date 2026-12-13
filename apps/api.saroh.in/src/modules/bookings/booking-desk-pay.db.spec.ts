@@ -21,6 +21,7 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { recordOnlinePaymentInTx } from "../invoices/invoice-ledger";
 import { InvoicesService } from "../invoices/invoices.service";
 import { hashPayToken } from "../invoices/pay-token";
+import { bookingPayLinkInTx } from "./booking-pay-link";
 import { BookingsService } from "./bookings.service";
 import { DESK_REFUSED } from "./desk-take";
 
@@ -450,6 +451,36 @@ describe("taking payment at the desk (P2, real database)", () => {
         await expect(
             prisma.invoicePayment.count({ where: { invoiceId: issued!.id } }),
         ).resolves.toBe(1);
+    });
+
+    it("the customer's draft (they pressed Pay in their account): numbered and paid at the desk, never a second invoice (DEC-297)", async () => {
+        const booking = await book({ paidWith: null });
+        const asked = await prisma.$transaction((tx) =>
+            bookingPayLinkInTx(tx, {
+                organizationId: owner.organizationId,
+                bookingId: booking.id,
+                actorUserId: null,
+                now: NOW,
+                draft: true,
+            }),
+        );
+
+        const paid = await take(owner, booking.id, {
+            method: "CASH",
+            amountCents: 50_000,
+        });
+        expect(paid.invoiceId).toBe(asked.invoiceId);
+        expect(paid.number).toBeTruthy();
+        const invoices = await prisma.invoice.findMany({
+            where: { bookingId: booking.id },
+        });
+        expect(invoices).toHaveLength(1);
+        expect(invoices[0]).toMatchObject({
+            status: "PAID",
+            paymentMethod: "CASH",
+            payTokenHash: null,
+            number: paid.number,
+        });
     });
 
     it("a pay link out on an invoice part paid by hand: the desk takes only what is left (DEC-173)", async () => {

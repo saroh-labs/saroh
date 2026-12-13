@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SiteDetail } from "@/lib/sites/service";
 import type { SiteAddress } from "@/lib/sites/share-links";
 
+import { WebsiteAreaProvider } from "@/components/sites/website-area";
+
 import { SiteSettings } from "./site-settings";
 import { SiteSettingsRead } from "./site-settings-read";
 
@@ -25,6 +27,12 @@ vi.mock("@/lib/sites/actions", () => ({
     updateSiteNavigation: vi.fn(),
     updateSiteSettings: vi.fn(),
     setPublishNeedsApproval: vi.fn(),
+}));
+// The address row's Change opens the web address dialog in place.
+vi.mock("@/lib/organizations/web-address-actions", () => ({
+    readWebAddressAction: vi.fn(),
+    checkWebAddress: vi.fn(),
+    saveWebAddress: vi.fn(),
 }));
 // The address row's QR button: its panel reads only when opened.
 vi.mock("@/lib/qr/actions", () => ({
@@ -184,5 +192,76 @@ describe("the settings' side list", () => {
         expect(selected()).toBe("Search and sharing");
         expect(document.querySelector('[role="dialog"]')).toBe(null);
         expect(document.activeElement?.id).toBe("settings-description");
+    });
+});
+
+/*
+ * In the Website area the area's menu lists the groups (owner, 9 Dec 2026:
+ * one menu, not two): Settings draws no list and no select of its own, and
+ * shows the group the address names.
+ */
+describe("in the Website area, the groups are the area's menu's", () => {
+    const author = {
+        ...site,
+        can: { ...site.can, edit: true },
+    };
+    const draw = (which: SiteDetail, read = false) =>
+        act(() =>
+            root.render(
+                <WebsiteAreaProvider on>
+                    {read ? (
+                        <SiteSettingsRead site={which} address={address} />
+                    ) : (
+                        <SiteSettings site={which} address={address} />
+                    )}
+                </WebsiteAreaProvider>,
+            ),
+        );
+    const open = () =>
+        Array.from(
+            host.querySelectorAll<HTMLElement>(
+                '[id^="settings-panel-"]:not([hidden])',
+            ),
+            (p) => p.id,
+        );
+
+    it("draws no list and no select, and opens the group the address names", () => {
+        draw(author);
+        expect(host.querySelector('[role="tablist"]')).toBe(null);
+        expect(host.querySelector('[role="combobox"]')).toBe(null);
+        expect(open()).toEqual(["settings-panel-address"]);
+        act(() => root.unmount());
+
+        window.history.replaceState(
+            null,
+            "",
+            "/sites/site_rye/settings?section=menu-and-footer",
+        );
+        root = createRoot(host);
+        draw(author);
+        expect(open()).toEqual(["settings-panel-menu-and-footer"]);
+        act(() => root.unmount());
+        root = createRoot(host);
+        draw(author, true);
+        expect(host.querySelector('[role="tablist"]')).toBe(null);
+        expect(open()).toEqual(["settings-panel-menu-and-footer"]);
+    });
+
+    it("still jumps from a checklist step to its group, in the address", async () => {
+        draw(author);
+        const write = host.querySelector<HTMLAnchorElement>(
+            '[data-step="description"] a',
+        );
+        await act(async () => {
+            write?.click();
+            await new Promise((r) => requestAnimationFrame(r));
+        });
+        expect(open()).toEqual(["settings-panel-search-and-sharing"]);
+        expect(window.location.search).toBe("?section=search-and-sharing");
+    });
+
+    it("keeps the list for someone the menu offers no Settings rows", () => {
+        draw(site, true);
+        expect(host.querySelector('[role="tablist"]')).not.toBe(null);
     });
 });

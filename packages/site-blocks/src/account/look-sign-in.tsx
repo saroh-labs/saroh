@@ -87,6 +87,7 @@ export function LookSignIn({
                         options={options}
                         api={api}
                         handle={code}
+                        askName
                         onSent={setSent}
                         onSignedIn={() => {
                             setDone(true);

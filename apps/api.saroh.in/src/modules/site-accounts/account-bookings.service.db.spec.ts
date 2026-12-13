@@ -20,6 +20,7 @@ import { AllExceptionsFilter } from "../../common/filters/all-exceptions.filter"
 import { OrgRlsInterceptor } from "../../common/interceptors/org-rls.interceptor";
 import { validationPipeOptions } from "../../common/validation";
 import { env } from "../../env";
+import { bookingPayLinkInTx } from "../bookings/booking-pay-link";
 import { startTreatmentInTx } from "../bookings/visits";
 import type { PaymentsService } from "../payments/payments.service";
 import { AccountBookingsTabController } from "./account-bookings-tab.controller";
@@ -56,10 +57,16 @@ function dayAt(days: number, hour: number): Date {
 const sent: { to: string; code: string }[] = [];
 const refundsSent: string[] = [];
 /** The provider takes every refund and says it is being confirmed. */
+/** Bookings whose open checkouts a cancel asked to close (DEC-297). */
+const checkoutsClosed: string[] = [];
 const payments = {
     sendAutomaticRefund: (_org: string, refundId: string) => {
         refundsSent.push(refundId);
         return Promise.resolve({ status: "PENDING", beingConfirmed: true });
+    },
+    cancelHoldIntents: (bookingId: string) => {
+        checkoutsClosed.push(bookingId);
+        return Promise.resolve();
     },
 } as unknown as PaymentsService;
 const service = new AccountBookingsService(payments);
@@ -779,6 +786,38 @@ describe("the account's Bookings (A6)", () => {
                 where: { organizationId: c.organizationId },
             }),
         ).toBe(0);
+    });
+
+    it("cancelling voids the draft they asked to pay, and closes its open checkouts (DEC-297)", async () => {
+        const c = await clinic();
+        const me = await signIn(c.host);
+        const b = await booking(c, me.account.contactId, {
+            startAt: dayAt(5, 10),
+        });
+        const asked = await prisma.$transaction((tx) =>
+            bookingPayLinkInTx(tx, {
+                organizationId: c.organizationId,
+                bookingId: b.id,
+                actorUserId: null,
+                now: new Date(),
+                draft: true,
+            }),
+        );
+
+        await service.cancel(me.ctx, b.id);
+
+        await expect(
+            prisma.invoice.findUniqueOrThrow({
+                where: { id: asked.invoiceId },
+            }),
+        ).resolves.toMatchObject({ status: "VOID", payTokenHash: null });
+        expect(checkoutsClosed).toContain(b.id);
+        // A booking with nothing to retire closes nothing.
+        const plain = await booking(c, me.account.contactId, {
+            startAt: dayAt(6, 10),
+        });
+        await service.cancel(me.ctx, plain.id);
+        expect(checkoutsClosed).not.toContain(plain.id);
     });
 
     it("a cancel in time refunds what was paid online once; a business that doesn't refund keeps it", async () => {

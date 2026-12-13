@@ -8,13 +8,8 @@ import {
     reachOf,
 } from "@saroh/site-blocks";
 
-import {
-    loadSignInOptions,
-    requestPhoneSignInCode,
-    requestSignInCode,
-    verifyPhoneSignInCode,
-    verifySignInCode,
-} from "@/app/[domain]/account/actions";
+import { loadSignInOptions } from "@/app/[domain]/account/actions";
+import { SIGN_IN_API } from "@/app/[domain]/account/sign-in-api";
 
 import { VisitStep } from "@/components/visit-step";
 import { accountAreaOn } from "@/lib/account-area";
@@ -84,12 +79,7 @@ export default async function ShopOrderPage({
                     variant="page"
                     customer={null}
                     businessName={businessName}
-                    api={{
-                        requestCode: requestSignInCode,
-                        verifyCode: verifySignInCode,
-                        requestPhoneCode: requestPhoneSignInCode,
-                        verifyPhoneCode: verifyPhoneSignInCode,
-                    }}
+                    api={SIGN_IN_API}
                     loadOptions={loadSignInOptions}
                 />
             ) : null,

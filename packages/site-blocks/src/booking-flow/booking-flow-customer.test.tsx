@@ -320,3 +320,63 @@ describe("the header's Sign in during a booking", () => {
         expect(screen.getByLabelText("Email")).toHaveFocus();
     });
 });
+
+describe("a reload on Your details with the booking kept", () => {
+    it("stays on the step: the address keeps its day and time while the times are read", async () => {
+        const address =
+            "/book?service=svc_pt&date=2026-09-20&start=07%3A00&step=details";
+        window.history.replaceState(null, "", address);
+        window.sessionStorage.setItem(
+            "saroh.booking-draft",
+            JSON.stringify({
+                search: draftSearch(address.slice("/book".length)),
+                serviceId: "svc_pt",
+                skip: 0,
+                person: null,
+                startAt: "2026-09-20T01:30:00.000Z",
+                where: null,
+                pay: null,
+                hadNote: false,
+                savedAt: Date.now(),
+            }),
+        );
+        let answer: (r: Response) => void = () => undefined;
+        globalThis.fetch = vi.fn(
+            () =>
+                new Promise<Response>((done) => {
+                    answer = done;
+                }),
+        );
+        const seen: string[] = [];
+        const replace = window.history.replaceState.bind(window.history);
+        const spy = vi
+            .spyOn(window.history, "replaceState")
+            .mockImplementation((data, unused, url) => {
+                if (url) seen.push(String(url));
+                replace(data, unused, url);
+            });
+        try {
+            render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl={API}
+                    account={account()}
+                    initialServiceId="svc_pt"
+                    initialDate="2026-09-20"
+                    initialStart="07:00"
+                    initialStep="details"
+                />,
+            );
+            // The times not read yet: the address is the one reloaded.
+            await new Promise((r) => setTimeout(r, 20));
+            expect(seen.filter((u) => u.includes("step=when"))).toEqual([]);
+            answer(json(ONE_DAYS));
+            await new Promise((r) => setTimeout(r, 20));
+            expect(seen.filter((u) => u.includes("step=when"))).toEqual([]);
+            expect(window.location.search).toContain("start=07%3A00");
+        } finally {
+            spy.mockRestore();
+        }
+    });
+});

@@ -267,8 +267,13 @@ export async function prepareSiteFont(siteId: string, family: string) {
     return prepareSiteFontApi(siteId, family);
 }
 
-export async function updateSiteStyle(siteId: string, style: SiteStyle) {
-    return updateSiteStyleApi(siteId, style);
+export async function updateSiteStyle(
+    siteId: string,
+    style: SiteStyle,
+    /** The tab's business, from a React Query screen (DEC-259). */
+    orgId?: string,
+) {
+    return writeAsOrgIfSent(orgId, () => updateSiteStyleApi(siteId, style));
 }
 
 export async function updateSiteNavigation(

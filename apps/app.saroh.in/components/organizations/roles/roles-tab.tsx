@@ -86,7 +86,7 @@ export function RolesTab({
         <div className="flex flex-wrap items-start gap-5">
             {/* Sticks under the top bar, so switching roles never means
                 scrolling back up past fifty-odd permissions to find the list. */}
-            <div className="min-w-0 max-w-[300px] flex-[0_1_262px] self-start overflow-hidden rounded-xl border border-border lg:sticky lg:top-[77px]">
+            <div className="min-w-0 max-w-[300px] flex-[0_1_262px] self-start overflow-hidden rounded-xl border border-border lg:sticky lg:top-[calc(var(--sticky-top,61px)+16px)] lg:max-h-[calc(100dvh-93px)] lg:overflow-y-auto">
                 <ListSection label="Roles">
                     {builtIns.map((role) => (
                         <RoleRow

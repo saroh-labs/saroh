@@ -5,7 +5,12 @@ import { expect, test } from "@playwright/test";
 import { phone as aPhone } from "../fixtures/own-data";
 import { setNorthwindLook } from "../fixtures/site-look";
 import { urls } from "../playwright.config";
-import { asNewVisitor, lastCode, readSiteCode } from "./site-codes";
+import {
+    asNewVisitor,
+    giveNameInline,
+    lastCode,
+    readSiteCode,
+} from "./site-codes";
 
 /**
  * Each look's chrome in a browser (DEC-172, plan U5, #1092): the header,
@@ -298,6 +303,8 @@ test.describe("each look's chrome", { tag: "@serial" }, () => {
             await frame
                 .getByLabel("Code", { exact: true })
                 .fill(await readSiteCode(email, before));
+            // New here: their name, asked once.
+            await giveNameInline(frame, "Asha Sample");
             await expect(
                 page.locator('nav[aria-label="Account pages"]').filter({
                     visible: true,

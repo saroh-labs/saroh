@@ -1638,8 +1638,32 @@ options, items, more }` and a sentence with the count, the first
   (`lockBookingInTx`), the webhook's order. The other way round, a release
   and a payment arriving together deadlock (#508).
 - **Hold drafts are not the business's paper**: `NOT_A_BOOKING_HOLD` keeps
-  an unnumbered booking invoice — and an unnumbered online pack draft
-  (A11, below) — out of the invoice list and customer paper.
+  an unnumbered booking invoice of a booking not CONFIRMED — and an
+  unnumbered online pack draft (A11, below) — out of the invoice list and
+  customer paper.
+- **An invoice is numbered once the business sends it, paid or not**
+  (DEC-297). The customer's "Pay ₹X" on a confirmed booking in their account
+  (`site-accounts/account-booking-pay.ts`) calls `bookingPayLinkInTx` with
+  `draft: true`: an invoice the business already sent is re-linked as it is;
+  else the booking's own DRAFT (source BOOKING, no number, no issue or due
+  date) carries the token, made once and found again. Told apart from a
+  hold by its booking's status: CONFIRMED, never PENDING. Paid, the
+  webhook's `confirmHoldInTx` numbers and issues it at the payment's date,
+  pays it through the ledger and answers `billed`, and the webhook marks
+  the booking paid (`markBookingPaidInTx`) — no hold confirm, notice or
+  calendar push. The pay page (`invoicePaper`) serves it owed with
+  `number: null`; it pays as an issued invoice does (`assertPaysOnline`, no
+  hold window, a Stripe session of the usual life). The business sending it
+  numbers that same draft: "Send a pay link", Issue on Invoices (where it is
+  listed as a draft, but never edited while the customer holds its link:
+  `CUSTOMER_PAYING_DRAFT`), or "Take ₹X" at the desk. Cancelling the booking
+  voids it with its token (`retirePayLinkInTx`) and closes its open
+  checkouts after the commit (`cancelHoldIntents`, team and customer
+  cancel alike); a payment already under way is recorded as owed back. A
+  payment that lands after a pack or membership paid the booking
+  (`already-paid`), or for other than the draft asks (`amount-changed`),
+  leaves it a draft and is `CAPTURED_NEEDS_REFUND` (`PAID`,
+  `AMOUNT_MISMATCH`), never a rolled-back webhook.
 - **The price is the service's, on the server.** It is the amount to pay
   as the business charges it (`service-price.ts`: the typed price, or with
   GST added), frozen in the booking's snapshot. The book request has no

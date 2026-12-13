@@ -14,12 +14,6 @@ import {
     townOf,
 } from "@saroh/site-blocks";
 
-import {
-    requestPhoneSignInCode,
-    requestSignInCode,
-    verifyPhoneSignInCode,
-    verifySignInCode,
-} from "@/app/[domain]/account/actions";
 import { sendMessage } from "@/app/[domain]/account/messages/actions";
 import {
     buyPack,
@@ -28,6 +22,7 @@ import {
     packPayment,
     planJoinStanding,
 } from "@/app/[domain]/account/plan/actions";
+import { SIGN_IN_API } from "@/app/[domain]/account/sign-in-api";
 import { creditFor } from "@/app/[domain]/book/actions";
 import { accountAreaOn } from "@/lib/account-area";
 import { publicApiUrl } from "@/lib/api-url";
@@ -212,12 +207,7 @@ async function pricesActions(
             phone: null,
             challenge: { required: false, siteKey: null },
         },
-        signIn: {
-            requestCode: requestSignInCode,
-            verifyCode: verifySignInCode,
-            requestPhoneCode: requestPhoneSignInCode,
-            verifyPhoneCode: verifyPhoneSignInCode,
-        },
+        signIn: SIGN_IN_API,
         join: {
             join: joinPlan,
             standing: planJoinStanding,

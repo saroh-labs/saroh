@@ -44,6 +44,12 @@ vi.mock("@/lib/sites/actions", () => ({
     updateSiteNavigation: vi.fn(),
     setPublishNeedsApproval: vi.fn(),
 }));
+// The address row's Change opens the web address dialog in place.
+vi.mock("@/lib/organizations/web-address-actions", () => ({
+    readWebAddressAction: vi.fn(),
+    checkWebAddress: vi.fn(),
+    saveWebAddress: vi.fn(),
+}));
 vi.mock("@/lib/qr/actions", () => ({
     openQrPanel: vi.fn(),
     makeQrPanelCode: vi.fn(),

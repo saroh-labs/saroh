@@ -51,7 +51,8 @@ export interface PayInvoiceLine {
 /** Exactly what the API's allow-list sends; nothing else is read. */
 export interface PayInvoice {
     businessName: string;
-    number: string;
+    /** Null on a booking's draft the customer asked to pay (DEC-297). */
+    number: string | null;
     issuedAt: string | null;
     dueAt: string | null;
     lines: PayInvoiceLine[];
@@ -247,7 +248,7 @@ export function isPayInvoice(v: unknown): v is PayInvoice {
     return (
         isRecord(v) &&
         isString(v.businessName) &&
-        isString(v.number) &&
+        isNullableString(v.number) &&
         isNullableString(v.issuedAt) &&
         isNullableString(v.dueAt) &&
         Array.isArray(v.lines) &&

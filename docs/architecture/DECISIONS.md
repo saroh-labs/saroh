@@ -3768,6 +3768,33 @@ yearly offer price
 - B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
 - No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
 - Plan: private, saroh-internal `plans/api-without-website/plan.md`.
+## DEC-292 Website opens a business's only site straight away
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · an exception to DEC-259's "never a redirect", for `/sites` only
+
+- Context: with the Website area on, `/sites` was All sites for everyone, read in the browser. A business has one site (DEC-230), so the list was one card to press before every visit.
+- Decision: **with exactly one site, `/sites` redirects on the server to that site's Overview.** With none or with two or more, All sites shows as before. A list that can't be read is never a redirect: All sites says so in its place.
+- Unchanged: links to `/sites` from inside the area (breadcrumbs, "Back to the website") land on the Overview for a one-site business; the switcher's All sites row is only drawn with several sites. With the area off, `/sites` forwards to Pages as it did.
+- With it (owner, 9 Dec 2026: an option does its job on its screen): the area has one menu. Settings' seven groups are rows in the area's own list (Web address, Search and sharing and Social under Reach; Menu and footer, Shop, Tracking and Advanced under People and settings) and Settings draws no list of its own there; Look and colours and Logo open the site's Look screen, and the web address's Change opens its dialog on Settings' Web address group, in place.
+- Rules: `apps/app.saroh.in/app/(shell)/sites/page.tsx`, `lib/sites/default-site.ts` (`onlySite`), `components/sites/shell/group-map.ts`, `components/sites/settings/settings-sections.tsx` (`inMenu`).
+
+## DEC-293 Membership plans leaves the menu's What you offer
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · amends DEC-262
+
+- Decision: **the "Membership plans" row is removed from What you offer.** Memberships under Money keeps the Plans tab, the same page, and a plan's own pages light Memberships. Breadcrumbs and links to `?tab=plans` are unchanged.
+- Rules: `apps/app.saroh.in/components/shared/navigation/nav-items.tsx` (`NAV_GROUPS`, `NAV_HOMES`).
+
+## DEC-294 A site customer gives their name once, right after signing in
+
+**Status: Accepted — 2026-12-09** · owner (8 Dec 2026: "yes we should add the name too"; 9 Dec 2026: ask after sign-in, and save it)
+
+- Context: no sign-in on a business's site asked for a name, so someone who signed in by code and then joined a membership, bought a class pack, ordered for pick-up or sent an enquiry reached the business as an email address.
+- Decision: **a customer whose contact has no name is asked for it in one step right after signing in, and it is saved to their contact.** A customer who already has a name is never asked. Closing the step carries on without a name, and they are asked at their next sign-in.
+- Unchanged: the booking page keeps its own Your details step, which already asks for a missing name, so it does not show this step.
+- With it: the waitlist saves the name it asks for, a join or pack purchase never stores an email as the bill-to name, and a placeholder address never shows as a name in the merchant app.
+- Rules: `packages/site-blocks/src/account/name-step.tsx`, `apps/api.saroh.in/src/modules/site-accounts` (`PATCH public/site-accounts/me/name`), `apps/api.saroh.in/src/modules/invoices/serialize.ts` (`contactName`).
+
 ## DEC-295 One publishable template, Complete, and everything on it configurable
 
 **Status: Accepted — 2026-12-10** · owner (10 Dec 2026) · builds on DEC-237, DEC-253, DEC-254, DEC-288, DEC-289
@@ -3785,3 +3812,27 @@ yearly offer price
     - **Only Quiet is offered** (owner, 10 Dec), the Complete template's look: Folio, Live and Classic are hidden, never removed (`HIDDEN_LOOKS` in `@saroh/block-contract`); a site keeps the one it has, draft or live, and the API refuses switching to a hidden one.
     - **The footer shows the site's main action** (owner, 10 Dec): whatever the header's is, Book, Order or Contact us, with its link and the merchant's words for it (`chrome.words.action`), as an outline in the `columns` footer. The merchant can turn it off with one switch beside the footer layouts (`chrome.footerAction: false`; absent is shown), free on every plan (KTD-6b). `band`, `line` and `address` draw none: their boards have no place for it.
 - Rules: to be written in the plan for this work.
+
+## DEC-298 A payment provider is connected one step at a time
+
+**Status: Accepted — 2026-12-11** · owner (9 Dec 2026: design the stepped sheet, #36; 11 Dec 2026: "go with your recommendations and build it", and show the address and secrets in full with a Show button)
+
+- Context: the connect sheet held the keys, the webhook form and the signing secret in one column, with a provider picker and the connected list above them. A wrong key was only refused after every field was filled, and the address and a generated secret were clipped in one-line boxes.
+- Decision: **each provider's row opens a sheet for that provider alone, a step at a time: the keys, where it sends payment updates, its signing secret where it has one, and for Stripe where customers pay.** Razorpay is three steps, Cashfree two, Stripe four. Continue on the keys asks the provider whether it accepts them (`POST payment-providers/check`, which stores nothing), so a wrong key is said on its own step. Nothing is saved until the last step, and closing a sheet with something typed asks first (the frame's own rule).
+- With it: the address shows in full on as many lines as it needs, with Copy address under it. Every secret field has Show and Hide, and a generated secret shows in full. A new connection ends on "is connected", and the page reads it when the sheet closes.
+- Changing a connected provider's keys is one step: its webhook and secret stay (DEC-063). Keys of the other mode (test or live) open all the steps, because the saved secret is not carried across modes.
+- Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
+- Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
+- Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
+## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
+
+**Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023
+
+- Context: "Pay ₹X" on a booking in the customer's account (10 Dec) asked the team's "Send a pay link" for them, which issued a numbered invoice. A customer merely pressing Pay made the business issue paper, with a number, before any money and without the business sending anything.
+- Decision:
+    - **An invoice takes its number when the business sends it** — "Send a pay link", Issue or Send on Invoices, taking it at the desk — whether it is paid or not.
+    - **A customer asking to pay makes a draft.** With no invoice sent, the booking's own draft (no number, no dates) carries the pay link; asking again finds the same draft. An invoice the business already sent is the one paid, unchanged.
+    - **The money is checked when it arrives**: the draft is numbered and issued at the payment's date, paid, and the booking reads paid. Nothing is owed back for it.
+    - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
+    - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
+- Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.

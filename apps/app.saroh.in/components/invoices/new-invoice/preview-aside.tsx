@@ -29,8 +29,8 @@ export function PreviewAside({
             aria-labelledby={`${id}-title`}
             className={
                 open
-                    ? "min-w-0 lg:sticky lg:top-3"
-                    : "min-w-0 max-sm:hidden lg:sticky lg:top-3"
+                    ? "min-w-0 lg:sticky lg:top-[calc(var(--sticky-top,61px)+16px)]"
+                    : "min-w-0 max-sm:hidden lg:sticky lg:top-[calc(var(--sticky-top,61px)+16px)]"
             }
         >
             <h2 data-ph-unmask="" id={`${id}-title`} className="label mb-2">

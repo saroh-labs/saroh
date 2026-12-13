@@ -25,10 +25,12 @@ import { dueView } from "./account-bookings-view";
  * "Pay ₹X" on a booking from the customer's account (owner, 10 Dec): what
  * is still due on it, paid online through the business's own pay page. It
  * is the team's "Send a pay link" (`bookings/booking-pay-link.ts`) asked by
- * the customer: the booking's invoice issued (or the one already out found
- * again) with a fresh pay token, and the link is `/pay/<token>`, the page
- * every invoice link opens. The webhook marks it paid as it does the
- * team's link, so nothing new takes money.
+ * the customer, with one difference (DEC-297): an invoice is numbered only
+ * once the business sends it. The invoice the business already sent is
+ * found again; else the booking's draft (no number) carries a fresh pay
+ * token, and takes its number when the money arrives. The link is
+ * `/pay/<token>`, the page every invoice link opens. The webhook pays it as
+ * it does a hold's draft, so nothing new takes money.
  *
  * - Only the signed-in customer's own booking in that business: another
  *   customer's, or a pay-now hold, is a 404.
@@ -37,11 +39,11 @@ import { dueView } from "./account-bookings-view";
  *   is written (the transaction rolls back).
  * - Only while the business takes money online: Payments on, the plan's
  *   online payments, and a provider that opens the checkout.
- * - Only a booking paid by its own invoice: none yet, or the one issued
- *   and not paid. A deposit's balance (a supplementary invoice against a
- *   paid deposit) is not paid online here.
- * - Asking again finds the same invoice (no second bill); the link before
- *   stops working. Counted per account and per booking.
+ * - Only a booking paid by its own invoice: none yet, its draft, or the one
+ *   issued and not paid. A deposit's balance (a supplementary invoice
+ *   against a paid deposit) is not paid online here.
+ * - Asking again finds the same invoice or draft (no second bill); the link
+ *   before stops working. Counted per account and per booking.
  */
 
 /** Said when it can't be paid online now (409). */
@@ -104,7 +106,9 @@ export async function takesBookingPayOnline(
 
 /**
  * Whether this row's due can be paid by its own invoice's link: something
- * is due, and its only paper is none yet or the one invoice issued.
+ * is due, and its only paper is none yet or the one invoice issued. Its
+ * draft (DEC-297) is not paper, so it is not in the row and asking again
+ * finds it.
  */
 export function payableByLink(
     row: Pick<Row, "status" | "invoices">,
@@ -164,6 +168,7 @@ export async function payBookingLink(
                 bookingId: row.id,
                 actorUserId: null,
                 now,
+                draft: true,
             });
             const invoice = await tx.invoice.findUniqueOrThrow({
                 where: { id: made.invoiceId },
