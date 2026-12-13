@@ -70,6 +70,7 @@ import type {
     PublicService,
 } from "./public-booking-page";
 import {
+    bookingPageFor,
     publicBookingPage,
     publicDays,
     publicServices,
@@ -305,6 +306,14 @@ export class PublicBookingsService {
     /** What a site's booking page opens with — see {@link publicBookingPage}. */
     publicBookingPage(siteId: string): Promise<PublicBookingPage> {
         return publicBookingPage(siteId);
+    }
+
+    /** What can be booked through the API, with or without a site (DEC-296). */
+    bookingPageFor(
+        organizationId: string,
+        siteId: string | null,
+    ): Promise<PublicBookingPage> {
+        return bookingPageFor(organizationId, siteId);
     }
 
     /** The website's services list (#255) — see {@link publicServices}. */

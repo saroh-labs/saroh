@@ -222,8 +222,24 @@ export class PublicPlansService {
             select: { organizationId: true },
         });
         if (!site) notFound();
-        const { organizationId } = site;
+        return this.listFor(site.organizationId, siteId);
+    }
 
+    /**
+     * The plans on sale, for a site or for none (DEC-296: the storefront API
+     * lists them whether the business's site is published or not).
+     */
+    async listFor(
+        organizationId: string,
+        siteId: string | null,
+        callerHash?: string,
+    ): Promise<PublicPlans> {
+        if (callerHash !== undefined && !this.limiter.take(callerHash)) {
+            throw new HttpException(
+                "Too many requests. Try again shortly.",
+                429,
+            );
+        }
         const read = await runInOrgContext(organizationId, async () => {
             if (!(await paymentsOffered(organizationId))) notFound();
             // Memberships are a paid feature (6 Oct 2026): on a plan without
