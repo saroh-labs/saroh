@@ -281,6 +281,11 @@ export class AccountBookingsService {
                     refundId,
                 ),
         );
+        // Its pay link or draft (DEC-297) went with it: the checkouts still
+        // open are closed at the provider too. Never throws.
+        if (done.retired) {
+            await this.payments?.cancelHoldIntents(booking.id);
+        }
         const after = await this.ownRow(ctx, ref);
         return cancelResultView(
             bookingRowView(after, undefined, now),

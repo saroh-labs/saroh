@@ -15,6 +15,7 @@ import {
     holdsPlace,
     holdState,
     isExpiredHold,
+    issueBookingDraftInTx,
     releaseHoldInTx,
     renewHoldTokenInTx,
     STRIPE_HOLD_MINUTES,
@@ -348,6 +349,15 @@ describe("confirmHoldInTx — the money arrived", () => {
         ...over,
     });
 
+    /** The customer's draft (DEC-297): ₹1,500, nothing paid on it yet. */
+    const CUSTOMER_DRAFT = {
+        id: "inv_1",
+        bookingId: "bk_1",
+        orderId: null,
+        total: "1500.00",
+        paidCents: 0,
+    };
+
     function wire(tx: FakeTx, booking: ReturnType<typeof heldBooking>) {
         tx.invoice.findFirst.mockResolvedValue({
             id: "inv_1",
@@ -385,8 +395,8 @@ describe("confirmHoldInTx — the money arrived", () => {
         });
         // Issued with its number, then paid through the ledger (DEC-173):
         // never written PAID here.
-        expect(tx.invoice.update).toHaveBeenCalledWith({
-            where: { id: "inv_1" },
+        expect(tx.invoice.updateMany).toHaveBeenCalledWith({
+            where: { id: "inv_1", organizationId: "org_1", status: "DRAFT" },
             data: {
                 status: "ISSUED",
                 number: "INV-0007",
@@ -409,6 +419,7 @@ describe("confirmHoldInTx — the money arrived", () => {
     it("a confirmed booking's draft the customer asked to pay is numbered and paid, with no hold's confirm (DEC-297)", async () => {
         const tx = makeTx();
         wire(tx, heldBooking({ status: "CONFIRMED", holdExpiresAt: null }));
+        tx.invoice.findFirst.mockResolvedValue(CUSTOMER_DRAFT);
 
         const out = await confirmHoldInTx(asTx(tx), {
             invoiceId: "inv_1",
@@ -418,8 +429,8 @@ describe("confirmHoldInTx — the money arrived", () => {
         });
 
         expect(out).toBe("billed");
-        expect(tx.invoice.update).toHaveBeenCalledWith({
-            where: { id: "inv_1" },
+        expect(tx.invoice.updateMany).toHaveBeenCalledWith({
+            where: { id: "inv_1", organizationId: "org_1", status: "DRAFT" },
             data: {
                 status: "ISSUED",
                 number: "INV-0007",
@@ -437,6 +448,55 @@ describe("confirmHoldInTx — the money arrived", () => {
         // webhook marks the booking paid.
         expect(tx.booking.update).not.toHaveBeenCalled();
         expect(tx.job.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a pack", { paidWith: "PACK" }, {}, "already-paid"],
+        ["a membership", { paidWith: "MEMBERSHIP" }, {}, "already-paid"],
+        [
+            "an amount the edited draft no longer asks",
+            {},
+            { total: "1200.00" },
+            "amount-changed",
+        ],
+    ])(
+        "a confirmed booking's draft paid after %s: left a draft, the money owed back (DEC-297)",
+        async (_label, booking, invoice, outcome) => {
+            (payIssuedDraftOnlineInTx as jest.Mock).mockClear();
+            const tx = makeTx();
+            wire(
+                tx,
+                heldBooking({
+                    status: "CONFIRMED",
+                    holdExpiresAt: null,
+                    ...booking,
+                }),
+            );
+            tx.invoice.findFirst.mockResolvedValue({
+                ...CUSTOMER_DRAFT,
+                ...invoice,
+            });
+
+            const out = await confirmHoldInTx(asTx(tx), {
+                invoiceId: "inv_1",
+                organizationId: "org_1",
+                now: NOW,
+                payment,
+            });
+
+            expect(out).toBe(outcome);
+            expect(tx.invoiceSequence.upsert).not.toHaveBeenCalled();
+            expect(tx.invoice.updateMany).not.toHaveBeenCalled();
+            expect(payIssuedDraftOnlineInTx).not.toHaveBeenCalled();
+        },
+    );
+
+    it("never issues an invoice that is no longer a draft", async () => {
+        const tx = makeTx();
+        tx.invoice.updateMany.mockResolvedValue({ count: 0 });
+        await expect(
+            issueBookingDraftInTx(asTx(tx), "org_1", "inv_1", NOW, NOW),
+        ).rejects.toThrow("no longer a draft");
     });
 
     it("a treatment paid in full at booking is paid, and counted once for Insights (#867)", async () => {

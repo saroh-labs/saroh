@@ -9,6 +9,7 @@ import { rateToBps } from "../invoices/gst";
 import type { GstPriceMode } from "../invoices/gst-price";
 import type { OnlinePayment } from "../invoices/invoice-ledger";
 import { payIssuedDraftOnlineInTx } from "../invoices/invoice-ledger";
+import { leftToPayCents } from "../invoices/invoice-state";
 import { buildManualInvoice } from "../invoices/order-invoice";
 import {
     documentColumns,
@@ -48,6 +49,9 @@ import { offerFreedPlaceInTx } from "./waitlist-queue";
  */
 
 type Tx = Prisma.TransactionClient;
+
+/** How a booking is already paid, so a link would charge twice. */
+export const PAID_ALREADY = ["PAID", "PACK", "MEMBERSHIP"];
 
 /** How long a pay-now booking holds its place. */
 export const HOLD_MINUTES = 15;
@@ -481,10 +485,14 @@ export async function issueBookingDraftInTx(
 ): Promise<string> {
     const profile = await loadTaxProfile(tx, organizationId);
     const number = await numberFor(tx, organizationId, profile, "INVOICE", now);
-    await tx.invoice.update({
-        where: { id: invoiceId },
+    const { count } = await tx.invoice.updateMany({
+        where: { id: invoiceId, organizationId, status: "DRAFT" },
         data: { status: "ISSUED", number, issuedAt: now, dueAt },
     });
+    // Throwing rolls the number back with everything else.
+    if (count === 0) {
+        throw new Error(`Invoice ${invoiceId} is no longer a draft to issue.`);
+    }
     return number;
 }
 
@@ -502,7 +510,10 @@ export async function issueBookingDraftInTx(
  *
  * A draft on a CONFIRMED booking is no hold but the customer's own ask to
  * pay (DEC-297, `booking-pay-link.ts`): numbered, issued and paid, and
- * `billed` returned for the caller to mark the booking paid.
+ * `billed` returned for the caller to mark the booking paid; or, paid
+ * another way since (`already-paid`) or for an amount it no longer asks
+ * (`amount-changed`): left a draft, and the caller records the money as
+ * owed back.
  */
 export async function confirmHoldInTx(
     tx: Tx,
@@ -512,7 +523,9 @@ export async function confirmHoldInTx(
         now: Date;
         payment: OnlinePayment;
     },
-): Promise<"confirmed" | "billed" | "released"> {
+): Promise<
+    "confirmed" | "billed" | "already-paid" | "amount-changed" | "released"
+> {
     const { now } = input;
     const invoice = await tx.invoice.findFirst({
         where: {
@@ -521,7 +534,13 @@ export async function confirmHoldInTx(
             status: "DRAFT",
             source: "BOOKING",
         },
-        select: { id: true, bookingId: true, orderId: true, total: true },
+        select: {
+            id: true,
+            bookingId: true,
+            orderId: true,
+            total: true,
+            paidCents: true,
+        },
     });
     if (!invoice?.bookingId) return "released";
     await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${invoice.bookingId} FOR UPDATE`;
@@ -535,6 +554,7 @@ export async function confirmHoldInTx(
             serviceId: true,
             staffId: true,
             status: true,
+            paidWith: true,
             startAt: true,
             endAt: true,
             holdExpiresAt: true,
@@ -550,8 +570,17 @@ export async function confirmHoldInTx(
     // A confirmed booking's draft the customer asked to pay from their
     // account (DEC-297): no hold, so nothing to confirm or tell. It takes
     // its number now the money is here and is paid; the caller marks the
-    // booking paid (`markBookingPaidInTx`).
+    // booking paid (`markBookingPaidInTx`). Paid another way since (a
+    // pack or membership), or for other than the draft leaves to pay (the
+    // team changed it while the checkout was open): never numbered, and
+    // the money is owed back.
     if (booking?.status === "CONFIRMED") {
+        if (booking.paidWith && PAID_ALREADY.includes(booking.paidWith)) {
+            return "already-paid";
+        }
+        if (input.payment.amountCents !== leftToPayCents(invoice)) {
+            return "amount-changed";
+        }
         await issueBookingDraftInTx(
             tx,
             input.organizationId,

@@ -126,6 +126,7 @@ function wire(booking: Partial<typeof BOOKING> = {}) {
     providers.mockResolvedValue(1);
     invoiceFindFirst.mockResolvedValue(null);
     invoiceCreate.mockResolvedValue({ id: "inv_1" });
+    invoiceUpdateMany.mockResolvedValue({ count: 1 });
     queryRaw.mockResolvedValue([]);
 }
 
@@ -196,8 +197,8 @@ describe("BookingsService.payLink (E4)", () => {
             NOW,
         );
         expect(invoiceCreate).not.toHaveBeenCalled();
-        expect(invoiceUpdate).toHaveBeenNthCalledWith(1, {
-            where: { id: "inv_d" },
+        expect(invoiceUpdateMany).toHaveBeenCalledWith({
+            where: { id: "inv_d", organizationId: "org_1", status: "DRAFT" },
             data: {
                 status: "ISSUED",
                 number: "INV-0007",
@@ -205,7 +206,7 @@ describe("BookingsService.payLink (E4)", () => {
                 dueAt: START,
             },
         });
-        expect(invoiceUpdate).toHaveBeenNthCalledWith(2, {
+        expect(invoiceUpdate).toHaveBeenCalledWith({
             where: { id: "inv_d" },
             data: { payTokenHash: hashPayToken(token), payLinkCreatedAt: NOW },
         });
@@ -377,7 +378,15 @@ describe("after the link (E4)", () => {
     });
 
     it("cancelling retires the link of an issued invoice, and leaves the invoice", async () => {
-        await retirePayLinkInTx(prisma, "bk_1", NOW);
+        invoiceUpdateMany.mockResolvedValue({ count: 0 });
+        await expect(retirePayLinkInTx(prisma, "bk_1", NOW)).resolves.toBe(
+            false,
+        );
+        invoiceUpdateMany.mockResolvedValueOnce({ count: 1 });
+        // Something retired: the caller closes its open checkouts.
+        await expect(retirePayLinkInTx(prisma, "bk_1", NOW)).resolves.toBe(
+            true,
+        );
         // The customer's draft was never paper: voided with its link.
         expect(invoiceUpdateMany).toHaveBeenCalledWith({
             where: {

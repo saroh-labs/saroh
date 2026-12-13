@@ -11,6 +11,11 @@ import { prisma } from "@saroh/database";
 
 import { giveBusinessDetails } from "../../../test/business-details";
 import type { OrganizationContext } from "../../common/types/organization-context";
+import type { InvoiceInputDto } from "../invoices/dto";
+import {
+    CUSTOMER_PAYING_DRAFT,
+    InvoicesService,
+} from "../invoices/invoices.service";
 import { hashPayToken } from "../invoices/pay-token";
 import { confirmHoldInTx } from "./booking-hold";
 import { bookingPayLinkInTx, markBookingPaidInTx } from "./booking-pay-link";
@@ -290,14 +295,14 @@ describe("the customer asking to pay: a draft until paid or sent (DEC-297, real 
         );
 
     /** The webhook's write for the draft's payment, as `applyInvoiceSuccess` makes it. */
-    async function pay(invoiceId: string, bookingId: string) {
+    async function pay(invoiceId: string, bookingId: string, cents = 80_000) {
         const intent = await prisma.paymentIntent.create({
             data: {
                 organizationId: owner.organizationId,
                 invoiceId,
                 provider: "RAZORPAY",
-                providerIntentId: `order_${invoiceId}`,
-                amountCents: 80_000,
+                providerIntentId: `order_${invoiceId}_${cents}`,
+                amountCents: cents,
                 currency: "INR",
                 status: "SUCCEEDED",
             },
@@ -309,7 +314,7 @@ describe("the customer asking to pay: a draft until paid or sent (DEC-297, real 
                 now: NOW,
                 payment: {
                     paymentIntentId: intent.id,
-                    amountCents: 80_000,
+                    amountCents: cents,
                     reference: "pay_dec297",
                     note: "Paid online through Razorpay",
                     receivedAt: NOW,
@@ -351,6 +356,54 @@ describe("the customer asking to pay: a draft until paid or sent (DEC-297, real 
         await expect(
             prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
         ).resolves.toMatchObject({ status: "CONFIRMED", paidWith: "PAID" });
+    });
+
+    it("the team can't edit the draft the customer is paying; paid for another amount, it stays a draft (M1)", async () => {
+        const booking = await book(serviceId, "2026-10-14T05:30:00Z");
+        const asked = await ask(booking.id);
+        await expect(
+            new InvoicesService().updateDraft(owner, asked.invoiceId, {
+                lines: [
+                    { description: "Check-up", quantity: 1, unitPrice: "900" },
+                ],
+            } as InvoiceInputDto),
+        ).rejects.toThrow(CUSTOMER_PAYING_DRAFT);
+
+        // A checkout opened for another amount (an edit before this rule):
+        // nothing is numbered, and the caller owes the money back.
+        await expect(pay(asked.invoiceId, booking.id, 90_000)).resolves.toBe(
+            "amount-changed",
+        );
+        await expect(
+            prisma.invoice.findUniqueOrThrow({
+                where: { id: asked.invoiceId },
+            }),
+        ).resolves.toMatchObject({ status: "DRAFT", number: null });
+        await expect(
+            prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+        ).resolves.toMatchObject({ paidWith: null });
+    });
+
+    it("paid with a pack after the customer pressed Pay: the draft stays unnumbered (L1)", async () => {
+        const booking = await book(serviceId, "2026-10-15T05:30:00Z");
+        const asked = await ask(booking.id);
+        await prisma.booking.update({
+            where: { id: booking.id },
+            data: { paidWith: "PACK" },
+        });
+        await expect(pay(asked.invoiceId, booking.id)).resolves.toBe(
+            "already-paid",
+        );
+        await expect(
+            prisma.invoice.findUniqueOrThrow({
+                where: { id: asked.invoiceId },
+            }),
+        ).resolves.toMatchObject({ status: "DRAFT", number: null });
+        await expect(
+            prisma.invoicePayment.count({
+                where: { invoiceId: asked.invoiceId },
+            }),
+        ).resolves.toBe(0);
     });
 
     it("the business sending a link numbers that same draft", async () => {

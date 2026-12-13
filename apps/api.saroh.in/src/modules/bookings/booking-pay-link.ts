@@ -16,6 +16,7 @@ import {
     holdLineDescription,
     issueBookingDraftInTx,
     lockBookingInTx,
+    PAID_ALREADY,
 } from "./booking-hold";
 import { bookedPriceMode } from "./service-price";
 
@@ -53,8 +54,8 @@ type Tx = Prisma.TransactionClient;
 /** Why a cancelled booking's draft was voided. */
 export const BOOKING_CANCELLED_REASON = "The booking was cancelled.";
 
-/** How a booking is already paid, so a link would charge twice. */
-export const PAID_ALREADY = ["PAID", "PACK", "MEMBERSHIP"];
+// Kept in `booking-hold.ts`, which the webhook's draft payment reads too.
+export { PAID_ALREADY };
 
 interface Snapshot {
     service?: { priceCents?: unknown; currency?: unknown };
@@ -284,14 +285,15 @@ export async function markBookingPaidInTx(
  * for the business to void (DEC-023: an issued invoice never changes here).
  * The customer's draft (DEC-297) was never paper: it is voided, as a
  * released hold's is, so a payment already under way still finds it and
- * is recorded as owed back.
+ * is recorded as owed back. Returns whether a link or draft was retired,
+ * for the caller to close its open checkouts after the commit.
  */
 export async function retirePayLinkInTx(
     tx: Tx,
     bookingId: string,
     now: Date = new Date(),
-): Promise<void> {
-    await tx.invoice.updateMany({
+): Promise<boolean> {
+    const drafts = await tx.invoice.updateMany({
         where: {
             bookingId,
             kind: "INVOICE",
@@ -306,7 +308,7 @@ export async function retirePayLinkInTx(
             payLinkCreatedAt: null,
         },
     });
-    await tx.invoice.updateMany({
+    const links = await tx.invoice.updateMany({
         where: {
             bookingId,
             kind: "INVOICE",
@@ -316,4 +318,5 @@ export async function retirePayLinkInTx(
         },
         data: { payTokenHash: null, payLinkCreatedAt: null },
     });
+    return drafts.count + links.count > 0;
 }

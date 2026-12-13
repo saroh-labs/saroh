@@ -1646,7 +1646,9 @@ export class WebhooksService {
         // invoice numbered and paid — unless its place went to someone else
         // after the hold ran out, and then the money is owed back, below.
         // A confirmed booking's draft the customer asked to pay (DEC-297)
-        // is numbered and paid too (`billed`), and marked paid below.
+        // is numbered and paid too (`billed`), and marked paid below —
+        // unless paid another way since, or for another amount, and then
+        // it stays a draft and the money is owed back.
         const held =
             invoice?.status === "DRAFT" && invoice.source === "BOOKING"
                 ? await confirmHoldInTx(tx, {
@@ -1763,15 +1765,19 @@ export class WebhooksService {
         const found =
             held === "released" || lateHold
                 ? "RELEASED_HOLD"
-                : bought === "gone"
-                  ? "PACK_NOT_BOUGHT"
-                  : joined === "gone"
-                    ? "PLAN_NOT_JOINED"
-                    : cancelledBooking
-                      ? "CANCELLED_BOOKING"
-                      : recorded
-                        ? recorded.found
-                        : (invoice?.status ?? "MISSING");
+                : held === "already-paid"
+                  ? "PAID"
+                  : held === "amount-changed"
+                    ? "AMOUNT_MISMATCH"
+                    : bought === "gone"
+                      ? "PACK_NOT_BOUGHT"
+                      : joined === "gone"
+                        ? "PLAN_NOT_JOINED"
+                        : cancelledBooking
+                          ? "CANCELLED_BOOKING"
+                          : recorded
+                            ? recorded.found
+                            : (invoice?.status ?? "MISSING");
         await tx.paymentAttempt.create({
             data: {
                 organizationId: intent.organizationId,

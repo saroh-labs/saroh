@@ -1655,9 +1655,15 @@ options, items, more }` and a sentence with the count, the first
   `number: null`; it pays as an issued invoice does (`assertPaysOnline`, no
   hold window, a Stripe session of the usual life). The business sending it
   numbers that same draft: "Send a pay link", Issue on Invoices (where it is
-  listed as a draft), or "Take ₹X" at the desk. Cancelling the booking voids
-  it with its token (`retirePayLinkInTx`), so a payment already under way is
-  recorded as owed back.
+  listed as a draft, but never edited while the customer holds its link:
+  `CUSTOMER_PAYING_DRAFT`), or "Take ₹X" at the desk. Cancelling the booking
+  voids it with its token (`retirePayLinkInTx`) and closes its open
+  checkouts after the commit (`cancelHoldIntents`, team and customer
+  cancel alike); a payment already under way is recorded as owed back. A
+  payment that lands after a pack or membership paid the booking
+  (`already-paid`), or for other than the draft asks (`amount-changed`),
+  leaves it a draft and is `CAPTURED_NEEDS_REFUND` (`PAID`,
+  `AMOUNT_MISMATCH`), never a rolled-back webhook.
 - **The price is the service's, on the server.** It is the amount to pay
   as the business charges it (`service-price.ts`: the typed price, or with
   GST added), frozen in the booking's snapshot. The book request has no

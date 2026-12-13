@@ -62,6 +62,8 @@ jest.mock("@saroh/database", () => {
                 findFirst: jest.fn(),
                 updateMany: jest.fn(),
                 deleteMany: jest.fn(),
+                // No customer is paying a draft from their booking (DEC-297).
+                count: jest.fn().mockResolvedValue(0),
             },
             contact: { findFirst: jest.fn() },
             businessProfile: { findUnique: jest.fn() },
@@ -94,7 +96,7 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { resolveCapabilities } from "../organizations/organization-policy";
 import { InvoiceInputDto, RecordPaymentDto } from "./dto";
 import type { InvoicePaymentsService } from "./invoice-payments.service";
-import { InvoicesService } from "./invoices.service";
+import { CUSTOMER_PAYING_DRAFT, InvoicesService } from "./invoices.service";
 import { financialYear } from "./numbering";
 import { serializeInvoice } from "./serialize";
 
@@ -297,6 +299,26 @@ describe("drafts", () => {
             service.deleteDraft(owner, "inv_1"),
         ).rejects.toBeInstanceOf(ConflictException);
         expect(db.invoice.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("refuses to change a booking's draft the customer is paying from their account (DEC-297)", async () => {
+        db.invoice.count!.mockResolvedValueOnce(1);
+        await expect(
+            service.updateDraft(owner, "inv_1", {
+                lines: [
+                    { description: "Day pass", quantity: 1, unitPrice: "300" },
+                ],
+            } as InvoiceInputDto),
+        ).rejects.toThrow(CUSTOMER_PAYING_DRAFT);
+        expect(db.invoice.count).toHaveBeenCalledWith({
+            where: {
+                id: "inv_1",
+                organizationId: "org_1",
+                source: "BOOKING",
+                payTokenHash: { not: null },
+            },
+        });
+        expect(tx.invoice!.updateMany).not.toHaveBeenCalled();
     });
 
     it("replaces the lines as a whole when an edit sends them", async () => {
