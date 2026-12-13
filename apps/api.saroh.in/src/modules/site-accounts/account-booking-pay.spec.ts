@@ -129,10 +129,13 @@ describe("payBookingLink", () => {
             organizationId: "org_1",
             contactId: "con_1",
         });
+        // The customer asking makes a draft, never a numbered invoice
+        // (DEC-297): only the business sending it numbers it.
         expect(link.mock.calls[0][1]).toMatchObject({
             organizationId: "org_1",
             bookingId: "bk_1",
             actorUserId: null,
+            draft: true,
         });
     });
 

@@ -63,9 +63,15 @@ import {
 import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { numberFor } from "../invoices/order-invoicing";
 import { hashPayToken } from "../invoices/pay-token";
 import { OPENS_CHECKOUT } from "../payments/public-key";
-import { markBookingPaidInTx, retirePayLinkInTx } from "./booking-pay-link";
+import {
+    BOOKING_CANCELLED_REASON,
+    bookingPayLinkInTx,
+    markBookingPaidInTx,
+    retirePayLinkInTx,
+} from "./booking-pay-link";
 import { BookingsService } from "./bookings.service";
 
 const bookingFindUnique = prisma.booking.findUnique as jest.Mock;
@@ -120,6 +126,7 @@ function wire(booking: Partial<typeof BOOKING> = {}) {
     providers.mockResolvedValue(1);
     invoiceFindFirst.mockResolvedValue(null);
     invoiceCreate.mockResolvedValue({ id: "inv_1" });
+    invoiceUpdateMany.mockResolvedValue({ count: 1 });
     queryRaw.mockResolvedValue([]);
 }
 
@@ -177,6 +184,30 @@ describe("BookingsService.payLink (E4)", () => {
         expect(invoiceCreate).not.toHaveBeenCalled();
         expect(invoiceUpdate).toHaveBeenCalledWith({
             where: { id: "inv_1" },
+            data: { payTokenHash: hashPayToken(token), payLinkCreatedAt: NOW },
+        });
+    });
+
+    it("sending it issues the customer's draft, numbered now, rather than a second invoice (DEC-297)", async () => {
+        wire();
+        invoiceFindFirst.mockResolvedValue({ id: "inv_d", status: "DRAFT" });
+        const { token } = await new BookingsService().payLink(
+            ctx(),
+            "bk_1",
+            NOW,
+        );
+        expect(invoiceCreate).not.toHaveBeenCalled();
+        expect(invoiceUpdateMany).toHaveBeenCalledWith({
+            where: { id: "inv_d", organizationId: "org_1", status: "DRAFT" },
+            data: {
+                status: "ISSUED",
+                number: "INV-0007",
+                issuedAt: NOW,
+                dueAt: START,
+            },
+        });
+        expect(invoiceUpdate).toHaveBeenCalledWith({
+            where: { id: "inv_d" },
             data: { payTokenHash: hashPayToken(token), payLinkCreatedAt: NOW },
         });
     });
@@ -268,6 +299,65 @@ describe("BookingsService.payLink (E4)", () => {
     });
 });
 
+describe("the customer asking to pay (DEC-297)", () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    const ask = () =>
+        bookingPayLinkInTx(prisma, {
+            organizationId: "org_1",
+            bookingId: "bk_1",
+            actorUserId: null,
+            now: NOW,
+            draft: true,
+        });
+
+    it("makes the booking's draft: no number, no dates, with the pay token", async () => {
+        wire();
+        const { invoiceId, token } = await ask();
+        expect(invoiceId).toBe("inv_1");
+        const data = invoiceCreate.mock.calls[0][0].data;
+        expect(data).toMatchObject({
+            status: "DRAFT",
+            number: null,
+            issuedAt: null,
+            dueAt: null,
+            source: "BOOKING",
+            bookingId: "bk_1",
+            createdByUserId: null,
+        });
+        expect(data.total.toString()).toBe("800.00");
+        expect(data.payTokenHash).toBe(hashPayToken(token));
+        expect(numberFor).not.toHaveBeenCalled();
+    });
+
+    it("asking again finds the same draft, still unnumbered", async () => {
+        wire();
+        invoiceFindFirst.mockResolvedValue({ id: "inv_d", status: "DRAFT" });
+        const { invoiceId, token } = await ask();
+        expect(invoiceId).toBe("inv_d");
+        expect(invoiceCreate).not.toHaveBeenCalled();
+        expect(numberFor).not.toHaveBeenCalled();
+        expect(invoiceUpdate).toHaveBeenCalledTimes(1);
+        expect(invoiceUpdate).toHaveBeenCalledWith({
+            where: { id: "inv_d" },
+            data: { payTokenHash: hashPayToken(token), payLinkCreatedAt: NOW },
+        });
+    });
+
+    it("an invoice the business sent is re-linked as it is", async () => {
+        wire();
+        invoiceFindFirst.mockResolvedValue({ id: "inv_1", status: "ISSUED" });
+        const { token } = await ask();
+        expect(invoiceCreate).not.toHaveBeenCalled();
+        expect(numberFor).not.toHaveBeenCalled();
+        expect(invoiceUpdate).toHaveBeenCalledTimes(1);
+        expect(invoiceUpdate).toHaveBeenCalledWith({
+            where: { id: "inv_1" },
+            data: { payTokenHash: hashPayToken(token), payLinkCreatedAt: NOW },
+        });
+    });
+});
+
 describe("after the link (E4)", () => {
     beforeEach(() => jest.clearAllMocks());
 
@@ -288,7 +378,31 @@ describe("after the link (E4)", () => {
     });
 
     it("cancelling retires the link of an issued invoice, and leaves the invoice", async () => {
-        await retirePayLinkInTx(prisma, "bk_1");
+        invoiceUpdateMany.mockResolvedValue({ count: 0 });
+        await expect(retirePayLinkInTx(prisma, "bk_1", NOW)).resolves.toBe(
+            false,
+        );
+        invoiceUpdateMany.mockResolvedValueOnce({ count: 1 });
+        // Something retired: the caller closes its open checkouts.
+        await expect(retirePayLinkInTx(prisma, "bk_1", NOW)).resolves.toBe(
+            true,
+        );
+        // The customer's draft was never paper: voided with its link.
+        expect(invoiceUpdateMany).toHaveBeenCalledWith({
+            where: {
+                bookingId: "bk_1",
+                kind: "INVOICE",
+                source: "BOOKING",
+                status: "DRAFT",
+            },
+            data: {
+                status: "VOID",
+                voidedAt: NOW,
+                voidReason: BOOKING_CANCELLED_REASON,
+                payTokenHash: null,
+                payLinkCreatedAt: null,
+            },
+        });
         expect(invoiceUpdateMany).toHaveBeenCalledWith({
             where: {
                 bookingId: "bk_1",

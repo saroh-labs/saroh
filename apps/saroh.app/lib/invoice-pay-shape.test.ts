@@ -73,6 +73,9 @@ describe("isPayInvoice", () => {
         expect(
             isPayInvoice({ ...INVOICE, theme: { "--site-bg": "#fff" } }),
         ).toBe(true);
+        // A booking's draft the customer asked to pay (DEC-297).
+        expect(isPayInvoice({ ...INVOICE, number: null })).toBe(true);
+        expect(isPayInvoice({ ...INVOICE, number: 7 })).toBe(false);
     });
 
     it("reads whether it is a bill of supply, and an older API without it (D15)", () => {

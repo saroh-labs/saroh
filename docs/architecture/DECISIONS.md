@@ -3814,3 +3814,15 @@ yearly offer price
 - Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
 - Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
 - Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
+## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
+
+**Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023
+
+- Context: "Pay ₹X" on a booking in the customer's account (10 Dec) asked the team's "Send a pay link" for them, which issued a numbered invoice. A customer merely pressing Pay made the business issue paper, with a number, before any money and without the business sending anything.
+- Decision:
+    - **An invoice takes its number when the business sends it** — "Send a pay link", Issue or Send on Invoices, taking it at the desk — whether it is paid or not.
+    - **A customer asking to pay makes a draft.** With no invoice sent, the booking's own draft (no number, no dates) carries the pay link; asking again finds the same draft. An invoice the business already sent is the one paid, unchanged.
+    - **The money is checked when it arrives**: the draft is numbered and issued at the payment's date, paid, and the booking reads paid. Nothing is owed back for it.
+    - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
+    - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
+- Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.

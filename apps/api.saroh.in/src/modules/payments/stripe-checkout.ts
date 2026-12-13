@@ -75,6 +75,7 @@ export async function stripeCheckoutTarget(target: {
                 source: true,
                 number: true,
                 bookingId: true,
+                booking: { select: { status: true } },
                 contactId: true,
                 billToEmail: true,
                 billToName: true,
@@ -89,7 +90,10 @@ export async function stripeCheckoutTarget(target: {
         const kind: CheckoutKind = !draft
             ? "invoice"
             : invoice.source === "BOOKING"
-              ? "hold"
+              ? // A confirmed booking's draft (DEC-297) holds no place.
+                invoice.booking?.status === "PENDING"
+                  ? "hold"
+                  : "invoice"
               : invoice.source === "PACK"
                 ? "pack"
                 : invoice.source === "SUBSCRIPTION"
@@ -478,7 +482,11 @@ export async function earlierHoldSession(
             invoiceId,
             provider: "STRIPE",
             providerCheckoutId: { not: null },
-            invoice: { status: "DRAFT", source: "BOOKING" },
+            invoice: {
+                status: "DRAFT",
+                source: "BOOKING",
+                booking: { status: "PENDING" },
+            },
         },
         orderBy: { createdAt: "desc" },
         select: {

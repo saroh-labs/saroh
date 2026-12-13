@@ -1131,9 +1131,10 @@ export class BookingsService {
                     refundId,
                 ),
         );
-        // A pay-now hold let go by the team: after the commit, its open
-        // intent is closed at its provider (DEC-208). Never throws.
-        if (found.status === "PENDING") {
+        // A pay-now hold let go by the team, or a booking whose pay link
+        // or customer's draft (DEC-297) went with it: after the commit, its
+        // open checkouts are closed at the provider (DEC-208). Never throws.
+        if (found.status === "PENDING" || cancelled.retired) {
             await this.payments?.cancelHoldIntents(found.id);
         }
         return cancelled;

@@ -12,7 +12,12 @@ import {
     writeDocumentLines,
 } from "../invoices/order-invoicing";
 import { mintPayToken } from "../invoices/pay-token";
-import { holdLineDescription, lockBookingInTx } from "./booking-hold";
+import {
+    holdLineDescription,
+    issueBookingDraftInTx,
+    lockBookingInTx,
+    PAID_ALREADY,
+} from "./booking-hold";
 import { bookedPriceMode } from "./service-price";
 
 /**
@@ -31,14 +36,26 @@ import { bookedPriceMode } from "./service-price";
  * is paper from the start. Cancelling the booking retires its link
  * ({@link retirePayLinkInTx}); the invoice stays for the business to void.
  *
+ * The customer pressing Pay on the booking in their account asks the same
+ * with `draft` (DEC-297: an invoice is numbered once the business sends
+ * it, paid or not): an invoice the business sent is re-linked as it is;
+ * else the booking's draft — no number, no issue date — carries the token,
+ * made once and found again. It is numbered and issued when its money
+ * arrives (`confirmHoldInTx`, then `markBookingPaidInTx`), or when the
+ * business sends it ("Send a pay link" here, or Issue on Invoices). A
+ * cancelled booking's draft is voided with its link.
+ *
  * Saroh sends nothing itself yet (A14, D17): the link is handed back to be
  * copied.
  */
 
 type Tx = Prisma.TransactionClient;
 
-/** How a booking is already paid, so a link would charge twice. */
-export const PAID_ALREADY = ["PAID", "PACK", "MEMBERSHIP"];
+/** Why a cancelled booking's draft was voided. */
+export const BOOKING_CANCELLED_REASON = "The booking was cancelled.";
+
+// Kept in `booking-hold.ts`, which the webhook's draft payment reads too.
+export { PAID_ALREADY };
 
 interface Snapshot {
     service?: { priceCents?: unknown; currency?: unknown };
@@ -66,7 +83,9 @@ function termsOf(
  * Issue (or re-link) the booking's invoice and mint its pay token, under the
  * invoice's and then the booking's row lock (the webhook's order). Returns
  * the token — the only time it exists outside its hash. The caller has
- * authorized, and checked a provider is connected.
+ * authorized, and checked a provider is connected. With `draft` (the
+ * customer asking, DEC-297) nothing is issued: the booking's draft carries
+ * the token. Without it, a draft the customer made is the one issued.
  */
 export async function bookingPayLinkInTx(
     tx: Tx,
@@ -75,6 +94,8 @@ export async function bookingPayLinkInTx(
         bookingId: string;
         actorUserId: string | null;
         now: Date;
+        /** The customer asked: a draft, numbered only once sent or paid. */
+        draft?: boolean;
     },
 ): Promise<{ invoiceId: string; token: string }> {
     const { organizationId, bookingId, now } = input;
@@ -141,13 +162,15 @@ export async function bookingPayLinkInTx(
     }
 
     const { token, tokenHash } = mintPayToken();
+    // Due by the session; a booking already under way, today.
+    const dueAt = booking.startAt > now ? booking.startAt : now;
     const existing = await tx.invoice.findFirst({
         where: {
             organizationId,
             bookingId,
             kind: "INVOICE",
             source: "BOOKING",
-            status: { in: ["ISSUED", "PAID"] },
+            status: { in: ["DRAFT", "ISSUED", "PAID"] },
         },
         orderBy: { createdAt: "desc" },
         select: { id: true, status: true },
@@ -156,6 +179,16 @@ export async function bookingPayLinkInTx(
         throw new ConflictException("This booking is already paid.");
     }
     if (existing) {
+        // The business sends the customer's draft: it is numbered now.
+        if (existing.status === "DRAFT" && !input.draft) {
+            await issueBookingDraftInTx(
+                tx,
+                organizationId,
+                existing.id,
+                now,
+                dueAt,
+            );
+        }
         await tx.invoice.update({
             where: { id: existing.id },
             data: { payTokenHash: tokenHash, payLinkCreatedAt: now },
@@ -195,11 +228,14 @@ export async function bookingPayLinkInTx(
         gst.billToState,
         0,
     );
-    const number = await numberFor(tx, organizationId, profile, "INVOICE", now);
+    const issued = !input.draft;
+    const number = issued
+        ? await numberFor(tx, organizationId, profile, "INVOICE", now)
+        : null;
     const created = await tx.invoice.create({
         data: {
             organizationId,
-            status: "ISSUED",
+            status: issued ? "ISSUED" : "DRAFT",
             number,
             kind: "INVOICE",
             source: "BOOKING",
@@ -210,9 +246,9 @@ export async function bookingPayLinkInTx(
             ...gst,
             currency: terms.currency,
             ...documentColumns(doc),
-            issuedAt: now,
-            // Due by the session; a booking already under way, today.
-            dueAt: booking.startAt > now ? booking.startAt : now,
+            issuedAt: issued ? now : null,
+            // A draft is given its date when it is issued.
+            dueAt: issued ? dueAt : null,
             payTokenHash: tokenHash,
             payLinkCreatedAt: now,
             createdByUserId: input.actorUserId,
@@ -247,12 +283,32 @@ export async function markBookingPaidInTx(
  * A cancelled booking's pay link stops working: nobody should be able to
  * pay for a place they no longer have. The issued invoice stays, unpaid,
  * for the business to void (DEC-023: an issued invoice never changes here).
+ * The customer's draft (DEC-297) was never paper: it is voided, as a
+ * released hold's is, so a payment already under way still finds it and
+ * is recorded as owed back. Returns whether a link or draft was retired,
+ * for the caller to close its open checkouts after the commit.
  */
 export async function retirePayLinkInTx(
     tx: Tx,
     bookingId: string,
-): Promise<void> {
-    await tx.invoice.updateMany({
+    now: Date = new Date(),
+): Promise<boolean> {
+    const drafts = await tx.invoice.updateMany({
+        where: {
+            bookingId,
+            kind: "INVOICE",
+            source: "BOOKING",
+            status: "DRAFT",
+        },
+        data: {
+            status: "VOID",
+            voidedAt: now,
+            voidReason: BOOKING_CANCELLED_REASON,
+            payTokenHash: null,
+            payLinkCreatedAt: null,
+        },
+    });
+    const links = await tx.invoice.updateMany({
         where: {
             bookingId,
             kind: "INVOICE",
@@ -262,4 +318,5 @@ export async function retirePayLinkInTx(
         },
         data: { payTokenHash: null, payLinkCreatedAt: null },
     });
+    return drafts.count + links.count > 0;
 }

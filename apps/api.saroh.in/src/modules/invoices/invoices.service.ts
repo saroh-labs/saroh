@@ -135,6 +135,9 @@ export const PAYMENTS_JUST_CHANGED =
 
 /** A cheque not in the bank yet holds a cancel back (#5). */
 export const CHEQUE_STILL_WAITING = "Wait for the cheque to clear or bounce.";
+/** A booking's draft the customer is paying from their account (DEC-297). */
+export const CUSTOMER_PAYING_DRAFT =
+    "The customer is paying this draft from their booking, so it can't be changed. Issue it as it is, or delete it and make a new invoice.";
 
 /** What the merchant saw when they opened Cancel, checked under the lock. */
 interface CreditSeen {
@@ -720,6 +723,20 @@ export class InvoicesService {
         authorize(ctx, "invoice:write");
         const current = await this.read(ctx.organizationId, id);
         this.assertDraft(current.status, "changed");
+        // A booking's draft the customer is paying from their account
+        // (DEC-297): its checkout charges what it says now, so it never
+        // changes under them.
+        const paying = await prisma.invoice.count({
+            where: {
+                id,
+                organizationId: ctx.organizationId,
+                source: "BOOKING",
+                payTokenHash: { not: null },
+            },
+        });
+        if (paying > 0) {
+            throw new ConflictException(CUSTOMER_PAYING_DRAFT);
+        }
         if (dto.contactId) {
             await this.assertContact(prisma, ctx.organizationId, dto.contactId);
         }
