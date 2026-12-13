@@ -991,6 +991,19 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
             .click();
         await sheet.getByRole("button", { name: "Connect Razorpay" }).click();
 
+        // A new business has no address yet: asked for in place, and saving
+        // it connects, with no second press.
+        const details = page.getByRole("dialog", {
+            name: "Add your business details",
+        });
+        await details.getByLabel("Address line 1").fill("Plot 12, Peenya");
+        await details.getByLabel("City").fill("Bengaluru");
+        await details.getByLabel("PIN code").fill("560058");
+        await details.getByRole("combobox", { name: "State" }).click();
+        await page.getByRole("option", { name: "Karnataka" }).click();
+        await details.getByRole("button", { name: "Save and connect" }).click();
+        await expect(details).toHaveCount(0);
+
         // Connected: said in the sheet, and Done closes it. Its title may
         // change once the row is connected, so it is found by role alone.
         const open = page.getByRole("dialog");
