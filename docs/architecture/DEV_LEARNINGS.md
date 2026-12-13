@@ -7806,3 +7806,10 @@ object doesn't prove the read carries the field.
 - **Cause:** the booking kept for the visit (`booking-draft.ts`) is stored under the address without its step, so a reload on Your details finds it. Bringing it back cleared the day and time to load the days again, the page fell back to When, and `useStepHistory` wrote that address until the days arrived and the time came back. A spec reading the address in that gap saw When; a visitor saw the step flicker.
 - **Fix:** when the address already names the kept service's day and time, `use-kept-choice.ts` leaves them to the address and brings back only where and how they pay. Test: `booking-flow-customer.test.tsx` "a reload on Your details with the booking kept" (fails on the old code with `step=when`).
 - **Rule:** state restored after a first draw must not clear what the address already says; a test that passes on retry in CI is read before it is called flaky.
+
+## A long email on Your details pushed the phone booking bar over its button (13 Dec 2026)
+
+- **Symptom:** on PR #1597, `stripe-checkout.spec.ts` "a booking hold whose session expired…" failed on phone twice in a row: Continue on Your details could not be clicked, because the bar's "To pay now · …" line covered it.
+- **Cause:** since #1595 a new site customer has no name until after signing in, so "Booking as" shows their email on its first line. Only the second line wrapped (`[overflow-wrap:anywhere]`), so a long address made the page wider than a phone and the fixed bar's layout shifted onto the button.
+- **Fix:** the "Booking as" line wraps anywhere too (`look-details.tsx`).
+- **Rule:** any line that can show an email or a handle wraps with `[overflow-wrap:anywhere]`. Two failures in a row in CI are a bug, not a flake.
