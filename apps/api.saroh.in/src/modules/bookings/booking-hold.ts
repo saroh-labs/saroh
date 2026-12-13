@@ -467,6 +467,28 @@ async function placeStillFree(
 }
 
 /**
+ * A booking's draft takes its number and is issued now (`now` its date):
+ * a hold's when its money arrives, the customer's own draft (DEC-297) when
+ * it is paid or the business sends it or takes it at the desk. The caller
+ * holds the invoice's lock. Returns the number.
+ */
+export async function issueBookingDraftInTx(
+    tx: Tx,
+    organizationId: string,
+    invoiceId: string,
+    now: Date,
+    dueAt: Date,
+): Promise<string> {
+    const profile = await loadTaxProfile(tx, organizationId);
+    const number = await numberFor(tx, organizationId, profile, "INVOICE", now);
+    await tx.invoice.update({
+        where: { id: invoiceId },
+        data: { status: "ISSUED", number, issuedAt: now, dueAt },
+    });
+    return number;
+}
+
+/**
  * Money arrived for a hold's draft invoice (the webhook, under the invoice's
  * row lock). The booking is confirmed — paid online — and the invoice takes
  * its number and is issued, its number and date those of the payment, then
@@ -477,6 +499,10 @@ async function placeStillFree(
  * A payment after the hold ran out still confirms it when the place is free;
  * when someone else has it now, the hold is released and the caller records
  * the capture as owed back, as for any invoice that could not take it.
+ *
+ * A draft on a CONFIRMED booking is no hold but the customer's own ask to
+ * pay (DEC-297, `booking-pay-link.ts`): numbered, issued and paid, and
+ * `billed` returned for the caller to mark the booking paid.
  */
 export async function confirmHoldInTx(
     tx: Tx,
@@ -486,7 +512,7 @@ export async function confirmHoldInTx(
         now: Date;
         payment: OnlinePayment;
     },
-): Promise<"confirmed" | "released"> {
+): Promise<"confirmed" | "billed" | "released"> {
     const { now } = input;
     const invoice = await tx.invoice.findFirst({
         where: {
@@ -521,6 +547,26 @@ export async function confirmHoldInTx(
             },
         },
     });
+    // A confirmed booking's draft the customer asked to pay from their
+    // account (DEC-297): no hold, so nothing to confirm or tell. It takes
+    // its number now the money is here and is paid; the caller marks the
+    // booking paid (`markBookingPaidInTx`).
+    if (booking?.status === "CONFIRMED") {
+        await issueBookingDraftInTx(
+            tx,
+            input.organizationId,
+            invoice.id,
+            now,
+            now,
+        );
+        await payIssuedDraftOnlineInTx(
+            tx,
+            input.organizationId,
+            invoice.id,
+            input.payment,
+        );
+        return "billed";
+    }
     if (booking?.status !== "PENDING") return "released";
     const free =
         !isExpiredHold(booking, now) ||
@@ -563,18 +609,7 @@ export async function confirmHoldInTx(
         bookingId: booking.id,
         staffId: booking.staffId,
     });
-    const profile = await loadTaxProfile(tx, input.organizationId);
-    const number = await numberFor(
-        tx,
-        input.organizationId,
-        profile,
-        "INVOICE",
-        now,
-    );
-    await tx.invoice.update({
-        where: { id: invoice.id },
-        data: { status: "ISSUED", number, issuedAt: now, dueAt: now },
-    });
+    await issueBookingDraftInTx(tx, input.organizationId, invoice.id, now, now);
     await payIssuedDraftOnlineInTx(
         tx,
         input.organizationId,

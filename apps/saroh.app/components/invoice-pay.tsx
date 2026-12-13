@@ -111,7 +111,13 @@ export function InvoicePay({
     const offer = payOffer(invoice);
     const payable = offer === "pay";
     // The PDF, wherever there is one to hand out (DEC-083).
-    const pdf = pdfHref && hasCustomerPdf(invoice.status) ? pdfHref : null;
+    // A booking's draft the customer asked to pay has no number or PDF yet
+    // (DEC-297): it is numbered once paid.
+    const pdf =
+        pdfHref && invoice.number && hasCustomerPdf(invoice.status)
+            ? { href: pdfHref, number: invoice.number }
+            : null;
+    const title = [payTitle(invoice), invoice.number].filter(Boolean).join(" ");
     // Autopay for the invoice's plan (D12): offered, or on already.
     const autopay =
         invoice.autopay &&
@@ -126,7 +132,7 @@ export function InvoicePay({
             </h1>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-semibold text-site-body">
-                    {payTitle(invoice)} {invoice.number}
+                    {title}
                 </h2>
                 <StatusBadge status={invoice.status} standing={standing} />
             </div>
@@ -249,7 +255,7 @@ export function InvoicePay({
                         refresh={refresh}
                         amount={owedNow}
                         businessName={invoice.businessName}
-                        description={`${payTitle(invoice)} ${invoice.number}`}
+                        description={title}
                         payerName={invoice.billedTo}
                         contact={invoice.businessContact}
                         apiUrl={apiUrl}
@@ -287,7 +293,7 @@ export function InvoicePay({
                             businessName={invoice.businessName}
                             amount={standing.leftToPay}
                             currency={invoice.currency}
-                            reference={`${payTitle(invoice)} ${invoice.number}`}
+                            reference={title}
                             lead={offlineLead(
                                 invoice.businessName,
                                 owedNow,
@@ -318,8 +324,8 @@ export function InvoicePay({
                     )}
                     {pdf ? (
                         <InvoiceCopyActions
-                            pdfHref={pdf}
-                            number={invoice.number}
+                            pdfHref={pdf.href}
+                            number={pdf.number}
                         />
                     ) : (
                         <PrintButton />
@@ -385,8 +391,8 @@ export function InvoicePay({
                 // under the page's own actions.
                 <div className="mt-4">
                     <DownloadPdfButton
-                        href={pdf}
-                        number={invoice.number}
+                        href={pdf.href}
+                        number={pdf.number}
                         variant="link"
                     />
                 </div>

@@ -98,6 +98,22 @@ import { InvoicesService } from "./invoices.service";
 import { financialYear } from "./numbering";
 import { serializeInvoice } from "./serialize";
 
+/**
+ * What the list never shows: an online pack's or plan's unnumbered draft,
+ * and a booking's that is a pay-now hold (U19) — not a confirmed
+ * booking's draft the customer asked to pay (DEC-297), which is listed.
+ */
+const HIDDEN_DRAFTS = {
+    number: null,
+    OR: [
+        { source: { in: ["PACK", "SUBSCRIPTION"] } },
+        {
+            source: "BOOKING",
+            NOT: { booking: { is: { status: "CONFIRMED" } } },
+        },
+    ],
+};
+
 type Mocked = Record<string, jest.Mock>;
 const db = prisma as unknown as {
     invoice: Mocked;
@@ -708,10 +724,7 @@ describe("lists and what is owed", () => {
         expect(where).toEqual({
             organizationId: "org_1",
             // A pay-now hold's unnumbered draft is not the business's (U19).
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             status: "ISSUED",
             dueAt: { lt: expect.any(Date) },
             contactId: "c_1",
@@ -724,10 +737,7 @@ describe("lists and what is owed", () => {
         const where = db.invoice.findMany!.mock.calls[0]![0].where;
         expect(where).toEqual({
             organizationId: "org_1",
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             status: "PAID",
             AND: [
                 {
@@ -756,10 +766,7 @@ describe("lists and what is owed", () => {
         // months ago and paid this morning is still found.
         expect(where).toEqual({
             organizationId: "org_1",
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             // Money in by the one rule (`money-in.ts`, DEC-173): a payment
             // that counts received since, or an order's paper paid since.
             AND: [

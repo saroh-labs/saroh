@@ -4,6 +4,7 @@ import { structuredLogger } from "../../common/logging/structured-logger";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { ModuleAvailabilityService } from "../capabilities/module-availability.service";
 import { reservedAccountEmail } from "../contacts/contact-email";
+import { NOT_A_BOOKING_HOLD } from "../invoices/invoice-state";
 import type { OrgAction } from "../organizations/organization-actions";
 import { CustomerDetailService } from "./customer-detail.service";
 
@@ -493,10 +494,7 @@ describe("CustomerDetailService", () => {
         // The list: billed to the contact, or an order of a linked customer —
         // never a pay-now hold's unnumbered draft (U19).
         expect(calls).toContainEqual({
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            ...NOT_A_BOOKING_HOLD,
             organizationId: "org_1",
             OR: [
                 { contactId: "c1" },

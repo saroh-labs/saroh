@@ -264,7 +264,7 @@ export async function cancelFoundBooking(
                 ? null
                 : await bookingPaymentInTx(tx, organizationId, booking.id);
         // A pay link sent for it (E4) stops working with the place.
-        await retirePayLinkInTx(tx, booking.id);
+        await retirePayLinkInTx(tx, booking.id, now);
         // The place is free: offered to the first in line, or, when the
         // whole class is being cancelled, the line is closed (A12).
         const session = {

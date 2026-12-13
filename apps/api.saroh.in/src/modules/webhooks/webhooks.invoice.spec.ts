@@ -704,6 +704,30 @@ describe("webhook success on a pay-now hold's invoice (U19)", () => {
         });
     });
 
+    it("a confirmed booking's draft the customer asked to pay: paid, and the booking marked paid (DEC-297)", async () => {
+        intentFindFirst.mockResolvedValue({ ...INTENT });
+        invoiceFindFirst.mockResolvedValue({
+            status: "DRAFT",
+            source: "BOOKING",
+            bookingId: "bk_1",
+        });
+        confirmHold.mockResolvedValue("billed");
+        (markBookingPaidInTx as jest.Mock).mockClear();
+
+        const result = await deliver(bodyOf());
+
+        expect(result).toEqual({ status: "processed", changed: true });
+        expect(markBookingPaidInTx).toHaveBeenCalledWith(
+            expect.anything(),
+            "bk_1",
+        );
+        // Numbered and paid by `confirmHoldInTx`; nothing owed back.
+        expect(invoiceUpdate).not.toHaveBeenCalled();
+        expect(attemptCreate.mock.calls[0][0].data).toMatchObject({
+            status: "CAPTURED",
+        });
+    });
+
     it("owes the money back when the place went to someone else", async () => {
         intentFindFirst.mockResolvedValue({ ...INTENT });
         invoiceFindFirst.mockResolvedValue({

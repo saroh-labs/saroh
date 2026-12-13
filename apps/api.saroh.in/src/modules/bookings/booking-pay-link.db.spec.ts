@@ -2,7 +2,9 @@
  * "Send a pay link" for a booking against a real Postgres (E4): the
  * booking's invoice is issued once, numbered, at the booked price; asking
  * again re-links it; cancelling retires the link; another business's booking
- * is a 404. Runs in the integration project (TEST_DATABASE_URL).
+ * is a 404. The customer asking from their account makes a draft, numbered
+ * only when paid or sent (DEC-297). Runs in the integration project
+ * (TEST_DATABASE_URL).
  */
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
@@ -10,7 +12,8 @@ import { prisma } from "@saroh/database";
 import { giveBusinessDetails } from "../../../test/business-details";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { hashPayToken } from "../invoices/pay-token";
-import { markBookingPaidInTx } from "./booking-pay-link";
+import { confirmHoldInTx } from "./booking-hold";
+import { bookingPayLinkInTx, markBookingPaidInTx } from "./booking-pay-link";
 import { BookingsService } from "./bookings.service";
 
 const bookings = new BookingsService();
@@ -271,5 +274,131 @@ describe("a booking's pay link (E4, real database)", () => {
                 data: { publicKey: "rzp_test_Kavi1" },
             });
         }
+    });
+});
+
+describe("the customer asking to pay: a draft until paid or sent (DEC-297, real database)", () => {
+    const ask = (bookingId: string) =>
+        prisma.$transaction((tx) =>
+            bookingPayLinkInTx(tx, {
+                organizationId: owner.organizationId,
+                bookingId,
+                actorUserId: null,
+                now: NOW,
+                draft: true,
+            }),
+        );
+
+    /** The webhook's write for the draft's payment, as `applyInvoiceSuccess` makes it. */
+    async function pay(invoiceId: string, bookingId: string) {
+        const intent = await prisma.paymentIntent.create({
+            data: {
+                organizationId: owner.organizationId,
+                invoiceId,
+                provider: "RAZORPAY",
+                providerIntentId: `order_${invoiceId}`,
+                amountCents: 80_000,
+                currency: "INR",
+                status: "SUCCEEDED",
+            },
+        });
+        return prisma.$transaction(async (tx) => {
+            const held = await confirmHoldInTx(tx, {
+                invoiceId,
+                organizationId: owner.organizationId,
+                now: NOW,
+                payment: {
+                    paymentIntentId: intent.id,
+                    amountCents: 80_000,
+                    reference: "pay_dec297",
+                    note: "Paid online through Razorpay",
+                    receivedAt: NOW,
+                },
+            });
+            if (held === "billed") await markBookingPaidInTx(tx, bookingId);
+            return held;
+        });
+    }
+
+    it("makes one unnumbered draft, finds it again, and numbers it when paid", async () => {
+        const booking = await book(serviceId, "2026-10-10T05:30:00Z");
+        const first = await ask(booking.id);
+        const draft = await prisma.invoice.findUniqueOrThrow({
+            where: { id: first.invoiceId },
+        });
+        expect(draft).toMatchObject({
+            status: "DRAFT",
+            number: null,
+            issuedAt: null,
+            source: "BOOKING",
+            payTokenHash: hashPayToken(first.token),
+        });
+        expect(draft.total.toString()).toBe("800");
+
+        const second = await ask(booking.id);
+        expect(second.invoiceId).toBe(first.invoiceId);
+        await expect(
+            prisma.invoice.count({ where: { bookingId: booking.id } }),
+        ).resolves.toBe(1);
+
+        await expect(pay(first.invoiceId, booking.id)).resolves.toBe("billed");
+        const paid = await prisma.invoice.findUniqueOrThrow({
+            where: { id: first.invoiceId },
+        });
+        expect(paid.status).toBe("PAID");
+        expect(paid.number).toBeTruthy();
+        expect(paid.issuedAt).toEqual(NOW);
+        await expect(
+            prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+        ).resolves.toMatchObject({ status: "CONFIRMED", paidWith: "PAID" });
+    });
+
+    it("the business sending a link numbers that same draft", async () => {
+        const booking = await book(serviceId, "2026-10-11T05:30:00Z");
+        const asked = await ask(booking.id);
+        const sent = await bookings.payLink(owner, booking.id, NOW);
+        const [invoice, ...more] = await prisma.invoice.findMany({
+            where: { bookingId: booking.id },
+        });
+        expect(more).toHaveLength(0);
+        expect(invoice).toMatchObject({
+            id: asked.invoiceId,
+            status: "ISSUED",
+            issuedAt: NOW,
+            dueAt: booking.startAt,
+            payTokenHash: hashPayToken(sent.token),
+        });
+        expect(invoice!.number).toBeTruthy();
+    });
+
+    it("an invoice the business sent is re-linked unchanged", async () => {
+        const booking = await book(serviceId, "2026-10-12T05:30:00Z");
+        await bookings.payLink(owner, booking.id, NOW);
+        const before = await prisma.invoice.findFirstOrThrow({
+            where: { bookingId: booking.id },
+        });
+        const asked = await ask(booking.id);
+        const after = await prisma.invoice.findUniqueOrThrow({
+            where: { id: asked.invoiceId },
+        });
+        expect(after.id).toBe(before.id);
+        expect(after.status).toBe("ISSUED");
+        expect(after.number).toBe(before.number);
+        expect(after.payTokenHash).toBe(hashPayToken(asked.token));
+    });
+
+    it("cancelling the booking voids the draft and its link", async () => {
+        const booking = await book(serviceId, "2026-10-13T05:30:00Z");
+        const asked = await ask(booking.id);
+        await bookings.cancelBooking(owner, booking.id, NOW);
+        await expect(
+            prisma.invoice.findUniqueOrThrow({
+                where: { id: asked.invoiceId },
+            }),
+        ).resolves.toMatchObject({
+            status: "VOID",
+            number: null,
+            payTokenHash: null,
+        });
     });
 });

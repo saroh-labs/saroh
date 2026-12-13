@@ -81,6 +81,7 @@ import {
 import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { NOT_A_BOOKING_HOLD } from "../invoices/invoice-state";
 import { ContactsService } from "./contacts.service";
 
 const findMany = prisma.contact.findMany as jest.Mock;
@@ -795,10 +796,7 @@ describe("ContactsService.remove", () => {
             expect(invoiceCount).toHaveBeenCalledWith({
                 where: {
                     organizationId: "org_1",
-                    NOT: {
-                        source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                        number: null,
-                    },
+                    ...NOT_A_BOOKING_HOLD,
                     OR: [{ contactId: "c_1" }],
                 },
             });

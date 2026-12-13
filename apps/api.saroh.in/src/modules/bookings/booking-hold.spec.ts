@@ -406,6 +406,39 @@ describe("confirmHoldInTx — the money arrived", () => {
         expect(tx.contactAttention.create).not.toHaveBeenCalled();
     });
 
+    it("a confirmed booking's draft the customer asked to pay is numbered and paid, with no hold's confirm (DEC-297)", async () => {
+        const tx = makeTx();
+        wire(tx, heldBooking({ status: "CONFIRMED", holdExpiresAt: null }));
+
+        const out = await confirmHoldInTx(asTx(tx), {
+            invoiceId: "inv_1",
+            organizationId: "org_1",
+            now: NOW,
+            payment,
+        });
+
+        expect(out).toBe("billed");
+        expect(tx.invoice.update).toHaveBeenCalledWith({
+            where: { id: "inv_1" },
+            data: {
+                status: "ISSUED",
+                number: "INV-0007",
+                issuedAt: NOW,
+                dueAt: NOW,
+            },
+        });
+        expect(payIssuedDraftOnlineInTx).toHaveBeenCalledWith(
+            tx,
+            "org_1",
+            "inv_1",
+            payment,
+        );
+        // Not a hold: no re-confirm, no notice, no calendar push; the
+        // webhook marks the booking paid.
+        expect(tx.booking.update).not.toHaveBeenCalled();
+        expect(tx.job.create).not.toHaveBeenCalled();
+    });
+
     it("a treatment paid in full at booking is paid, and counted once for Insights (#867)", async () => {
         const tx = makeTx();
         wire(tx, heldBooking());
