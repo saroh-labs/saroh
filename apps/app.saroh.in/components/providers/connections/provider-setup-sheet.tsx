@@ -662,7 +662,11 @@ function PaymentsForm({
                             aria-labelledby={ids.keys}
                             className="grid gap-3"
                         >
-                            <h3 id={ids.keys} className="sr-only">
+                            <h3
+                                data-ph-unmask=""
+                                id={ids.keys}
+                                className="sr-only"
+                            >
                                 Your API keys
                             </h3>
                             <p className="text-pretty text-[12.5px] leading-[1.45] text-muted-foreground">

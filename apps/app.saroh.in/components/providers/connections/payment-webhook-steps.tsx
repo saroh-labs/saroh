@@ -203,7 +203,10 @@ export function WebhookAddressStep({
                                                 aria-hidden
                                                 className="size-3.5"
                                             />
-                                            <span className="sr-only">
+                                            <span
+                                                data-ph-unmask=""
+                                                className="sr-only"
+                                            >
                                                 (opens in a new tab)
                                             </span>
                                         </a>
