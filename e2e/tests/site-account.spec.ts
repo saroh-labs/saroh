@@ -87,8 +87,9 @@ test.describe("the account area (A5)", () => {
         await signInOnSheet(page, email, "Asha Sample");
 
         await expect(page).toHaveURL(/\/account$/);
+        // The account's greeting since the looks' account (10 Dec).
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-            "Hi, Asha",
+            /^Good (morning|afternoon|evening), Asha\.$/,
         );
     });
 
