@@ -26,6 +26,10 @@ import type { Prisma } from "@saroh/database";
  * business, and one with no rules row — a change someone makes to their
  * own booking rules waits for an owner or admin (`person-rules.ts`).
  *
+ * `payInPersonPlace` is where people pay in person, the words the booking
+ * page finishes "Pay …" with (plan 2026-12-07-001 U4): "at the desk"
+ * unless the merchant says otherwise ({@link payInPersonPlaceOf}).
+ *
  * Each person may have their own book-ahead, latest-booking, free-cancel
  * and gap, falling back to these field by field (`rulesForPerson`).
  */
@@ -37,6 +41,7 @@ export interface BookingRulesValue {
     bookingPayment: BookingPayment;
     gapMinutes: number;
     memberRuleChangesNeedApproval: boolean;
+    payInPersonPlace: string;
 }
 
 /**
@@ -57,7 +62,41 @@ export const NO_BOOKING_RULES: BookingRulesValue = {
     bookingPayment: "BOTH",
     gapMinutes: 0,
     memberRuleChangesNeedApproval: true,
+    payInPersonPlace: "at the desk",
 };
+
+/** The longest {@link BookingRulesValue.payInPersonPlace}: one short phrase. */
+export const PAY_IN_PERSON_PLACE_MAX = 40;
+
+/**
+ * The merchant's pay-in-person words as they are kept: trimmed, and the
+ * default when nothing is left. A line break or another control character,
+ * or more than {@link PAY_IN_PERSON_PLACE_MAX} characters, is refused with
+ * the field named. Pure.
+ */
+export function payInPersonPlaceOf(
+    value: string,
+): { place: string } | { refusal: FieldRefusal } {
+    const place = value.trim();
+    // eslint-disable-next-line no-control-regex -- control characters are what it looks for
+    if (/[\u0000-\u001f\u007f]/.test(place)) {
+        return {
+            refusal: {
+                message: "Keep where they pay to one line.",
+                field: "payInPersonPlace",
+            },
+        };
+    }
+    if (place.length > PAY_IN_PERSON_PLACE_MAX) {
+        return {
+            refusal: {
+                message: `Keep where they pay to ${PAY_IN_PERSON_PLACE_MAX} characters or fewer.`,
+                field: "payInPersonPlace",
+            },
+        };
+    }
+    return { place: place || NO_BOOKING_RULES.payInPersonPlace };
+}
 
 /** A stored value read as a way to pay; anything unknown reads as BOTH. */
 export function bookingPaymentOf(value: unknown): BookingPayment {
@@ -199,15 +238,22 @@ export const BOOKING_RULES_SELECT = {
     bookingPayment: true,
     gapMinutes: true,
     memberRuleChangesNeedApproval: true,
+    payInPersonPlace: true,
 } as const;
 
 /** A stored rules row as the value the rest of the API reads. */
 export function bookingRulesOf(
-    row: Omit<BookingRulesValue, "bookingPayment"> & {
+    row: Omit<BookingRulesValue, "bookingPayment" | "payInPersonPlace"> & {
         bookingPayment: string;
+        payInPersonPlace?: string | null;
     },
 ): BookingRulesValue {
-    return { ...row, bookingPayment: bookingPaymentOf(row.bookingPayment) };
+    return {
+        ...row,
+        bookingPayment: bookingPaymentOf(row.bookingPayment),
+        payInPersonPlace:
+            row.payInPersonPlace ?? NO_BOOKING_RULES.payInPersonPlace,
+    };
 }
 
 /** The business's rules, or none. */

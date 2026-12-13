@@ -19,16 +19,13 @@ import {
     isBookResult,
     isCreditAnswer,
     isHoldView,
-    laterVisitsText,
+    isOwnStarts,
     looksLikeEmail,
-    orList,
     payCentsOf,
     payChoices,
     placesText,
     restAfterDeposit,
     rulesText,
-    serviceGstWords,
-    serviceLine,
     servicePickPrice,
     serviceWhere,
     timeIn,
@@ -36,6 +33,7 @@ import {
     visitsOf,
     whereLabel,
     whereText,
+    withOwnStarts,
 } from "./model";
 
 const ZONE = "Asia/Kolkata";
@@ -69,17 +67,6 @@ describe("the words on the booking page (U19)", () => {
         expect(formatMoney(null, "INR")).toBeNull();
     });
 
-    it("says who takes a service the way a person would", () => {
-        expect(orList(["Vikram"])).toBe("Vikram");
-        expect(orList(["A", "B", "C"])).toBe("A, B or C");
-        expect(serviceLine(service())).toBe(
-            "60 min · one-to-one · with Karan Mehta or Ritu Kapoor",
-        );
-        expect(
-            serviceLine(service({ kind: "class", capacity: 12, staff: [] })),
-        ).toBe("60 min · class of 12");
-    });
-
     it("tells Full from Closed from No times, and shortens only the count on a phone", () => {
         const day = (over: Partial<BookingDay>): BookingDay => ({
             date: "2026-09-20",
@@ -90,7 +77,13 @@ describe("the words on the booking page (U19)", () => {
         const three = day({
             starts: [1, 2, 3].map(() => start("2026-09-20T03:30:00Z")),
         });
-        expect(dayCountLabel(three, false)).toBe("3 free");
+        expect(dayCountLabel(three, false)).toBe("3 times");
+        expect(
+            dayCountLabel(
+                day({ starts: [start("2026-09-20T03:30:00Z")] }),
+                false,
+            ),
+        ).toBe("1 time");
         expect(dayCountLabel(three, true)).toBe("3");
         expect(dayCountLabel(day({}), false)).toBe("Full");
         // The business is closed that day: Closed, on both (UX-054).
@@ -106,6 +99,91 @@ describe("the words on the booking page (U19)", () => {
         // An older API that doesn't say: No times, never a false Closed.
         expect(dayCountLabel(day({ open: false }), false)).toBe("No times");
         expect(dayAria(three)).toBe("Sun 20 Sep: 3 times free");
+    });
+
+    it("says the day read's reason (KTD-10), never why staff are away", () => {
+        const none = (whyNone: BookingDay["whyNone"]): BookingDay => ({
+            date: "2026-09-20",
+            open: true,
+            closed: false,
+            starts: [],
+            whyNone,
+        });
+        expect(dayCountLabel(none("closed"), false)).toBe("Closed");
+        expect(dayCountLabel(none("full"), true)).toBe("Full");
+        expect(dayCountLabel(none("not-offered"), false)).toBe("No times");
+        expect(dayCountLabel(none("beyond-book-ahead"), false)).toBe(
+            "No times",
+        );
+        expect(dayAria(none("beyond-book-ahead"))).toBe("Sun 20 Sep: no times");
+        expect(dayAria(none("closed"))).toBe("Sun 20 Sep: closed");
+    });
+
+    it("narrows the customer's own times (KTD-9)", () => {
+        const at = "2026-09-20T04:30:00.000Z";
+        expect(
+            isOwnStarts({
+                starts: [{ startAt: at, endAt: at, state: "HELD" }],
+            }),
+        ).toBe(true);
+        expect(isOwnStarts({ starts: [] })).toBe(true);
+        expect(
+            isOwnStarts({
+                starts: [{ startAt: at, endAt: at, state: "CANCELLED" }],
+            }),
+        ).toBe(false);
+        expect(isOwnStarts({ starts: [{ startAt: "soon" }] })).toBe(false);
+        expect(isOwnStarts(null)).toBe(false);
+    });
+
+    it("merges their own times into the days, in order, counted apart (KTD-9)", () => {
+        const offered = (startAt: string) => ({
+            startAt,
+            endAt: startAt,
+            staffId: "s1",
+            staffName: "Karan",
+            placesLeft: null,
+        });
+        const merged = withOwnStarts(
+            {
+                timezone: "Asia/Kolkata",
+                kind: "one",
+                capacity: 1,
+                days: [
+                    {
+                        date: "2026-09-20",
+                        open: true,
+                        starts: [
+                            offered("2026-09-20T04:00:00.000Z"),
+                            offered("2026-09-20T05:00:00.000Z"),
+                        ],
+                    },
+                    { date: "2026-09-21", open: true, starts: [] },
+                ],
+            },
+            [
+                {
+                    startAt: "2026-09-20T04:30:00.000Z",
+                    endAt: "2026-09-20T05:30:00.000Z",
+                    state: "CONFIRMED",
+                },
+                {
+                    startAt: "2026-09-21T04:30:00.000Z",
+                    endAt: "2026-09-21T05:30:00.000Z",
+                    state: "HELD",
+                },
+            ],
+        );
+        const [sunday, monday] = merged.days as [BookingDay, BookingDay];
+        expect(sunday.starts.map((s) => [s.startAt, s.own])).toEqual([
+            ["2026-09-20T04:00:00.000Z", undefined],
+            ["2026-09-20T04:30:00.000Z", "CONFIRMED"],
+            ["2026-09-20T05:00:00.000Z", undefined],
+        ]);
+        expect(dayCountLabel(sunday, false)).toBe("2 times");
+        expect(dayAria(sunday)).toBe("Sun 20 Sep: 2 times free");
+        expect(dayCountLabel(monday, false)).toBe("Held");
+        expect(dayAria(monday)).toBe("Mon 21 Sep: held for you");
     });
 
     it("shows times in the business's zone and groups them by part of day", () => {
@@ -611,23 +689,7 @@ describe("visits (E10)", () => {
         expect(visitsOf(service({ visits: 3 }))).toBe(3);
     });
 
-    it("names the visits in the service's line", () => {
-        expect(serviceLine(service({ visits: 3, staff: [] }))).toBe(
-            "3 visits of 60 min · one-to-one",
-        );
-    });
-
-    it("says when the later visits are booked", () => {
-        expect(laterVisitsText(1)).toBeNull();
-        expect(laterVisitsText(2)).toBe(
-            "We'll book visit 2 with you at the first visit",
-        );
-        expect(laterVisitsText(3)).toBe(
-            "We'll book visits 2 and 3 with you at the first visit",
-        );
-        expect(laterVisitsText(6)).toBe(
-            "We'll book visits 2 to 6 with you at the first visit",
-        );
+    it("says the first visit of a treatment", () => {
         expect(firstVisitText(1)).toBeNull();
         expect(firstVisitText(3)).toBe(
             "Visit 1 of 3. We'll book the rest with you then",
@@ -760,22 +822,6 @@ describe("GST on a service's price", () => {
             ),
         ).toEqual(["DEPOSIT", "NOW"]);
         expect(restAfterDeposit(added({ depositCents: 118_000 }))).toBeNull();
-    });
-
-    it("writes the sentence for both ways, and nothing when the API said none", () => {
-        expect(serviceGstWords(added())).toBe("₹1,000 + ₹180 GST (18%)");
-        expect(
-            serviceGstWords(
-                service({
-                    priceCents: 100_000,
-                    payCents: 100_000,
-                    gst: includes,
-                }),
-            ),
-        ).toBe("₹1,000, includes ₹152.54 GST (18%)");
-        expect(serviceGstWords(service({ gst: null }))).toBeNull();
-        expect(serviceGstWords(service())).toBeNull();
-        expect(serviceGstWords(null)).toBeNull();
     });
 
     it("shows the typed price where a service is picked, with + GST when added", () => {

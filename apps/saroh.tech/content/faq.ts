@@ -21,7 +21,8 @@ export type FaqId =
     | "card"
     | "money"
     | "domain"
-    | "ai-apps";
+    | "ai-apps"
+    | "phone";
 
 export const faqs = {
     "start-free": {
@@ -92,6 +93,10 @@ export const faqs = {
         q: "Can I run it from Claude or ChatGPT?",
         a: "Yes. Connect Saroh as an AI app (it uses MCP, an open standard for AI assistants). It works as you, and nothing on your website goes live until you publish it.",
     },
+    phone: {
+        q: "Is there a phone app?",
+        a: "Saroh works in your phone's browser, and you can add it to your home screen to open it like an app. It needs an internet connection. It isn't in the App Store or Play Store.",
+    },
 } satisfies Record<FaqId, FaqItem>;
 
 /**
@@ -112,6 +117,7 @@ export const HOME_FAQ: FaqId[] = [
     "medical-notes",
     "import",
     "export",
+    "phone",
 ];
 
 /** A solution page's questions: Start free, its own, then the general ones. */

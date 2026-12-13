@@ -147,6 +147,7 @@ export async function removeDetailsInTx(
                 edition: business?.edition,
                 taxRate: business?.businessProfile?.taxRate,
             }),
+            gstin: null,
             notes: null,
         },
     });

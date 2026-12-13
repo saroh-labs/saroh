@@ -1,11 +1,22 @@
 import type { LookId } from "@saroh/block-contract";
 
+import {
+    classicField,
+    classicLabel,
+    classicOutline,
+    classicPanel,
+    classicPrimary,
+    classicTitle,
+    optionClasses,
+    textAction,
+} from "../booking-flow/styles";
 import { cn } from "../lib/utils";
 import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
 
 /**
  * The shapes the shop draws with under a look (DEC-172, plan U11, #1102),
- * from `--site-*` only (gate G2). Classic never reads this file.
+ * from `--site-*` only (gate G2). With no look (Classic), `shopStyles`
+ * hands the same screens Classic's own shapes instead (plan U16).
  *
  * THE RADIUS RULE (U4 "Corners"): `rounded-site` is a look's buttons and
  * fields — a pill under Quiet, square under Folio — while cards, photos and
@@ -60,14 +71,12 @@ export const SHOP_LABEL =
 
 /** A card or panel: the look's small corner, never a pill. */
 export const shopPanel = (look: LookId) =>
-    cn(
-        "rounded-site-s",
-        look === "live"
-            ? "bg-site-surface"
-            : look === "folio"
-              ? "border-site-border bg-site-surface border"
-              : "border-site-border border-t",
-    );
+    look === "live"
+        ? "rounded-site-s bg-site-surface"
+        : look === "folio"
+          ? "rounded-site-s border-site-border bg-site-surface border"
+          : // Quiet's panel is a top rule only: a rounded corner would bend it.
+            "border-site-border border-t";
 
 /** A field: 17px type, so a phone never zooms into it. */
 export const shopField = cn(
@@ -93,4 +102,50 @@ export function shopDot(on: boolean): string {
         "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2",
         on ? "border-site-fg" : "border-site-muted",
     );
+}
+
+/** The shop screens' shapes, for a look or for Classic. */
+export interface ShopStyles {
+    primary: (off?: boolean) => string;
+    outline: string;
+    link: string;
+    field: string;
+    label: string;
+    title: string;
+    panel: string;
+    choice: (on: boolean) => string;
+    dot: (on: boolean) => string;
+}
+
+/**
+ * The one place the shop screens decide "no look" (plan U16, KTD-1): a
+ * look gets exactly the shapes above, so its render never changes; no look
+ * (Classic, DEC-288 keeps the look list at three) gets Classic's own
+ * button, quiet button, text action and field (`booking-flow/styles.ts`).
+ */
+export function shopStyles(look?: LookId): ShopStyles {
+    if (look) {
+        return {
+            primary: shopPrimary,
+            outline: shopOutline,
+            link: shopLink,
+            field: shopField,
+            label: SHOP_LABEL,
+            title: SHOP_TITLE[look],
+            panel: shopPanel(look),
+            choice: shopChoice,
+            dot: shopDot,
+        };
+    }
+    return {
+        primary: (off = false) => classicPrimary(off),
+        outline: classicOutline,
+        link: textAction,
+        field: classicField,
+        label: classicLabel,
+        title: classicTitle,
+        panel: classicPanel,
+        choice: optionClasses,
+        dot: shopDot,
+    };
 }

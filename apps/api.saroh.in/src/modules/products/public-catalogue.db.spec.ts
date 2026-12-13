@@ -22,6 +22,7 @@ import { automaticStorefront, sellsFromView } from "../sites/sells-from";
 import { SitesService } from "../sites/sites.service";
 import { StorefrontsService } from "../stores/storefronts.service";
 import {
+    parseShopSort,
     PublicCatalogueService,
     SHOP_STOCK_KEPT_MS,
 } from "./public-catalogue.service";
@@ -276,6 +277,22 @@ describe("public catalogue (G11)", () => {
             listingId: expect.any(String),
             bagVariantId: expect.any(String),
             bagLeft: card?.bagLeft ?? null,
+            preOrder: null,
+            // Two options offered here: the grid can add either (U3).
+            quickAdd: [
+                {
+                    id: sourdough.variants[0],
+                    name: "Small",
+                    price: "250.00",
+                    inStock: false,
+                },
+                {
+                    id: sourdough.variants[1],
+                    name: "Large",
+                    price: "450.00",
+                    inStock: true,
+                },
+            ],
         });
         // The card's Add to bag takes the first option that can be sold
         // now: Small is sold out here, so Large.
@@ -289,6 +306,94 @@ describe("public catalogue (G11)", () => {
         expect(
             shop.products.find((p) => p.slug === "focaccia")?.bagVariantId,
         ).toBeNull();
+    });
+
+    describe("sort, quick-add and pre-order (plan 2026-12-07-001 U3)", () => {
+        let shopSite = "";
+        beforeAll(async () => {
+            const org = await business("Indigo Threads");
+            const store = await storefront(org, "Online");
+            shopSite = await site(org, store);
+            // Lowest prices: Apron 120 (its cheapest option), Bag 300,
+            // Cap 80. Made in this order, so Cap is the newest.
+            const apron = await product(org, "Apron", {
+                variants: [
+                    { title: "S", price: "150.00" },
+                    { title: "M", price: "120.00" },
+                ],
+            });
+            await list(org, store, apron, apron.variants);
+            await shelf(org, store, apron.id, apron.variants[0]!, 5);
+            await shelf(org, store, apron.id, apron.variants[1]!, 0);
+            const bag = await product(org, "Bag", {
+                variants: ["XS", "S", "M", "L", "XL", "XXL", "3XL"].map(
+                    (title) => ({ title }),
+                ),
+            });
+            await list(org, store, bag, bag.variants);
+            for (const v of bag.variants) await shelf(org, store, bag.id, v, 2);
+            const cap = await product(org, "Cap");
+            await prisma.product.update({
+                where: { id: cap.id },
+                data: {
+                    price: "80.00",
+                    preOrder: true,
+                    preOrderShipsFrom: new Date("2027-03-15T00:00:00Z"),
+                },
+            });
+            await list(org, store, cap);
+            await shelf(org, store, cap.id, null, 0);
+        });
+
+        const slugs = async (sort: unknown) =>
+            (
+                await catalogue.list(
+                    shopSite,
+                    "visitor",
+                    null,
+                    parseShopSort(sort),
+                )
+            ).products.map((p) => p.slug);
+
+        it("orders by the lowest price offered, newest first, or by name for anything else", async () => {
+            expect(await slugs("price-asc")).toEqual(["cap", "apron", "bag"]);
+            expect(await slugs("price-desc")).toEqual(["bag", "apron", "cap"]);
+            expect(await slugs("newest")).toEqual(["cap", "bag", "apron"]);
+            // Unknown, repeated or none: today's order, never a 400.
+            for (const odd of ["cheapest", ["newest", "price-asc"], undefined])
+                expect(await slugs(odd)).toEqual(["apron", "bag", "cap"]);
+        });
+
+        it("gives a card its options to add when it has 2 to 6, and none for 7 or more", async () => {
+            const cards = (await catalogue.list(shopSite, "visitor")).products;
+            const apron = cards.find((c) => c.slug === "apron");
+            expect(apron?.quickAdd).toEqual([
+                expect.objectContaining({ name: "S", inStock: true }),
+                expect.objectContaining({
+                    name: "M",
+                    price: "120.00",
+                    inStock: false,
+                }),
+            ]);
+            expect(cards.find((c) => c.slug === "bag")?.quickAdd).toBeNull();
+            // No options at all: nothing to pick.
+            expect(cards.find((c) => c.slug === "cap")?.quickAdd).toBeNull();
+        });
+
+        it("a pre-order with none left is not sold out, and says when it ships", async () => {
+            const cap = (
+                await catalogue.list(shopSite, "visitor")
+            ).products.find((c) => c.slug === "cap");
+            expect(cap).toMatchObject({
+                soldOut: false,
+                bagLeft: null,
+                preOrder: { shipsFrom: "2027-03-15" },
+            });
+            const page = await catalogue.product(shopSite, "cap", "visitor");
+            // The stock word stays honest; the page reads preOrder.
+            expect(page.stock?.word).toBe("SOLD_OUT");
+            expect(page.preOrder).toEqual({ shipsFrom: "2027-03-15" });
+        });
     });
 
     it("serves the Live look's counts: the shop's cards, with only what \"N left\" needs (review #21)", async () => {

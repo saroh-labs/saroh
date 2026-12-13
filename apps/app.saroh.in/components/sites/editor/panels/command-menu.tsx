@@ -9,7 +9,7 @@ import {
     CommandList,
 } from "@saroh/ui/command";
 import { noMatchLine } from "@saroh/ui/lib/state-copy";
-import { showError } from "@saroh/ui/toast";
+import { showRefusal } from "@saroh/ui/toast";
 import type { LucideIcon } from "lucide-react";
 import {
     FileText,
@@ -117,7 +117,7 @@ export function CommandMenu({ model, open, onOpenChange }: CommandMenuProps) {
             model.unsaved,
             draft.onlyHeldBack ? unfinishedPhrase(draft.heldBack) : undefined,
         );
-        if (blocked !== null) return showError(blocked);
+        if (blocked !== null) return showRefusal(blocked);
         openPageId(id);
     }
 

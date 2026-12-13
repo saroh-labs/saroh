@@ -41,6 +41,14 @@ export const SCOPE = [
     "apps/accounts.saroh.in/app",
     "apps/accounts.saroh.in/components",
     "apps/accounts.saroh.in/lib",
+    // Merchant sites and the website editor joined with DEC-295 (10 Dec):
+    // one template, every block reusable, no copied markup or helpers.
+    "packages/site-blocks/src",
+    "packages/block-contract/src",
+    "apps/saroh.app/app",
+    "apps/saroh.app/components",
+    "apps/saroh.app/lib",
+    "apps/app.saroh.in/components/sites",
 ];
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", ".open-next"]);

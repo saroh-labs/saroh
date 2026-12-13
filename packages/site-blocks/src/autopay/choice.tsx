@@ -1,7 +1,7 @@
 "use client";
 
 import type { CheckoutOutcome, OpenCheckout } from "../booking-flow/checkout";
-import { PayOption } from "../booking-flow/steps/pay-option";
+import { PayOption } from "../booking-flow/pay-option";
 import type { AutopayMethod, AutopayStart } from "./api";
 import { autopayMethodLabel, autopayMethodSub } from "./words";
 

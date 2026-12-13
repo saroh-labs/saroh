@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { accountOf } from "@saroh/block-contract";
 import { AccountCard, AccountHome, lookOf } from "@saroh/site-blocks";
 
 import { getAccount, getAccountHome } from "@/lib/account-area";
@@ -7,7 +8,7 @@ import { accountDoors, getAccountSite } from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES, accountPageTitle } from "@/lib/account-title";
 import { titled } from "@/lib/site-meta";
 
-import { leaveLine } from "./bookings/actions";
+import { leaveLine, payBookingNow } from "./bookings/actions";
 import { payInvoiceNow } from "./me/actions";
 
 /**
@@ -67,9 +68,20 @@ export default async function AccountHomePage({
             account={lookup.account}
             home={home}
             doors={await accountDoors(site?.siteId)}
-            api={{ payInvoice: payInvoiceNow, leaveLine }}
+            api={{
+                payInvoice: payInvoiceNow,
+                leaveLine,
+                payBooking: payBookingNow,
+            }}
             now={new Date().toISOString()}
             look={lookOf(site?.snapshot.site.look)}
+            // The `overview` account layout's Home (KTD-8); else today's.
+            arrangement={
+                accountOf(site?.snapshot.site.style?.account)?.layout ===
+                "overview"
+                    ? "overview"
+                    : undefined
+            }
         />
     );
 }

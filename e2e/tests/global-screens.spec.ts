@@ -490,8 +490,11 @@ test.describe("the Global app (DEC-204)", () => {
         try {
             const shop = await visitor.newPage();
             await shop.goto(`${origin}/shop`);
-            const card = shop.getByRole("link", {
-                name: new RegExp(product.name),
+            // The card (plan U6): its name is the link, the price beside it.
+            const card = shop.getByRole("listitem").filter({
+                has: shop.getByRole("heading", {
+                    name: new RegExp(product.name),
+                }),
             });
             await noIndia(shop, card.first());
             await expect(card.first()).toContainText("$100,000");

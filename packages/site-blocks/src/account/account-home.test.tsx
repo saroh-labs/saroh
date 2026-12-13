@@ -186,6 +186,41 @@ describe("Home's one order", () => {
         expect(headings()[0]).toBe("Next up");
     });
 
+    it("Next up says what is still to pay and leads with Join for a video call", () => {
+        const LINK = "https://meet.google.com/abc-defg-hij";
+        render(
+            home({
+                ...MEMBER,
+                nextBooking: ok({
+                    ref: "IO-B-2231",
+                    service: "Strength",
+                    startAt: "2026-11-19T00:30:00.000Z",
+                    endAt: "2026-11-19T01:30:00.000Z",
+                    timezone: "Asia/Kolkata",
+                    staff: "Devika",
+                    online: true,
+                    due: { amount: "800.00", currency: "INR" },
+                    meetingUrl: LINK,
+                }),
+            }),
+        );
+        const next = screen.getByRole("region", { name: "Next up" });
+        expect(within(next).getByText("With Devika. Video call")).toBeVisible();
+        expect(within(next).getByText("₹800 still to pay")).toHaveClass(
+            "font-semibold",
+        );
+        const links = within(next).getAllByRole("link");
+        const join = within(next).getByRole("link", {
+            name: "Join video call (opens in a new tab)",
+        });
+        expect(join).toHaveAttribute("href", LINK);
+        expect(join).toHaveAttribute("target", "_blank");
+        // First of Join, Move, Cancel (after the title's own link).
+        expect(links.indexOf(join)).toBeLessThan(
+            links.findIndex((l) => l.textContent === "Move"),
+        );
+    });
+
     it("with nothing at all, shows only the welcome with Book and the shop", () => {
         render(home(EMPTY));
         expect(headings()).toEqual(["Nothing here yet"]);

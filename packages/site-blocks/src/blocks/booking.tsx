@@ -22,9 +22,16 @@ import type { LookProps } from "../look-context";
 import { useQrSource, withQrSource } from "../qr-source";
 import type { BusinessReach } from "../reach-links";
 import { ReachLinks } from "../reach-links";
+import type { BookingLayoutProps } from "./booking-layout";
+import { useBookingService } from "./booking-layout";
+import { BookingMonthStrip } from "./booking-month-strip";
 import type { OpenDay } from "./booking-next-open";
 import { BeforeYouBook, BookingNextOpen } from "./booking-next-open";
+import { BookingOneLine } from "./booking-one-line";
+import { BookingPhoto } from "./booking-photo";
+import { BookingPicker } from "./booking-picker";
 import { ctaClasses } from "./cta";
+import type { PublicService } from "./service-words";
 
 /**
  * `booking` v1 — a service's next free times on a page (S4-003), each one a
@@ -123,10 +130,12 @@ export default function BookingSection({
     apiUrl = DEFAULT_API_URL,
     siteId,
     slots: givenSlots,
+    service: givenService,
     bookHref,
     reach = null,
     askHref = null,
     look,
+    isOwnerPreview,
 }: LookProps & {
     /**
      * The page with the enquiry form, for Next open's "Ask us" when nothing
@@ -150,6 +159,11 @@ export default function BookingSection({
      */
     slots?: Slot[];
     /**
+     * A sample service for the meta row's length and price (previews);
+     * absent, the month strip and photo layouts read the service itself.
+     */
+    service?: PublicService;
+    /**
      * How to reach the business (the public contact read), for when no
      * time is free or booking is closed. Null draws no link.
      */
@@ -165,6 +179,18 @@ export default function BookingSection({
     );
 
     const serviceId = content.serviceId;
+    const variant = resolveVariant("booking", content);
+    // Only the layouts with a meta row read the service (boards B and D).
+    const service = useBookingService({
+        apiUrl,
+        siteId,
+        serviceId,
+        given: givenService,
+        wanted:
+            variant === "monthStrip" ||
+            variant === "photo" ||
+            variant === "nextOpen",
+    });
 
     // Pure fetcher: resolves to the next slots state and never touches React
     // state itself, so it's safe to call from an effect (state is only ever set
@@ -203,15 +229,20 @@ export default function BookingSection({
             return {
                 kind: "ready",
                 zone: body.timezone,
-                days: body.days.map((day) => ({
-                    date: day.date,
-                    closed: day.closed === true,
-                    starts: day.open
+                days: body.days.map((day) => {
+                    const starts = day.open
                         ? day.starts
                               .filter(open)
                               .map(({ startAt, endAt }) => ({ startAt, endAt }))
-                        : [],
-                })),
+                        : [];
+                    return {
+                        date: day.date,
+                        closed: day.closed === true,
+                        starts,
+                        // Open, with every time taken (`dayCountLabel`).
+                        full: day.open && starts.length === 0,
+                    };
+                }),
                 slots: body.days
                     .flatMap((day) => day.starts)
                     .filter(open)
@@ -275,7 +306,7 @@ export default function BookingSection({
             : undefined;
     const beforeYouBook = said(content.beforeYouBook);
 
-    if (resolveVariant("booking", content) === "nextOpen") {
+    if (variant !== "default") {
         const dayHref = (date: string) =>
             bookHref
                 ? withQrSource(
@@ -283,40 +314,58 @@ export default function BookingSection({
                       source,
                   )
                 : undefined;
-        return (
-            <BookingNextOpen
-                look={look}
-                title={said(content.title)}
-                description={said(content.description)}
-                beforeYouBook={beforeYouBook}
-                state={
-                    slotsState.kind === "ready" && zone
-                        ? {
-                              kind: "ready",
-                              zone,
-                              fromToday: slotsState.days !== undefined,
-                              days:
-                                  slotsState.days ??
-                                  groups.map((g) => ({
-                                      date: g.key,
-                                      closed: false,
-                                      starts: g.slots,
-                                  })),
-                          }
-                        : slotsState.kind === "ready"
-                          ? { kind: "loading" }
-                          : slotsState.kind === "error"
-                            ? { kind: "error" }
-                            : slotsState
-                }
-                onRetry={reload}
-                bookUrl={bookUrl}
-                dayHref={dayHref}
-                timeHref={(_date, slot) => timeUrl(slot)}
-                askHref={askHref}
-                reach={reach}
-            />
-        );
+        const layout: BookingLayoutProps = {
+            look,
+            title: said(content.title),
+            description: said(content.description),
+            beforeYouBook,
+            state:
+                slotsState.kind === "ready" && zone
+                    ? {
+                          kind: "ready",
+                          zone,
+                          fromToday: slotsState.days !== undefined,
+                          days:
+                              slotsState.days ??
+                              groups.map((g) => ({
+                                  date: g.key,
+                                  closed: false,
+                                  starts: g.slots,
+                              })),
+                      }
+                    : slotsState.kind === "ready"
+                      ? { kind: "loading" }
+                      : slotsState.kind === "error"
+                        ? { kind: "error" }
+                        : slotsState,
+            onRetry: reload,
+            bookUrl,
+            dayHref,
+            timeHref: (_date, slot) => timeUrl(slot),
+            askHref,
+            reach,
+            service,
+        };
+        switch (variant) {
+            case "monthStrip":
+                return <BookingMonthStrip {...layout} words={content} />;
+            case "picker":
+                return <BookingPicker {...layout} words={content} />;
+            case "photo":
+                return (
+                    <BookingPhoto
+                        {...layout}
+                        words={content}
+                        image={content.image}
+                        imageBrief={said(content.imageBrief)}
+                        isOwnerPreview={isOwnerPreview}
+                    />
+                );
+            case "oneLine":
+                return <BookingOneLine {...layout} words={content} />;
+            default:
+                return <BookingNextOpen {...layout} words={content} />;
+        }
     }
 
     const chip =

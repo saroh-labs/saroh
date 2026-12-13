@@ -1,4 +1,4 @@
-import type { TemplateKind } from "./manifest";
+import type { TemplateKind, TemplateProfile } from "./manifest";
 import { TEMPLATE_KINDS } from "./manifest";
 
 /**
@@ -143,4 +143,29 @@ export function templatesByFit<T extends SuggestTemplate>(
                 a.i - b.i,
         )
         .map(({ template, fit }) => ({ template, fit }));
+}
+
+/**
+ * The profile a site made from a dressed template starts in (KTD-7): the
+ * one whose colourway was asked for, else the one for the business's
+ * trade, else the template's first. Undefined for a template without
+ * profiles.
+ */
+export function templateProfileFor<P extends TemplateProfile>(
+    template: { profiles?: readonly P[] },
+    trade: unknown,
+    styleId?: string,
+): P | undefined {
+    const profiles = template.profiles ?? [];
+    const t = tradeOf(trade);
+    return (
+        profiles.find((p) => styleId !== undefined && p.styleId === styleId) ??
+        profiles.find((p) => t !== null && p.kinds.includes(t)) ??
+        profiles[0]
+    );
+}
+
+/** A profile's key in `TEMPLATE_LOOKS`: never a bare template id (KTD-7). */
+export function templateProfileKey(templateId: string, profileId: string) {
+    return `${templateId}:${profileId}`;
 }

@@ -770,10 +770,10 @@ describe.each(LOOKS)("%s's footer", (look) => {
         render(footer(null));
         const foot = screen.getByRole("contentinfo");
         expect(
-            within(foot).getByRole("link", { name: "Message on WhatsApp" }),
+            within(foot).getByRole("link", { name: "WhatsApp" }),
         ).toHaveAttribute("href", "https://wa.me/919845012345");
         expect(
-            within(foot).getByRole("link", { name: "Get directions" }),
+            within(foot).getByRole("link", { name: "Directions" }),
         ).toBeVisible();
         expect(
             within(foot).getByRole("link", { name: /^Call / }),
@@ -787,21 +787,86 @@ describe.each(LOOKS)("%s's footer", (look) => {
         expect(within(foot).getByText("Yoga at your pace.")).toBeVisible();
         // No accounts on this site: no column for them.
         expect(within(foot).queryByText("Your account")).toBeNull();
-        // The footer's Book is an outline: the view's filled button is the
-        // page's own. Live's has none: its dock and page carry Book (VB).
-        if (look === "live") {
-            expect(
-                within(foot).queryByRole("link", { name: "Book" }),
-            ).toBeNull();
-        } else {
-            const book = within(foot).getByRole("link", { name: "Book" });
-            expect(book.className).not.toMatch(FILLED);
-        }
+        // The site takes bookings: Book, as the header has it (owner, 10 Dec).
+        expect(
+            within(foot).getByRole("link", { name: "Book" }),
+        ).toHaveAttribute("href", "/book");
         for (const link of within(foot).getAllByRole("link")) {
             const row =
                 TALL.test(link.className) ||
                 link.closest("[class*='[&_a]:min-h-11']") !== null;
             expect(row, link.outerHTML).toBe(true);
         }
+    });
+
+    it("says Book in the merchant's words, under the preview's path", () => {
+        render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={BOOK}
+                basePath="/preview/t"
+                chrome={{ words: { action: "Reserve a mat" } }}
+            />,
+        );
+        expect(
+            screen.getByRole("link", { name: "Reserve a mat" }),
+        ).toHaveAttribute("href", "/preview/t/book");
+    });
+
+    it("says Order for a shop-only site, as the header does (owner, 10 Dec)", () => {
+        render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={{ kind: "shop", label: "Order", href: "/shop" }}
+            />,
+        );
+        expect(
+            within(screen.getByRole("contentinfo")).getByRole("link", {
+                name: "Order",
+            }),
+        ).toHaveAttribute("href", "/shop");
+    });
+
+    it("draws no main button once the merchant turns it off", () => {
+        render(
+            <SiteFooter
+                look={look}
+                footer={null}
+                name="Prana Yoga"
+                contact={CONTACT}
+                action={BOOK}
+                chrome={{ footerAction: false }}
+            />,
+        );
+        expect(
+            within(screen.getByRole("contentinfo")).queryByRole("link", {
+                name: "Book",
+            }),
+        ).toBeNull();
+    });
+});
+
+describe("Quiet's phone header with a long name", () => {
+    it("gives the name the room between the menu and Book, cut with …", () => {
+        const { container } = header("quiet", {
+            name: "Marigold Lane Flowers and Garden Workshops",
+        });
+        const name = container.querySelector(
+            'a[aria-label="Marigold Lane Flowers and Garden Workshops, home"]',
+        );
+        const row = name?.parentElement;
+        // Phone: menu | name (shrinks) | actions; desk: centred as before.
+        expect(row?.className).toContain("grid-cols-[auto_minmax(0,1fr)_auto]");
+        expect(row?.className).toContain(
+            "min-[700px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        );
+        expect(name?.className).toContain("min-w-0");
+        expect(name?.querySelector("span")?.className).toContain("truncate");
     });
 });

@@ -17,6 +17,10 @@ import type { PlansContent, Section } from "@/lib/sites/service";
 
 import { PlansFields } from "./plans";
 
+// The photo field's picker reads the media library; not under test here.
+vi.mock("@/components/shared/fields/media-picker", () => ({
+    MediaPicker: () => null,
+}));
 vi.mock("@/lib/sites/actions", () => ({
     listPlansForCompare: () =>
         Promise.resolve([{ id: "pl_full", name: "Full" }]),

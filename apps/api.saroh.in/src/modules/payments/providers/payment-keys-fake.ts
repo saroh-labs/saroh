@@ -9,7 +9,7 @@ import { RazorpayProvider } from "./razorpay.provider";
 /**
  * The test-only switch that answers a Razorpay or Cashfree key check
  * without calling them: `PAYMENT_KEYS_FAKE=1` lets the browser-test stack
- * and the help shots walk the connect sheet past its first step (DEC-295)
+ * and the help shots walk the connect sheet past its first step (DEC-298)
  * with made-up test keys. Only the key check is faked; orders, refunds and
  * webhooks stay the real adapters'.
  *

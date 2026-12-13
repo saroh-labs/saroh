@@ -2,7 +2,8 @@
 
 import type { LookId } from "@saroh/block-contract";
 import { templateRender } from "@saroh/site-blocks/showcase";
-import { getTemplate } from "@saroh/templates";
+import type { TemplateKind } from "@saroh/templates";
+import { completeProfile, getTemplate } from "@saroh/templates";
 import { Badge } from "@saroh/ui/badge";
 import {
     Dialog,
@@ -14,6 +15,13 @@ import { PartialRead } from "@saroh/ui/failed-read";
 import { useNarrow } from "@saroh/ui/lib/use-narrow";
 import { cn } from "@saroh/ui/lib/utils";
 import { Segmented } from "@saroh/ui/segmented";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@saroh/ui/select";
 import {
     Sheet,
     SheetContent,
@@ -28,11 +36,13 @@ import { DEVICE_WIDTH } from "@/components/sites/editor/editor-constants";
 import type { Template } from "@/lib/sites/service";
 import type { ModuleStates, TemplateGroup } from "@/lib/sites/template-picker";
 import { offReason, usesLine } from "@/lib/sites/template-picker";
+import { ownProfileOf, profileStartWords } from "@/lib/sites/template-preview";
 import { templateThumbnail } from "@/lib/sites/template-thumbnails";
 
 import { DrawOrElse, TemplatePage } from "./template-page";
 import { ColourwayChoice, TemplateThumbnail } from "./template-picker";
 import type { DetailsRead } from "./use-preview-details";
+import { withProfileWords } from "./use-preview-details";
 import { WhatGoesInPanel } from "./what-goes-in";
 
 type Device = "desktop" | "phone";
@@ -54,6 +64,15 @@ export const couldntDrawWords = (name: string) =>
  * every template in the list to move between, and "What goes in" beside
  * it. Choosing is the caller's `footer`, a separate press.
  *
+ * A template dressed per business (Complete, KTD-7) has "See it as" too:
+ * it opens on the business's own trade, and switching draws the page in
+ * that business's colours, look and words, no reload (its colourway
+ * row is that same choice, so it is not shown twice). "Your details"
+ * draws the business's own over the placeholders; "The sample", the
+ * profile's sample words. Whichever is shown,
+ * the site starts as the business's own (`ownProfileOf`), and the foot
+ * says so.
+ *
  * The page is inert: a picture, not a visit. Escape, the backdrop and
  * Close close it, and the keyboard goes back to the press that opened it.
  */
@@ -67,6 +86,7 @@ export function TemplatePreview({
     modules,
     details,
     look,
+    trade,
     suggested,
     footer,
     onClose,
@@ -85,6 +105,8 @@ export function TemplatePreview({
     details: DetailsRead;
     /** The site's look, in the editor; absent draws Classic. */
     look?: LookId;
+    /** The business's trade: the profile a dressed template opens on. */
+    trade: TemplateKind | null;
     /** "Suggested for salons", when the one shown is suggested. */
     suggested: string | null;
     /** Choose it, or the editor's confirm: a separate press (board D5). */
@@ -97,23 +119,47 @@ export function TemplatePreview({
         narrow ? "phone" : "desktop",
     );
     const [whose, setWhose] = useState<Whose>("yours");
+    const [seenAs, setSeenAs] = useState<string | null>(null);
     const all = groups.flatMap((g) => g.templates);
     const template = all.find((t) => t.id === templateId) ?? all.at(0);
     if (!template) return null;
 
+    const profiles = getTemplate(template.id)?.profiles ?? [];
+    const ownProfile = ownProfileOf(template.id, trade);
+    const viewed = profiles.find((p) => p.id === seenAs) ?? ownProfile;
+    // A profile's colours until another colourway is picked.
+    const style = styleId || (viewed?.styleId ?? "");
+    // A profile is drawn in its own look; any other template in the site's.
+    const drawLook = viewed ? undefined : look;
     const own = details.status === "ready" ? details.details : null;
-    const drawn = whose === "yours" ? own : null;
-    const sampleName = getTemplate(template.id)?.sample?.name ?? template.name;
+    const drawn =
+        whose === "yours" && own && viewed
+            ? withProfileWords(own, viewed.id)
+            : whose === "yours"
+              ? own
+              : null;
+    const sampleName =
+        (viewed ? completeProfile(viewed.id)?.sample.name : undefined) ??
+        getTemplate(template.id)?.sample?.name ??
+        template.name;
     const render =
         templateRender(
             template.id,
-            styleId || undefined,
+            style || undefined,
             "/",
-            look,
+            drawLook,
             drawn ?? undefined,
+            viewed?.id,
         ) ??
         (drawn
-            ? templateRender(template.id, styleId || undefined, "/", look)
+            ? templateRender(
+                  template.id,
+                  style || undefined,
+                  "/",
+                  drawLook,
+                  undefined,
+                  viewed?.id,
+              )
             : null);
     const title = `Your site in ${template.name}`;
     const line = [template.description, usesLine(template)]
@@ -135,13 +181,13 @@ export function TemplatePreview({
 
     const page = render ? (
         <DrawOrElse
-            key={`${template.id}:${styleId}:${whose}`}
+            key={`${template.id}:${style}:${whose}:${viewed?.id ?? ""}`}
             fallback={picture}
         >
             <TemplatePage
                 render={render}
                 scope="template-preview"
-                look={look}
+                look={render.look ?? undefined}
                 marker={{ "data-template-preview": template.id }}
             />
         </DrawOrElse>
@@ -163,6 +209,34 @@ export function TemplatePreview({
                 {description}
             </div>
             <div className="flex flex-wrap items-center gap-2">
+                {viewed ? (
+                    <Select
+                        value={viewed.id}
+                        onValueChange={(id) => {
+                            setSeenAs(id);
+                            // Its own colours, until another is picked.
+                            onStyle("");
+                        }}
+                    >
+                        <SelectTrigger
+                            aria-label="See it as"
+                            className="h-9 w-auto min-w-0 gap-2 coarse:h-11"
+                            data-template-profile={viewed.id}
+                        >
+                            <span className="text-muted-foreground">
+                                See it as
+                            </span>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {profiles.map((p) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                    {p.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                ) : null}
                 {own ? (
                     <Segmented<Whose>
                         label="Drawn with"
@@ -246,11 +320,15 @@ export function TemplatePreview({
 
     const side = (
         <div className="grid content-start gap-4 p-4">
-            <ColourwayChoice
-                template={template}
-                value={styleId}
-                onChange={onStyle}
-            />
+            {viewed ? null : (
+                // A dressed template's colourways are its businesses': "See
+                // it as" is their one control.
+                <ColourwayChoice
+                    template={template}
+                    value={style}
+                    onChange={onStyle}
+                />
+            )}
             {details.status === "failed" ? (
                 <PartialRead
                     things="your details"
@@ -299,7 +377,17 @@ export function TemplatePreview({
     );
 
     const foot = (
-        <div className="space-y-2 border-t px-4 py-3">{footer(template)}</div>
+        <div className="space-y-2 border-t px-4 py-3">
+            {viewed && ownProfile ? (
+                <p
+                    className="text-xs text-muted-foreground"
+                    data-template-profile-start={ownProfile.id}
+                >
+                    {profileStartWords(viewed, ownProfile, trade)}
+                </p>
+            ) : null}
+            {footer(template)}
+        </div>
     );
 
     const backToOpener = (e: Event) => {

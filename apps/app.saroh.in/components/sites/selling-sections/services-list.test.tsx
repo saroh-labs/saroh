@@ -82,9 +82,12 @@ function click(el: HTMLElement) {
     });
 }
 
-function type(input: HTMLInputElement, value: string) {
+/** Long words are a growing text box (DEC-295), short ones an input. */
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function type(input: TextField, value: string) {
     const descriptor = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
+        Object.getPrototypeOf(input) as object,
         "value",
     );
     act(() => {
@@ -153,9 +156,9 @@ describe("the services list's display options (G16)", () => {
 
     it("writes each service's button, and empty keeps its own Book", () => {
         const buttonField = () => {
-            const found = Array.from(host.querySelectorAll("input")).find(
-                (i) => i.placeholder === "Choose a time",
-            );
+            const found = Array.from(
+                host.querySelectorAll<TextField>("input, textarea"),
+            ).find((i) => i.placeholder === "Choose a time");
             if (!found) throw new Error("No button field");
             return found;
         };
@@ -200,5 +203,37 @@ describe("the menu look's headings (DEC-237)", () => {
         expect(lastContent(named).groups).toEqual([
             { name: "Hair", serviceIds: ["svc_cut"] },
         ]);
+    });
+});
+
+describe("the Next open look's words (5 Dec)", () => {
+    const field = (placeholder: string) => {
+        const found = Array.from(
+            host.querySelectorAll<TextField>("input, textarea"),
+        ).find((i) => i.placeholder === placeholder);
+        if (!found) throw new Error(`No "${placeholder}" field`);
+        return found;
+    };
+
+    it("writes the nothing-open line and Ask's words, empty keeping today's", () => {
+        const onChange = render({
+            variant: "nextOpen",
+        } as Partial<ServicesListContent>);
+        type(field("No open times in the next two weeks."), "Fully booked.");
+        expect(lastContent(onChange).nothingOpenText).toBe("Fully booked.");
+        type(field("Ask"), "Message us");
+        expect(lastContent(onChange).askLabel).toBe("Message us");
+
+        const cleared = render({
+            variant: "nextOpen",
+            askLabel: "Message us",
+        } as Partial<ServicesListContent>);
+        type(field("Ask"), " ");
+        expect(lastContent(cleared).askLabel).toBeUndefined();
+    });
+
+    it("offers them only under Next open", () => {
+        render({});
+        expect(host.textContent).not.toContain("When nothing is open");
     });
 });

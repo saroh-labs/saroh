@@ -10,6 +10,8 @@ import { urls } from "../playwright.config";
  *
  * - every block's name is in the page's HTML before any script runs, and
  *   Subscribe is tagged Coming with no form;
+ * - a block's layouts lead with the recommended one, tagged Recommended,
+ *   and every layout the registry has is offered (plan 2026-12-05-001 U13);
  * - a toolbar choice changes the address and the previews, and a reload
  *   keeps it;
  * - a preview draws its block in the frame, and its own page carries no
@@ -45,22 +47,58 @@ test("every block is in the page's HTML, and Subscribe is Coming", async ({
     expect(html).toContain("Coming");
 });
 
+test("a block's layouts lead with the recommended one, and new layouts preview", async ({
+    page,
+}) => {
+    await page.goto(`${WEB}/website-library`);
+    const card = page.locator('article[data-block="hero"]');
+    const layouts = card.getByRole("radiogroup", { name: "Layouts" });
+    const first = layouts.getByRole("radio").first();
+    await expect(first).toHaveText(/^Split\s*Recommended$/);
+    await expect(first).toHaveAttribute("aria-checked", "true");
+    // Every hero layout the registry has, the newest included.
+    for (const name of [
+        "Centered",
+        "Full-bleed photo",
+        "No hero",
+        "Answer panel",
+        "Shelf",
+    ]) {
+        await expect(layouts.getByRole("radio", { name })).toBeVisible();
+    }
+    await layouts.getByRole("radio", { name: "Shelf" }).click();
+    const hero = page.getByTitle(/^Top of the page, /);
+    await expect(hero).toHaveAttribute("src", /variant=shelf/);
+    await hero.scrollIntoViewIfNeeded();
+    await expect(
+        page
+            .frameLocator('iframe[title^="Top of the page, "]')
+            .locator("[data-library-preview] :not(style)")
+            .first(),
+    ).toBeVisible();
+    await expect(card.getByText("Preview could not load")).toHaveCount(0);
+});
+
 test("a toolbar choice moves the previews and the address, and a reload keeps it", async ({
     page,
 }) => {
     await page.goto(`${WEB}/website-library`);
     const hero = page.getByTitle(/^Top of the page, /);
-    await expect(hero).toHaveAttribute("src", /variant=centered/);
+    // The recommended layout leads (KTD-3).
+    await expect(hero).toHaveAttribute("src", /variant=split/);
+    // Quiet is the one look offered (DEC-295), so the choice is a
+    // component style: Cards, under Component styles.
+    await page.getByRole("button", { name: "Component styles" }).click();
     await page
-        .getByRole("radiogroup", { name: "Look" })
-        .getByRole("radio", { name: "Live" })
+        .getByRole("radiogroup", { name: "Cards" })
+        .getByRole("radio", { name: "Flat" })
         .click();
-    await expect(hero).toHaveAttribute("src", /look=live/);
-    await expect(page).toHaveURL(/look=live/);
+    await expect(hero).toHaveAttribute("src", /cards=flat/);
+    await expect(page).toHaveURL(/cards=flat/);
     await page.reload();
     await expect(page.getByTitle(/^Top of the page, /)).toHaveAttribute(
         "src",
-        /look=live/,
+        /cards=flat/,
     );
     // The preview drew: its frame is measured, with no failure note.
     await page.getByTitle(/^Top of the page, /).scrollIntoViewIfNeeded();

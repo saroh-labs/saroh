@@ -9,6 +9,7 @@ import { cn } from "../lib/utils";
 import type { LiveToday } from "../live/next-free";
 import { HeroNextFree } from "../live/next-free";
 import type { LiveRead } from "../live/use-live-read";
+import { heroSecondCta } from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import type { FrontDoor, PageProof } from "./look-front";
@@ -117,10 +118,7 @@ export default function LookHero({
     now?: Date;
 }) {
     const src = content.image?.src.trim() ? content.image : null;
-    const second =
-        content.secondaryCta?.label.trim() && content.secondaryCta.href.trim()
-            ? content.secondaryCta
-            : null;
+    const second = heroSecondCta(content);
     const parts: HeroParts = {
         heading: (
             <>

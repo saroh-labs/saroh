@@ -114,15 +114,28 @@ function imageHeaders(
     });
 }
 
-function notFound(): Response {
+/** A Worker route's 404, kept a minute; the font route's too. */
+export function routeNotFound(extra: Record<string, string> = {}): Response {
     return new Response("Not found", {
         status: 404,
         headers: {
             "cache-control": "public, max-age=60",
             "content-type": "text/plain; charset=utf-8",
-            [IMAGE_STATUS_HEADER]: "refused",
+            ...extra,
         },
     });
+}
+
+/** Anything but a read, on a Worker route. */
+export function notAllowed(): Response {
+    return new Response("Method not allowed", {
+        status: 405,
+        headers: { allow: "GET, HEAD" },
+    });
+}
+
+function notFound(): Response {
+    return routeNotFound({ [IMAGE_STATUS_HEADER]: "refused" });
 }
 
 /** Send the browser to the original, when nothing here may be done. */
@@ -267,10 +280,7 @@ export async function handleSiteImage(
     deps: SiteImagesDeps,
 ): Promise<Response> {
     if (request.method !== "GET" && request.method !== "HEAD") {
-        return new Response("Method not allowed", {
-            status: 405,
-            headers: { allow: "GET, HEAD" },
-        });
+        return notAllowed();
     }
     const url = new URL(request.url);
     const asked = parseResizedPath(url.pathname);

@@ -1,3 +1,4 @@
+import { resolveVariant } from "@saroh/block-contract";
 import type { PacksFeed, PublicPack } from "@saroh/site-blocks";
 import { showsPacks } from "@saroh/site-blocks";
 
@@ -43,4 +44,38 @@ export async function packsFeed(
         askHref,
         ...(notTakingOrders ? { notTakingOrders: true } : {}),
     };
+}
+
+interface PackPage {
+    path: string;
+    isHome: boolean;
+    sections: { type: string; content?: unknown }[];
+}
+
+/**
+ * Where a By class Timetable's pack line links (D19, owner 10 Dec): the
+ * page that sells the packs today, the first with a Class packs block (or
+ * Plans selling packs), home first. Null on a page with no such
+ * Timetable, a site with no page selling packs, or no pack on sale (or a
+ * read that failed), so the line is never drawn without somewhere to buy.
+ */
+export async function timetablePacksHref(
+    sections: readonly { type: string; content?: unknown }[],
+    pages: readonly PackPage[],
+    read: () => Promise<PacksRead>,
+): Promise<string | null> {
+    const byClass = sections.some(
+        (s) =>
+            s.type === "timetable" &&
+            resolveVariant("timetable", s.content) === "byClass",
+    );
+    if (!byClass) return null;
+    const page = [...pages]
+        .sort((a, b) => Number(b.isHome) - Number(a.isHome))
+        .find((p) => hasPacks(p.sections));
+    if (!page) return null;
+    const { packs, failed } = await read();
+    if (failed || packs.length === 0) return null;
+    if (page.isHome) return "/";
+    return page.path.startsWith("/") ? page.path : `/${page.path}`;
 }

@@ -28,6 +28,7 @@ export type {
     TemplateModulePage,
     TemplateModulePageKind,
     TemplatePage,
+    TemplateProfile,
     TemplateSection,
     TemplateShape,
     TemplateStyle,
@@ -40,6 +41,8 @@ export {
     gatingModules,
     isSuggested,
     templateFit,
+    templateProfileFor,
+    templateProfileKey,
     templatesByFit,
     tradeOf,
 } from "./suggest";
@@ -114,16 +117,25 @@ export type {
 export {
     LOOKS,
     LOOK_IDS,
+    LOOK_NOT_OFFERED,
     defaultLookForTemplate,
     deriveSafeColours,
     isLookId,
+    isLookOffered,
     parseLook,
     siteStyleSafeColours,
 } from "@saroh/block-contract";
 export type { LookId, SafeColours, SiteLook } from "@saroh/block-contract";
 
 // Registry
-export { getTemplate, listTemplates } from "./registry";
+export {
+    HIDDEN_FOR_NEW_SITES,
+    TEMPLATE_NOT_OFFERED,
+    getTemplate,
+    isOfferedForNewSites,
+    listTemplates,
+    templatesForNewSites,
+} from "./registry";
 
 // Instantiation (validates through the section contract)
 export { TemplateInstantiationError, instantiateTemplate } from "./instantiate";
@@ -284,6 +296,24 @@ export {
     salonTemplate,
     salonTemplateV1,
 } from "./templates/salon";
+
+// The Complete template and its six business profiles (KTD-7): a new
+// site's profile by trade, and a preview's colours, look and sample words.
+export { COMPLETE_TEMPLATE_ID, completeTemplate } from "./templates/complete";
+export {
+    COMPLETE_PROFILES,
+    COMPLETE_PROFILE_IDS,
+    completeProfile,
+    completeProfileContext,
+    completeProfileFor,
+    withCompleteProfileSample,
+} from "./templates/complete-profiles";
+export type {
+    CompleteBriefs,
+    CompleteProfile,
+    CompleteProfileId,
+    CompleteSample,
+} from "./templates/complete-profiles";
 
 // Every gallery template's sample words, by id (KTD-6): the gallery's
 // renders, a look's Preview, and the starter content an owner copies into

@@ -728,7 +728,53 @@ describe("Bookings on with none booked", () => {
             />,
         );
         expect(
-            screen.getByRole("heading", { name: "Coming up" }),
+            screen.getByRole("heading", { name: "Nothing booked" }),
         ).toBeInTheDocument();
+    });
+});
+
+describe("a phone's bar in a look (U14, audit 14 and 15)", () => {
+    const SIX: AccountTab[] = [
+        { key: "home", label: "Home" },
+        { key: "bookings", label: "Bookings" },
+        { key: "orders", label: "Orders" },
+        { key: "plan", label: "Plan" },
+        { key: "messages", label: "Messages" },
+        { key: "me", label: "Your details" },
+    ];
+
+    it.each(["folio", "live"] as const)(
+        "%s: six tabs are five in the bar, one line each, and Your details behind the avatar",
+        (look) => {
+            frame(look, SIX);
+            const bar =
+                document.querySelector<HTMLElement>("[data-account-bar]");
+            if (!bar) throw new Error("no bar");
+            expect(bar.querySelectorAll("a")).toHaveLength(5);
+            expect(bar.style.gridTemplateColumns).toBe(
+                "repeat(5, minmax(0, 1fr))",
+            );
+            for (const label of Array.from(
+                bar.querySelectorAll("[data-tab-label]"),
+            )) {
+                expect(label.className).toMatch(/\bwhitespace-nowrap\b/);
+            }
+            const avatar = document.querySelector("[data-account-avatar]");
+            expect(avatar).toHaveAttribute("href", "/account/me");
+            expect(avatar).toHaveAttribute("aria-label", "Your details");
+        },
+    );
+
+    it("five tabs keep Your details in the bar, and no avatar", () => {
+        frame("folio", STUDIO);
+        expect(document.querySelector("[data-account-avatar]")).toBeNull();
+    });
+
+    it("the way back, ← the business, over the title on a phone", () => {
+        frame("quiet", STUDIO);
+        const back = document.querySelector("[data-account-back]");
+        expect(back).toHaveAttribute("href", "/");
+        expect(back).toHaveTextContent("Prana Yoga");
+        expect(back?.className).toContain("min-[700px]:hidden");
     });
 });

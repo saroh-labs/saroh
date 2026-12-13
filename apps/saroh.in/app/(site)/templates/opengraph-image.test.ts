@@ -21,7 +21,7 @@ vi.mock("@/lib/og-card", () => ({
 }));
 
 const AFTER = "2026-10-20T06:00:00Z";
-const gym = { params: Promise.resolve({ slug: "gym" }) };
+const complete = { params: Promise.resolve({ slug: "complete" }) };
 
 function at(iso: string) {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -37,25 +37,25 @@ describe("the templates' share cards", () => {
     it("are a 404 with the switch unset or off, whatever the date", async () => {
         at(AFTER);
         expect(GalleryImage().status).toBe(404);
-        expect((await TemplateImage(gym)).status).toBe(404);
+        expect((await TemplateImage(complete)).status).toBe(404);
         mocked.env = { NEXT_PUBLIC_TEMPLATES: "off", RESOURCES_PREVIEW: "1" };
         expect(GalleryImage().status).toBe(404);
-        expect((await TemplateImage(gym)).status).toBe(404);
+        expect((await TemplateImage(complete)).status).toBe(404);
     });
 
     it("are a 404 before the gallery's day, switch on", async () => {
         mocked.env = { NEXT_PUBLIC_TEMPLATES: "on" };
         at("2026-10-16T18:29:00Z");
         expect(GalleryImage().status).toBe(404);
-        expect((await TemplateImage(gym)).status).toBe(404);
+        expect((await TemplateImage(complete)).status).toBe(404);
     });
 
     it("are drawn once the gallery is shown", async () => {
         mocked.env = { NEXT_PUBLIC_TEMPLATES: "on" };
         at(AFTER);
         expect(GalleryImage().status).toBe(200);
-        const card = await TemplateImage(gym);
+        const card = await TemplateImage(complete);
         expect(card.status).toBe(200);
-        expect(await card.text()).toMatch(/^Gym: /);
+        expect(await card.text()).toMatch(/^Complete: /);
     });
 });

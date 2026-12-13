@@ -10,7 +10,12 @@ import { makeBusiness } from "../fixtures/own-business";
 import { business, stamp } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { urls } from "../playwright.config";
-import { asNewVisitor, nameThenBook, signInOnSheet } from "./site-codes";
+import {
+    asNewVisitor,
+    signInOnDetails,
+    stepAction,
+    stepOf,
+} from "./site-codes";
 
 /**
  * Stripe end to end on the business's own keys, through Stripe's hosted
@@ -310,8 +315,9 @@ async function stripeBookingSite(
 
 /**
  * As a new customer on the business's booking page: the first free time,
- * Pay now, sign in with a code, and press Pay. The page leaves for Stripe's
- * (stubbed) Checkout; answers the hold's pay token and the session.
+ * the code on Your details, Pay now on the pay step, and press Pay. The
+ * page leaves for Stripe's (stubbed) Checkout; answers the hold's pay
+ * token and the session.
  */
 async function bookAndLeaveForStripe(
     customer: Page,
@@ -320,28 +326,32 @@ async function bookAndLeaveForStripe(
     email: string,
 ): Promise<{ payToken: string; session: Session }> {
     await customer.goto(`${site}/book?service=${serviceId}`);
+    await expect.poll(() => stepOf(customer)).toMatch(/^(who|when)$/);
+    if (stepOf(customer) === "who") await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("when");
     const days = customer.getByRole("radio", { name: /times? free/ });
     await expect(days.first()).toBeVisible({ timeout: 15_000 });
     await days.first().click();
     const times = customer.locator('[role="radiogroup"] button[role="radio"]', {
-        hasText: /^\d{1,2}:\d{2} [ap]m$/,
+        hasText: /^\d{1,2}:\d{2} [ap]m/,
     });
     await expect(times.first()).toBeVisible({ timeout: 15_000 });
     await times.first().click();
+    await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("details");
+    await signInOnDetails(customer, email, "Jo Rivera");
+    await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("pay");
 
     const payNow = customer.getByRole("radio", { name: /^Pay \$\S+ now/ });
     await payNow.click();
     await expect(payNow).toHaveAttribute("aria-checked", "true");
+    await expect(stepAction(customer)).toHaveText(/^Pay \$\S+ and book$/);
 
     const intent = customer.waitForRequest((r: Request) =>
         r.url().includes("/payment-intent"),
     );
-    await customer
-        .getByRole("button", { name: "Continue to sign in" })
-        .first()
-        .click();
-    await signInOnSheet(customer, email);
-    await nameThenBook(customer, "Jo Rivera");
+    await stepAction(customer).click();
     const payToken = new URL((await intent).url()).pathname.split("/")[3] ?? "";
     expect(payToken).toBeTruthy();
     await customer.waitForURL(CHECKOUT, { timeout: 30_000 });

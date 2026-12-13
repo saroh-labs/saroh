@@ -33,8 +33,10 @@ const CLINIC = "seed_gl_clinic";
 /** Past a service's click the summary reads its price, not the empty "To pay". */
 const bookingPage = (service: string): Partial<Shot> => ({
     viewport: { width: 1440, height: 1600 },
-    steps: [{ click: `button:has-text("${service}")` }],
-    clip: { selector: "div.max-w-\\[1060px\\]:has([data-step])", pad: 16 },
+    // Every look and Classic book in one flow since 8 Dec (DEC-289): a
+    // service is a radio row, and the flow sits in its frame.
+    steps: [{ click: `[role="radio"]:has-text("${service}")` }],
+    clip: { selector: "[data-booking-frame]", pad: 16 },
 });
 /** The week's grid: its header names a zone the capture chose (`morningZone`). */
 const weekGrid: Partial<Shot> = {

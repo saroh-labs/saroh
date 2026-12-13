@@ -26,6 +26,7 @@ import {
     unlessDefault,
     wordsOrAbsent,
 } from "@/components/sites/section-fields/display-options";
+import { LayoutWordField } from "@/components/sites/section-fields/layout-words";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
 import { PRODUCT_STATUS_WORD } from "@/lib/products/status-word";
@@ -35,6 +36,16 @@ import { TextLink } from "@saroh/ui/text-link";
 /** The contract's cap, and the counts offered. */
 const MAX_PICKED = 12;
 const COUNTS = [4, 8, 12] as const;
+
+type RowButtonStyle = NonNullable<ProductGridContent["buttonStyle"]>;
+
+/** The row button's styles: the row's own, then a section button's (DEC-254). */
+const ROW_BUTTON_STYLES: { value: RowButtonStyle | "row"; label: string }[] = [
+    { value: "row", label: "Outline" },
+    { value: "primary", label: "Filled" },
+    { value: "soft", label: "Soft" },
+    { value: "link", label: "Link" },
+];
 
 type Source = NonNullable<ProductGridContent["source"]>;
 
@@ -179,6 +190,34 @@ export function ProductGridFieldsView({
                     note: "Words at the foot of each card, like “View”. Leave empty for none: the whole card opens the product.",
                 }}
             />
+            {/* The List layout's button on every row (owner, 5 Dec). */}
+            {variant === "list" ? (
+                <>
+                    <OptionSwitch
+                        label="A button on every row"
+                        checked={c.rowButton === true}
+                        onChange={(on) =>
+                            patch({ rowButton: on ? true : undefined })
+                        }
+                        note="Opens the product, in the button words above (empty: “View”)."
+                    />
+                    {c.rowButton === true ? (
+                        <Field label="Button style">
+                            <Segmented
+                                label="Row button style"
+                                value={c.buttonStyle ?? "row"}
+                                onValueChange={(v) =>
+                                    patch({
+                                        buttonStyle:
+                                            v === "row" ? undefined : v,
+                                    })
+                                }
+                                options={ROW_BUTTON_STYLES}
+                            />
+                        </Field>
+                    ) : null}
+                </>
+            ) : null}
             {variant === "default" && (c.layout ?? "cards") === "cards" ? (
                 <OptionSwitch
                     label="Without a card"
@@ -218,8 +257,27 @@ export function ProductGridFieldsView({
                 }
                 note="Beside the title, counted from the products shown: “3 of 5 available”."
             />
+            <Field optional label="A line under the title">
+                <Textarea
+                    value={c.intro ?? ""}
+                    onChange={(e) =>
+                        patch({ intro: e.target.value || undefined })
+                    }
+                    rows={2}
+                    maxLength={400}
+                    placeholder="Picked each season. Posted in two to five days."
+                />
+            </Field>
+            <LayoutWordField
+                field="moreLabel"
+                label="Link to the whole shop"
+                value={c.moreLabel}
+                fallback="See the whole shop"
+                onChange={(next) => patch({ moreLabel: next })}
+            />
             <Field optional label="A line under the products">
                 <Textarea
+                    grow
                     value={c.note ?? ""}
                     onChange={(e) =>
                         patch({ note: e.target.value || undefined })
@@ -384,14 +442,19 @@ function notShown(status: string | undefined): string | null {
     return null;
 }
 
-function PickedField({
+/** Products picked by hand, in order; the hero's shelf uses it too (U2). */
+export function PickedField({
     productIds,
     catalogue,
     onChange,
+    max = MAX_PICKED,
+    fullNote = "That is the most this grid shows.",
 }: {
     productIds: string[];
     catalogue: GridCatalogueLoad;
     onChange: (productIds: string[]) => void;
+    max?: number;
+    fullNote?: string;
 }) {
     if (catalogue.status !== "ready") {
         return (
@@ -414,7 +477,7 @@ function PickedField({
     const addable = catalogue.products.filter(
         (p) => p.status === "PUBLISHED" && !productIds.includes(p.id),
     );
-    const full = productIds.length >= MAX_PICKED;
+    const full = productIds.length >= max;
     const move = (index: number, by: -1 | 1) => {
         const ids = [...productIds];
         ids.splice(index + by, 0, ...ids.splice(index, 1));
@@ -509,9 +572,7 @@ function PickedField({
                     </ol>
                 )}
                 {full ? (
-                    <p className="text-sm text-muted-foreground">
-                        That is the most this grid shows.
-                    </p>
+                    <p className="text-sm text-muted-foreground">{fullNote}</p>
                 ) : addable.length > 0 ? (
                     <Select
                         value=""

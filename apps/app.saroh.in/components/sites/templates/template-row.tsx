@@ -1,6 +1,7 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
+import { isOfferedForNewSites } from "@saroh/templates";
 import { Button } from "@saroh/ui/button";
 import { Checkbox } from "@saroh/ui/checkbox";
 import { PartialRead } from "@saroh/ui/failed-read";
@@ -24,6 +25,7 @@ import type {
     TemplateGroup,
 } from "@/lib/sites/template-picker";
 import { templateGroups } from "@/lib/sites/template-picker";
+import { ownProfileOf } from "@/lib/sites/template-preview";
 import { templateThumbnail } from "@/lib/sites/template-thumbnails";
 
 import { TemplateThumbnail } from "./template-picker";
@@ -70,10 +72,12 @@ export function TemplateRow({
     const router = useRouter();
     const templates = source.templates ?? [];
     const current = templates.find((t) => t.id === source.current) ?? null;
-    const others = templateGroups(
-        templates.filter((t) => t.id !== current?.id),
-        source.basis,
+    // The site's own template is named whatever it is; the others offered
+    // are only those a new site may start from (DEC-295).
+    const offered = templates.filter(
+        (t) => t.id !== current?.id && isOfferedForNewSites(t.id),
     );
+    const others = templateGroups(offered, source.basis);
     const groups: TemplateGroup<Template>[] = current
         ? [
               { key: "yours", title: "Your site", templates: [current] },
@@ -145,7 +149,7 @@ export function TemplateRow({
                         Preview
                     </Button>
                 ) : null}
-                {starter && templates.length > (current ? 1 : 0) ? (
+                {starter && offered.length > 0 ? (
                     <Button
                         type="button"
                         variant="outline"
@@ -181,6 +185,7 @@ export function TemplateRow({
                     modules={source.basis.modules}
                     details={details}
                     look={look ?? undefined}
+                    trade={source.basis.trade}
                     suggested={
                         suggested?.templates.some((t) => t.id === shown)
                             ? suggested.title
@@ -208,7 +213,14 @@ export function TemplateRow({
                             <TemplateConfirm
                                 key={`${template.id}:${shownStyle}`}
                                 template={template}
-                                styleId={shownStyle}
+                                // A dressed template's colours are the
+                                // business's own trade's (layout library U11).
+                                styleId={
+                                    ownProfileOf(
+                                        template.id,
+                                        source.basis.trade,
+                                    )?.styleId ?? shownStyle
+                                }
                                 pages={pages}
                                 starter={starter}
                                 look={look}

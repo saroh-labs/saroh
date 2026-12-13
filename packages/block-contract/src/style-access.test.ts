@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { SitePalette } from "./palette";
+import type { SiteAccountStyle } from "./site-account";
+import type { SiteChrome } from "./site-chrome";
 import type { StyleChoiceHeld } from "./style-access";
 import {
     colourwayOfPalette,
@@ -10,6 +12,7 @@ import {
     siteFreeStyles,
     STYLE_ACCESS_CASES,
 } from "./style-access";
+import type { TextStyles } from "./text-styles";
 
 /** The one free/paid style rule the API's save and the app's panel run. */
 
@@ -51,6 +54,50 @@ describe("the shared style rule", () => {
             free,
         });
         expect(parts.length > 0).toBe(c.refused);
+    });
+
+    it("never asks a plan for a header or footer layout (KTD-6b): free on every plan", () => {
+        const chrome: SiteChrome = {
+            header: "overPhoto",
+            footer: "band",
+            announcement: { text: "Open late on Friday" },
+        };
+        expect(
+            paidStyleParts(
+                { ...stored, chrome } as StyleChoiceHeld & {
+                    chrome: SiteChrome;
+                },
+                { stored, templateId: F.templateId, colourways, free },
+            ),
+        ).toEqual([]);
+    });
+
+    it("never asks a plan for a customer account layout (KTD-8): free on every plan", () => {
+        const account: SiteAccountStyle = {
+            layout: "overview",
+            signIn: "beside",
+        };
+        expect(
+            paidStyleParts(
+                { ...stored, account } as StyleChoiceHeld & {
+                    account: SiteAccountStyle;
+                },
+                { stored, templateId: F.templateId, colourways, free },
+            ),
+        ).toEqual([]);
+    });
+
+    it("never asks a plan for a Google Font picked for text (DEC-295): free on every plan", () => {
+        const text: TextStyles = {
+            heading: { family: "Playfair Display", weight: 700 },
+            body: { family: "Inter" },
+        };
+        expect(
+            paidStyleParts(
+                { ...stored, text } as StyleChoiceHeld & { text: TextStyles },
+                { stored, templateId: F.templateId, colourways, free },
+            ),
+        ).toEqual([]);
     });
 
     it("always allows going back to Classic from a paid look", () => {

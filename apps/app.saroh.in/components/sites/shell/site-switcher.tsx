@@ -1,5 +1,6 @@
 "use client";
 
+import type { NameMarkProps } from "@saroh/site-blocks";
 import { Button } from "@saroh/ui/button";
 import {
     DropdownMenu,
@@ -30,13 +31,7 @@ export interface SwitcherSite {
 }
 
 /** A site's mark: its initial on a tile, the same in every list. */
-export function SiteTile({
-    name,
-    className,
-}: {
-    name: string;
-    className?: string;
-}) {
+export function SiteTile({ name, className }: NameMarkProps) {
     return (
         <span
             aria-hidden

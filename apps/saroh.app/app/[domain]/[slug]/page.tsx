@@ -146,5 +146,9 @@ export default async function SitePostPage({
         );
     }
 
-    return <PublishedPage page={page} snapshot={snapshot} siteId={siteId} />;
+    return (
+        <main className="w-full">
+            <PublishedPage page={page} snapshot={snapshot} siteId={siteId} />
+        </main>
+    );
 }

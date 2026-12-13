@@ -16,8 +16,8 @@ import type { BookingPageData } from "./model";
 /**
  * Signing in with the code inside a look's Your details: the Server Action
  * that sets the cookie draws the page again, and the booking stays where it
- * was, on the same later time, with what was typed (Classic is in
- * `booking-flow.test.tsx`).
+ * was, on the same later time, with what was typed. `undefined` is
+ * Classic, which books in the same frame since the Classic switch (C3).
  */
 
 vi.mock("next/navigation", () => ({
@@ -138,150 +138,246 @@ const action = () => {
     return found;
 };
 
-describe.each(["quiet", "live"] as const)("the header under %s", (look) => {
-    const draw = () => {
-        const flow = account(null);
-        render(
-            <>
-                <AccountEntry
-                    customer={null}
-                    businessName="Prana Yoga"
-                    api={flow.signIn}
-                    loadOptions={vi.fn().mockResolvedValue(null)}
-                />
+describe.each([undefined, "quiet", "live"] as const)(
+    "the header under %s",
+    (look) => {
+        const draw = () => {
+            const flow = account(null);
+            render(
+                <>
+                    <AccountEntry
+                        customer={null}
+                        businessName="Prana Yoga"
+                        api={flow.signIn}
+                        loadOptions={vi.fn().mockResolvedValue(null)}
+                    />
+                    <BookingFlow
+                        siteId="site_1"
+                        page={PAGE}
+                        apiUrl={API}
+                        account={flow}
+                        look={look}
+                    />
+                </>,
+            );
+        };
+        const pressHeader = () =>
+            fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+        it("before Your details, opens the header's own sheet on the step", () => {
+            draw();
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Private session/ }),
+            );
+            pressHeader();
+            expect(screen.getByRole("dialog")).toHaveTextContent(
+                "Sign in to Prana Yoga",
+            );
+            expect(screen.getByLabelText("Email")).toHaveFocus();
+            expect(
+                screen.getByRole("radio", { name: /Private session/ }),
+            ).toHaveAttribute("aria-checked", "true");
+        });
+
+        it("on Your details, goes to the code there and keeps what was typed", async () => {
+            draw();
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Private session/ }),
+            );
+            fireEvent.click(action());
+            fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("details"));
+            fireEvent.change(
+                screen.getByLabelText("Anything we should know?"),
+                {
+                    target: { value: "Bad knee" },
+                },
+            );
+
+            pressHeader();
+            expect(screen.queryByRole("dialog")).toBeNull();
+            expect(screen.getByLabelText("Email")).toHaveFocus();
+            expect(stepNow()).toBe("details");
+            expect(
+                screen.getByLabelText("Anything we should know?"),
+            ).toHaveValue("Bad knee");
+            // Nothing is said wrong for an empty field they only just reached.
+            expect(screen.queryByRole("alert")).toBeNull();
+
+            fireEvent.change(screen.getByLabelText("Email"), {
+                target: { value: "asha.kumar@example.com" },
+            });
+            fireEvent.blur(screen.getByLabelText("Email"));
+            fireEvent.change(await screen.findByLabelText("Code"), {
+                target: { value: "123456" },
+            });
+            await screen.findByText(/Booking as/);
+            expect(stepNow()).toBe("details");
+            expect(
+                screen.getByLabelText("Anything we should know?"),
+            ).toHaveValue("Bad knee");
+        });
+    },
+);
+
+describe.each([undefined, "folio", "quiet", "live"] as const)(
+    "under %s",
+    (look) => {
+        it("stays on Your details with the later time, what was typed and no new read", async () => {
+            const { rerender } = render(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl={API}
+                    account={account(null)}
+                    look={look}
+                />,
+            );
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Private session/ }),
+            );
+            fireEvent.click(action());
+            fireEvent.click(
+                await screen.findByRole("button", { name: "Show later dates" }),
+            );
+            await waitFor(() =>
+                expect(reads.some((u) => u.includes("skip="))).toBe(true),
+            );
+            await screen.findByText(/Later dates/);
+            fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("details"));
+
+            fireEvent.change(screen.getByLabelText("Your name"), {
+                target: { value: "Asha" },
+            });
+            fireEvent.change(screen.getByLabelText(/^Phone/), {
+                target: { value: "98450 00000" },
+            });
+            fireEvent.change(
+                screen.getByLabelText("Anything we should know?"),
+                {
+                    target: { value: "Bad knee" },
+                },
+            );
+            const start = new URLSearchParams(window.location.search);
+            const before = reads.length;
+
+            rerender(
+                <BookingFlow
+                    siteId="site_1"
+                    page={PAGE}
+                    apiUrl={API}
+                    account={account(ASHA)}
+                    look={look}
+                    initialServiceId="svc_private"
+                    initialDate={start.get("date")}
+                    initialStart={start.get("start")}
+                    initialStep="details"
+                />,
+            );
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+
+            expect(stepNow()).toBe("details");
+            expect(reads.length).toBe(before);
+            expect(
+                new URLSearchParams(window.location.search).get("date"),
+            ).toBe("2026-11-30");
+            expect(screen.getByText(/Booking as/)).toHaveTextContent(
+                "Booking as Asha Kumar",
+            );
+            expect(screen.queryByLabelText("Code")).toBeNull();
+            expect(screen.getByLabelText(/^Phone/)).toHaveValue("98450 00000");
+            expect(
+                screen.getByLabelText("Anything we should know?"),
+            ).toHaveValue("Bad knee");
+        });
+    },
+);
+
+describe.each([undefined, "quiet", "live"] as const)(
+    "Your details' button under %s (audit 8 Dec)",
+    (look) => {
+        const sent = vi.fn(() =>
+            Promise.resolve({ ok: true as const, resendAfterSeconds: 30 }),
+        );
+        const toDetails = async (customer: SignedInCustomer | null) => {
+            const flow = account(customer);
+            flow.signIn = { ...flow.signIn, requestCode: sent };
+            render(
                 <BookingFlow
                     siteId="site_1"
                     page={PAGE}
                     apiUrl={API}
                     account={flow}
                     look={look}
-                />
-            </>,
-        );
-    };
-    const pressHeader = () =>
-        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+                />,
+            );
+            fireEvent.click(
+                screen.getByRole("radio", { name: /Private session/ }),
+            );
+            fireEvent.click(action());
+            fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() => expect(stepNow()).toBe("details"));
+            return flow;
+        };
 
-    it("before Your details, opens the header's own sheet on the step", () => {
-        draw();
-        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
-        pressHeader();
-        expect(screen.getByRole("dialog")).toHaveTextContent(
-            "Sign in to Prana Yoga",
-        );
-        expect(screen.getByLabelText("Email")).toHaveFocus();
-        expect(
-            screen.getByRole("radio", { name: /Private session/ }),
-        ).toHaveAttribute("aria-checked", "true");
-    });
-
-    it("on Your details, goes to the code there and keeps what was typed", async () => {
-        draw();
-        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
-        fireEvent.click(action());
-        fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
-        await waitFor(() =>
-            expect(action()).not.toHaveAttribute("aria-disabled"),
-        );
-        fireEvent.click(action());
-        await waitFor(() => expect(stepNow()).toBe("details"));
-        fireEvent.change(screen.getByLabelText("Anything we should know?"), {
-            target: { value: "Bad knee" },
+        it("signed out, is live exactly once a press would send the code", async () => {
+            await toDetails(null);
+            expect(action()).toHaveAttribute("aria-disabled", "true");
+            fireEvent.change(screen.getByLabelText("Your name"), {
+                target: { value: "Asha" },
+            });
+            fireEvent.change(screen.getByLabelText("Email"), {
+                target: { value: "asha.kumar@" },
+            });
+            expect(action()).toHaveAttribute("aria-disabled", "true");
+            fireEvent.change(screen.getByLabelText("Email"), {
+                target: { value: "asha.kumar@example.com" },
+            });
+            await waitFor(() =>
+                expect(action()).not.toHaveAttribute("aria-disabled"),
+            );
+            fireEvent.click(action());
+            await waitFor(() =>
+                expect(sent).toHaveBeenCalledWith(
+                    "asha.kumar@example.com",
+                    undefined,
+                ),
+            );
+            // A code on its way: the press now only goes to the code field.
+            await waitFor(() =>
+                expect(action()).toHaveAttribute("aria-disabled", "true"),
+            );
         });
 
-        pressHeader();
-        expect(screen.queryByRole("dialog")).toBeNull();
-        expect(screen.getByLabelText("Email")).toHaveFocus();
-        expect(stepNow()).toBe("details");
-        expect(screen.getByLabelText("Anything we should know?")).toHaveValue(
-            "Bad knee",
-        );
-        // Nothing is said wrong for an empty field they only just reached.
-        expect(screen.queryByRole("alert")).toBeNull();
-
-        fireEvent.change(screen.getByLabelText("Email"), {
-            target: { value: "asha.kumar@example.com" },
+        it("with one way to pay, says it there and books from Your details", async () => {
+            await toDetails(ASHA);
+            expect(
+                screen.queryByRole("radiogroup", {
+                    name: "How would you like to pay?",
+                }),
+            ).toBeNull();
+            expect(
+                document.querySelector("[data-booking-one-pay]"),
+            ).toHaveTextContent(/^Pay at the desk/);
+            expect(action()).toHaveTextContent("Confirm booking");
+            expect(screen.getByRole("main")).toContainElement(
+                screen.getByRole("heading", { level: 1, name: "Your details" }),
+            );
         });
-        fireEvent.blur(screen.getByLabelText("Email"));
-        fireEvent.change(await screen.findByLabelText("Code"), {
-            target: { value: "123456" },
-        });
-        await screen.findByText(/Booking as/);
-        expect(stepNow()).toBe("details");
-        expect(screen.getByLabelText("Anything we should know?")).toHaveValue(
-            "Bad knee",
-        );
-    });
-});
-
-describe.each(["folio", "quiet", "live"] as const)("under %s", (look) => {
-    it("stays on Your details with the later time, what was typed and no new read", async () => {
-        const { rerender } = render(
-            <BookingFlow
-                siteId="site_1"
-                page={PAGE}
-                apiUrl={API}
-                account={account(null)}
-                look={look}
-            />,
-        );
-        fireEvent.click(screen.getByRole("radio", { name: /Private session/ }));
-        fireEvent.click(action());
-        fireEvent.click(
-            await screen.findByRole("button", { name: "Show later dates" }),
-        );
-        await waitFor(() =>
-            expect(reads.some((u) => u.includes("skip="))).toBe(true),
-        );
-        await screen.findByText(/Later dates/);
-        fireEvent.click(await screen.findByRole("radio", { name: /8:00/ }));
-        await waitFor(() =>
-            expect(action()).not.toHaveAttribute("aria-disabled"),
-        );
-        fireEvent.click(action());
-        await waitFor(() => expect(stepNow()).toBe("details"));
-
-        fireEvent.change(screen.getByLabelText("Your name"), {
-            target: { value: "Asha" },
-        });
-        fireEvent.change(screen.getByLabelText(/^Phone/), {
-            target: { value: "98450 00000" },
-        });
-        fireEvent.change(screen.getByLabelText("Anything we should know?"), {
-            target: { value: "Bad knee" },
-        });
-        const start = new URLSearchParams(window.location.search);
-        const before = reads.length;
-
-        rerender(
-            <BookingFlow
-                siteId="site_1"
-                page={PAGE}
-                apiUrl={API}
-                account={account(ASHA)}
-                look={look}
-                initialServiceId="svc_private"
-                initialDate={start.get("date")}
-                initialStart={start.get("start")}
-                initialStep="details"
-            />,
-        );
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 20));
-        });
-
-        expect(stepNow()).toBe("details");
-        expect(reads.length).toBe(before);
-        expect(new URLSearchParams(window.location.search).get("date")).toBe(
-            "2026-11-30",
-        );
-        expect(screen.getByText(/Booking as/)).toHaveTextContent(
-            "Booking as Asha Kumar",
-        );
-        expect(screen.queryByLabelText("Code")).toBeNull();
-        expect(screen.getByLabelText(/^Phone/)).toHaveValue("98450 00000");
-        expect(screen.getByLabelText("Anything we should know?")).toHaveValue(
-            "Bad knee",
-        );
-    });
-});
+    },
+);

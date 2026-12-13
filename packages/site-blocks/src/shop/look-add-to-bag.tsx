@@ -1,43 +1,43 @@
 "use client";
 
 import type { LookId } from "@saroh/block-contract";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { browsePriceWords } from "../lib/gst-price";
 import { formatAmount } from "../lib/money";
 import { cn } from "../lib/utils";
+import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
 import { useProductSelection } from "../product/product-page";
-import { ADDED_SHOWN_MS, allInBagWords, roomInBag } from "./add-to-bag";
-import { BagStepper } from "./bag-stepper";
-import {
-    addToBag,
-    bagCount,
-    onBagShown,
-    openBag,
-    setQuantity,
-    useBag,
-} from "./bag-store";
-import { SHOP_LABEL, shopLink, shopOutline, shopPrimary } from "./look-shop";
+import { useQrSource, withQrSource } from "../qr-source";
+import { footTaken } from "../sticky-actions";
+import { allInBagWords } from "./add-to-bag";
+import { addToBag, MAX_ITEM_QUANTITY, openBag, useBag } from "./bag-store";
+import { shopStyles } from "./look-shop";
 
 /**
- * A product page's action under a look (DEC-172, plan U11, #1102): the
- * boards VA13/14, VD13/14 and VB13/14. Classic keeps `AddToBag`.
+ * A product page's action (DEC-172 U11; plan 2026-12-07 U7, board
+ * FTS-Product A). Folio, Quiet and Live draw it; with no look it draws in
+ * Classic's shapes (U16): Classic's page draws it too since the Classic
+ * switch (DEC-289).
  *
- * - Before: "Add to bag · ₹280", the page's one filled button
- *   (`data-site-primary`). It adds one.
- * - Once that option is in the bag the button becomes the − 1 + stepper
- *   showing how many are in the bag ("1 in your bag"): the stepper has one
- *   meaning, the bag's. − to 0 brings Add to bag back.
- * - Adding says so in a small note under the header ("Added to your bag"),
- *   announced, for 4 s or until the next tap, with Keep shopping and View
- *   bag. It fades and rises over the look's slow step (200 ms) and never
- *   covers the page's button.
- * - On a phone the bar at the foot repeats the action only while the
- *   page's own button is off screen, and hides whenever a sheet is open
- *   (the bag): one fixed bar at a time.
- * - Sold out: "Sold out", "Ask about it" where the site has a way to ask,
- *   and the way back to the shop. No bar and no date. "Tell me when it's
- *   back" (U24, #1155) is its own block above these, `BackInStock`.
+ * - A quantity, then "Add to bag · ₹560", the page's one filled button
+ *   (`data-site-primary`), naming what that many cost. Once added it reads
+ *   "Added · View bag" and opens the bag; a new quantity or option brings
+ *   Add back.
+ * - Buy now beside it (KTD-7): that option and quantity go in the bag,
+ *   whatever is there stays, and the visitor lands on the checkout, a QR
+ *   visit's source carried on (KTD-15).
+ * - A sold-out option of a product that takes pre-orders: the same button
+ *   says "Pre-order"; the page's stock line says when it ships.
+ * - Sold out: "Ask about it" where the site has a way to ask, and the way
+ *   back to the shop. "Tell me when it's back" is its own block above
+ *   (`BackInStock`).
+ * - ONE FIXED BAR ON A PHONE: the bar repeats the action only while the
+ *   page's own button is off screen and nothing else holds the foot
+ *   (`footTaken`: an open sheet or the consent notice). It marks itself
+ *   `data-site-chrome-bar="product"`, which `StickyActions` reads as the
+ *   foot taken, so Live's dock gives way to it and never stands beside it.
  */
 export function LookAddToBag({
     look,
@@ -45,22 +45,29 @@ export function LookAddToBag({
     listingId,
     askHref = null,
     shopHref = "/shop",
+    checkoutHref = "/checkout",
 }: {
-    look: LookId;
+    look?: LookId;
     site: string;
     listingId: string;
     /** Where "Ask about it" leads; null: none. */
     askHref?: string | null;
     shopHref?: string;
+    /** Where Buy now lands. */
+    checkoutHref?: string;
 }) {
     const selection = useProductSelection();
+    const shape = shopStyles(look);
     const bag = useBag(site);
+    const router = useRouter();
+    const source = useQrSource();
     const main = useRef<HTMLDivElement>(null);
     const [mainShown, setMainShown] = useState(true);
-    const [sheetOpen, setSheetOpen] = useState(false);
-    const [said, setSaid] = useState(0);
-    const [slip, setSlip] = useState<string | null>(null);
+    const [taken, setTaken] = useState(false);
+    const [quantity, setQuantity] = useState(1);
+    const [added, setAdded] = useState(false);
     const [full, setFull] = useState(false);
+    const variantId = selection?.variantId ?? null;
 
     // The bar shows only while the page's own action is off screen.
     useEffect(() => {
@@ -71,62 +78,26 @@ export function LookAddToBag({
         );
         seen.observe(el);
         return () => seen.disconnect();
-    }, []);
-    // …and never over an open sheet: the bag's Check out is the bar then.
+    }, [selection?.soldOut]);
+    // …and never over a sheet or the consent notice.
     useEffect(() => {
-        const look = () =>
-            setSheetOpen(
-                document.querySelector('[role="dialog"][aria-modal="true"]') !==
-                    null,
-            );
-        look();
-        const watch = new MutationObserver(look);
+        const check = () => setTaken(footTaken(document));
+        check();
+        const watch = new MutationObserver(check);
         watch.observe(document.body, { childList: true, subtree: true });
         return () => watch.disconnect();
     }, []);
-    useEffect(() => {
-        if (said === 0) return;
-        const timer = setTimeout(() => setSlip(null), ADDED_SHOWN_MS);
-        return () => clearTimeout(timer);
-    }, [said]);
-    useEffect(() => onBagShown(() => setSlip(null)), []);
+    // Another option starts again from one, not yet added (set while
+    // drawing, React's way to reset state when a prop changes).
+    const [shownFor, setShownFor] = useState(variantId);
+    if (shownFor !== variantId) {
+        setShownFor(variantId);
+        setQuantity(1);
+        setAdded(false);
+        setFull(false);
+    }
 
     if (!selection) return null;
-    const variantId = selection.variantId;
-    const held =
-        bag.find((i) => i.listingId === listingId && i.variantId === variantId)
-            ?.quantity ?? 0;
-    const room = !selection.soldOut && roomInBag(selection.left, held);
-    const what = selection.variantTitle
-        ? `${selection.name}, ${selection.variantTitle.toLowerCase()}`
-        : selection.name;
-    const price = !selection.currency
-        ? ""
-        : selection.payAmount
-          ? formatAmount(selection.payAmount, selection.currency)
-          : browsePriceWords(
-                formatAmount(selection.price, selection.currency),
-                selection.gstAdded === true,
-            );
-
-    function change(next: number) {
-        if (next > held) {
-            if (!room) return;
-            const after = addToBag(site, { listingId, variantId, quantity: 1 });
-            const inBag = after.some(
-                (i) => i.listingId === listingId && i.variantId === variantId,
-            );
-            setFull(!inBag);
-            if (inBag) {
-                setSlip(what);
-                setSaid((n) => n + 1);
-            }
-            return;
-        }
-        setFull(false);
-        setSlip(null);
-        setQuantity(site, { listingId, variantId }, next);
-    }
 
     if (selection.soldOut) {
         return (
@@ -139,59 +110,115 @@ export function LookAddToBag({
                     <a
                         href={askHref}
                         aria-label={`Ask about ${selection.name}`}
-                        className={shopLink}
+                        className={shape.link}
                     >
                         Ask about it
                     </a>
                 ) : null}
-                <a href={shopHref} className={shopLink}>
+                <a href={shopHref} className={shape.link}>
                     Back to the shop
                 </a>
             </div>
         );
     }
 
-    const count = bagCount(bag);
-    const addButton = (bar: boolean) => (
-        <button
-            type="button"
-            onClick={() => change(held + 1)}
-            disabled={!room}
-            // The page's one filled button; the bar's copy is chrome.
-            {...(bar ? {} : { "data-site-primary": "" })}
-            className={cn(
-                shopPrimary(!room),
-                "w-full justify-between min-[700px]:min-w-[18rem]",
-            )}
-        >
-            <span>
-                {!room && typeof selection.left === "number"
-                    ? allInBagWords(selection.left)
-                    : "Add to bag"}
-            </span>
-            {price && room ? <span>{price}</span> : null}
-        </button>
-    );
+    const held =
+        bag.find((i) => i.listingId === listingId && i.variantId === variantId)
+            ?.quantity ?? 0;
+    // How many more can go in: not past "Only 2 left" (UX-058), nor 99.
+    const most =
+        typeof selection.left === "number"
+            ? Math.max(0, selection.left - held)
+            : Math.max(0, MAX_ITEM_QUANTITY - held);
+    const room = most > 0;
+    const count = Math.min(quantity, Math.max(1, most));
+    const what = selection.variantTitle
+        ? `${selection.name}, ${selection.variantTitle.toLowerCase()}`
+        : selection.name;
+    const price = priceFor(selection, count);
+    const verb = selection.preOrder ? "Pre-order" : "Add to bag";
+
+    /** Puts `count` in the bag; false when the bag had no room for it. */
+    function put(): boolean {
+        if (!room) return false;
+        const after = addToBag(site, {
+            listingId,
+            variantId,
+            quantity: count,
+        });
+        const inBag = after.some(
+            (i) => i.listingId === listingId && i.variantId === variantId,
+        );
+        setFull(!inBag);
+        return inBag;
+    }
+
+    function press() {
+        if (added) {
+            openBag();
+            return;
+        }
+        if (put()) setAdded(true);
+    }
+
+    function buyNow() {
+        // Already in the bag with no room for more: on to pay for it.
+        if (put() || held > 0) router.push(withQrSource(checkoutHref, source));
+    }
+
+    function pick(next: number) {
+        setQuantity(Math.min(Math.max(1, next), Math.max(1, most)));
+        setAdded(false);
+        setFull(false);
+    }
+
+    const label = added
+        ? "Added · View bag"
+        : !room && typeof selection.left === "number"
+          ? allInBagWords(selection.left)
+          : price
+            ? // A look says it with a comma (Product A); Classic is pinned.
+              `${verb}${look ? "," : " ·"} ${price}`
+            : verb;
+    const off = !added && !room;
 
     return (
-        <div data-look-add={held > 0 ? "in-bag" : "add"}>
-            <div ref={main}>
-                {held > 0 ? (
-                    <div className="flex flex-wrap items-center gap-4">
-                        <BagStepper
-                            name={selection.name}
-                            quantity={held}
-                            canAdd={room}
-                            onChange={change}
-                        />
-                        <span className="text-site-body text-[14.5px]">
-                            {held} in your bag
-                        </span>
-                    </div>
-                ) : (
-                    addButton(false)
-                )}
+        <div data-look-add={added ? "added" : "add"}>
+            <div ref={main} className="grid gap-3">
+                <div className="flex items-center gap-3">
+                    <QuantityPicker
+                        quantity={count}
+                        most={Math.max(1, most)}
+                        disabled={off}
+                        onChange={pick}
+                    />
+                    <button
+                        type="button"
+                        onClick={press}
+                        disabled={off}
+                        // The page's one filled button; the bar's is chrome.
+                        data-site-primary=""
+                        className={cn(
+                            shape.primary(off),
+                            "min-w-0 flex-1 px-4 sm:px-6",
+                        )}
+                    >
+                        {label}
+                    </button>
+                </div>
+                {room || held > 0 ? (
+                    <button
+                        type="button"
+                        onClick={buyNow}
+                        className={cn(shape.outline, "w-full")}
+                    >
+                        Buy now
+                    </button>
+                ) : null}
             </div>
+            <p role="status" className="sr-only">
+                {added ? `${what}: in your bag` : ""}
+            </p>
             {full ? (
                 <p
                     role="status"
@@ -201,71 +228,113 @@ export function LookAddToBag({
                 </p>
             ) : null}
 
-            {/* "Added to your bag", under the header: announced, never
-                over the page's button, gone in 4 s or at the next tap. */}
-            <div
-                role="status"
-                className="pointer-events-none fixed inset-x-0 top-[72px] z-50 flex justify-end px-[var(--site-page-margin,16px)]"
-            >
-                {slip ? (
-                    <div
-                        data-site-rise=""
-                        data-added-slip=""
-                        className="rounded-site-s border-site-border bg-site-surface text-site-fg pointer-events-auto w-full max-w-[360px] border p-4 shadow-[0_12px_32px_hsl(var(--site-fg)/0.14)]"
-                    >
-                        <p className={SHOP_LABEL}>Added to your bag</p>
-                        <p className="mt-2 flex gap-3 text-[15px]">
-                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                                1 × {slip}
-                            </span>
-                            {price ? (
-                                <span className="tabular-nums">{price}</span>
-                            ) : null}
-                        </p>
-                        <p className="text-site-body border-site-border mt-2 border-t border-dotted pt-2 text-[14px]">
-                            Bag, {count} {count === 1 ? "item" : "items"}
-                        </p>
-                        <div className="mt-3 grid grid-cols-2 gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setSlip(null)}
-                                className={shopOutline}
-                            >
-                                Keep shopping
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSlip(null);
-                                    openBag();
-                                }}
-                                className={shopPrimary()}
-                            >
-                                View bag
-                            </button>
-                        </div>
-                    </div>
-                ) : null}
-            </div>
-
             {/* The phone's bar: the same action, only while the page's own
-                is off screen and no sheet is open. Chrome, so the page's
-                one-filled-button count leaves it out. */}
-            {!mainShown && !sheetOpen && held === 0 ? (
+                is off screen and nothing else holds the foot. */}
+            {!mainShown && !taken && (room || added) ? (
                 <div
-                    data-site-chrome-bar=""
+                    data-site-chrome-bar="product"
                     data-look-bar=""
                     data-site-fade=""
                     className={cn(
-                        "bg-site-bg fixed inset-x-0 bottom-[var(--site-consent-offset,0px)] z-40 px-[var(--site-page-margin,16px)] pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 min-[700px]:hidden",
+                        "bg-site-bg fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 px-[var(--site-page-margin,16px)] pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 min-[700px]:hidden",
                         look === "folio"
                             ? "border-site-fg border-t"
                             : "border-site-border border-t",
                     )}
                 >
-                    {addButton(true)}
+                    <p className="min-w-0 flex-1 px-4 sm:px-6">
+                        <span className="text-site-fg block truncate text-[15px] font-semibold">
+                            {selection.name}
+                        </span>
+                        <span className="text-site-body block truncate text-[13.5px] tabular-nums">
+                            {[selection.variantTitle, priceFor(selection, 1)]
+                                .filter(Boolean)
+                                .join(", ")}
+                        </span>
+                    </p>
+                    <button
+                        type="button"
+                        onClick={press}
+                        aria-label={
+                            added ? "Added · View bag" : `${verb}: ${what}`
+                        }
+                        className={cn(shape.primary(), "shrink-0")}
+                    >
+                        {added ? "View bag" : verb}
+                    </button>
                 </div>
             ) : null}
         </div>
+    );
+}
+
+/** What `count` of the choice cost, as the button names it. */
+function priceFor(
+    selection: {
+        price: string;
+        payAmount?: string;
+        gstAdded?: boolean;
+        currency?: string;
+    },
+    count: number,
+): string {
+    if (!selection.currency) return "";
+    const unit = selection.payAmount ?? selection.price;
+    const total = ((Math.round(Number(unit) * 100) * count) / 100).toFixed(2);
+    const words = formatAmount(total, selection.currency);
+    return selection.payAmount
+        ? words
+        : browsePriceWords(words, selection.gstAdded === true);
+}
+
+/** The quantity before adding: an outline, 44px a button. */
+function QuantityPicker({
+    quantity,
+    most,
+    disabled,
+    onChange,
+}: {
+    quantity: number;
+    most: number;
+    disabled: boolean;
+    onChange: (next: number) => void;
+}) {
+    const button = cn(
+        "text-site-fg flex size-11 shrink-0 cursor-pointer items-center justify-center text-lg leading-none hover:bg-[color-mix(in_srgb,hsl(var(--site-fg))_7%,transparent)] disabled:cursor-not-allowed disabled:opacity-40",
+        LOOK_RING,
+        LOOK_EASE,
+    );
+    return (
+        <span
+            role="group"
+            aria-label="Quantity"
+            data-quantity-picker=""
+            className="rounded-site border-site-rule inline-flex h-11 shrink-0 items-center overflow-hidden border"
+        >
+            <button
+                type="button"
+                onClick={() => onChange(quantity - 1)}
+                disabled={disabled || quantity <= 1}
+                aria-label="One fewer"
+                className={button}
+            >
+                <span aria-hidden="true">−</span>
+            </button>
+            <span
+                aria-live="polite"
+                className="min-w-7 text-center text-[15px] font-semibold tabular-nums"
+            >
+                {quantity}
+            </span>
+            <button
+                type="button"
+                onClick={() => onChange(quantity + 1)}
+                disabled={disabled || quantity >= most}
+                aria-label="One more"
+                className={button}
+            >
+                <span aria-hidden="true">+</span>
+            </button>
+        </span>
     );
 }

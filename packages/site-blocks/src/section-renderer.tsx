@@ -20,11 +20,13 @@ import type {
     RenderedTestimonials,
     RenderedTimetable,
     RenderedVisitUs,
+    RouteModuleStates,
     SectionTone,
 } from "@saroh/block-contract";
 import {
     COMPONENT_VALUES,
     componentDefaults,
+    fieldStylesOf,
     isSectionType,
     resolveVariant,
     sectionFrameOf,
@@ -64,6 +66,7 @@ import VisitUsSection from "./blocks/visit-us";
 import type { CreditFor } from "./booking-flow/api";
 import { ownedKinds, sectionStyleRules } from "./component-theme";
 import { stylesMark } from "./element-theme";
+import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
 import type { ModulePageTopContent } from "./module-page-top";
@@ -72,6 +75,7 @@ import type { PricesActions } from "./prices/api";
 import type { BusinessReach } from "./reach-links";
 import { sectionRendersNothing } from "./section-empty";
 import type { SiteFixtures } from "./site-fixtures";
+import { levelTextRules } from "./text-theme";
 
 /**
  * One section of a published page, as the snapshot carries it.
@@ -99,8 +103,23 @@ export interface Section {
  * than throwing, so a snapshot published against a newer contract (with a
  * section type this build does not know) degrades gracefully instead of
  * crashing the whole page.
+ *
+ * A section with element styles (DEC-295, `content.fieldStyles`) hands
+ * them to the pieces that draw its fields (`field-styles.tsx`).
  */
-export default function SectionRenderer({
+export default function SectionRenderer(
+    props: React.ComponentProps<typeof SectionBlock>,
+) {
+    const fieldStyles = fieldStylesOf(props.section.content);
+    const block = <SectionBlock {...props} />;
+    return fieldStyles ? (
+        <FieldStylesProvider styles={fieldStyles}>{block}</FieldStylesProvider>
+    ) : (
+        block
+    );
+}
+
+function SectionBlock({
     section,
     apiUrl,
     bookHref,
@@ -126,8 +145,24 @@ export default function SectionRenderer({
     beside = null,
     town = null,
     askHref = null,
+    routes = null,
+    bagSite = null,
+    packsHref = null,
 }: LookProps & {
     section: Section;
+    /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
+    bagSite?: string | null;
+    /**
+     * Where the business's class packs are bought, while it sells some
+     * (D19): a By class Timetable's pack line links there. Null, no line.
+     */
+    packsHref?: string | null;
+    /**
+     * Which modules the site's own routes need are on (KTD-9), for the hero
+     * and the Big button, which drop a button to one that is off. Absent:
+     * every button is drawn.
+     */
+    routes?: RouteModuleStates | null;
     /**
      * The business's town (from the public contact read), with `siteName`
      * for a no-photo hero's Stamp, so it is in the cached HTML.
@@ -267,6 +302,8 @@ export default function SectionRenderer({
                     proof={proof}
                     siteName={siteName}
                     town={town}
+                    routes={routes}
+                    bagSite={bagSite}
                 />
             );
         case "richText":
@@ -283,6 +320,7 @@ export default function SectionRenderer({
                     {...site}
                     content={content as RenderedCtaSection}
                     siteName={siteName}
+                    routes={routes}
                 />
             );
         case "gallery":
@@ -302,6 +340,7 @@ export default function SectionRenderer({
                     content={content as RenderedEnquiry}
                     apiUrl={apiUrl}
                     thread={thread}
+                    reach={reach}
                 />
             );
         case "features":
@@ -312,7 +351,14 @@ export default function SectionRenderer({
                 />
             );
         case "faq":
-            return <FaqSection {...site} content={content as RenderedFaq} />;
+            return (
+                <FaqSection
+                    {...site}
+                    content={content as RenderedFaq}
+                    reach={reach}
+                    askHref={askHref}
+                />
+            );
         case "testimonials":
             return (
                 <TestimonialsSection
@@ -330,6 +376,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     services={fixtures?.services}
                     feed={serviceList}
+                    slots={fixtures?.slots}
                 />
             );
         case "contact":
@@ -348,6 +395,7 @@ export default function SectionRenderer({
                     siteId={siteId}
                     visit={fixtures?.visit}
                     now={now}
+                    reach={reach}
                 />
             );
         case "journal":
@@ -413,6 +461,7 @@ export default function SectionRenderer({
                     bookHref={bookHref}
                     timetable={fixtures?.timetable}
                     credit={site.look ? credit : undefined}
+                    packsHref={packsHref}
                 />
             );
         case "hours":
@@ -441,6 +490,12 @@ export default function SectionRenderer({
                     reach={reach}
                     askHref={askHref}
                     slots={fixtures?.slots}
+                    service={
+                        fixtures?.services?.find(
+                            (s) =>
+                                s.id === (content as RenderedBooking).serviceId,
+                        ) ?? fixtures?.services?.[0]
+                    }
                 />
             );
         default:
@@ -601,8 +656,17 @@ export function PageSections({
     credit,
     town = null,
     askHref = null,
+    routes = null,
+    bagSite = null,
+    packsHref = null,
 }: LookProps & {
     sections: Section[];
+    /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
+    bagSite?: string | null;
+    /** Where class packs are bought, for a By class Timetable (D19). */
+    packsHref?: string | null;
+    /** Which modules the site's routes need are on (KTD-9); absent, all. */
+    routes?: RouteModuleStates | null;
     /** The business's town, for a no-photo hero's Stamp. */
     town?: string | null;
     /** The page with the site's enquiry form, for the blocks that offer it. */
@@ -712,7 +776,14 @@ export function PageSections({
                     const at = `[data-site-styled="${styled}"]`;
                     sectionSheets.set(
                         styled,
-                        sectionStyleRules(`${at}${at}`, lookId, styles),
+                        sectionStyleRules(`${at}${at}`, lookId, styles) +
+                            // Its text and box (DEC-295), outranking the site's.
+                            levelTextRules(
+                                `${at}${at}`,
+                                `${at}${at}[data-site-section]`,
+                                styles,
+                                { look: lookId },
+                            ),
                     );
                 }
                 // A feed-backed block with nothing to show (`section-empty`):
@@ -755,6 +826,9 @@ export function PageSections({
                         credit={credit}
                         town={town}
                         askHref={askHref}
+                        routes={routes}
+                        bagSite={bagSite}
+                        packsHref={packsHref}
                         {...(i === opener ? { frontDoor, proof } : {})}
                         beside={
                             joinsPacks(i) ? (

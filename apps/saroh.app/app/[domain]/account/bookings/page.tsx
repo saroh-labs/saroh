@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import type { SignInOptions } from "@saroh/site-blocks";
-import { AccountBookingsTab } from "@saroh/site-blocks";
+import { ACCOUNT_TAB_HREF, AccountBookingsTab } from "@saroh/site-blocks";
 
 import {
     getAccount,
@@ -10,7 +10,12 @@ import {
     getCourses,
     getWaitlist,
 } from "@/lib/account-area";
-import { accountTitle } from "@/lib/account-site";
+import {
+    accountDoors,
+    accountTitle,
+    businessPlace,
+    getAccountSite,
+} from "@/lib/account-site";
 import { ACCOUNT_PAGE_TITLES } from "@/lib/account-title";
 import { getSignInOptions } from "@/lib/sign-in";
 
@@ -20,6 +25,7 @@ import {
     leaveLine,
     moveBooking,
     moveTimes,
+    payBookingNow,
     visitTimes,
 } from "./actions";
 
@@ -42,27 +48,39 @@ function one(value: string | string[] | undefined): string | null {
 }
 
 export default async function AccountBookingsPage({
+    params,
     searchParams,
 }: {
+    params: Promise<{ domain: string }>;
     searchParams: Promise<{
         move?: string | string[];
         cancel?: string | string[];
     }>;
 }) {
-    const [query, lookup] = await Promise.all([searchParams, getAccount()]);
+    const [{ domain }, query, lookup] = await Promise.all([
+        params,
+        searchParams,
+        getAccount(),
+    ]);
     if (!lookup.ok) return null; // The layout drew the signed-out state.
     const { account } = lookup;
     const tab = account.tabs.find((t) => t.key === "bookings");
     if (!tab) notFound();
 
-    const [bookings, waitlist, courses, options] = await Promise.all([
-        getBookings(),
-        // Their places in a class's line, and their courses (DEC-142).
-        getWaitlist(),
-        getCourses(),
-        // The business's public phone, for "Call"; never blocks the page.
-        getSignInOptions().catch((): SignInOptions | null => null),
-    ]);
+    const site = await getAccountSite(domain);
+    const [bookings, waitlist, courses, options, doors, where] =
+        await Promise.all([
+            getBookings(),
+            // Their places in a class's line, and their courses (DEC-142).
+            getWaitlist(),
+            getCourses(),
+            // The business's public phone, for "Call"; never blocks the page.
+            getSignInOptions().catch((): SignInOptions | null => null),
+            // The ways in when nothing is booked: Book, Shop (U13).
+            accountDoors(site?.siteId),
+            // Each row's "where" (U13); never blocks the page.
+            businessPlace(site?.siteId).catch(() => null),
+        ]);
     const move = one(query.move);
     const cancel = one(query.cancel);
 
@@ -77,6 +95,7 @@ export default async function AccountBookingsPage({
                 cancel: cancelBooking,
                 visitTimes,
                 bookVisit,
+                pay: payBookingNow,
             }}
             initial={
                 move
@@ -89,6 +108,14 @@ export default async function AccountBookingsPage({
             courses={courses}
             leaveLine={leaveLine}
             now={new Date().toISOString()}
+            where={where}
+            bookHref={doors.bookHref}
+            shopHref={doors.shopHref}
+            messagesHref={
+                account.tabs.some((t) => t.key === "messages")
+                    ? ACCOUNT_TAB_HREF.messages
+                    : null
+            }
         />
     );
 }

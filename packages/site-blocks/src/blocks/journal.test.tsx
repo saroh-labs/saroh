@@ -226,8 +226,8 @@ describe("journal behind a preview token (G10)", () => {
                 .getByRole("link", { name: /croissants/ })
                 .getAttribute("href"),
         ).toBe("/preview/tok/blog/croissants");
-        expect(screen.getByText("Asha · Not published")).toBeTruthy();
-        expect(screen.getByText("Asha · 20 Sep 2026")).toBeTruthy();
+        expect(screen.getByText(/^Asha, Not published/)).toBeTruthy();
+        expect(screen.getByText(/^Asha, 20 Sep 2026/)).toBeTruthy();
     });
 });
 

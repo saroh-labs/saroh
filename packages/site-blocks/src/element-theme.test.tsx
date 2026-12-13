@@ -77,7 +77,7 @@ describe("one element's own style", () => {
 
     it("draws Soft as a tint with the page's words", () => {
         expect(ctaClasses("soft")).toContain("bg-site-accent/15");
-        expect(ctaClasses("soft")).toContain("coarse:min-h-11");
+        expect(ctaClasses("soft")).toContain("min-h-12");
     });
 
     it("is marked for the editor only when the canvas stamps it", () => {
@@ -151,11 +151,7 @@ describe("the template locks are gone (DEC-255)", () => {
         ],
         ["./blocks/timetable-look.tsx", "rounded-[var(--site-tag-radius,9px)]"],
         ["./blocks/prices-look.tsx", "rounded-[var(--site-tag-radius,9px)]"],
-        ["./blocks/timetable.tsx", "rounded-[var(--site-tag-radius,4px)]"],
-        [
-            "./blocks/services-look.tsx",
-            "rounded-[var(--site-card-radius,14px)]",
-        ],
+        ["./blocks/timetable-week.tsx", "rounded-[var(--site-tag-radius,4px)]"],
         [
             "./blocks/person-look.tsx",
             "rounded-[var(--site-image-radius,9999px)]",

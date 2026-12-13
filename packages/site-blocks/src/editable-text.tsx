@@ -9,6 +9,8 @@ import {
     useState,
 } from "react";
 
+import { FieldText } from "./field-styles";
+
 /**
  * Typing on the page in the editor (U47d, `fix/WXKText`): what the editor
  * hands the section it lets the owner type into. `onText` writes the
@@ -48,8 +50,16 @@ export function EditableText({
     children: string;
 }) {
     const host = useContext(EditableTextContext);
-    if (!host) return children;
-    return <EditableSpan field={field} text={children} host={host} />;
+    // The field's own style (DEC-295), typed in or not.
+    return (
+        <FieldText field={field}>
+            {host ? (
+                <EditableSpan field={field} text={children} host={host} />
+            ) : (
+                children
+            )}
+        </FieldText>
+    );
 }
 
 function EditableSpan({

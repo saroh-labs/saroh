@@ -6,7 +6,12 @@ import { docPages } from "./docs-pages";
 import type { PublishList } from "./search-pages";
 import { searchPages } from "./search-pages";
 import { indexedPaths, lastModified } from "./site-pages";
-import { sitemapGroups, sitemapIndexXml, urlsetXml } from "./sitemaps";
+import {
+    globalPair,
+    sitemapGroups,
+    sitemapIndexXml,
+    urlsetXml,
+} from "./sitemaps";
 
 const env = vi.hoisted((): Record<string, string | undefined> => ({}));
 vi.mock("@/env", () => ({ env }));
@@ -169,5 +174,35 @@ describe("the routes", () => {
         expect(
             [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
         ).toEqual(params.map((p) => `https://www.saroh.in/sitemap/${p.group}`));
+    });
+});
+
+describe("hreflang pairs with saroh.tech (DEC-203, 5)", () => {
+    it("names the saroh.tech twin of a paired page, as saroh.tech's sitemap names it back", () => {
+        expect(globalPair("/")).toBe("https://saroh.tech");
+        expect(globalPair("/for/gyms")).toBe(
+            "https://saroh.tech/solutions/gyms",
+        );
+        expect(globalPair("/refunds")).toBeNull();
+
+        const all = [
+            ...sitemapGroups(
+                "open",
+                EVERYTHING,
+                null,
+                listOf(FOR_AND_TOOLS),
+            ).values(),
+        ].flat();
+        const pricing = all.find(
+            (e) => e.url === "https://www.saroh.in/pricing",
+        );
+        expect(pricing?.alternates).toEqual({
+            en: "https://saroh.tech/pricing",
+            "en-IN": "https://www.saroh.in/pricing",
+            "x-default": "https://saroh.tech/pricing",
+        });
+        expect(
+            all.find((e) => e.url.endsWith("/refunds"))?.alternates,
+        ).toBeUndefined();
     });
 });

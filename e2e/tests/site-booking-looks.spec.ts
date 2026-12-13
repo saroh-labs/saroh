@@ -9,8 +9,10 @@ import { asNewVisitor, expectNoZoomOnFocus, readSiteCode } from "./site-codes";
 
 /**
  * Booking in each look (DEC-172, plan U10, #1100): the same steps in
- * Folio's panel, Quiet's page and Live's sheets, on Northwind's own
- * service, desk and phone (the `desk-serial` and `phone-serial` projects).
+ * board C's frame for Folio, Quiet and Live (plan U11: the steps beside
+ * "Your booking" on a desk, one question a screen on a phone), on
+ * Northwind's own service, desk and phone (the `desk-serial` and
+ * `phone-serial` projects).
  *
  * For Folio, Quiet and Live, a new visitor:
  *
@@ -225,7 +227,9 @@ test.describe("booking in each look", { tag: "@serial" }, () => {
                 await time.click();
                 await expect(time).toHaveAttribute("aria-checked", "true");
                 await holdsTheRules(page, phone);
-                await expect(stepAction(page)).toHaveText("Next: your details");
+                // Board C: no button until a time is picked, then Continue
+                // with the price.
+                await expect(stepAction(page)).toHaveText(/^Continue/);
                 await stepAction(page).click();
                 await expect.poll(() => stepOf(page)).toBe("details");
 
@@ -350,15 +354,6 @@ test.describe("booking in each look", { tag: "@serial" }, () => {
                 await expect(
                     page.locator(`[data-booking-look="${id}"]`),
                 ).toBeVisible({ timeout: 15_000 });
-                if (id === "folio") {
-                    const dialog = page.getByRole("dialog", {
-                        name: "Book a time",
-                    });
-                    await expect(dialog).toHaveAttribute("aria-modal", "true");
-                    // Focus is inside the panel, and Tab keeps it there.
-                    await page.keyboard.press("Tab");
-                    await expect(dialog.locator(":focus")).toHaveCount(1);
-                }
                 // Escape is heard once the frame's handler is attached,
                 // after the step has drawn; pressed until it is.
                 await expect(async () => {

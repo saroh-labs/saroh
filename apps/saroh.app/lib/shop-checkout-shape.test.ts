@@ -93,6 +93,22 @@ describe("what the site's server sends on", () => {
         ).toBeNull();
     });
 
+    it("passes on a pick-up phone and a GSTIN, trimmed, and drops blanks", () => {
+        const start = {
+            lines: [{ listingId: "l1", variantId: null, quantity: 1 }],
+            fulfilment: "PICKUP",
+            key: "abcdefgh",
+        };
+        expect(
+            startBody({
+                ...start,
+                phone: " 98765 43210 ",
+                gstin: " 29abcde1234f1zw ",
+            }),
+        ).toEqual({ ...start, phone: "98765 43210", gstin: "29abcde1234f1zw" });
+        expect(startBody({ ...start, phone: "  ", gstin: 7 })).toEqual(start);
+    });
+
     it("passes on a QR code's tag with a start, and drops anything else there", () => {
         const start = {
             lines: [{ listingId: "l1", variantId: null, quantity: 1 }],

@@ -26,25 +26,16 @@ import { useStepHistory } from "./use-step-history";
 import { useTimes } from "./use-times";
 import { useWaitlist } from "./use-waitlist";
 
-/** The step heading a choosing step's focus goes to (`StepHead`'s `n`). */
-const STEP_HEAD: Record<ChooseStep, number> = {
-    what: 1,
-    who: 2,
-    when: 2,
-    details: 3,
-    pay: 4,
-};
-
 /**
  * The booking page's engine (U9): what is chosen, the step it is on and
  * the address that says so, the hold being paid, and what the page does.
- * The same for every look; `booking-flow.tsx` only draws it.
+ * The same for every look; `look-flow.tsx` only draws it.
  */
 export function useBookingFlow(
     props: BookingFlowProps,
     /** The flow's root and the open screen's heading, for focus. */
     refs: {
-        root: React.RefObject<HTMLDivElement | null>;
+        root: React.RefObject<HTMLElement | null>;
         heading: React.RefObject<HTMLHeadingElement | null>;
     },
 ) {
@@ -76,6 +67,13 @@ export function useBookingFlow(
         initialStart,
         onChange: keys.resetAttempt,
         fallbackZone: page.timezone,
+        // Their own times for this service, shown before the press (KTD-9).
+        ownStarts: account.ownStarts,
+        who: s.customer ? customerHandle(s.customer) : null,
+        keep:
+            s.phase.kind === "paying"
+                ? s.phase.booking.startAt
+                : (s.aside?.booking.startAt ?? null),
     });
     const { service, isClass, zone } = times;
     // The QR code whose scan opened this page (`qr-source.ts`): the flow
@@ -118,17 +116,13 @@ export function useBookingFlow(
         service,
         credit: credit.credit,
         payChoice: s.payChoice,
-        signedIn: s.customer !== null,
         waitMode,
     });
 
-    // A look asks how to pay as a step of its own (U10, KD8): only where
-    // there is a way to pay to choose. Classic asks it on the details step.
+    // How to pay is a step of its own (U10, KD8): only where there are
+    // ways to pay to choose between. One way is said on Your details.
     const lookPay =
-        !!props.look &&
-        !words.waiting &&
-        !words.unpayable &&
-        words.choices.length > 0;
+        !words.waiting && !words.unpayable && words.choices.length > 1;
 
     const asks = asksWhere(service);
     // A time only one way can have (DEC-087) settles Where.
@@ -175,9 +169,9 @@ export function useBookingFlow(
     const { phase } = s;
     const chooseStep: ChooseStep = !service
         ? "what"
-        : // A look asks one question at a time, so What can be gone back
-          // to with a service chosen; Classic always shows it.
-          s.stepState === "what" && !!props.look
+        : // One question at a time, so What can be gone back to with a
+          // service chosen.
+          s.stepState === "what"
           ? "what"
           : s.stepState === "pay" && lookPay
             ? chosenStart || pending
@@ -266,17 +260,13 @@ export function useBookingFlow(
     useEffect(() => {
         if (!focusAfter.current) return;
         focusAfter.current = false;
-        // A look's step names itself (`data-look-step`, U10); Classic's
-        // steps are numbered.
+        // Each step names itself (`data-look-step`, U10).
         const heading =
             phase.kind !== "choose"
                 ? headingRef.current
-                : (rootRef.current?.querySelector<HTMLElement>(
+                : rootRef.current?.querySelector<HTMLElement>(
                       `[data-look-step="${chooseStep}"]`,
-                  ) ??
-                  rootRef.current?.querySelector<HTMLElement>(
-                      `[data-step="${STEP_HEAD[chooseStep]}"] h2`,
-                  ));
+                  );
         heading?.focus();
     });
     // Each new screen puts focus on its heading, so a screen reader hears it.

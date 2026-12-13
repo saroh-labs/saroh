@@ -23,6 +23,16 @@ export function trackHref(ref: string): string {
     return `${ORDERS_HREF}?order=${encodeURIComponent(ref)}`;
 }
 
+/** Tabs a phone's bar holds before Your details moves to the avatar (audit 15). */
+export const PHONE_BAR_MAX = 5;
+
+/** The tabs in a phone's bar: five at most, Your details leaves first. */
+export function phoneBarTabs(tabs: AccountTab[]): AccountTab[] {
+    return tabs.length > PHONE_BAR_MAX
+        ? tabs.filter((t) => t.key !== "me").slice(0, PHONE_BAR_MAX)
+        : tabs;
+}
+
 /** Which tab a path is on: the longest tab address it starts with. */
 export function currentTab(
     pathname: string | null,

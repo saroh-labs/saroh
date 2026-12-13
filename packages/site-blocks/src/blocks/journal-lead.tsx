@@ -1,5 +1,6 @@
 import { cn } from "../lib/utils";
 import { SiteLink } from "../site-link";
+import { layoutButton } from "./layout-kit";
 
 /**
  * The Journal's `lead` look (template polish), as the blog design opens: the
@@ -22,35 +23,51 @@ export interface LeadPost {
     dateTime: string | null;
     /** The post's own excerpt, not one made from its body. */
     dek: string | null;
-    /** "About 12 minutes", from the body's length. */
+    /** "6 minute read", from the body's length. */
     minutes: string | null;
+    /** Who wrote it; null, unsaid. */
+    author?: string | null;
     paragraphs: string[];
 }
 
 const focusRing =
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-site-accent focus-visible:ring-offset-2 focus-visible:ring-offset-site-bg";
 
+/** The lead's button words when the merchant set none (`continueLabel`). */
+export const CONTINUE_READING = "Continue reading";
+
 export function JournalLead({
     post,
     titled,
+    continueLabel = CONTINUE_READING,
 }: {
+    /** The button to the whole post, in the merchant's words. */
+    continueLabel?: string;
     post: LeadPost;
     /** True when the section draws a title of its own above, so this is h3. */
     titled: boolean;
 }) {
     const Title = titled ? "h3" : "h2";
+    // Board FTB-Journal C (DEC-295): the date and the reading time in a
+    // line, the title set large, who wrote it, the excerpt and the opening
+    // paragraphs, then Continue reading as the section's button.
+    const meta = [post.minutes].filter(Boolean).join(", ");
     return (
-        <article className="text-site-fg max-w-[var(--site-measure,40rem)]">
-            {post.date ? (
-                <p className="text-site-accent-text text-[14px] tracking-[0.04em]">
-                    {post.dateTime ? (
-                        <time dateTime={post.dateTime}>{post.date}</time>
-                    ) : (
-                        post.date
-                    )}
+        <article className="text-site-fg max-w-[var(--site-measure,42rem)]">
+            {post.date || meta ? (
+                <p className="text-site-muted text-[14px]">
+                    {post.date ? (
+                        post.dateTime ? (
+                            <time dateTime={post.dateTime}>{post.date}</time>
+                        ) : (
+                            post.date
+                        )
+                    ) : null}
+                    {post.date && meta ? ", " : null}
+                    {meta}
                 </p>
             ) : null}
-            <Title className="font-site-heading mt-2 text-[calc(2.75rem*var(--site-heading-scale))] font-medium leading-[1.12] tracking-[-0.02em] [overflow-wrap:anywhere]">
+            <Title className="font-site-heading mt-3 text-[calc(clamp(2.5rem,3vw_+_1.5rem,3.5rem)*var(--site-heading-scale))] font-semibold leading-[1.05] tracking-[-0.02em] [overflow-wrap:anywhere]">
                 <SiteLink
                     href={post.href}
                     className={cn(
@@ -61,37 +78,34 @@ export function JournalLead({
                     {post.title}
                 </SiteLink>
             </Title>
+            {post.author ? (
+                <p className="text-site-fg mt-4 text-[15px] font-semibold">
+                    {post.author}
+                </p>
+            ) : null}
             {post.dek ? (
-                <p className="text-site-body mt-4 text-[21px] font-light leading-snug [text-wrap:pretty]">
+                <p className="text-site-body mt-5 text-[18px] leading-relaxed [text-wrap:pretty]">
                     {post.dek}
                 </p>
             ) : null}
-            {post.minutes ? (
-                <p className="text-site-muted mt-3 text-[14px]">
-                    {post.minutes}
-                </p>
-            ) : null}
             {post.paragraphs.length > 0 ? (
-                <div className="mt-7 grid gap-5">
+                <div className="mt-5 grid gap-4">
                     {post.paragraphs.map((text, i) => (
                         <p
                             key={i}
-                            className="text-site-body text-[length:var(--site-body-size,1.15625rem)] leading-[1.74] [text-wrap:pretty]"
+                            className="text-site-body text-[length:var(--site-body-size,1.0625rem)] leading-[1.7] [text-wrap:pretty]"
                         >
                             {text}
                         </p>
                     ))}
                 </div>
             ) : null}
-            <p className="mt-6">
+            <p className="mt-7">
                 <SiteLink
                     href={post.href}
-                    className={cn(
-                        "text-site-fg rounded-[var(--site-radius)] text-[17px] italic underline underline-offset-4",
-                        focusRing,
-                    )}
+                    className={layoutButton(undefined, "fill")}
                 >
-                    Continue reading
+                    {continueLabel}
                     <span className="sr-only">: {post.title}</span>
                 </SiteLink>
             </p>

@@ -1,5 +1,5 @@
 // The test-only PAYMENT_KEYS_FAKE switch, which lets the browser-test stack
-// and the help shots pass the connect sheet's key check (DEC-295) without
+// and the help shots pass the connect sheet's key check (DEC-298) without
 // calling Razorpay or Cashfree. Honoured only in a test run.
 import {
     KeyFakeCashfreeProvider,

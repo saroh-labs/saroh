@@ -19,6 +19,9 @@
  * #1155) is one visitor's watch, and its token is the way to stop it:
  * never kept, never crawled, while `/shop` stays public.
  *
+ * `/cart` is one visitor's bag, opened over the shop (plan 2026-12-07-001
+ * KTD-3): never kept, never crawled, while `/shop` stays public.
+ *
  * `/paid` is where Stripe's hosted Checkout sends a customer back to: its
  * address holds the session id or a cancel token.
  *
@@ -29,6 +32,7 @@
 export const PRIVATE_PATH_PREFIXES = [
     "/account",
     "/checkout",
+    "/cart",
     "/autopay",
     "/shop/order",
     "/pay",

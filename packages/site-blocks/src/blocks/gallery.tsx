@@ -3,17 +3,23 @@ import { resolveVariant } from "@saroh/block-contract";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { CAROUSEL_PHOTO, GalleryCarousel } from "./gallery-carousel";
+import { GalleryFeature, GalleryHeading } from "./gallery-feature";
 import LookGallery from "./gallery-look";
 import type { LookbookLinked } from "./gallery-lookbook";
 import GalleryLookbook from "./gallery-lookbook";
+import { said } from "./look-front";
 
 /**
- * `gallery` v1 — an ordered set of images. `carousel` degrades to a horizontal
- * scroll strip; `grid` and `masonry` lay images out responsively. All variants
- * are keyboard/scroll accessible and never overflow the page horizontally.
+ * `gallery` v1 — an ordered set of images, as the FTT-Gallery boards draw
+ * them (DEC-295): `grid` three across at 6:5, `masonry` four columns at
+ * each photo's own shape, both filling the page's column edge to edge;
+ * `carousel` a row of full-height photos running off the page's right
+ * edge, with arrows (`gallery-carousel.tsx`). All variants are
+ * keyboard/scroll accessible and never overflow the page horizontally.
  *
  * Under a look (DEC-172, U7) it is the look's own (`gallery-look.tsx`):
- * each photo opens in a lightbox dialog. Classic draws exactly as before.
+ * each photo opens in a lightbox dialog; its carousel is the same row.
  */
 export default function GallerySection({
     content,
@@ -43,8 +49,13 @@ export default function GallerySection({
                 siteId={siteId}
                 bookHref={bookHref}
                 linked={linked}
+                isOwnerPreview={isOwnerPreview}
             />
         );
+    }
+    // Feature (U4) is its own arrangement too; the look sets its corners.
+    if (resolveVariant("gallery", content) === "feature") {
+        return <GalleryFeature content={content} look={look} />;
     }
     if (look) {
         return (
@@ -77,36 +88,29 @@ export default function GallerySection({
     const figure = over
         ? "relative overflow-hidden rounded-[var(--site-radius)]"
         : null;
+    // The title and its line, only where the owner wrote them (FTT-Gallery).
+    const heading = (
+        <GalleryHeading
+            title={said(content.title)}
+            intro={said(content.intro)}
+        />
+    );
 
     if (layout === "carousel") {
         return (
-            <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
-                <div className="flex snap-x snap-mandatory gap-[var(--site-grid-gap)] overflow-x-auto pb-4">
-                    {images.map((img, i) =>
-                        captioned ? (
-                            <figure
-                                key={i}
-                                className={cn("flex-none snap-start", figure)}
-                            >
-                                <img
-                                    src={img.src}
-                                    alt={img.alt ?? ""}
-                                    width={img.width}
-                                    height={img.height}
-                                    {...siteImage("below", {
-                                        src: img.src,
-                                        width: img.width,
-                                        placeholder: img.placeholder,
-                                        widths: img.widths,
-                                        sizes: "(min-width: 640px) 480px, 85vw",
-                                    })}
-                                    className="h-64 w-auto rounded-[var(--site-radius)] object-cover"
-                                />
-                                <Caption text={img.caption} over={over} />
-                            </figure>
-                        ) : (
+            <GalleryCarousel
+                heading={
+                    <GalleryHeading
+                        title={said(content.title)}
+                        intro={said(content.intro)}
+                        className="mb-0"
+                    />
+                }
+            >
+                {images.map((img, i) => (
+                    <li key={i} className="flex-none snap-start">
+                        <figure className={cn("m-0", figure)}>
                             <img
-                                key={i}
                                 src={img.src}
                                 alt={img.alt ?? ""}
                                 width={img.width}
@@ -116,23 +120,30 @@ export default function GallerySection({
                                     width: img.width,
                                     placeholder: img.placeholder,
                                     widths: img.widths,
-                                    sizes: "(min-width: 640px) 480px, 85vw",
+                                    sizes: "(min-width: 1024px) 720px, 80vw",
                                 })}
-                                className="h-64 w-auto flex-none snap-start rounded-[var(--site-radius)] object-cover"
+                                className={cn(
+                                    "block rounded-[var(--site-radius)]",
+                                    CAROUSEL_PHOTO,
+                                )}
                             />
-                        ),
-                    )}
-                </div>
-            </section>
+                            {captioned ? (
+                                <Caption text={img.caption} over={over} />
+                            ) : null}
+                        </figure>
+                    </li>
+                ))}
+            </GalleryCarousel>
         );
     }
 
     return (
         <section className="mx-auto w-full max-w-screen-xl px-5 py-[var(--site-section-padding)] sm:px-[var(--site-page-margin)]">
+            {heading}
             <div
                 className={cn(
                     layout === "masonry"
-                        ? "columns-1 gap-[var(--site-grid-gap)] sm:columns-2 lg:columns-3 [&>*]:mb-[var(--site-grid-gap)]"
+                        ? "columns-1 gap-[var(--site-grid-gap)] sm:columns-2 lg:columns-4 [&>*]:mb-[var(--site-grid-gap)]"
                         : "grid grid-cols-1 gap-[var(--site-grid-gap)] sm:grid-cols-2 lg:grid-cols-3",
                 )}
             >
@@ -152,15 +163,18 @@ export default function GallerySection({
                                 width: img.width,
                                 placeholder: img.placeholder,
                                 widths: img.widths,
-                                sizes: "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+                                sizes:
+                                    layout === "masonry"
+                                        ? "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                                        : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
                             })}
                             className={cn(
                                 "w-full rounded-[var(--site-radius)] object-cover",
                                 layout === "masonry"
                                     ? "h-auto"
                                     : captioned
-                                      ? "aspect-square"
-                                      : "aspect-square h-full",
+                                      ? "aspect-[6/5]"
+                                      : "aspect-[6/5] h-full",
                             )}
                         />
                     );

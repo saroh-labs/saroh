@@ -49,7 +49,7 @@ import { LOOK_DESK_FROM } from "./look-theme";
  * Buttons: the shared `ctaClasses`, the look blocks' `rounded-site`, and
  * the customer's account's (DEC-229: the account takes the same styles).
  */
-const BUTTON = `:is(:is(a, button):is([class*="rounded-[var(--site-radius)"], [class~="rounded-site"]), ${ACCOUNT_PARTS.button})`;
+export const BUTTON = `:is(:is(a, button):is([class*="rounded-[var(--site-radius)"], [class~="rounded-site"]), ${ACCOUNT_PARTS.button})`;
 
 /**
  * The filled buttons: Classic's primary and a look's fill. What Button
@@ -378,6 +378,24 @@ function spacing(
                     --site-section-padding: ${px(sectionPadding.desk * f)};
                 }
             }`;
+}
+
+/**
+ * A spacing step as rules under `at` (a site's root or one section), the
+ * look's own padding scaled as the site-wide Spacing choice scales it:
+ * what a box's padding step draws (DEC-295, `text-theme.ts`).
+ */
+export function spacingRule(
+    at: string,
+    look: LookId | undefined,
+    variables: Readonly<Record<string, string>> | null | undefined,
+    id: keyof typeof COMPONENT_VALUES.spacing,
+): string {
+    return spacing(
+        at,
+        { own: () => "", look, defaults: componentDefaults(look), variables },
+        id,
+    );
 }
 
 /** The choices that differ from the look's defaults: what gets written. */

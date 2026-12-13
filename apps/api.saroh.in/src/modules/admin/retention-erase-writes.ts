@@ -234,6 +234,7 @@ export async function eraseRecords(
                     edition: business?.edition,
                     taxRate: business?.businessProfile?.taxRate,
                 }),
+                gstin: null,
                 notes: null,
                 walkInName: null,
                 walkInPhone: null,

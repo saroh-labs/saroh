@@ -3,8 +3,13 @@
  * flat list, so old type names still add as before.
  */
 import { listSectionTypesTool } from "@saroh/api-contract";
+import {
+    BLOCK_META,
+    blockVariantIds,
+    SECTION_TYPES,
+} from "@saroh/block-contract";
 
-import { sectionTypeListing } from "./section-types";
+import { layoutsText, sectionTypeListing } from "./section-types";
 
 describe("list_section_types' catalogue", () => {
     const listing = sectionTypeListing();
@@ -29,6 +34,30 @@ describe("list_section_types' catalogue", () => {
         expect(hours?.label).toBe("Visit us · Hours");
         expect(listing.types.map((t) => t.type)).toEqual(
             expect.arrayContaining(["contact", "hours", "packs"]),
+        );
+    });
+
+    it("offers every layout the registry has, recommended first (KTD-3)", () => {
+        for (const type of SECTION_TYPES) {
+            const entry = listing.types.find((t) => t.type === type);
+            expect([...(entry?.variants ?? [])].sort()).toEqual(
+                [...blockVariantIds(type)].sort(),
+            );
+            const recommended = BLOCK_META[type].variants
+                .filter((v) => "recommended" in v && v.recommended)
+                .map((v) => v.id);
+            expect(entry?.recommended).toEqual(recommended);
+            expect(entry?.variants.slice(0, recommended.length)).toEqual(
+                recommended,
+            );
+        }
+        // The hero's photo layout leads, marked, and every other follows.
+        expect(layoutsText("hero")).toBe(
+            "split (recommended), centered, fullBleed, none, answer, shelf",
+        );
+        expect(listing.text).toContain("- hero (Top of the page): ");
+        expect(listing.text).toContain(
+            "Variants: split (recommended), centered",
         );
     });
 

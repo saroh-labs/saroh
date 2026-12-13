@@ -2,7 +2,9 @@
  * The merchant-site Worker's entry (wrangler.jsonc `main`): OpenNext's
  * handler behind the page cache (#863, `lib/page-cache/worker.ts`), the image
  * route in front of both (`/_img/…`, #1043, `lib/images/resize.ts`: a
- * photo resized through the `IMAGES` binding, which never reaches Next), and
+ * photo resized through the `IMAGES` binding, which never reaches Next), the
+ * font route beside it (`/_fonts/…`, DEC-295, `lib/font-files.ts`: a
+ * mirrored Google font streamed from the bucket, same-origin), and
  * all of them behind the crash page (`withCrashPage`, `@saroh/ui/lib/crash-page`): if
  * either throws before Next renders, the visitor gets a plain, unbranded
  * "This page isn't loading" (a merchant's site never shows Saroh's brand)
@@ -17,6 +19,7 @@ import { reportWorkerCrash } from "@saroh/error-tracking/server";
 import { withCrashPage } from "@saroh/ui/lib/crash-page";
 
 import handler from "./.open-next/worker.js";
+import { withSiteFonts } from "./lib/font-files";
 import type { SiteImagesEnv } from "./lib/images/resize";
 import { withSiteImages } from "./lib/images/resize";
 import type { PageCacheEnv, WaitUntil } from "./lib/page-cache/worker";
@@ -29,29 +32,32 @@ const IMAGE_CACHE_NAME = "saroh-images";
 
 export default {
     fetch: withCrashPage(
-        withSiteImages<PageCacheEnv & SiteImagesEnv, WaitUntil>(
-            withPageCache<PageCacheEnv & SiteImagesEnv, WaitUntil>(
-                (request, env, ctx) => handler.fetch(request, env, ctx),
-                {
-                    openCache: () => caches.open(PAGE_CACHE_NAME),
-                    now: () => Date.now(),
-                    // One JSON line per event, for Workers Logs (observability):
-                    // a revalidation at INFO, every degraded path at WARN.
-                    log: (event, detail) => {
-                        const line = JSON.stringify({ event, ...detail });
-                        if (event === "page_cache_revalidated")
-                            console.log(line);
-                        else console.warn(line);
+        withSiteFonts(
+            withSiteImages<PageCacheEnv & SiteImagesEnv, WaitUntil>(
+                withPageCache<PageCacheEnv & SiteImagesEnv, WaitUntil>(
+                    (request, env, ctx) => handler.fetch(request, env, ctx),
+                    {
+                        openCache: () => caches.open(PAGE_CACHE_NAME),
+                        now: () => Date.now(),
+                        // One JSON line per event, for Workers Logs (observability):
+                        // a revalidation at INFO, every degraded path at WARN.
+                        log: (event, detail) => {
+                            const line = JSON.stringify({ event, ...detail });
+                            if (event === "page_cache_revalidated")
+                                console.log(line);
+                            else console.warn(line);
+                        },
                     },
+                ),
+                {
+                    openCache: () => caches.open(IMAGE_CACHE_NAME),
+                    fetch: (input, init) => fetch(input, init),
+                    // Every event here is a degraded path: WARN.
+                    log: (event, detail) =>
+                        console.warn(JSON.stringify({ event, ...detail })),
                 },
             ),
-            {
-                openCache: () => caches.open(IMAGE_CACHE_NAME),
-                fetch: (input, init) => fetch(input, init),
-                // Every event here is a degraded path: WARN.
-                log: (event, detail) =>
-                    console.warn(JSON.stringify({ event, ...detail })),
-            },
+            { fetch: (input, init) => fetch(input, init) },
         ),
         {
             // No home link: on a host whose Worker failed, home fails too.

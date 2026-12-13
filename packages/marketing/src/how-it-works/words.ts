@@ -94,6 +94,8 @@ export interface PanelWords {
     };
     template: {
         title: string;
+        /** The title while the templates release switch is off. */
+        offTitle: string;
         meta: (trade: string) => string;
         /** The trade, as "For bakeries" names it. */
         plural: Readonly<Record<string, string>>;

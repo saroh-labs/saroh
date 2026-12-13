@@ -40,6 +40,7 @@ export function ContactFields({
             </Field>
             <Field label="Intro">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={set("intro")}
                     rows={2}
@@ -56,6 +57,7 @@ export function ContactFields({
 
             <Field label="Address">
                 <Textarea
+                    grow
                     value={c.address ?? ""}
                     onChange={set("address")}
                     rows={3}
@@ -64,6 +66,7 @@ export function ContactFields({
             </Field>
             <Field label="Opening hours">
                 <Textarea
+                    grow
                     value={c.hours ?? ""}
                     onChange={set("hours")}
                     rows={3}

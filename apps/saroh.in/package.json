@@ -24,6 +24,7 @@
         "@saroh/block-contract": "workspace:*",
         "@saroh/error-tracking": "workspace:*",
         "@saroh/integrations": "workspace:*",
+        "@saroh/edition": "workspace:*",
         "@saroh/marketing": "workspace:*",
         "@saroh/pricing-catalog": "workspace:*",
         "@saroh/search-pages": "workspace:*",

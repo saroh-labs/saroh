@@ -10,12 +10,7 @@ import { payInstructionsOf, payWaysText } from "../pay-instructions/model";
 import { PayInstructionsCard } from "../pay-instructions/pay-instructions";
 import { SoldByLine } from "../sold-by";
 import type { Phase } from "./flow-state";
-import {
-    lookLink,
-    lookOutline,
-    lookPrimary,
-    STEP_HEADING,
-} from "./look-styles";
+import { bookStyles } from "./look-styles";
 import { cancelText } from "./look-words";
 import type { BookingPageData } from "./model";
 import {
@@ -51,6 +46,7 @@ export function LookBooked({
     business,
     where,
     address,
+    phone = null,
     rules,
     zone,
     now,
@@ -60,7 +56,7 @@ export function LookBooked({
     gst = null,
     onAgain,
 }: {
-    look: LookId;
+    look?: LookId;
     phase: Extract<Phase, { kind: "done" }>;
     headingRef: React.RefObject<HTMLHeadingElement | null>;
     business: string;
@@ -68,6 +64,8 @@ export function LookBooked({
     where: string | null;
     /** The business's address, for Directions; null without one. */
     address: string | null;
+    /** The business's phone, for Call beside Directions (board C). */
+    phone?: string | null;
     rules: BookingPageData["rules"];
     zone: string;
     /** The page's clock, for a deadline already past; null before it ticks. */
@@ -109,7 +107,12 @@ export function LookBooked({
             : phase.free
               ? FREE_BOOKED_TEXT
               : phase.price
-                ? payLaterText(phase.price, booking.online, business)
+                ? payLaterText(
+                      phase.price,
+                      booking.online,
+                      business,
+                      rules.payInPersonPlace,
+                  )
                 : "Nothing to pay in advance.");
     const payAhead =
         !phase.paid && !phase.creditText && phase.price
@@ -128,11 +131,13 @@ export function LookBooked({
     const rows: [string, React.ReactNode][] = [
         ["Booking", booking.reference],
         ["When", phase.when],
-        ...(where || online
+        ...(where || online || address
             ? [
                   [
                       "Where",
-                      online ? "Online. The link to join is below." : where,
+                      online
+                          ? "Online. The link to join is below."
+                          : (address ?? where),
                   ] as [string, React.ReactNode],
               ]
             : []),
@@ -158,13 +163,14 @@ export function LookBooked({
 
     // VD08f: centred, a ringed tick, the service and the date in the
     // display face (the date in italic), then the details as a list.
+    const shape = bookStyles(look);
     const quiet = look === "quiet";
     const calendar = (
         <a
             href={googleCalendarHref({ ...entry, location: where })}
             target="_blank"
             rel="noopener noreferrer"
-            className={quiet ? lookLink : lookOutline}
+            className={quiet ? shape.link : shape.outline}
         >
             Add to Google Calendar
         </a>
@@ -174,11 +180,20 @@ export function LookBooked({
             href={directions}
             target="_blank"
             rel="noopener noreferrer"
-            className={quiet ? lookLink : lookOutline}
+            className={quiet ? shape.link : shape.outline}
         >
             Directions
         </a>
     ) : null;
+    const callLink =
+        !online && phone ? (
+            <a
+                href={`tel:${phone}`}
+                className={quiet ? shape.link : shape.outline}
+            >
+                Call
+            </a>
+        ) : null;
 
     return (
         <div
@@ -205,18 +220,18 @@ export function LookBooked({
                     </svg>
                 </span>
             ) : null}
-            <h2
+            <h1
                 ref={headingRef}
                 tabIndex={-1}
                 className={cn(
-                    STEP_HEADING[look],
+                    shape.heading,
                     "text-site-fg outline-none [text-wrap:balance]",
                     quiet &&
                         "min-[700px]:text-[calc(4rem*var(--site-heading-scale,1))]",
                 )}
             >
                 You&apos;re booked{phase.first ? `, ${phase.first}` : ""}.
-            </h2>
+            </h1>
             {quiet ? (
                 <>
                     <p className="font-site-heading text-site-fg mt-5 text-[28px] font-normal leading-[1.15] min-[700px]:text-[34px]">
@@ -298,13 +313,14 @@ export function LookBooked({
                     <button
                         type="button"
                         onClick={addToCalendar}
-                        className={lookPrimary(false)}
+                        className={shape.primary(false)}
                     >
                         Add to calendar
                     </button>
                     <div className="flex flex-wrap justify-center gap-x-6 gap-y-1.5">
                         {calendar}
                         {directionsLink}
+                        {callLink}
                     </div>
                 </div>
             ) : (
@@ -312,12 +328,13 @@ export function LookBooked({
                     <button
                         type="button"
                         onClick={addToCalendar}
-                        className={lookPrimary(false)}
+                        className={shape.primary(false)}
                     >
                         Add to calendar
                     </button>
                     {calendar}
                     {directionsLink}
+                    {callLink}
                 </div>
             )}
 
@@ -342,10 +359,10 @@ export function LookBooked({
                     quiet && "justify-center",
                 )}
             >
-                <a href={BOOKINGS_HREF} className={lookLink}>
+                <a href={BOOKINGS_HREF} className={shape.link}>
                     {MOVE_OR_CANCEL}
                 </a>
-                <button type="button" onClick={onAgain} className={lookLink}>
+                <button type="button" onClick={onAgain} className={shape.link}>
                     Book another time
                 </button>
             </div>
