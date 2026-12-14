@@ -33,6 +33,8 @@
     "placement": { "region": "aws:ap-south-1" },
     "observability": {
         "enabled": true,
+        // Query strings carry keys and one-use tokens: kept out of the logs.
+        "redact_query_string": true,
     },
     // Only our own domains: no second public address on *.workers.dev
     // (it would copy the site onto a foreign domain and skip zone rules).

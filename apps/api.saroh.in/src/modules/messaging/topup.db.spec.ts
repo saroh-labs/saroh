@@ -117,7 +117,7 @@ const orderOf = (topupId: string) =>
 
 describe("messaging top-ups", () => {
     it("lists the live catalogue's packs with GST", async () => {
-        await expect(topups.packs()).resolves.toEqual([
+        await expect(topups.packs({})).resolves.toEqual([
             {
                 id: "pack-a",
                 amountPaise: PACK,

@@ -546,8 +546,8 @@ describe("Listings and StockLevel per storefront (DB)", () => {
                 }),
             ).toEqual({ currency: "INR" });
 
-            // A business with nothing to go by yet leaves it to the
-            // storefront.
+            // A business with nothing to go by yet takes its edition's own
+            // (LA-1), never the column's USD.
             const fresh = (
                 await prisma.organization.create({
                     data: { name: "New Co.", slug: `ls-new-${tag}` },
@@ -558,10 +558,11 @@ describe("Listings and StockLevel per storefront (DB)", () => {
                 slug: `ls-new-shop-${tag}`,
             });
             expect(
-                await prisma.storeSettings.count({
+                await prisma.storeSettings.findUnique({
                     where: { storeId: firstEver.id },
+                    select: { currency: true },
                 }),
-            ).toBe(0);
+            ).toEqual({ currency: "INR" });
         });
 
         it("refuses listing a product at a storefront in another currency, and ordering one listed before", async () => {

@@ -32,6 +32,7 @@ jest.mock("@saroh/database", () => {
             subscription: { findUnique: jest.fn() },
             entitlementOverride: { findMany: jest.fn() },
             order: { count: jest.fn(), findFirst: jest.fn() },
+            organization: { findUnique: jest.fn() },
             merchantPaymentProvider: {
                 findMany: jest.fn(),
                 findUnique: jest.fn(),
@@ -53,6 +54,12 @@ import { prisma } from "@saroh/database";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { planMeter } from "../billing/metering.service";
 import { resolveCapabilities } from "../organizations/organization-policy";
+import {
+    allowedCurrencies,
+    assertCurrencyAllowed,
+    currencyForNew,
+    defaultProductCurrency,
+} from "./currency";
 import { openingHoursText } from "./opening-hours-text";
 import { StorefrontsController } from "./storefronts.controller";
 import { StorefrontsService } from "./storefronts.service";
@@ -64,6 +71,7 @@ const db = prisma as unknown as {
     subscription: Record<string, jest.Mock>;
     entitlementOverride: Record<string, jest.Mock>;
     order: Record<string, jest.Mock>;
+    organization: Record<string, jest.Mock>;
     merchantPaymentProvider: Record<string, jest.Mock>;
     $transaction: jest.Mock;
     __tx: {
@@ -257,6 +265,24 @@ describe("StorefrontsService", () => {
             service.update("org_1", "st_1", { currency: "USD" }),
         ).rejects.toThrow(ConflictException);
         expect(db.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("refuses a currency the business's edition doesn't sell in (LA-1)", async () => {
+        db.organization.findUnique!.mockResolvedValue({
+            edition: "INDIA",
+            currency: null,
+        });
+        await expect(
+            service.update("org_1", "st_1", { currency: "ZZZ" }),
+        ).rejects.toThrow(BadRequestException);
+        expect(db.$transaction).not.toHaveBeenCalled();
+
+        await service.update("org_1", "st_1", { currency: "INR" });
+        expect(db.__tx.storeSettings.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                update: expect.objectContaining({ currency: "INR" }),
+            }),
+        );
     });
 
     it("still saves the rest when the locked currency is resent unchanged", async () => {
@@ -888,5 +914,118 @@ describe("customers who share an email (C15, DEC-055)", () => {
                 }),
             ).toThrow(ForbiddenException);
         });
+    });
+});
+
+// A storefront's currency is one its business's edition sells in (LA-1).
+type Org = { edition: "INDIA" | "GLOBAL"; currency: string | null };
+
+/** A business with nothing sold or priced yet, so only its edition speaks. */
+const dbOf = (organization: Org | null) =>
+    ({
+        storeSettings: { findUnique: jest.fn().mockResolvedValue(null) },
+        store: { findFirst: jest.fn().mockResolvedValue(null) },
+        order: { findFirst: jest.fn().mockResolvedValue(null) },
+        product: { findFirst: jest.fn().mockResolvedValue(null) },
+        organization: { findUnique: jest.fn().mockResolvedValue(organization) },
+    }) as unknown as Parameters<typeof currencyForNew>[0];
+
+const INDIA: Org = { edition: "INDIA", currency: null };
+const GLOBAL_GBP: Org = { edition: "GLOBAL", currency: "GBP" };
+
+describe("the currencies a business may sell in", () => {
+    it("is rupees for a business in India, whatever it stored", () => {
+        expect(allowedCurrencies(INDIA)).toEqual(["INR"]);
+        expect(allowedCurrencies({ ...INDIA, currency: "USD" })).toEqual([
+            "INR",
+        ]);
+    });
+
+    it("is the one a Global business chose at setup", () => {
+        expect(allowedCurrencies(GLOBAL_GBP)).toEqual(["GBP"]);
+    });
+
+    it("is any that setup offers for a Global business from before it was asked", () => {
+        const allowed = allowedCurrencies({
+            edition: "GLOBAL",
+            currency: null,
+        });
+        expect(allowed).toContain("USD");
+        expect(allowed).toContain("EUR");
+        expect(allowed).not.toContain("INR");
+    });
+});
+
+describe("moving a storefront to another currency", () => {
+    const refusal = (organization: Org, currency: string) =>
+        assertCurrencyAllowed(dbOf(organization), {
+            organizationId: "org_1",
+            currency,
+        });
+
+    it("refuses an India business dollars, and a code that is no currency", async () => {
+        for (const currency of ["USD", "ZZZ"]) {
+            await expect(refusal(INDIA, currency)).rejects.toMatchObject({
+                status: 400,
+                response: {
+                    message: "Your business sells in INR, at every location.",
+                    field: "currency",
+                },
+            });
+        }
+        await expect(refusal(INDIA, "INR")).resolves.toBeUndefined();
+    });
+
+    it("refuses a Global business rupees, and any but the one it chose", async () => {
+        for (const currency of ["INR", "USD"]) {
+            await expect(refusal(GLOBAL_GBP, currency)).rejects.toMatchObject({
+                status: 400,
+                response: {
+                    message: "Your business sells in GBP, at every location.",
+                },
+            });
+        }
+        await expect(refusal(GLOBAL_GBP, "GBP")).resolves.toBeUndefined();
+    });
+
+    it("refuses a Global business with none chosen only what setup doesn't offer", async () => {
+        const unset: Org = { edition: "GLOBAL", currency: null };
+        await expect(refusal(unset, "EUR")).resolves.toBeUndefined();
+        await expect(refusal(unset, "INR")).rejects.toMatchObject({
+            status: 400,
+            response: { message: "Choose one of the currencies listed." },
+        });
+    });
+});
+
+describe("what a new storefront or product takes", () => {
+    it("is the edition's own when the business has settled on none", async () => {
+        expect(await currencyForNew(dbOf(INDIA), "org_1")).toBe("INR");
+        expect(
+            await currencyForNew(
+                dbOf({ edition: "GLOBAL", currency: null }),
+                "org_1",
+            ),
+        ).toBe("USD");
+        expect(
+            await defaultProductCurrency(dbOf(INDIA), {
+                storeId: "st_1",
+                organizationId: "org_1",
+            }),
+        ).toBe("INR");
+    });
+
+    it("is the business's own once it has one", async () => {
+        expect(await currencyForNew(dbOf(GLOBAL_GBP), "org_1")).toBe("GBP");
+        const db = dbOf(INDIA);
+        (db.product.findFirst as jest.Mock).mockResolvedValue({
+            currency: "USD",
+        });
+        // Priced before the rule: a business still sells in one currency.
+        expect(await currencyForNew(db, "org_1")).toBe("USD");
+    });
+
+    it("is nothing for a business that can't be read", async () => {
+        expect(await currencyForNew(dbOf(null), "org_1")).toBeNull();
     });
 });

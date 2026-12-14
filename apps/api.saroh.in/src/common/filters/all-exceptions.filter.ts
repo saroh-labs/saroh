@@ -1,9 +1,11 @@
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
 import {
+    BadRequestException,
     Catch,
     HttpException,
     HttpStatus,
     PayloadTooLargeException,
+    UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 
@@ -137,9 +139,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     catch(thrown: unknown, host: ArgumentsHost): void {
         // Express's body parser refuses an oversized body before Nest sees it:
         // a 413 for the client, not a 500 that logs the request (pentest 28 Oct).
+        // The same for a body it could not read (a `Content-Encoding` it
+        // does not take, or bytes that are not that encoding): a 4xx (LA-3).
         const exception = isTooLarge(thrown)
             ? new PayloadTooLargeException("That request is too large.")
-            : thrown;
+            : (unreadableBody(thrown) ?? thrown);
         const ctx = host.switchToHttp();
         const req = ctx.getRequest<MaybeCorrelated>();
         const res = ctx.getResponse<Response>();
@@ -289,4 +293,25 @@ function isTooLarge(exception: unknown): boolean {
         exception !== null &&
         (exception as { type?: unknown }).type === "entity.too.large"
     );
+}
+
+/**
+ * body-parser's other refusals. It marks an error that is the caller's with
+ * `expose` and a 4xx `status` (http-errors); a provider's error carries
+ * neither, and stays a 500. Its own message can quote the body, so the
+ * words here are fixed.
+ */
+function unreadableBody(exception: unknown): HttpException | undefined {
+    if (exception instanceof HttpException) return undefined;
+    const { expose, status } = (exception ?? {}) as {
+        expose?: unknown;
+        status?: unknown;
+    };
+    if (expose !== true || typeof status !== "number") return undefined;
+    if (status < 400 || status > 499) return undefined;
+    return status === 415
+        ? new UnsupportedMediaTypeException(
+              "That request's encoding isn't supported. Send it uncompressed.",
+          )
+        : new BadRequestException("That request couldn't be read.");
 }

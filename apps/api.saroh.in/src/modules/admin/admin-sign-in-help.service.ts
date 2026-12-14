@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
+import type { Edition } from "@saroh/edition";
 
 import { SignInCodeSender } from "../../common/auth/sign-in-code-sender";
 import { openHoldFor } from "../../common/auth/sign-in-holds";
@@ -19,6 +20,7 @@ import { prismaErrorCode } from "../../common/prisma-errors";
 import { isSarohStaff } from "../account-phone/saroh-staff";
 import { maskEmail } from "../waitlist/waitlist-keys";
 import { AdminAuditOutcome, AdminAuditService } from "./admin-audit.service";
+import { peopleWhere } from "./admin-edition";
 import { AdminPermission, AdminRole } from "./admin-permissions";
 import {
     CODE_WINDOW_MS,
@@ -70,7 +72,7 @@ export class AdminSignInHelpService {
      */
     async sendCode(staff: PlatformAdminInfo, userId: string, reason: string) {
         const why = requireReason(reason);
-        const user = await findPerson(userId);
+        const user = await findPerson(userId, staff.edition);
         await this.refuseStaffTarget(
             staff,
             user,
@@ -162,7 +164,7 @@ export class AdminSignInHelpService {
         reason: string,
     ) {
         const why = requireReason(reason);
-        const person = await findPerson(userId);
+        const person = await findPerson(userId, staff.edition);
         await this.refuseStaffTarget(
             staff,
             person,
@@ -221,7 +223,7 @@ export class AdminSignInHelpService {
         const { staff, userId } = input;
         const why = requireReason(input.reason);
         const email = input.email.trim().toLowerCase();
-        const user = await findPerson(userId);
+        const user = await findPerson(userId, staff.edition);
         await this.refuseStaffTarget(
             staff,
             user,
@@ -352,7 +354,7 @@ export class AdminSignInHelpService {
         reason: string,
     ) {
         const why = requireReason(reason);
-        const person = await findPerson(userId);
+        const person = await findPerson(userId, staff.edition);
         await this.refuseStaffTarget(
             staff,
             person,
@@ -473,9 +475,14 @@ export async function refuseStaffTarget(
     );
 }
 
-async function findPerson(userId: string) {
-    const user = await prisma.user.findUnique({
-        where: { id: userId },
+/**
+ * Sign-in help is only for a person on the staff member's edition (or with
+ * no business yet), as ending their sessions is: anyone else is a 404. Their
+ * page is still read from either console (4 Nov); nothing is changed from it.
+ */
+async function findPerson(userId: string, edition: Edition | null) {
+    const user = await prisma.user.findFirst({
+        where: { id: userId, ...peopleWhere(edition) },
         select: { id: true, email: true },
     });
     if (!user) throw new NotFoundException("Person not found");

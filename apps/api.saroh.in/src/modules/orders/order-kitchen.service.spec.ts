@@ -1036,6 +1036,38 @@ describe("the difference after an edit, wherever the order was paid", () => {
         expect(mockDb.order.paidByHand).toBe("0.00");
     });
 
+    // L1-2: a failed refund's own error text reached the toast.
+    it("a refund that fails says so in fixed words, never the error's own", async () => {
+        payments.refundOrderDifference.mockRejectedValueOnce(
+            new Error(
+                "Invalid `tx.paymentRefund.create()` invocation in /app/dist/payments.service.js:812 Unique constraint failed",
+            ),
+        );
+        const result = await kitchen.edit(OWNER, "order_1", {
+            lines: [{ itemId: "li_1", quantity: 2 }],
+        });
+        expect(result.moneyError).toBe("The refund couldn't be sent.");
+    });
+
+    it("a charge the API refused in its own words keeps them", async () => {
+        payments.createDifferenceIntent.mockRejectedValueOnce(
+            new BadRequestException("Connect a payment provider first."),
+        );
+        const refused = await kitchen.edit(OWNER, "order_1", {
+            lines: [{ itemId: "li_1", quantity: 4 }],
+        });
+        expect(refused.moneyError).toBe("Connect a payment provider first.");
+
+        reset();
+        payments.createDifferenceIntent.mockRejectedValueOnce(
+            new Error("connect ETIMEDOUT 10.0.0.5:5432"),
+        );
+        const failed = await kitchen.edit(OWNER, "order_1", {
+            lines: [{ itemId: "li_1", quantity: 4 }],
+        });
+        expect(failed.moneyError).toBe("The payment couldn't be started.");
+    });
+
     it("on a plan without online payments nothing is tried online; recording it settles it", async () => {
         reset({ paidCents: 0, paidByHand: "360.00" });
         takesOnline.mockResolvedValueOnce(false);

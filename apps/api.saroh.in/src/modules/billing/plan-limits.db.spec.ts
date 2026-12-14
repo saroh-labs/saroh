@@ -19,6 +19,7 @@
 jest.mock("../../common/email", () => ({
     ...jest.requireActual<object>("../../common/email"),
     sendOrganizationInvitationEmail: jest.fn(() => Promise.resolve()),
+    sendStoreInvitationEmail: jest.fn(() => Promise.resolve()),
 }));
 // Connecting a provider encrypts its credentials: the test key the other
 // specs use, so CI (which sets no PAYMENTS_ENC_KEY) runs it too.
@@ -55,6 +56,7 @@ import { PostsService } from "../content/posts.service";
 import type { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
 import { ImportsService } from "../imports/imports.service";
+import { MembersService } from "../members/members.service";
 import type { CreateOrderDto } from "../orders/dto";
 import { OrdersService } from "../orders/orders.service";
 import { OrganizationMembersService } from "../organizations/organization-members.service";
@@ -533,6 +535,94 @@ describe("team members (DB, U13)", () => {
             b.ownerId,
             expect.stringContaining("asha"),
         );
+    });
+});
+
+describe("a location invitation uses a team seat (DB, L3-1)", () => {
+    const sends = { take: () => Promise.resolve() };
+    const locationTeam = new MembersService(undefined, sends as never);
+    const person = async (name: string) => {
+        const email = `${uniq(name)}@example.test`;
+        const { id } = await prisma.user.create({ data: { email } });
+        return { id, email };
+    };
+
+    it("refuses the invitation at the cap, and someone already on the team never", async () => {
+        const b = await business("free");
+        const asha = await person("asha");
+        await prisma.membership.create({
+            data: { organizationId: b.orgId, userId: asha.id, role: "MEMBER" },
+        });
+        const body = await refused(
+            locationTeam.createInvitation(
+                b.storeId,
+                b.ownerId,
+                `${uniq("ravi")}@example.test`,
+                "EDITOR",
+            ),
+        );
+        expect(body.details).toMatchObject({
+            code: "PLAN_LIMIT_REACHED",
+            limitKey: "teamMembers",
+            limit: 2,
+            used: 2,
+        });
+        expect(
+            await prisma.storeInvitation.count({
+                where: { storeId: b.storeId },
+            }),
+        ).toBe(0);
+        // Asha holds her seat already: a place at the location adds nobody.
+        await locationTeam.createInvitation(
+            b.storeId,
+            b.ownerId,
+            asha.email,
+            "EDITOR",
+        );
+        const { token } = await prisma.storeInvitation.findFirstOrThrow({
+            where: { storeId: b.storeId, email: asha.email },
+        });
+        await expect(
+            locationTeam.acceptInvitation(token, asha),
+        ).resolves.toMatchObject({ storeId: b.storeId });
+    });
+
+    it("refuses accepting once the seats filled, and leaves the invitation open", async () => {
+        const b = await business("free");
+        const ravi = await person("ravi");
+        await locationTeam.createInvitation(
+            b.storeId,
+            b.ownerId,
+            ravi.email,
+            "EDITOR",
+        );
+        // The last seat goes to someone else before Ravi accepts.
+        const asha = await person("asha");
+        await prisma.membership.create({
+            data: { organizationId: b.orgId, userId: asha.id, role: "MEMBER" },
+        });
+        const { token } = await prisma.storeInvitation.findFirstOrThrow({
+            where: { storeId: b.storeId, email: ravi.email },
+        });
+        const body = await refused(locationTeam.acceptInvitation(token, ravi));
+        expect(body.details).toMatchObject({
+            code: "PLAN_LIMIT_REACHED",
+            limitKey: "teamMembers",
+        });
+        expect(
+            await prisma.membership.count({
+                where: { organizationId: b.orgId, userId: ravi.id },
+            }),
+        ).toBe(0);
+        expect(
+            await prisma.storeMembers.count({ where: { userId: ravi.id } }),
+        ).toBe(0);
+        expect(
+            await prisma.storeInvitation.findFirstOrThrow({
+                where: { token },
+                select: { status: true },
+            }),
+        ).toEqual({ status: "PENDING" });
     });
 });
 

@@ -31,6 +31,7 @@ import { mapLinkRead, mapLinkWrite } from "../organizations/map-link";
 import { lockStockLevels } from "../products/stock-levels";
 import { enqueueBusinessSitesRevalidation } from "../sites/page-cache-revalidate";
 import { shopRolloutOn } from "../sites/sells-from";
+import { assertCurrencyAllowed } from "./currency";
 import { openingHoursText } from "./opening-hours-text";
 import type { LateRuleNotice } from "./storefront-fulfilment";
 import {
@@ -354,6 +355,14 @@ export class StorefrontsService {
                     current.currency +
                     ", so its currency cannot change.",
                 field: "currency",
+            });
+        }
+        // A change of currency stays inside what the business's edition
+        // sells in (DEC-204); the one it already has is never asked.
+        if (dto.currency !== undefined && dto.currency !== current.currency) {
+            await assertCurrencyAllowed(prisma, {
+                organizationId,
+                currency: dto.currency,
             });
         }
 

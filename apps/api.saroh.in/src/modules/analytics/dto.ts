@@ -1,3 +1,4 @@
+import { BadRequestException, ParseDatePipe } from "@nestjs/common";
 import { Transform } from "class-transformer";
 import {
     IsIn,
@@ -124,3 +125,10 @@ export class CreateSiteLinkDto {
     @MaxLength(64)
     label?: string;
 }
+
+/** `from` and `to`: a date or absent. Anything else was a 500 (LA-3). */
+export const optionalDate = new ParseDatePipe({
+    optional: true,
+    exceptionFactory: () =>
+        new BadRequestException("from and to must be dates, like 2026-12-01"),
+});

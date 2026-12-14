@@ -29,6 +29,7 @@ import {
     IngestAnalyticsEventDto,
     InsightsPeriodQueryDto,
     InsightsSourcesQueryDto,
+    optionalDate,
 } from "./dto";
 import type { MoneyRead } from "./money";
 import { DEFAULT_PERIOD } from "./period";
@@ -252,14 +253,9 @@ export class AnalyticsController {
         @OrgContext() ctx: OrganizationContext,
         @Query("siteId") siteId?: string,
         @Query("type") type?: string,
-        @Query("from") from?: string,
-        @Query("to") to?: string,
+        @Query("from", optionalDate) from?: Date,
+        @Query("to", optionalDate) to?: Date,
     ): Promise<AnalyticsDailyAggregate[]> {
-        return this.analytics.getDashboard(ctx, {
-            siteId,
-            type,
-            from: from ? new Date(from) : undefined,
-            to: to ? new Date(to) : undefined,
-        });
+        return this.analytics.getDashboard(ctx, { siteId, type, from, to });
     }
 }
