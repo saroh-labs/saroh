@@ -71,7 +71,6 @@ function isApexHost(hostname: string): boolean {
  * checks every folder in `app/` is here.
  */
 const APEX_ROUTES = new Set([
-    "",
     "pay",
     "preview",
     "review",
@@ -121,7 +120,10 @@ function middleware(req: NextRequest): NextResponse {
     // request 404'd instead of reaching app/page.tsx.
     if (isApexHost(hostname)) {
         // No site lives under the apex: a path naming one is not there.
-        if (!APEX_ROUTES.has(path.split("/")[1] ?? "")) return plainNotFound();
+        // The root page is `/` alone: `//host` has an empty first segment too.
+        if (path !== "/" && !APEX_ROUTES.has(path.split("/")[1] ?? "")) {
+            return plainNotFound();
+        }
         // Only this middleware names a tenant host or a request path
         // (below); one a visitor sent to the apex is dropped, so the apex
         // pay page never redirects.

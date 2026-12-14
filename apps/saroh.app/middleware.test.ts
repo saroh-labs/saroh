@@ -402,6 +402,8 @@ describe("middleware: the renderer's own address serves no merchant's site", () 
             "https://saroh.app/shop",
             "https://saroh.app/account",
             "https://saroh.app/robots.txt",
+            // An empty first segment is the root page only.
+            "https://saroh.app//northwind.saroh.app/book",
         ]) {
             const res = middleware(request(url));
             expect(res.status, url).toBe(404);

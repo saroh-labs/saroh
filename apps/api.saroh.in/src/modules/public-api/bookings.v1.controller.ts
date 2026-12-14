@@ -75,6 +75,9 @@ export class BookingsV1Controller {
         @Body(new ZodContractPipe(createBookingBody)) body: CreateBookingBody,
     ): Promise<BookingView> {
         authorize(ctx, "booking:write");
+        // Naming a customer who exists reads them back on the booking, so
+        // the key needs that too, as an order's does.
+        if (body.contactId) authorize(ctx, "contact:read");
         return once(this.idempotency, req, ctx, body, async () => {
             const { serviceId, ...dto } = body;
             // The service's own lookup is the business's: another's is a 404.

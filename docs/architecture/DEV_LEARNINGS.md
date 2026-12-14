@@ -7853,3 +7853,33 @@ from disk. A changed screen therefore never selected it.
 the API's disk-reading specs. It takes about two seconds.
 **Rule**: a test that reads source files from disk gets its own always-run
 step in `scripts/prepush.sh`; `--changed` cannot see what it depends on.
+
+## Security review, 14 Dec 2026: what reading and attacking the whole product found
+
+**Symptom**: a full review of every app and both editions found no way from
+one business into another, and these, each fixed in the same batch:
+
+- `/api/auth/*` read a body of any size whole. Better Auth's handler is mounted
+  outside Nest's body parser, so the API's 100 kB limit never applied to it.
+- A location invitation added a team member without asking the plan's seats.
+- Admin sign-in help looked a person up by id alone, so staff of one edition
+  could change the sign-in email of an owner on the other.
+- A storefront's currency took any code, in either edition.
+- The merchant sites' own address served any merchant's site at
+  `/<their-host>/…`.
+- A v1 key that could make an order or a booking could name any customer
+  without `contact:read`.
+- An order edit returned the raw text of a failed charge or refund.
+- Logs kept `?token=`, `?code=` and `?state=` values.
+
+**Cause**: each is a second way into something the first way already guarded:
+a handler mounted beside the framework's parser, an invitation beside the
+ordinary one, an id lookup beside the scoped list, a path beside the host.
+**Fix**: see the commit "fix(security): the 14 Dec review's fixes". Each has a
+spec that fails without it (`auth-body.spec.ts`, `plan-limits.db.spec.ts`,
+`admin-sign-in-help.service.spec.ts`, `storefronts.spec.ts`,
+`apps/saroh.app/middleware.test.ts`, `orders.v1.controller.spec.ts`,
+`bookings.v1.controller.spec.ts`, `redact.spec.ts`).
+**Rule**: when a guard, cap or scope is added to one way in, grep for the other
+ways to the same row or handler (a sibling route, an invitation, a v1 or MCP
+tool, a job, a raw mount in `main.ts`) and give each the same check.
