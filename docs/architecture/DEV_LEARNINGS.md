@@ -7839,3 +7839,17 @@ old behaviour on record.
 **Rule**: a lock is taken at the strength of the write that follows it
 (`docs/patterns/backend-data-and-money.md`). A share lock that the same
 transaction then writes through is an upgrade, and two upgrades deadlock.
+
+## Gate: a test that reads screens from disk never ran for a changed screen (CI on #1595)
+
+**Symptom**: CI failed on two unmarked labels in the stepped payment connect
+sheet (`apps/app.saroh.in/lib/usage-sharing/replay-marks.test.ts`, DEC-125);
+the local quick gate had passed on the same tree.
+**Cause**: the quick gate runs `vitest --changed`, which picks a test by what
+it imports. `replay-marks.test.ts` imports no screen: it reads every `.tsx`
+from disk. A changed screen therefore never selected it.
+**Fix**: the quick gate runs it every time (`pnpm run check:replay-marks`, the
+`replay-marks` step in `scripts/prepush.sh`), as `route-lists` already does for
+the API's disk-reading specs. It takes about two seconds.
+**Rule**: a test that reads source files from disk gets its own always-run
+step in `scripts/prepush.sh`; `--changed` cannot see what it depends on.
