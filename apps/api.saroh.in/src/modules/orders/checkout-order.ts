@@ -6,7 +6,10 @@ import { planMeter } from "../billing/metering.service";
 import { ordersPaused } from "../billing/plan-limit-errors";
 import { splitName } from "../bookings/reservation";
 import { fillContactPhoneInTx } from "../customer-workspace/contact-phone-fill";
-import { resolveContactForWrite } from "../customer-workspace/resolve-contact";
+import {
+    resolveContact,
+    resolveContactForWrite,
+} from "../customer-workspace/resolve-contact";
 import type { AppliedDiscount } from "../discounts/discounts.service";
 import { recordRedemptionInTx } from "../discounts/redemption";
 import { soldColumns } from "../invoices/gst-price";
@@ -280,10 +283,18 @@ export async function createCheckoutOrder(
                         where: { customerId: customer.id },
                     });
                     if (linked === 0) {
+                        // Through `resolveContact` (C9): a merge racing this
+                        // checkout leaves the link on the survivor. After
+                        // the fills above, so no write follows this lock.
+                        const who = await resolveContact(
+                            tx,
+                            account.contactId,
+                            scope.organizationId,
+                        );
                         await tx.customerIdentityLink.create({
                             data: {
                                 organizationId: scope.organizationId,
-                                contactId: account.contactId,
+                                contactId: who?.id ?? account.contactId,
                                 customerId: customer.id,
                                 reason: "SITE_ACCOUNT",
                                 linkedByUserId: null,
@@ -431,7 +442,12 @@ export async function createCheckoutOrder(
             }
             // A deadlock's victim wrote nothing: tried again, and said in
             // the log, since each one is a lock order to put right.
-            if (isDeadlock(err) && attempt < 4) {
+            // Never a refusal of the checkout's own, whatever its words say.
+            if (
+                !(err instanceof HttpException) &&
+                isDeadlock(err) &&
+                attempt < 4
+            ) {
                 logger.warn(
                     `Checkout start retried after a deadlock (attempt ${attempt + 1})`,
                 );
