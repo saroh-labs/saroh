@@ -14,10 +14,10 @@ import { bookingsPaused } from "../billing/plan-limit-errors";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { phoneToFill } from "../customer-workspace/contact-phone-fill";
+import type { ResolvedContact } from "../customer-workspace/resolve-contact";
 import {
     resolveContact,
     resolveContactForWrite,
-    type ResolvedContact,
 } from "../customer-workspace/resolve-contact";
 import type { PriceTerms } from "../invoices/gst-price";
 import { NO_GST_TERMS } from "../invoices/gst-price";
