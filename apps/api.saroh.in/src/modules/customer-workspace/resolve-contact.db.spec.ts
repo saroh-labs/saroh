@@ -7,12 +7,15 @@
  */
 import { prisma } from "@saroh/database";
 
+import { backendPid, gate, waitUntilBlockedBy } from "../../../test/lock-wait";
+import { isDeadlock } from "../../common/prisma-errors";
 import {
     reservedMergedEmail,
     reservedRemovedEmail,
 } from "../contacts/contact-email";
 import { InvoicesService } from "../invoices/invoices.service";
-import { resolveContact } from "./resolve-contact";
+import { fillContactPhoneInTx } from "./contact-phone-fill";
+import { resolveContact, resolveContactForWrite } from "./resolve-contact";
 
 const tag = `${process.pid}-${Date.now()}`;
 let seq = 0;
@@ -48,6 +51,107 @@ async function tombstone(organizationId: string, into: string) {
     });
     return id;
 }
+
+/**
+ * A transaction that resolves `id` with `resolve`, says which backend it is,
+ * stays open until let go, then fills the phone.
+ */
+function writer(
+    org: string,
+    id: string,
+    resolve: typeof resolveContact,
+    phone: string,
+) {
+    const locked = gate<number>();
+    const go = gate();
+    const done = prisma.$transaction(
+        async (tx) => {
+            const pid = await backendPid(tx);
+            const who = await resolve(tx, id, org);
+            locked.release(pid);
+            await go.wait;
+            await tx.contact.update({
+                where: { id: who!.id },
+                data: { phone },
+            });
+        },
+        { timeout: 20_000 },
+    );
+    return { done, locked: locked.wait, go: go.release };
+}
+
+describe("resolveContactForWrite", () => {
+    it("two writers of one contact queue, and both commit", async () => {
+        const org = await business();
+        const a = await contact(org);
+        const first = writer(org, a, resolveContactForWrite, "9811100001");
+        const holder = await first.locked;
+        const second = writer(org, a, resolveContactForWrite, "9811100002");
+        second.go();
+        // The second can't take the lock while the first holds it.
+        await waitUntilBlockedBy(holder, "Contact");
+        first.go();
+        await expect(
+            Promise.all([first.done, second.done]),
+        ).resolves.toBeDefined();
+        expect(
+            (await prisma.contact.findUniqueOrThrow({ where: { id: a } }))
+                .phone,
+        ).toBe("9811100002");
+    });
+
+    // Why it exists: on the share lock both writers hold it, each waits for
+    // the other's to upgrade, and Postgres kills one.
+    it("the share lock deadlocks those two writers, read as a deadlock", async () => {
+        const org = await business();
+        const a = await contact(org);
+        const first = writer(org, a, resolveContact, "9811100001");
+        const second = writer(org, a, resolveContact, "9811100002");
+        // Both hold it before either writes: whichever goes first, each
+        // update then waits on the other's share lock.
+        await Promise.all([first.locked, second.locked]);
+        first.go();
+        second.go();
+        const ended = await Promise.allSettled([first.done, second.done]);
+        const lost = ended.filter((d) => d.status === "rejected");
+        expect(lost).toHaveLength(1);
+        expect(isDeadlock((lost[0] as PromiseRejectedResult).reason)).toBe(
+            true,
+        );
+    });
+
+    it("resolves a tombstone to its survivor", async () => {
+        const org = await business();
+        const a = await contact(org);
+        const b = await tombstone(org, a);
+        await expect(
+            prisma.$transaction((tx) => resolveContactForWrite(tx, b, org)),
+        ).resolves.toMatchObject({ id: a, mergedFrom: b });
+    });
+
+    it("a phone given for a contact that has one takes no write lock", async () => {
+        const org = await business();
+        const a = await contact(org);
+        await prisma.contact.update({
+            where: { id: a },
+            data: { phone: "9811100000" },
+        });
+        await prisma.$transaction(
+            async (tx) => {
+                await expect(
+                    fillContactPhoneInTx(tx, org, a, "9811100009"),
+                ).resolves.toBe(false);
+                // Still open: another writer gets the row at once.
+                await expect(
+                    prisma.$transaction((other) =>
+                        resolveContactForWrite(other, a, org),
+                    ),
+                ).resolves.toMatchObject({ id: a });
+            },
+            { timeout: 20_000 },
+        );
+    });
+});
 
 describe("resolveContact", () => {
     it("resolves a live contact to itself", async () => {

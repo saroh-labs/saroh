@@ -7813,3 +7813,29 @@ object doesn't prove the read carries the field.
 - **Cause:** since #1595 a new site customer has no name until after signing in, so "Booking as" shows their email on its first line. Only the second line wrapped (`[overflow-wrap:anywhere]`), so a long address made the page wider than a phone and the fixed bar's layout shifted onto the button.
 - **Fix:** the "Booking as" line wraps anywhere too (`look-details.tsx`).
 - **Rule:** any line that can show an email or a handle wraps with `[overflow-wrap:anywhere]`. Two failures in a row in CI are a bug, not a flake.
+
+## Checkout: two starts at once by one customer deadlocked on the contact's share lock (CI flake on #1589)
+
+**Symptom**: `public-checkout.db.spec.ts` "two starts at once with different
+bags leave one checkout waiting" failed at random in CI with `deadlock
+detected` (40P01) from `tx.contact.updateMany` in `contact-phone-fill.ts`; in
+production, a 500 for a customer who starts two checkouts at once, or a
+checkout beside a signed-in booking or a waitlist join.
+**Cause**: `resolveContact` locks the contact `FOR SHARE`, and four writers
+then updated that same row: the checkout's phone fill and name fill, the
+signed-in booking and the waitlist join. Two transactions both held the share
+lock, each UPDATE needed `FOR NO KEY UPDATE` and waited for the other's share
+lock to go, and Postgres killed one. It only happens while the contact still
+has an empty phone or name. It was seen on the rls shard only because the
+window is one round trip wide; the locks are the same in both modes.
+**Fix**: `resolveContactForWrite` takes `FOR NO KEY UPDATE` from the start, so
+writers queue. Each writer looks first, without a lock, and takes it only when
+there is something to fill, so a checkout by a customer who already has a phone
+holds no write lock. The checkout's loop also runs a deadlock's victim again
+(`isDeadlock` in `common/prisma-errors.ts`) and logs a warning each time.
+Pinned by `resolve-contact.db.spec.ts`: "two writers of one contact queue, and
+both commit", and "the share lock deadlocks those two writers", which keeps the
+old behaviour on record.
+**Rule**: a lock is taken at the strength of the write that follows it
+(`docs/patterns/backend-data-and-money.md`). A share lock that the same
+transaction then writes through is an upgrade, and two upgrades deadlock.

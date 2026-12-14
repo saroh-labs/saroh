@@ -8,7 +8,7 @@ import {
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
-import { isSerializationFailure } from "../../common/prisma-errors";
+import { isDeadlock, isSerializationFailure } from "../../common/prisma-errors";
 import { ActivationEvents } from "../analytics/activation-events";
 import type { PriceHistoryPage } from "../audit/price-history";
 import {
@@ -201,14 +201,7 @@ const PATH_RACED = {
  * naming the Postgres code.
  */
 function isLockConflict(error: unknown): boolean {
-    if (typeof error !== "object" || error === null) return false;
-    const { meta, message } = error as {
-        meta?: unknown;
-        message?: unknown;
-    };
-    if (isSerializationFailure(error)) return true;
-    const text = `${JSON.stringify(meta ?? null)} ${typeof message === "string" ? message : ""}`;
-    return text.includes("40P01") || text.includes("deadlock detected");
+    return isSerializationFailure(error) || isDeadlock(error);
 }
 
 /**

@@ -2,18 +2,19 @@
 // database. Against Postgres: public-checkout.db.spec.ts (the site's
 // checkout) and the booking page's specs.
 jest.mock("./resolve-contact", () => ({
-    resolveContact: jest.fn(),
+    resolveContactForWrite: jest.fn(),
 }));
 
 import { fillContactPhoneInTx, phoneToFill } from "./contact-phone-fill";
-import { resolveContact } from "./resolve-contact";
+import { resolveContactForWrite } from "./resolve-contact";
 
-const resolve = resolveContact as jest.Mock;
-const tx = { contact: { updateMany: jest.fn() } };
+const resolve = resolveContactForWrite as jest.Mock;
+const tx = { contact: { findFirst: jest.fn(), updateMany: jest.fn() } };
 
 beforeEach(() => {
     jest.clearAllMocks();
     resolve.mockResolvedValue({ id: "c_survivor", removed: false });
+    tx.contact.findFirst.mockResolvedValue({ phone: null });
     tx.contact.updateMany.mockResolvedValue({ count: 1 });
 });
 
@@ -41,6 +42,15 @@ describe("fillContactPhoneInTx", () => {
             },
             data: { phone: "9811122233" },
         });
+    });
+
+    it("leaves a contact seen to have a phone unlocked and unwritten", async () => {
+        tx.contact.findFirst.mockResolvedValue({ phone: "9800000000" });
+        expect(
+            await fillContactPhoneInTx(tx as never, "org", "c_1", "9811122233"),
+        ).toBe(false);
+        expect(resolve).not.toHaveBeenCalled();
+        expect(tx.contact.updateMany).not.toHaveBeenCalled();
     });
 
     it("writes nothing with no phone given, or a contact removed", async () => {
