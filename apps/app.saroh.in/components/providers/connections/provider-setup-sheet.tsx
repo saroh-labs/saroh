@@ -832,6 +832,7 @@ function PaymentsForm({
                 }
                 savingLabel={last ? "Connecting…" : `Checking with ${name}…`}
                 onBack={at > 0 ? () => go(steps[at - 1]) : undefined}
+                stepped={steps.length > 1}
                 note={
                     tried && incomplete ? (
                         <p

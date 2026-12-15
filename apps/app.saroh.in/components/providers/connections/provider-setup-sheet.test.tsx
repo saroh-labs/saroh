@@ -341,6 +341,14 @@ describe("connecting Razorpay, a step at a time", () => {
         ).toEqual(["Cancel", "Back", "Continue"]);
         act(() => button(/^ Back$/).click());
         expect(text()).toContain("Step 1 of 3");
+        // Step 1 keeps the same row, with no Back: the foot keeps its shape.
+        const first = button(/^ Continue$/).parentElement;
+        expect(first?.className).not.toContain("flex-col");
+        expect(
+            Array.from(first?.querySelectorAll("button") ?? []).map((b) =>
+                b.textContent.trim(),
+            ),
+        ).toEqual(["Cancel", "Continue"]);
         expect(byLabel("Key ID").value).toBe("rzp_live_AbC123");
         expect(byLabel("Key secret").value).toBe("super-secret-value");
     });

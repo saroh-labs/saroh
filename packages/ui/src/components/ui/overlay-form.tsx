@@ -378,6 +378,12 @@ export interface OverlayFootProps {
      */
     onBack?: () => void;
     /**
+     * A step-by-step overlay on its first step, with no step before: the
+     * same one row as the later steps, without Back, so the foot keeps its
+     * shape from step to step on a phone.
+     */
+    stepped?: boolean;
+    /**
      * The overlay holds nothing of its own to save (a list whose rows each
      * open their own edit): its foot is one Done, which closes it.
      */
@@ -430,6 +436,7 @@ export function OverlayFoot({
     note,
     extra,
     onBack,
+    stepped = false,
     doneOnly = false,
     doneLabel = "Done",
     doneQuiet = false,
@@ -466,7 +473,7 @@ export function OverlayFoot({
             )}
         >
             {note}
-            {onBack && !doneOnly ? (
+            {(onBack || stepped) && !doneOnly ? (
                 <div className="flex items-center gap-2">
                     {extra}
                     <Button
@@ -478,14 +485,16 @@ export function OverlayFoot({
                     >
                         {cancelLabel}
                     </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={pending}
-                        onClick={onBack}
-                    >
-                        Back
-                    </Button>
+                    {onBack && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={pending}
+                            onClick={onBack}
+                        >
+                            Back
+                        </Button>
+                    )}
                     <Button
                         type="submit"
                         variant={
