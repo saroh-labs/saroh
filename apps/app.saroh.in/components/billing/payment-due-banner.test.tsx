@@ -11,6 +11,7 @@ import {
 import { tokenBanner } from "@/lib/saroh-billing/token-view";
 
 import {
+    closedKey,
     PAY_DUE_HREF,
     PaymentDueBanner,
     SET_UP_HREF,
@@ -120,5 +121,22 @@ describe("PaymentDueBanner on Saroh's own bills (U11, board 7)", () => {
         );
         expect(html).toContain(`href="${SET_UP_HREF}"`);
         expect(html).toContain("Set up autopay");
+        expect(html).not.toContain('aria-label="Close"');
+    });
+
+    it("only the expiring card's banner can be closed, keyed by its words", () => {
+        const words =
+            "Your card expires before 8 Jan 2027. Set up autopay again to keep paying automatically.";
+        const html = renderToStaticMarkup(
+            <PaymentDueBanner
+                why="cardExpiring"
+                words={words}
+                action="setUp"
+                at="desk"
+            />,
+        );
+        expect(html).toContain('aria-label="Close"');
+        expect(closedKey(words)).toContain("8 Jan 2027");
+        expect(closedKey(null)).toBeNull();
     });
 });
