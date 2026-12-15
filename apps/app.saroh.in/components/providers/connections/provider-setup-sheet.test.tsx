@@ -331,8 +331,24 @@ describe("connecting Razorpay, a step at a time", () => {
     it("goes back with what was typed kept", async () => {
         open("RAZORPAY");
         await pastKeys();
+        // One row on a phone too: Cancel quiet at the far side, Back, Continue.
+        const row = button(/^ Back$/).parentElement;
+        expect(row?.className).not.toContain("flex-col");
+        expect(
+            Array.from(row?.querySelectorAll("button") ?? []).map((b) =>
+                b.textContent.trim(),
+            ),
+        ).toEqual(["Cancel", "Back", "Continue"]);
         act(() => button(/^ Back$/).click());
         expect(text()).toContain("Step 1 of 3");
+        // Step 1 keeps the same row, with no Back: the foot keeps its shape.
+        const first = button(/^ Continue$/).parentElement;
+        expect(first?.className).not.toContain("flex-col");
+        expect(
+            Array.from(first?.querySelectorAll("button") ?? []).map((b) =>
+                b.textContent.trim(),
+            ),
+        ).toEqual(["Cancel", "Continue"]);
         expect(byLabel("Key ID").value).toBe("rzp_live_AbC123");
         expect(byLabel("Key secret").value).toBe("super-secret-value");
     });
@@ -343,6 +359,12 @@ describe("connecting Razorpay, a step at a time", () => {
         await press();
         expect(text()).toContain("Step 3 of 3 · Signing secret");
         expect(byLabel("Webhook signing secret").required).toBe(true);
+        // Said once on screen, by the step's heading; the label is for screen readers.
+        expect(
+            dialog().querySelector(
+                `label[for="${byLabel("Webhook signing secret").id}"]`,
+            )?.className,
+        ).toContain("sr-only");
         await press();
         expect(connectPaymentProvider).not.toHaveBeenCalled();
         expect(text()).toContain(

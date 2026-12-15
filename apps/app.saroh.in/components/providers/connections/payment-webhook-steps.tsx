@@ -362,7 +362,10 @@ export function WebhookSecretStep({
                 Webhook signing secret
             </StepHeading>
             <div className="grid gap-1.5">
-                <Label htmlFor={fieldId}>Webhook signing secret</Label>
+                {/* The step's heading says it already: the label is for screen readers. */}
+                <Label htmlFor={fieldId} className="sr-only">
+                    Webhook signing secret
+                </Label>
                 <SecretInput
                     id={fieldId}
                     value={value}

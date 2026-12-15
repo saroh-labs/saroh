@@ -13,6 +13,8 @@ describe("trimTrailingSlashes", () => {
         const input = `${"/".repeat(100_000)}x`;
         const started = Date.now();
         expect(trimTrailingSlashes(input)).toBe(input);
-        expect(Date.now() - started).toBeLessThan(50);
+        // Linear takes well under a millisecond; the quadratic regex this
+        // replaced takes seconds here. A wide bound so a busy CI box can't trip it.
+        expect(Date.now() - started).toBeLessThan(1000);
     });
 });

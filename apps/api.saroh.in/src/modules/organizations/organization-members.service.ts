@@ -13,6 +13,7 @@ import { randomBytes } from "node:crypto";
 
 import { appBase } from "../../common/app-url";
 import { sendOrganizationInvitationEmail } from "../../common/email";
+import { sameText } from "../../common/same-text";
 import type {
     OrganizationContext,
     OrgRole,
@@ -1189,10 +1190,7 @@ export class OrganizationMembersService {
                     await tx.storeInvitation.updateMany({
                         where: {
                             status: "PENDING",
-                            email: {
-                                equals: person.email,
-                                mode: "insensitive",
-                            },
+                            email: sameText(person.email),
                             store: { organizationId },
                         },
                         data: { status: "REVOKED" },

@@ -3,6 +3,7 @@ import type { SectionType } from "@saroh/block-contract";
 import { blockHeading } from "@saroh/block-contract";
 import { prisma } from "@saroh/database";
 
+import { sameText } from "../../../common/same-text";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { sectionWords } from "../../mcp/tools/section-words";
 import { money, when } from "../../mcp/tools/v1-bridge";
@@ -710,7 +711,7 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
             const c = await prisma.contact.findFirst({
                 where: {
                     organizationId,
-                    email: { equals: email, mode: "insensitive" },
+                    email: sameText(email),
                 },
                 select: { id: true, email: true },
             });

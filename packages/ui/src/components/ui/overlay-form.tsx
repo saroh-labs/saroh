@@ -372,6 +372,18 @@ export interface OverlayFootProps {
     /** A quieter action at the far side, such as Delete. */
     extra?: ReactNode;
     /**
+     * A step-by-step overlay's way to the step before. With it the foot is
+     * one row at every width, a phone's too: Cancel quiet at the far side,
+     * then Back, then the overlay's own button.
+     */
+    onBack?: () => void;
+    /**
+     * A step-by-step overlay on its first step, with no step before: the
+     * same one row as the later steps, without Back, so the foot keeps its
+     * shape from step to step on a phone.
+     */
+    stepped?: boolean;
+    /**
      * The overlay holds nothing of its own to save (a list whose rows each
      * open their own edit): its foot is one Done, which closes it.
      */
@@ -412,7 +424,8 @@ export function useOverlaySubmit(onSubmit: OverlaySubmit, pending = false) {
  * Pinned under the fields with a rule above it: the way out (outline),
  * then the overlay's own button (ink), on the right. On a phone they
  * stack full width with the overlay's button on top. While it saves the
- * label says so and both wait.
+ * label says so and both wait. A step-by-step overlay passes `onBack`
+ * and keeps one row on a phone too.
  */
 export function OverlayFoot({
     saveLabel = "Save",
@@ -422,6 +435,8 @@ export function OverlayFoot({
     saveOff = false,
     note,
     extra,
+    onBack,
+    stepped = false,
     doneOnly = false,
     doneLabel = "Done",
     doneQuiet = false,
@@ -458,46 +473,83 @@ export function OverlayFoot({
             )}
         >
             {note}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-                {extra ? (
-                    <div className="flex sm:mr-auto [&>*]:w-full sm:[&>*]:w-auto">
-                        {extra}
-                    </div>
-                ) : null}
-                {doneOnly ? (
+            {(onBack || stepped) && !doneOnly ? (
+                <div className="flex items-center gap-2">
+                    {extra}
                     <Button
                         type="button"
-                        variant={doneQuiet ? "outline" : "default"}
+                        variant="ghost"
+                        className="mr-auto"
+                        disabled={pending}
                         onClick={close}
                     >
-                        {doneLabel}
+                        {cancelLabel}
                     </Button>
-                ) : (
-                    <>
+                    {onBack && (
                         <Button
                             type="button"
                             variant="outline"
                             disabled={pending}
+                            onClick={onBack}
+                        >
+                            Back
+                        </Button>
+                    )}
+                    <Button
+                        type="submit"
+                        variant={
+                            tone === "destructive" ? "destructive" : "default"
+                        }
+                        className="max-sm:flex-1"
+                        disabled={saveOff}
+                        busy={pending}
+                        busyLabel={savingLabel}
+                    >
+                        {saveLabel}
+                    </Button>
+                </div>
+            ) : (
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+                    {extra ? (
+                        <div className="flex sm:mr-auto [&>*]:w-full sm:[&>*]:w-auto">
+                            {extra}
+                        </div>
+                    ) : null}
+                    {doneOnly ? (
+                        <Button
+                            type="button"
+                            variant={doneQuiet ? "outline" : "default"}
                             onClick={close}
                         >
-                            {cancelLabel}
+                            {doneLabel}
                         </Button>
-                        <Button
-                            type="submit"
-                            variant={
-                                tone === "destructive"
-                                    ? "destructive"
-                                    : "default"
-                            }
-                            disabled={saveOff}
-                            busy={pending}
-                            busyLabel={savingLabel}
-                        >
-                            {saveLabel}
-                        </Button>
-                    </>
-                )}
-            </div>
+                    ) : (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={pending}
+                                onClick={close}
+                            >
+                                {cancelLabel}
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant={
+                                    tone === "destructive"
+                                        ? "destructive"
+                                        : "default"
+                                }
+                                disabled={saveOff}
+                                busy={pending}
+                                busyLabel={savingLabel}
+                            >
+                                {saveLabel}
+                            </Button>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

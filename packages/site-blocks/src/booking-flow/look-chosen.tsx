@@ -48,7 +48,7 @@ export function ChosenSoFar({
     const whenShort = chosen ? momentText(chosen.startAt, zone) : null;
     const price = words.price ?? "";
     const line = service ? (
-        <p className="text-site-body text-[14.5px] font-medium">
+        <p className="text-site-body text-[14.5px] font-medium [overflow-wrap:anywhere]">
             {[
                 service.name,
                 who
@@ -73,7 +73,8 @@ export function ChosenSoFar({
                 .map((chip) => (
                     <li
                         key={chip}
-                        className="bg-site-surface border-site-border rounded-site-s border px-3 py-1.5 text-[13.5px] font-semibold"
+                        // A long service name wraps inside its chip, never widening the page.
+                        className="bg-site-surface border-site-border rounded-site-s border px-3 py-1.5 text-[13.5px] font-semibold [overflow-wrap:anywhere]"
                     >
                         {chip}
                     </li>
@@ -207,7 +208,7 @@ export function AnsweredSoFar({
                     key={step}
                     className="border-site-border flex min-h-[60px] items-center justify-between gap-4 border-b py-2 text-[16px]"
                 >
-                    <p className="min-w-0">
+                    <p className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="text-site-muted inline-block w-[72px]">
                             {title}
                         </span>

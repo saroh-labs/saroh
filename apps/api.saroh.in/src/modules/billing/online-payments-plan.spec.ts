@@ -10,6 +10,8 @@
  * Catalogue rows are made up (`fakePaymentsCatalog`).
  */
 import { ForbiddenException } from "@nestjs/common";
+import { resolveAccess } from "@saroh/pricing-catalog";
+import { SEED_CATALOG } from "@saroh/pricing-catalog/seed";
 
 import { fakePaymentsRow } from "../../../test/fixtures/pricing-catalog";
 import { planMeter } from "./metering.service";
@@ -208,5 +210,29 @@ describe("an edition that takes money online on every plan (Global, DEC-208)", (
         await expect(planTakesOnlinePayment("org_1")).resolves.toBe(true);
         await assertPlanTakesOnlinePayment("org_1");
         expect(spy).not.toHaveBeenCalled();
+    });
+});
+
+describe("Free on the sample catalogue (DEC-091, amended 11 Dec)", () => {
+    it("takes a new payment online, but starts no membership that renews", async () => {
+        jest.spyOn(planMeter, "enforcedRow").mockImplementation(
+            (_org: string, moduleId: string) =>
+                Promise.resolve(
+                    resolveAccess(
+                        {
+                            catalog: SEED_CATALOG,
+                            planId: "free",
+                            now: new Date(),
+                        },
+                        moduleId,
+                    ),
+                ),
+        );
+
+        await expect(planTakesOnlinePayment("org_1")).resolves.toBe(true);
+        await expect(
+            assertPlanTakesOnlinePayment("org_1"),
+        ).resolves.toBeUndefined();
+        await expect(planStartsSubscriptions("org_1")).resolves.toBe(false);
     });
 });

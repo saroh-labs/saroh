@@ -139,7 +139,7 @@ export async function buildDataExport(input: {
     /** For the README's money and tax words; absent, India's. */
     edition?: Edition;
     currency?: string | null;
-    /** Where the zip goes: the business's edition's bucket. */
+    /** Where the zip goes: the business's edition's private bucket. */
     storage: ObjectStorage;
     /** Where each file is read from: the bucket it was written to. */
     storages: Pick<MediaStorages, "of">;

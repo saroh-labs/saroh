@@ -7897,6 +7897,12 @@ escape the pattern characters in the value.
 address is not staff (`code-mail-limits.db.spec.ts`). The same pass also
 closed a second way into a guarded read (a v1 booking by email returning the
 customer) and five more currency writers, per the rule above.
+The sweep after it moved every email match that links, stamps or revokes onto
+`sameText` (`common/same-text.ts`, escapes `\ % _`): a treatment's store
+customer, the confirmation stamp, same-email linking, checkout's customer,
+open-checkout count and pay intent, a team order's store customer, a stock
+watch's contact, removing a member's storefront invites, an AI draft's
+duplicate customer, sign-in help's email-in-use check and the `ask` CLI.
 **Rule**: never match a value someone typed with `mode: "insensitive"` when the
 match grants something; normalise both sides (emails are stored lower-cased)
 and compare exactly, or escape `\ % _`.

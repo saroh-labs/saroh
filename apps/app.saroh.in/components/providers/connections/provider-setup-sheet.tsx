@@ -831,19 +831,8 @@ function PaymentsForm({
                           : `Connect ${name}`
                 }
                 savingLabel={last ? "Connecting…" : `Checking with ${name}…`}
-                extra={
-                    at > 0 ? (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="cursor-pointer"
-                            onClick={() => go(steps[at - 1])}
-                        >
-                            Back
-                        </Button>
-                    ) : undefined
-                }
+                onBack={at > 0 ? () => go(steps[at - 1]) : undefined}
+                stepped={steps.length > 1}
                 note={
                     tried && incomplete ? (
                         <p

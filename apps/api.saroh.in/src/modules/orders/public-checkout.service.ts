@@ -15,6 +15,7 @@ import { editionProfile } from "@saroh/edition";
 import { editionOf } from "../../common/app-url";
 import { isCustomerPhone } from "../../common/customer-phone";
 import { toMinor, toMoneyString } from "../../common/money";
+import { sameText } from "../../common/same-text";
 import { notTakingOrders } from "../billing/paused-errors";
 import { reservedAccountEmail } from "../contacts/contact-email";
 import { DiscountsService } from "../discounts/discounts.service";
@@ -716,7 +717,7 @@ export class PublicCheckoutService {
         const customers = await prisma.customer.findMany({
             where: {
                 storeId: scope.storefront.id,
-                email: { equals: account.email, mode: "insensitive" },
+                email: sameText(account.email),
             },
             select: { id: true },
         });

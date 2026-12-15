@@ -101,6 +101,17 @@ const envSchema = z.object({
     R2_GLOBAL_PUBLIC_BASE_URL: z.string().optional(),
     R2_GLOBAL_ACCESS_KEY_ID: z.string().optional(),
     R2_GLOBAL_SECRET_ACCESS_KEY: z.string().optional(),
+    // The private buckets: no public domain, so a file there is only read
+    // through a signed link (data exports, Ask AI images). Same account and
+    // R2_ENDPOINT; each bucket with its own key pair, all three or none
+    // (checked below). Unset, those files go to the public media bucket as
+    // before, with a warning at boot. `media/object-storage.provider.ts`.
+    R2_PRIVATE_BUCKET: z.string().optional(),
+    R2_PRIVATE_ACCESS_KEY_ID: z.string().optional(),
+    R2_PRIVATE_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_GLOBAL_PRIVATE_BUCKET: z.string().optional(),
+    R2_GLOBAL_PRIVATE_ACCESS_KEY_ID: z.string().optional(),
+    R2_GLOBAL_PRIVATE_SECRET_ACCESS_KEY: z.string().optional(),
 
     // Email (Nodemailer). Legacy aliases kept until callers converge.
     EMAIL_FROM: z.string().optional(),
@@ -695,7 +706,36 @@ const R2_GLOBAL = [
     "R2_ENDPOINT",
 ] as const;
 
+/** A private bucket: its name, key pair and the account's endpoint, all or none. */
+const R2_PRIVATE_SETS = [
+    [
+        "R2_PRIVATE_BUCKET",
+        "R2_PRIVATE_ACCESS_KEY_ID",
+        "R2_PRIVATE_SECRET_ACCESS_KEY",
+        "R2_ENDPOINT",
+    ],
+    [
+        "R2_GLOBAL_PRIVATE_BUCKET",
+        "R2_GLOBAL_PRIVATE_ACCESS_KEY_ID",
+        "R2_GLOBAL_PRIVATE_SECRET_ACCESS_KEY",
+        "R2_ENDPOINT",
+    ],
+] as const;
+
 const checkedSchema = envSchema.superRefine((value, ctx) => {
+    // Half a private bucket would send private files nowhere.
+    for (const set of R2_PRIVATE_SETS) {
+        if (!set.slice(0, 3).some((key) => value[key])) continue;
+        for (const key of set) {
+            if (!value[key]) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: [key],
+                    message: `required with ${set[0]}: set its bucket, key pair and R2_ENDPOINT, or none`,
+                });
+            }
+        }
+    }
     // Some of Global's bucket set and not the rest: Global uploads would go
     // nowhere, or back into the main bucket. Refuse to boot instead.
     if (R2_GLOBAL.slice(0, 4).some((key) => value[key])) {
