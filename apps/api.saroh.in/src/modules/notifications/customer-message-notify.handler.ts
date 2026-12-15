@@ -12,6 +12,7 @@ import {
     MESSAGE_NEW_NOTIFICATION_TYPE,
 } from "./customer-message-notify";
 import { noticeOf } from "./notice-target";
+import { teamEmailAllowed } from "./team-email-ceiling";
 
 export {
     CUSTOMER_MESSAGE_NOTIFY_TYPE,
@@ -138,6 +139,12 @@ export class CustomerMessageNotifyHandler {
             );
         }
 
+        if (!(await teamEmailAllowed(message.organizationId, "message"))) {
+            this.logger.warn(
+                `team_notice_email_ceiling: message ${messageId}: the business's team had its day's emails; the bell notice stands.`,
+            );
+            return;
+        }
         const recipients = await emailedAbout(
             message.organizationId,
             "message",

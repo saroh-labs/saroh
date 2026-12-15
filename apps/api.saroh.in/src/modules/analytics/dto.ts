@@ -1,3 +1,5 @@
+import type { PipeTransform } from "@nestjs/common";
+import { BadRequestException, ParseDatePipe } from "@nestjs/common";
 import { Transform } from "class-transformer";
 import {
     IsIn,
@@ -124,3 +126,26 @@ export class CreateSiteLinkDto {
     @MaxLength(64)
     label?: string;
 }
+
+/**
+ * `from` and `to`: a date or absent. Anything else was a 500 (LA-3), and so
+ * was a year Postgres can't store, like 0000 (LA3-3): only 2000 to 2100.
+ */
+const asDate = new ParseDatePipe({ optional: true });
+export const optionalDate: PipeTransform<unknown, Date | undefined> = {
+    transform(value: unknown) {
+        let date: Date | undefined;
+        try {
+            date = asDate.transform(value as string) ?? undefined;
+        } catch {
+            date = new Date(Number.NaN);
+        }
+        const year = date?.getUTCFullYear();
+        if (date && !(year !== undefined && year >= 2000 && year <= 2100)) {
+            throw new BadRequestException(
+                "from and to must be dates, like 2026-12-01",
+            );
+        }
+        return date;
+    },
+};

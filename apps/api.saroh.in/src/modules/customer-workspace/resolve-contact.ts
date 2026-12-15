@@ -1,4 +1,4 @@
-import type { Prisma } from "@saroh/database";
+import { Prisma } from "@saroh/database";
 
 /**
  * Turn a contact id that came from outside the request's own reads into the
@@ -19,6 +19,13 @@ import type { Prisma } from "@saroh/database";
  * commits before the merge — and the merge moves its row — or after it, and
  * lands on the survivor. A merge re-points older tombstones to the new
  * survivor, so the chain is one hop; a few more are followed defensively.
+ *
+ * A WRITER OF THE CONTACT ROW ITSELF (a name or a phone filled in) calls
+ * `resolveContactForWrite` instead: it takes `FOR NO KEY UPDATE`, the lock
+ * that UPDATE needs. Resolved for share, two such writers both hold the
+ * share lock, each waits for the other's to upgrade, and Postgres kills one
+ * (40P01: two checkouts at once by one customer, Dec 2026). A write that
+ * sets a key column (`email`) would need `FOR UPDATE`; none does.
  *
  * Outside a transaction the lock ends with the statement: the answer is
  * still the right contact, it just isn't held.
@@ -72,31 +79,61 @@ async function lockRow(
     db: Db,
     contactId: string,
     organizationId: string | undefined,
+    forWrite: boolean,
 ): Promise<Row | null> {
+    const lock = forWrite
+        ? Prisma.sql`FOR NO KEY UPDATE`
+        : Prisma.sql`FOR SHARE`;
     const rows = organizationId
         ? await db.$queryRaw<Row[]>`
             SELECT id, "organizationId", "mergedIntoId", email, "removedAt" FROM "Contact"
             WHERE id = ${contactId} AND "organizationId" = ${organizationId}
-            FOR SHARE`
+            ${lock}`
         : await db.$queryRaw<Row[]>`
             SELECT id, "organizationId", "mergedIntoId", email, "removedAt" FROM "Contact"
             WHERE id = ${contactId}
-            FOR SHARE`;
+            ${lock}`;
     return rows[0] ?? null;
 }
 
 /** The contact to write against for `contactId`; see the note at the top. */
-export async function resolveContact(
+export function resolveContact(
     db: Db,
     contactId: string,
     organizationId?: string,
 ): Promise<ResolvedContact | null> {
-    let row = await lockRow(db, contactId, organizationId);
+    return resolve(db, contactId, organizationId, false);
+}
+
+/**
+ * {@link resolveContact} for a transaction that goes on to update the
+ * contact row: locked at the strength of that write, so two of them queue.
+ */
+export function resolveContactForWrite(
+    db: Db,
+    contactId: string,
+    organizationId?: string,
+): Promise<ResolvedContact | null> {
+    return resolve(db, contactId, organizationId, true);
+}
+
+async function resolve(
+    db: Db,
+    contactId: string,
+    organizationId: string | undefined,
+    forWrite: boolean,
+): Promise<ResolvedContact | null> {
+    let row = await lockRow(db, contactId, organizationId, forWrite);
     if (!row) return null;
     let mergedFrom: string | null = null;
     for (let hop = 0; hop < MAX_HOPS && row.mergedIntoId; hop += 1) {
         mergedFrom ??= row.id;
-        const next = await lockRow(db, row.mergedIntoId, row.organizationId);
+        const next = await lockRow(
+            db,
+            row.mergedIntoId,
+            row.organizationId,
+            forWrite,
+        );
         if (!next) break;
         row = next;
     }

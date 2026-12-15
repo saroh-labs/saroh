@@ -95,7 +95,10 @@ export const BANNED = [
     { phrase: /\bGST invoices?\b/i, except: ABOUT_TAX },
     { phrase: /\bVAT invoices?\b/i, except: ABOUT_TAX },
     { phrase: /\bUPI\b/ },
-    { phrase: /\b(razorpay|cashfree)\b/i },
+    // India's providers; the privacy page names Razorpay, which charges Global's
+    // paid plans (owner, 14 Dec 2026).
+    { phrase: /\bcashfree\b/i },
+    { phrase: /\brazorpay\b/i, except: /^\/legal\/privacy(\/|$)/ },
     ...ONE_PERSON.map((phrase) => ({
         phrase,
         except: NOT_THE_PRODUCT,

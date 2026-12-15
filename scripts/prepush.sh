@@ -997,6 +997,11 @@ bg_step private-terms-test pnpm run check:private-terms
 # disk, so `--changedSince` never picks them for a new controller: a new
 # public address passed the quick gate and failed CI (3 Dec 2026).
 bg_step route-lists pnpm run check:route-lists
+# The same miss on the workspace's side: replay-marks reads every screen
+# from disk, so `vitest --changed` never picks it for a changed screen. Two
+# unmarked labels in the payment connect sheet passed the quick gate and
+# failed CI (#1595, 13 Dec 2026).
+bg_step replay-marks pnpm run check:replay-marks
 bg_step e2e-covers pnpm run check:e2e-covers
 bg_step merchant-site-tracking pnpm run check:merchant-site-tracking
 bg_step migration-ids pnpm run check:migration-ids

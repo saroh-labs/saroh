@@ -1,12 +1,15 @@
-import { ConflictException, HttpException } from "@nestjs/common";
+import { ConflictException, HttpException, Logger } from "@nestjs/common";
 import { nextOrderNumberInTx, Prisma, prisma } from "@saroh/database";
 
-import { isSerializationFailure } from "../../common/prisma-errors";
+import { isDeadlock, isSerializationFailure } from "../../common/prisma-errors";
 import { planMeter } from "../billing/metering.service";
 import { ordersPaused } from "../billing/plan-limit-errors";
 import { splitName } from "../bookings/reservation";
 import { fillContactPhoneInTx } from "../customer-workspace/contact-phone-fill";
-import { resolveContact } from "../customer-workspace/resolve-contact";
+import {
+    resolveContact,
+    resolveContactForWrite,
+} from "../customer-workspace/resolve-contact";
 import type { AppliedDiscount } from "../discounts/discounts.service";
 import { recordRedemptionInTx } from "../discounts/redemption";
 import { soldColumns } from "../invoices/gst-price";
@@ -32,6 +35,8 @@ import {
 } from "./online-checkout";
 import { applyInventoryTransition } from "./order-inventory";
 import { fromCents, withGstRates } from "./order-pricing";
+
+const logger = new Logger("CheckoutOrder");
 
 /** The signed-in site account a checkout is for (ADR-011). */
 export interface SiteAccount {
@@ -278,10 +283,18 @@ export async function createCheckoutOrder(
                         where: { customerId: customer.id },
                     });
                     if (linked === 0) {
+                        // Through `resolveContact` (C9): a merge racing this
+                        // checkout leaves the link on the survivor. After
+                        // the fills above, so no write follows this lock.
+                        const who = await resolveContact(
+                            tx,
+                            account.contactId,
+                            scope.organizationId,
+                        );
                         await tx.customerIdentityLink.create({
                             data: {
                                 organizationId: scope.organizationId,
-                                contactId: account.contactId,
+                                contactId: who?.id ?? account.contactId,
                                 customerId: customer.id,
                                 reason: "SITE_ACCOUNT",
                                 linkedByUserId: null,
@@ -427,6 +440,19 @@ export async function createCheckoutOrder(
             if (applied && isSerializationFailure(err) && attempt < 4) {
                 continue;
             }
+            // A deadlock's victim wrote nothing: tried again, and said in
+            // the log, since each one is a lock order to put right.
+            // Never a refusal of the checkout's own, whatever its words say.
+            if (
+                !(err instanceof HttpException) &&
+                isDeadlock(err) &&
+                attempt < 4
+            ) {
+                logger.warn(
+                    `Checkout start retried after a deadlock (attempt ${attempt + 1})`,
+                );
+                continue;
+            }
             if (applied && isSerializationFailure(err)) {
                 throw new ConflictException({
                     message: `${applied.code} was used by another order a moment ago. Try again, or remove it.`,
@@ -481,7 +507,7 @@ async function nameContactInTx(
     if (!first || account.firstName?.trim() || account.lastName?.trim()) {
         return kept;
     }
-    const resolved = await resolveContact(
+    const resolved = await resolveContactForWrite(
         tx,
         account.contactId,
         organizationId,

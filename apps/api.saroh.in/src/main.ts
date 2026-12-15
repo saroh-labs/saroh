@@ -23,6 +23,7 @@ import { getTrustedOrigins, sessionCookieDomain } from "@saroh/auth";
 import helmet from "helmet";
 
 import { AppModule } from "./app.module";
+import { AUTH_PATH, authBody } from "./common/auth/auth-body";
 import { pinForwardedFor } from "./common/client-ip";
 import { corsDelegate } from "./common/cors";
 import { onQuietSendFailed } from "./common/email";
@@ -132,6 +133,9 @@ async function bootstrap() {
     // Runs first so every request (incl. the mounted Better Auth handler) gets
     // a correlation id and its logs/error envelope can be traced.
     app.use(correlationIdMiddleware);
+
+    // Better Auth's own reader has no size limit; this one has (L5-1).
+    app.use(AUTH_PATH, authBody());
 
     // A write forgets the module lists it may have changed (60 s cache).
     app.use(modulesCacheMiddleware);

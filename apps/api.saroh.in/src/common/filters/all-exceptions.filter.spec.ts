@@ -278,6 +278,39 @@ describe("AllExceptionsFilter", () => {
         expect(envelope(res).message).toBe("That request is too large.");
     });
 
+    // LA-3: anyone could raise a 500 with a `Content-Encoding` header.
+    it("answers a body it could not read 4xx, in fixed words", () => {
+        const unsupported = Object.assign(
+            new Error('unsupported content encoding "zstd"'),
+            { type: "encoding.unsupported", status: 415, expose: true },
+        );
+        const res = makeResponse();
+        filter.catch(unsupported, makeHost(res));
+        expect(res.status).toHaveBeenCalledWith(415);
+        expect(envelope(res).code).toBe("UNSUPPORTED_MEDIA_TYPE");
+
+        // Not gzip under `Content-Encoding: gzip`: zlib's error, made a 400.
+        const notGzip = Object.assign(new Error("incorrect header check"), {
+            code: "Z_DATA_ERROR",
+            status: 400,
+            expose: true,
+        });
+        const bad = makeResponse();
+        filter.catch(notGzip, makeHost(bad));
+        expect(bad.status).toHaveBeenCalledWith(400);
+        expect(envelope(bad).message).toBe("That request couldn't be read.");
+    });
+
+    it("keeps a provider's error with a status of its own a 500", () => {
+        const res = makeResponse();
+        filter.catch(
+            Object.assign(new Error("No such refund"), { status: 404 }),
+            makeHost(res),
+        );
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(envelope(res).message).toBe("Internal server error");
+    });
+
     it("does not write when the response was already sent", () => {
         const res = makeResponse();
         res.headersSent = true;

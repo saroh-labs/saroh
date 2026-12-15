@@ -1,6 +1,6 @@
 import type { Prisma } from "@saroh/database";
 
-import { resolveContact } from "./resolve-contact";
+import { resolveContactForWrite } from "./resolve-contact";
 
 /**
  * A phone the customer gave themselves — on the booking page, or at the
@@ -19,9 +19,11 @@ export function phoneToFill(
 
 /**
  * {@link phoneToFill} on a contact this transaction hasn't read: through
- * `resolveContact` (C9), so a write racing a merge fills the survivor, and
- * only while it still has no phone, so one staff gave meanwhile stands.
- * Whether it was filled.
+ * `resolveContactForWrite` (C9), so a write racing a merge fills the
+ * survivor, and only while it still has no phone, so one staff gave
+ * meanwhile stands. A contact seen to have a phone is left unlocked: every
+ * checkout sends one, and the write lock would hold the contact against its
+ * other readers until commit. Whether it was filled.
  */
 export async function fillContactPhoneInTx(
     tx: Prisma.TransactionClient,
@@ -31,7 +33,16 @@ export async function fillContactPhoneInTx(
 ): Promise<boolean> {
     const phone = phoneToFill(given, null);
     if (!phone) return false;
-    const resolved = await resolveContact(tx, contactId, organizationId);
+    const seen = await tx.contact.findFirst({
+        where: { id: contactId, organizationId },
+        select: { phone: true },
+    });
+    if (seen?.phone?.trim()) return false;
+    const resolved = await resolveContactForWrite(
+        tx,
+        contactId,
+        organizationId,
+    );
     if (!resolved || resolved.removed) return false;
     const { count } = await tx.contact.updateMany({
         where: {

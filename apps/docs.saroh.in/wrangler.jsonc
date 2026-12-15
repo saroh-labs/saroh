@@ -17,7 +17,11 @@
         "html_handling": "auto-trailing-slash",
         "not_found_handling": "404-page",
     },
-    "observability": { "enabled": true },
+    "observability": {
+        "enabled": true,
+        // Query strings carry keys and one-use tokens: kept out of the logs.
+        "redact_query_string": true,
+    },
     "workers_dev": false,
     "preview_urls": false,
     "routes": [{ "pattern": "docs.saroh.io", "custom_domain": true }],

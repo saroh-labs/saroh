@@ -202,4 +202,29 @@ describe("redactUrl", () => {
             "/organizations/org_1/orders",
         );
     });
+
+    // L1-3: the receipt's pay token and a callback's code were logged whole.
+    it("hides a secret carried in the query string, keeping its name", () => {
+        expect(redactUrl("/public/orders/ord_1/receipt?token=tok_ABC")).toBe(
+            `/public/orders/ord_1/receipt?token=${REDACTED}`,
+        );
+        expect(
+            redactUrl(
+                "/integrations/google-calendar/callback?code=4/0Ab&scope=cal&state=v1.sig",
+            ),
+        ).toBe(
+            `/integrations/google-calendar/callback?code=${REDACTED}&scope=cal&state=${REDACTED}`,
+        );
+        expect(redactUrl("/public/pricing?preview=p1&Session_ID=cs_1")).toBe(
+            `/public/pricing?preview=${REDACTED}&Session_ID=${REDACTED}`,
+        );
+        // With a token in the path too, both go.
+        expect(redactUrl("/public/order-pay/tok_1?key=k1&x=1")).toBe(
+            `/public/order-pay/[token]?key=${REDACTED}&x=1`,
+        );
+        // A name that only ends like one is left alone.
+        expect(redactUrl("/orders?postcode=560001&period=7d")).toBe(
+            "/orders?postcode=560001&period=7d",
+        );
+    });
 });

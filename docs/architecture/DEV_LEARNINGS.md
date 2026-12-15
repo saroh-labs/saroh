@@ -7813,3 +7813,90 @@ object doesn't prove the read carries the field.
 - **Cause:** since #1595 a new site customer has no name until after signing in, so "Booking as" shows their email on its first line. Only the second line wrapped (`[overflow-wrap:anywhere]`), so a long address made the page wider than a phone and the fixed bar's layout shifted onto the button.
 - **Fix:** the "Booking as" line wraps anywhere too (`look-details.tsx`).
 - **Rule:** any line that can show an email or a handle wraps with `[overflow-wrap:anywhere]`. Two failures in a row in CI are a bug, not a flake.
+
+## Checkout: two starts at once by one customer deadlocked on the contact's share lock (CI flake on #1589)
+
+**Symptom**: `public-checkout.db.spec.ts` "two starts at once with different
+bags leave one checkout waiting" failed at random in CI with `deadlock
+detected` (40P01) from `tx.contact.updateMany` in `contact-phone-fill.ts`; in
+production, a 500 for a customer who starts two checkouts at once, or a
+checkout beside a signed-in booking or a waitlist join.
+**Cause**: `resolveContact` locks the contact `FOR SHARE`, and four writers
+then updated that same row: the checkout's phone fill and name fill, the
+signed-in booking and the waitlist join. Two transactions both held the share
+lock, each UPDATE needed `FOR NO KEY UPDATE` and waited for the other's share
+lock to go, and Postgres killed one. It only happens while the contact still
+has an empty phone or name. It was seen on the rls shard only because the
+window is one round trip wide; the locks are the same in both modes.
+**Fix**: `resolveContactForWrite` takes `FOR NO KEY UPDATE` from the start, so
+writers queue. Each writer looks first, without a lock, and takes it only when
+there is something to fill, so a checkout by a customer who already has a phone
+holds no write lock. The checkout's loop also runs a deadlock's victim again
+(`isDeadlock` in `common/prisma-errors.ts`) and logs a warning each time.
+Pinned by `resolve-contact.db.spec.ts`: "two writers of one contact queue, and
+both commit", and "the share lock deadlocks those two writers", which keeps the
+old behaviour on record.
+**Rule**: a lock is taken at the strength of the write that follows it
+(`docs/patterns/backend-data-and-money.md`). A share lock that the same
+transaction then writes through is an upgrade, and two upgrades deadlock.
+
+## Gate: a test that reads screens from disk never ran for a changed screen (CI on #1595)
+
+**Symptom**: CI failed on two unmarked labels in the stepped payment connect
+sheet (`apps/app.saroh.in/lib/usage-sharing/replay-marks.test.ts`, DEC-125);
+the local quick gate had passed on the same tree.
+**Cause**: the quick gate runs `vitest --changed`, which picks a test by what
+it imports. `replay-marks.test.ts` imports no screen: it reads every `.tsx`
+from disk. A changed screen therefore never selected it.
+**Fix**: the quick gate runs it every time (`pnpm run check:replay-marks`, the
+`replay-marks` step in `scripts/prepush.sh`), as `route-lists` already does for
+the API's disk-reading specs. It takes about two seconds.
+**Rule**: a test that reads source files from disk gets its own always-run
+step in `scripts/prepush.sh`; `--changed` cannot see what it depends on.
+
+## Security review, 14 Dec 2026: what reading and attacking the whole product found
+
+**Symptom**: a full review of every app and both editions found no way from
+one business into another, and these, each fixed in the same batch:
+
+- `/api/auth/*` read a body of any size whole. Better Auth's handler is mounted
+  outside Nest's body parser, so the API's 100 kB limit never applied to it.
+- A location invitation added a team member without asking the plan's seats.
+- Admin sign-in help looked a person up by id alone, so staff of one edition
+  could change the sign-in email of an owner on the other.
+- A storefront's currency took any code, in either edition.
+- The merchant sites' own address served any merchant's site at
+  `/<their-host>/…`.
+- A v1 key that could make an order or a booking could name any customer
+  without `contact:read`.
+- An order edit returned the raw text of a failed charge or refund.
+- Logs kept `?token=`, `?code=` and `?state=` values.
+
+**Cause**: each is a second way into something the first way already guarded:
+a handler mounted beside the framework's parser, an invitation beside the
+ordinary one, an id lookup beside the scoped list, a path beside the host.
+**Fix**: see the commit "fix(security): the 14 Dec review's fixes". Each has a
+spec that fails without it (`auth-body.spec.ts`, `plan-limits.db.spec.ts`,
+`admin-sign-in-help.service.spec.ts`, `storefronts.spec.ts`,
+`apps/saroh.app/middleware.test.ts`, `orders.v1.controller.spec.ts`,
+`bookings.v1.controller.spec.ts`, `redact.spec.ts`).
+**Rule**: when a guard, cap or scope is added to one way in, grep for the other
+ways to the same row or handler (a sibling route, an invitation, a v1 or MCP
+tool, a job, a raw mount in `main.ts`) and give each the same check.
+
+## 2026-12-15: An insensitive Prisma `equals` is an ILIKE: `%` and `_` in the input are wildcards
+
+**Symptom**: the third security pass found that the staff exemption on the
+sign-in code cap matched `user.email` with `{ equals, mode: "insensitive" }`.
+An address with `_` or `%` matched staff addresses, so it escaped the cap and
+let anyone read staff addresses out a letter at a time.
+**Cause**: Prisma renders an insensitive `equals` as `ILIKE $1` and does not
+escape the pattern characters in the value.
+**Fix**: compare the stored lower-cased address exactly
+(`common/auth/code-mail-limits.ts`, `isStaff`), with a spec that a wildcard
+address is not staff (`code-mail-limits.db.spec.ts`). The same pass also
+closed a second way into a guarded read (a v1 booking by email returning the
+customer) and five more currency writers, per the rule above.
+**Rule**: never match a value someone typed with `mode: "insensitive"` when the
+match grants something; normalise both sides (emails are stored lower-cased)
+and compare exactly, or escape `\ % _`.

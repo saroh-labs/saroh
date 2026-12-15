@@ -1,4 +1,8 @@
-import { isSerializationFailure, prismaErrorCode } from "./prisma-errors";
+import {
+    isDeadlock,
+    isSerializationFailure,
+    prismaErrorCode,
+} from "./prisma-errors";
 
 /** The shape @prisma/driver-adapter-utils throws for Postgres 40001. */
 function driverAdapterConflict(): Error {
@@ -11,6 +15,15 @@ function driverAdapterConflict(): Error {
 }
 
 describe("prisma errors (#106)", () => {
+    it("reads a deadlock from the error's words, and nothing else as one", () => {
+        expect(isDeadlock({ code: "P2010", message: "Code: `40P01`" })).toBe(
+            true,
+        );
+        expect(isDeadlock(new Error("ERROR: deadlock detected"))).toBe(true);
+        expect(isDeadlock({ code: "P2034" })).toBe(false);
+        expect(isDeadlock("40P01")).toBe(false);
+    });
+
     it("reads a serialization failure from Prisma's P2034", () => {
         expect(isSerializationFailure({ code: "P2034" })).toBe(true);
         expect(prismaErrorCode({ code: "P2034" })).toBe("P2034");

@@ -62,6 +62,24 @@ function isApexHost(hostname: string): boolean {
     );
 }
 
+/**
+ * The first path segment of everything the renderer's own address serves:
+ * its root page, the folders beside `app/[domain]`, and the Worker's image
+ * and font routes (`next dev` proxies the fonts). Anything else typed after
+ * the apex would reach `app/[domain]` and draw a merchant's site, named by
+ * the path, under Saroh's address (14 Dec 2026). `middleware.test.ts`
+ * checks every folder in `app/` is here.
+ */
+const APEX_ROUTES = new Set([
+    "pay",
+    "preview",
+    "review",
+    "template-renders",
+    "test-release-gate",
+    "_img",
+    "_fonts",
+]);
+
 // Every answer enforces the sites' Content-Security-Policy with a fresh
 // script nonce (`lib/csp.ts`).
 export default withSitePolicy(middleware);
@@ -101,6 +119,11 @@ function middleware(req: NextRequest): NextResponse {
     // `/home${path}` — a route that does not exist in this app — so every apex
     // request 404'd instead of reaching app/page.tsx.
     if (isApexHost(hostname)) {
+        // No site lives under the apex: a path naming one is not there.
+        // The root page is `/` alone: `//host` has an empty first segment too.
+        if (path !== "/" && !APEX_ROUTES.has(path.split("/")[1] ?? "")) {
+            return plainNotFound();
+        }
         // Only this middleware names a tenant host or a request path
         // (below); one a visitor sent to the apex is dropped, so the apex
         // pay page never redirects.

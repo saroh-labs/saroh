@@ -75,6 +75,8 @@ async function product(name: string): Promise<string> {
             name,
             slug: `hs-${seq}-${tag}`,
             price: "100.00",
+            // The storefront's: a new India one settles on INR.
+            currency: "INR",
             status: "PUBLISHED",
         },
     });

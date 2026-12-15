@@ -80,6 +80,8 @@ jest.mock("@saroh/database", () => {
             businessProfile: { findUnique: jest.fn() },
             organizationModule: { findFirst: jest.fn() },
             booking: { findFirst: jest.fn() },
+            // The edition's currencies (no row: nothing refused).
+            organization: { findUnique: jest.fn().mockResolvedValue(null) },
             $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
             __tx: tx,
         },
@@ -336,6 +338,21 @@ describe("making a pack", () => {
             select: { id: true },
         });
         expect(tx.classPack!.create).not.toHaveBeenCalled();
+    });
+
+    it("refuses a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        db.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.createPack(owner, { ...INPUT, currency: "USD" }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.classPack!.create).not.toHaveBeenCalled();
+        tx.classPack!.findFirst!.mockResolvedValue({ status: "ACTIVE" });
+        db.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.updatePack(owner, "pack_1", { currency: "ZZZ" }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.classPack!.updateMany).not.toHaveBeenCalled();
     });
 
     it("needs at least one service", async () => {

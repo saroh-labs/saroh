@@ -25,6 +25,7 @@ import {
     chargeUnderWayOn,
 } from "../payments/charge-under-way";
 import { businessPayLinkProvider } from "../payments/pay-link-provider";
+import { assertCurrencyAllowed } from "../stores/currency";
 import { assertBusinessDetails } from "./business-details";
 import { contactBillToGst } from "./contact-gstin";
 import type {
@@ -677,6 +678,10 @@ export class InvoicesService {
             fieldError("An invoice needs at least one line", "lines");
         }
         const { contactId, currency } = dto;
+        await assertCurrencyAllowed(prisma, {
+            organizationId: ctx.organizationId,
+            currency,
+        });
         await this.assertContact(prisma, ctx.organizationId, contactId);
         const gst = this.billToGst(dto, {
             billToGstin: null,
@@ -739,6 +744,13 @@ export class InvoicesService {
         }
         if (dto.contactId) {
             await this.assertContact(prisma, ctx.organizationId, dto.contactId);
+        }
+        // Only a change is asked: a draft saved in another before keeps it.
+        if (dto.currency && dto.currency !== current.currency) {
+            await assertCurrencyAllowed(prisma, {
+                organizationId: ctx.organizationId,
+                currency: dto.currency,
+            });
         }
 
         const lines: LineInput[] =

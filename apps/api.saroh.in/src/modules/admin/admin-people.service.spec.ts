@@ -459,6 +459,26 @@ describe("AdminPeopleService", () => {
         );
     });
 
+    it("never resends an Owner invitation", async () => {
+        (
+            prisma.organizationInvitation.findFirst as jest.Mock
+        ).mockResolvedValue({
+            email: "owner@example.test",
+            role: "OWNER",
+            siteIds: [],
+        });
+        const { service, members } = build();
+        await expect(
+            service.resendInvitation({
+                staff,
+                organizationId: "org_1",
+                invitationId: "inv_1",
+                reason: "Link expired",
+            }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(members.invite).not.toHaveBeenCalled();
+    });
+
     describe("a person's other edition", () => {
         const person = {
             id: "u1",

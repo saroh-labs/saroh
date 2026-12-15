@@ -286,6 +286,25 @@ describe("drafts", () => {
         ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it("refuses a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        db.organization.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.createDraft(owner, {
+                ...DRAFT_INPUT,
+                currency: "USD",
+            } as InvoiceInputDto),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.invoice!.create).not.toHaveBeenCalled();
+        db.organization.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.updateDraft(owner, "inv_1", {
+                currency: "ZZZ",
+            } as InvoiceInputDto),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.invoice!.updateMany).not.toHaveBeenCalled();
+    });
+
     it("refuses to edit or delete an issued invoice", async () => {
         db.invoice.findFirst!.mockResolvedValue(
             row({ status: "ISSUED", number: "INV-0001" }),

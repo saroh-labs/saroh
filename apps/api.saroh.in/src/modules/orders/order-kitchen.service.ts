@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    HttpException,
     Injectable,
     Logger,
     NotFoundException,
@@ -956,10 +957,16 @@ export class OrderKitchenService {
                 }
             } catch (err) {
                 // The edit stands; the read shows what is due or owed back.
+                // Only a refusal written for the merchant is shown; any
+                // other error's text stays in the log (L1-2).
                 moneyError =
-                    err instanceof Error ? err.message : "The payment failed";
+                    err instanceof HttpException && err.getStatus() < 500
+                        ? err.message
+                        : result.settleCents > 0
+                          ? "The payment couldn't be started."
+                          : "The refund couldn't be sent.";
                 this.logger.warn(
-                    `Order ${result.id} edited; moving the difference failed: ${moneyError}`,
+                    `Order ${result.id} edited; moving the difference failed: ${err instanceof Error ? err.message : String(err)}`,
                 );
             }
         }

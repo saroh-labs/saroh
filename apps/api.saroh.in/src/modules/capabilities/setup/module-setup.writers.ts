@@ -46,7 +46,7 @@ import {
     planSiteFromTemplate,
     writeSiteFromTemplate,
 } from "../../sites/site-create";
-import { businessCurrency } from "../../stores/currency";
+import { currencyForNew } from "../../stores/currency";
 import { registeredAddressText } from "../../stores/pickup-place";
 import type { ModuleTransaction } from "../module-lifecycle.service";
 import type { ModuleKey } from "../module-registry";
@@ -182,7 +182,7 @@ async function writeCommerce(
 ): Promise<SetupCreated> {
     // A business sells in one currency (DEC-030).
     const currency =
-        (await businessCurrency(tx, ctx.organizationId)) ?? DEFAULT_CURRENCY;
+        (await currencyForNew(tx, ctx.organizationId)) ?? DEFAULT_CURRENCY;
 
     // Nothing is required (DEC-212): no way chosen is Pick-up.
     const fulfilment = setup.fulfilment ?? ["PICKUP"];
@@ -347,7 +347,7 @@ async function writeAppointments(
     // Priced in the business's currency, as Sell's storefront is: a
     // business that sells in pounds takes bookings in pounds.
     const currency = toWrite.some((s) => s.priceCents !== null)
-        ? ((await businessCurrency(tx, organizationId)) ?? DEFAULT_CURRENCY)
+        ? ((await currencyForNew(tx, organizationId)) ?? DEFAULT_CURRENCY)
         : null;
     let firstId: string | undefined;
     // One at a time: a transaction runs on one connection.

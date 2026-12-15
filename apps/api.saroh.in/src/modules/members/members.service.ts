@@ -12,6 +12,7 @@ import { prisma } from "@saroh/database";
 
 import { appBase } from "../../common/app-url";
 import { sendStoreInvitationEmail } from "../../common/email";
+import { planMeter } from "../billing/metering.service";
 import type { InviteSendLimit } from "../organizations/invite-send-limit";
 import { inviteSendLimit } from "../organizations/invite-send-limit";
 import type { OrgAction } from "../organizations/organization-actions";
@@ -199,6 +200,22 @@ export class MembersService {
             }
         }
 
+        // Accepting adds a person to the business's team unless they are on
+        // it already, so the plan's seats are asked here too (L3-1): the
+        // inviter hears it, before anything is sent. Accepting asks again.
+        const onTeam =
+            existingUser &&
+            (await prisma.membership.findUnique({
+                where: {
+                    organizationId_userId: {
+                        organizationId: ctx.organizationId,
+                        userId: existingUser.id,
+                    },
+                },
+                select: { id: true },
+            }));
+        if (!onTeam) await planMeter.assertRoom(ctx.organizationId, "members");
+
         // Every send counts, from the business's one budget (A-02).
         await this.sends.take(ctx.organizationId, callerId, email);
 
@@ -355,6 +372,25 @@ export class MembersService {
                     select: { status: true },
                 });
                 return now?.status === "ACCEPTED" ? "already" : "gone";
+            }
+            // Someone new to the business takes one of the plan's seats
+            // (L3-1), asked on this transaction before they are added; a
+            // refusal leaves the invitation open.
+            const onTeam = await tx.membership.findUnique({
+                where: {
+                    organizationId_userId: {
+                        organizationId: invite.store.organizationId,
+                        userId: user.id,
+                    },
+                },
+                select: { id: true },
+            });
+            if (!onTeam) {
+                await planMeter.roomInTx(
+                    tx,
+                    invite.store.organizationId,
+                    "members",
+                );
             }
             if (!alreadyOwner) {
                 await tx.storeMembers.upsert({

@@ -127,6 +127,21 @@ describe("sendCode: asking for a code", () => {
         });
     });
 
+    it("past the day's hard stop it says try tomorrow, not a moment", async () => {
+        const c = client({
+            send: vi.fn().mockResolvedValue({
+                error: { status: 429 },
+                retryAfter: String(7 * 3600),
+            }),
+        });
+        expect(await sendCode(c, { email: "asha@example.com" })).toEqual({
+            ok: false,
+            message:
+                "Too many codes asked for this address today. Sign in with your password, or try again tomorrow.",
+            resendAfterSeconds: 600,
+        });
+    });
+
     it("past the address's cap: the bot check, not a wait, and the token goes with the next ask", async () => {
         const c = client({
             send: vi.fn().mockResolvedValue({

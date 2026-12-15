@@ -16,7 +16,7 @@ import {
 import { toMoneyString } from "../../common/money";
 import { assertPlanStartsSubscriptions } from "../billing/online-payments-plan";
 import { isGstRate, notGstRateMessage } from "../invoices/gst";
-import { businessCurrency } from "../stores/currency";
+import { assertCurrencyAllowed, currencyForNew } from "../stores/currency";
 import type { PlanDraftDto, PlanInputDto } from "./dto";
 import type { PlanDraftRow, PlanValues } from "./plan-draft-view";
 import {
@@ -135,10 +135,16 @@ export async function createPlanDraft(
     if (!name) fieldError("Give the plan a name", "name");
     const patch = patchOf(dto);
     return prisma.$transaction(async (tx) => {
+        if (patch.currency) {
+            await assertCurrencyAllowed(tx, {
+                organizationId,
+                currency: patch.currency,
+            });
+        }
         const currency =
             patch.currency ??
-            (await businessCurrency(tx, organizationId)) ??
-            "INR";
+            (await currencyForNew(tx, organizationId)) ??
+            fieldError("Choose a currency", "currency");
         const values: PlanValues = {
             name,
             description: patch.description ?? null,
@@ -191,6 +197,14 @@ export async function savePlanDraft(
             refuse(ARCHIVED_REFUSAL);
         }
         await checkPlanRevision(tx, organizationId, row, dto.revision);
+        // Only a change is asked: one saved in another before keeps it.
+        const shown = pendingOf(row)?.currency ?? columnValues(row).currency;
+        if (patch.currency && patch.currency !== shown) {
+            await assertCurrencyAllowed(tx, {
+                organizationId,
+                currency: patch.currency,
+            });
+        }
         const saved = {
             draftRevision: { increment: 1 },
             pendingChangedAt: new Date(),
