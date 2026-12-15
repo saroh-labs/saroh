@@ -1,7 +1,10 @@
 import { Button } from "@saroh/ui/button";
+import { IconButton } from "@saroh/ui/icon-button";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { Notice } from "@saroh/ui/notice";
+import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 
 import { ViewerDate } from "@/components/shared/dates/viewer-date";
 import type { BillingAccessView } from "@/lib/billing/access";
@@ -76,6 +79,8 @@ function BillBanner({
     const href = action === "pay" ? PAY_DUE_HREF : SET_UP_HREF;
     // On Plan and billing itself a plain hash link fires hashchange, which opens the sheet.
     const here = usePathname() === href.split("#")[0];
+    const closed = useClosed(why === "cardExpiring" ? words : null);
+    if (closed.gone) return null;
     return (
         <Notice
             tone="warning"
@@ -107,7 +112,72 @@ function BillBanner({
                         </IntentLink>
                     )}
                 </Button>
+                {closed.close ? (
+                    <IconButton
+                        label="Close"
+                        size="sm"
+                        variant="ghost"
+                        className="shrink-0"
+                        icon={<X />}
+                        onClick={closed.close}
+                    />
+                ) : null}
             </div>
         </Notice>
     );
+}
+
+const CLOSED_PREFIX = "saroh:billing:banner-closed:";
+const CLOSED_EVENT = "saroh:billing:banner-closed";
+
+/** The storage key for a closable banner's words, or null when it can't be closed. */
+export function closedKey(words: string | null): string | null {
+    return words ? CLOSED_PREFIX + words : null;
+}
+
+/**
+ * The card-expiry banner, once closed, stays closed on this device. Keyed
+ * by its words, which carry the renewal date, so a later expiry shows
+ * again. A per-viewer convenience: browser storage, and the banner still
+ * draws (and closes for this visit) when storage refuses.
+ * shortcut: per device, not per account; move to the API if owners ask
+ * for it to follow them across devices.
+ */
+function useClosed(words: string | null) {
+    const key = closedKey(words);
+    const [here, setHere] = useState(false);
+    const kept = useSyncExternalStore(
+        subscribeClosed,
+        () => (key ? readClosed(key) : false),
+        () => false,
+    );
+    if (!key) return { gone: false, close: null };
+    return {
+        gone: kept || here,
+        close: () => {
+            try {
+                window.localStorage.setItem(key, "1");
+                window.dispatchEvent(new Event(CLOSED_EVENT));
+            } catch {
+                setHere(true);
+            }
+        },
+    };
+}
+
+function readClosed(key: string): boolean {
+    try {
+        return window.localStorage.getItem(key) === "1";
+    } catch {
+        return false;
+    }
+}
+
+function subscribeClosed(change: () => void) {
+    window.addEventListener(CLOSED_EVENT, change);
+    window.addEventListener("storage", change);
+    return () => {
+        window.removeEventListener(CLOSED_EVENT, change);
+        window.removeEventListener("storage", change);
+    };
 }
