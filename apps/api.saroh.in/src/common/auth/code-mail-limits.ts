@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import { Logger } from "@nestjs/common";
+import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { visitorHashSecret } from "../../modules/analytics/visitor-hash";
@@ -25,6 +26,12 @@ import { accountsHostnames } from "../accounts-origins";
  * ask: outside production it goes and Saroh logs it; in production it waits
  * for the hour to free up (03-H2). The 30-second cooldown holds either way.
  *
+ * Past 20 in a day every code needs the bot challenge too, and past 50 it
+ * is refused until the day's oldest ages out (owner, 14-15 Dec). A refusal
+ * at 20 would let anyone lock a person out for a day with 20 cheap asks; the
+ * challenge keeps the real person signing in and caps a flood at 50.
+ * Saroh's own staff (a live role) are outside the day's counts.
+ *
  * shortcut: rows are never swept (an index keeps the count cheap); add a sweep if the table grows large.
  */
 const HOUR_MS = 60 * 60 * 1000;
@@ -33,6 +40,10 @@ const HOUR_MS = 60 * 60 * 1000;
 export const CODE_MAIL_COOLDOWN_SECONDS = 30;
 /** Codes for one address in an hour. */
 export const CODE_MAILS_PER_ADDRESS_PER_HOUR = 5;
+/** Codes for one address in a day before each needs the challenge; staff are not counted. */
+export const CODE_MAILS_PER_ADDRESS_PER_DAY = 20;
+/** Codes for one address in a day before it is refused; staff are not counted. */
+export const CODE_MAILS_PER_ADDRESS_HARD_PER_DAY = 50;
 
 export function emailHash(email: string): string {
     return createHmac("sha256", visitorHashSecret())
@@ -90,18 +101,40 @@ export async function claimCodeMail(
                 CODE_MAIL_COOLDOWN_SECONDS * 1000;
             if (cooldownEnds > now.getTime()) return wait(cooldownEnds);
         }
-        if (recent.length >= CODE_MAILS_PER_ADDRESS_PER_HOUR) {
+        const today = await tx.accountEmailCodeSend.findMany({
+            where: {
+                emailHash: hash,
+                createdAt: { gt: new Date(now.getTime() - 24 * HOUR_MS) },
+            },
+            orderBy: { createdAt: "desc" },
+            take: CODE_MAILS_PER_ADDRESS_HARD_PER_DAY,
+            select: { createdAt: true },
+        });
+        const pastDay =
+            today.length >= CODE_MAILS_PER_ADDRESS_PER_DAY &&
+            !(await isStaff(tx, email, now));
+        // The time the n-th newest of today's codes ages out of the day.
+        const dayFreeAt = (n: number) =>
+            today[n - 1].createdAt.getTime() + 24 * HOUR_MS;
+        if (pastDay && today.length >= CODE_MAILS_PER_ADDRESS_HARD_PER_DAY)
+            return wait(dayFreeAt(CODE_MAILS_PER_ADDRESS_HARD_PER_DAY));
+        const pastHour = recent.length >= CODE_MAILS_PER_ADDRESS_PER_HOUR;
+        if (pastHour || pastDay) {
             if (verifier.configured) {
                 if (!passed) return { challenge: true } as const;
             } else if (verifier.failsClosed) {
-                // Production with no bot check (03-H2): past the cap, wait
-                // for the hour's oldest code to age out instead.
-                const oldest = recent[recent.length - 1];
-                return wait(oldest.createdAt.getTime() + HOUR_MS);
+                // Production with no bot check (03-H2): past a cap, wait
+                // for it to free up instead.
+                return wait(
+                    pastDay
+                        ? dayFreeAt(CODE_MAILS_PER_ADDRESS_PER_DAY)
+                        : recent[recent.length - 1].createdAt.getTime() +
+                              HOUR_MS,
+                );
             } else if (now.getTime() - unconfiguredWarnedAt > HOUR_MS) {
                 unconfiguredWarnedAt = now.getTime();
                 logger.error(
-                    "account_email_challenge_not_configured: an address past its hourly code cap got a code with no bot check; set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY",
+                    "account_email_challenge_not_configured: an address past its code cap got a code with no bot check; set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY",
                 );
             }
         }
@@ -110,4 +143,28 @@ export async function claimCodeMail(
         });
         return null;
     });
+}
+
+/** A Saroh staff account with a live role: outside the day's counts. */
+async function isStaff(
+    tx: Prisma.TransactionClient,
+    email: string,
+    now: Date,
+): Promise<boolean> {
+    const staff = await tx.platformAdmin.findFirst({
+        // Exact match on the stored lower-cased address: an insensitive
+        // match is an ILIKE, where `%` and `_` are wildcards.
+        where: {
+            revokedAt: null,
+            user: { email: email.trim().toLowerCase() },
+            roleAssignments: {
+                some: {
+                    revokedAt: null,
+                    OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+                },
+            },
+        },
+        select: { id: true },
+    });
+    return staff !== null;
 }

@@ -398,6 +398,33 @@ describe("changing the sign-in email", () => {
         expect(sixth.body.error.details).toMatchObject({ reason: "limit" });
     });
 
+    it("sends one address at most 20 change codes a day, whichever accounts ask", async () => {
+        const biz = await business();
+        const victim = `victim-${next()}@example.in`;
+        const accounts = [
+            await signIn(biz.host),
+            await signIn(biz.host),
+            await signIn(biz.host),
+        ];
+        const statuses: number[] = [];
+        for (let i = 0; i < 21; i++) {
+            const res = await call(
+                "POST",
+                "/public/site-accounts/me/email/code",
+                {
+                    host: biz.host,
+                    token: accounts[i % 3].token,
+                    // A new visitor address each time: only the address's cap refuses.
+                    address: `198.51.100.${10 + i}`,
+                    body: { email: victim },
+                },
+            );
+            statuses.push(res.status);
+        }
+        expect(statuses.slice(0, 20)).toEqual(Array(20).fill(202));
+        expect(statuses[20]).toBe(429);
+    });
+
     it("needs the account area switched on and a session", async () => {
         const biz = await business();
         const me = await signIn(biz.host);

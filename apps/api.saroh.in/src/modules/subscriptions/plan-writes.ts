@@ -10,6 +10,7 @@ import { assertPlanStartsSubscriptions } from "../billing/online-payments-plan";
 import { isGstRate, notGstRateMessage } from "../invoices/gst";
 import { fromCents, toCents } from "../invoices/totals";
 import { assertStripeTakes } from "../payments/stripe-minimum";
+import { assertCurrencyAllowed } from "../stores/currency";
 import type { PlanInputDto } from "./dto";
 import type { PlanActor } from "./plan-events";
 import {
@@ -75,6 +76,7 @@ export async function createPlanRow(
     if (!price) fieldError("Set a price", "price");
     if (!currency) fieldError("Choose a currency", "currency");
     if (!interval) fieldError("Choose how often it renews", "interval");
+    await assertCurrencyAllowed(prisma, { organizationId, currency });
     // Each renewal is one online payment (DEC-208).
     await assertStripeTakes(
         prisma,
@@ -133,6 +135,13 @@ export async function updatePlanRow(
             select: PLAN_SNAPSHOT_SELECT,
         });
         if (!plan) planNotFound();
+        // Only a change is asked: a plan saved in another keeps it.
+        if (dto.currency && dto.currency !== plan.currency) {
+            await assertCurrencyAllowed(tx, {
+                organizationId,
+                currency: dto.currency,
+            });
+        }
         if (dto.price !== undefined) {
             await assertStripeTakes(
                 tx,

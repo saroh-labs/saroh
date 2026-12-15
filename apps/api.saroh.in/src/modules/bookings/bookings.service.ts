@@ -40,6 +40,7 @@ import { asksDates, listRange } from "../orders/order-list-filters";
 import { allows } from "../organizations/organization-policy";
 import { PaymentsService } from "../payments/payments.service";
 import { OPENS_CHECKOUT } from "../payments/public-key";
+import { assertCurrencyAllowed } from "../stores/currency";
 import { isValidSlotStart } from "./availability";
 import {
     CANT_USE_PACKS,
@@ -413,6 +414,12 @@ export class BookingsService {
             dto.meetingLink === "GOOGLE_MEET" &&
                 (await googleMeetReady(ctx.organizationId)),
         );
+        if (dto.currency) {
+            await assertCurrencyAllowed(prisma, {
+                organizationId: ctx.organizationId,
+                currency: dto.currency,
+            });
+        }
         const depositMode = dto.depositMode ?? "NONE";
         assertDepositPriced(dto.priceCents ?? null, depositMode);
         await assertServiceChargeTakes(
@@ -572,7 +579,16 @@ export class BookingsService {
             data.capacity = dto.capacity;
         }
         if (dto.priceCents !== undefined) data.priceCents = dto.priceCents;
-        if (dto.currency !== undefined) data.currency = dto.currency;
+        if (dto.currency !== undefined) {
+            // Only a change is asked: a service saved in another keeps it.
+            if (dto.currency && dto.currency !== service.currency) {
+                await assertCurrencyAllowed(prisma, {
+                    organizationId: ctx.organizationId,
+                    currency: dto.currency,
+                });
+            }
+            data.currency = dto.currency;
+        }
         if (dto.gstRate !== undefined)
             data.gstRate = serviceGstRate(dto.gstRate);
         if (dto.sacCode !== undefined) data.sacCode = dto.sacCode;

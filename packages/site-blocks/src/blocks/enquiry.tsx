@@ -342,10 +342,17 @@ function EnquiryForm({
             }
 
             if (res.status === 429) {
+                const refused = (await res.json().catch(() => null)) as {
+                    error?: { details?: { reason?: unknown } };
+                } | null;
                 setState({
                     kind: "error",
+                    // Past the day's limit (5 a day from one address), a
+                    // moment's wait won't do: say so.
                     message:
-                        "You've sent this a few times. Please wait a moment and try again.",
+                        refused?.error?.details?.reason === "day_limit"
+                            ? "You've sent this a few times today. Please try again tomorrow, or reach the business another way."
+                            : "You've sent this a few times. Please wait a moment and try again.",
                 });
                 return;
             }

@@ -28,7 +28,7 @@ import { ApiKeyGuard } from "../api-keys/api-key.guard";
 import { BookingsService } from "../bookings/bookings.service";
 import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard";
 import { RequireModule } from "../capabilities/require-module.decorator";
-import { authorize } from "../organizations/organization-policy";
+import { allows, authorize } from "../organizations/organization-policy";
 import { refundStatus } from "./v1-enums";
 import { bookingById, bookingsPage, bookingView } from "./v1-reads";
 import { ContractRoute, notFound, once } from "./v1-support";
@@ -82,7 +82,20 @@ export class BookingsV1Controller {
             const { serviceId, ...dto } = body;
             // The service's own lookup is the business's: another's is a 404.
             const made = await this.bookings.bookByHand(ctx, serviceId, dto);
-            return this.booking(ctx, made.id);
+            const view = await this.booking(ctx, made.id);
+            // Booked by email, a key without contact:read gets back only what
+            // it sent, never the stored customer it matched (review LA3-1).
+            return allows(ctx, "contact:read")
+                ? view
+                : {
+                      ...view,
+                      contactId: null,
+                      booker: {
+                          name: body.bookerName ?? null,
+                          email: body.bookerEmail ?? null,
+                          phone: body.bookerPhone ?? null,
+                      },
+                  };
         });
     }
 

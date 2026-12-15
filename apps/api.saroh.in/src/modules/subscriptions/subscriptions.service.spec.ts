@@ -107,6 +107,8 @@ jest.mock("@saroh/database", () => {
             paymentIntent: { findMany: jest.fn() },
             // The list's "UPI Autopay · …" badges (D14).
             paymentMandate: { findMany: jest.fn() },
+            // The edition's currencies (no row: nothing refused).
+            organization: { findUnique: jest.fn().mockResolvedValue(null) },
             $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
             __tx: tx,
         },
@@ -1161,6 +1163,20 @@ describe("a plan's name and classes (D1)", () => {
                 data: expect.objectContaining({ classesPerMonth: 8 }),
             }),
         );
+    });
+
+    it("refuses a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        db.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.createPlan(owner, { ...WHOLE, currency: "USD" }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.subscriptionPlan!.create).not.toHaveBeenCalled();
+        tx.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.updatePlan(owner, "plan_1", { currency: "ZZZ" }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.subscriptionPlan!.updateMany).not.toHaveBeenCalled();
     });
 
     it("leaves classes unlimited when not given", async () => {

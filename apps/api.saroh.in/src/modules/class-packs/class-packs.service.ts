@@ -38,6 +38,7 @@ import { contactName } from "../invoices/serialize";
 import { fromCents, toCents } from "../invoices/totals";
 import { allows } from "../organizations/organization-policy";
 import { assertStripeTakes } from "../payments/stripe-minimum";
+import { assertCurrencyAllowed } from "../stores/currency";
 import { assertClassPacksOn } from "./class-packs-on";
 import type {
     ExtendPurchaseDto,
@@ -357,6 +358,10 @@ export class ClassPacksService {
             dto.serviceIds,
         );
         const { name, credits, validityDays, price, currency } = dto;
+        await assertCurrencyAllowed(prisma, {
+            organizationId: ctx.organizationId,
+            currency,
+        });
         // A pack bought online is one payment (DEC-208).
         await assertStripeTakes(
             prisma,
@@ -414,6 +419,13 @@ export class ClassPacksService {
         requireBookingPower(ctx, "pack:write");
         const current = await this.readPack(ctx.organizationId, id);
         assertValidity(dto.validityDays);
+        // Only a change is asked: a pack saved in another keeps it.
+        if (dto.currency && dto.currency !== current.currency) {
+            await assertCurrencyAllowed(prisma, {
+                organizationId: ctx.organizationId,
+                currency: dto.currency,
+            });
+        }
         if (dto.price !== undefined) {
             await assertStripeTakes(
                 prisma,

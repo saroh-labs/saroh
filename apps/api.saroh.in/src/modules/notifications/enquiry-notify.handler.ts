@@ -11,6 +11,7 @@ import {
 } from "../forms/enquiry-entries";
 import { emailedAbout } from "./alert-recipients";
 import { noticeOf } from "./notice-target";
+import { teamEmailAllowed } from "./team-email-ceiling";
 
 /** The `type` this handler is registered under (matches the enquiry producer). */
 export const ENQUIRY_NOTIFY_TYPE = "enquiry.notify";
@@ -109,6 +110,12 @@ export class EnquiryNotifyHandler {
         // (2) Best-effort email to whoever may read leads and has email on
         // for it. Throwing here lets the worker retry the whole job; the
         // unique above keeps that retry from duplicating the Notification.
+        if (!(await teamEmailAllowed(lead.organizationId, "enquiry"))) {
+            this.logger.warn(
+                `team_notice_email_ceiling: lead ${leadId}: the business's team had its day's emails; the bell notice stands.`,
+            );
+            return;
+        }
         const recipients = await emailedAbout(lead.organizationId, "enquiry");
         const edition = await editionOf(lead.organizationId);
         const leadUrl = `${appBase(edition)}/leads/${lead.id}`;

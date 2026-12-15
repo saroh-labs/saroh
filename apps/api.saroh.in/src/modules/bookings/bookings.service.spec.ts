@@ -246,6 +246,30 @@ describe("BookingsService — Service management authz + isolation", () => {
         expect(serviceCreate).not.toHaveBeenCalled();
     });
 
+    it("refuses a service priced in a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        const orgFind = prisma.organization.findUnique as jest.Mock;
+        orgFind.mockResolvedValueOnce(india);
+        await expect(
+            new BookingsService().createService(ctx(), {
+                name: "X",
+                durationMinutes: 30,
+                timezone: "UTC",
+                currency: "USD",
+            }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(serviceCreate).not.toHaveBeenCalled();
+
+        serviceFindUnique.mockResolvedValue({ ...SERVICE, currency: "INR" });
+        orgFind.mockResolvedValueOnce(india);
+        await expect(
+            new BookingsService().updateService(ctx(), "svc_1", {
+                currency: "ZZ",
+            }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(prisma.service.update).not.toHaveBeenCalled();
+    });
+
     it("getService 404s a cross-tenant service (no 403 probe)", async () => {
         const service = new BookingsService();
         serviceFindUnique.mockResolvedValue({

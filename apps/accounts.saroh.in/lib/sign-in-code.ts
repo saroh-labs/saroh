@@ -191,11 +191,15 @@ export async function sendCode(
             resendAfterSeconds: limited ? waitFromServer(retryAfter) : null,
         };
     }
+    // Past the day's hard stop the server waits hours, not a moment.
+    const forHours = Number(retryAfter) > 60 * 60;
     return {
         ok: false,
-        message: limited
-            ? "Too many codes asked for. Wait a moment, then try again."
-            : authFailureCopy(error, "Couldn't send the code. Try again."),
+        message: !limited
+            ? authFailureCopy(error, "Couldn't send the code. Try again.")
+            : forHours
+              ? "Too many codes asked for this address today. Sign in with your password, or try again tomorrow."
+              : "Too many codes asked for. Wait a moment, then try again.",
         // Only a refusal for asking too often has a wait to count down.
         resendAfterSeconds: limited ? waitFromServer(retryAfter) : null,
     };

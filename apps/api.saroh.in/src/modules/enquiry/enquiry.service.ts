@@ -87,6 +87,14 @@ export class EnquiryService {
         private readonly rateLimiter: WindowLimiter = new SharedRateLimiter(
             "enquiry-submissions",
         ),
+        // Owner, 14 Dec: 5 a day per form and address, so one address can't
+        // fill a business's leads at 5 a minute all day.
+        @Optional()
+        private readonly dayLimiter: WindowLimiter = new SharedRateLimiter(
+            "enquiry-submissions-day",
+            5,
+            24 * 60 * 60_000,
+        ),
     ) {}
 
     /**
@@ -147,6 +155,16 @@ export class EnquiryService {
             if (!allowed) {
                 throw new HttpException(
                     "Too many submissions. Wait a moment, then try again.",
+                    429,
+                );
+            }
+            if (!(await this.dayLimiter.take(`${formId}:${ipHash}`))) {
+                throw new HttpException(
+                    {
+                        message:
+                            "Too many submissions today. Try again tomorrow.",
+                        details: { reason: "day_limit" },
+                    },
                     429,
                 );
             }

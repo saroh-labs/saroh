@@ -564,6 +564,21 @@ describe("EnquiryService.submit — rate limiting", () => {
         expect(transaction).toHaveBeenCalledTimes(2);
     });
 
+    it("429s past the day's limit for one form and address", async () => {
+        const service = new EnquiryService(
+            new FixedWindowRateLimiter(100, 60_000),
+            new FixedWindowRateLimiter(1, 24 * 60 * 60_000),
+        );
+        wireHappyPath();
+
+        await service.submit("form_1", validData, undefined, "same_ip");
+        await expect(
+            service.submit("form_1", validData, undefined, "same_ip"),
+        ).rejects.toMatchObject({ status: 429 });
+        await service.submit("form_1", validData, undefined, "other_ip");
+        expect(transaction).toHaveBeenCalledTimes(2);
+    });
+
     it("does not rate-limit a different ipHash", async () => {
         const service = new EnquiryService(
             new FixedWindowRateLimiter(1, 60_000),

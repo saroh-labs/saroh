@@ -67,7 +67,15 @@ describe("GET organizations/:id/analytics", () => {
     afterAll(() => app.close());
 
     it("answers a from or to that is not a date 400, before the read", async () => {
-        for (const query of ["from=x&to=y", "to=31-31-2026", "from="]) {
+        for (const query of [
+            "from=x&to=y",
+            "to=31-31-2026",
+            "from=",
+            // Dates Postgres can't store were a 500 (LA3-3).
+            "from=0000-01-01",
+            "from=-000001-01-01",
+            "to=-271821-04-20",
+        ]) {
             const res = await fetch(`${url}?${query}`);
             expect(res.status).toBe(400);
         }

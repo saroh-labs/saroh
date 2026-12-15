@@ -3769,6 +3769,7 @@ yearly offer price
 - B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
 - No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
 - Plan: private, saroh-internal `plans/api-without-website/plan.md`.
+
 ## DEC-292 Website opens a business's only site straight away
 
 **Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · an exception to DEC-259's "never a redirect", for `/sites` only
@@ -3825,6 +3826,7 @@ yearly offer price
 - Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
 - Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
 - Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
+
 ## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
 
 **Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023
@@ -3837,3 +3839,17 @@ yearly offer price
     - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
     - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
 - Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.
+
+## DEC-299 Team emails about enquiries and customer messages go in open hours; the rest come in one summary before the day starts
+
+**Status: Accepted — 2026-12-15, not built** · owner (15 Dec 2026: "we will send 100 emails a day when they have the on hours, and in off, we just keep collecting and then before their day begins, we send the email about 1 hour before their day begins, so that they have all info in a summary"; agreed: default hours 9 am to 7 pm, past 100 held for the summary)
+
+- Context: Saroh emails a business's team, from Saroh's own mail, for each new enquiry and each customer message. A flood of either was a flood of email (security review, 14 Dec, A3-3); the stop-gap is a ceiling of 200 a day per business for each kind, past which only the bell notice lands.
+- Decision:
+    - **In the business's open hours, each enquiry and customer message is emailed as now, up to 100 a day per business.** Past 100 it is held, not dropped.
+    - **Out of hours, and past the 100, notices are held and sent as one summary email an hour before the business's next open day starts**, in its own timezone; closed days are skipped.
+    - **A business with no opening hours set counts 9 am to 7 pm, every day.**
+    - The summary is one email per person who is emailed today (role and email setting unchanged): how many came in, the latest few with a line each, and a link to the full list. It does not carry every message's text.
+    - The bell notice in the app stays instant, day or night.
+- Later, not decided: a personal "email me straight away" setting.
+- Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).

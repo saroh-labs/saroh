@@ -7883,3 +7883,20 @@ spec that fails without it (`auth-body.spec.ts`, `plan-limits.db.spec.ts`,
 **Rule**: when a guard, cap or scope is added to one way in, grep for the other
 ways to the same row or handler (a sibling route, an invitation, a v1 or MCP
 tool, a job, a raw mount in `main.ts`) and give each the same check.
+
+## 2026-12-15: An insensitive Prisma `equals` is an ILIKE: `%` and `_` in the input are wildcards
+
+**Symptom**: the third security pass found that the staff exemption on the
+sign-in code cap matched `user.email` with `{ equals, mode: "insensitive" }`.
+An address with `_` or `%` matched staff addresses, so it escaped the cap and
+let anyone read staff addresses out a letter at a time.
+**Cause**: Prisma renders an insensitive `equals` as `ILIKE $1` and does not
+escape the pattern characters in the value.
+**Fix**: compare the stored lower-cased address exactly
+(`common/auth/code-mail-limits.ts`, `isStaff`), with a spec that a wildcard
+address is not staff (`code-mail-limits.db.spec.ts`). The same pass also
+closed a second way into a guarded read (a v1 booking by email returning the
+customer) and five more currency writers, per the rule above.
+**Rule**: never match a value someone typed with `mode: "insensitive"` when the
+match grants something; normalise both sides (emails are stored lower-cased)
+and compare exactly, or escape `\ % _`.

@@ -49,6 +49,7 @@ import { contactName } from "../invoices/serialize";
 import { toCents } from "../invoices/totals";
 import { allows, authorize } from "../organizations/organization-policy";
 import { queueCourseNotice } from "../site-accounts/notices/course";
+import { assertCurrencyAllowed } from "../stores/currency";
 import type {
     AddSessionDto,
     CourseInputDto,
@@ -360,6 +361,12 @@ export class CoursesService {
         assertSeatsFit(dto.seats, service.capacity);
         const currency = dto.currency ?? service.currency;
         if (!currency) fieldError("Choose a currency", "currency");
+        if (dto.currency) {
+            await assertCurrencyAllowed(prisma, {
+                organizationId,
+                currency: dto.currency,
+            });
+        }
         const sessions = sessionTimes(dto.sessions ?? [], service);
         const status = dto.status ?? "DRAFT";
         if (status === "OPEN" && sessions.length === 0) {
@@ -438,6 +445,13 @@ export class CoursesService {
                 },
             });
             if (!course) notFound("Course");
+            // Only a change is asked: a course saved in another keeps it.
+            if (dto.currency && dto.currency !== course.currency) {
+                await assertCurrencyAllowed(tx, {
+                    organizationId,
+                    currency: dto.currency,
+                });
+            }
             if (
                 dto.serviceId !== undefined &&
                 dto.serviceId !== course.serviceId
