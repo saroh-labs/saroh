@@ -250,6 +250,7 @@ export function TeamRows({
                                         organizationId={organizationId}
                                         invitationId={invite.id}
                                         label={invite.email ?? "this person"}
+                                        canResend={invite.role !== "OWNER"}
                                     />
                                 )}
                             </li>

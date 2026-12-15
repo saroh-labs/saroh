@@ -171,26 +171,31 @@ export function InvitationActions({
     organizationId,
     invitationId,
     label,
+    canResend = true,
 }: {
     organizationId: string;
     invitationId: string;
     label: string;
+    /** False for an Owner invitation: the API refuses to send one again. */
+    canResend?: boolean;
 }) {
     return (
         <div className="flex flex-wrap gap-1">
-            <OperatorDialog
-                trigger="Resend"
-                triggerVariant="ghost"
-                title={`Resend the invitation to ${label}`}
-                effect="A fresh link goes out and the old one stops working."
-                submitLabel="Resend"
-                onSubmit={({ reason, idempotencyKey }) =>
-                    resendInvitationAction(organizationId, invitationId, {
-                        reason,
-                        idempotencyKey,
-                    })
-                }
-            />
+            {canResend && (
+                <OperatorDialog
+                    trigger="Resend"
+                    triggerVariant="ghost"
+                    title={`Resend the invitation to ${label}`}
+                    effect="A fresh link goes out and the old one stops working."
+                    submitLabel="Resend"
+                    onSubmit={({ reason, idempotencyKey }) =>
+                        resendInvitationAction(organizationId, invitationId, {
+                            reason,
+                            idempotencyKey,
+                        })
+                    }
+                />
+            )}
             <OperatorDialog
                 trigger="Withdraw"
                 triggerVariant="ghost"
