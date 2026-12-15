@@ -44,7 +44,7 @@ export async function businessPause(
     return null;
 }
 
-/** The catalogue row Google Calendar rides (`integrations`, Free locked). */
+/** The catalogue row Google Calendar rides (`integrations`, Free too: DEC-091). */
 export const PLAN_ROW = "integrations";
 
 const catalogue = new CatalogueAccessService();

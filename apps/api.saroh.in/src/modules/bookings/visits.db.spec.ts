@@ -569,6 +569,28 @@ describe("a treatment sold as one order (E9, real database)", () => {
         ]);
     });
 
+    it("an email with `_` in it is no wildcard: it never finds another person's store customer (DEV_LEARNINGS 2026-12-15)", async () => {
+        const asha = await prisma.customer.create({
+            data: {
+                storeId,
+                organizationId: owner.organizationId,
+                email: "asha.w@example.in",
+                firstName: "Asha",
+            },
+        });
+        const booking = await bookedAndPaid(
+            whitening,
+            "a_ha.w@example.in",
+            "NOW",
+        );
+        const order = await prisma.order.findUniqueOrThrow({
+            where: { id: booking.orderId ?? "" },
+            include: { customer: { select: { email: true } } },
+        });
+        expect(order.customerId).not.toBe(asha.id);
+        expect(order.customer.email).toBe("a_ha.w@example.in");
+    });
+
     it("a visit never refunds on its own, in time or not, whoever cancels it", async () => {
         const booking = await bookedAndPaid(
             whitening,

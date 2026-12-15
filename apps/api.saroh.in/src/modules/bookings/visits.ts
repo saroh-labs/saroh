@@ -7,6 +7,7 @@ import type { Booking, OrderFulfilment, Service } from "@saroh/database";
 import { nextOrderNumberInTx, Prisma, prisma } from "@saroh/database";
 
 import { prismaErrorCode } from "../../common/prisma-errors";
+import { sameText } from "../../common/same-text";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { planMeter } from "../billing/metering.service";
 import { normaliseEmail } from "../customer-workspace/duplicates";
@@ -192,7 +193,7 @@ async function treatmentCustomerInTx(
 ): Promise<string> {
     const { organizationId, storeId, email, booking } = input;
     const found = await tx.customer.findFirst({
-        where: { storeId, email: { equals: email, mode: "insensitive" } },
+        where: { storeId, email: sameText(email) },
         orderBy: { createdAt: "asc" },
         select: { id: true },
     });

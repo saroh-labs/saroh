@@ -104,8 +104,9 @@ export class DataExportHandler {
         });
 
         const release = keepJobLease(job);
-        // The zip goes to its business's edition's bucket (owner, 22 Nov 2026).
-        const { bucket, storage } = this.storages.forEdition(
+        // The zip goes to its business's edition's private bucket, read only
+        // through signed links; the row records which (old rows name theirs).
+        const { bucket, storage } = this.storages.privateFor(
             row.organization.edition,
         );
         // The zip just stored, until its export is marked READY.

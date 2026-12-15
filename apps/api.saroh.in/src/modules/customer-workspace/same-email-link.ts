@@ -1,5 +1,6 @@
 import type { Prisma } from "@saroh/database";
 
+import { sameText } from "../../common/same-text";
 import { normaliseEmail } from "./duplicates";
 import { resolveContact } from "./resolve-contact";
 
@@ -99,7 +100,7 @@ export async function linkSameEmailCustomer(
     const holder = await tx.contact.findFirst({
         where: {
             organizationId,
-            email: { equals: email, mode: "insensitive" },
+            email: sameText(email),
         },
         select: { id: true },
     });

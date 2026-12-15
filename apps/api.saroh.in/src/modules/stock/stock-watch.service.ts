@@ -9,6 +9,7 @@ import {
 import type { Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { sameText } from "../../common/same-text";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
 import { emailRoute } from "../communications/email-route";
@@ -207,7 +208,7 @@ export class StockWatchService {
             const contact = await tx.contact.findFirst({
                 where: {
                     organizationId,
-                    email: { equals: email, mode: "insensitive" },
+                    email: sameText(email),
                     mergedIntoId: null,
                     removedAt: null,
                 },

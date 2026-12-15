@@ -3,6 +3,7 @@ import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { fromMinor, toMinor } from "../../common/money";
+import { sameText } from "../../common/same-text";
 import { recordOrderPaidInTx } from "../analytics/order-events";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { normalisePhone } from "../customer-workspace/duplicates";
@@ -333,7 +334,7 @@ async function storeCustomerByEmail(
 ): Promise<string> {
     const { storeId, organizationId, email } = input;
     const found = await tx.customer.findFirst({
-        where: { storeId, email: { equals: email, mode: "insensitive" } },
+        where: { storeId, email: sameText(email) },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true },
     });

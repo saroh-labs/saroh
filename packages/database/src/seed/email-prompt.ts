@@ -11,8 +11,8 @@ import { SEED_ENTRY_PLAN_ID, SEED_PLAN_ID, seedPlanId } from "./pricing";
  *   watches the prompt go. Plan limits aren't enforced for them, so the
  *   plan has room and the prompt offers Connect.
  * - `free`: only read. On the catalogue's entry plan with plan limits
- *   enforced (`PLAN_ENFORCEMENT`), so connecting one is locked (DEC-091)
- *   and the prompt says a paid plan brings it, with See plans.
+ *   enforced (`PLAN_ENFORCEMENT`), where connecting one is allowed too
+ *   (DEC-091, amended 11 Dec), so the prompt offers Connect there as well.
  *
  * Communications is on — rolled out (`MODULE_COMMUNICATIONS`, which only
  * staff set in production, through `/admin`) and enabled — since the

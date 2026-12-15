@@ -2,6 +2,7 @@ import { ConflictException, HttpException, Logger } from "@nestjs/common";
 import { nextOrderNumberInTx, Prisma, prisma } from "@saroh/database";
 
 import { isDeadlock, isSerializationFailure } from "../../common/prisma-errors";
+import { sameText } from "../../common/same-text";
 import { planMeter } from "../billing/metering.service";
 import { ordersPaused } from "../billing/plan-limit-errors";
 import { splitName } from "../bookings/reservation";
@@ -196,10 +197,7 @@ export async function createCheckoutOrder(
                         (await tx.customer.findFirst({
                             where: {
                                 storeId,
-                                email: {
-                                    equals: account.email,
-                                    mode: "insensitive",
-                                },
+                                email: sameText(account.email),
                             },
                             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
                             select: { id: true },
@@ -261,10 +259,7 @@ export async function createCheckoutOrder(
                                 : {
                                       storefrontTokenId: null,
                                       customer: {
-                                          email: {
-                                              equals: account.email,
-                                              mode: "insensitive",
-                                          },
+                                          email: sameText(account.email),
                                       },
                                   }),
                         },

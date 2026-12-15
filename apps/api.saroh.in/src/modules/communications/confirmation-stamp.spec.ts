@@ -184,6 +184,23 @@ describe("stampConfirmedEmail", () => {
         expect(db.customerNotice.findFirst).not.toHaveBeenCalled();
     });
 
+    it("matches the address only as itself: `_` and `%` are no wildcards", async () => {
+        const db = makeDb();
+        db.booking.findFirst.mockResolvedValue({
+            contactId: "ct_1",
+            bookerEmail: "a_ha%@example.com",
+        });
+        await stampConfirmedEmail(
+            asDb(db),
+            sent({ toAddress: "a_ha%@example.com" }),
+            NOW,
+        );
+        expect(db.contact.updateMany.mock.calls[0][0].where.email).toEqual({
+            equals: "a\\_ha\\%@example.com",
+            mode: "insensitive",
+        });
+    });
+
     it("a contact already verified, or holding another email, is left as it is", async () => {
         const db = makeDb();
         db.contact.updateMany.mockResolvedValue({ count: 0 });

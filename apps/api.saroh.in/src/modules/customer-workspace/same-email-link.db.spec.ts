@@ -163,6 +163,15 @@ describe("Customers who share an email (DB, C15)", () => {
         ).toBe(1);
     });
 
+    it("an email with `_` in it is no wildcard: it never links to another person's contact (DEV_LEARNINGS 2026-12-15)", async () => {
+        const asha = await holderFromMarket("asha.wild@example.com");
+        await setOnline(true);
+        const second = await customer(online, "a_ha.wild@example.com");
+        await payFor(second);
+        const links = await linksOf(second.id);
+        expect(links.map((l) => l.contactId)).not.toContain(asha.id);
+    });
+
     it("follows the incoming customer's storefront, not the holding contact's", async () => {
         // Market links, Online doesn't: Online's customer waits for staff.
         await storefronts.update(orgId, market, {

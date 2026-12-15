@@ -73,6 +73,7 @@ import type { TestingModule } from "@nestjs/testing";
 import { Test } from "@nestjs/testing";
 import { outsideOrgContext, prisma, runInOrgContext } from "@saroh/database";
 
+import { sameText } from "../common/same-text";
 import type { OrganizationContext } from "../common/types/organization-context";
 import { AiModule } from "../modules/ai/ai.module";
 import {
@@ -127,7 +128,7 @@ async function boot(): Promise<TestingModule> {
 
 async function person(email: string): Promise<{ id: string } | null> {
     return prisma.user.findFirst({
-        where: { email: { equals: email, mode: "insensitive" } },
+        where: { email: sameText(email.trim()) },
         select: { id: true },
     });
 }

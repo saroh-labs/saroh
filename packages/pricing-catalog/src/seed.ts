@@ -277,7 +277,7 @@ const input: CatalogInput = {
             pricing: "show",
             what: "Customers pay online through your own Razorpay or Cashfree account. The money goes straight to you.",
             cells: {
-                free: X("locked"),
+                free: C("Included", "Online payments to your own account"),
                 grow: C("Included", "Online payments to your own account"),
                 pro: C("Included", "Online payments to your own account"),
             },
@@ -362,7 +362,7 @@ const input: CatalogInput = {
             pricing: "show",
             what: "Connect your own email provider and your Razorpay or Cashfree account.",
             cells: {
-                free: X("locked"),
+                free: C("Included", "Your own email and payment accounts"),
                 grow: C("Included", "Your own email and payment accounts"),
                 pro: C("Included", "Your own email and payment accounts"),
             },

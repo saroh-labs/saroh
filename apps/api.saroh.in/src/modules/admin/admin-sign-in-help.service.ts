@@ -17,6 +17,7 @@ import { openHoldFor } from "../../common/auth/sign-in-holds";
 import type { PlatformAdminInfo } from "../../common/decorators/platform-admin-context.decorator";
 import { sendSignInEmailChangedNotice } from "../../common/email";
 import { prismaErrorCode } from "../../common/prisma-errors";
+import { sameText } from "../../common/same-text";
 import { isSarohStaff } from "../account-phone/saroh-staff";
 import { maskEmail } from "../waitlist/waitlist-keys";
 import { AdminAuditOutcome, AdminAuditService } from "./admin-audit.service";
@@ -492,7 +493,7 @@ async function findPerson(userId: string, edition: Edition | null) {
 async function emailInUse(email: string, userId: string): Promise<boolean> {
     const other = await prisma.user.findFirst({
         where: {
-            email: { equals: email, mode: "insensitive" },
+            email: sameText(email),
             id: { not: userId },
         },
         select: { id: true },

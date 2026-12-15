@@ -421,6 +421,11 @@ describe("board C on a phone (U11)", () => {
                     .map((li) => li.textContent),
             ).toEqual(["Private session", "Meera Iyer", "Thu 22 Oct, 8:00 am"]),
         );
+        // A long service name wraps inside its chip, not past the phone's edge.
+        for (const li of within(
+            screen.getByRole("list", { name: "Chosen so far" }),
+        ).getAllByRole("listitem"))
+            expect(li.className).toContain("[overflow-wrap:anywhere]");
         fireEvent.click(screen.getByRole("button", { name: "Back a step" }));
         await waitFor(() => expect(here().get("step")).toBe("when"));
     });

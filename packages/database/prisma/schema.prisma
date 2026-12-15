@@ -988,6 +988,11 @@ enum MediaBucket {
   MAIN
   /// Global businesses' own bucket (`R2_GLOBAL_BUCKET`).
   GLOBAL
+  /// The private bucket, no public domain (`R2_PRIVATE_BUCKET`): data
+  /// exports and Ask AI images, only ever served by a signed link.
+  PRIVATE
+  /// Global businesses' private bucket (`R2_GLOBAL_PRIVATE_BUCKET`).
+  GLOBAL_PRIVATE
 }
 
 model Media {

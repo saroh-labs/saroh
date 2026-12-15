@@ -1,5 +1,6 @@
 import type { ContactEmailVerifiedVia, Prisma } from "@saroh/database";
 
+import { sameText } from "../../common/same-text";
 import { isReservedContactEmail } from "../contacts/contact-email";
 
 /**
@@ -89,7 +90,7 @@ export async function stampConfirmedEmail(
             id: message.contactId,
             organizationId: message.organizationId,
             emailVerifiedAt: null,
-            email: { equals: address, mode: "insensitive" },
+            email: sameText(address),
         },
         data: { emailVerifiedAt: now, emailVerifiedVia: via },
     });
