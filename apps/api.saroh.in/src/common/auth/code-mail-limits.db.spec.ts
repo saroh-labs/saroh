@@ -1,6 +1,7 @@
 import { prisma } from "@saroh/database";
 
 import { env } from "../../env";
+import { AdminRole } from "../../modules/admin/admin-permissions";
 import {
     claimCodeMail,
     CODE_MAIL_COOLDOWN_SECONDS,
@@ -122,7 +123,7 @@ describe("claimCodeMail", () => {
             await prisma.platformAdminRoleAssignment.create({
                 data: {
                     platformAdminId: admin.id,
-                    role: "Support",
+                    role: AdminRole.Support,
                     reason: "test grant",
                 },
             });
