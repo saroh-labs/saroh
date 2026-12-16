@@ -6,7 +6,7 @@ import { IconButton } from "@saroh/ui/icon-button";
 import { TabStrip } from "@saroh/ui/tabs";
 import { TextLink } from "@saroh/ui/text-link";
 import { ArrowDown, ArrowUp, ChevronRight, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import {
     blockName,
@@ -21,6 +21,7 @@ import type { Tab } from "./block-panels";
 import { BlockPanel, WordsField, wordsChanged } from "./block-panels";
 import { FooterPanel, HeaderPanel, LookPanel } from "./look-panels";
 import type { EmailEditorState, Subject } from "./use-email-editor";
+import { ViewOnly } from "./view-only";
 
 /**
  * The right of the editor (U12, EME1/EME2): the chosen block's Content and
@@ -42,6 +43,7 @@ export function EmailInspector({
     phone?: boolean;
 }) {
     const [tab, setTab] = useState<Tab>("content");
+    const viewOnly = useContext(ViewOnly);
     const { view, message, present, change } = editor;
     const { doc, look } = present;
     const details = message.details;
@@ -277,10 +279,16 @@ export function EmailInspector({
                     ]}
                 />
             ) : null}
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">{body}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <fieldset disabled={viewOnly} className="contents">
+                    {body}
+                </fieldset>
+            </div>
             {foot || phone ? (
                 <footer className="flex min-h-12 items-center justify-between gap-3 border-t px-4 py-2 text-xs text-muted-foreground">
-                    {foot ?? <span />}
+                    <fieldset disabled={viewOnly} className="contents">
+                        {foot ?? <span />}
+                    </fieldset>
                     {phone ? (
                         <Button type="button" size="sm" onClick={onClose}>
                             Done

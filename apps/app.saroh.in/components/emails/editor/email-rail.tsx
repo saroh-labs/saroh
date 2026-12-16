@@ -97,7 +97,8 @@ export function EmailRail({
     selected: Subject | null;
     onSelect: (subject: Subject) => void;
     onMove: (from: number, to: number) => void;
-    onAdd: (type: AddableType) => void;
+    /** Absent: the reader can only look, so there is no Add block. */
+    onAdd?: (type: AddableType) => void;
     /** In a phone's sheet: grips drawn, Add is the bar's. */
     phone?: boolean;
 }) {
@@ -181,7 +182,7 @@ export function EmailRail({
                     );
                 })}
                 {fixed("footer", "Footer")}
-                {doc && !phone ? (
+                {doc && onAdd && !phone ? (
                     <li className="pt-2">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EmailMessageView, EmailView } from "@/lib/email-editor/types";
 
-import { EmailEditor, LOOK_ONLY } from "./email-editor";
+import { EmailEditor, LOOK_ONLY, VIEW_ONLY } from "./email-editor";
 import { publishLabel } from "./email-top-bar";
 import { publishCount } from "./use-email-editor";
 
@@ -55,7 +55,13 @@ const LOOK = {
 };
 
 function viewOf(...messages: EmailMessageView[]): EmailView {
-    return { key: "ROW", label: "Bookings", messages, look: LOOK };
+    return {
+        key: "ROW",
+        label: "Bookings",
+        messages,
+        look: LOOK,
+        canChange: true,
+    };
 }
 
 let host: HTMLDivElement;
@@ -124,6 +130,30 @@ describe("the email editor", () => {
         ).not.toBeNull();
         // Nothing changed: Publish has no number.
         expect(buttons()).toContain("Publish");
+    });
+});
+
+describe("someone without comms:manage", () => {
+    it("opens the editor to look only: no Publish, no Send test, fields disabled, one quiet line", () => {
+        draw({ ...viewOf(INVOICE), canChange: false });
+        expect(host.textContent).toContain(VIEW_ONLY);
+        expect(host.querySelectorAll("[data-view-only]")).toHaveLength(1);
+        expect(host.querySelectorAll("[data-look-only]")).toHaveLength(0);
+        expect(buttons().some((b) => b.startsWith("Publish"))).toBe(false);
+        expect(buttons()).not.toContain("Send test");
+        expect(buttons()).not.toContain("Add block");
+
+        // Picking a block still shows it, with every field disabled.
+        const intro = Array.from(host.querySelectorAll("button")).find((b) =>
+            b.textContent.startsWith("Text"),
+        );
+        if (!intro) throw new Error("no text block in the rail");
+        act(() => intro.click());
+        const fieldsets = Array.from(
+            host.querySelectorAll<HTMLFieldSetElement>("fieldset"),
+        );
+        expect(fieldsets.length).toBeGreaterThan(0);
+        expect(fieldsets.every((f) => f.disabled)).toBe(true);
     });
 });
 

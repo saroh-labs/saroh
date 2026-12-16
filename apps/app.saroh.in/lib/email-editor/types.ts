@@ -40,6 +40,8 @@ export interface EmailView {
     label: string;
     messages: EmailMessageView[];
     look: EmailLookView;
+    /** False without `comms:manage`: the editor is opened to look only. */
+    canChange: boolean;
 }
 
 /** A write the editor makes: its answer, or a refusal, a 409 marked. */

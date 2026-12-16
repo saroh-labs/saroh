@@ -181,6 +181,14 @@ describe("the list", () => {
         ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it("says whether the reader can change one email", async () => {
+        expect((await service().detail(ctx(), "INVOICE")).canChange).toBe(true);
+        expect(
+            (await service().detail(ctx(["message:read"]), "INVOICE"))
+                .canChange,
+        ).toBe(false);
+    });
+
     it("404s a row that isn't listed", async () => {
         await expect(
             service().detail(ctx(), "ORDER_DELIVERY"),

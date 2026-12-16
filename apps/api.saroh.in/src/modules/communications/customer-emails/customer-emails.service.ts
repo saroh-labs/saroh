@@ -209,6 +209,7 @@ export class CustomerEmailsService {
                 };
             }),
             look: await this.lookView(ctx),
+            canChange: allows(ctx, "comms:manage"),
         };
     }
 

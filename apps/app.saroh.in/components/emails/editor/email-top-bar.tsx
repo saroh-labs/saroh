@@ -126,7 +126,7 @@ export function EmailTopBar({
                     >
                         {editor.saving ? "Saving…" : null}
                     </span>
-                    {message.editable ? (
+                    {message.editable && view.canChange ? (
                         <Button
                             type="button"
                             variant="outline"
@@ -141,22 +141,24 @@ export function EmailTopBar({
                     ) : null}
                 </>
             )}
-            <Button
-                data-ph-unmask=""
-                type="button"
-                className="ml-2 shrink-0"
-                busy={busy === "publish"}
-                busyLabel="Publishing…"
-                disabled={total === 0 || busy !== null || editor.conflict}
-                aria-label={
-                    total > 0
-                        ? `Publish ${total === 1 ? "1 change" : `${total} changes`}`
-                        : "Publish: nothing changed"
-                }
-                onClick={() => void editor.publish()}
-            >
-                {publishLabel(total)}
-            </Button>
+            {view.canChange ? (
+                <Button
+                    data-ph-unmask=""
+                    type="button"
+                    className="ml-2 shrink-0"
+                    busy={busy === "publish"}
+                    busyLabel="Publishing…"
+                    disabled={total === 0 || busy !== null || editor.conflict}
+                    aria-label={
+                        total > 0
+                            ? `Publish ${total === 1 ? "1 change" : `${total} changes`}`
+                            : "Publish: nothing changed"
+                    }
+                    onClick={() => void editor.publish()}
+                >
+                    {publishLabel(total)}
+                </Button>
+            ) : null}
         </header>
     );
 }

@@ -195,6 +195,7 @@ export function useEmailEditor({
         if (next.look !== prev.look) looks().edit(next.look);
     };
     const change = (next: Partial<Present>, typing = false) => {
+        if (!initial.canChange) return;
         const prev = hRef.current.present;
         const present = { ...prev, ...next };
         commit(record(hRef.current, present, Date.now(), typing));

@@ -34,10 +34,15 @@ import { AddBlockList, EmailRail } from "./email-rail";
 import { EmailTopBar } from "./email-top-bar";
 import type { Subject } from "./use-email-editor";
 import { useEmailEditor } from "./use-email-editor";
+import { ViewOnly } from "./view-only";
 
 /** Said once for a message whose words can't change yet (U13). */
 export const LOOK_ONLY =
     "Words for this email can be changed soon. Its look follows your Look.";
+
+/** Said once to someone without `comms:manage`. */
+export const VIEW_ONLY =
+    "You can look. Ask an owner or admin to change emails.";
 
 type Sheet = "blocks" | "add" | "inspector" | null;
 
@@ -71,7 +76,8 @@ export function EmailEditor({
     const [width, setWidth] = useState<PreviewWidth>("desk");
     const [sheet, setSheet] = useState<Sheet>(null);
     const [body, setBody] = useState<HTMLDivElement | null>(null);
-    const readOnly = !message.editable;
+    const canChange = initial.canChange;
+    const readOnly = !message.editable || !canChange;
     const doc = present.doc;
 
     const select = (s: Subject | null) => {
@@ -100,7 +106,7 @@ export function EmailEditor({
             selected={subject}
             onSelect={select}
             onMove={move}
-            onAdd={add}
+            onAdd={canChange ? add : undefined}
             phone={phone}
         />
     );
@@ -117,148 +123,158 @@ export function EmailEditor({
     );
 
     return (
-        <div className="flex h-dvh flex-col bg-background">
-            <EmailTopBar
-                editor={editor}
-                width={phone ? "phone" : width}
-                setWidth={setWidth}
-                phone={phone}
-            />
-            <div
-                ref={setBody}
-                data-layout={known ? layout : undefined}
-                className={cn(
-                    "relative grid min-h-0 flex-1",
-                    wide
-                        ? "grid-cols-[240px_minmax(0,1fr)_360px]"
-                        : phone
-                          ? "grid-cols-[minmax(0,1fr)]"
-                          : "grid-cols-[240px_minmax(0,1fr)]",
-                    !known && "invisible",
-                )}
-            >
-                {phone ? null : (
-                    <aside className="min-h-0 border-r bg-background">
-                        {rail}
-                    </aside>
-                )}
-                <main className="min-h-0 overflow-y-auto bg-muted px-3 py-5 sm:px-6">
-                    <div className="mx-auto mb-4 max-w-[600px] space-y-3 empty:hidden">
-                        {editor.conflict ? (
-                            <Notice tone="error" data-save-conflict="">
-                                <p className="font-medium">
-                                    {changedSinceLine(null, "this email")}
-                                </p>
-                                <p
-                                    data-ph-unmask=""
-                                    className="mt-1 text-muted-foreground"
-                                >
-                                    Nothing you have written here has been lost,
-                                    and nothing more will save until you reload.
-                                    Reloading shows the saved version and
-                                    discards this one, so copy anything you want
-                                    to keep first.
-                                </p>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    className="mt-3"
-                                    onClick={() => window.location.reload()}
-                                >
-                                    Reload the latest
-                                </Button>
-                            </Notice>
-                        ) : editor.failed ? (
-                            <Notice
-                                tone="error"
-                                title={COULDNT_SAVE}
-                                action={
+        <ViewOnly.Provider value={!canChange}>
+            <div className="flex h-dvh flex-col bg-background">
+                <EmailTopBar
+                    editor={editor}
+                    width={phone ? "phone" : width}
+                    setWidth={setWidth}
+                    phone={phone}
+                />
+                <div
+                    ref={setBody}
+                    data-layout={known ? layout : undefined}
+                    className={cn(
+                        "relative grid min-h-0 flex-1",
+                        wide
+                            ? "grid-cols-[240px_minmax(0,1fr)_360px]"
+                            : phone
+                              ? "grid-cols-[minmax(0,1fr)]"
+                              : "grid-cols-[240px_minmax(0,1fr)]",
+                        !known && "invisible",
+                    )}
+                >
+                    {phone ? null : (
+                        <aside className="min-h-0 border-r bg-background">
+                            {rail}
+                        </aside>
+                    )}
+                    <main className="min-h-0 overflow-y-auto bg-muted px-3 py-5 sm:px-6">
+                        <div className="mx-auto mb-4 max-w-[600px] space-y-3 empty:hidden">
+                            {editor.conflict ? (
+                                <Notice tone="error" data-save-conflict="">
+                                    <p className="font-medium">
+                                        {changedSinceLine(null, "this email")}
+                                    </p>
+                                    <p
+                                        data-ph-unmask=""
+                                        className="mt-1 text-muted-foreground"
+                                    >
+                                        Nothing you have written here has been
+                                        lost, and nothing more will save until
+                                        you reload. Reloading shows the saved
+                                        version and discards this one, so copy
+                                        anything you want to keep first.
+                                    </p>
                                     <Button
                                         type="button"
-                                        variant="outline"
                                         size="sm"
-                                        onClick={editor.retry}
+                                        variant="outline"
+                                        className="mt-3"
+                                        onClick={() => window.location.reload()}
                                     >
-                                        <RotateCw
-                                            aria-hidden
-                                            className="size-4"
-                                        />
-                                        Try again
+                                        Reload the latest
                                     </Button>
-                                }
-                            >
-                                {WORDS_KEPT}
-                            </Notice>
-                        ) : null}
-                        {readOnly ? (
-                            <Notice tone="info" data-look-only="">
-                                {LOOK_ONLY}
-                            </Notice>
-                        ) : null}
-                    </div>
-                    <EmailCanvas
-                        doc={doc ?? lookOnlyDoc(message.label)}
-                        look={present.look}
-                        brand={editor.view.look.brand}
-                        details={message.details}
-                        selected={subject}
-                        onPick={select}
-                        width={phone ? "phone" : width}
-                        from={from}
-                        phone={phone}
-                        pickable={!readOnly}
-                    />
-                    {phone ? <div className="h-20" aria-hidden /> : null}
-                </main>
-                {wide ? (
-                    <aside className="min-h-0 border-l bg-background">
-                        {inspector}
-                    </aside>
-                ) : null}
-            </div>
+                                </Notice>
+                            ) : editor.failed ? (
+                                <Notice
+                                    tone="error"
+                                    title={COULDNT_SAVE}
+                                    action={
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={editor.retry}
+                                        >
+                                            <RotateCw
+                                                aria-hidden
+                                                className="size-4"
+                                            />
+                                            Try again
+                                        </Button>
+                                    }
+                                >
+                                    {WORDS_KEPT}
+                                </Notice>
+                            ) : null}
+                            {!canChange ? (
+                                <Notice tone="info" data-view-only="">
+                                    {VIEW_ONLY}
+                                </Notice>
+                            ) : readOnly ? (
+                                <Notice tone="info" data-look-only="">
+                                    {LOOK_ONLY}
+                                </Notice>
+                            ) : null}
+                        </div>
+                        <EmailCanvas
+                            doc={doc ?? lookOnlyDoc(message.label)}
+                            look={present.look}
+                            brand={editor.view.look.brand}
+                            details={message.details}
+                            selected={subject}
+                            onPick={select}
+                            width={phone ? "phone" : width}
+                            from={from}
+                            phone={phone}
+                            pickable={message.editable}
+                        />
+                        {phone ? <div className="h-20" aria-hidden /> : null}
+                    </main>
+                    {wide ? (
+                        <aside className="min-h-0 border-l bg-background">
+                            {inspector}
+                        </aside>
+                    ) : null}
+                </div>
 
-            {wide ? null : (
-                <EditorSheet
-                    open={sheet === "inspector" && subject !== null}
-                    onClose={() => setSheet(null)}
-                    container={body}
-                    side={phone ? "bottom" : "right"}
-                    title={subject ? sheetTitle(subject) : "Block"}
-                    closeLabel="Close the block panel"
-                    modal={!phone}
-                >
-                    {inspector}
-                </EditorSheet>
-            )}
-            {phone ? (
-                <>
+                {wide ? null : (
                     <EditorSheet
-                        open={sheet === "blocks" || sheet === "add"}
+                        open={sheet === "inspector" && subject !== null}
                         onClose={() => setSheet(null)}
                         container={body}
-                        side="bottom"
-                        title={sheet === "add" ? "Add a block" : "Blocks"}
-                        closeLabel={
-                            sheet === "add"
-                                ? "Close Add a block"
-                                : "Close the block list"
-                        }
+                        side={phone ? "bottom" : "right"}
+                        title={subject ? sheetTitle(subject) : "Block"}
+                        closeLabel="Close the block panel"
+                        modal={!phone}
                     >
-                        {sheet === "add" ? <AddBlockList onAdd={add} /> : rail}
+                        {inspector}
                     </EditorSheet>
-                    <PhoneEmailBar
-                        open={sheet}
-                        readOnly={readOnly}
-                        testing={editor.busy === "test"}
-                        onBlocks={() => setSheet("blocks")}
-                        onAdd={() => setSheet("add")}
-                        onLook={() => select({ kind: "look" })}
-                        onTest={() => void editor.sendTest()}
-                    />
-                </>
-            ) : null}
-        </div>
+                )}
+                {phone ? (
+                    <>
+                        <EditorSheet
+                            open={sheet === "blocks" || sheet === "add"}
+                            onClose={() => setSheet(null)}
+                            container={body}
+                            side="bottom"
+                            title={sheet === "add" ? "Add a block" : "Blocks"}
+                            closeLabel={
+                                sheet === "add"
+                                    ? "Close Add a block"
+                                    : "Close the block list"
+                            }
+                        >
+                            {sheet === "add" ? (
+                                <AddBlockList onAdd={add} />
+                            ) : (
+                                rail
+                            )}
+                        </EditorSheet>
+                        <PhoneEmailBar
+                            open={sheet}
+                            readOnly={readOnly}
+                            testing={editor.busy === "test"}
+                            onBlocks={() => setSheet("blocks")}
+                            onAdd={() => setSheet("add")}
+                            onLook={() => select({ kind: "look" })}
+                            onTest={() => void editor.sendTest()}
+                        />
+                    </>
+                ) : null}
+            </div>
+        </ViewOnly.Provider>
     );
 }
 

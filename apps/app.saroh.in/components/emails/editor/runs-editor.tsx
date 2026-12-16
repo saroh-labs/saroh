@@ -23,7 +23,7 @@ import {
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 
 import type { TipNode } from "@/lib/email-editor/doc-ops";
 import {
@@ -32,6 +32,8 @@ import {
     tipToParagraphs,
 } from "@/lib/email-editor/doc-ops";
 import type { EmailDetailInfo } from "@/lib/email-editor/types";
+
+import { ViewOnly } from "./view-only";
 
 /** A detail chip's look, here and in the envelope bar. */
 export const CHIP =
@@ -150,8 +152,10 @@ export function RunsEditor({
     useEffect(() => {
         changed.current = onChange;
     });
+    const viewOnly = useContext(ViewOnly);
     const editor = useEditor({
         immediatelyRender: false,
+        editable: !viewOnly,
         extensions: runsExtensions(labels, oneLine),
         content: paragraphsToTip(value),
         editorProps: {
@@ -182,7 +186,7 @@ export function RunsEditor({
     }
     return (
         <div className="rounded-md border bg-field focus-within:ring-2 focus-within:ring-ring">
-            <Toolbar editor={editor} details={details} />
+            {viewOnly ? null : <Toolbar editor={editor} details={details} />}
             <EditorContent editor={editor} />
         </div>
     );
