@@ -33,7 +33,7 @@ export async function siteOriginOf(
             // "Use my own website" (DEC-296 B): no link to a site not served.
             organization: { usesOwnWebsite: false },
         },
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, subdomain: true },
     });
     if (!site) return null;

@@ -427,6 +427,43 @@ describe("the shop without a published Saroh website (DEC-296 B)", () => {
     });
 });
 
+describe("a business with two sites", () => {
+    it("sells from its oldest published site's location, as its links do", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        const jam = uniq("jam");
+        const { storeId, productId } = await location(org, jam);
+        const older = await prisma.site.create({
+            data: {
+                organizationId: org.id,
+                name: "Rye jams",
+                slug: uniq("u7-site"),
+                subdomain: uniq("u7"),
+                storefrontId: storeId,
+                createdAt: new Date(Date.now() - 86_400_000),
+            },
+        });
+        const publication = await prisma.publication.create({
+            data: {
+                siteId: older.id,
+                organizationId: org.id,
+                snapshot: {},
+                templateId: "blank",
+                templateVersion: 1,
+            },
+        });
+        await prisma.site.update({
+            where: { id: older.id },
+            data: { currentPublicationId: publication.id },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, slug: jam }),
+        ]);
+    });
+});
+
 describe("posts without a published Saroh website (DEC-296 B)", () => {
     it("lists an unpublished site's live posts, linking nowhere; a draft isn't listed", async () => {
         const org = await business("Rye");

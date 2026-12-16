@@ -194,18 +194,24 @@ export class StorefrontService {
         if (!(await publicSiteOnlineFor(organizationId))) {
             throw notFound("This business isn't taking anything new.");
         }
-        const site = await prisma.site.findFirst({
-            where: { organizationId, deletedAt: null },
-            orderBy: [
-                { currentPublicationId: { sort: "asc", nulls: "last" } },
-                { createdAt: "asc" },
-            ],
-            select: {
-                id: true,
-                currentPublicationId: true,
-                storefrontId: true,
-            },
-        });
+        // As `siteOriginOf` picks: the oldest published site, else the oldest.
+        const oldest = (published: boolean) =>
+            prisma.site.findFirst({
+                where: {
+                    organizationId,
+                    deletedAt: null,
+                    ...(published
+                        ? { currentPublicationId: { not: null } }
+                        : {}),
+                },
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                select: {
+                    id: true,
+                    currentPublicationId: true,
+                    storefrontId: true,
+                },
+            });
+        const site = (await oldest(true)) ?? (await oldest(false));
         if (!site) return null;
         return {
             id: site.id,
