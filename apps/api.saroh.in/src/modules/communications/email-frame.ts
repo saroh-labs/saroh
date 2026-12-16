@@ -1,26 +1,34 @@
-import { SOCIAL_LABELS, siteStyleVariables } from "@saroh/block-contract";
+import { siteStyleVariables, SOCIAL_LABELS } from "@saroh/block-contract";
 import type { Prisma } from "@saroh/database";
 import type { EmailBrand, EmailLook } from "@saroh/email-blocks";
-import { DEFAULT_BUSINESS_LOOK, HEX, renderEmail } from "@saroh/email-blocks";
+import {
+    DEFAULT_BUSINESS_LOOK,
+    emailLookSchema,
+    HEX,
+    renderEmail,
+} from "@saroh/email-blocks";
 
 import { parseSiteStyle } from "../sites/site-style";
 
 type Db = Pick<
     Prisma.TransactionClient,
-    "organization" | "businessProfile" | "site"
+    "organization" | "businessProfile" | "site" | "emailLook"
 >;
 
 /**
  * A business's email frame (ADR-012, plan 2026-12-16-004 U3): its logo,
  * colour and footer around the body Saroh's code built. Until a business
  * saves a Look in Emails, the colour is its website's accent, else its
- * invoice colour, else ink; the footer is its Business details.
+ * invoice colour, else ink; the footer is its Business details. A
+ * published Look (U7) replaces that derived look, when it still parses;
+ * `savedLook: false` reads the derived one alone (the Look page's default).
  */
 export async function businessEmailBrand(
     db: Db,
     organizationId: string,
+    { savedLook = true }: { savedLook?: boolean } = {},
 ): Promise<{ brand: EmailBrand; look: EmailLook }> {
-    const [org, profile, site] = await Promise.all([
+    const [org, profile, site, saved] = await Promise.all([
         db.organization.findUnique({
             where: { id: organizationId },
             select: { name: true },
@@ -39,7 +47,7 @@ export async function businessEmailBrand(
             },
         }),
         // shortcut: the draft style of the business's newest published site;
-        // a saved email Look (U6/U11) replaces this read.
+        // a published email Look takes its place below.
         db.site.findFirst({
             where: {
                 organizationId,
@@ -49,7 +57,16 @@ export async function businessEmailBrand(
             orderBy: { updatedAt: "desc" },
             select: { style: true },
         }),
+        savedLook
+            ? db.emailLook.findUnique({
+                  where: { organizationId },
+                  select: { published: true },
+              })
+            : null,
     ]);
+    const published = saved?.published
+        ? emailLookSchema.safeParse(saved.published)
+        : null;
 
     const name =
         org?.name.trim().replace(/^$/, "Your business") ?? "Your business";
@@ -71,13 +88,15 @@ export async function businessEmailBrand(
             website: httpsOrNull(profile?.website),
             socials: socialsOf(profile?.socialLinks),
         },
-        look: {
-            ...DEFAULT_BUSINESS_LOOK,
-            colour:
-                websiteAccent(site?.style) ??
-                hexOrNull(profile?.invoiceColour) ??
-                DEFAULT_BUSINESS_LOOK.colour,
-        },
+        look: published?.success
+            ? published.data
+            : {
+                  ...DEFAULT_BUSINESS_LOOK,
+                  colour:
+                      websiteAccent(site?.style) ??
+                      hexOrNull(profile?.invoiceColour) ??
+                      DEFAULT_BUSINESS_LOOK.colour,
+              },
     };
 }
 

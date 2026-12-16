@@ -111,6 +111,9 @@ const METHOD_LEVEL: Record<string, string> = {
     // DEC-070: invoicing needs no module; only the pay link is Payments'.
     "invoices/invoices.controller.ts": "PAYMENTS",
     "communications/communications.controller.ts": "COMMUNICATIONS",
+    // Emails (DEC-303): what is sent stays readable with the module off;
+    // every edit, publish and test send is gated.
+    "communications/customer-emails/customer-emails.controller.ts": "EMAILS",
     // #117: history reads stay open when the module is off; every write and
     // operational route is gated. `history-reads.gate.spec.ts` pins which.
     "orders/orders.controller.ts": "COMMERCE",

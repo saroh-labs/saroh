@@ -322,10 +322,7 @@ export class NoticeSettingsService {
      * On for the business and rolled out to it. Whether this person may
      * use the module is not asked: the switches are the business's.
      */
-    private async moduleOn(
-        ctx: OrganizationContext,
-        key: ModuleKey,
-    ): Promise<boolean> {
+    async moduleOn(ctx: OrganizationContext, key: ModuleKey): Promise<boolean> {
         const a = await this.availability.evaluate({
             organizationId: ctx.organizationId,
             moduleKey: key,

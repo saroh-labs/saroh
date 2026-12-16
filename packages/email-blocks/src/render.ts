@@ -120,11 +120,25 @@ function paragraphsHtml(
     colour = BODY,
 ): string {
     return ps
+        .filter((p) => !emptyParagraph(p, c.input))
         .map(
             (p) =>
                 `<p style="margin:0 0 16px;font:${size}px/1.6 ${c.font};color:${colour}">${runsHtml(p, c.input, c.link)}</p>`,
         )
         .join("");
+}
+
+/** A paragraph of details only, all empty (no due date, no pack): drawn as nothing. */
+function emptyParagraph(p: readonly Run[], input: RenderInput): boolean {
+    return runsText(p, input).trim() === "";
+}
+
+/** Fact rows whose detail is empty are left out, as a missing detail is. */
+function factRows(
+    b: Extract<EmailBlock, { type: "facts" }>,
+    input: RenderInput,
+): { label: string; detail: string }[] {
+    return b.rows.filter((r) => detailValue(input, r.detail) !== "");
 }
 
 function blockHtml(b: EmailBlock, c: Ctx): string {
@@ -153,7 +167,7 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
                     `<td align="right" style="padding:10px 14px;${top}font:${strong ? 700 : 500} ${strong ? 18 : 14}px/1.4 ${c.font};color:${INK}">${escapeHtml(value)}</td></tr>`
                 );
             };
-            const rows = b.rows
+            const rows = factRows(b, c.input)
                 .map((r, i) =>
                     row(
                         r.label,
@@ -168,7 +182,7 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
                       b.total.label,
                       detailValue(c.input, b.total.detail),
                       true,
-                      b.rows.length === 0,
+                      factRows(b, c.input).length === 0,
                   )
                 : "";
             return (
@@ -223,7 +237,10 @@ function blockText(b: EmailBlock, input: RenderInput): string {
             return runsText(b.runs, input).toUpperCase();
         case "text":
         case "note":
-            return b.paragraphs.map((p) => runsText(p, input)).join("\n\n");
+            return b.paragraphs
+                .map((p) => runsText(p, input))
+                .filter((t) => t.trim() !== "")
+                .join("\n\n");
         case "button": {
             const href =
                 "detail" in b.href
@@ -232,7 +249,7 @@ function blockText(b: EmailBlock, input: RenderInput): string {
             return `${b.label}: ${safeUrl(href) ?? ""}`.trim();
         }
         case "facts":
-            return [...b.rows, ...(b.total ? [b.total] : [])]
+            return [...factRows(b, input), ...(b.total ? [b.total] : [])]
                 .map((r) => `${r.label}: ${detailValue(input, r.detail)}`)
                 .join("\n");
         case "code":
@@ -246,14 +263,15 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .map((s) => `${s.label}: ${s.url}`)
                 .join("\n");
         case "trusted":
-            return b.html
-                .replace(/<br\s*\/?>/gi, "\n")
-                .replace(/<\/p>/gi, "\n\n")
-                .replace(
-                    /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
-                    "$2 ($1)",
-                )
-                .replace(/<[^>]+>/g, "")
+            return stripTags(
+                b.html
+                    .replace(/<br\s*\/?>/gi, "\n")
+                    .replace(/<\/p>/gi, "\n\n")
+                    .replace(
+                        /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
+                        "$2 ($1)",
+                    ),
+            )
                 .replace(/&amp;/g, "&")
                 .replace(/&lt;/g, "<")
                 .replace(/&gt;/g, ">")
@@ -263,6 +281,16 @@ function blockText(b: EmailBlock, input: RenderInput): string {
         case "space":
             return "";
     }
+}
+
+/** Every tag out, until none is left (a tag split by another can't survive). */
+function stripTags(html: string): string {
+    let out = html;
+    for (let before = ""; before !== out;) {
+        before = out;
+        out = out.replace(/<[^>]+>/g, "");
+    }
+    return out;
 }
 
 function header(c: Ctx): string {
@@ -317,21 +345,53 @@ function footer(c: Ctx): string {
     return `<p style="margin:0;font:13px/1.7 ${c.font};color:${MUTED}">${parts.join("<br>")}</p>${reason}`;
 }
 
-export function renderEmail(input: RenderInput): RenderedEmail {
-    const { look, doc } = input;
-    const c: Ctx = {
+function ctxOf(input: RenderInput): Ctx {
+    const { look } = input;
+    return {
         input,
         font: FONT_STACK[look.font],
         link: readableOnWhite(look.colour),
         radius: RADIUS[look.corners] === 999 ? 24 : RADIUS[look.corners],
     };
+}
+
+function subjectOf(input: RenderInput): string {
+    return runsText(input.doc.subject, input)
+        .replace(/[\r\n]+/g, " ")
+        .trim();
+}
+
+function blocksText(input: RenderInput): string {
+    return input.doc.blocks
+        .map((b) => blockText(b, input))
+        .filter(Boolean)
+        .join("\n\n");
+}
+
+/**
+ * The blocks alone, no frame: the body a business's edited email stores on
+ * its Message, which the send job then frames like any other body. Slots
+ * (`{{secret_link}}`) in detail values pass through untouched.
+ */
+export function renderBlocks(input: RenderInput): RenderedEmail {
+    const c = ctxOf(input);
+    return {
+        subject: subjectOf(input),
+        html: input.doc.blocks.map((b) => blockHtml(b, c)).join("\n"),
+        text: blocksText(input)
+            .replace(/\n{3,}/g, "\n\n")
+            .trim(),
+    };
+}
+
+export function renderEmail(input: RenderInput): RenderedEmail {
+    const { look, doc } = input;
+    const c = ctxOf(input);
     const bg =
         look.background === "tint"
             ? tint(look.colour, 0.94)
             : BACKGROUND[look.background];
-    const subject = runsText(doc.subject, input)
-        .replace(/[\r\n]+/g, " ")
-        .trim();
+    const subject = subjectOf(input);
     const preview = doc.preview ? runsText(doc.preview, input) : "";
     const body = doc.blocks.map((b) => blockHtml(b, c)).join("\n");
 
@@ -357,7 +417,7 @@ ${body}
         ...(input.look.footer.showWebsite && site ? [site] : []),
     ].join("\n");
     const text = [
-        ...doc.blocks.map((b) => blockText(b, input)).filter(Boolean),
+        blocksText(input),
         footerText,
         ...(input.reason ? [input.reason] : []),
     ]

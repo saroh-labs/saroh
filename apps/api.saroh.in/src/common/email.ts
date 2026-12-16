@@ -103,6 +103,11 @@ export type MailStream = "identity" | "site-codes";
 export type OutgoingMail = Omit<SendMailOptions, "from"> & {
     /** The display name, on the site-codes stream ("‹Business› via Saroh"). */
     fromName?: string;
+    /**
+     * Already in a frame (a business's email tried by its team, U7): not
+     * put in Saroh's.
+     */
+    framed?: boolean;
 };
 
 function senderOf(
@@ -180,8 +185,9 @@ export async function send(
         });
         if (!guarded.kept) return "skipped";
     }
-    const { fromName, ...unframed } = guarded.mail;
-    const rest = stream === "identity" ? inSarohFrame(unframed) : unframed;
+    const { fromName, framed, ...unframed } = guarded.mail;
+    const rest =
+        stream === "identity" && !framed ? inSarohFrame(unframed) : unframed;
     try {
         await via.sendMail({
             ...rest,
@@ -919,6 +925,31 @@ export function sendSelfTestEmail(
         html: bodyHtml,
     });
     return Promise.resolve();
+}
+
+/**
+ * A business's edited email tried by its team (U7, DEC-011): to the signed-in
+ * person's own verified address only, from Saroh's identity sender, its
+ * subject marked "[Test] ". Already in the business's frame. Awaited, so the
+ * person hears when it fails; with no transport it is only logged.
+ */
+export async function sendCustomerEmailTest(
+    to: string,
+    mail: { subject: string; html: string; text: string },
+    edition: Edition,
+): Promise<void> {
+    const subject = `[Test] ${mail.subject}`;
+    if (!transporter) {
+        console.info(`[Customer email test] (no SMTP): ${subject}`);
+        return;
+    }
+    await send(edition, {
+        to,
+        subject,
+        html: mail.html,
+        text: mail.text,
+        framed: true,
+    });
 }
 
 export function sendStoreInvitationEmail(

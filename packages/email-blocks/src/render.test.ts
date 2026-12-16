@@ -5,7 +5,7 @@ import { parseBusinessDocument } from "./blocks";
 import { INK, WHITE, contrast, textOn } from "./colour";
 import type { EmailBrand } from "./look";
 import { DEFAULT_BUSINESS_LOOK, SAROH_LOOK } from "./look";
-import { escapeHtml, renderEmail, safeUrl } from "./render";
+import { escapeHtml, renderBlocks, renderEmail, safeUrl } from "./render";
 
 const brand: EmailBrand = {
     kind: "business",
@@ -212,5 +212,68 @@ describe("escapeHtml", () => {
         expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
             "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
         );
+    });
+});
+
+describe("renderBlocks", () => {
+    const doc: EmailDocument = {
+        subject: [{ text: "Invoice " }, { detail: "number" }],
+        blocks: [
+            {
+                type: "text",
+                id: "t",
+                paragraphs: [
+                    [{ text: "Hi " }, { detail: "firstName" }],
+                    [{ detail: "packLine" }],
+                ],
+            },
+            {
+                type: "facts",
+                id: "f",
+                locked: true,
+                rows: [
+                    { label: "Invoice", detail: "number" },
+                    { label: "Due", detail: "dueOn" },
+                ],
+                total: { label: "Amount", detail: "total" },
+            },
+            {
+                type: "button",
+                id: "b",
+                locked: true,
+                label: "Open invoice",
+                href: { detail: "payLink" },
+            },
+        ],
+    };
+    const out = renderBlocks({
+        look,
+        brand,
+        doc,
+        details: {
+            number: "INV-7",
+            firstName: "<Meera>",
+            total: "₹2,400",
+            dueOn: "",
+            payLink: "{{secret_link}}",
+        },
+    });
+
+    it("draws the blocks with no frame", () => {
+        expect(out.html).not.toContain("<!doctype");
+        expect(out.html).not.toContain("Prana Yoga Studio");
+        expect(out.html).toContain("&lt;Meera&gt;");
+        expect(out.subject).toBe("Invoice INV-7");
+    });
+
+    it("keeps a send-time slot as the button's link", () => {
+        expect(out.html).toContain('href="{{secret_link}}"');
+        expect(out.text).toContain("Open invoice: {{secret_link}}");
+    });
+
+    it("leaves out a paragraph and a fact row whose details are empty", () => {
+        expect(out.html).not.toContain(">Due<");
+        expect(out.text).not.toContain("Due:");
+        expect(out.html.match(/<p /g)).toHaveLength(1);
     });
 });

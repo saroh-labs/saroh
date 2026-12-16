@@ -7,6 +7,8 @@ import { dayWords, moneyWordsMinor } from "../../common/words-format";
 import { readPackKind } from "../class-packs/pack-kind";
 import type { TransactionalResult } from "../communications/communications.service";
 import { CommunicationsService } from "../communications/communications.service";
+import { receiptDetails } from "../communications/customer-emails/defaults";
+import type { ReceiptMailVars } from "../communications/transactional";
 import { renderInvoiceReceipt } from "../communications/transactional";
 import { zoneOf } from "../organizations/business-zone";
 import { isLive } from "./invoice-ledger";
@@ -84,23 +86,26 @@ export async function queueReceiptInTx(
         [invoice.contact?.firstName, invoice.contact?.lastName]
             .filter(Boolean)
             .join(" ");
+    const vars: ReceiptMailVars = {
+        business: org?.name ?? "",
+        firstName: firstNameOf(name),
+        number: invoice.number ?? "",
+        amount: money(payment.amountCents),
+        method: paymentMethodWords(payment.method),
+        receivedOn: dayWords(payment.receivedAt, zone, { year: true }),
+        paidSoFar: money(paidCents),
+        total: money(totalCents),
+        leftToPay: money(leftCents),
+        paidInFull: leftCents === 0,
+        pack: invoice.packPurchase
+            ? packReceiptLine(invoice.packPurchase, zone)
+            : null,
+    };
     return comms.queueTransactional(tx, input.organizationId, {
         template: "INVOICE_PAYMENT_RECEIVED",
-        rendered: renderInvoiceReceipt({
-            business: org?.name ?? "",
-            firstName: firstNameOf(name),
-            number: invoice.number ?? "",
-            amount: money(payment.amountCents),
-            method: paymentMethodWords(payment.method),
-            receivedOn: dayWords(payment.receivedAt, zone, { year: true }),
-            paidSoFar: money(paidCents),
-            total: money(totalCents),
-            leftToPay: money(leftCents),
-            paidInFull: leftCents === 0,
-            pack: invoice.packPurchase
-                ? packReceiptLine(invoice.packPurchase, zone)
-                : null,
-        }),
+        rendered: renderInvoiceReceipt(vars),
+        // The business's own words, when it published some (U7).
+        details: receiptDetails(vars),
         recipient: { kind: "INVOICE_BILL_TO", invoiceId: invoice.id },
         invoiceId: invoice.id,
         // Its PDF goes with it (DEC-083) where the provider takes attachments.

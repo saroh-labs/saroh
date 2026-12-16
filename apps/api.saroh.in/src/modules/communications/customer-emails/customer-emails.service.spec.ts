@@ -1,0 +1,439 @@
+// U7: Emails — the list, draft rules, the Look, who may, and test sends.
+jest.mock("@saroh/database", () => ({
+    prisma: {
+        emailTemplate: {
+            findMany: jest.fn(),
+            findUnique: jest.fn(),
+            create: jest.fn(),
+            updateMany: jest.fn(),
+            update: jest.fn(),
+            deleteMany: jest.fn(),
+        },
+        emailLook: {
+            findUnique: jest.fn(),
+            create: jest.fn(),
+            updateMany: jest.fn(),
+            update: jest.fn(),
+            deleteMany: jest.fn(),
+        },
+        user: { findMany: jest.fn() },
+        communicationProvider: { findUnique: jest.fn() },
+        organization: { findUnique: jest.fn() },
+        businessProfile: { findUnique: jest.fn() },
+        site: { findFirst: jest.fn() },
+        customerEmailSender: { findUnique: jest.fn() },
+    },
+}));
+jest.mock("../../../common/email", () => ({
+    sendCustomerEmailTest: jest.fn(),
+}));
+jest.mock("../message-send.handler", () => ({
+    openCommsCredentials: () => ({ apiKey: "test-key" }),
+}));
+
+import {
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+    HttpException,
+    NotFoundException,
+} from "@nestjs/common";
+import { prisma } from "@saroh/database";
+import { DEFAULT_BUSINESS_LOOK } from "@saroh/email-blocks";
+
+import type { OrganizationContext } from "../../../common/types/organization-context";
+import type { AuthUser } from "../../../common/types/store-context";
+import type { OrgAction } from "../../organizations/organization-actions";
+import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
+import type { NoticeSettingsService } from "../notice-settings.service";
+import type { CommsProviderFactory } from "../providers/provider.port";
+import { CustomerEmailsService } from "./customer-emails.service";
+import { defaultDocument } from "./defaults";
+
+const db = prisma as unknown as Record<string, Record<string, jest.Mock>>;
+
+const read = jest.fn();
+const moduleOn = jest.fn();
+const providerSend = jest.fn();
+const sarohSend = jest.fn();
+const factory = {
+    get: jest.fn(() => ({ send: providerSend })),
+} as unknown as CommsProviderFactory;
+
+function service(limit = 100) {
+    return new CustomerEmailsService(
+        { read, moduleOn } as unknown as NoticeSettingsService,
+        factory,
+        new FixedWindowRateLimiter(limit, 60_000),
+        sarohSend,
+    );
+}
+
+function ctx(actions?: OrgAction[]): OrganizationContext {
+    return {
+        organizationId: "org_1",
+        userId: "user_1",
+        role: "OWNER",
+        roleKey: "OWNER",
+        ...(actions ? { actions: new Set(actions) } : {}),
+    };
+}
+
+const user: AuthUser = {
+    id: "user_1",
+    email: "owner@example.com",
+    emailVerified: true,
+};
+
+/** Every switch listed and on, as the notice settings would read them. */
+function switches(kinds: string[], emailConnected = true) {
+    read.mockResolvedValue({
+        emailConnected,
+        canChange: true,
+        notices: kinds.map((kind) => ({
+            kind,
+            says: `${kind} words`,
+            on: true,
+            offered: true,
+        })),
+    });
+}
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    switches(["RENEWAL_INVOICE", "OVERDUE_REMINDERS", "COURSE"]);
+    moduleOn.mockResolvedValue(true);
+    db.emailTemplate.findMany.mockResolvedValue([]);
+    db.emailTemplate.findUnique.mockResolvedValue(null);
+    db.emailLook.findUnique.mockResolvedValue(null);
+    db.user.findMany.mockResolvedValue([]);
+    db.communicationProvider.findUnique.mockResolvedValue(null);
+    db.organization.findUnique.mockResolvedValue({ name: "Prana Yoga Studio" });
+    db.businessProfile.findUnique.mockResolvedValue(null);
+    db.site.findFirst.mockResolvedValue(null);
+    db.customerEmailSender.findUnique.mockResolvedValue(null);
+    db.emailTemplate.updateMany.mockResolvedValue({ count: 1 });
+    db.emailLook.updateMany.mockResolvedValue({ count: 1 });
+});
+
+describe("the list", () => {
+    it("lists only rows whose module and switch are there, with the wording", async () => {
+        moduleOn.mockImplementation((_c: unknown, m: string) =>
+            Promise.resolve(m !== "COMMERCE"),
+        );
+        db.emailTemplate.findMany.mockResolvedValue([
+            {
+                kind: "INVOICE_SENT",
+                published: { any: 1 },
+                updatedAt: new Date("2026-12-16T10:00:00Z"),
+                updatedByUserId: "user_2",
+            },
+        ]);
+        db.user.findMany.mockResolvedValue([{ id: "user_2", name: "Asha" }]);
+        const view = await service().list(ctx());
+        const keys = view.groups.flatMap((g) => g.rows.map((r) => r.key));
+        expect(keys).toEqual([
+            "SIGN_IN_CODE",
+            "BOOKING",
+            "COURSE",
+            "INVOICE",
+            "RENEWAL_INVOICE",
+            "OVERDUE_REMINDERS",
+        ]);
+        expect(view.groups.map((g) => g.label)).not.toContain("Orders");
+        const invoice = view.groups
+            .flatMap((g) => g.rows)
+            .find((r) => r.key === "INVOICE");
+        expect(invoice).toMatchObject({
+            switch: null,
+            wording: "edited",
+            editable: true,
+            lastEditedBy: "Asha",
+            sentBy: "business",
+        });
+        const course = view.groups
+            .flatMap((g) => g.rows)
+            .find((r) => r.key === "COURSE");
+        expect(course).toMatchObject({
+            switch: { kind: "COURSE", on: true, canChange: true },
+            editable: false,
+            wording: "saroh",
+        });
+        expect(view.provider.connected).toBe(true);
+    });
+
+    it("says Saroh sends sign-in codes while no email service is connected", async () => {
+        switches([], false);
+        const view = await service().list(ctx());
+        expect(view.groups[0].rows[0]).toMatchObject({
+            key: "SIGN_IN_CODE",
+            sentBy: "saroh",
+            editable: false,
+        });
+    });
+
+    it("needs message:read", async () => {
+        await expect(service().list(ctx([]))).rejects.toBeInstanceOf(
+            ForbiddenException,
+        );
+        await expect(
+            service().detail(ctx([]), "INVOICE"),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("404s a row that isn't listed", async () => {
+        await expect(
+            service().detail(ctx(), "ORDER_DELIVERY"),
+        ).rejects.toBeInstanceOf(NotFoundException);
+    });
+});
+
+describe("drafts", () => {
+    const doc = defaultDocument("INVOICE_SENT");
+
+    it("needs comms:manage", async () => {
+        await expect(
+            service().saveDraft(
+                ctx(["message:read"]),
+                "INVOICE",
+                "INVOICE_SENT",
+                {
+                    doc,
+                    revision: 0,
+                },
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("creates the row from revision 0, and updates only the revision named", async () => {
+        await service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+            doc,
+            revision: 0,
+        });
+        expect(db.emailTemplate.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                organizationId: "org_1",
+                kind: "INVOICE_SENT",
+                revision: 1,
+            }),
+        });
+        await service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+            doc,
+            revision: 3,
+        });
+        expect(db.emailTemplate.updateMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId: "org_1",
+                    kind: "INVOICE_SENT",
+                    revision: 3,
+                },
+            }),
+        );
+    });
+
+    it("409s a save made from an older revision", async () => {
+        db.emailTemplate.updateMany.mockResolvedValue({ count: 0 });
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc,
+                revision: 2,
+            }),
+        ).rejects.toBeInstanceOf(ConflictException);
+        db.emailTemplate.create.mockRejectedValue(
+            Object.assign(new Error("unique"), { code: "P2002" }),
+        );
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc,
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("400s a draft that drops a locked block", async () => {
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc: {
+                    ...doc,
+                    blocks: doc.blocks.filter((b) => b.id !== "invoice"),
+                },
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("400s trusted HTML and a document that doesn't parse", async () => {
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc: {
+                    ...doc,
+                    blocks: [
+                        ...doc.blocks,
+                        { type: "trusted", id: "x", html: "<b>" },
+                    ],
+                },
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc: { blocks: "no" },
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(db.emailTemplate.create).not.toHaveBeenCalled();
+    });
+
+    it("refuses a message whose words can't be edited yet, or isn't the row's", async () => {
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "AUTOPAY_CANCELLED", {
+                doc,
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "BOOKING_CONFIRMED", {
+                doc,
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("publishes the draft, and 409s with nothing saved", async () => {
+        await expect(
+            service().publish(ctx(), "INVOICE", "INVOICE_SENT"),
+        ).rejects.toBeInstanceOf(ConflictException);
+        db.emailTemplate.findUnique.mockResolvedValue({
+            id: "et_1",
+            draft: doc,
+            published: null,
+            revision: 1,
+        });
+        await service().publish(ctx(), "INVOICE", "INVOICE_SENT");
+        expect(db.emailTemplate.update).toHaveBeenCalledWith({
+            where: { id: "et_1" },
+            data: expect.objectContaining({ published: doc }),
+        });
+    });
+
+    it("discards to the published copy, and reset deletes the row", async () => {
+        db.emailTemplate.findUnique.mockResolvedValue({
+            id: "et_1",
+            draft: doc,
+            published: doc,
+            revision: 4,
+        });
+        await service().discard(ctx(), "INVOICE", "INVOICE_SENT");
+        expect(db.emailTemplate.update).toHaveBeenCalledWith({
+            where: { id: "et_1" },
+            data: expect.objectContaining({ draft: doc }),
+        });
+        await service().reset(ctx(), "INVOICE", "INVOICE_SENT");
+        expect(db.emailTemplate.deleteMany).toHaveBeenCalledWith({
+            where: { organizationId: "org_1", kind: "INVOICE_SENT" },
+        });
+    });
+});
+
+describe("the Look", () => {
+    it("saves a valid look and 400s an invalid one", async () => {
+        await service().saveLookDraft(ctx(), {
+            look: DEFAULT_BUSINESS_LOOK,
+            revision: 0,
+        });
+        expect(db.emailLook.create).toHaveBeenCalled();
+        await expect(
+            service().saveLookDraft(ctx(), {
+                look: { ...DEFAULT_BUSINESS_LOOK, colour: "url(javascript:x)" },
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        db.emailLook.updateMany.mockResolvedValue({ count: 0 });
+        await expect(
+            service().saveLookDraft(ctx(), {
+                look: DEFAULT_BUSINESS_LOOK,
+                revision: 5,
+            }),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("needs comms:manage to change", async () => {
+        await expect(
+            service().publishLook(ctx(["message:read"])),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+});
+
+describe("test sends", () => {
+    it("go to the signed-in person's own address through Saroh without a provider", async () => {
+        const res = await service().sendTest(
+            ctx(),
+            user,
+            "INVOICE",
+            "INVOICE_SENT",
+        );
+        expect(res).toEqual({ sentTo: "o***@example.com", via: "saroh" });
+        expect(sarohSend).toHaveBeenCalledWith(
+            "owner@example.com",
+            expect.objectContaining({
+                subject: expect.stringContaining(
+                    "Invoice INV-0042 from Prana Yoga Studio: ",
+                ),
+                html: expect.stringContaining("Hi Meera,"),
+            }),
+            "INDIA",
+        );
+        expect(providerSend).not.toHaveBeenCalled();
+    });
+
+    it("go through the business's own email service when it has one", async () => {
+        db.communicationProvider.findUnique.mockResolvedValue({
+            channel: "EMAIL",
+            provider: "RESEND",
+            status: "CONNECTED",
+            fromAddress: "hello@example.com",
+        });
+        const res = await service().sendTest(
+            ctx(),
+            user,
+            "INVOICE",
+            "INVOICE_SENT",
+        );
+        expect(res.via).toBe("business");
+        expect(providerSend).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: "owner@example.com",
+                subject: expect.stringMatching(/^\[Test\] /),
+            }),
+        );
+    });
+
+    it("are refused to an unverified address, and past the limit", async () => {
+        await expect(
+            service().sendTest(
+                ctx(),
+                { ...user, emailVerified: false },
+                "INVOICE",
+                "INVOICE_SENT",
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        const s = service(1);
+        await s.sendTest(ctx(), user, "INVOICE", "INVOICE_SENT");
+        await expect(
+            s.sendTest(ctx(), user, "INVOICE", "INVOICE_SENT"),
+        ).rejects.toBeInstanceOf(HttpException);
+        expect(sarohSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("need comms:manage", async () => {
+        await expect(
+            service().sendTest(
+                ctx(["message:read"]),
+                user,
+                "INVOICE",
+                "INVOICE_SENT",
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+});

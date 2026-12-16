@@ -444,17 +444,26 @@ export class MessageSendHandler {
         }
     }
 
-    /** Decrypt the org's sealed credential blob into an in-memory string map. */
-    private openCredentials(row: {
-        encryptedCredentials: string;
-        credentialsIv: string;
-        credentialsAuthTag: string;
-    }): CommsCredentials {
-        const json = decryptSecret({
-            ciphertext: row.encryptedCredentials,
-            iv: row.credentialsIv,
-            authTag: row.credentialsAuthTag,
-        });
-        return JSON.parse(json) as CommsCredentials;
+    private openCredentials(row: SealedCredentials): CommsCredentials {
+        return openCommsCredentials(row);
     }
+}
+
+interface SealedCredentials {
+    encryptedCredentials: string;
+    credentialsIv: string;
+    credentialsAuthTag: string;
+}
+
+/**
+ * Decrypt the org's sealed credential blob into an in-memory string map, at
+ * the moment of a provider call only; never logged.
+ */
+export function openCommsCredentials(row: SealedCredentials): CommsCredentials {
+    const json = decryptSecret({
+        ciphertext: row.encryptedCredentials,
+        iv: row.credentialsIv,
+        authTag: row.credentialsAuthTag,
+    });
+    return JSON.parse(json) as CommsCredentials;
 }

@@ -3,6 +3,7 @@ import {
     ConflictException,
     Inject,
     Injectable,
+    Logger,
     NotFoundException,
     Optional,
 } from "@nestjs/common";
@@ -37,6 +38,8 @@ import { renderNotice } from "../site-accounts/notify-templates";
 import type { AccountUpdatesView } from "./account-updates";
 import { readAccountUpdates, writeAccountUpdates } from "./account-updates";
 import { contactNoticeAddress } from "./contact-address";
+import { invoiceDetails, isEditableMessage } from "./customer-emails/defaults";
+import { editedWords } from "./customer-emails/edited-words";
 import { emailRoute } from "./email-route";
 import type { EmailSender } from "./email-sender";
 import {
@@ -126,6 +129,12 @@ export interface TransactionalSend {
      * body never carries an account number.
      */
     howToPay?: readonly string[] | null;
+    /**
+     * The details of an editable email (a receipt's, `customer-emails/
+     * defaults.ts`), for the business's published words when it has them.
+     * An invoice's come from its `vars`.
+     */
+    details?: Readonly<Record<string, string>>;
     /** The invoice it is about, recorded on the Message. */
     invoiceId?: string;
     /**
@@ -235,6 +244,8 @@ function redact(row: CommunicationProvider): RedactedCommsProvider {
  */
 @Injectable()
 export class CommunicationsService {
+    private readonly logger = new Logger(CommunicationsService.name);
+
     constructor(
         // The adapters, for the connect-time key check (UX-012). Absent
         // where a test builds the service by hand: nothing is checked then.
@@ -818,6 +829,37 @@ export class CommunicationsService {
     }
 
     /**
+     * The business's published words for an editable email (ADR-012, U7),
+     * or null: nothing published, not an editable email, or reading them
+     * failed (logged), and Saroh's words go. Never stops the send.
+     */
+    private async editedWords(
+        tx: Db,
+        organizationId: string,
+        input: TransactionalInput,
+    ): Promise<RenderedMessage | null> {
+        if (!isEditableMessage(input.template)) return null;
+        const details =
+            "vars" in input
+                ? invoiceDetails(input.template, input.vars)
+                : input.details;
+        if (!details) return null;
+        try {
+            return await editedWords(
+                tx,
+                organizationId,
+                input.template,
+                details,
+            );
+        } catch (err) {
+            this.logger.warn(
+                `queueTransactional: edited words for ${input.template} failed (${err instanceof Error ? err.message : "unknown"}); Saroh's words go.`,
+            );
+            return null;
+        }
+    }
+
+    /**
      * THE transactional send path (D17). The caller has authorized and
      * holds the transaction, so the message commits or rolls back with what
      * it is about (an invoice's new pay link, say).
@@ -860,11 +902,12 @@ export class CommunicationsService {
         }
 
         const { subject, body } =
-            "notice" in input
+            (await this.editedWords(tx, organizationId, input)) ??
+            ("notice" in input
                 ? renderNotice(input.notice)
                 : "rendered" in input
                   ? input.rendered
-                  : renderTransactional(input.template, input.vars);
+                  : renderTransactional(input.template, input.vars));
         const base = {
             organizationId,
             channel: "EMAIL",

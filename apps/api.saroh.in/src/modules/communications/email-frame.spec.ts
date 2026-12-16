@@ -4,8 +4,16 @@ function fakeDb(over: {
     profile?: Record<string, unknown> | null;
     style?: unknown;
     name?: string;
+    look?: unknown;
 }) {
     return {
+        emailLook: {
+            findUnique: jest
+                .fn()
+                .mockResolvedValue(
+                    over.look === undefined ? null : { published: over.look },
+                ),
+        },
         organization: {
             findUnique: jest
                 .fn()
@@ -25,6 +33,46 @@ function fakeDb(over: {
 }
 
 describe("businessEmailBrand", () => {
+    const saved = {
+        colour: "#225544",
+        buttons: "outline",
+        corners: "pill",
+        font: "classic",
+        background: "white",
+        logoSize: 48,
+        footer: {
+            signOff: "Team Prana",
+            showAddress: false,
+            showWebsite: true,
+            showSocials: false,
+        },
+    };
+
+    it("uses the published Look when there is one (U7)", async () => {
+        const { look } = await businessEmailBrand(
+            fakeDb({ profile: { invoiceColour: "#8a3b2e" }, look: saved }),
+            "org_1",
+        );
+        expect(look).toEqual(saved);
+    });
+
+    it("falls back to the derived look when the saved one doesn't parse, or when asked for it", async () => {
+        const broken = await businessEmailBrand(
+            fakeDb({
+                profile: { invoiceColour: "#8a3b2e" },
+                look: { ...saved, colour: "red" },
+            }),
+            "org_1",
+        );
+        expect(broken.look.colour).toBe("#8A3B2E");
+        const derived = await businessEmailBrand(
+            fakeDb({ profile: { invoiceColour: "#8a3b2e" }, look: saved }),
+            "org_1",
+            { savedLook: false },
+        );
+        expect(derived.look.colour).toBe("#8A3B2E");
+    });
+
     it("takes the footer from Business details and the colour from the invoice colour without a site", async () => {
         const { brand, look } = await businessEmailBrand(
             fakeDb({
