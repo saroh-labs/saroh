@@ -331,7 +331,8 @@ export function ItemComposer({
                             {row.name}
                         </b>
                         <span className="block truncate text-[13px] text-muted-foreground">
-                            {row.line} · {POST_WORDS.liveWhere(item.kind)}
+                            {row.line} ·{" "}
+                            {POST_WORDS.liveWhere(item.kind, setup.ownWebsite)}
                         </span>
                     </div>
                     <Button
