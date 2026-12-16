@@ -11,6 +11,15 @@ jest.mock("@saroh/database", () => ({
         site: { findFirst: jest.fn() },
     },
 }));
+jest.mock("../sites/shop-place", () => ({
+    pictureShopAt: jest.fn((siteId: string) =>
+        Promise.resolve({
+            organizationId: "org1",
+            storefront: { id: "store_1", name: "Online" },
+            siteId,
+        }),
+    ),
+}));
 jest.mock("./cards/card-renderer", () => ({
     renderCard: jest.fn(() => Promise.resolve(Buffer.from("png"))),
 }));
@@ -411,6 +420,26 @@ describe("an offer's picture", () => {
         await missing(service.offerWords("site_1", 'd_1"></div>', "v"));
     });
 
+    it("reads a site on its own website for a picture, never for an offer's words (DEC-296 B)", async () => {
+        const { service, sites } = setup();
+        db.post.findFirst.mockResolvedValueOnce(null);
+        await missing(service.offerWords("site_1", "d_1", "v"));
+        expect(sites.getPublicationBySiteId).toHaveBeenLastCalledWith(
+            "site_1",
+            {},
+        );
+        await service.item("site_1", "post", "diwali-hours", {}, "v");
+        expect(sites.getPublicationBySiteId).toHaveBeenLastCalledWith(
+            "site_1",
+            { ownWebsiteToo: true },
+        );
+        expect(sites.getPublicPost).toHaveBeenLastCalledWith(
+            "site_1",
+            "diwali-hours",
+            { ownWebsiteToo: true },
+        );
+    });
+
     it("never limits the Offer read: the site's own server asks for every visitor", async () => {
         const limiter = { take: jest.fn(() => Promise.resolve(false)) };
         const { service } = setup(ORG, limiter);
@@ -461,7 +490,7 @@ describe("an offer's picture", () => {
             }),
         );
         expect(catalogue.product).toHaveBeenLastCalledWith(
-            "site_1",
+            expect.objectContaining({ siteId: "site_1" }),
             "bun",
             "v",
         );

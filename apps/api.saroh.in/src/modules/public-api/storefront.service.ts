@@ -439,7 +439,7 @@ export class StorefrontService {
     async posts(organizationId: string, q: PageQuery) {
         const site = await this.siteIfAny(organizationId);
         const { posts } = site
-            ? await this.sites.getPublicPosts(site.id)
+            ? await this.sites.getPublicPosts(site.id, { ownWebsiteToo: true })
             : { posts: [] };
         return pageList(
             posts.map((snapshot) => postView(snapshot, site?.origin ?? null)),
@@ -452,7 +452,9 @@ export class StorefrontService {
     async post(organizationId: string, slug: string) {
         const site = await this.siteIfAny(organizationId);
         if (!site) throw notFound("Post not found.");
-        const { snapshot } = await this.sites.getPublicPost(site.id, slug);
+        const { snapshot } = await this.sites.getPublicPost(site.id, slug, {
+            ownWebsiteToo: true,
+        });
         return postView(snapshot, site.origin);
     }
 

@@ -1123,6 +1123,13 @@ function sanitizedFooter(footer: SiteFooter | null): SiteFooter | null {
         : null;
 }
 
+/** The business filter on public post reads: online, and not on its own website unless asked. */
+function postsOrganization(opts: { ownWebsiteToo?: boolean }) {
+    return opts.ownWebsiteToo
+        ? SITE_ONLINE_ORGANIZATION
+        : { ...SITE_ONLINE_ORGANIZATION, usesOwnWebsite: false };
+}
+
 @Injectable()
 export class SitesService {
     constructor(
@@ -3180,8 +3187,13 @@ export class SitesService {
      * Reads each post's CURRENT publication and nothing else, so an unpublished
      * or taken-down post is structurally unreachable — the same guarantee the
      * page reads give. The snapshot each row carries is what publish wrote.
+     * While the business uses its own website (DEC-296 B) only the storefront
+     * API and share pictures read them (`ownWebsiteToo`).
      */
-    async getPublicPosts(siteId: string): Promise<{ posts: unknown[] }> {
+    async getPublicPosts(
+        siteId: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<{ posts: unknown[] }> {
         // A post a move to a lower plan paused is hidden (#800).
         const kept = await keptPostsOnSite(siteId);
         const posts = await prisma.post.findMany({
@@ -3191,7 +3203,7 @@ export class SitesService {
                 // Offline with its business (#921).
                 site: {
                     deletedAt: null,
-                    organization: SITE_ONLINE_ORGANIZATION,
+                    organization: postsOrganization(opts),
                 },
                 AND: [kept],
             },
@@ -3211,7 +3223,11 @@ export class SitesService {
      * PUBLIC: one live post by its slug (#232). 404 when the post does not
      * exist, is not live, or belongs to another site.
      */
-    async getPublicPost(siteId: string, slug: string): Promise<PublicSiteView> {
+    async getPublicPost(
+        siteId: string,
+        slug: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<PublicSiteView> {
         const kept = await keptPostsOnSite(siteId);
         const post = await prisma.post.findFirst({
             where: {
@@ -3226,7 +3242,7 @@ export class SitesService {
                 // Offline with its business (#921).
                 site: {
                     deletedAt: null,
-                    organization: SITE_ONLINE_ORGANIZATION,
+                    organization: postsOrganization(opts),
                 },
                 AND: [kept],
             },

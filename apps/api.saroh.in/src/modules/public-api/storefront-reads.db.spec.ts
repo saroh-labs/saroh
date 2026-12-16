@@ -37,10 +37,17 @@ import {
     call,
     exactly,
     keyFor,
+    payments,
     tag,
     uniq,
     useStorefrontApp,
 } from "../../../test/fixtures/storefront";
+import type { EntitlementService } from "../billing/entitlement.service";
+import { PublicCheckoutService } from "../orders/public-checkout.service";
+import { PublicCatalogueService } from "../products/public-catalogue.service";
+import { FixedWindowRateLimiter } from "../rate-limits/fixed-window";
+import { pictureShopAt } from "../sites/shop-place";
+import { SitesService } from "../sites/sites.service";
 
 useStorefrontApp();
 
@@ -380,6 +387,34 @@ describe("the shop without a published Saroh website (DEC-296 B)", () => {
         }
     });
 
+    it("sells through the API while the business uses its own website; its site's own shop and checkout are 404", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await prisma.organization.update({
+            where: { id: org.id },
+            data: { usesOwnWebsite: true },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+        const catalogue = new PublicCatalogueService(
+            new FixedWindowRateLimiter(1_000),
+        );
+        await expect(
+            catalogue.list(org.siteId, undefined),
+        ).rejects.toMatchObject({ status: 404 });
+        await expect(
+            new PublicCheckoutService(payments).options(org.siteId, undefined),
+        ).rejects.toMatchObject({ status: 404 });
+        // A share picture still finds the shop: it links to nothing.
+        await expect(pictureShopAt(org.siteId)).resolves.toMatchObject({
+            organizationId: org.id,
+            siteId: org.siteId,
+        });
+    });
+
     it("is 404 while the shop is off for the business", async () => {
         const org = await business("Rye");
         await shop(org, "sourdough");
@@ -446,5 +481,13 @@ describe("posts without a published Saroh website (DEC-296 B)", () => {
         ]);
         const one = await read(org, `/posts/${slug}`);
         expect(one.body).toMatchObject({ slug, hostedUrl: null });
+        // The site's own post reads by id answer as for no site.
+        const sites = new SitesService({} as unknown as EntitlementService);
+        await expect(sites.getPublicPosts(org.siteId)).resolves.toEqual({
+            posts: [],
+        });
+        await expect(
+            sites.getPublicPost(org.siteId, slug),
+        ).rejects.toMatchObject({ status: 404 });
     });
 });
