@@ -5,6 +5,7 @@ import { Logger } from "@nestjs/common";
 import type { LookId } from "@saroh/block-contract";
 import {
     findFontPair,
+    FONT_PAIRS,
     GOOGLE_FONT_VARIABLE_PREFIX,
     LOOKS,
 } from "@saroh/block-contract";
@@ -189,10 +190,24 @@ const FETCH_TIMEOUT_MS = 4_000;
 /** No font file is this large; a bigger answer is not one. */
 const MAX_FONT_BYTES = 4 * 1024 * 1024;
 /**
- * Families one process ever fetches. The renderer can't drop a registered
- * font, so past this a new family sets in the bundled Noto stack.
+ * Families one process ever fetches beyond the curated ones. The renderer
+ * can't drop a registered font, so past this a new family sets in the
+ * bundled Noto stack.
  */
 export const MAX_GOOGLE_FAMILIES = 24;
+
+/**
+ * The families Saroh ships (the font pairs and `?font=`): a bounded list,
+ * so they never count toward {@link MAX_GOOGLE_FAMILIES} and always render.
+ */
+export const CURATED_FAMILIES: ReadonlySet<string> = new Set([
+    ...Object.values(CURATED_FONTS),
+    ...FONT_PAIRS.flatMap((pair) =>
+        [pair.heading, pair.body, "mono" in pair ? pair.mono : undefined].map(
+            (face) => face?.family ?? null,
+        ),
+    ).filter((family): family is string => family !== null),
+]);
 
 export interface FontSink {
     registerFont(font: {
@@ -227,7 +242,12 @@ export class GoogleFonts {
         if (kept && !(kept.failed && this.now() - kept.at >= RETRY_MS)) {
             return kept.ready;
         }
-        if (!kept && this.kept.size >= MAX_GOOGLE_FAMILIES) {
+        if (
+            !kept &&
+            !CURATED_FAMILIES.has(family) &&
+            [...this.kept.keys()].filter((f) => !CURATED_FAMILIES.has(f))
+                .length >= MAX_GOOGLE_FAMILIES
+        ) {
             return Promise.resolve(false);
         }
         const entry = {

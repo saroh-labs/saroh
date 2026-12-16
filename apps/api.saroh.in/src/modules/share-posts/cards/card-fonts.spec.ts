@@ -2,6 +2,7 @@
 // the curated choices, and Google Fonts' TTFs fetched once and kept, a
 // failure tried again only after a while. The fetch is stood in for.
 import {
+    CURATED_FAMILIES,
     curatedFont,
     GoogleFonts,
     MAX_GOOGLE_FAMILIES,
@@ -81,6 +82,17 @@ describe("GoogleFonts", () => {
         expect(registered.length).toBe(kept);
         // A family already kept still sets.
         expect(await fonts.load(names[0])).toBe(true);
+        // A family Saroh ships always sets, past the cap too.
+        expect(await fonts.load("Mukta")).toBe(true);
+        expect(await fonts.load("Fraunces")).toBe(true);
+        expect(await fonts.load("One More")).toBe(false);
+    });
+
+    it("counts the pairs' and the curated faces as shipped", () => {
+        for (const family of ["Mukta", "Poppins", "Fraunces", "Inter Tight"]) {
+            expect(CURATED_FAMILIES.has(family)).toBe(true);
+        }
+        expect(CURATED_FAMILIES.has("Lobster")).toBe(false);
     });
 
     it("never fetches a name that isn't a family", async () => {
