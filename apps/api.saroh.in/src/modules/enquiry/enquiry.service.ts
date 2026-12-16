@@ -47,6 +47,13 @@ function isEmailShaped(value: string): boolean {
     return dot !== -1 && dot < domain.length - 1;
 }
 
+/**
+ * Enquiries one form takes in a day from every visitor address together
+ * (L2-3, DEC-302): the per-address limits don't stop a flood from many
+ * addresses. Past it the form says it is full for today.
+ */
+export const ENQUIRIES_PER_FORM_PER_DAY = 100;
+
 /** The default pipeline's stage names, in board order (0..4). */
 const DEFAULT_STAGES = [
     "New",
@@ -93,6 +100,12 @@ export class EnquiryService {
         private readonly dayLimiter: WindowLimiter = new SharedRateLimiter(
             "enquiry-submissions-day",
             5,
+            24 * 60 * 60_000,
+        ),
+        @Optional()
+        private readonly formDayLimiter: WindowLimiter = new SharedRateLimiter(
+            "enquiry-submissions-form-day",
+            ENQUIRIES_PER_FORM_PER_DAY,
             24 * 60 * 60_000,
         ),
     ) {}
@@ -168,6 +181,18 @@ export class EnquiryService {
                     429,
                 );
             }
+        }
+        // Every address together, after the address's own limits so one
+        // address's refused tries don't spend the form's day.
+        if (!(await this.formDayLimiter.take(formId))) {
+            throw new HttpException(
+                {
+                    message:
+                        "This form has had a lot of messages today. Try again tomorrow.",
+                    details: { reason: "form_day_limit" },
+                },
+                429,
+            );
         }
 
         // 5. Atomic creation.

@@ -345,14 +345,18 @@ function EnquiryForm({
                 const refused = (await res.json().catch(() => null)) as {
                     error?: { details?: { reason?: unknown } };
                 } | null;
+                const reason = refused?.error?.details?.reason;
                 setState({
                     kind: "error",
-                    // Past the day's limit (5 a day from one address), a
-                    // moment's wait won't do: say so.
+                    // Past a day's limit a moment's wait won't do: say so.
+                    // The address's own (5 a day) is theirs; the form's,
+                    // across every address, is not.
                     message:
-                        refused?.error?.details?.reason === "day_limit"
+                        reason === "day_limit"
                             ? "You've sent this a few times today. Please try again tomorrow, or reach the business another way."
-                            : "You've sent this a few times. Please wait a moment and try again.",
+                            : reason === "form_day_limit"
+                              ? "This form can't take more messages today. Please try again tomorrow, or reach the business another way."
+                              : "You've sent this a few times. Please wait a moment and try again.",
                 });
                 return;
             }
