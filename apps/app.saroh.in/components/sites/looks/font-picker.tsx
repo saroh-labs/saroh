@@ -47,6 +47,9 @@ const SHOWN = 60;
 const PREPARE_RETRY_MS = 2_000;
 const PREPARE_TRIES = 10;
 
+/** Said in place of "being prepared" once the last try found it not ready. */
+export const FONT_NOT_READY = "Not ready yet. Try again later";
+
 /** The families already loaded into this page for a preview. */
 const previewed = new Set<string>();
 
@@ -106,7 +109,11 @@ export function FontPicker({
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState<GoogleFontCategory | null>(null);
     const [highlight, setHighlight] = useState(value ?? "");
-    const [preparing, setPreparing] = useState<string | null>(null);
+    // The family still being fetched, and whether it is still being asked for.
+    const [preparing, setPreparing] = useState<{
+        family: string;
+        asking: boolean;
+    } | null>(null);
     const prepareRef = useRef(prepare);
     useEffect(() => {
         prepareRef.current = prepare;
@@ -137,11 +144,12 @@ export function FontPicker({
                 if (!live) return;
                 if (result?.ready && result.files)
                     addPreviewFaces(result.files);
-                setPreparing(result && !result.ready ? highlight : null);
                 // Not ready: the mirror job is storing the files, so ask again
                 // while the family stays highlighted, a few times at most.
-                if (result && !result.ready && ++tries < PREPARE_TRIES)
-                    timer = setTimeout(ask, PREPARE_RETRY_MS);
+                const waiting = !!result && !result.ready;
+                const asking = waiting && ++tries < PREPARE_TRIES;
+                setPreparing(waiting ? { family: highlight, asking } : null);
+                if (asking) timer = setTimeout(ask, PREPARE_RETRY_MS);
             });
         };
         timer = setTimeout(ask, 250);
@@ -198,8 +206,10 @@ export function FontPicker({
                 />
                 <span className="min-w-0 flex-1 truncate">{family}</span>
                 <small className="shrink-0 font-sans text-xs text-muted-foreground">
-                    {preparing === family
-                        ? "Font is being prepared"
+                    {preparing?.family === family
+                        ? preparing.asking
+                            ? "Font is being prepared"
+                            : FONT_NOT_READY
                         : CATEGORY_NAMES[
                               byFamily.get(family)?.category ?? "sans-serif"
                           ]}

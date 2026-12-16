@@ -77,6 +77,7 @@ function setup(answer: (url: URL) => Answer = () => ({})) {
         },
     };
     fonts.deps = deps;
+    fonts.queued = new FixedWindowRateLimiter(1, 600_000);
     return { fonts, storage, queue, requests };
 }
 
@@ -238,6 +239,20 @@ describe("FontMirrorService (DEC-295)", () => {
         );
         expect(again.ready).toBe(true);
         expect(queue.jobs).toHaveLength(1);
+    });
+
+    it("asking again while a family is being prepared queues no second job", async () => {
+        const { fonts, queue } = setup(() => "fail");
+        fonts.limiter = new FixedWindowRateLimiter(60, 60_000);
+        const ctx = { organizationId: "org_1" } as OrganizationContext;
+        for (let i = 0; i < 5; i++) {
+            await fonts.prepareForSite(ctx, "site_1", "Playfair Display");
+        }
+        await fonts.prepare({ heading: { family: "Playfair Display" } });
+        expect(queue.jobs).toHaveLength(1);
+        // Another family gets its own job.
+        await fonts.prepareForSite(ctx, "site_1", "Lora");
+        expect(queue.jobs).toHaveLength(2);
     });
 
     it("a publication's files are same-origin paths, never Google's", async () => {

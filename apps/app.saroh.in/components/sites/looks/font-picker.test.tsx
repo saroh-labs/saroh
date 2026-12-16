@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrandInline } from "./brand-picker";
-import { FontPicker } from "./font-picker";
+import { FONT_NOT_READY, FontPicker } from "./font-picker";
 
 /**
  * Any free Google Font for a role (DEC-295): search, a category filter,
@@ -177,5 +177,22 @@ describe("FontPicker", () => {
         prepare.mockImplementation((family: string) =>
             Promise.resolve({ ready: family !== "Lora", files: null }),
         );
+    });
+
+    it("stops saying it is being prepared after the last try", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            await draw("Lora");
+            for (let i = 0; i < 12; i++) {
+                await act(() => vi.advanceTimersByTimeAsync(2_000));
+            }
+            expect(
+                prepare.mock.calls.filter(([f]) => f === "Lora"),
+            ).toHaveLength(10);
+            expect(host.textContent).toContain(FONT_NOT_READY);
+            expect(host.textContent).not.toContain("Font is being prepared");
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

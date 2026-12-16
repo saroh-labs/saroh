@@ -120,6 +120,17 @@ export class FontMirrorService implements OnModuleInit {
         60,
         60_000,
     );
+    /**
+     * One mirror job per family at a time: a picker polling a family that
+     * isn't ready yet, or many sites choosing it, queue one job per window.
+     * Longer than the job's retries, so a running job isn't joined by more.
+     * Replaced in the specs.
+     */
+    queued: WindowLimiter = new SharedRateLimiter(
+        "site-font-mirror-queued",
+        1,
+        10 * 60_000,
+    );
     /** The network, replaced in the specs: they never call Google. */
     deps: StrictDeps = STRICT_DEPS;
 
@@ -254,10 +265,7 @@ export class FontMirrorService implements OnModuleInit {
             try {
                 if (!(await this.known(family))) continue;
                 if ((await this.missingFaces(family, weights)).length > 0) {
-                    await this.queue.enqueue({
-                        type: SITE_FONT_MIRROR_TYPE,
-                        payload: { family, weights },
-                    });
+                    await this.queueMirror(family, weights);
                 }
             } catch (error) {
                 this.logger.warn(
@@ -298,17 +306,24 @@ export class FontMirrorService implements OnModuleInit {
             });
         }
         const ready = (await this.missingFaces(family, [])).length === 0;
-        if (!ready) {
-            await this.queue.enqueue({
-                type: SITE_FONT_MIRROR_TYPE,
-                payload: { family, weights: [] },
-            });
-        }
+        if (!ready) await this.queueMirror(family, []);
         return {
             family,
             ready,
             files: this.filesFor({ heading: { family } })[0] ?? null,
         };
+    }
+
+    /** Queue the family's mirror job, unless one was queued this window. */
+    private async queueMirror(
+        family: string,
+        weights: number[],
+    ): Promise<void> {
+        if (!(await this.queued.take(family))) return;
+        await this.queue.enqueue({
+            type: SITE_FONT_MIRROR_TYPE,
+            payload: { family, weights },
+        });
     }
 
     /** `site.font.mirror`: throws while files are missing, so the worker retries. */
