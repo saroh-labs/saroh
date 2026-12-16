@@ -24,6 +24,8 @@ import {
     storefrontPlans,
     storefrontPost,
     storefrontPosts,
+    storefrontProduct,
+    storefrontProducts,
     storefrontServices,
     storefrontStaff,
     storefrontStock,
@@ -107,16 +109,23 @@ async function shop(org: Business, slug: string) {
     for (const key of ["SITE_SHOP", "MODULE_COMMERCE"]) {
         await flagOn(org.id, key);
     }
+    const { storeId, productId } = await location(org, slug);
+    await prisma.site.update({
+        where: { id: org.siteId },
+        data: { storefrontId: storeId },
+    });
+    return productId;
+}
+
+/** A location selling one untracked product; `createdAt` sets its age. */
+async function location(org: Business, slug: string, createdAt?: Date) {
     const store = await prisma.store.create({
         data: {
             name: "Online",
             slug: uniq("u7-store"),
             organizationId: org.id,
+            createdAt,
         },
-    });
-    await prisma.site.update({
-        where: { id: org.siteId },
-        data: { storefrontId: store.id },
     });
     const product = await prisma.product.create({
         data: {
@@ -136,8 +145,10 @@ async function shop(org: Business, slug: string) {
             productId: product.id,
         },
     });
-    return product.id;
+    return { storeId: store.id, productId: product.id };
 }
+
+const later = () => new Date(Date.now() + 60_000);
 
 describe("storefront hosted links", () => {
     it("lead to the business's connected domain once it is verified", async () => {
@@ -286,5 +297,96 @@ describe("storefront reads (publishable key)", () => {
             });
             expect(theirs.body.error?.code).toBe("not_found");
         }
+    });
+});
+
+describe("the shop without a published Saroh website (DEC-296 B)", () => {
+    const noSite = (org: Business) =>
+        prisma.site.update({
+            where: { id: org.siteId },
+            data: { deletedAt: new Date() },
+        });
+
+    it("reads products, one product and stock from an unpublished site, linking nowhere", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { currentPublicationId: null },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        exactly(storefrontProducts, list.body);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+        const one = await read(org, "/products/sourdough");
+        expect(one.status).toBe(200);
+        exactly(storefrontProduct, one.body);
+        expect(one.body).toMatchObject({ id: productId, hostedUrl: null });
+        const stock = await read(org, "/stock");
+        expect(stock.status).toBe(200);
+        exactly(storefrontStock, stock.body);
+        expect(stock.body.data).toEqual([
+            expect.objectContaining({ productId }),
+        ]);
+    });
+
+    it("sells from the oldest open location with no site; a newer one's products aren't listed", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await location(org, uniq("jam"), later());
+        await noSite(org);
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+    });
+
+    it("skips a closed location", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        const jam = uniq("jam");
+        const newer = await location(org, jam, later());
+        await prisma.store.updateMany({
+            where: { organizationId: org.id, id: { not: newer.storeId } },
+            data: { deletedAt: new Date() },
+        });
+        await noSite(org);
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: newer.productId, slug: jam }),
+        ]);
+    });
+
+    it("is 404 naming the location when the business has none open", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        await prisma.store.updateMany({
+            where: { organizationId: org.id },
+            data: { deletedAt: new Date() },
+        });
+        await noSite(org);
+        for (const path of ["/products", "/products/sourdough", "/stock"]) {
+            const answer = await read(org, path);
+            expect({ path, status: answer.status }).toEqual({
+                path,
+                status: 404,
+            });
+            expect(answer.body.error?.message).toMatch(/location/);
+        }
+    });
+
+    it("is 404 while the shop is off for the business", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        await noSite(org);
+        await prisma.featureFlagOverride.updateMany({
+            where: { flagKey: "SITE_SHOP", organizationId: org.id },
+            data: { enabled: false },
+        });
+        expect((await read(org, "/products")).status).toBe(404);
     });
 });

@@ -38,6 +38,9 @@ import { giveBusinessDetails } from "../../../test/business-details";
 import { AllExceptionsFilter } from "../../common/filters/all-exceptions.filter";
 import { OrgRlsInterceptor } from "../../common/interceptors/org-rls.interceptor";
 import { validationPipeOptions } from "../../common/validation";
+import { countUsage } from "../billing/metering";
+import { planMeter } from "../billing/metering.service";
+import { ORDERS_PAUSED } from "../billing/plan-limit-errors";
 import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
 import { removeDetailsInTx } from "../customer-workspace/privacy-removal-writes";
 import { DiscountsService } from "../discounts/discounts.service";
@@ -2208,6 +2211,166 @@ describe("a storefront API guest's order (U7 review)", () => {
                 where: { organizationId: s.organizationId, email },
             }),
         ).toMatchObject({ firstName: "Someone", lastName: "Else" });
+    });
+
+    /** The meter's count of the business's standing orders this month. */
+    const ordersCounted = (s: Shop) =>
+        countUsage(prisma, s.organizationId, "ordersPerMonth");
+
+    it("places and pays an order with no Saroh website, from the oldest open location, counted on the plan meter (DEC-296 B)", async () => {
+        const s = await shop();
+        await prisma.site.update({
+            where: { id: s.siteId },
+            data: { deletedAt: new Date() },
+        });
+        const email = `guest-${next()}@example.in`;
+        const before = await ordersCounted(s);
+        const placed = await guestOrder(s, tokenFor(email));
+        const intent = await prisma.paymentIntent.findUniqueOrThrow({
+            where: { id: placed.payment?.id ?? "" },
+            select: { providerIntentId: true },
+        });
+        expect(
+            await paid(s.organizationId, intent.providerIntentId ?? ""),
+        ).toMatchObject({ status: "processed" });
+        expect(
+            await prisma.order.findUniqueOrThrow({
+                where: { id: placed.id },
+                select: { storeId: true, paymentStatus: true },
+            }),
+        ).toEqual({ storeId: s.storeId, paymentStatus: "PAID" });
+        expect(await ordersCounted(s)).toBe(before + 1);
+        expect(
+            await prisma.contact.findFirstOrThrow({
+                where: { organizationId: s.organizationId, email },
+                select: { source: true },
+            }),
+        ).toEqual({ source: "storefront-api" });
+    });
+
+    it("places an order from an unpublished site's location (DEC-296 B)", async () => {
+        const s = await shop();
+        await prisma.site.update({
+            where: { id: s.siteId },
+            data: { currentPublicationId: null },
+        });
+        const placed = await guestOrder(
+            s,
+            tokenFor(`guest-${next()}@example.in`),
+        );
+        expect(
+            await prisma.order.findUniqueOrThrow({
+                where: { id: placed.id },
+                select: { storeId: true },
+            }),
+        ).toEqual({ storeId: s.storeId });
+    });
+
+    it("skips a closed location, and is 404 naming the location when none is open (DEC-296 B)", async () => {
+        const s = await shop();
+        await prisma.site.update({
+            where: { id: s.siteId },
+            data: { deletedAt: new Date() },
+        });
+        // An older location, closed: the open one still sells.
+        await prisma.store.create({
+            data: {
+                name: "Old shop",
+                slug: `g13-old-${next()}`,
+                organizationId: s.organizationId,
+                createdAt: new Date(Date.now() - 86_400_000),
+                deletedAt: new Date(),
+            },
+        });
+        const placed = await guestOrder(
+            s,
+            tokenFor(`guest-${next()}@example.in`),
+        );
+        expect(
+            (
+                await prisma.order.findUniqueOrThrow({
+                    where: { id: placed.id },
+                    select: { storeId: true },
+                })
+            ).storeId,
+        ).toBe(s.storeId);
+        await prisma.store.update({
+            where: { id: s.storeId },
+            data: { deletedAt: new Date() },
+        });
+        await expect(
+            guestOrder(s, tokenFor(`guest-${next()}@example.in`)),
+        ).rejects.toMatchObject({
+            status: 404,
+            response: { error: { message: expect.stringMatching(/location/) } },
+        });
+    });
+
+    it("refuses an order over the plan's monthly orders, as the site's checkout does", async () => {
+        const s = await shop();
+        await prisma.site.update({
+            where: { id: s.siteId },
+            data: { deletedAt: new Date() },
+        });
+        const original = planMeter.enforcedRow.bind(planMeter);
+        const used = await ordersCounted(s);
+        const spy = jest
+            .spyOn(planMeter, "enforcedRow")
+            .mockImplementation((orgId, moduleId, now) =>
+                moduleId === "orders" && orgId === s.organizationId
+                    ? Promise.resolve({
+                          moduleId,
+                          state: "on",
+                          limit: used,
+                      } as Awaited<ReturnType<typeof original>>)
+                    : original(orgId, moduleId, now),
+            );
+        try {
+            await expect(
+                guestOrder(s, tokenFor(`guest-${next()}@example.in`)),
+            ).rejects.toMatchObject({
+                status: 409,
+                response: { details: { code: ORDERS_PAUSED } },
+            });
+        } finally {
+            spy.mockRestore();
+        }
+        expect(
+            await prisma.order.count({
+                where: { organizationId: s.organizationId },
+            }),
+        ).toBe(0);
+    });
+
+    it("refuses an order while the shop is off, or the business is closing down", async () => {
+        const s = await shop();
+        await prisma.site.update({
+            where: { id: s.siteId },
+            data: { deletedAt: new Date() },
+        });
+        await prisma.featureFlagOverride.updateMany({
+            where: { flagKey: "SITE_SHOP", organizationId: s.organizationId },
+            data: { enabled: false },
+        });
+        await expect(
+            guestOrder(s, tokenFor(`guest-${next()}@example.in`)),
+        ).rejects.toMatchObject({ status: 404 });
+        await prisma.featureFlagOverride.updateMany({
+            where: { flagKey: "SITE_SHOP", organizationId: s.organizationId },
+            data: { enabled: true },
+        });
+        await prisma.organization.update({
+            where: { id: s.organizationId },
+            data: { lifecycleStatus: "PENDING_DELETION" },
+        });
+        await expect(
+            guestOrder(s, tokenFor(`guest-${next()}@example.in`)),
+        ).rejects.toMatchObject({ status: 409 });
+        expect(
+            await prisma.order.count({
+                where: { organizationId: s.organizationId },
+            }),
+        ).toBe(0);
     });
 });
 
