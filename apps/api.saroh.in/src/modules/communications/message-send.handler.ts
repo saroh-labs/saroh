@@ -8,6 +8,7 @@ import { IssuedInvoicePdf } from "../invoices/issued-invoice-pdf";
 import type { EncryptedSecret } from "../payments/crypto";
 import { decryptSecret } from "../payments/crypto";
 import { stampConfirmedEmail } from "./confirmation-stamp";
+import { businessEmailBrand, frameBusinessEmail } from "./email-frame";
 import { commsProviderWorks, flagCommsProvider } from "./provider-keys";
 import type {
     CommsAttachment,
@@ -232,6 +233,12 @@ export class MessageSendHandler {
             }
             body = fillHowToPay(body, lines);
         }
+        // Saroh's automatic emails go out in the business's frame (ADR-012);
+        // a message a person typed goes as typed. The stored body stays the
+        // bare email, so what the app shows is unchanged.
+        if (message.channel === "EMAIL" && message.template) {
+            body = await this.framed(message, body);
+        }
 
         const credentials = this.openCredentials(providerRow);
         const provider = this.factory.get(
@@ -290,6 +297,23 @@ export class MessageSendHandler {
         if (providerRow.attentionAt) await commsProviderWorks(providerRow);
         await this.stamp(message);
     };
+
+    /** The body in the business's frame; on any failure, the bare body. */
+    private async framed(message: Message, body: string): Promise<string> {
+        try {
+            const framing = await businessEmailBrand(
+                prisma,
+                message.organizationId,
+            );
+            return frameBusinessEmail(framing, message.subject ?? "", body);
+        } catch (err) {
+            // Never hold an email back for its frame.
+            this.logger.warn(
+                `message.send: frame failed for message ${message.id}: ${err instanceof Error ? err.message : "unknown"}`,
+            );
+            return body;
+        }
+    }
 
     /** Mark the connection as needing attention; a failure here is only logged. */
     private async flag(
