@@ -25,6 +25,7 @@ import { isReservedContactEmail } from "../contacts/contact-email";
 import { QrCodesService } from "../sites/qr-codes.service";
 import {
     AccountBookingsController,
+    OWN_STARTS_PER_MINUTE,
     ownStartsLimiter,
 } from "./account-bookings.controller";
 import { AccountUnlinkService } from "./account-unlink.service";
@@ -180,12 +181,12 @@ async function business(name = "Kavi Dental"): Promise<Business> {
 async function call(
     method: string,
     path: string,
-    input: { host?: string; token?: string; body?: unknown },
+    input: { host?: string; token?: string; body?: unknown; address?: string },
 ) {
     const headers: Record<string, string> = { accept: "application/json" };
     if (input.host) {
         headers[SITE_RELAY_HEADER] = signSiteRelay(
-            { address: "203.0.113.9", host: input.host },
+            { address: input.address ?? "203.0.113.9", host: input.host },
             siteRelaySecret(),
         );
     }
@@ -1160,6 +1161,7 @@ describe("already booked: the customer's own times (plan 2026-12-07-001 U4, KTD-
         from: Date,
         to: Date,
         host = biz.host,
+        address?: string,
     ) {
         const q = new URLSearchParams({
             serviceId,
@@ -1169,6 +1171,7 @@ describe("already booked: the customer's own times (plan 2026-12-07-001 U4, KTD-
         return call("GET", `/public/site-accounts/bookings/mine?${q}`, {
             host,
             token,
+            address,
         });
     }
 
@@ -1354,5 +1357,24 @@ describe("already booked: the customer's own times (plan 2026-12-07-001 U4, KTD-
         } finally {
             take.mockRestore();
         }
+    });
+
+    it("counts one account's reads across changing visitor addresses (C1-2)", async () => {
+        const biz = await business();
+        const { token } = await signIn(biz.host);
+        const read = (i: number) =>
+            mine(
+                biz,
+                token,
+                biz.oneToOne,
+                nextMonday(0),
+                nextMonday(0, 2),
+                biz.host,
+                `198.51.100.${i + 1}`,
+            );
+        for (let i = 0; i < OWN_STARTS_PER_MINUTE; i++) {
+            expect((await read(i)).status).toBe(200);
+        }
+        expect((await read(OWN_STARTS_PER_MINUTE)).status).toBe(429);
     });
 });
