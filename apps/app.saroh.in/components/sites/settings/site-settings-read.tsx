@@ -88,7 +88,7 @@ export function SiteSettingsRead({
                         <AddressGroup
                             siteId={site.id}
                             address={address}
-                            live={live}
+                            live={live && site.usesOwnWebsite !== true}
                             canChangeAddress={false}
                         >
                             <OwnWebsiteRow

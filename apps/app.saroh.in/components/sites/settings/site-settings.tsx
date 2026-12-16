@@ -123,7 +123,7 @@ export function SiteSettings({
                     <AddressGroup
                         siteId={site.id}
                         address={address}
-                        live={live}
+                        live={live && site.usesOwnWebsite !== true}
                         canChangeAddress={canChangeAddress}
                         domain={
                             <CustomDomain
