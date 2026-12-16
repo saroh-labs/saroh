@@ -243,13 +243,18 @@ export const siteFrameServer: ServerRead<SiteAsk, SiteFrame> = {
         // From the list's summary when there is one, as the header always did.
         const status = siteStatus(sites.find((s) => s.id === site.id) ?? site, {
             reader: !site.can.edit,
+            ownWebsite: site.usesOwnWebsite === true,
         });
         return {
             id: site.id,
             name,
             host: at?.host ?? null,
             address: at?.host ?? `/${site.slug}`,
-            liveUrl: site.currentPublication && at ? at.url : null,
+            // Served nowhere while the business uses its own website.
+            liveUrl:
+                site.currentPublication && at && !site.usesOwnWebsite
+                    ? at.url
+                    : null,
             qrUrl: at?.url ?? null,
             status,
             paused: pausedSiteIds(paused).includes(site.id),
@@ -296,7 +301,10 @@ export const siteOverviewServer: ServerRead<SiteAsk, SiteOverviewScreen> = {
         const home = site.pages.find((p) => p.isHome && !p.hidden);
         return {
             overview,
-            status: siteStatus(site, { reader: !site.can.edit }),
+            status: siteStatus(site, {
+                reader: !site.can.edit,
+                ownWebsite: site.usesOwnWebsite === true,
+            }),
             live: site.currentPublicationId !== null,
             host: at?.host ?? null,
             url: at?.url ?? null,

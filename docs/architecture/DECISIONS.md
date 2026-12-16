@@ -3769,6 +3769,7 @@ yearly offer price
 - Unchanged: a paused, closing or deleted business answers nothing new; only services shown online and plans on sale are listed; an unpublished site is still not served anywhere; every `hostedUrl` is null until the site is published.
 - B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
 - No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
+- B as built (owner, 16 Dec 2026): DEC-301 — the switch in Website settings, the main location only, no picker yet.
 - Plan: private, saroh-internal `plans/api-without-website/plan.md`.
 
 ## DEC-292 Website opens a business's only site straight away
@@ -3875,3 +3876,13 @@ yearly offer price
     - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
     - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
 - Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.
+## DEC-301 "Use my own website" lives in Website settings; a business with no site sells from its main location (DEC-296 B)
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: the switch in Website settings; main location only, no picker for now)
+
+- Context: DEC-296 B lets the storefront API read the shop and posts with no published Saroh site, and adds a switch so the same content is never live on two sites. Where the switch sits, and which location a business with no site sells from, were open.
+- Decision: **the switch is "Use my own website", in Website › Settings › Web address**, stored on the Organization (`usesOwnWebsite`), not on a site. Owner and Admin (`org:update`) change it; everyone else reads it. Turning it on asks first and says what happens.
+- While it is on: the business's Saroh site is served on no host (its Saroh address, its custom domain, previews, test releases, moved addresses), and no link to it is handed out (`siteOriginOf` is null, so social posts are refused with their own words). Editing and publishing still work. The Website screen's status says the site isn't shown because the business uses its own website.
+- The API reads the shop (products, stock, orders) and posts with no published site. The shop sells from the site's sells-from location, else the business's **main location: the oldest open one**. No location picker on the key or the switch for now (owner's choice); with no open location the shop answers 404.
+- API orders count toward the plan's order limit like the website's orders.
+- Rules: `apps/api.saroh.in/src/modules/sites/own-website.ts`, `site-origin.ts`; `apps/app.saroh.in/components/sites/settings/own-website-row.tsx`; `apps/app.saroh.in/lib/sites/site-status.ts`; `apps/api.saroh.in/src/modules/social/posts/site-not-live.ts`.

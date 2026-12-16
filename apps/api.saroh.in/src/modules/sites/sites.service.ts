@@ -558,6 +558,8 @@ export interface SiteCapabilities {
     manageSettings: boolean;
     /** Claim or connect a domain. */
     manageDomain: boolean;
+    /** Turn "Use my own website" on or off (DEC-296 B, `org:update`). */
+    manageOwnWebsite: boolean;
 }
 
 /**
@@ -1732,6 +1734,7 @@ export class SitesService {
                 approve: allows(ctx, "site:approve"),
                 manageSettings: allows(ctx, "site:update"),
                 manageDomain: allows(ctx, "domain:manage"),
+                manageOwnWebsite: allows(ctx, "org:update"),
             },
             /*
              * What publishing would change (#190). The editor's top bar and the

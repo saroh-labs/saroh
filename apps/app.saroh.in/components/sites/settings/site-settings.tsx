@@ -18,6 +18,7 @@ import {
 import type { SiteAddress } from "@/lib/sites/share-links";
 import type { VisitedLocation } from "@/lib/stores/storefronts";
 import { Group } from "@saroh/ui/settings-rows";
+import { OwnWebsiteRow } from "./own-website-row";
 import { PublishApprovalSection } from "./publish-approval-row";
 import { SellsFromRow } from "./sells-from-row";
 
@@ -130,7 +131,12 @@ export function SiteSettings({
                                 sheet={state.control("domain")}
                             />
                         }
-                    />
+                    >
+                        <OwnWebsiteRow
+                            on={site.usesOwnWebsite === true}
+                            canChange={site.can.manageOwnWebsite === true}
+                        />
+                    </AddressGroup>
                 ),
                 "search-and-sharing": (
                     <SearchSharingGroup

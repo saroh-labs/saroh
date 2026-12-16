@@ -894,6 +894,8 @@ export interface SiteCapabilities {
     approve: boolean;
     manageSettings: boolean;
     manageDomain: boolean;
+    /** "Use my own website" (DEC-296 B, `org:update`). Absent from an older API: no. */
+    manageOwnWebsite?: boolean;
 }
 
 /** A site's icon as Website › Settings reads it (DEC-124). */
