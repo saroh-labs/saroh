@@ -405,11 +405,18 @@ export class SitePreviewLinksService {
                 organizationId: true,
                 expiresAt: true,
                 revokedAt: true,
-                organization: { select: { lifecycleStatus: true } },
+                organization: {
+                    select: { lifecycleStatus: true, usesOwnWebsite: true },
+                },
             },
         });
-        // Offline with its business (#921): as if the link never was.
-        if (!link || !publicSiteOnline(link.organization.lifecycleStatus)) {
+        // Offline with its business (#921), or the business uses its own
+        // website (DEC-296 B): as if the link never was.
+        if (
+            !link ||
+            !publicSiteOnline(link.organization.lifecycleStatus) ||
+            link.organization.usesOwnWebsite
+        ) {
             throw new NotFoundException("No preview at this address");
         }
         const state = previewLinkState(link);

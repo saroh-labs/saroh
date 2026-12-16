@@ -30,11 +30,9 @@ import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { qrSourceFor } from "../sites/qr-source";
-import {
-    commerceOpen,
-    effectiveStorefront,
-    shopRolloutOn,
-} from "../sites/sells-from";
+import { commerceOpen, shopRolloutOn } from "../sites/sells-from";
+import type { ShopPlace } from "../sites/shop-place";
+import { shopAt } from "../sites/shop-place";
 import { soldOutRefundKey } from "../stock/reserve";
 import {
     ORDER_CLOSED_REFUNDING,
@@ -343,11 +341,12 @@ export class PublicCheckoutService {
     /**
      * {@link start} for whoever `accountOf` names, at a site of
      * `organizationId`: the session's account, or a storefront API guest
-     * (plan 2026-11-10-001, U7), whose order names no account. Read inside
-     * the shop's organization context.
+     * (plan 2026-11-10-001, U7), whose order names no account, at the
+     * place the API resolved (DEC-296 B). Read inside the shop's
+     * organization context.
      */
     async startAs(
-        siteId: string,
+        at: string | ShopPlace,
         organizationId: string,
         accountOf: () => Promise<SiteAccount>,
         clientHash: string,
@@ -355,7 +354,8 @@ export class PublicCheckoutService {
     ): Promise<CheckoutStarted> {
         if (!(await this.startLimiter.take(clientHash)))
             throw tooManyRequests();
-        return this.inShop(siteId, async (scope) => {
+        const siteId = typeof at === "string" ? at : at.siteId;
+        return this.inShop(at, async (scope) => {
             if (scope.organizationId !== organizationId) {
                 throw signedOut();
             }
@@ -510,10 +510,12 @@ export class PublicCheckoutService {
             // The QR code whose scan opened the page, if its address
             // still carried the tag: this site's own code or nothing, and
             // never a reason to refuse the order.
-            const sourceCode = await qrSourceFor(
-                { siteId, organizationId: scope.organizationId },
-                dto.source,
-            );
+            const sourceCode = siteId
+                ? await qrSourceFor(
+                      { siteId, organizationId: scope.organizationId },
+                      dto.source,
+                  )
+                : null;
             const orderId = await createCheckoutOrder(scope, account, {
                 lines,
                 type,
@@ -647,30 +649,27 @@ export class PublicCheckoutService {
         }
     }
 
-    /** The site, its business and every gate, then `fn` in its context. */
+    /** The site (or the API's place), its business and every gate, then `fn` in its context. */
     private async inShop<T>(
-        siteId: string,
+        at: string | ShopPlace,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        const site = await prisma.site.findFirst({
-            where: { id: siteId, deletedAt: null },
-            select: { organizationId: true, storefrontId: true },
-        });
-        if (!site) notFound();
-        const { organizationId } = site;
+        const shop = await shopAt(at);
+        if (!shop) notFound();
+        const { organizationId } = shop;
         if (!(await shopRolloutOn(organizationId))) notFound();
         // Public checkout is never module-gated off mid-payment: a payment
         // already started still lands through the webhook. Only new starts
         // ask whether Commerce is on.
         return runInOrgContext(organizationId, async () => {
             if (!(await commerceOpen(prisma, organizationId))) notFound();
-            const storefront = await effectiveStorefront(prisma, site);
+            const storefront = await shop.storefront();
             if (!storefront) notFound();
             // A move to a lower plan (#800): a paused website or location
             // takes no orders, and a paused product isn't sold here.
             const pause = await shopPause(
                 organizationId,
-                siteId,
+                shop.siteId,
                 storefront.id,
             );
             return fn({ organizationId, storefront, ...pause });

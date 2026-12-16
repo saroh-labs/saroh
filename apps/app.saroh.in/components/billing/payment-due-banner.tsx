@@ -4,10 +4,11 @@ import { IntentLink } from "@saroh/ui/intent-link";
 import { Notice } from "@saroh/ui/notice";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { ViewerDate } from "@/components/shared/dates/viewer-date";
 import type { BillingAccessView } from "@/lib/billing/access";
+import { closeBannerAction } from "@/lib/saroh-billing/banner-closed-actions";
 import { plansShown } from "@/lib/saroh-billing/plans-shown";
 import type { TokenBanner } from "@/lib/saroh-billing/token-view";
 
@@ -74,12 +75,18 @@ function BillBanner({
     why,
     words,
     action,
+    closeKey,
+    closed: closedOnAccount,
     at,
 }: TokenBanner & { at: "desk" | "phone" }) {
     const href = action === "pay" ? PAY_DUE_HREF : SET_UP_HREF;
     // On Plan and billing itself a plain hash link fires hashchange, which opens the sheet.
     const here = usePathname() === href.split("#")[0];
-    const closed = useClosed(why === "cardExpiring" ? words : null);
+    const closed = useClosed(
+        why === "cardExpiring" ? (closeKey ?? words) : null,
+        why === "cardExpiring" ? (closeKey ?? null) : null,
+        Boolean(closedOnAccount),
+    );
     if (closed.gone) return null;
     return (
         <Notice
@@ -130,30 +137,43 @@ function BillBanner({
 const CLOSED_PREFIX = "saroh:billing:banner-closed:";
 const CLOSED_EVENT = "saroh:billing:banner-closed";
 
-/** The storage key for a closable banner's words, or null when it can't be closed. */
-export function closedKey(words: string | null): string | null {
-    return words ? CLOSED_PREFIX + words : null;
+/** The browser storage key for a closable banner, or null when it can't be closed. */
+export function closedKey(id: string | null): string | null {
+    return id ? CLOSED_PREFIX + id : null;
 }
 
 /**
- * The card-expiry banner, once closed, stays closed on this device. Keyed
- * by its words, which carry the renewal date, so a later expiry shows
- * again. A per-viewer convenience: browser storage, and the banner still
- * draws (and closes for this visit) when storage refuses.
- * shortcut: per device, not per account; move to the API if owners ask
- * for it to follow them across devices.
+ * The card-expiry banner, once closed, stays closed for the person on
+ * every device (DEC-290). Keyed by the card and its renewal day
+ * (`account`), so a new card or a later renewal shows it again; an API
+ * from before the key leaves only its words, kept in this browser.
+ *
+ * Closing hides it here at once (browser storage, or for this visit when
+ * storage refuses), then keeps it on the account. Whenever it is closed
+ * here but the account doesn't say so (a write that failed, a close from
+ * before the API), the write is tried again, quietly: the banner is a
+ * reminder, and a failed write must never put it back or raise an error.
  */
-function useClosed(words: string | null) {
-    const key = closedKey(words);
+function useClosed(
+    id: string | null,
+    account: string | null,
+    closedOnAccount: boolean,
+) {
+    const key = closedKey(id);
     const [here, setHere] = useState(false);
     const kept = useSyncExternalStore(
         subscribeClosed,
         () => (key ? readClosed(key) : false),
         () => false,
     );
+    const closedHere = kept || here;
+    useEffect(() => {
+        if (!closedHere || !account || closedOnAccount) return;
+        closeBannerAction(account).catch(() => undefined);
+    }, [closedHere, account, closedOnAccount]);
     if (!key) return { gone: false, close: null };
     return {
-        gone: kept || here,
+        gone: closedOnAccount || closedHere,
         close: () => {
             try {
                 window.localStorage.setItem(key, "1");

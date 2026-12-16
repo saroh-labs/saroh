@@ -60,7 +60,7 @@ export async function takingNewActivity(
 
 export async function shopPause(
     organizationId: string,
-    siteId: string,
+    siteId: string | null,
     storeId: string | null,
 ): Promise<ShopPause> {
     const { open, demo } = await activityOf(organizationId);
@@ -71,7 +71,7 @@ export async function shopPause(
     return {
         kept: keptByCut(paused.products),
         takingOrders:
-            !paused.siteIds.has(siteId) &&
+            !(siteId !== null && paused.siteIds.has(siteId)) &&
             !(storeId !== null && paused.storeIds.has(storeId)),
     };
 }

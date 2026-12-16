@@ -17,11 +17,9 @@ import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { sellUnit } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
 import { variantWidths } from "../media/variants";
-import {
-    commerceOpen,
-    effectiveStorefront,
-    shopRolloutOn,
-} from "../sites/sells-from";
+import { commerceOpen, shopRolloutOn } from "../sites/sells-from";
+import type { ShopPlace } from "../sites/shop-place";
+import { shopAt } from "../sites/shop-place";
 import { businessTracksStock } from "../stock/tracking";
 import { collectionOnSale } from "./grid-collection";
 import type { GridQuery } from "./product-grid";
@@ -148,6 +146,9 @@ function photoSizes(row: ImageRow): {
 }
 
 /** Where the shop reads from, once every gate has passed. */
+/** The site's id (its own shop), or the place the storefront API resolved. */
+type ShopAt = string | ShopPlace;
+
 interface ShopScope {
     organizationId: string;
     storefront: { id: string; name: string };
@@ -367,12 +368,12 @@ export class PublicCatalogueService {
      * grid (G12), the products `grid` asks for, at most its count.
      */
     async list(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         grid: GridQuery | null = null,
         sort: ShopSort | null = null,
     ): Promise<PublicCatalogue> {
-        return this.inShop(siteId, callerHash, async (scope) => {
+        return this.inShop(at, callerHash, async (scope) => {
             if (grid) {
                 return {
                     storefront: { name: scope.storefront.name },
@@ -421,16 +422,17 @@ export class PublicCatalogueService {
      * the list.
      */
     async stock(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         now: number = Date.now(),
     ): Promise<PublicShopStock> {
-        this.limit(siteId, callerHash);
+        this.limit(at, callerHash);
         // The gates are inside what is kept, so a poll costs no query at
-        // all while the answer is fresh.
+        // all while the answer is fresh. The API's answer is kept apart
+        // from the site's: its store may differ.
         return this.kept.get(
-            siteId,
-            () => this.scoped(siteId, (scope) => this.stockOf(scope)),
+            typeof at === "string" ? at : `org:${at.organizationId}`,
+            () => this.scoped(at, (scope) => this.stockOf(scope)),
             now,
         );
     }
@@ -616,11 +618,11 @@ export class PublicCatalogueService {
 
     /** One product sold at the site's storefront, by its address. */
     async product(
-        siteId: string,
+        at: ShopAt,
         slug: string,
         callerHash: string | undefined,
     ): Promise<PublicProduct> {
-        return this.inShop(siteId, callerHash, async (scope) => {
+        return this.inShop(at, callerHash, async (scope) => {
             const p = await prisma.product.findFirst({
                 where: {
                     organizationId: scope.organizationId,
@@ -801,19 +803,25 @@ export class PublicCatalogueService {
      * business's RLS context with the storefront it sells from.
      */
     private async inShop<T>(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        this.limit(siteId, callerHash);
-        return this.scoped(siteId, fn);
+        this.limit(at, callerHash);
+        return this.scoped(at, fn);
     }
 
     /** The per-visitor limit: a 429 past it. */
-    private limit(siteId: string, callerHash: string | undefined): void {
+    private limit(at: ShopAt, callerHash: string | undefined): void {
         // A caller the platform gives no address for shares one bucket per
-        // site, as the other public reads do.
-        if (!this.limiter.take(callerHash ?? `site:${siteId}`)) {
+        // site, as the other public reads do; per business without one.
+        const shared =
+            typeof at === "string"
+                ? `site:${at}`
+                : at.siteId
+                  ? `site:${at.siteId}`
+                  : `org:${at.organizationId}`;
+        if (!this.limiter.take(callerHash ?? shared)) {
             throw new HttpException(
                 "Too many requests. Try again shortly.",
                 429,
@@ -821,17 +829,14 @@ export class PublicCatalogueService {
         }
     }
 
-    /** The site, its business and every gate, then `fn` in its context. */
+    /** The site (or the API's place), its business and every gate, then `fn` in its context. */
     private async scoped<T>(
-        siteId: string,
+        at: ShopAt,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        const site = await prisma.site.findFirst({
-            where: { id: siteId, deletedAt: null },
-            select: { organizationId: true, storefrontId: true },
-        });
-        if (!site) notFound();
-        const { organizationId } = site;
+        const shop = await shopAt(at);
+        if (!shop) notFound();
+        const { organizationId } = shop;
         if (!(await shopRolloutOn(organizationId))) notFound();
 
         return runInOrgContext(organizationId, async () => {
@@ -840,7 +845,7 @@ export class PublicCatalogueService {
             // Product grid.
             if (!(await commerceOpen(prisma, organizationId))) notFound();
             if (!(await commerceRolledOut(organizationId))) notFound();
-            const storefront = await effectiveStorefront(prisma, site);
+            const storefront = await shop.storefront();
             if (!storefront) notFound();
             const paused = await overLimit.pausedNow(organizationId);
             const kept: Prisma.ProductWhereInput = keptByCut(

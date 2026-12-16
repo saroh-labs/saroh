@@ -23,6 +23,7 @@ import {
     sourceLabel,
 } from "@/lib/billing-words";
 import { plural } from "@/lib/format";
+import { providerName } from "@/lib/what-they-see";
 
 import { businessBillingHref } from "./action-list";
 import { RazorpayId } from "./razorpay-id";
@@ -279,7 +280,7 @@ function PaymentCell({ row }: { row: SarohInvoiceRow }) {
             {row.amountMismatch && row.providerAmountPaise !== null ? (
                 <div>
                     <Badge variant="warning" className="whitespace-normal">
-                        Razorpay took{" "}
+                        {providerName(row.provider)} took{" "}
                         {formatPaise(row.providerAmountPaise, row.currency)}
                     </Badge>
                 </div>

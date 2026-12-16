@@ -226,10 +226,6 @@ describe("storefront reads (publishable key)", () => {
         expect(read.body.data).toEqual([
             expect.objectContaining({ id: org.serviceId, hostedUrl: null }),
         ]);
-        // Posts and the shop still need a published site, and say so.
-        const posts = await call("GET", `/v1/storefront/${pk.token}/posts`);
-        expect(posts.status).toBe(404);
-        expect(posts.body.error?.message).toMatch(/services and plans don't/);
     });
 
     it("lists services for a business with no site at all (DEC-296)", async () => {

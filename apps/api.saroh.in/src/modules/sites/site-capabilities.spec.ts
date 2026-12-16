@@ -15,6 +15,7 @@ function capabilitiesFor(role: Parameters<typeof can>[0]) {
         approve: can(role, "site:approve"),
         manageSettings: can(role, "site:update"),
         manageDomain: can(role, "domain:manage"),
+        manageOwnWebsite: can(role, "org:update"),
     };
 }
 
@@ -27,6 +28,7 @@ describe("what each role may do with a site (#275)", () => {
             approve: true,
             manageSettings: true,
             manageDomain: true,
+            manageOwnWebsite: true,
         });
     });
 
@@ -37,6 +39,7 @@ describe("what each role may do with a site (#275)", () => {
     it("gives a MEMBER nothing but the read the site page already allows", () => {
         // Every capability here is a write or a verdict. A MEMBER may look.
         expect(Object.values(capabilitiesFor("MEMBER"))).toEqual([
+            false,
             false,
             false,
             false,
@@ -54,6 +57,7 @@ describe("what each role may do with a site (#275)", () => {
             approve: true,
             manageSettings: false,
             manageDomain: false,
+            manageOwnWebsite: false,
         });
     });
 

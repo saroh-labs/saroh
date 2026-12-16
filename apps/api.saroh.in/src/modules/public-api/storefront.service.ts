@@ -31,12 +31,12 @@ import { hashPayToken } from "../invoices/pay-token";
 import type { CheckoutStartDto } from "../orders/checkout.dto";
 import { PublicCheckoutService } from "../orders/public-checkout.service";
 import { publicSiteOnlineFor } from "../organizations/organization-lifecycle.gate";
-import { publicSiteOnline } from "../organizations/organization-lifecycle.policy";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import type { CreateIntentResult } from "../payments/payments.service";
 import { PublicInvoicesService } from "../payments/public-invoices.service";
 import { PublicCatalogueService } from "../products/public-catalogue.service";
-import { effectiveStorefront } from "../sites/sells-from";
+import { mainStorefront } from "../sites/sells-from";
+import type { ShopPlace } from "../sites/shop-place";
 import { siteOriginOf } from "../sites/site-origin";
 import { SitesService } from "../sites/sites.service";
 import { PublicPlansService } from "../subscriptions/public-plans.service";
@@ -163,7 +163,7 @@ function postView(snapshot: unknown, origin: string | null) {
 /**
  * The storefront API (plan 2026-11-10-001, U7) over the same services the
  * business's own Saroh site reads through `/public/*`. The business is the
- * key's or token's; its site is its first published one, the one its
+ * key's or token's; its site is its first one, published first, the one its
  * links lead to (`siteOriginOf`). Every id a caller sends is checked
  * against that business before a service sees it.
  */
@@ -179,60 +179,72 @@ export class StorefrontService {
         private readonly checkout: PublicCheckoutService,
     ) {}
 
-    /** The business's published, online site and where it lives. */
-    private async site(
-        organizationId: string,
-    ): Promise<{ id: string; origin: string | null }> {
-        const site = await prisma.site.findFirst({
-            where: {
-                organizationId,
-                deletedAt: null,
-                currentPublicationId: { not: null },
-            },
-            orderBy: { createdAt: "asc" },
-            select: {
-                id: true,
-                organization: { select: { lifecycleStatus: true } },
-            },
-        });
-        if (!site || !publicSiteOnline(site.organization.lifecycleStatus)) {
-            throw notFound(
-                "This business has no published Saroh website. Products and posts need one for now; services and plans don't.",
-            );
+    /**
+     * The business's site whether or not it's published, or none (DEC-296):
+     * the API answers without a published Saroh website. The published one
+     * first, the one its links lead to; its origin only when it's
+     * published, so the API never links to a page nobody can open. An
+     * offline business still answers nothing.
+     */
+    private async siteIfAny(organizationId: string): Promise<{
+        id: string;
+        origin: string | null;
+        storefrontId: string | null;
+    } | null> {
+        if (!(await publicSiteOnlineFor(organizationId))) {
+            throw notFound("This business isn't taking anything new.");
         }
+        // As `siteOriginOf` picks: the oldest published site, else the oldest.
+        const oldest = (published: boolean) =>
+            prisma.site.findFirst({
+                where: {
+                    organizationId,
+                    deletedAt: null,
+                    ...(published
+                        ? { currentPublicationId: { not: null } }
+                        : {}),
+                },
+                orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+                select: {
+                    id: true,
+                    currentPublicationId: true,
+                    storefrontId: true,
+                },
+            });
+        const site = (await oldest(true)) ?? (await oldest(false));
+        if (!site) return null;
         return {
             id: site.id,
-            origin: await siteOriginOf(organizationId, { siteId: site.id }),
+            storefrontId: site.storefrontId,
+            origin: site.currentPublicationId
+                ? await siteOriginOf(organizationId, { siteId: site.id })
+                : null,
         };
     }
 
     /**
-     * The business's site whether or not it's published, or none (DEC-296):
-     * services and plans answer without a published Saroh website. The
-     * published one first, as `site()` picks it; its origin only when it's
-     * published, so the API never links to a page nobody can open. An
-     * offline business still answers nothing.
+     * Where the API sells (DEC-296 B), with or without a Saroh website: the
+     * site's sells-from store, else the business's oldest open one.
      */
-    private async siteIfAny(
+    private async shop(
         organizationId: string,
-    ): Promise<{ id: string; origin: string | null } | null> {
-        if (!(await publicSiteOnlineFor(organizationId))) {
-            throw notFound("This business isn't taking anything new.");
+    ): Promise<ShopPlace & { origin: string | null }> {
+        const site = await this.siteIfAny(organizationId);
+        const storefront = await mainStorefront(
+            prisma,
+            organizationId,
+            site?.storefrontId ?? null,
+        );
+        if (!storefront) {
+            throw notFound(
+                "This business has no open location to sell from. Add one in Saroh to sell through the API.",
+            );
         }
-        const site = await prisma.site.findFirst({
-            where: { organizationId, deletedAt: null },
-            orderBy: [
-                { currentPublicationId: { sort: "asc", nulls: "last" } },
-                { createdAt: "asc" },
-            ],
-            select: { id: true, currentPublicationId: true },
-        });
-        if (!site) return null;
         return {
-            id: site.id,
-            origin: site.currentPublicationId
-                ? await siteOriginOf(organizationId, { siteId: site.id })
-                : null,
+            organizationId,
+            storefront,
+            siteId: site?.id ?? null,
+            origin: site?.origin ?? null,
         };
     }
 
@@ -260,8 +272,8 @@ export class StorefrontService {
         q: PageQuery,
         visitor: string | undefined,
     ) {
-        const site = await this.site(organizationId);
-        const list = await this.catalogue.list(site.id, visitor);
+        const shop = await this.shop(organizationId);
+        const list = await this.catalogue.list(shop, visitor);
         const ids = await this.productIdsOf(
             organizationId,
             list.products.map((p) => p.listingId),
@@ -283,7 +295,7 @@ export class StorefrontService {
                     priceFrom: p.priceFrom,
                     image: p.image && { url: p.image.url, alt: p.image.alt },
                     soldOut: p.soldOut,
-                    hostedUrl: productUrl(site.origin, p.slug),
+                    hostedUrl: productUrl(shop.origin, p.slug),
                 }),
             ),
             storefront: { name: list.storefront.name },
@@ -295,8 +307,8 @@ export class StorefrontService {
         slug: string,
         visitor: string | undefined,
     ) {
-        const site = await this.site(organizationId);
-        const p = await this.catalogue.product(site.id, slug, visitor);
+        const shop = await this.shop(organizationId);
+        const p = await this.catalogue.product(shop, slug, visitor);
         return {
             id: p.productId,
             slug: p.slug,
@@ -314,7 +326,7 @@ export class StorefrontService {
                 price: v.price === null ? null : toMoney(v.price, p.currency),
                 soldOut: v.stock === "SOLD_OUT",
             })),
-            hostedUrl: productUrl(site.origin, p.slug),
+            hostedUrl: productUrl(shop.origin, p.slug),
         };
     }
 
@@ -323,8 +335,8 @@ export class StorefrontService {
         q: PageQuery,
         visitor: string | undefined,
     ) {
-        const site = await this.site(organizationId);
-        const { items } = await this.catalogue.stock(site.id, visitor);
+        const shop = await this.shop(organizationId);
+        const { items } = await this.catalogue.stock(shop, visitor);
         const ids = await this.productIdsOf(
             organizationId,
             items.map((i) => i.listingId),
@@ -431,10 +443,12 @@ export class StorefrontService {
     }
 
     async posts(organizationId: string, q: PageQuery) {
-        const site = await this.site(organizationId);
-        const { posts } = await this.sites.getPublicPosts(site.id);
+        const site = await this.siteIfAny(organizationId);
+        const { posts } = site
+            ? await this.sites.getPublicPosts(site.id, { ownWebsiteToo: true })
+            : { posts: [] };
         return pageList(
-            posts.map((snapshot) => postView(snapshot, site.origin)),
+            posts.map((snapshot) => postView(snapshot, site?.origin ?? null)),
             q,
             (p) => p.slug,
             ({ content: _content, ...card }) => card,
@@ -442,8 +456,11 @@ export class StorefrontService {
     }
 
     async post(organizationId: string, slug: string) {
-        const site = await this.site(organizationId);
-        const { snapshot } = await this.sites.getPublicPost(site.id, slug);
+        const site = await this.siteIfAny(organizationId);
+        if (!site) throw notFound("Post not found.");
+        const { snapshot } = await this.sites.getPublicPost(site.id, slug, {
+            ownWebsiteToo: true,
+        });
         return postView(snapshot, site.origin);
     }
 
@@ -575,10 +592,10 @@ export class StorefrontService {
         ) {
             throw paymentsUnavailable();
         }
-        const site = await this.site(organizationId);
+        const shop = await this.shop(organizationId);
         const { first, last } = splitName(body.name);
         const dto = {
-            lines: await this.bagLines(site.id, body.lines),
+            lines: await this.bagLines(shop.storefront.id, body.lines),
             fulfilment: body.fulfilment.toUpperCase(),
             address: body.address,
             payment,
@@ -590,7 +607,7 @@ export class StorefrontService {
             returnPath: body.returnPath,
         } as CheckoutStartDto;
         const started = await this.checkout.startAs(
-            site.id,
+            shop,
             organizationId,
             async () => {
                 // Not on the checkout's transaction: the contact stays even if
@@ -640,28 +657,21 @@ export class StorefrontService {
         };
     }
 
-    /** The bag as the checkout takes it: each product's listing at the site's storefront. */
-    private async bagLines(siteId: string, lines: OrderBody["lines"]) {
-        const site = await prisma.site.findFirst({
-            where: { id: siteId },
-            select: { organizationId: true, storefrontId: true },
+    /** The bag as the checkout takes it: each product's listing at the shop's store. */
+    private async bagLines(storeId: string, lines: OrderBody["lines"]) {
+        const listings = await prisma.productListing.findMany({
+            where: {
+                storeId,
+                productId: { in: lines.map((l) => l.productId) },
+            },
+            select: { id: true, productId: true },
         });
-        const store = site && (await effectiveStorefront(prisma, site));
-        const listings = store
-            ? await prisma.productListing.findMany({
-                  where: {
-                      storeId: store.id,
-                      productId: { in: lines.map((l) => l.productId) },
-                  },
-                  select: { id: true, productId: true },
-              })
-            : [];
         const listingOf = new Map(listings.map((l) => [l.productId, l.id]));
         return lines.map((line, i) => {
             const listingId = listingOf.get(line.productId);
             if (!listingId) {
                 throw invalid(
-                    `body.lines.${i}.productId: This product isn't sold on this site.`,
+                    `body.lines.${i}.productId: This product isn't sold here.`,
                 );
             }
             return {

@@ -17,6 +17,7 @@ import {
 } from "@/lib/billing-filters";
 import type { BillingCounts } from "@/lib/billing-words";
 import { monthLabel, recentMonths } from "@/lib/billing-words";
+import { planTaxed } from "@/lib/plan-money";
 
 import { BillingTabs } from "./billing-tabs";
 
@@ -107,16 +108,19 @@ function TabFilters({
                         })),
                     ]}
                 />
-                <ListFilter
-                    label="Buyer GSTIN"
-                    value={query.gstin ?? ""}
-                    onValueChange={(gstin) => set({ gstin })}
-                    options={[
-                        { value: "", label: "With or without a GSTIN" },
-                        { value: "yes", label: "With a GSTIN" },
-                        { value: "no", label: "Without a GSTIN" },
-                    ]}
-                />
+                {/* GSTIN only where Saroh's invoices carry GST: not on Global. */}
+                {planTaxed() && (
+                    <ListFilter
+                        label="Buyer GSTIN"
+                        value={query.gstin ?? ""}
+                        onValueChange={(gstin) => set({ gstin })}
+                        options={[
+                            { value: "", label: "With or without a GSTIN" },
+                            { value: "yes", label: "With a GSTIN" },
+                            { value: "no", label: "Without a GSTIN" },
+                        ]}
+                    />
+                )}
             </>
         );
     }

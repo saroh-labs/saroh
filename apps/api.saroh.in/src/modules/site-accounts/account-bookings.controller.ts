@@ -42,9 +42,19 @@ import { RelayContext } from "./site-relay";
  * minute is room for a busy page, not for a scraper. Exported so a spec can
  * spend it.
  */
+export const OWN_STARTS_PER_MINUTE = 30;
 export const ownStartsLimiter = new SharedRateLimiter(
     "site-bookings-mine",
-    30,
+    OWN_STARTS_PER_MINUTE,
+    60_000,
+);
+/**
+ * The same reads per signed-in account (C1-2, DEC-302), so one account
+ * can't read past the limit by changing the relayed address.
+ */
+export const ownStartsAccountLimiter = new SharedRateLimiter(
+    "site-bookings-mine-account",
+    OWN_STARTS_PER_MINUTE,
     60_000,
 );
 
@@ -161,8 +171,8 @@ export class AccountBookingsController {
      * two weeks, so the booking page can mark them before the press. Behind
      * the customer session, not the account-area switch: booking needs
      * sign-in whether or not the account area is on. Limited per visitor
-     * (the relayed client address) in Redis; past it, the busy answer, and
-     * the page carries on without marks.
+     * (the relayed client address) and per account in Redis; past either,
+     * the busy answer, and the page carries on without marks.
      */
     @Get("bookings/mine")
     @Header("Cache-Control", "no-store")
@@ -171,7 +181,12 @@ export class AccountBookingsController {
         @RelayContext() relay: SiteRelay,
         @Query() query: AccountOwnStartsQueryDto,
     ): Promise<{ starts: OwnStart[] }> {
-        if (!(await ownStartsLimiter.take(relay.clientHash))) {
+        if (
+            !(await ownStartsLimiter.take(relay.clientHash)) ||
+            !(await ownStartsAccountLimiter.take(
+                `${customer.organizationId}:${customer.accountId}`,
+            ))
+        ) {
             throw new HttpException(
                 "Too many requests. Try again shortly.",
                 HttpStatus.TOO_MANY_REQUESTS,

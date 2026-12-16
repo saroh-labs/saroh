@@ -71,7 +71,9 @@ export async function siteMovedTo(
                     organizationId: true,
                     subdomain: true,
                     deletedAt: true,
-                    organization: { select: { lifecycleStatus: true } },
+                    organization: {
+                        select: { lifecycleStatus: true, usesOwnWebsite: true },
+                    },
                 },
             },
         },
@@ -81,6 +83,8 @@ export async function siteMovedTo(
     if (site.deletedAt) notFound();
     // Offline with its business (#921): an old address leads nowhere.
     if (!publicSiteOnline(site.organization.lifecycleStatus)) notFound();
+    // "Use my own website" (DEC-296 B): nowhere to forward to.
+    if (site.organization.usesOwnWebsite) notFound();
 
     const domain = await db.domain.findFirst({
         where: {

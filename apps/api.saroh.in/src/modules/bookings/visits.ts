@@ -17,7 +17,7 @@ import { gstInsideOrder } from "../invoices/order-invoice";
 import { loadTaxProfile } from "../invoices/order-invoicing";
 import { fromCents } from "../orders/order-pricing";
 import { emitWebhook } from "../outbound-webhooks/emitter";
-import { commerceOpen, effectiveStorefront } from "../sites/sells-from";
+import { commerceOpen, mainStorefront } from "../sites/sells-from";
 import { storefrontCurrency } from "../stores/currency";
 import { isValidSlotStart } from "./availability";
 import {
@@ -83,22 +83,21 @@ export async function treatmentStorefront(
     // Its order lives in Commerce: switched off, there is nowhere to sell
     // it that the business can see (DEC-057).
     if (!(await commerceOpen(db, service.organizationId))) return null;
-    if (service.siteId) {
-        const site = await db.site.findFirst({
-            where: {
-                id: service.siteId,
-                organizationId: service.organizationId,
-            },
-            select: { organizationId: true, storefrontId: true },
-        });
-        const sellsFrom = site ? await effectiveStorefront(db, site) : null;
-        if (sellsFrom) return { id: sellsFrom.id };
-    }
-    return db.store.findFirst({
-        where: { organizationId: service.organizationId, deletedAt: null },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true },
-    });
+    const site = service.siteId
+        ? await db.site.findFirst({
+              where: {
+                  id: service.siteId,
+                  organizationId: service.organizationId,
+              },
+              select: { storefrontId: true },
+          })
+        : null;
+    const store = await mainStorefront(
+        db,
+        service.organizationId,
+        site?.storefrontId ?? null,
+    );
+    return store && { id: store.id };
 }
 
 /**

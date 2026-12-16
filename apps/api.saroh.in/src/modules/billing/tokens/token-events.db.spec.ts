@@ -42,6 +42,7 @@ import {
     paymentPayload,
     tokenPayload,
 } from "./fake-webhooks";
+import { failPendingSetupInTx } from "./tokens";
 
 const VERSION = 931;
 const T7 = ist("2030-07-09", 1);
@@ -526,6 +527,50 @@ describe("token events (billing map U9)", () => {
         expect(await mandateOf(token.id)).toMatchObject({ status: "ACTIVE" });
         const [after] = await renewalBills(b.organizationId);
         expect(after).toMatchObject({ collectBy: "AUTOPAY" });
+    });
+
+    it("token.confirmed after Saroh failed its setup: that live token is cancelled once (#1539 d)", async () => {
+        const b = await monthlyOnTokens(rows.get("b:month")!);
+        const { row, tokenId } = await pendingSetup(b);
+        await prisma.$transaction((tx) =>
+            failPendingSetupInTx(tx, row.id, "setup_expired", T7),
+        );
+        for (const at of [T5, T2]) {
+            await send(w, "token.confirmed", tokenPayload({ id: tokenId }), {
+                now: at,
+            });
+        }
+        expect(await mandateOf(row.id)).toMatchObject({
+            status: "FAILED",
+            isCurrent: false,
+            cancelRequestedAt: T5,
+        });
+        expect((await tokenJobs(row.id)).map((j) => j.type)).toEqual([
+            "billing.token.cancel",
+        ]);
+        await w.cancel.cancel(row.id, T2);
+        expect(await mandateOf(row.id)).toMatchObject({
+            status: "CANCELLED",
+        });
+        expect(
+            w.fake.tokens.calls.filter((c) => c.op === "cancelToken"),
+        ).toHaveLength(1);
+    });
+
+    it("token.confirmed for a token already cancelled: nothing queued", async () => {
+        const b = await monthlyOnTokens(rows.get("b:month")!);
+        const token = await liveToken(w, b, 20_000);
+        const id = token.providerTokenId!;
+        await send(
+            w,
+            "token.cancelled",
+            tokenPayload({ id, status: "cancelled" }),
+            {
+                now: T7,
+            },
+        );
+        await send(w, "token.confirmed", tokenPayload({ id }), { now: T5 });
+        expect(await tokenJobs(token.id)).toEqual([]);
     });
 
     it("a stale token.confirmed after token.cancelled is ignored", async () => {

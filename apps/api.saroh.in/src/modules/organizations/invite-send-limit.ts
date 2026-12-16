@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { createHash } from "node:crypto";
 
+import { mailboxKey } from "../../common/mailbox-key";
 import { env } from "../../env";
 import type { OwnerAlert } from "../ai/ops/owner-alert";
 import { OwnerAlertSender } from "../ai/ops/owner-alert";
@@ -49,23 +50,8 @@ function defaultWindows(): InviteWindows {
     };
 }
 
-/**
- * One address however it is written: lower-case, no `+tag`, and for Gmail
- * no dots (07 F4), so `x+1@` and `x.y@gmail.com` don't buy a fresh budget.
- */
-export function inviteAddressKey(email: string): string {
-    // Quotes around the local part name the same mailbox (`"x"@a` is `x@a`).
-    const lower = email.trim().toLowerCase().replaceAll('"', "");
-    const at = lower.lastIndexOf("@");
-    if (at < 1) return lower;
-    let local = lower.slice(0, at).split("+")[0] || lower.slice(0, at);
-    let domain = lower.slice(at + 1);
-    if (domain === "gmail.com" || domain === "googlemail.com") {
-        local = local.replaceAll(".", "");
-        domain = "gmail.com";
-    }
-    return `${local}@${domain}`;
-}
+/** One address however it is written (07 F4): {@link mailboxKey}. */
+export const inviteAddressKey = mailboxKey;
 
 const hashed = (value: string) =>
     createHash("sha256").update(value).digest("hex");

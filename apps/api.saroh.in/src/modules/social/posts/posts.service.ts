@@ -35,6 +35,7 @@ import type { PostAction, PostInputDto, PostListQueryDto } from "./dto";
 import { drawAndStore, removePicture } from "./picture";
 import type { PostRow, PostView } from "./post-view";
 import { captionsOf, POST_SELECT, postView } from "./post-view";
+import { siteNotLive } from "./site-not-live";
 
 /** How soon a scheduled post may go out, and how far ahead. */
 export const MIN_AHEAD_MS = 2 * 60_000;
@@ -405,13 +406,7 @@ export class SocialPostsService {
         }
         await assertConnected(prisma, org, draft.channels);
         const origin = await siteOriginOf(org);
-        if (!origin) {
-            throw new ConflictException({
-                message:
-                    "Your website isn't live yet. Put it live first: posts link to it.",
-                details: { code: "SOCIAL_NOT_PUBLIC" },
-            });
-        }
+        if (!origin) throw await siteNotLive(org);
         const link = trackedLink(origin, draft.linkPath ?? "/", ref);
         for (const kind of draft.channels) {
             const own = draft.captions[kind];

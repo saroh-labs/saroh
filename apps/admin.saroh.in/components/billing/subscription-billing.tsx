@@ -19,6 +19,7 @@ import {
     istDate,
     istDateTime,
 } from "@/lib/billing-words";
+import { providerName } from "@/lib/what-they-see";
 
 import { RecordRefund } from "./billing-controls";
 import { RazorpayId } from "./razorpay-id";
@@ -215,7 +216,7 @@ function InvoiceItem({
             {invoice.amountMismatch && invoice.providerAmountPaise !== null ? (
                 <div>
                     <Badge variant="warning">
-                        Razorpay took{" "}
+                        {providerName(invoice.provider)} took{" "}
                         {formatPaise(
                             invoice.providerAmountPaise,
                             invoice.currency,

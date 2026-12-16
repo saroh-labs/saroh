@@ -894,6 +894,8 @@ export interface SiteCapabilities {
     approve: boolean;
     manageSettings: boolean;
     manageDomain: boolean;
+    /** "Use my own website" (DEC-296 B, `org:update`). Absent from an older API: no. */
+    manageOwnWebsite?: boolean;
 }
 
 /** A site's icon as Website › Settings reads it (DEC-124). */
@@ -971,6 +973,16 @@ export interface SiteDetail extends SiteSummary {
      * isn't live yet (P4). Absent from an older API: not said.
      */
     shopAwaitsSellsFrom?: boolean;
+    /**
+     * The business uses its own website (DEC-296 B): this site is served
+     * nowhere. Absent from an older API: off.
+     */
+    usesOwnWebsite?: boolean;
+    /**
+     * The business may turn "Use my own website" on: its storefront API is
+     * on. Absent from an older API: no.
+     */
+    ownWebsiteOffered?: boolean;
     /**
      * The module pages this caller could add now (G14): kinds whose module is
      * on and that the site doesn't have yet, in menu order. Empty without

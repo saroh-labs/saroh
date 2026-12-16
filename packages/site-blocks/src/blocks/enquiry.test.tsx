@@ -202,6 +202,11 @@ describe("the Contact page's form, signed in (A13)", () => {
         });
         await send();
         expect(await screen.findByText(/try again tomorrow/)).toBeTruthy();
+        refuse({ reason: "form_day_limit" });
+        await send();
+        expect(
+            await screen.findByText(/This form can't take more messages today/),
+        ).toBeTruthy();
         refuse({});
         await send();
         expect(await screen.findByText(/wait a moment/)).toBeTruthy();

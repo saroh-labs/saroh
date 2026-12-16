@@ -398,6 +398,27 @@ describe("changing the sign-in email", () => {
         expect(sixth.body.error.details).toMatchObject({ reason: "limit" });
     });
 
+    it("counts one mailbox's +tags as one new address, and sends each code to the address as typed (LA3-5)", async () => {
+        const biz = await business();
+        const me = await signIn(biz.host);
+        const base = `tagged-${next()}`;
+        for (let i = 0; i < 6; i++) {
+            const to = `${base}+${i}@example.in`;
+            const res = await call(
+                "POST",
+                "/public/site-accounts/me/email/code",
+                {
+                    host: biz.host,
+                    token: me.token,
+                    address: `203.0.113.${60 + i}`,
+                    body: { email: to },
+                },
+            );
+            expect(res.status).toBe(202);
+            expect(lastCode(to)).toBeDefined();
+        }
+    });
+
     it("sends one address at most 20 change codes a day, whichever accounts ask", async () => {
         const biz = await business();
         const victim = `victim-${next()}@example.in`;

@@ -94,6 +94,7 @@ export function AddressGroup({
     domain,
     siteId,
     onAddressChanged,
+    children,
 }: {
     /** The site, for its QR code; without it the QR button is left out. */
     siteId?: string;
@@ -103,6 +104,8 @@ export function AddressGroup({
     /** For a caller that holds the address itself (the editor's sheet). */
     onAddressChanged?: () => void;
     domain?: React.ReactNode;
+    /** More of the group under the domain ("Use my own website"). */
+    children?: React.ReactNode;
 }) {
     return (
         <Group id="address" title="Web address">
@@ -172,6 +175,7 @@ export function AddressGroup({
                     {domain}
                 </Section>
             ) : null}
+            {children}
         </Group>
     );
 }

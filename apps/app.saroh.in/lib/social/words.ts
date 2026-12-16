@@ -129,14 +129,16 @@ export const POST_WORDS = {
     pickElse: "Pick something else",
     pickElseDesk: "Or pick something else you sell",
     yourPostsCount: (n: number) => `Your posts (${formatNumber(n)})`,
-    liveWhere: (kind: ShareItemKind) =>
-        kind === "product" || kind === "offer"
-            ? "live on your shop"
-            : kind === "post"
-              ? "live on your blog"
-              : kind === "own"
-                ? "on your website"
-                : "live on your booking page",
+    liveWhere: (kind: ShareItemKind, ownWebsite = false) =>
+        ownWebsite
+            ? "on your own website"
+            : kind === "product" || kind === "offer"
+              ? "live on your shop"
+              : kind === "post"
+                ? "live on your blog"
+                : kind === "own"
+                  ? "on your website"
+                  : "live on your booking page",
 } as const;
 
 /** The pick step's chips, short enough for a row (BPick*). */

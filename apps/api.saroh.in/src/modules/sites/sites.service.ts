@@ -87,6 +87,7 @@ import {
     publicModulePageStates,
     routeModuleStates,
 } from "./module-pages";
+import { ownWebsiteAvailable } from "./own-website";
 import type { ModulePageKind } from "./page-kinds";
 import { isModulePageKind, MODULE_PAGE_DEFAULTS } from "./page-kinds";
 import { starterSections } from "./page-starters";
@@ -558,6 +559,8 @@ export interface SiteCapabilities {
     manageSettings: boolean;
     /** Claim or connect a domain. */
     manageDomain: boolean;
+    /** Turn "Use my own website" on or off (DEC-296 B, `org:update`). */
+    manageOwnWebsite: boolean;
 }
 
 /**
@@ -741,6 +744,16 @@ export interface SiteDetailView {
      * False whenever the shop isn't open for the business (DEC-057).
      */
     shopAwaitsSellsFrom: boolean;
+    /**
+     * The business uses its own website (DEC-296 B): this site is served
+     * nowhere, published or not. A business setting, read with the site.
+     */
+    usesOwnWebsite: boolean;
+    /**
+     * The business may turn "Use my own website" on: the storefront API is
+     * on for it (`ownWebsiteAvailable`).
+     */
+    ownWebsiteOffered: boolean;
 }
 
 /**
@@ -1108,6 +1121,13 @@ function sanitizedFooter(footer: SiteFooter | null): SiteFooter | null {
               ...(footer.layout === "left" ? { layout: footer.layout } : {}),
           }
         : null;
+}
+
+/** The business filter on public post reads: online, and not on its own website unless asked. */
+function postsOrganization(opts: { ownWebsiteToo?: boolean }) {
+    return opts.ownWebsiteToo
+        ? SITE_ONLINE_ORGANIZATION
+        : { ...SITE_ONLINE_ORGANIZATION, usesOwnWebsite: false };
 }
 
 @Injectable()
@@ -1637,6 +1657,7 @@ export class SitesService {
                 // publication rather than stamped on the Site, so it cannot
                 // drift from the publication history it describes.
                 currentPublication: { select: { publishedAt: true } },
+                organization: { select: { usesOwnWebsite: true } },
                 pages: {
                     // Not filtered: this is the EDITOR's list, and a merchant
                     // cannot unhide a page they cannot see.
@@ -1687,6 +1708,7 @@ export class SitesService {
             pages,
             iconUrl,
             iconMediaId,
+            organization,
             ...rest
         } = site;
         const pending = await this.pendingSectionChanges([site.id]);
@@ -1725,6 +1747,7 @@ export class SitesService {
                 approve: allows(ctx, "site:approve"),
                 manageSettings: allows(ctx, "site:update"),
                 manageDomain: allows(ctx, "domain:manage"),
+                manageOwnWebsite: allows(ctx, "org:update"),
             },
             /*
              * What publishing would change (#190). The editor's top bar and the
@@ -1781,6 +1804,8 @@ export class SitesService {
                 : [],
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
             routeModules: await routeModuleStates(ctx.organizationId),
+            usesOwnWebsite: organization.usesOwnWebsite,
+            ownWebsiteOffered: await ownWebsiteAvailable(ctx.organizationId),
         };
     }
 
@@ -3162,8 +3187,13 @@ export class SitesService {
      * Reads each post's CURRENT publication and nothing else, so an unpublished
      * or taken-down post is structurally unreachable — the same guarantee the
      * page reads give. The snapshot each row carries is what publish wrote.
+     * While the business uses its own website (DEC-296 B) only the storefront
+     * API and share pictures read them (`ownWebsiteToo`).
      */
-    async getPublicPosts(siteId: string): Promise<{ posts: unknown[] }> {
+    async getPublicPosts(
+        siteId: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<{ posts: unknown[] }> {
         // A post a move to a lower plan paused is hidden (#800).
         const kept = await keptPostsOnSite(siteId);
         const posts = await prisma.post.findMany({
@@ -3173,7 +3203,7 @@ export class SitesService {
                 // Offline with its business (#921).
                 site: {
                     deletedAt: null,
-                    organization: SITE_ONLINE_ORGANIZATION,
+                    organization: postsOrganization(opts),
                 },
                 AND: [kept],
             },
@@ -3193,7 +3223,11 @@ export class SitesService {
      * PUBLIC: one live post by its slug (#232). 404 when the post does not
      * exist, is not live, or belongs to another site.
      */
-    async getPublicPost(siteId: string, slug: string): Promise<PublicSiteView> {
+    async getPublicPost(
+        siteId: string,
+        slug: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<PublicSiteView> {
         const kept = await keptPostsOnSite(siteId);
         const post = await prisma.post.findFirst({
             where: {
@@ -3208,7 +3242,7 @@ export class SitesService {
                 // Offline with its business (#921).
                 site: {
                     deletedAt: null,
-                    organization: SITE_ONLINE_ORGANIZATION,
+                    organization: postsOrganization(opts),
                 },
                 AND: [kept],
             },
@@ -3232,10 +3266,14 @@ export class SitesService {
      * guarantees as {@link getPublicationBySubdomain}: only the immutable
      * current Publication is ever exposed; drafts are never reachable here.
      */
-    async getPublicationBySiteId(siteId: string): Promise<PublicSiteView> {
+    async getPublicationBySiteId(
+        siteId: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<PublicSiteView> {
         return this.resolveCurrentPublication(
             { id: siteId, deletedAt: null },
             `site "${siteId}"`,
+            opts,
         );
     }
 
@@ -3248,6 +3286,7 @@ export class SitesService {
     private async resolveCurrentPublication(
         where: Prisma.SiteWhereInput,
         label: string,
+        opts: { ownWebsiteToo?: boolean } = {},
     ): Promise<PublicSiteView> {
         const site = await prisma.site.findFirst({
             // A second lock (DEC-071, KTD-2): the live pointer only ever names
@@ -3259,6 +3298,11 @@ export class SitesService {
                     where,
                     { currentPublication: { kind: "LIVE" } },
                     { organization: SITE_ONLINE_ORGANIZATION },
+                    // "Use my own website" (DEC-296 B): served on no host. Share
+                    // pictures still take the site's look (`ownWebsiteToo`).
+                    ...(opts.ownWebsiteToo
+                        ? []
+                        : [{ organization: { usesOwnWebsite: false } }]),
                 ],
             },
             select: {

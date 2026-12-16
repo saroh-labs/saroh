@@ -60,4 +60,14 @@ describe("siteStatus (the Website area's status words)", () => {
             siteStatus({ ...live, pendingSectionChanges: 4 }, { reader: true }),
         ).toEqual({ label: "Live", tone: "live", waiting: 0 });
     });
+
+    it("says the site isn't shown while the business uses its own website", () => {
+        const on = { ownWebsite: true };
+        expect(siteStatus({ ...live, pendingSectionChanges: 2 }, on)).toEqual({
+            label: "Not shown · you use your own website",
+            tone: "draft",
+            waiting: 0,
+        });
+        expect(siteStatus(live, { ownWebsite: false }).label).toBe("Live");
+    });
 });

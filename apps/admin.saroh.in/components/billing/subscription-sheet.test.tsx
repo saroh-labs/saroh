@@ -522,3 +522,24 @@ function event(type: string, receivedAt: string) {
         processedAt: receivedAt,
     };
 }
+
+describe("SubscriptionSheet › an invoice paid another amount", () => {
+    it("names the provider that took it, from the invoice", () => {
+        sheet({
+            tab: "invoices",
+            detail: subscriptionDetail({
+                invoices: [
+                    {
+                        ...invoiceRow(9),
+                        currency: "USD",
+                        provider: "STRIPE",
+                        providerAmountPaise: 5_000,
+                        amountMismatch: true,
+                    },
+                ],
+            }),
+        });
+        expect(screen.getByText(/Stripe took/)).toBeTruthy();
+        expect(screen.queryByText(/Razorpay took/)).toBeNull();
+    });
+});

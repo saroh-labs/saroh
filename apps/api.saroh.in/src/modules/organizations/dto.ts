@@ -700,3 +700,9 @@ export class SetLogoDto {
     @MaxLength(64)
     mediaId!: string;
 }
+
+/** "Use my own website" on or off (DEC-296 B). Owner/Admin, `org:update`. */
+export class SetOwnWebsiteDto {
+    @IsBoolean()
+    on!: boolean;
+}

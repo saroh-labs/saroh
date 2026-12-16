@@ -75,8 +75,13 @@ describe("the Resend countdown", () => {
         expect(waitFromServer(null)).toBe(CODE_RESEND_SECONDS);
         expect(waitFromServer("soon")).toBe(CODE_RESEND_SECONDS);
         expect(waitFromServer("-3")).toBe(CODE_RESEND_SECONDS);
-        // Never a countdown longer than the code itself lasts.
-        expect(waitFromServer("86400")).toBe(600);
+        // The day's cap waits hours: kept, so Resend isn't offered early (F3-4).
+        expect(waitFromServer("72000")).toBe(72000);
+    });
+
+    it("past an hour says try again tomorrow instead of counting down", () => {
+        expect(resendLabel(20 * 3600)).toBe("Try again tomorrow");
+        expect(resendLabel(30)).toBe("Resend code in 30s");
     });
 });
 
@@ -138,7 +143,7 @@ describe("sendCode: asking for a code", () => {
             ok: false,
             message:
                 "Too many codes asked for this address today. Sign in with your password, or try again tomorrow.",
-            resendAfterSeconds: 600,
+            resendAfterSeconds: 7 * 3600,
         });
     });
 

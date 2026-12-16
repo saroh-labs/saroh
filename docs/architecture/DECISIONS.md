@@ -3769,6 +3769,7 @@ yearly offer price
 - Unchanged: a paused, closing or deleted business answers nothing new; only services shown online and plans on sale are listed; an unpublished site is still not served anywhere; every `hostedUrl` is null until the site is published.
 - B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
 - No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
+- B as built (owner, 16 Dec 2026): DEC-301 — the switch in Website settings, the main location only, no picker yet.
 - Plan: private, saroh-internal `plans/api-without-website/plan.md`.
 
 ## DEC-292 Website opens a business's only site straight away
@@ -3855,15 +3856,15 @@ yearly offer price
 - Later, not decided: a personal "email me straight away" setting.
 - Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).
 
-## DEC-290 The card-expiry banner can be closed, and stays closed in that browser
+## DEC-290 The card-expiry banner can be closed, and stays closed for the person on every device
 
-**Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API")
+**Status: Accepted — 2026-12-08, amended 2026-12-16** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API"; 16 Dec: the API added)
 
 - Context: Saroh's "Your card expires before ‹date›. Set up autopay again…" banner sits above every page until autopay is set up again, with no way to put it away.
-- Decision: **only that banner gets a close button.** Closing is kept in the browser's storage, keyed by the banner's words, which carry the renewal date, so a later expiry shows again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
-- Limits: per browser, not per account; another browser or device shows it again.
-- Later (owner): keep the closing on the account through the API, so it follows the person.
-- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`).
+- Decision: **only that banner gets a close button.** A close is keyed by the card and its renewal day (`card-expiring:<mandate id>:<YYYY-MM-DD>`), so a new card or a later renewal shows it again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
+- Since 16 Dec the close follows the person: it hides the banner in the browser at once, then is kept on their account (`User.noticesClosed`, `POST /organizations/:id/me/notices-closed`, the session's own user only; closes past about three months are dropped). Another device or business reads it with the shell and stays closed. A write that fails keeps the browser's close and is tried again on the next load; it never shows an error.
+- Per person, not per business: another member of the same business still sees it until they close it.
+- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`), `apps/api.saroh.in/src/modules/notifications/notices-closed.service.ts`.
 
 ## DEC-300 Adding a phone, only a WhatsApp code that arrived counts toward the person's limits
 
@@ -3875,3 +3876,25 @@ yearly offer price
     - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
     - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
 - Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.
+
+## DEC-301 "Use my own website" lives in Website settings; a business with no site sells from its main location (DEC-296 B)
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: the switch in Website settings; main location only, no picker for now)
+
+- Context: DEC-296 B lets the storefront API read the shop and posts with no published Saroh site, and adds a switch so the same content is never live on two sites. Where the switch sits, and which location a business with no site sells from, were open.
+- Decision: **the switch is "Use my own website", in Website › Settings › Web address**, stored on the Organization (`usesOwnWebsite`), not on a site. Owner and Admin (`org:update`) change it; everyone else reads it. Turning it on asks first and says what happens.
+- While it is on: the business's Saroh site is served on no host (its Saroh address, its custom domain, previews, test releases, moved addresses), and no link to it is handed out (`siteOriginOf` is null, so social posts are refused with their own words). Editing and publishing still work. The Website screen's status says the site isn't shown because the business uses its own website.
+- The API reads the shop (products, stock, orders) and posts with no published site. The shop sells from the site's sells-from location, else the business's **main location: the oldest open one**. No location picker on the key or the switch for now (owner's choice); with no open location the shop answers 404.
+- API orders count toward the plan's order limit like the website's orders.
+- Rules: `apps/api.saroh.in/src/modules/sites/own-website.ts`, `site-origin.ts`; `apps/app.saroh.in/components/sites/settings/own-website-row.tsx`; `apps/app.saroh.in/lib/sites/site-status.ts`; `apps/api.saroh.in/src/modules/social/posts/site-not-live.ts`.
+
+## DEC-302 Code and form limits count a mailbox once, and a form and an account have their own ceilings
+
+**Status: Accepted — 2026-12-16** · security lows LA3-5, L2-3, C1-2, F3-4 (plan 2026-12-16-001 U8)
+
+- **One mailbox, one count (LA3-5).** Every per-address count of codes and password tries keys the address by `mailboxKey()` (lower-case, no quotes, no `+tag`, and for Gmail/Googlemail no dots), the rule invitations already used (07 F4). It covers Saroh's sign-in code cap (`emailHash`: the 30-second cooldown, 5 an hour, the challenge past 20 a day and the stop at 50), the wrong-password counters (`password-tries.ts` uses the same `emailHash`), a site customer's change-code cap per address (20 a day) and the 5 new addresses an account may send change codes to in a day. The code still goes to the address as typed, and staff are still recognised by their plain address. Counters already kept under a dotted or tagged address start again from zero on deploy.
+- **Not the site sign-in destination.** A site's code is bound to the address it was sent to (`destinationHashFor`, `changeDestinationHashFor`), and that hash also proves the address at verify. Normalising it would let a code sent to `v+x@` sign in as `v@` where a domain treats `+` as part of a separate mailbox, so it stays exact. Its tagged floods still meet the business's new-address ceilings.
+- **A form's day (L2-3).** One enquiry form takes at most `ENQUIRIES_PER_FORM_PER_DAY` = 100 a day from every visitor address together, on top of 5 a minute and 5 a day per address. Past it the API answers 429 with `reason: "form_day_limit"`, and the form says it can't take more messages today and to reach the business another way. Other forms of the same business are untouched. A flood can fill one form for a day; that is the cost of capping the leads it writes.
+- **"Already booked" per account (C1-2).** `GET /public/site-accounts/bookings/mine` is limited per signed-in account as well as per visitor address, `OWN_STARTS_PER_MINUTE` = 30 a minute each, so changing the relayed address doesn't lift it.
+- **The sign-in wait (F3-4).** accounts.saroh.in keeps the server's `X-Retry-After` as it is (no 10-minute clamp). Past an hour the code step shows "Try again tomorrow" in place of the countdown, with Resend shut.
+- Rules: `apps/api.saroh.in/src/common/mailbox-key.ts`, `common/auth/code-mail-limits.ts`, `modules/site-accounts/email-change.service.ts`, `modules/enquiry/enquiry.service.ts`, `modules/site-accounts/account-bookings.controller.ts`; `apps/accounts.saroh.in/lib/sign-in-code.ts` (`waitFromServer`, `resendLabel`); `packages/site-blocks/src/blocks/enquiry.tsx`.

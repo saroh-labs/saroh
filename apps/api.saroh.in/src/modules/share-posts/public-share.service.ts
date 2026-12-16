@@ -25,6 +25,8 @@ import { parseGridQuery } from "../products/product-grid";
 import { PublicCatalogueService } from "../products/public-catalogue.service";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
+import type { ShopPlace } from "../sites/shop-place";
+import { pictureShopAt } from "../sites/shop-place";
 import { SitesService } from "../sites/sites.service";
 import { curatedFont, siteFamilies } from "./cards/card-fonts";
 import type { ShareOffer } from "./cards/card-model";
@@ -121,6 +123,9 @@ interface LiveSite {
     address: string;
 }
 
+/** A picture links to nothing: it reads a site on its own website too. */
+const PICTURE = { ownWebsiteToo: true } as const;
+
 /** Every miss looks the same. */
 function notFound(): never {
     throw new NotFoundException("Nothing to show here");
@@ -186,7 +191,7 @@ export class PublicShareService {
     ): Promise<Buffer> {
         await this.take(visitor);
         if (!(SHARE_KINDS as readonly string[]).includes(kind)) notFound();
-        const site = await this.liveSite(siteId);
+        const site = await this.liveSite(siteId, PICTURE);
         const content = await this.content(
             site,
             kind as ShareKind,
@@ -263,7 +268,10 @@ export class PublicShareService {
         visitor: string,
     ): Promise<Buffer> {
         await this.take(visitor);
-        const site = await this.liveSite(await this.liveSiteId(organizationId));
+        const site = await this.liveSite(
+            await this.liveSiteId(organizationId),
+            PICTURE,
+        );
         const content = await this.content(site, "book", "page", visitor, {
             headline: shareHeadlineOf(query.headline),
         });
@@ -289,6 +297,7 @@ export class PublicShareService {
         if (!post) notFound();
         const site = await this.liveSite(
             await this.liveSiteId(post.organizationId),
+            PICTURE,
         );
         if (site.organizationId !== post.organizationId) notFound();
         return this.draw(
@@ -325,7 +334,10 @@ export class PublicShareService {
             size: "post" | "square";
         },
     ): Promise<Buffer> {
-        const site = await this.liveSite(await this.liveSiteId(organizationId));
+        const site = await this.liveSite(
+            await this.liveSiteId(organizationId),
+            PICTURE,
+        );
         const content: Content =
             card.kind === "own"
                 ? {
@@ -372,9 +384,24 @@ export class PublicShareService {
         }
     }
 
-    /** The site's live publication, or a 404 (`getPublicationBySiteId`). */
-    private async liveSite(siteId: string): Promise<LiveSite> {
-        const view = await this.sites.getPublicationBySiteId(siteId);
+    /**
+     * The site's shop, read as a picture reads it: also while its business
+     * uses its own website (a picture links to nothing).
+     */
+    private async shopOf(site: LiveSite): Promise<ShopPlace> {
+        return (await pictureShopAt(site.siteId)) ?? notFound();
+    }
+
+    /**
+     * The site's live publication, or a 404 (`getPublicationBySiteId`).
+     * Pictures (`PICTURE`) still take its look while the business uses its
+     * own website; anything else is refused then, as its pages are.
+     */
+    private async liveSite(
+        siteId: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<LiveSite> {
+        const view = await this.sites.getPublicationBySiteId(siteId, opts);
         if (!view.organizationId) notFound();
         const snapshot = (view.snapshot ?? {}) as {
             site?: Record<string, unknown>;
@@ -420,7 +447,7 @@ export class PublicShareService {
         switch (kind) {
             case "product": {
                 const product = await this.catalogue.product(
-                    site.siteId,
+                    await this.shopOf(site),
                     ref,
                     visitor,
                 );
@@ -458,7 +485,11 @@ export class PublicShareService {
                 };
             }
             case "post": {
-                const view = await this.sites.getPublicPost(site.siteId, ref);
+                const view = await this.sites.getPublicPost(
+                    site.siteId,
+                    ref,
+                    PICTURE,
+                );
                 const post = (
                     view.snapshot as { post?: Record<string, unknown> }
                 ).post;
@@ -552,7 +583,7 @@ export class PublicShareService {
         if (discount.appliesTo === "PRODUCT") {
             if (!slug) notFound();
             const item = await this.catalogue.product(
-                site.siteId,
+                await this.shopOf(site),
                 slug,
                 visitor,
             );
@@ -587,7 +618,7 @@ export class PublicShareService {
         // The whole shop, or a storefront or collection of it: the shop must
         // be open, as its page is (a one-product grid: the least to ask).
         await this.catalogue.list(
-            site.siteId,
+            await this.shopOf(site),
             visitor,
             parseGridQuery({ source: "newest", count: "1" }),
         );

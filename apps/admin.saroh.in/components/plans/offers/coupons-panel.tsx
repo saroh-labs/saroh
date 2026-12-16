@@ -276,7 +276,7 @@ function CouponRow({
     const shownPlans = useMemo(() => {
         const extra = coupon.planIds
             .filter((id) => !plans.some((p) => p.id === id))
-            .map((id) => ({ id, name: id, pricePaise: 0 }) as unknown as Plan);
+            .map((id) => ({ id, name: id }));
         return [...plans, ...extra];
     }, [coupon.planIds, plans]);
 
@@ -475,7 +475,8 @@ function CouponFields({
     form: CouponForm;
     onForm: (f: CouponForm) => void;
     errors: CouponErrors;
-    plans: Plan[];
+    /** Only what a plan's tick shows: a named plan may be off the live list. */
+    plans: Pick<Plan, "id" | "name">[];
     isNew?: boolean;
     disabled?: boolean;
 }) {

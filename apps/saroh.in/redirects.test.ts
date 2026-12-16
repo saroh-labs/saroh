@@ -48,8 +48,11 @@ function matcher(source: string): RegExp {
 }
 
 /** Where Next sends a path: the first matching rule, or null. */
-function resolve(path: string): string | null {
-    const rule = REDIRECTS.find((r) => matcher(r.source).test(path));
+function resolve(
+    path: string,
+    rules: readonly { source: string; destination: string }[] = REDIRECTS,
+): string | null {
+    const rule = rules.find((r) => matcher(r.source).test(path));
     return rule ? rule.destination : null;
 }
 
@@ -71,25 +74,46 @@ describe("redirects", () => {
         // Given the address the build is given, as next.config.js gives it
         // (read back from `SIGN_UP_URL`): CI sets one, so the unset default
         // is not what the site links to there.
-        expect(launched("open", SIGN_UP_URL.replace(/\/signup$/, ""))).toEqual([
-            { source: "/waitlist", destination: SIGN_UP_URL, statusCode: 301 },
-        ]);
-        expect(launched("open")).toEqual([
-            {
-                source: "/waitlist",
-                destination: "https://accounts.saroh.in/signup",
-                statusCode: 301,
-            },
-        ]);
-        expect(launched("open", "https://accounts.example.test")).toEqual([
-            {
-                source: "/waitlist",
-                destination: "https://accounts.example.test/signup",
-                statusCode: 301,
-            },
-        ]);
+        expect(
+            launched("open", SIGN_UP_URL.replace(/\/signup$/, ""))[0],
+        ).toEqual({
+            source: "/waitlist",
+            destination: SIGN_UP_URL,
+            statusCode: 301,
+        });
+        expect(launched("open")[0]).toEqual({
+            source: "/waitlist",
+            destination: "https://accounts.saroh.in/signup",
+            statusCode: 301,
+        });
+        expect(
+            launched("open", "https://accounts.example.test").map(
+                (r) => r.destination,
+            ),
+        ).toEqual(Array(3).fill("https://accounts.example.test/signup"));
         // Open, nothing sends anyone to the waitlist any more: no chain.
         expect(temporary("open")).toEqual([]);
+    });
+
+    it("never chains in open mode: an old address bound for the waitlist goes to sign-up in one hop", () => {
+        // As next.config.js orders them: the launch rules first.
+        const open = [...launched("open"), ...REDIRECTS, ...temporary("open")];
+        const toWaitlist = REDIRECTS.filter(
+            (r) => r.destination === "/waitlist",
+        );
+        expect(toWaitlist.map((r) => r.source)).toEqual(
+            expect.arrayContaining(["/coming-soon", "/modules/automations"]),
+        );
+        for (const r of [...toWaitlist, { source: "/waitlist" }]) {
+            expect(resolve(r.source, open)).toBe(
+                "https://accounts.saroh.in/signup",
+            );
+        }
+        // Wherever the first rule that matches sends a path, nothing moves it on.
+        for (const r of open) {
+            const to = resolve(r.source.replace(/:[a-z]+/gi, "x"), open);
+            expect(to && resolve(to, open)).toBeNull();
+        }
     });
 
     it("sends the old Website addresses to the Website page", () => {

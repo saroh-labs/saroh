@@ -58,6 +58,7 @@ export const tokens = (over: Partial<NextBills> = {}): NextBills => ({
     plan: bill(),
     addons: null,
     token: {
+        id: "mandate_1",
         method: "UPI",
         hint: "••••@okaxis",
         limitPaise: 20_000,

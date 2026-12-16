@@ -38,6 +38,9 @@ vi.mock("@/components/shared/navigation/command-menu", () => ({
     CommandMenu: () => null,
 }));
 vi.mock("./app-header", () => ({ AppHeader: () => null }));
+vi.mock("@/lib/saroh-billing/banner-closed-actions", () => ({
+    closeBannerAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
     usePathname: () => "/commerce/orders",
     useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),

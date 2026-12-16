@@ -33,7 +33,8 @@ import { JOB_QUEUE } from "../../jobs/job-queue.port";
 import type { MediaStorages } from "../../media/object-storage.provider";
 import { OBJECT_STORAGE } from "../../media/object-storage.provider";
 import { authorize } from "../../organizations/organization-policy";
-import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
+import type { WindowLimiter } from "../../rate-limits/shared-window";
+import { SharedRateLimiter } from "../../rate-limits/shared-window";
 import { assertSiteInOrg } from "../site-access";
 
 /** Mirrors a chosen Google family's files into Saroh's storage (DEC-295). */
@@ -110,8 +111,26 @@ export function parseFontCss(css: string): CssFace[] {
 export class FontMirrorService implements OnModuleInit {
     private readonly logger = new Logger(FontMirrorService.name);
     private catalogue = new Map<string, GoogleFontEntry>();
-    /** The editor's "prepare this font", per business: a picker's worth. */
-    private readonly limiter = new FixedWindowRateLimiter(60, 60_000);
+    /**
+     * The editor's "prepare this font", per business: a picker's worth, in
+     * Redis so every replica shares one window. Replaced in the specs.
+     */
+    limiter: WindowLimiter = new SharedRateLimiter(
+        "site-font-prepare",
+        60,
+        60_000,
+    );
+    /**
+     * One mirror job per family at a time: a picker polling a family that
+     * isn't ready yet, or many sites choosing it, queue one job per window.
+     * Longer than the job's retries, so a running job isn't joined by more.
+     * Replaced in the specs.
+     */
+    queued: WindowLimiter = new SharedRateLimiter(
+        "site-font-mirror-queued",
+        1,
+        10 * 60_000,
+    );
     /** The network, replaced in the specs: they never call Google. */
     deps: StrictDeps = STRICT_DEPS;
 
@@ -246,10 +265,7 @@ export class FontMirrorService implements OnModuleInit {
             try {
                 if (!(await this.known(family))) continue;
                 if ((await this.missingFaces(family, weights)).length > 0) {
-                    await this.queue.enqueue({
-                        type: SITE_FONT_MIRROR_TYPE,
-                        payload: { family, weights },
-                    });
+                    await this.queueMirror(family, weights);
                 }
             } catch (error) {
                 this.logger.warn(
@@ -260,8 +276,9 @@ export class FontMirrorService implements OnModuleInit {
     }
 
     /**
-     * The editor's "use this font" (and its preview): fetch now, so the
-     * preview has its files, else queue it and say it is being prepared.
+     * The editor's "use this font" (and its preview). Never fetches inline:
+     * `ready` when every file is already stored, else the mirror job is
+     * queued and the picker says the font is being prepared.
      */
     async prepareForSite(
         ctx: OrganizationContext,
@@ -274,13 +291,13 @@ export class FontMirrorService implements OnModuleInit {
     }> {
         authorize(ctx, "site:update");
         await assertSiteInOrg(ctx, siteId);
-        if (!this.limiter.take(ctx.organizationId)) {
+        if (!(await this.limiter.take(ctx.organizationId))) {
             throw new HttpException(
                 "Too many fonts at once. Try again in a minute.",
                 HttpStatus.TOO_MANY_REQUESTS,
             );
         }
-        // Only a catalogue family is ever fetched: no client string reaches
+        // Only a catalogue family is ever queued: no client string reaches
         // Google or a stylesheet.
         if (!(await this.known(family))) {
             throw new BadRequestException({
@@ -288,18 +305,25 @@ export class FontMirrorService implements OnModuleInit {
                 details: { field: "family" },
             });
         }
-        const ready = await this.mirror(family).catch(() => false);
-        if (!ready) {
-            await this.queue.enqueue({
-                type: SITE_FONT_MIRROR_TYPE,
-                payload: { family, weights: [] },
-            });
-        }
+        const ready = (await this.missingFaces(family, [])).length === 0;
+        if (!ready) await this.queueMirror(family, []);
         return {
             family,
             ready,
             files: this.filesFor({ heading: { family } })[0] ?? null,
         };
+    }
+
+    /** Queue the family's mirror job, unless one was queued this window. */
+    private async queueMirror(
+        family: string,
+        weights: number[],
+    ): Promise<void> {
+        if (!(await this.queued.take(family))) return;
+        await this.queue.enqueue({
+            type: SITE_FONT_MIRROR_TYPE,
+            payload: { family, weights },
+        });
     }
 
     /** `site.font.mirror`: throws while files are missing, so the worker retries. */

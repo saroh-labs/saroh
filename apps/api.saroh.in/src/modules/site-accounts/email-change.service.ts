@@ -12,6 +12,7 @@ import { emailHash } from "../../common/auth/code-mail-limits";
 import type { EmailOutcome } from "../../common/email";
 import { sendSiteEmailChangedEmail } from "../../common/email";
 import { structuredLogger } from "../../common/logging/structured-logger";
+import { mailboxKey } from "../../common/mailbox-key";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
 import type { WindowLimiter } from "../rate-limits/shared-window";
@@ -157,7 +158,9 @@ export class EmailChangeService {
             day = { since: at, emails: new Set() };
             this.destinations.set(key, day);
         }
-        if (day.emails.has(email)) return;
+        // One mailbox however it is written (LA3-5): `a+1@` is not new.
+        const mailbox = mailboxKey(email);
+        if (day.emails.has(mailbox)) return;
         if (day.emails.size >= CHANGE_DESTINATIONS_PER_DAY) {
             const retryAfter = Math.ceil((day.since + DAY_MS - at) / 1000);
             throw new HttpException(
@@ -169,7 +172,7 @@ export class EmailChangeService {
                 HttpStatus.TOO_MANY_REQUESTS,
             );
         }
-        day.emails.add(email);
+        day.emails.add(mailbox);
     }
 
     /** Trade the code for the change. */

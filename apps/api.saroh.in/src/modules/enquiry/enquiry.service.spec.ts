@@ -579,6 +579,27 @@ describe("EnquiryService.submit — rate limiting", () => {
         expect(transaction).toHaveBeenCalledTimes(2);
     });
 
+    it("past the form's day ceiling refuses a new address with its reason, and another form still takes one (L2-3)", async () => {
+        const service = new EnquiryService(
+            new FixedWindowRateLimiter(100, 60_000),
+            new FixedWindowRateLimiter(100, 24 * 60 * 60_000),
+            new FixedWindowRateLimiter(2, 24 * 60 * 60_000),
+        );
+        wireHappyPath();
+
+        await service.submit("form_1", validData, undefined, "ip_a");
+        await service.submit("form_1", validData, undefined, "ip_b");
+        await expect(
+            service.submit("form_1", validData, undefined, "ip_c"),
+        ).rejects.toMatchObject({
+            status: 429,
+            response: { details: { reason: "form_day_limit" } },
+        });
+        await expect(
+            service.submit("form_2", validData, undefined, "ip_c"),
+        ).resolves.toMatchObject({ leadId: "lead_1" });
+    });
+
     it("does not rate-limit a different ipHash", async () => {
         const service = new EnquiryService(
             new FixedWindowRateLimiter(1, 60_000),

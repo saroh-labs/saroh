@@ -203,6 +203,25 @@ describe("DEBIT (billing map U8)", () => {
         expect(calls("prepareCharge")).toHaveLength(1);
     });
 
+    it("a charge left mid-debit with no LOOK (a crash after the claim): DEBIT again queues one LOOK and charges nothing (#1539 a)", async () => {
+        const { b, charge } = await ordered();
+        await prisma.sarohCharge.update({
+            where: { id: charge.id },
+            data: { status: "DEBITING" },
+        });
+        await w.charges.debit(charge.id, AFTER);
+        await w.charges.debit(charge.id, AFTER);
+        expect(calls("charge")).toEqual([]);
+        expect(await chargeOf(charge.id)).toMatchObject({
+            status: "DEBITING",
+        });
+        expect(
+            (await chargeJobs(b.organizationId)).filter(
+                (j) => j.step === "LOOK" && j.chargeId === charge.id,
+            ),
+        ).toHaveLength(1);
+    });
+
     it("with Razorpay's retries on, a failure before the renewal isn't final: LOOK at the renewal decides", async () => {
         TOKEN_RAZORPAY_RETRIES.CARD = true;
         try {

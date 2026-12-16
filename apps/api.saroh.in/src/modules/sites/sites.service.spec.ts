@@ -555,6 +555,7 @@ describe("SitesService.createFromTemplate", () => {
 });
 
 describe("SitesService.getSite", () => {
+    const OWN_OFF = { usesOwnWebsite: false };
     const service = new SitesService(entitlements);
 
     beforeEach(() => jest.clearAllMocks());
@@ -567,7 +568,11 @@ describe("SitesService.getSite", () => {
     ] as const)(
         "reports draft edit permission for %s",
         async (role, canEdit) => {
-            siteFindFirst.mockResolvedValue({ id: "site_1", pages: [] });
+            siteFindFirst.mockResolvedValue({
+                id: "site_1",
+                pages: [],
+                organization: OWN_OFF,
+            });
             (prisma.site.findMany as jest.Mock).mockResolvedValue([]);
             await expect(
                 service.getSite(ctx({ role }), "site_1"),
@@ -579,6 +584,7 @@ describe("SitesService.getSite", () => {
         const written =
             '<p>Hill Road</p><script>alert(1)</script><img src=x onerror="alert(2)">';
         siteFindFirst.mockResolvedValue({
+            organization: OWN_OFF,
             id: "site_1",
             pages: [],
             footer: { format: "html", value: written },
@@ -594,6 +600,7 @@ describe("SitesService.getSite", () => {
 
     it("dates each page by its last change, page or sections (#908)", async () => {
         siteFindFirst.mockResolvedValue({
+            organization: OWN_OFF,
             id: "site_1",
             pages: [
                 {
@@ -622,7 +629,11 @@ describe("SitesService.getSite", () => {
     });
 
     it("has no footer preview when there is no footer", async () => {
-        siteFindFirst.mockResolvedValue({ id: "site_1", pages: [] });
+        siteFindFirst.mockResolvedValue({
+            id: "site_1",
+            pages: [],
+            organization: OWN_OFF,
+        });
         (prisma.site.findMany as jest.Mock).mockResolvedValue([]);
         const site = await service.getSite(ctx(), "site_1");
         expect(site.footerPreview).toBeNull();

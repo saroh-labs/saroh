@@ -46,6 +46,9 @@ describe("a key's scope", () => {
         expect(canDoLine(["booking:read", "order:read", "lead:read"])).toBe(
             "Bookings, orders and enquiries: see",
         );
+        expect(canDoLine(["store:read", "storefront:mint"])).toBe(
+            "Catalogue: see · Your own website takes bookings and orders",
+        );
     });
 
     it("takes a website key's addresses one a line, https by default", () => {

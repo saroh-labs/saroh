@@ -164,7 +164,7 @@ export async function anyListed(
  * is still open and the business's. Null means unanswered.
  */
 export async function effectiveStorefront(
-    db: Db,
+    db: Pick<Prisma.TransactionClient, "store">,
     site: { organizationId: string; storefrontId: string | null },
 ): Promise<{ id: string; name: string } | null> {
     if (!site.storefrontId) return null;
@@ -176,6 +176,29 @@ export async function effectiveStorefront(
         },
         select: { id: true, name: true },
     });
+}
+
+/**
+ * The store a business sells from when nobody picks one: its site's
+ * sells-from store while that is open, else its oldest open store (owner,
+ * 16 Dec: no location picker yet). Null when it has no open store.
+ */
+export async function mainStorefront(
+    db: Pick<Prisma.TransactionClient, "store">,
+    organizationId: string,
+    siteStorefrontId: string | null,
+): Promise<{ id: string; name: string } | null> {
+    return (
+        (await effectiveStorefront(db, {
+            organizationId,
+            storefrontId: siteStorefrontId,
+        })) ??
+        db.store.findFirst({
+            where: { organizationId, deletedAt: null },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: { id: true, name: true },
+        })
+    );
 }
 
 /** The settings' view: where it sells from, and what it could. */

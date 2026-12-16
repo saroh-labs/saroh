@@ -35,6 +35,7 @@ import { FakeBillingProviderFactory } from "../providers/fake.provider";
 import { SarohInvoicesService } from "../saroh-invoices.service";
 import { tokenBillEmail } from "./bill-emails";
 import { BillPayService } from "./bill-pay.service";
+import * as billToPayModule from "./bill-to-pay";
 import { failPendingSetupInTx } from "./tokens";
 
 const VERSION = 811;
@@ -206,6 +207,53 @@ describe("a Saroh bill's public pay link (billing map U8, R35)", () => {
         await expect(
             pay.publicOrder(token, "caller", now),
         ).rejects.toMatchObject({ status: 410 });
+    });
+
+    it("the step after the capture fails: the payment stays applied, raised as the webhook would (#1539 b)", async () => {
+        const { b, bill } = await billToPay();
+        const token = await mintedLink(
+            b.organizationId,
+            bill.id,
+            ist("2030-07-09", 2),
+        );
+        const now = ist("2030-07-12", 10);
+        const handoff = await pay.publicOrder(token, "caller", now);
+        w.fake.tokens.pay(handoff.orderId, "pay_after1", bill.totalPaise);
+        const after = jest
+            .spyOn(billToPayModule, "mergeAfterAddonPaidInTx")
+            .mockRejectedValueOnce(new Error("after-capture"));
+        try {
+            await expect(
+                pay.publicConfirm(
+                    token,
+                    {
+                        razorpay_order_id: handoff.orderId,
+                        razorpay_payment_id: "pay_after1",
+                        razorpay_signature: fakeReturnSignature(
+                            handoff.orderId,
+                            "pay_after1",
+                        ),
+                    },
+                    "caller",
+                    now,
+                ),
+            ).resolves.toEqual({ status: "PAID" });
+        } finally {
+            after.mockRestore();
+        }
+        expect(
+            await prisma.sarohBill.findUniqueOrThrow({
+                where: { id: bill.id },
+            }),
+        ).toMatchObject({ status: "PAID" });
+        expect(
+            await prisma.billingAction.count({
+                where: {
+                    organizationId: b.organizationId,
+                    code: "saroh_after_capture_failed",
+                },
+            }),
+        ).toBe(1);
     });
 
     it("a void or past-due bill's link says it has ended", async () => {

@@ -27,6 +27,7 @@ import { mediaStorages } from "../../media/object-storage.provider";
 import type { PublicShareService } from "../../share-posts/public-share.service";
 import { SOCIAL_PUBLISH_TYPE } from "../shared/jobs";
 import { SocialPostsService } from "./posts.service";
+import { SITE_OFF_FOR_OWN_WEBSITE } from "./site-not-live";
 
 /** A JPEG's first bytes are enough for a stand-in card. */
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46]);
@@ -298,6 +299,21 @@ describe("scheduling a post", () => {
             .catch((e: { getResponse(): unknown }) => e.getResponse());
         expect(refusal).toMatchObject({
             message: "Publish it first. A draft has no public page.",
+        });
+    });
+
+    it("tells a business using its own website why, not to put a site live (DEC-296 B)", async () => {
+        const ctx = await ready();
+        await prisma.organization.update({
+            where: { id: ctx.organizationId },
+            data: { usesOwnWebsite: true },
+        });
+        const refusal = await service()
+            .create(ctx, { ...product, action: "now" })
+            .catch((e: { getResponse(): unknown }) => e.getResponse());
+        expect(refusal).toMatchObject({
+            message: SITE_OFF_FOR_OWN_WEBSITE,
+            details: { code: "SOCIAL_NOT_PUBLIC" },
         });
     });
 });

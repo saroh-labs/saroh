@@ -7,6 +7,7 @@ import { prisma } from "@saroh/database";
 import { visitorHashSecret } from "../../modules/analytics/visitor-hash";
 import { ChallengeVerifier } from "../../modules/site-accounts/challenge";
 import { accountsHostnames } from "../accounts-origins";
+import { mailboxKey } from "../mailbox-key";
 
 /**
  * The per-address cap on the codes and links Saroh's sign-in mails
@@ -45,9 +46,13 @@ export const CODE_MAILS_PER_ADDRESS_PER_DAY = 20;
 /** Codes for one address in a day before it is refused; staff are not counted. */
 export const CODE_MAILS_PER_ADDRESS_HARD_PER_DAY = 50;
 
+/**
+ * The counting key for one mailbox ({@link mailboxKey}): `a+x@` and `a@`,
+ * or Gmail's `a.b@` and `ab@`, share one count (LA3-5, DEC-302).
+ */
 export function emailHash(email: string): string {
     return createHmac("sha256", visitorHashSecret())
-        .update(`account-email:${email.trim().toLowerCase()}`)
+        .update(`account-email:${mailboxKey(email)}`)
         .digest("hex");
 }
 

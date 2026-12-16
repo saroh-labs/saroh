@@ -24,6 +24,8 @@ import {
     storefrontPlans,
     storefrontPost,
     storefrontPosts,
+    storefrontProduct,
+    storefrontProducts,
     storefrontServices,
     storefrontStaff,
     storefrontStock,
@@ -35,10 +37,17 @@ import {
     call,
     exactly,
     keyFor,
+    payments,
     tag,
     uniq,
     useStorefrontApp,
 } from "../../../test/fixtures/storefront";
+import type { EntitlementService } from "../billing/entitlement.service";
+import { PublicCheckoutService } from "../orders/public-checkout.service";
+import { PublicCatalogueService } from "../products/public-catalogue.service";
+import { FixedWindowRateLimiter } from "../rate-limits/fixed-window";
+import { pictureShopAt } from "../sites/shop-place";
+import { SitesService } from "../sites/sites.service";
 
 useStorefrontApp();
 
@@ -61,7 +70,7 @@ async function read(org: Business, path: string) {
 }
 
 /** A live post on the business's site, as publishing one stores it. */
-async function livePost(org: Business, slug: string) {
+async function livePost(org: Business, slug: string, live = true) {
     const post = await prisma.post.create({
         data: {
             siteId: org.siteId,
@@ -96,6 +105,7 @@ async function livePost(org: Business, slug: string) {
             },
         },
     });
+    if (!live) return;
     await prisma.post.update({
         where: { id: post.id },
         data: { currentPublicationId: publication.id },
@@ -107,16 +117,23 @@ async function shop(org: Business, slug: string) {
     for (const key of ["SITE_SHOP", "MODULE_COMMERCE"]) {
         await flagOn(org.id, key);
     }
+    const { storeId, productId } = await location(org, slug);
+    await prisma.site.update({
+        where: { id: org.siteId },
+        data: { storefrontId: storeId },
+    });
+    return productId;
+}
+
+/** A location selling one untracked product; `createdAt` sets its age. */
+async function location(org: Business, slug: string, createdAt?: Date) {
     const store = await prisma.store.create({
         data: {
             name: "Online",
             slug: uniq("u7-store"),
             organizationId: org.id,
+            createdAt,
         },
-    });
-    await prisma.site.update({
-        where: { id: org.siteId },
-        data: { storefrontId: store.id },
     });
     const product = await prisma.product.create({
         data: {
@@ -136,8 +153,10 @@ async function shop(org: Business, slug: string) {
             productId: product.id,
         },
     });
-    return product.id;
+    return { storeId: store.id, productId: product.id };
 }
+
+const later = () => new Date(Date.now() + 60_000);
 
 describe("storefront hosted links", () => {
     it("lead to the business's connected domain once it is verified", async () => {
@@ -286,5 +305,226 @@ describe("storefront reads (publishable key)", () => {
             });
             expect(theirs.body.error?.code).toBe("not_found");
         }
+    });
+});
+
+describe("the shop without a published Saroh website (DEC-296 B)", () => {
+    const noSite = (org: Business) =>
+        prisma.site.update({
+            where: { id: org.siteId },
+            data: { deletedAt: new Date() },
+        });
+
+    it("reads products, one product and stock from an unpublished site, linking nowhere", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { currentPublicationId: null },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        exactly(storefrontProducts, list.body);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+        const one = await read(org, "/products/sourdough");
+        expect(one.status).toBe(200);
+        exactly(storefrontProduct, one.body);
+        expect(one.body).toMatchObject({ id: productId, hostedUrl: null });
+        const stock = await read(org, "/stock");
+        expect(stock.status).toBe(200);
+        exactly(storefrontStock, stock.body);
+        expect(stock.body.data).toEqual([
+            expect.objectContaining({ productId }),
+        ]);
+    });
+
+    it("sells from the oldest open location with no site; a newer one's products aren't listed", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await location(org, uniq("jam"), later());
+        await noSite(org);
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+    });
+
+    it("skips a closed location", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        const jam = uniq("jam");
+        const newer = await location(org, jam, later());
+        await prisma.store.updateMany({
+            where: { organizationId: org.id, id: { not: newer.storeId } },
+            data: { deletedAt: new Date() },
+        });
+        await noSite(org);
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: newer.productId, slug: jam }),
+        ]);
+    });
+
+    it("is 404 naming the location when the business has none open", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        await prisma.store.updateMany({
+            where: { organizationId: org.id },
+            data: { deletedAt: new Date() },
+        });
+        await noSite(org);
+        for (const path of ["/products", "/products/sourdough", "/stock"]) {
+            const answer = await read(org, path);
+            expect({ path, status: answer.status }).toEqual({
+                path,
+                status: 404,
+            });
+            expect(answer.body.error?.message).toMatch(/location/);
+        }
+    });
+
+    it("sells through the API while the business uses its own website; its site's own shop and checkout are 404", async () => {
+        const org = await business("Rye");
+        const productId = await shop(org, "sourdough");
+        await prisma.organization.update({
+            where: { id: org.id },
+            data: { usesOwnWebsite: true },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, hostedUrl: null }),
+        ]);
+        const catalogue = new PublicCatalogueService(
+            new FixedWindowRateLimiter(1_000),
+        );
+        await expect(
+            catalogue.list(org.siteId, undefined),
+        ).rejects.toMatchObject({ status: 404 });
+        await expect(
+            new PublicCheckoutService(payments).options(org.siteId, undefined),
+        ).rejects.toMatchObject({ status: 404 });
+        // A share picture still finds the shop: it links to nothing.
+        await expect(pictureShopAt(org.siteId)).resolves.toMatchObject({
+            organizationId: org.id,
+            siteId: org.siteId,
+        });
+    });
+
+    it("is 404 while the shop is off for the business", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        await noSite(org);
+        await prisma.featureFlagOverride.updateMany({
+            where: { flagKey: "SITE_SHOP", organizationId: org.id },
+            data: { enabled: false },
+        });
+        expect((await read(org, "/products")).status).toBe(404);
+    });
+});
+
+describe("a business with two sites", () => {
+    it("sells from its oldest published site's location, as its links do", async () => {
+        const org = await business("Rye");
+        await shop(org, "sourdough");
+        const jam = uniq("jam");
+        const { storeId, productId } = await location(org, jam);
+        const older = await prisma.site.create({
+            data: {
+                organizationId: org.id,
+                name: "Rye jams",
+                slug: uniq("u7-site"),
+                subdomain: uniq("u7"),
+                storefrontId: storeId,
+                createdAt: new Date(Date.now() - 86_400_000),
+            },
+        });
+        const publication = await prisma.publication.create({
+            data: {
+                siteId: older.id,
+                organizationId: org.id,
+                snapshot: {},
+                templateId: "blank",
+                templateVersion: 1,
+            },
+        });
+        await prisma.site.update({
+            where: { id: older.id },
+            data: { currentPublicationId: publication.id },
+        });
+        const list = await read(org, "/products");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ id: productId, slug: jam }),
+        ]);
+    });
+});
+
+describe("posts without a published Saroh website (DEC-296 B)", () => {
+    it("lists an unpublished site's live posts, linking nowhere; a draft isn't listed", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        const draft = uniq("draft");
+        await livePost(org, slug);
+        await livePost(org, draft, false);
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { currentPublicationId: null },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        exactly(storefrontPosts, list.body);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ slug, hostedUrl: null }),
+        ]);
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.status).toBe(200);
+        expect(one.body).toMatchObject({ slug, hostedUrl: null });
+        expect((await read(org, `/posts/${draft}`)).status).toBe(404);
+    });
+
+    it("answers an empty list with no site, and 404 for one post", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        await livePost(org, slug);
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { deletedAt: new Date() },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        expect(list.body).toEqual({ data: [], nextCursor: null });
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.status).toBe(404);
+        expect(one.body.error?.code).toBe("not_found");
+    });
+
+    it("still reads posts while the business uses its own website, with no link to the Saroh site", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        await livePost(org, slug);
+        await prisma.organization.update({
+            where: { id: org.id },
+            data: { usesOwnWebsite: true },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ slug, hostedUrl: null }),
+        ]);
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.body).toMatchObject({ slug, hostedUrl: null });
+        // The site's own post reads by id answer as for no site.
+        const sites = new SitesService({} as unknown as EntitlementService);
+        await expect(sites.getPublicPosts(org.siteId)).resolves.toEqual({
+            posts: [],
+        });
+        await expect(
+            sites.getPublicPost(org.siteId, slug),
+        ).rejects.toMatchObject({ status: 404 });
     });
 });

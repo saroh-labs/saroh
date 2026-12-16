@@ -48,6 +48,22 @@ describe("claimCodeMail", () => {
         ).toBeNull();
     });
 
+    it("counts a +tag, and Gmail's dots, as the address they reach (LA3-5)", async () => {
+        expect(await claim("asha@example.com", t0)).toBeNull();
+        expect(await claim("asha+x@example.com", at(5))).toEqual({
+            retryAfterSeconds: CODE_MAIL_COOLDOWN_SECONDS - 5,
+        });
+        expect(await claim("a.sha@gmail.com", t0)).toBeNull();
+        expect(await claim("ASHA+1@googlemail.com", at(5))).not.toBeNull();
+        expect(emailHash("a.s.h.a@gmail.com")).toBe(
+            emailHash("asha@gmail.com"),
+        );
+        // Dots stay part of the name outside Gmail.
+        expect(emailHash("a.sha@example.com")).not.toBe(
+            emailHash("asha@example.com"),
+        );
+    });
+
     async function fillTheHour(email: string) {
         for (let i = 0; i < CODE_MAILS_PER_ADDRESS_PER_HOUR; i++) {
             expect(await claim(email, at(i * 60))).toBeNull();

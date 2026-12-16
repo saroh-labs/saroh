@@ -9,6 +9,7 @@ import type { LookId } from "@saroh/block-contract";
 
 import type { GridCatalogueRead } from "./grid-catalogue";
 import { readGridCatalogue } from "./grid-catalogue";
+import { saveUsesOwnWebsite } from "./own-website-save";
 import { withPhotoDescription } from "./photo-description";
 import { savePublishNeedsApproval } from "./publish-approval-read";
 import type { SearchTrackingSave } from "./search-tracking";
@@ -460,6 +461,14 @@ export async function setPublishNeedsApproval(
     orgId?: string,
 ) {
     return writeAsOrgIfSent(orgId, () => savePublishNeedsApproval(siteId, on));
+}
+
+/**
+ * "Use my own website" on or off (DEC-296 B): a business setting, at once,
+ * never draft state.
+ */
+export async function setUsesOwnWebsite(on: boolean, orgId?: string) {
+    return writeAsOrgIfSent(orgId, () => saveUsesOwnWebsite(on));
 }
 
 /**
