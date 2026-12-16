@@ -3,13 +3,8 @@
 import { VERIFICATION_OTP_LENGTH } from "@saroh/auth/constants";
 import { Button } from "@saroh/ui/button";
 import { cn } from "@saroh/ui/lib/utils";
-import {
-    type ReactNode,
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-} from "react";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CodeChallenge } from "@/components/auth/code-challenge";
 import {
