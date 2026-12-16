@@ -51,6 +51,19 @@ export const FAILS_PER_ADDRESS_PER_DAY = 20;
  */
 export const OUR_FAILURE = "ours_";
 
+/**
+ * A START whose code Meta later reported undelivered: like a send refused up
+ * front, it spends no one's limit, only the {@link OUR_FAILURES_PER_WINDOW}
+ * backstop (owner, 16 Dec: only a code that arrived counts). Only a START not
+ * already released, so a refusal recorded at send time keeps its reason.
+ */
+export function releaseUndelivered(eventId: string, reason: string) {
+    return prisma.accountPhoneEvent.updateMany({
+        where: { id: eventId, kind: "START", reason: null },
+        data: { reason: `${OUR_FAILURE}${reason}` },
+    });
+}
+
 /** Every START except one released for Saroh's own failure. */
 const notOurFailure: Prisma.AccountPhoneEventWhereInput = {
     OR: [{ reason: null }, { reason: { not: { startsWith: OUR_FAILURE } } }],

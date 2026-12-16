@@ -301,11 +301,21 @@ export class WhatsappSignInHealth {
             string | undefined = env.MSG91_WHATSAPP_TEMPLATE,
     ) {}
 
-    /** A send was asked of the provider; `messageId` when it accepted it. */
-    async sent(messageId?: string, now = Date.now()): Promise<void> {
+    /**
+     * A send was asked of the provider; `messageId` when it accepted it.
+     * `startId` is the add-phone START it was sent for, handed back by
+     * {@link deliveryFailed} so a code that never arrived spends no limit.
+     */
+    async sent(
+        messageId?: string,
+        now = Date.now(),
+        startId?: string,
+    ): Promise<void> {
         await this.store.hincr(window(now), "sent", 2 * HOUR_MS);
         if (messageId)
             await this.store.claim(`${KEY}:msg:${messageId}`, DAY_MS);
+        if (messageId && startId)
+            await this.store.swap(`${KEY}:start:${messageId}`, startId, DAY_MS);
     }
 
     /**
@@ -322,16 +332,22 @@ export class WhatsappSignInHealth {
         await this.store.take(`${KEY}:paused`);
     }
 
-    /** Meta's `failed` status for a message: counted once, if it was ours. */
+    /**
+     * Meta's `failed` status for a message: counted once, if it was ours.
+     * Returns the START the code was sent for, if {@link sent} was given one.
+     */
     async deliveryFailed(
         messageId: string,
         reason: string,
         now = Date.now(),
-    ): Promise<void> {
-        if (!messageId) return;
-        if (await this.store.take(`${KEY}:msg:${messageId}`)) {
-            await this.failed(reason, now);
-        }
+    ): Promise<string | null> {
+        if (!messageId) return null;
+        if (!(await this.store.take(`${KEY}:msg:${messageId}`))) return null;
+        await this.failed(reason, now);
+        const startKey = `${KEY}:start:${messageId}`;
+        const startId = await this.store.get(startKey);
+        if (startId) await this.store.take(startKey);
+        return startId;
     }
 
     /** A send that failed, by its short reason. */

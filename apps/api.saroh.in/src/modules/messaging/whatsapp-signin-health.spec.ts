@@ -153,6 +153,21 @@ describe("WhatsApp sign-in health", () => {
         });
     });
 
+    it("hands back the add-phone START a failed message was sent for, once", async () => {
+        const { made } = health();
+        await made.sent("wamid.add", clock, "start-1");
+        await made.sent("wamid.signin", clock);
+        await expect(
+            made.deliveryFailed("wamid.add", "whatsapp_131042", clock),
+        ).resolves.toBe("start-1");
+        await expect(
+            made.deliveryFailed("wamid.add", "whatsapp_131042", clock),
+        ).resolves.toBeNull();
+        await expect(
+            made.deliveryFailed("wamid.signin", "whatsapp_131042", clock),
+        ).resolves.toBeNull();
+    });
+
     it("sums the last hour and drops what is older", async () => {
         const { made } = health();
         await made.sent("a", clock - 70 * 60_000);

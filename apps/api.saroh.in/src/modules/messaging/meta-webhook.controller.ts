@@ -17,6 +17,7 @@ import {
 import type { Request } from "express";
 
 import { env } from "../../env";
+import { releaseUndelivered } from "../account-phone/phone-limits";
 import { applyInbound, applyStatus } from "./delivery-reports";
 import { WalletService } from "./wallet.service";
 import { WhatsappSignInHealth } from "./whatsapp-signin-health";
@@ -130,9 +131,14 @@ export class MetaWebhookController {
                 status: text(s.status),
                 failureReason,
             });
-            // An account sign-in code Meta couldn't deliver (counted once).
+            // An account sign-in code Meta couldn't deliver (counted once);
+            // adding a phone, its request then spends no limit (DEC-300).
             if (text(s.status).toLowerCase() === "failed") {
-                await this.health.deliveryFailed(text(s.id), failureReason);
+                const startId = await this.health.deliveryFailed(
+                    text(s.id),
+                    failureReason,
+                );
+                if (startId) await releaseUndelivered(startId, failureReason);
             }
         }
         for (const m of list<{

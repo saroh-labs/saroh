@@ -3853,6 +3853,7 @@ yearly offer price
     - The bell notice in the app stays instant, day or night.
 - Later, not decided: a personal "email me straight away" setting.
 - Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).
+
 ## DEC-290 The card-expiry banner can be closed, and stays closed in that browser
 
 **Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API")
@@ -3862,3 +3863,14 @@ yearly offer price
 - Limits: per browser, not per account; another browser or device shows it again.
 - Later (owner): keep the closing on the account through the API, so it follows the person.
 - Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`).
+
+## DEC-300 Adding a phone, only a WhatsApp code that arrived counts toward the person's limits
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: "if message is successful only then the limit should count", after the daily limit of 5 blocked them while Meta was refusing every code)
+
+- Context: DEC-196's limits count each request for a code. A send Meta refused up front was already released (owner, 24 Nov), but one Meta failed later, through its delivery report, still counted, and so did "not on WhatsApp". A WhatsApp account billing fault used up a person's 5 daily tries with nothing delivered.
+- Decision:
+    - **Adding a phone, a WhatsApp code that fails, up front or in Meta's delivery report, spends none of the person's limits.** It counts only toward the backstop of 10 failures per 2 hours (per number, person and address), so failures can't loop.
+    - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
+    - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
+- Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.
