@@ -38,6 +38,13 @@ import type { AccountUpdatesView } from "./account-updates";
 import { readAccountUpdates, writeAccountUpdates } from "./account-updates";
 import { contactNoticeAddress } from "./contact-address";
 import { emailRoute } from "./email-route";
+import type { EmailSender } from "./email-sender";
+import {
+    cleanFromName,
+    cleanReplyTo,
+    emailSender,
+    writeEmailSender,
+} from "./email-sender";
 import type { EmailSetup } from "./email-setup";
 import { readEmailSetup } from "./email-setup";
 import type { MessageSendPayload } from "./message-send.handler";
@@ -986,6 +993,53 @@ export class CommunicationsService {
     ): Promise<AccountUpdatesView> {
         authorize(ctx, "comms:manage");
         return writeAccountUpdates(ctx.organizationId, on);
+    }
+
+    /**
+     * Who the business's customer emails say they are from, and where
+     * replies go (ADR-012): each value as sent, and whether it is the
+     * default. `message:read`.
+     */
+    async emailSender(
+        ctx: OrganizationContext,
+    ): Promise<EmailSender & { canChange: boolean }> {
+        authorize(ctx, "message:read");
+        const sender = await emailSender(ctx.organizationId);
+        return { ...sender, canChange: allows(ctx, "comms:manage") };
+    }
+
+    /**
+     * Change them; null or "" puts one back to its default. `comms:manage`.
+     * A name with nothing usable left after cleaning is refused (400).
+     */
+    async setEmailSender(
+        ctx: OrganizationContext,
+        change: { fromName?: string | null; replyTo?: string | null },
+    ): Promise<EmailSender & { canChange: boolean }> {
+        authorize(ctx, "comms:manage");
+        let fromName = change.fromName;
+        if (fromName) {
+            fromName = cleanFromName(fromName);
+            if (!fromName) {
+                throw new BadRequestException(
+                    "Enter a name with letters or numbers.",
+                );
+            }
+        }
+        let replyTo = change.replyTo;
+        if (replyTo) {
+            replyTo = cleanReplyTo(replyTo);
+            if (!replyTo) {
+                throw new BadRequestException(
+                    "Enter an email address for replies.",
+                );
+            }
+        }
+        const sender = await writeEmailSender(ctx.organizationId, ctx.userId, {
+            fromName,
+            replyTo,
+        });
+        return { ...sender, canChange: true };
     }
 
     // ---- Reads (auditable lifecycle) --------------------------------------

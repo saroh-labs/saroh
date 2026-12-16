@@ -105,7 +105,17 @@ export class EmailCommsProvider implements CommsProvider {
     }
 
     async send(input: CommsSendInput): Promise<CommsSendResult> {
-        const { to, from, subject, body, credentials, attachments } = input;
+        const {
+            to,
+            from,
+            fromName,
+            replyTo,
+            subject,
+            body,
+            text,
+            credentials,
+            attachments,
+        } = input;
 
         const { apiKey, baseUrl } = credentials as {
             apiKey?: string;
@@ -127,10 +137,12 @@ export class EmailCommsProvider implements CommsProvider {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    from,
+                    from: from ? senderHeader(fromName, from) : from,
                     to,
+                    ...(replyTo ? { reply_to: replyTo } : {}),
                     subject: subject ?? "",
                     html: body,
+                    ...(text ? { text } : {}),
                     ...(attachments && attachments.length > 0
                         ? {
                               attachments: attachments.map((a) => ({
@@ -192,4 +204,22 @@ export function domainOf(address?: string | null): string | null {
         .trim()
         .toLowerCase();
     return domain || null;
+}
+
+/**
+ * The From header: `"Name" <address>` (RFC 5322 quoted display name), or
+ * the address alone without a name. An address the business saved with a
+ * name of its own ("Shop <hi@shop.in>") is kept as it is.
+ */
+export function senderHeader(
+    name: string | null | undefined,
+    address: string,
+): string {
+    // No control characters may reach a header, whatever was stored.
+    const clean = (name ?? "")
+        .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
+        .replace(/\s+/gu, " ")
+        .trim();
+    if (!clean || address.includes("<")) return address;
+    return `"${clean.replace(/(["\\])/g, "\\$1")}" <${address}>`;
 }

@@ -81,7 +81,7 @@ describe("frameBusinessEmail", () => {
             fakeDb({ profile: { invoiceColour: "#2F5D4E" } }),
             "org_1",
         );
-        const html = frameBusinessEmail(
+        const { html, text } = frameBusinessEmail(
             framing,
             "Your booking",
             '<p>Hi Meera,</p><p><a href="{{secret_link}}">{{secret_link}}</a></p>',
@@ -91,5 +91,6 @@ describe("frameBusinessEmail", () => {
         expect(html).toContain("<title>Your booking</title>");
         expect(html).toContain("Prana Yoga Studio");
         expect(html).not.toContain("saroh<span");
+        expect(text).toContain("Hi Meera,");
     });
 });

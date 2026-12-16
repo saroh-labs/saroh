@@ -583,6 +583,7 @@ model Organization {
   emailTemplates                EmailTemplate[]
   emailLook                     EmailLook?
   overdueReminderTiming         OverdueReminderTiming?
+  customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
   stockWatches                  StockWatch[]
   // Saroh-sent verification codes and the prepaid balance that pays for them (DEC-191, #1235).
@@ -9135,6 +9136,27 @@ model OverdueReminderTiming {
   // Hours of the day: from 0..23, until 1..24 and after from.
   fromHour  Int
   untilHour Int
+
+  // Who made the choice. Informational, no FK: the choice outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Who a business's customer emails say they are from (ADR-012, DEC-303):
+// the display name before its email service's address, and where replies
+// go. One row per business, only once it chooses; null fields fall back to
+// code defaults (`communications/email-sender.ts`: the business's name and
+// its contact email). Kept apart from the provider row so it can be set
+// before a service is connected and survives changing the service.
+model CustomerEmailSender {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  fromName String? // cleaned display name, at most 40 characters
+  replyTo  String? // an email address
 
   // Who made the choice. Informational, no FK: the choice outlives them.
   updatedByUserId String?

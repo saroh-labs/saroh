@@ -9,6 +9,7 @@ import type { EncryptedSecret } from "../payments/crypto";
 import { decryptSecret } from "../payments/crypto";
 import { stampConfirmedEmail } from "./confirmation-stamp";
 import { businessEmailBrand, frameBusinessEmail } from "./email-frame";
+import { emailSender } from "./email-sender";
 import { commsProviderWorks, flagCommsProvider } from "./provider-keys";
 import type {
     CommsAttachment,
@@ -236,8 +237,11 @@ export class MessageSendHandler {
         // Saroh's automatic emails go out in the business's frame (ADR-012);
         // a message a person typed goes as typed. The stored body stays the
         // bare email, so what the app shows is unchanged.
+        let text: string | undefined;
         if (message.channel === "EMAIL" && message.template) {
-            body = await this.framed(message, body);
+            const framed = await this.framed(message, body);
+            body = framed.html;
+            text = framed.text;
         }
 
         const credentials = this.openCredentials(providerRow);
@@ -251,12 +255,21 @@ export class MessageSendHandler {
                 ? await this.invoicePdf(message, provider, providerRow.provider)
                 : [];
 
+        // Who the email says it is from, and where replies go (ADR-012).
+        const sender =
+            message.channel === "EMAIL"
+                ? await emailSender(message.organizationId)
+                : null;
+
         try {
             const { providerMessageId } = await provider.send({
                 to: message.toAddress,
                 from: providerRow.fromAddress ?? undefined,
+                ...(sender?.fromName ? { fromName: sender.fromName } : {}),
+                ...(sender?.replyTo ? { replyTo: sender.replyTo } : {}),
                 subject: message.subject ?? undefined,
                 body,
+                ...(text ? { text } : {}),
                 credentials,
                 ...(attachments.length > 0 ? { attachments } : {}),
             });
@@ -299,7 +312,10 @@ export class MessageSendHandler {
     };
 
     /** The body in the business's frame; on any failure, the bare body. */
-    private async framed(message: Message, body: string): Promise<string> {
+    private async framed(
+        message: Message,
+        body: string,
+    ): Promise<{ html: string; text?: string }> {
         try {
             const framing = await businessEmailBrand(
                 prisma,
@@ -311,7 +327,7 @@ export class MessageSendHandler {
             this.logger.warn(
                 `message.send: frame failed for message ${message.id}: ${err instanceof Error ? err.message : "unknown"}`,
             );
-            return body;
+            return { html: body };
         }
     }
 

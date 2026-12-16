@@ -21,6 +21,15 @@ jest.mock("@saroh/database", () => {
         communicationProvider: { findUnique: jest.fn(), updateMany: jest.fn() },
         job: { create: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
+        customerEmailSender: { findUnique: jest.fn().mockResolvedValue(null) },
+        organization: {
+            findUnique: jest.fn().mockResolvedValue({ name: "Acme Studio" }),
+        },
+        businessProfile: {
+            findUnique: jest
+                .fn()
+                .mockResolvedValue({ contactEmail: "owner@example.com" }),
+        },
     };
     return {
         prisma: {
@@ -109,6 +118,9 @@ describe("MessageSendHandler", () => {
         expect(fake.calls[0]).toMatchObject({
             to: "a@b.com",
             from: "hi@acme.com",
+            // ADR-012: the business's name and contact email by default.
+            fromName: "Acme Studio",
+            replyTo: "owner@example.com",
             subject: "Hi",
             body: "hello there",
             credentials: CREDS,
@@ -128,6 +140,28 @@ describe("MessageSendHandler", () => {
         expect(messageUpdate).toHaveBeenCalledWith({
             where: { id: "msg_1" },
             data: { status: "SENT" },
+        });
+    });
+
+    it("sends the business's chosen name and reply-to (ADR-012)", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue(message);
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        (
+            prisma.customerEmailSender.findUnique as jest.Mock
+        ).mockResolvedValueOnce({
+            fromName: "Acme Front Desk",
+            replyTo: "desk@example.com",
+        });
+        const fake = new FakeCommsProvider("EMAIL");
+
+        await new MessageSendHandler(new FakeCommsProviderFactory(fake)).handle(
+            job(),
+        );
+
+        expect(fake.calls[0]).toMatchObject({
+            fromName: "Acme Front Desk",
+            replyTo: "desk@example.com",
         });
     });
 

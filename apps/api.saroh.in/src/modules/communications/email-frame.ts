@@ -89,14 +89,14 @@ export function frameBusinessEmail(
     framing: { brand: EmailBrand; look: EmailLook },
     subject: string,
     bodyHtml: string,
-): string {
+): { html: string; text: string } {
     return renderEmail({
         ...framing,
         doc: {
             subject: [{ text: subject || framing.brand.name }],
             blocks: [{ type: "trusted", id: "body", html: bodyHtml }],
         },
-    }).html;
+    });
 }
 
 function websiteAccent(style: unknown): string | null {

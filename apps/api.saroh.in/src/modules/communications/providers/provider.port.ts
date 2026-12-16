@@ -85,8 +85,18 @@ export interface CommsAttachment {
 export interface CommsSendInput {
     to: string;
     from?: string;
+    /**
+     * Email only: the display name before `from` (ADR-012). The adapter
+     * quotes it into the header; it is already cleaned of anything that
+     * could break one (`email-sender.ts`).
+     */
+    fromName?: string;
+    /** Email only: where replies go, a valid address. */
+    replyTo?: string;
     subject?: string;
     body: string;
+    /** Email only: the plain-text part beside the HTML body. */
+    text?: string;
     credentials: CommsCredentials;
     /** Files to send with it; absent or empty, the message alone. */
     attachments?: CommsAttachment[];
