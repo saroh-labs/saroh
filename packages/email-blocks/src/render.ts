@@ -1,0 +1,369 @@
+import type { EmailBlock, EmailDocument, Run } from "./blocks";
+import { INK, contrast, readableOnWhite, textOn, tint } from "./colour";
+import type { EmailBrand, EmailLook } from "./look";
+import { BACKGROUND, FONT_STACK, RADIUS } from "./look";
+
+/**
+ * One email frame for every email (ADR-012): 600 wide, tables and inline
+ * styles only, so Gmail, Outlook and phone apps draw it the same. Every word
+ * is escaped here; a business's text never reaches the HTML as markup.
+ */
+export interface RenderInput {
+    look: EmailLook;
+    brand: EmailBrand;
+    doc: EmailDocument;
+    /** The customer's values, by detail key. Missing details render as nothing. */
+    details?: Readonly<Record<string, string | null | undefined>>;
+    /** Why the customer got this email, under the footer. */
+    reason?: string;
+}
+
+export interface RenderedEmail {
+    subject: string;
+    html: string;
+    text: string;
+}
+
+const LINE = "#E4E1D8";
+const BODY = "#35322C";
+const MUTED = "#6C675A";
+/** A fill-in the send job replaces (`{{secret_link}}`), kept as it is. */
+const SLOT = /^\{\{[a-z_]{1,40}\}\}$/;
+
+export function escapeHtml(s: string): string {
+    return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+/** http(s), mailto or a send-time slot; anything else is dropped. */
+export function safeUrl(u: string | null | undefined): string | null {
+    if (!u) return null;
+    const v = u.trim();
+    if (SLOT.test(v)) return v;
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(v) || /^mailto:[^\s"'<>]+$/i.test(v))
+        return v;
+    return null;
+}
+
+function detailValue(input: RenderInput, key: string): string {
+    return input.details?.[key] ?? "";
+}
+
+function runsText(runs: readonly Run[], input: RenderInput): string {
+    return runs
+        .map((r) => ("detail" in r ? detailValue(input, r.detail) : r.text))
+        .join("");
+}
+
+function runsHtml(
+    runs: readonly Run[],
+    input: RenderInput,
+    link: string,
+): string {
+    return runs
+        .map((r) => {
+            if ("detail" in r) return escapeHtml(detailValue(input, r.detail));
+            let h = escapeHtml(r.text).replace(/\n/g, "<br>");
+            if (r.bold) h = `<strong>${h}</strong>`;
+            if (r.italic) h = `<em>${h}</em>`;
+            const href = safeUrl(r.href);
+            if (href)
+                h = `<a href="${escapeHtml(href)}" style="color:${link};text-decoration:underline">${h}</a>`;
+            return h;
+        })
+        .join("");
+}
+
+interface Ctx {
+    input: RenderInput;
+    font: string;
+    link: string;
+    radius: number;
+}
+
+function button(b: Extract<EmailBlock, { type: "button" }>, c: Ctx): string {
+    const { colour, buttons } = c.input.look;
+    const href = safeUrl(
+        "detail" in b.href ? detailValue(c.input, b.href.detail) : b.href.url,
+    );
+    let bg = colour;
+    let fg = textOn(colour);
+    let border = colour;
+    if (buttons === "outline") {
+        bg = "#FFFFFF";
+        fg = readableOnWhite(colour);
+        border = fg;
+    } else if (buttons === "soft") {
+        bg = tint(colour, 0.85);
+        fg = contrast(colour, bg) >= 4.5 ? colour : INK;
+        border = bg;
+    }
+    const style = `display:inline-block;padding:12px 22px;font:600 16px/1.2 ${c.font};color:${fg};text-decoration:none;border-radius:${c.radius}px`;
+    const label = escapeHtml(b.label);
+    const inner = href
+        ? `<a href="${escapeHtml(href)}" style="${style}">${label}</a>`
+        : `<span style="${style}">${label}</span>`;
+    return (
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr>` +
+        `<td style="background:${bg};border:2px solid ${border};border-radius:${c.radius}px">${inner}</td></tr></table>`
+    );
+}
+
+function paragraphsHtml(
+    ps: readonly (readonly Run[])[],
+    c: Ctx,
+    size: number,
+    colour = BODY,
+): string {
+    return ps
+        .map(
+            (p) =>
+                `<p style="margin:0 0 16px;font:${size}px/1.6 ${c.font};color:${colour}">${runsHtml(p, c.input, c.link)}</p>`,
+        )
+        .join("");
+}
+
+function blockHtml(b: EmailBlock, c: Ctx): string {
+    switch (b.type) {
+        case "heading":
+            return `<h1 style="margin:0 0 16px;font:700 24px/1.25 ${c.font};color:${INK}">${runsHtml(b.runs, c.input, c.link)}</h1>`;
+        case "text":
+            return paragraphsHtml(
+                b.paragraphs,
+                c,
+                b.size === "small" ? 14 : 16,
+                b.size === "small" ? MUTED : BODY,
+            );
+        case "button":
+            return button(b, c);
+        case "facts": {
+            const row = (
+                label: string,
+                value: string,
+                strong: boolean,
+                first: boolean,
+            ) => {
+                const top = first ? "" : `border-top:1px solid ${LINE};`;
+                return (
+                    `<tr><td style="padding:10px 14px;${top}font:${strong ? 600 : 400} 14px/1.4 ${c.font};color:${strong ? INK : MUTED}">${escapeHtml(label)}</td>` +
+                    `<td align="right" style="padding:10px 14px;${top}font:${strong ? 700 : 500} ${strong ? 18 : 14}px/1.4 ${c.font};color:${INK}">${escapeHtml(value)}</td></tr>`
+                );
+            };
+            const rows = b.rows
+                .map((r, i) =>
+                    row(
+                        r.label,
+                        detailValue(c.input, r.detail),
+                        false,
+                        i === 0,
+                    ),
+                )
+                .join("");
+            const total = b.total
+                ? row(
+                      b.total.label,
+                      detailValue(c.input, b.total.detail),
+                      true,
+                      b.rows.length === 0,
+                  )
+                : "";
+            return (
+                `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border:1px solid ${LINE};border-radius:10px;border-collapse:separate">` +
+                `${rows}${total}</table>`
+            );
+        }
+        case "code":
+            return `<p style="margin:0 0 20px;padding:16px;background:#F7F6F3;border-radius:10px;text-align:center;font:700 30px/1.2 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.3em;color:${INK}">${escapeHtml(detailValue(c.input, b.detail))}</p>`;
+        case "note":
+            return (
+                `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>` +
+                `<td style="background:${tint(c.input.look.colour, 0.92)};border-radius:10px;padding:16px 16px 0">${paragraphsHtml(b.paragraphs, c, 15)}</td></tr></table>`
+            );
+        case "divider":
+            return `<hr style="border:none;border-top:1px solid ${LINE};margin:24px 0">`;
+        case "space": {
+            const h = { small: 8, medium: 20, large: 36 }[b.size];
+            return `<div style="height:${h}px;line-height:${h}px;font-size:1px">&#8202;</div>`;
+        }
+        case "image": {
+            const src = safeUrl(b.url);
+            if (!src?.startsWith("https://")) return "";
+            const w = b.width ?? 600;
+            return `<img src="${escapeHtml(src)}" alt="${escapeHtml(b.alt)}" width="${w}" style="display:block;max-width:100%;height:auto;border:0;margin:0 0 20px;border-radius:${Math.min(c.radius, 12)}px">`;
+        }
+        case "socials":
+            return socialsHtml(c)
+                ? `<p style="margin:0 0 16px;font:14px/1.6 ${c.font}">${socialsHtml(c)}</p>`
+                : "";
+        case "trusted":
+            return b.html;
+    }
+}
+
+function socialsHtml(c: Ctx): string {
+    return (c.input.brand.socials ?? [])
+        .flatMap((s) => {
+            const url = safeUrl(s.url);
+            return url && /^https:/i.test(url) ? [{ label: s.label, url }] : [];
+        })
+        .map(
+            (s) =>
+                `<a href="${escapeHtml(s.url)}" style="color:${c.link}">${escapeHtml(s.label)}</a>`,
+        )
+        .join(" · ");
+}
+
+function blockText(b: EmailBlock, input: RenderInput): string {
+    switch (b.type) {
+        case "heading":
+            return runsText(b.runs, input).toUpperCase();
+        case "text":
+        case "note":
+            return b.paragraphs.map((p) => runsText(p, input)).join("\n\n");
+        case "button": {
+            const href =
+                "detail" in b.href
+                    ? detailValue(input, b.href.detail)
+                    : b.href.url;
+            return `${b.label}: ${safeUrl(href) ?? ""}`.trim();
+        }
+        case "facts":
+            return [...b.rows, ...(b.total ? [b.total] : [])]
+                .map((r) => `${r.label}: ${detailValue(input, r.detail)}`)
+                .join("\n");
+        case "code":
+            return detailValue(input, b.detail);
+        case "divider":
+            return "—";
+        case "image":
+            return b.alt ? `[${b.alt}]` : "";
+        case "socials":
+            return (input.brand.socials ?? [])
+                .map((s) => `${s.label}: ${s.url}`)
+                .join("\n");
+        case "trusted":
+            return b.html
+                .replace(/<br\s*\/?>/gi, "\n")
+                .replace(/<\/p>/gi, "\n\n")
+                .replace(
+                    /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
+                    "$2 ($1)",
+                )
+                .replace(/<[^>]+>/g, "")
+                .replace(/&amp;/g, "&")
+                .replace(/&lt;/g, "<")
+                .replace(/&gt;/g, ">")
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .trim();
+        case "space":
+            return "";
+    }
+}
+
+function header(c: Ctx): string {
+    const { brand, look } = c.input;
+    const name = escapeHtml(brand.name);
+    const size = look.logoSize;
+    const logo = safeUrl(brand.logoUrl);
+    if (brand.kind === "saroh") {
+        return `<span style="font:700 22px/1 ${c.font};color:${INK};letter-spacing:-.01em">saroh<span style="color:#DA8C16">.</span></span>`;
+    }
+    const mark = logo?.startsWith("https://")
+        ? `<img src="${escapeHtml(logo)}" alt="${name}" height="${size}" style="display:block;height:${size}px;width:auto;border:0">`
+        : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="${size}" height="${size}" align="center" style="background:${look.colour};border-radius:${Math.round(size / 4)}px;font:700 ${Math.round(size * 0.45)}px/${size}px ${c.font};color:${textOn(look.colour)}">${escapeHtml(brand.name.trim().charAt(0).toUpperCase())}</td></tr></table>`;
+    return (
+        `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:middle">${mark}</td>` +
+        (logo
+            ? ""
+            : `<td style="vertical-align:middle;padding-left:12px;font:600 18px/1.2 ${c.font};color:${INK}">${name}</td>`) +
+        `</tr></table>`
+    );
+}
+
+function footerParts(input: RenderInput): { signOff: string; lines: string[] } {
+    const { look, brand } = input;
+    const lines: string[] = [];
+    if (look.footer.showAddress && brand.address) lines.push(brand.address);
+    return { signOff: look.footer.signOff || brand.name, lines };
+}
+
+function footer(c: Ctx): string {
+    const { look, brand } = c.input;
+    const { signOff, lines } = footerParts(c.input);
+    const links: string[] = [];
+    const site = safeUrl(brand.website);
+    if (look.footer.showWebsite && site && /^https?:/i.test(site)) {
+        links.push(
+            `<a href="${escapeHtml(site)}" style="color:${MUTED}">${escapeHtml(site.replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a>`,
+        );
+    }
+    if (look.footer.showSocials) {
+        const s = socialsHtml({ ...c, link: MUTED });
+        if (s) links.push(s);
+    }
+    const parts = [
+        escapeHtml(signOff),
+        ...lines.map(escapeHtml),
+        links.join(" · "),
+    ].filter(Boolean);
+    const reason = c.input.reason
+        ? `<p style="margin:12px 0 0;font:12px/1.5 ${c.font};color:${MUTED}">${escapeHtml(c.input.reason)}</p>`
+        : "";
+    return `<p style="margin:0;font:13px/1.7 ${c.font};color:${MUTED}">${parts.join("<br>")}</p>${reason}`;
+}
+
+export function renderEmail(input: RenderInput): RenderedEmail {
+    const { look, doc } = input;
+    const c: Ctx = {
+        input,
+        font: FONT_STACK[look.font],
+        link: readableOnWhite(look.colour),
+        radius: RADIUS[look.corners] === 999 ? 24 : RADIUS[look.corners],
+    };
+    const bg =
+        look.background === "tint"
+            ? tint(look.colour, 0.94)
+            : BACKGROUND[look.background];
+    const subject = runsText(doc.subject, input)
+        .replace(/[\r\n]+/g, " ")
+        .trim();
+    const preview = doc.preview ? runsText(doc.preview, input) : "";
+    const body = doc.blocks.map((b) => blockHtml(b, c)).join("\n");
+
+    const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:${bg}">
+${preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preview)}</div>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
+<tr><td style="padding:4px 4px 20px">${header(c)}</td></tr>
+<tr><td style="background:#FFFFFF;border:1px solid ${LINE};border-radius:12px;padding:32px 28px 16px">
+${body}
+</td></tr>
+<tr><td style="padding:20px 4px 8px">${footer(c)}</td></tr>
+</table></td></tr></table>
+</body></html>`;
+
+    const { signOff, lines } = footerParts(input);
+    const site = safeUrl(input.brand.website);
+    const footerText = [
+        signOff,
+        ...lines,
+        ...(input.look.footer.showWebsite && site ? [site] : []),
+    ].join("\n");
+    const text = [
+        ...doc.blocks.map((b) => blockText(b, input)).filter(Boolean),
+        footerText,
+        ...(input.reason ? [input.reason] : []),
+    ]
+        .join("\n\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+
+    return { subject, html, text };
+}
