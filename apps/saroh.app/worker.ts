@@ -29,6 +29,7 @@ export { SitePageTags } from "./lib/page-cache/tag-store";
 
 const PAGE_CACHE_NAME = "saroh-pages";
 const IMAGE_CACHE_NAME = "saroh-images";
+const FONT_CACHE_NAME = "saroh-fonts";
 
 export default {
     fetch: withCrashPage(
@@ -57,7 +58,10 @@ export default {
                         console.warn(JSON.stringify({ event, ...detail })),
                 },
             ),
-            { fetch: (input, init) => fetch(input, init) },
+            {
+                openCache: () => caches.open(FONT_CACHE_NAME),
+                fetch: (input, init) => fetch(input, init),
+            },
         ),
         {
             // No home link: on a host whose Worker failed, home fails too.
