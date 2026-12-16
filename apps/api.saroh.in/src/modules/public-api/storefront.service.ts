@@ -31,7 +31,6 @@ import { hashPayToken } from "../invoices/pay-token";
 import type { CheckoutStartDto } from "../orders/checkout.dto";
 import { PublicCheckoutService } from "../orders/public-checkout.service";
 import { publicSiteOnlineFor } from "../organizations/organization-lifecycle.gate";
-import { publicSiteOnline } from "../organizations/organization-lifecycle.policy";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import type { CreateIntentResult } from "../payments/payments.service";
 import { PublicInvoicesService } from "../payments/public-invoices.service";
@@ -164,7 +163,7 @@ function postView(snapshot: unknown, origin: string | null) {
 /**
  * The storefront API (plan 2026-11-10-001, U7) over the same services the
  * business's own Saroh site reads through `/public/*`. The business is the
- * key's or token's; its site is its first published one, the one its
+ * key's or token's; its site is its first one, published first, the one its
  * links lead to (`siteOriginOf`). Every id a caller sends is checked
  * against that business before a service sees it.
  */
@@ -180,37 +179,10 @@ export class StorefrontService {
         private readonly checkout: PublicCheckoutService,
     ) {}
 
-    /** The business's published, online site and where it lives. */
-    private async site(
-        organizationId: string,
-    ): Promise<{ id: string; origin: string | null }> {
-        const site = await prisma.site.findFirst({
-            where: {
-                organizationId,
-                deletedAt: null,
-                currentPublicationId: { not: null },
-            },
-            orderBy: { createdAt: "asc" },
-            select: {
-                id: true,
-                organization: { select: { lifecycleStatus: true } },
-            },
-        });
-        if (!site || !publicSiteOnline(site.organization.lifecycleStatus)) {
-            throw notFound(
-                "This business has no published Saroh website. Products and posts need one for now; services and plans don't.",
-            );
-        }
-        return {
-            id: site.id,
-            origin: await siteOriginOf(organizationId, { siteId: site.id }),
-        };
-    }
-
     /**
      * The business's site whether or not it's published, or none (DEC-296):
-     * services and plans answer without a published Saroh website. The
-     * published one first, as `site()` picks it; its origin only when it's
+     * the API answers without a published Saroh website. The published one
+     * first, the one its links lead to; its origin only when it's
      * published, so the API never links to a page nobody can open. An
      * offline business still answers nothing.
      */
@@ -465,10 +437,12 @@ export class StorefrontService {
     }
 
     async posts(organizationId: string, q: PageQuery) {
-        const site = await this.site(organizationId);
-        const { posts } = await this.sites.getPublicPosts(site.id);
+        const site = await this.siteIfAny(organizationId);
+        const { posts } = site
+            ? await this.sites.getPublicPosts(site.id)
+            : { posts: [] };
         return pageList(
-            posts.map((snapshot) => postView(snapshot, site.origin)),
+            posts.map((snapshot) => postView(snapshot, site?.origin ?? null)),
             q,
             (p) => p.slug,
             ({ content: _content, ...card }) => card,
@@ -476,7 +450,8 @@ export class StorefrontService {
     }
 
     async post(organizationId: string, slug: string) {
-        const site = await this.site(organizationId);
+        const site = await this.siteIfAny(organizationId);
+        if (!site) throw notFound("Post not found.");
         const { snapshot } = await this.sites.getPublicPost(site.id, slug);
         return postView(snapshot, site.origin);
     }

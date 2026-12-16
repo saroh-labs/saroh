@@ -63,7 +63,7 @@ async function read(org: Business, path: string) {
 }
 
 /** A live post on the business's site, as publishing one stores it. */
-async function livePost(org: Business, slug: string) {
+async function livePost(org: Business, slug: string, live = true) {
     const post = await prisma.post.create({
         data: {
             siteId: org.siteId,
@@ -98,6 +98,7 @@ async function livePost(org: Business, slug: string) {
             },
         },
     });
+    if (!live) return;
     await prisma.post.update({
         where: { id: post.id },
         data: { currentPublicationId: publication.id },
@@ -388,5 +389,62 @@ describe("the shop without a published Saroh website (DEC-296 B)", () => {
             data: { enabled: false },
         });
         expect((await read(org, "/products")).status).toBe(404);
+    });
+});
+
+describe("posts without a published Saroh website (DEC-296 B)", () => {
+    it("lists an unpublished site's live posts, linking nowhere; a draft isn't listed", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        const draft = uniq("draft");
+        await livePost(org, slug);
+        await livePost(org, draft, false);
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { currentPublicationId: null },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        exactly(storefrontPosts, list.body);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ slug, hostedUrl: null }),
+        ]);
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.status).toBe(200);
+        expect(one.body).toMatchObject({ slug, hostedUrl: null });
+        expect((await read(org, `/posts/${draft}`)).status).toBe(404);
+    });
+
+    it("answers an empty list with no site, and 404 for one post", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        await livePost(org, slug);
+        await prisma.site.update({
+            where: { id: org.siteId },
+            data: { deletedAt: new Date() },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        expect(list.body).toEqual({ data: [], nextCursor: null });
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.status).toBe(404);
+        expect(one.body.error?.code).toBe("not_found");
+    });
+
+    it("still reads posts while the business uses its own website, with no link to the Saroh site", async () => {
+        const org = await business("Rye");
+        const slug = uniq("starter");
+        await livePost(org, slug);
+        await prisma.organization.update({
+            where: { id: org.id },
+            data: { usesOwnWebsite: true },
+        });
+        const list = await read(org, "/posts");
+        expect(list.status).toBe(200);
+        expect(list.body.data).toEqual([
+            expect.objectContaining({ slug, hostedUrl: null }),
+        ]);
+        const one = await read(org, `/posts/${slug}`);
+        expect(one.body).toMatchObject({ slug, hostedUrl: null });
     });
 });
