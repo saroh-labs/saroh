@@ -6,6 +6,7 @@ import {
     hostsFor,
     urlOf,
 } from "@saroh/edition";
+import { SAROH_LOOK, renderEmail } from "@saroh/email-blocks";
 import type { SendMailOptions, Transporter } from "nodemailer";
 import nodemailer from "nodemailer";
 
@@ -179,7 +180,8 @@ export async function send(
         });
         if (!guarded.kept) return "skipped";
     }
-    const { fromName, ...rest } = guarded.mail;
+    const { fromName, ...unframed } = guarded.mail;
+    const rest = stream === "identity" ? inSarohFrame(unframed) : unframed;
     try {
         await via.sendMail({
             ...rest,
@@ -198,6 +200,31 @@ export async function send(
         await via.sendMail({ ...rest, from: fallback });
     }
     return "sent";
+}
+
+/**
+ * Saroh's own mail in Saroh's frame (ADR-012): the mark, ink buttons, one
+ * footer. The body HTML is Saroh's own and already escaped; a plain-text part
+ * is added when the mail has none. Never used on a business's customer mail.
+ */
+function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
+    if (typeof mail.html !== "string") return mail;
+    const out = renderEmail({
+        look: SAROH_LOOK,
+        brand: { kind: "saroh", name: "Saroh" },
+        doc: {
+            subject: [
+                {
+                    text:
+                        typeof mail.subject === "string"
+                            ? mail.subject
+                            : "Saroh",
+                },
+            ],
+            blocks: [{ type: "trusted", id: "body", html: mail.html }],
+        },
+    });
+    return { ...mail, html: out.html, text: mail.text ?? out.text };
 }
 
 /**
