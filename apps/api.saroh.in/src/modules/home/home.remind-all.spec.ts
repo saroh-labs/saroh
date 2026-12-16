@@ -4,8 +4,8 @@
  * Home's bill row saying "reminded yesterday".
  */
 import { SECRET_LINK_SLOT } from "../communications/transactional";
-import { plainWords } from "../invoices/invoice-reminder-sample";
 import { daysAgo, heardWords } from "../invoices/overdue-bills";
+import { plainWords } from "../invoices/plain-words";
 import { rowsOf } from "./home-needs";
 
 const ZONE = "Asia/Kolkata";
