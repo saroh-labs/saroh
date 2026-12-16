@@ -1,7 +1,12 @@
 // The share picture's fonts (#1375): the site's own faces from its look,
 // the curated choices, and Google Fonts' TTFs fetched once and kept, a
 // failure tried again only after a while. The fetch is stood in for.
-import { curatedFont, GoogleFonts, siteFamilies } from "./card-fonts";
+import {
+    curatedFont,
+    GoogleFonts,
+    MAX_GOOGLE_FAMILIES,
+    siteFamilies,
+} from "./card-fonts";
 
 const CSS = `
 @font-face { font-family: 'Mukta'; font-style: normal; font-weight: 400;
@@ -56,6 +61,26 @@ describe("GoogleFonts", () => {
         later(11 * 60_000);
         await fonts.load("Poppins");
         expect(fetcher.mock.calls.length).toBeGreaterThan(asked);
+    });
+
+    it("past the family cap, a new family takes the bundled stack and is not kept", async () => {
+        const { fonts, fetcher, registered } = setup((url) =>
+            url.startsWith("https://fonts.googleapis.com/")
+                ? new Response(CSS)
+                : new Response(new Uint8Array([0, 1, 0, 0])),
+        );
+        const names = Array.from(
+            { length: MAX_GOOGLE_FAMILIES },
+            (_, i) => `Family ${String.fromCharCode(65 + (i % 26))}${i}`,
+        );
+        for (const name of names) expect(await fonts.load(name)).toBe(true);
+        const asked = fetcher.mock.calls.length;
+        const kept = registered.length;
+        expect(await fonts.load("One More")).toBe(false);
+        expect(fetcher.mock.calls.length).toBe(asked);
+        expect(registered.length).toBe(kept);
+        // A family already kept still sets.
+        expect(await fonts.load(names[0])).toBe(true);
     });
 
     it("never fetches a name that isn't a family", async () => {

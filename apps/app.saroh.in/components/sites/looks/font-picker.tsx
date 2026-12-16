@@ -127,7 +127,10 @@ export function FontPicker({
         if (!showing || !highlight || previewed.has(highlight)) return;
         const timer = setTimeout(() => {
             void prepareRef.current(highlight).then((result) => {
-                if (result?.files) addPreviewFaces(result.files);
+                // Not ready: the files aren't stored yet, so the family isn't
+                // marked previewed and the next highlight asks again.
+                if (result?.ready && result.files)
+                    addPreviewFaces(result.files);
                 setPreparing(result && !result.ready ? highlight : null);
             });
         }, 250);

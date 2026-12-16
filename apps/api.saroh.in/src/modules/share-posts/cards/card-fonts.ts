@@ -188,6 +188,11 @@ const RETRY_MS = 10 * 60_000;
 const FETCH_TIMEOUT_MS = 4_000;
 /** No font file is this large; a bigger answer is not one. */
 const MAX_FONT_BYTES = 4 * 1024 * 1024;
+/**
+ * Families one process ever fetches. The renderer can't drop a registered
+ * font, so past this a new family sets in the bundled Noto stack.
+ */
+export const MAX_GOOGLE_FAMILIES = 24;
 
 export interface FontSink {
     registerFont(font: {
@@ -221,6 +226,9 @@ export class GoogleFonts {
         const kept = this.kept.get(family);
         if (kept && !(kept.failed && this.now() - kept.at >= RETRY_MS)) {
             return kept.ready;
+        }
+        if (!kept && this.kept.size >= MAX_GOOGLE_FAMILIES) {
+            return Promise.resolve(false);
         }
         const entry = {
             at: this.now(),

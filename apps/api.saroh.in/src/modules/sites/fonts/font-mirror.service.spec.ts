@@ -7,14 +7,23 @@ import type {
     TransportRequest,
     TransportResponse,
 } from "../../../common/net/ssrf";
+import type { OrganizationContext } from "../../../common/types/organization-context";
 import { FakeJobQueue } from "../../jobs/job-queue.port";
 import { mediaStorages } from "../../media/object-storage.provider";
+import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
 import {
     FontMirrorService,
     MAX_FONT_FILE_BYTES,
     parseFontCss,
     SITE_FONT_MIRROR_TYPE,
 } from "./font-mirror.service";
+
+jest.mock("../site-access", () => ({
+    assertSiteInOrg: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("../../organizations/organization-policy", () => ({
+    authorize: jest.fn(),
+}));
 
 const BASE = "https://media.example.com";
 const WOFF2 = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(60, 1)]);
@@ -203,6 +212,31 @@ describe("FontMirrorService (DEC-295)", () => {
 
         // Mirrored now: saving again queues nothing.
         await fonts.prepare({ heading: { family: "Playfair Display" } });
+        expect(queue.jobs).toHaveLength(1);
+    });
+
+    it("preparing a font for a site queues the mirror and never fetches inline", async () => {
+        const { fonts, queue, requests } = setup();
+        fonts.limiter = new FixedWindowRateLimiter(60, 60_000);
+        const ctx = { organizationId: "org_1" } as OrganizationContext;
+        const first = await fonts.prepareForSite(
+            ctx,
+            "site_1",
+            "Playfair Display",
+        );
+        expect(first.ready).toBe(false);
+        expect(first.files?.family).toBe("Playfair Display");
+        expect(requests).toEqual([]);
+        expect(queue.jobs.map((j) => j.type)).toEqual([SITE_FONT_MIRROR_TYPE]);
+
+        // Once the job has stored the files, the font is ready at once.
+        await fonts.handle(queue.jobs[0] as unknown as Job);
+        const again = await fonts.prepareForSite(
+            ctx,
+            "site_1",
+            "Playfair Display",
+        );
+        expect(again.ready).toBe(true);
         expect(queue.jobs).toHaveLength(1);
     });
 
