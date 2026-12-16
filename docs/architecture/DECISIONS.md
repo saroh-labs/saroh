@@ -3876,6 +3876,7 @@ yearly offer price
     - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
     - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
 - Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.
+
 ## DEC-301 "Use my own website" lives in Website settings; a business with no site sells from its main location (DEC-296 B)
 
 **Status: Accepted — 2026-12-16** · owner (16 Dec 2026: the switch in Website settings; main location only, no picker for now)
@@ -3886,3 +3887,14 @@ yearly offer price
 - The API reads the shop (products, stock, orders) and posts with no published site. The shop sells from the site's sells-from location, else the business's **main location: the oldest open one**. No location picker on the key or the switch for now (owner's choice); with no open location the shop answers 404.
 - API orders count toward the plan's order limit like the website's orders.
 - Rules: `apps/api.saroh.in/src/modules/sites/own-website.ts`, `site-origin.ts`; `apps/app.saroh.in/components/sites/settings/own-website-row.tsx`; `apps/app.saroh.in/lib/sites/site-status.ts`; `apps/api.saroh.in/src/modules/social/posts/site-not-live.ts`.
+
+## DEC-302 Code and form limits count a mailbox once, and a form and an account have their own ceilings
+
+**Status: Accepted — 2026-12-16** · security lows LA3-5, L2-3, C1-2, F3-4 (plan 2026-12-16-001 U8)
+
+- **One mailbox, one count (LA3-5).** Every per-address count of codes and password tries keys the address by `mailboxKey()` (lower-case, no quotes, no `+tag`, and for Gmail/Googlemail no dots), the rule invitations already used (07 F4). It covers Saroh's sign-in code cap (`emailHash`: the 30-second cooldown, 5 an hour, the challenge past 20 a day and the stop at 50), the wrong-password counters (`password-tries.ts` uses the same `emailHash`), a site customer's change-code cap per address (20 a day) and the 5 new addresses an account may send change codes to in a day. The code still goes to the address as typed, and staff are still recognised by their plain address. Counters already kept under a dotted or tagged address start again from zero on deploy.
+- **Not the site sign-in destination.** A site's code is bound to the address it was sent to (`destinationHashFor`, `changeDestinationHashFor`), and that hash also proves the address at verify. Normalising it would let a code sent to `v+x@` sign in as `v@` where a domain treats `+` as part of a separate mailbox, so it stays exact. Its tagged floods still meet the business's new-address ceilings.
+- **A form's day (L2-3).** One enquiry form takes at most `ENQUIRIES_PER_FORM_PER_DAY` = 100 a day from every visitor address together, on top of 5 a minute and 5 a day per address. Past it the API answers 429 with `reason: "form_day_limit"`, and the form says it can't take more messages today and to reach the business another way. Other forms of the same business are untouched. A flood can fill one form for a day; that is the cost of capping the leads it writes.
+- **"Already booked" per account (C1-2).** `GET /public/site-accounts/bookings/mine` is limited per signed-in account as well as per visitor address, `OWN_STARTS_PER_MINUTE` = 30 a minute each, so changing the relayed address doesn't lift it.
+- **The sign-in wait (F3-4).** accounts.saroh.in keeps the server's `X-Retry-After` as it is (no 10-minute clamp). Past an hour the code step shows "Try again tomorrow" in place of the countdown, with Resend shut.
+- Rules: `apps/api.saroh.in/src/common/mailbox-key.ts`, `common/auth/code-mail-limits.ts`, `modules/site-accounts/email-change.service.ts`, `modules/enquiry/enquiry.service.ts`, `modules/site-accounts/account-bookings.controller.ts`; `apps/accounts.saroh.in/lib/sign-in-code.ts` (`waitFromServer`, `resendLabel`); `packages/site-blocks/src/blocks/enquiry.tsx`.
