@@ -10,6 +10,7 @@ import { sampleIndiaCatalog } from "../../../../test/fixtures/bill-catalog";
 import { installCatalogue } from "../../../../test/fixtures/token-bills";
 import type { RenewalWorld } from "../../../../test/fixtures/token-renewals";
 import {
+    chargesFlag,
     emailsOf,
     ist,
     liveToken,
@@ -80,6 +81,36 @@ describe("renewal warnings (billing map U8)", () => {
         });
         await w.warnings.cardsExpiring(ist("2030-07-02", 9));
         expect(await emailsOf(b.organizationId)).toEqual([]);
+    });
+
+    it("a card cancelled at the bank, read for its expiry: the bill rules run, the open autopay renewal a bill to pay (#1539 c)", async () => {
+        const b = await monthlyOnTokens(rows.get("b:month")!);
+        await chargesFlag(b.organizationId, true);
+        const token = await liveToken(w, b, 20_000, { method: "CARD" });
+        const now = ist("2030-07-09", 1);
+        w.setNow(now);
+        await w.sweep.sweep(now);
+        const [bill] = await renewalBills(b.organizationId);
+        expect(bill).toMatchObject({ collectBy: "AUTOPAY" });
+        await w.fake.tokens.cancelToken({
+            organizationId: b.organizationId,
+            providerCustomerId: token.providerCustomerId!,
+            providerTokenId: token.providerTokenId!,
+        });
+        await w.warnings.cardsExpiring(ist("2030-07-09", 9));
+        expect(
+            await prisma.sarohMandate.findUniqueOrThrow({
+                where: { id: token.id },
+            }),
+        ).toMatchObject({ status: "CANCELLED", isCurrent: false });
+        expect(
+            await prisma.sarohBill.findUniqueOrThrow({
+                where: { id: bill!.id },
+            }),
+        ).toMatchObject({
+            collectBy: "PAY_LINK",
+            payLinkReason: "AUTOPAY_OFF",
+        });
     });
 
     it("offer ending: stamped end 1 Aug, cycles on the 16th: the first full-price cycle is 16 Aug, told on 9 Aug, once; the packs' cycle told on its own", async () => {
