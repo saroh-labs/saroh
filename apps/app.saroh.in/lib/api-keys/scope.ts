@@ -55,6 +55,9 @@ export const SCOPE_AREAS: readonly ScopeAreaRow[] = [
 
 export type ScopeLevels = Record<ScopeArea, ScopeLevel>;
 
+/** Lets a server key give each visitor of the business's own website a short-lived pass. */
+export const OWN_WEBSITE_ACTION = "storefront:mint";
+
 /** A new key's start: the catalogue to read, nothing else. */
 export const NEW_KEY_LEVELS: ScopeLevels = {
     catalogue: "see",
@@ -107,6 +110,8 @@ export function canDoLine(scope: readonly string[], aiEnabled = false): string {
     const see = by("see");
     if (change.length) parts.push(`${joinAreas(change)}: see and change`);
     if (see.length) parts.push(`${joinAreas(see)}: see`);
+    if (scope.includes(OWN_WEBSITE_ACTION))
+        parts.push("Your own website takes bookings and orders");
     if (aiEnabled) parts.push("AI apps");
     return parts.join(" · ") || "Nothing yet";
 }
