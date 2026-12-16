@@ -374,7 +374,9 @@ export class PublicShareService {
 
     /** The site's live publication, or a 404 (`getPublicationBySiteId`). */
     private async liveSite(siteId: string): Promise<LiveSite> {
-        const view = await this.sites.getPublicationBySiteId(siteId);
+        const view = await this.sites.getPublicationBySiteId(siteId, {
+            ownWebsiteToo: true,
+        });
         if (!view.organizationId) notFound();
         const snapshot = (view.snapshot ?? {}) as {
             site?: Record<string, unknown>;

@@ -250,6 +250,10 @@ describe('"Use my own website" (DEC-296 B)', () => {
         await expectNotServed(b);
         const view = await sites.getSite(b.ctx, b.siteId);
         expect(view.usesOwnWebsite).toBe(true);
+        // A share picture still takes the site's look; it links to nothing.
+        await expect(
+            sites.getPublicationBySiteId(b.siteId, { ownWebsiteToo: true }),
+        ).resolves.toMatchObject({ siteId: b.siteId });
     });
 
     it("queues the pages on each change, and serves again once off", async () => {

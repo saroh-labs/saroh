@@ -3243,10 +3243,14 @@ export class SitesService {
      * guarantees as {@link getPublicationBySubdomain}: only the immutable
      * current Publication is ever exposed; drafts are never reachable here.
      */
-    async getPublicationBySiteId(siteId: string): Promise<PublicSiteView> {
+    async getPublicationBySiteId(
+        siteId: string,
+        opts: { ownWebsiteToo?: boolean } = {},
+    ): Promise<PublicSiteView> {
         return this.resolveCurrentPublication(
             { id: siteId, deletedAt: null },
             `site "${siteId}"`,
+            opts,
         );
     }
 
@@ -3259,6 +3263,7 @@ export class SitesService {
     private async resolveCurrentPublication(
         where: Prisma.SiteWhereInput,
         label: string,
+        opts: { ownWebsiteToo?: boolean } = {},
     ): Promise<PublicSiteView> {
         const site = await prisma.site.findFirst({
             // A second lock (DEC-071, KTD-2): the live pointer only ever names
@@ -3270,8 +3275,11 @@ export class SitesService {
                     where,
                     { currentPublication: { kind: "LIVE" } },
                     { organization: SITE_ONLINE_ORGANIZATION },
-                    // "Use my own website" (DEC-296 B): served on no host.
-                    { organization: { usesOwnWebsite: false } },
+                    // "Use my own website" (DEC-296 B): served on no host. Share
+                    // pictures still take the site's look (`ownWebsiteToo`).
+                    ...(opts.ownWebsiteToo
+                        ? []
+                        : [{ organization: { usesOwnWebsite: false } }]),
                 ],
             },
             select: {
