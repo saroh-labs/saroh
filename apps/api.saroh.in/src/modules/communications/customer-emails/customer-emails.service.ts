@@ -574,6 +574,9 @@ export class CustomerEmailsService {
             }),
         ]);
         return {
+            // Whose emails these are (name, logo, footer lines): the
+            // editor draws its preview with them, as a send frames them.
+            brand: framing.brand,
             default: framing.look,
             draft: parsedLook(row?.draft),
             published: parsedLook(row?.published),

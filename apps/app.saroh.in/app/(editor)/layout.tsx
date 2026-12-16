@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 
 import { EditorAskAiProvider } from "@/components/ask-ai/editor-ask-ai";
 import { PlanAccessProvider } from "@/components/billing/plan-way";
-import { ModuleGate } from "@/components/modules/gate/module-gate";
 import { QueryProvider } from "@/components/shared/query/query-provider";
 import { SitesStaleOnLeave } from "@/components/sites/editor/editor-query";
 import { SiteFacesProvider } from "@/components/sites/looks/site-faces";
@@ -36,8 +35,9 @@ export function generateMetadata(): Promise<Metadata> {
  * phone it is meant to simulate.
  *
  * So this group deliberately does NOT render `AppShell` — the same escape the
- * `(shell)` group's own note describes for routes that want quieter chrome. It
- * still gates on the capability, because leaving the shell must not mean leaving
+ * `(shell)` group's own note describes for routes that want quieter chrome.
+ * Each editor still gates on its capability in its own layout (`sites/`:
+ * WEBSITE, `emails/`: EMAILS), because leaving the shell must not mean leaving
  * the capability check behind (§21). Nor the plan's: it mounts the shell's
  * `PlanAccessProvider` too.
  */
@@ -77,21 +77,20 @@ export default async function EditorLayout({
     );
     // Ask AI, docked in the editors' right column at the desk and the
     // shared sheet on a phone (owner, 21 Nov); never for a Reviewer.
-    const editor = (
-        <ModuleGate moduleKey="WEBSITE">
-            {organization && askAiShown ? (
-                <EditorAskAiProvider
-                    state={askAiState}
-                    businessName={organization.name}
-                    zone={businessZone(organization)}
-                >
-                    {faces}
-                </EditorAskAiProvider>
-            ) : (
-                faces
-            )}
-        </ModuleGate>
-    );
+    // Each editor gates on its own module in its own layout
+    // (`sites/layout.tsx`: WEBSITE, `emails/layout.tsx`: EMAILS).
+    const editor =
+        organization && askAiShown ? (
+            <EditorAskAiProvider
+                state={askAiState}
+                businessName={organization.name}
+                zone={businessZone(organization)}
+            >
+                {faces}
+            </EditorAskAiProvider>
+        ) : (
+            faces
+        );
     if (organization === undefined) return editor;
     const planned = (
         <PlanAccessProvider canChangePlan={mayChangePlan(organization)}>

@@ -296,6 +296,14 @@ export const RAW_ALLOWED = {
     "components/sites/editor/phone/sections-sheet.tsx": ["button"],
     // button: the phone's page picker (page over site) and a reader's rows (U49)
     "components/sites/editor/phone/page-menu-sheet.tsx": ["button"],
+    // button: the email editor's rail rows, one button each, and Add's rows on a phone (U12)
+    "components/emails/editor/email-rail.tsx": ["button"],
+    // button: the envelope's Subject and Preview rows, each pressed to edit it (U12)
+    "components/emails/editor/email-canvas.tsx": ["button"],
+    // button: the phone email editor's bar cells, icon over word (U12)
+    "components/emails/editor/email-editor.tsx": ["button"],
+    // button: the words toolbar's Bold, Italic and Link toggles (U12)
+    "components/emails/editor/runs-editor.tsx": ["button"],
     // button: a phone's floating pill, Blocks · + · Brand (DEC-185)
     "components/sites/editor/edit-pill.tsx": ["button"],
     // button: a bottom sheet's grip, pulled or pressed to make it taller
