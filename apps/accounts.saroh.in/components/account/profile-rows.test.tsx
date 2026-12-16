@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
     button,
+    dialog,
     draw,
     host,
     press,
@@ -20,8 +21,9 @@ import {
 import { ProfileRows } from "./profile-rows";
 
 const auth = vi.hoisted(() => ({
-    useSession: () => ({ data: { session: { token: "t_here" } } }),
+    useSession: () => ({ data: { session: { id: "s_here" } } }),
     listSessions: vi.fn(),
+    $fetch: vi.fn(),
     listAccounts: vi.fn(),
     signOut: vi.fn(),
 }));
@@ -77,6 +79,34 @@ describe("the Devices row", () => {
         await press(button("Sign in again", host));
         expect(auth.signOut).toHaveBeenCalled();
         expect(push).toHaveBeenCalledWith("/login?redirect=%2Faccount");
+    });
+
+    it("marks this device and signs another out by its id, never a token (LA-5)", async () => {
+        auth.listSessions.mockResolvedValue({
+            data: [
+                {
+                    id: "s_here",
+                    createdAt: "2026-12-01T10:00:00Z",
+                    userAgent: "Mozilla/5.0 (Macintosh) Chrome/120",
+                },
+                {
+                    id: "s_other",
+                    createdAt: "2026-12-02T10:00:00Z",
+                    userAgent: "Mozilla/5.0 (Windows) Firefox/120",
+                },
+            ],
+            error: null,
+        });
+        auth.$fetch.mockResolvedValue({ data: { status: true }, error: null });
+        await drawRows();
+        expect(text(host)).toContain("2 signed in · this Chrome on macOS");
+
+        await press(button("Manage", host));
+        await press(button("Sign out", dialog()));
+        expect(auth.$fetch).toHaveBeenCalledWith("/revoke-session-by-id", {
+            method: "POST",
+            body: { id: "s_other" },
+        });
     });
 
     it("says Couldn't load for any other failure", async () => {

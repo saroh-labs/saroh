@@ -544,3 +544,85 @@ describe("a charge, then the customer cancels", () => {
         });
     });
 });
+
+describe("replays (L7-2): the inbox is keyed on the signed body", () => {
+    /** A signed delivery with a header id the caller picks. */
+    async function send(body: unknown, eventId: string) {
+        const raw = Buffer.from(JSON.stringify(body));
+        return webhooks.handle("razorpay", owner.organizationId, raw, {
+            "x-razorpay-signature": createHmac("sha256", WEBHOOK_SECRET)
+                .update(raw)
+                .digest("hex"),
+            "x-razorpay-event-id": eventId,
+        });
+    }
+    const rows = (tokenId: string) =>
+        prisma.webhookEvent.count({
+            where: {
+                organizationId: owner.organizationId,
+                payload: {
+                    path: ["payload", "token", "entity", "id"],
+                    equals: tokenId,
+                },
+            },
+        });
+
+    it("a captured delivery resent with a new header id is a duplicate", async () => {
+        const tokenId = `token_${next()}`;
+        const body = delivery("token.paused", {
+            token: token("paused", { id: tokenId }),
+        });
+        expect((await send(body, `evt_${next()}`)).status).not.toBe(
+            "duplicate",
+        );
+        expect(await send(body, `evt_${next()}`)).toEqual({
+            status: "duplicate",
+            changed: false,
+        });
+        expect(await rows(tokenId)).toBe(1);
+    });
+
+    it("two different deliveries are both kept, whatever header they carry", async () => {
+        const tokenId = `token_${next()}`;
+        const id = `evt_${next()}`;
+        await send(
+            delivery(
+                "token.paused",
+                { token: token("paused", { id: tokenId }) },
+                100,
+            ),
+            id,
+        );
+        await send(
+            delivery(
+                "token.paused",
+                { token: token("paused", { id: tokenId }) },
+                200,
+            ),
+            id,
+        );
+        expect(await rows(tokenId)).toBe(2);
+    });
+
+    it("a retry of a delivery stored under its old header key is a duplicate", async () => {
+        const id = `evt_${next()}`;
+        await prisma.webhookEvent.create({
+            data: {
+                organizationId: owner.organizationId,
+                provider: "RAZORPAY",
+                providerEventId: id,
+                eventType: "token.paused",
+                payload: {},
+                status: "PROCESSED",
+            },
+        });
+        expect(
+            await send(
+                delivery("token.paused", {
+                    token: token("paused", { id: `token_${next()}` }),
+                }),
+                id,
+            ),
+        ).toEqual({ status: "duplicate", changed: false });
+    });
+});

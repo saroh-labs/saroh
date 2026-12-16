@@ -161,6 +161,8 @@ const RULES: Rule[] = [
             "lib/sign-in-options.ts": "a public, signed-out read; as above",
             "lib/signup-viewed.ts": "a public, signed-out beacon; as above",
             "lib/staff-invite.ts": "a browser call to the API; as above",
+            "components/account/profile-rows.tsx":
+                "authClient.$fetch to the auth plugin's revoke-session-by-id, not a raw fetch",
         },
     },
 ];

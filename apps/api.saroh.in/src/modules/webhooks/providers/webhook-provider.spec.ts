@@ -70,7 +70,10 @@ describe("RazorpayWebhookProvider", () => {
             headers: { "x-razorpay-event-id": "evt_rzp_9" },
         });
         expect(event).toEqual({
-            providerEventId: "evt_rzp_9",
+            providerEventId: expect.stringMatching(
+                /^payment\.captured:pay_9:[0-9a-f]{32}$/,
+            ),
+            legacyEventId: "evt_rzp_9",
             eventType: "payment.captured",
             outcome: "SUCCEEDED",
             providerIntentId: "order_rzp_9",
@@ -79,6 +82,30 @@ describe("RazorpayWebhookProvider", () => {
             refundAmountCents: undefined,
             refundReference: undefined,
         });
+    });
+
+    it("keys a delivery on its signed body, never the unsigned header id (L7-2)", () => {
+        const body = {
+            event: "payment.captured",
+            created_at: 1790000000,
+            payload: { payment: { entity: { id: "pay_9" } } },
+        };
+        const first = rzp.parseEvent({
+            payload: body,
+            headers: { "x-razorpay-event-id": "evt_a" },
+        });
+        // A captured delivery resent with a new header id: the same key.
+        const replay = rzp.parseEvent({
+            payload: structuredClone(body),
+            headers: { "x-razorpay-event-id": "evt_forged" },
+        });
+        expect(replay.providerEventId).toBe(first.providerEventId);
+        // Two different deliveries never share one.
+        const other = rzp.parseEvent({
+            payload: { ...body, created_at: 1790000001 },
+            headers: { "x-razorpay-event-id": "evt_a" },
+        });
+        expect(other.providerEventId).not.toBe(first.providerEventId);
     });
 
     it("reads the fee Razorpay reports on a captured payment, in paise (E19)", () => {

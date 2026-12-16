@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { Logger } from "@nestjs/common";
 
 import type { FeatureFlagService } from "../../feature-flags/feature-flags.service";
+import { razorpayDeliveryId } from "../../webhooks/providers/razorpay.webhook";
 import type {
     BillingCustomer,
     BillingEventPhase,
@@ -532,12 +533,15 @@ export class RazorpayBillingProvider implements BillingProvider {
 
         return {
             type,
-            // Razorpay's own id for this delivery; without it, the event's
-            // time. `type:subscription` alone was the same for every month's
-            // `subscription.charged`, so the second was dropped (PAY-04).
-            providerEventId:
-                headerValue(headers, "x-razorpay-event-id") ??
-                `${type}:${providerSubscriptionId ?? razorpayEntityId(payload) ?? "unknown"}:${body.created_at ?? "unknown"}`,
+            // Keyed on the signed body, never the unsigned header (L7-2):
+            // `type:subscription` alone was the same for every month's
+            // `subscription.charged` (PAY-04); the digest tells them apart.
+            providerEventId: razorpayDeliveryId(
+                type,
+                providerSubscriptionId ?? razorpayEntityId(payload),
+                payload,
+            ),
+            legacyEventId: headerValue(headers, "x-razorpay-event-id"),
             providerSubscriptionId,
             status: outcomeFor(type),
             phase: phaseFor(type),
