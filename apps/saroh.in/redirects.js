@@ -104,22 +104,25 @@ const ACCOUNTS_URL = "https://accounts.saroh.in";
 
 /**
  * What the open launch mode moves for good: the waitlist's address, to
- * sign-up. Nothing in any other mode.
+ * sign-up, and every old address that went to the waitlist straight there
+ * too, so none takes two hops. Nothing in any other mode. They must come
+ * before `REDIRECTS` (`next.config.js`): Next takes the first rule that
+ * matches.
  *
  * @param {string | undefined} launchMode `NEXT_PUBLIC_LAUNCH_MODE`
  * @param {string | undefined} [accountsUrl] `NEXT_PUBLIC_ACCOUNTS_URL`
- * @returns {{ source: string; destination: string; statusCode: 301 }[]}
+ * @returns {Redirect[]}
  */
-const launched = (launchMode, accountsUrl) =>
-    launchMode === "open"
-        ? [
-              {
-                  source: "/waitlist",
-                  destination: `${accountsUrl ?? ACCOUNTS_URL}/signup`,
-                  statusCode: 301,
-              },
-          ]
-        : [];
+const launched = (launchMode, accountsUrl) => {
+    if (launchMode !== "open") return [];
+    const signUp = `${accountsUrl ?? ACCOUNTS_URL}/signup`;
+    return [
+        moved("/waitlist", signUp),
+        ...REDIRECTS.filter((r) => r.destination === "/waitlist").map((r) =>
+            moved(r.source, signUp),
+        ),
+    ];
+};
 
 /** The four /solutions/ pages (`content/types.ts` SOLUTION_SLUGS; `redirects.test.ts` keeps them equal). */
 const SOLUTION_SLUGS = ["shops", "salons", "gyms", "clinics"];
