@@ -54,6 +54,12 @@ export interface NormalizedWebhookEvent {
      * `(organizationId, provider, providerEventId)` (PAY-05).
      */
     providerEventId: string;
+    /**
+     * The id a delivery was keyed on before L7-2 (Razorpay's unsigned
+     * `x-razorpay-event-id` header). Only read to skip a retry of a
+     * delivery stored under it; never a key itself.
+     */
+    legacyEventId?: string;
     /** The raw provider event/type string, for audit (e.g. "payment.captured"). */
     eventType: string;
     /** The normalized effect this event has on payment state. */
