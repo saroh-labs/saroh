@@ -1,0 +1,85 @@
+import "server-only";
+
+import type { EmailLook } from "@saroh/email-blocks";
+
+import type { CrmResult } from "@/lib/api/http";
+import { getJson, mutate, orgBase } from "@/lib/api/http";
+
+import type { EmailDetail, EmailList, EmailSender, LookState } from "./queries";
+
+/**
+ * The Emails API (ADR-012): reads need `message:read`, writes
+ * `comms:manage`; the API decides both. A 404 is null, a 403 the
+ * `forbidden()` interrupt, anything else throws (`getJson`).
+ */
+const PATH = "/customer-emails";
+
+async function read<T>(path: string): Promise<T | null> {
+    const base = await orgBase();
+    return base ? getJson<T>(`${base}${PATH}${path}`) : null;
+}
+
+export const readEmailList = () => read<EmailList>("");
+
+export const readEmailDetail = (key: string) =>
+    read<EmailDetail>(`/${encodeURIComponent(key)}`);
+
+export const readEmailSender = () => read<EmailSender>("/sender");
+
+const SAVE_FAILED = "Couldn't save that. Try again.";
+
+export function patchEmailSender(change: {
+    fromName?: string | null;
+    replyTo?: string | null;
+}): Promise<CrmResult<EmailSender>> {
+    return mutate<EmailSender>(`${PATH}/sender`, "PATCH", change, SAVE_FAILED);
+}
+
+/** The look's draft, then publishing it: the next sends take it. */
+export async function saveLook(
+    look: EmailLook,
+    revision: number,
+): Promise<CrmResult<LookState>> {
+    const draft = await mutate<LookState>(
+        `${PATH}/look`,
+        "PUT",
+        { look, revision },
+        SAVE_FAILED,
+    );
+    if (!draft.ok) return draft;
+    // An API that answers the PUT with no body publishes what was sent.
+    const answered = draft.data as Partial<LookState> | undefined;
+    return mutate<LookState>(
+        `${PATH}/look/publish`,
+        "POST",
+        { revision: answered?.revision ?? revision },
+        "Saved, but not live yet. Try Save again.",
+    );
+}
+
+const at = (key: string, message: string) =>
+    `${PATH}/${encodeURIComponent(key)}/messages/${encodeURIComponent(message)}`;
+
+export function sendTestEmail(
+    key: string,
+    message: string,
+): Promise<CrmResult<unknown>> {
+    return mutate(
+        `${at(key, message)}/test`,
+        "POST",
+        {},
+        "Couldn't send the test. Try again.",
+    );
+}
+
+export function resetEmailWording(
+    key: string,
+    message: string,
+): Promise<CrmResult<unknown>> {
+    return mutate(
+        `${at(key, message)}/reset`,
+        "POST",
+        {},
+        "Couldn't put Saroh's wording back. Try again.",
+    );
+}

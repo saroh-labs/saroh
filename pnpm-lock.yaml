@@ -655,6 +655,9 @@ importers:
       '@saroh/edition':
         specifier: workspace:*
         version: link:../../packages/edition
+      '@saroh/email-blocks':
+        specifier: workspace:*
+        version: link:../../packages/email-blocks
       '@saroh/error-tracking':
         specifier: workspace:*
         version: link:../../packages/error-tracking

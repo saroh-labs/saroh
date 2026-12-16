@@ -316,6 +316,8 @@ export const RAW_ALLOWED = {
     "components/sites/rich-text/rich-text-editor.tsx": ["button", "input"],
     // input: a slider
     "components/sites/section-fields/padding.tsx": ["input"],
+    // input: a slider (the email logo's size)
+    "components/emails/look/look-fields.tsx": ["input"],
     // button: a block's name tag on the canvas
     "components/sites/canvas/section-preview.tsx": ["button"],
     // input: a file picker

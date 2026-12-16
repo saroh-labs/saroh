@@ -1,0 +1,169 @@
+"use client";
+
+import { Button } from "@saroh/ui/button";
+import { FailedState } from "@saroh/ui/data-state";
+import { IntentLink } from "@saroh/ui/intent-link";
+import { couldntLoad } from "@saroh/ui/lib/state-copy";
+import { ChevronLeft } from "lucide-react";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { useState } from "react";
+
+import { PageLoading } from "@/components/shared/page/page-loading";
+import { allRows } from "@/lib/emails/list";
+import { startingLook } from "@/lib/emails/look-form";
+import { previewMessage, subjectWithLabels } from "@/lib/emails/preview";
+import {
+    useEmailActions,
+    useEmailDetail,
+    useEmailList,
+} from "@/lib/emails/use-emails";
+
+import { EmailFramePreview } from "./email-frame-preview";
+import { editorHref, ResetConfirm } from "./email-row-menu";
+import { SubjectLine } from "./subject-line";
+
+/**
+ * One email (EMV-E Detail, phone first; the desk's ⋯ holds the same):
+ * how it looks, when it goes, its subject and wording, then Edit email,
+ * Send a test to me and Go back to Saroh's wording.
+ */
+export function EmailDetailScreen({
+    emailKey,
+    businessName,
+}: {
+    emailKey: string;
+    businessName: string;
+}) {
+    const list = useEmailList();
+    const detail = useEmailDetail(emailKey);
+    const actions = useEmailActions();
+    const [confirming, setConfirming] = useState(false);
+
+    const failed = list.isError || detail.isError;
+    if (failed && !(list.data && detail.data)) {
+        return (
+            <FailedState
+                data-ph-unmask=""
+                size="panel"
+                title={couldntLoad("this email")}
+                onRetry={() => {
+                    void list.refetch();
+                    void detail.refetch();
+                }}
+                retrying={list.isFetching || detail.isFetching}
+            />
+        );
+    }
+    if (!list.data || !detail.data) {
+        return (
+            <PageLoading
+                shape="panels"
+                width="full"
+                bare
+                rows={2}
+                label="Loading this email"
+            />
+        );
+    }
+    const row = allRows(list.data.groups).find((r) => r.key === emailKey);
+    const message = detail.data.messages.at(0);
+    if (!row || !message) notFound();
+    const { html } = previewMessage(
+        detail.data,
+        message,
+        startingLook(detail.data.look),
+        businessName,
+    );
+    const canChange = list.data.canChange;
+    const sends = row.switch ? (row.switch.on ? "On" : "Off") : "Always on";
+
+    return (
+        <div className="flex min-w-0 max-w-xl flex-col gap-4">
+            <IntentLink
+                href="/emails"
+                className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start rounded-md px-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+                <ChevronLeft aria-hidden className="size-4" />
+                Emails
+            </IntentLink>
+            <h2 className="text-lg font-semibold">{row.label}</h2>
+            <div className="overflow-hidden rounded-lg border border-border">
+                <EmailFramePreview
+                    html={html}
+                    title={`${row.label}, as your customer gets it`}
+                    className="h-96"
+                />
+            </div>
+            <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
+                <Fact term="Sends">
+                    {row.sentBy === "saroh"
+                        ? `${sends} · sent by Saroh`
+                        : sends}
+                </Fact>
+                <Fact term="Goes when">{row.goesWhen}</Fact>
+                <Fact term="Subject">
+                    <SubjectLine parts={subjectWithLabels(message)} />
+                </Fact>
+                <Fact term="Wording">
+                    {row.wording === "edited"
+                        ? [
+                              "Yours",
+                              row.lastEditedBy &&
+                                  `changed by ${row.lastEditedBy}`,
+                          ]
+                              .filter(Boolean)
+                              .join(" · ")
+                        : "Saroh's"}
+                </Fact>
+            </dl>
+            <div className="flex flex-col gap-2">
+                <Button asChild>
+                    <IntentLink href={editorHref(row.key)}>
+                        Edit email
+                    </IntentLink>
+                </Button>
+                {canChange ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={actions.busy !== null}
+                        aria-busy={
+                            actions.busy === `test:${row.key}` || undefined
+                        }
+                        onClick={() =>
+                            void actions.sendTest(row.key, message.key)
+                        }
+                    >
+                        Send a test to me
+                    </Button>
+                ) : null}
+                {canChange && row.wording === "edited" ? (
+                    <Button
+                        type="button"
+                        variant="link"
+                        className="text-destructive"
+                        onClick={() => setConfirming(true)}
+                    >
+                        Go back to Saroh&apos;s wording
+                    </Button>
+                ) : null}
+            </div>
+            <ResetConfirm
+                label={row.label}
+                open={confirming}
+                onOpenChange={setConfirming}
+                onConfirm={() => actions.reset(row.key, message.key)}
+            />
+        </div>
+    );
+}
+
+function Fact({ term, children }: { term: string; children: ReactNode }) {
+    return (
+        <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 px-4 py-3">
+            <dt className="text-muted-foreground">{term}</dt>
+            <dd>{children}</dd>
+        </div>
+    );
+}
