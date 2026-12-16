@@ -87,6 +87,7 @@ import {
     publicModulePageStates,
     routeModuleStates,
 } from "./module-pages";
+import { ownWebsiteAvailable } from "./own-website";
 import type { ModulePageKind } from "./page-kinds";
 import { isModulePageKind, MODULE_PAGE_DEFAULTS } from "./page-kinds";
 import { starterSections } from "./page-starters";
@@ -748,6 +749,11 @@ export interface SiteDetailView {
      * nowhere, published or not. A business setting, read with the site.
      */
     usesOwnWebsite: boolean;
+    /**
+     * The business may turn "Use my own website" on: the storefront API is
+     * on for it (`ownWebsiteAvailable`).
+     */
+    ownWebsiteOffered: boolean;
 }
 
 /**
@@ -1792,6 +1798,7 @@ export class SitesService {
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
             routeModules: await routeModuleStates(ctx.organizationId),
             usesOwnWebsite: organization.usesOwnWebsite,
+            ownWebsiteOffered: await ownWebsiteAvailable(ctx.organizationId),
         };
     }
 

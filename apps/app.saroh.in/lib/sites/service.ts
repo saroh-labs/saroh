@@ -979,6 +979,11 @@ export interface SiteDetail extends SiteSummary {
      */
     usesOwnWebsite?: boolean;
     /**
+     * The business may turn "Use my own website" on: its storefront API is
+     * on. Absent from an older API: no.
+     */
+    ownWebsiteOffered?: boolean;
+    /**
      * The module pages this caller could add now (G14): kinds whose module is
      * on and that the site doesn't have yet, in menu order. Empty without
      * `site:update`; a module that isn't rolled out is never listed

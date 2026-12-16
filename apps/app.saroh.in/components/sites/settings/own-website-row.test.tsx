@@ -9,6 +9,7 @@ import {
     OWN_WEBSITE_OFF,
     OWN_WEBSITE_ON,
     OwnWebsiteRow,
+    showsOwnWebsiteRow,
 } from "./own-website-row";
 
 const reread = vi.fn();
@@ -154,5 +155,19 @@ describe("the Use my own website sheet", () => {
         );
         expect(says()).toBe(OWN_WEBSITE_OFF);
         expect(toggle()?.getAttribute("aria-checked")).toBe("true");
+    });
+});
+
+describe("showsOwnWebsiteRow", () => {
+    it("hides the row without the storefront API, unless it is already on", () => {
+        expect(showsOwnWebsiteRow({})).toBe(false);
+        expect(showsOwnWebsiteRow({ ownWebsiteOffered: false })).toBe(false);
+        expect(showsOwnWebsiteRow({ ownWebsiteOffered: true })).toBe(true);
+        expect(
+            showsOwnWebsiteRow({
+                usesOwnWebsite: true,
+                ownWebsiteOffered: false,
+            }),
+        ).toBe(true);
     });
 });

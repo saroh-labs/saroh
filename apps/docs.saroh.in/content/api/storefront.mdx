@@ -40,16 +40,16 @@ list, swap it into your website, then revoke the old one.
 
 ### What it reads
 
-| Path                                   | What                                              |
-| -------------------------------------- | ------------------------------------------------- |
-| `/{key}/products`, `/{key}/products/{slug}` | Products, with prices, photos and options    |
-| `/{key}/stock`                         | Which products are sold out, and how many are left when only a few are |
-| `/{key}/services`                      | Services that can be booked                        |
-| `/{key}/services/{serviceId}/availability` | Open slots between two times                   |
-| `/{key}/services/{serviceId}/days`     | The next two weeks, day by day                     |
-| `/{key}/services/{serviceId}/staff`    | Who does the service, by name                      |
-| `/{key}/posts`, `/{key}/posts/{slug}`  | The website's published posts                      |
-| `/{key}/plans`                         | Membership plans on sale                           |
+| Path                                        | What                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `/{key}/products`, `/{key}/products/{slug}` | Products, with prices, photos and options                              |
+| `/{key}/stock`                              | Which products are sold out, and how many are left when only a few are |
+| `/{key}/services`                           | Services that can be booked                                            |
+| `/{key}/services/{serviceId}/availability`  | Open slots between two times                                           |
+| `/{key}/services/{serviceId}/days`          | The next two weeks, day by day                                         |
+| `/{key}/services/{serviceId}/staff`         | Who does the service, by name                                          |
+| `/{key}/posts`, `/{key}/posts/{slug}`       | The website's published posts                                          |
+| `/{key}/plans`                              | Membership plans on sale                                               |
 
 Every field is in the [storefront reference](/api/storefront-reference).
 
@@ -79,8 +79,9 @@ different location through the API yet.
 
 ### Use my own website
 
-A business that has its own website can turn on **Use my own website** in
-Website › Settings. While it's on:
+A business that has its own website and the storefront API on can turn on
+**Use my own website** in Website › Settings. Without the storefront API the
+setting isn't offered, and the API refuses to turn it on. While it's on:
 
 - The Saroh website isn't shown anywhere: not at its Saroh address, not
   at the business's own domain. Those addresses answer `404`.

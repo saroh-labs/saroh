@@ -22,6 +22,17 @@ export const OWN_WEBSITE_ON =
 export const OWN_WEBSITE_OFF = "Off. This site shows at your web address.";
 
 /**
+ * Whether the row shows: only where the business has the storefront API
+ * (`ownWebsiteOffered`), or where it is already on so it can be turned off.
+ */
+export function showsOwnWebsiteRow(site: {
+    usesOwnWebsite?: boolean;
+    ownWebsiteOffered?: boolean;
+}): boolean {
+    return site.usesOwnWebsite === true || site.ownWebsiteOffered === true;
+}
+
+/**
  * "Use my own website" (DEC-296 B), on the site's settings. A business
  * setting, not draft state: it applies as soon as it is saved.
  *

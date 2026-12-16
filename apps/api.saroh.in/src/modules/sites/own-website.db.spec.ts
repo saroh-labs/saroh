@@ -59,11 +59,13 @@ const uniq = (label: string) => `${label}${tag}${++seq}`;
 const DAY = 86_400_000;
 
 beforeAll(async () => {
-    await prisma.featureFlag.upsert({
-        where: { key: "SITE_TEST_RELEASES" },
-        create: { key: "SITE_TEST_RELEASES", enabledByDefault: false },
-        update: {},
-    });
+    for (const key of ["SITE_TEST_RELEASES", "API_STOREFRONT"]) {
+        await prisma.featureFlag.upsert({
+            where: { key },
+            create: { key, enabledByDefault: false },
+            update: {},
+        });
+    }
 });
 
 /**
@@ -112,12 +114,12 @@ async function business() {
         },
     });
 
-    await prisma.featureFlagOverride.create({
-        data: {
-            flagKey: "SITE_TEST_RELEASES",
+    await prisma.featureFlagOverride.createMany({
+        data: ["SITE_TEST_RELEASES", "API_STOREFRONT"].map((flagKey) => ({
+            flagKey,
             organizationId: org.id,
             enabled: true,
-        },
+        })),
     });
     const publication = await prisma.publication.create({
         data: {
@@ -240,6 +242,7 @@ describe('"Use my own website" (DEC-296 B)', () => {
         });
         const view = await sites.getSite(b.ctx, b.siteId);
         expect(view.usesOwnWebsite).toBe(false);
+        expect(view.ownWebsiteOffered).toBe(true);
     });
 
     it("serves the site on no host and hands out no link while on", async () => {
@@ -288,6 +291,28 @@ describe('"Use my own website" (DEC-296 B)', () => {
         await expect(
             setUsesOwnWebsite({ ...b.ctx, role: "ADMIN" }, true),
         ).resolves.toEqual({ usesOwnWebsite: true });
+    });
+
+    it("refuses to turn on without the storefront API, and always turns off", async () => {
+        const b = await business();
+        await setUsesOwnWebsite(b.ctx, true);
+        await prisma.featureFlagOverride.updateMany({
+            where: {
+                organizationId: b.ctx.organizationId,
+                flagKey: "API_STOREFRONT",
+            },
+            data: { enabled: false },
+        });
+        const view = await sites.getSite(b.ctx, b.siteId);
+        expect(view.ownWebsiteOffered).toBe(false);
+        await expect(setUsesOwnWebsite(b.ctx, false)).resolves.toEqual({
+            usesOwnWebsite: false,
+        });
+        await expect(setUsesOwnWebsite(b.ctx, true)).rejects.toMatchObject({
+            status: 409,
+            response: { details: { reason: "storefront_api_off" } },
+        });
+        await expectServed(b);
     });
 
     it("changes only the caller's own business", async () => {
