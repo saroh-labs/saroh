@@ -2623,6 +2623,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     6. **A business's own phone** (Settings' public phone, and the business phone copied into a billing profile) **is Indian**: `+91` and ten digits, a landline allowed, refused on the field otherwise. **Customers' phones are any country**; where phones are matched, a number written with another country's code keeps it (`+…`), so a foreign number never matches an Indian one with the same ten digits.
     7. **A billing profile's phone is Indian** (owner, 28 Oct), on the profile and at checkout.
     8. **MSG91's dashboard is the cost stop for widget SMS**, not the API's limits: India only, captcha, 3 to 5 wrong attempts per OTP, per-number and per-IP daily limits, international SMS off, a spend alert (`MESSAGING_MSG91.md` → MSG91 dashboard: required settings).
+    9. **Signing in by phone, the code step never says whether the number has an account** (owner, 16 Dec 2026, "option 2"): once the resend wait is over, every number alike gets "No code yet? This number may not be on a Saroh account yet. Sign in with your email, then add your phone in Account.", with **Sign in with email** and **Create an account** beside "Get it by SMS instead". Saying "No Saroh account uses this number" outright (option 1) was turned down: anyone could test which numbers have accounts. Rules: `apps/accounts.saroh.in/components/auth/phone-sign-in.tsx` (`NO_ACCOUNT_WORDS`).
 - Consequences:
     - No CHECK constraint was added: rows saved before may not meet the new rules, and a CHECK would block any update of such a row. The counts are an owner to-do before one is added.
     - A bare ten digits still means India, whatever country was meant (the shared rule, #1036).
@@ -3853,6 +3854,7 @@ yearly offer price
     - The bell notice in the app stays instant, day or night.
 - Later, not decided: a personal "email me straight away" setting.
 - Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).
+
 ## DEC-290 The card-expiry banner can be closed, and stays closed in that browser
 
 **Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API")
@@ -3862,3 +3864,14 @@ yearly offer price
 - Limits: per browser, not per account; another browser or device shows it again.
 - Later (owner): keep the closing on the account through the API, so it follows the person.
 - Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`).
+
+## DEC-300 Adding a phone, only a WhatsApp code that arrived counts toward the person's limits
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: "if message is successful only then the limit should count", after the daily limit of 5 blocked them while Meta was refusing every code)
+
+- Context: DEC-196's limits count each request for a code. A send Meta refused up front was already released (owner, 24 Nov), but one Meta failed later, through its delivery report, still counted, and so did "not on WhatsApp". A WhatsApp account billing fault used up a person's 5 daily tries with nothing delivered.
+- Decision:
+    - **Adding a phone, a WhatsApp code that fails, up front or in Meta's delivery report, spends none of the person's limits.** It counts only toward the backstop of 10 failures per 2 hours (per number, person and address), so failures can't loop.
+    - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
+    - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
+- Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.

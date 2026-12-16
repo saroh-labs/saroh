@@ -358,6 +358,19 @@ describe("Meta webhooks Saroh watches sign-in codes by", () => {
         );
     });
 
+    it("releases the add-phone request of a code Meta failed to deliver, so it spends no limit", async () => {
+        const wamid = `wamid.${uniq("add")}`;
+        const start = await prisma.accountPhoneEvent.create({
+            data: { kind: "START", phoneHash: uniq("ph"), userId: uniq("u") },
+        });
+        await health.sent(wamid, Date.now(), start.id);
+        await failedStatus(wamid, 131042);
+        await expect(
+            prisma.accountPhoneEvent.findUnique({ where: { id: start.id } }),
+        ).resolves.toMatchObject({ reason: "ours_whatsapp_131042" });
+        await prisma.accountPhoneEvent.delete({ where: { id: start.id } });
+    });
+
     it("alerts once when the sign-in template is paused, and ignores other templates and fields", async () => {
         const paused = {
             event: "PAUSED",
