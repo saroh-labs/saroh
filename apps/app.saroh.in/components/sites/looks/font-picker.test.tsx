@@ -149,4 +149,33 @@ describe("FontPicker", () => {
             expect(host.textContent).toContain("Font is being prepared");
         });
     });
+
+    it("asks again while a font is being prepared, and stops once it is ready", async () => {
+        let calls = 0;
+        prepare.mockImplementation((family: string) =>
+            Promise.resolve({
+                ready: family !== "Lora" || ++calls > 1,
+                files: null,
+            }),
+        );
+        await draw("Lora");
+        await vi.waitFor(
+            () => {
+                expect(
+                    prepare.mock.calls.filter(([f]) => f === "Lora"),
+                ).toHaveLength(2);
+                expect(host.textContent).not.toContain(
+                    "Font is being prepared",
+                );
+            },
+            { timeout: 4000 },
+        );
+        await new Promise((r) => setTimeout(r, 2200));
+        expect(prepare.mock.calls.filter(([f]) => f === "Lora")).toHaveLength(
+            2,
+        );
+        prepare.mockImplementation((family: string) =>
+            Promise.resolve({ ready: family !== "Lora", files: null }),
+        );
+    });
 });

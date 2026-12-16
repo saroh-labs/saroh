@@ -43,6 +43,10 @@ const CATEGORY_NAMES: Record<GoogleFontCategory, string> = {
 /** A search shows this many families; more come by typing. */
 const SHOWN = 60;
 
+/** How often, and how many times, a font being prepared is asked for again. */
+const PREPARE_RETRY_MS = 2_000;
+const PREPARE_TRIES = 10;
+
 /** The families already loaded into this page for a preview. */
 const previewed = new Set<string>();
 
@@ -125,16 +129,26 @@ export function FontPicker({
     // The highlighted family's preview, a moment after the highlight rests.
     useEffect(() => {
         if (!showing || !highlight || previewed.has(highlight)) return;
-        const timer = setTimeout(() => {
+        let timer: ReturnType<typeof setTimeout>;
+        let tries = 0;
+        let live = true;
+        const ask = () => {
             void prepareRef.current(highlight).then((result) => {
-                // Not ready: the files aren't stored yet, so the family isn't
-                // marked previewed and the next highlight asks again.
+                if (!live) return;
                 if (result?.ready && result.files)
                     addPreviewFaces(result.files);
                 setPreparing(result && !result.ready ? highlight : null);
+                // Not ready: the mirror job is storing the files, so ask again
+                // while the family stays highlighted, a few times at most.
+                if (result && !result.ready && ++tries < PREPARE_TRIES)
+                    timer = setTimeout(ask, PREPARE_RETRY_MS);
             });
-        }, 250);
-        return () => clearTimeout(timer);
+        };
+        timer = setTimeout(ask, 250);
+        return () => {
+            live = false;
+            clearTimeout(timer);
+        };
     }, [showing, highlight]);
 
     const byFamily = useMemo(
