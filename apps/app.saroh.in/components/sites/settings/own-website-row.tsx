@@ -12,6 +12,7 @@ import { useId, useState, useTransition } from "react";
 import { runAction } from "@/lib/api/run-action";
 import { setUsesOwnWebsite } from "@/lib/sites/actions";
 
+import type { ChoiceSheetProps } from "./settings-saved";
 import { useSettingsSaved } from "./settings-saved";
 import { NOTE, useSheetControl } from "./settings-sheet";
 
@@ -30,6 +31,19 @@ export function showsOwnWebsiteRow(site: {
     ownWebsiteOffered?: boolean;
 }): boolean {
     return site.usesOwnWebsite === true || site.ownWebsiteOffered === true;
+}
+
+/** The address group's site, address and "View while live": a published site is not shown while the business uses its own website. */
+export function addressOf<A>(
+    site: { id: string; usesOwnWebsite?: boolean },
+    address: A,
+    live: boolean,
+) {
+    return {
+        siteId: site.id,
+        address,
+        live: live && site.usesOwnWebsite !== true,
+    };
 }
 
 /**
@@ -122,19 +136,8 @@ export function OwnWebsiteRow({
 }
 
 /** The switch, what turning it on does, and one Save. */
-function OwnWebsiteSheet({
-    current,
-    open,
-    pending,
-    onClose,
-    onSave,
-}: {
-    current: boolean;
-    open: boolean;
-    pending: boolean;
-    onClose: () => void;
-    onSave: (on: boolean) => void;
-}) {
+function OwnWebsiteSheet(props: ChoiceSheetProps<boolean>) {
+    const { current, open, pending, onClose, onSave } = props;
     const id = useId();
     const [picked, setPicked] = useState(current);
     const turningOn = picked && !current;

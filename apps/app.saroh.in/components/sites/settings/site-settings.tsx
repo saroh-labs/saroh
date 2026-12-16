@@ -18,7 +18,11 @@ import {
 import type { SiteAddress } from "@/lib/sites/share-links";
 import type { VisitedLocation } from "@/lib/stores/storefronts";
 import { Group } from "@saroh/ui/settings-rows";
-import { OwnWebsiteRow, showsOwnWebsiteRow } from "./own-website-row";
+import {
+    OwnWebsiteRow,
+    addressOf,
+    showsOwnWebsiteRow,
+} from "./own-website-row";
 import { PublishApprovalSection } from "./publish-approval-row";
 import { SellsFromRow } from "./sells-from-row";
 
@@ -121,9 +125,7 @@ export function SiteSettings({
             panels={{
                 address: (
                     <AddressGroup
-                        siteId={site.id}
-                        address={address}
-                        live={live && site.usesOwnWebsite !== true}
+                        {...addressOf(site, address, live)}
                         canChangeAddress={canChangeAddress}
                         domain={
                             <CustomDomain

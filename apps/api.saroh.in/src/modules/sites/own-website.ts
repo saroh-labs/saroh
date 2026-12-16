@@ -38,7 +38,7 @@ export async function setUsesOwnWebsite(
     if (on && !(await ownWebsiteAvailable(organizationId))) {
         throw new ConflictException({
             message:
-                "Your own website needs the Saroh storefront API, and it isn't on for this business yet. Your Saroh site stays live.",
+                "Using your own website needs the Saroh API for websites, and it isn't on for this business yet. Your Saroh site stays live.",
             details: { reason: "storefront_api_off" },
         });
     }

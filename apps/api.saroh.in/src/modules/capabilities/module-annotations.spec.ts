@@ -193,6 +193,9 @@ const NEVER: Record<string, string> = {
     // user row; it belongs to no module.
     "notifications/usage-sharing.controller.ts":
         "the person's own choice, not a capability",
+    // DEC-290: which notices a person closed, kept on their user row.
+    "notifications/notices-closed.controller.ts":
+        "the person's own choice, not a capability",
     "media/media.controller.ts": "shared by more than one module",
     "organizations/organizations.controller.ts": "tenancy, not a capability",
     // DEC-069 (L2): the web address is the business's whichever modules

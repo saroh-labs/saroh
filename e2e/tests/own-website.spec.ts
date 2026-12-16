@@ -22,7 +22,12 @@ test("the owner turns Use my own website on and off, and the site follows", asyn
 }, testInfo) => {
     test.setTimeout(180_000);
     const b = await makeBusiness(page, testInfo, "ownweb");
-    await rollOut(browser, page, b, testInfo, ["MODULE_WEBSITE"]);
+    await rollOut(browser, page, b, testInfo, [
+        "MODULE_PAYMENTS",
+        "MODULE_WEBSITE",
+        // The row shows only with the storefront API (DEC-301).
+        "API_STOREFRONT",
+    ]);
     await turnOn(page, b, "WEBSITE");
     const api = business(page.request, b.id);
     const site = (

@@ -26,7 +26,11 @@ import { AddressGroup } from "@/components/sites/contact/address-group";
 import { ContactSocialGroup } from "@/components/sites/contact/contact-social-group";
 import { SiteIconSummary } from "@/components/sites/site-icon/site-icon-summary";
 import { useWebsiteArea } from "@/components/sites/website-area";
-import { OwnWebsiteRow, showsOwnWebsiteRow } from "./own-website-row";
+import {
+    addressOf,
+    OwnWebsiteRow,
+    showsOwnWebsiteRow,
+} from "./own-website-row";
 import { PublishBar } from "./publish-bar";
 import { SettingsSections } from "./settings-sections";
 
@@ -86,9 +90,7 @@ export function SiteSettingsRead({
                 panels={{
                     address: (
                         <AddressGroup
-                            siteId={site.id}
-                            address={address}
-                            live={live && site.usesOwnWebsite !== true}
+                            {...addressOf(site, address, live)}
                             canChangeAddress={false}
                         >
                             {showsOwnWebsiteRow(site) && (
