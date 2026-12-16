@@ -53,37 +53,59 @@ export function isTokenBillEmail(
 /** A token-path payload, checked; null when it isn't one. */
 function tokenBillPayload(
     p: Record<string, unknown>,
+    organizationId: string,
+    kind: TokenBillEmailPayload["kind"],
 ): TokenBillEmailPayload | null {
-    const str = (k: string) => typeof p[k] === "string";
-    switch (p.kind) {
+    switch (kind) {
         case "BILL_TO_PAY":
-            return str("billId") &&
+            return typeof p.billId === "string" &&
                 (p.moment === "OPENED" ||
                     p.moment === "RENEWAL_DAY" ||
                     p.moment === "REMINDER")
-                ? (p as unknown as TokenBillEmailPayload)
+                ? {
+                      kind,
+                      organizationId,
+                      billId: p.billId,
+                      moment: p.moment,
+                      ...(typeof p.stage === "number" && { stage: p.stage }),
+                  }
                 : null;
         case "PAYMENT_DUE_REMINDER":
         case "ADDONS_LAPSED":
-            return str("billId")
-                ? (p as unknown as TokenBillEmailPayload)
+            return typeof p.billId === "string"
+                ? { kind, organizationId, billId: p.billId }
                 : null;
         case "CARD_EXPIRING":
-            return str("mandateId") && str("renewsAt")
-                ? (p as unknown as TokenBillEmailPayload)
+            return typeof p.mandateId === "string" &&
+                typeof p.renewsAt === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      mandateId: p.mandateId,
+                      renewsAt: p.renewsAt,
+                  }
                 : null;
         case "OFFER_ENDING":
-            return str("subscriptionId") &&
-                str("offerId") &&
+            return typeof p.subscriptionId === "string" &&
+                typeof p.offerId === "string" &&
                 (p.stream === "PLAN" || p.stream === "ADDONS")
-                ? (p as unknown as TokenBillEmailPayload)
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      stream: p.stream,
+                      offerId: p.offerId,
+                  }
                 : null;
         case "AUTOPAY_OFF":
-            return str("mandateId")
-                ? (p as unknown as TokenBillEmailPayload)
+            return typeof p.mandateId === "string"
+                ? { kind, organizationId, mandateId: p.mandateId }
                 : null;
-        default:
-            return null;
+        default: {
+            // A new token kind without a reader fails type-checking here.
+            const unread: never = kind;
+            return unread;
+        }
     }
 }
 
@@ -281,124 +303,201 @@ export function parseBillingEmailPayload(
 ): BillingEmailPayload | null {
     if (!payload || typeof payload !== "object") return null;
     const p = payload as Record<string, unknown>;
-    if (typeof p.organizationId !== "string") return null;
-    if ((TOKEN_BILL_EMAIL_KINDS as readonly unknown[]).includes(p.kind)) {
-        return tokenBillPayload(p);
+    const organizationId = p.organizationId;
+    if (typeof organizationId !== "string") return null;
+    // Unchecked until a case below reads it; anything else falls to default.
+    const kind = p.kind as BillingEmailPayload["kind"];
+    switch (kind) {
+        case "BILL_TO_PAY":
+        case "PAYMENT_DUE_REMINDER":
+        case "CARD_EXPIRING":
+        case "OFFER_ENDING":
+        case "AUTOPAY_OFF":
+        case "ADDONS_LAPSED":
+            return tokenBillPayload(p, organizationId, kind);
+        case "INVOICE":
+            return typeof p.invoiceId === "string"
+                ? { kind, organizationId, invoiceId: p.invoiceId }
+                : null;
+        case "PAYMENT_FAILED":
+            return typeof p.subscriptionId === "string" &&
+                typeof p.eventKey === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      eventKey: p.eventKey,
+                      final: p.final === true,
+                      monthDue: p.monthDue === true,
+                  }
+                : null;
+        case "DOUBLE_CHARGE_REFUNDED":
+            return typeof p.providerPaymentId === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      providerPaymentId: p.providerPaymentId,
+                      amountPaise:
+                          typeof p.amountPaise === "number"
+                              ? p.amountPaise
+                              : null,
+                      customerReason:
+                          p.customerReason === "BILL_REPLACED" ||
+                          p.customerReason === "BILL_ENDED"
+                              ? p.customerReason
+                              : undefined,
+                  }
+                : null;
+        case "AUTOPAY_ENDED":
+            return typeof p.subscriptionId === "string" &&
+                typeof p.planName === "string" &&
+                typeof p.endsAt === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      planName: p.planName,
+                      endsAt: p.endsAt,
+                      ...(p.collection === "TOKENS" && {
+                          collection: p.collection,
+                      }),
+                  }
+                : null;
+        case "TRIAL_ENDING":
+            return typeof p.subscriptionId === "string" &&
+                typeof p.endsAt === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      endsAt: p.endsAt,
+                  }
+                : null;
+        case "RENEWAL":
+            return typeof p.subscriptionId === "string" &&
+                typeof p.renewsAt === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      renewsAt: p.renewsAt,
+                      ...(typeof p.billId === "string" && {
+                          billId: p.billId,
+                      }),
+                  }
+                : null;
+        case "PLAN_ENDING":
+            return typeof p.overrideId === "string" &&
+                typeof p.endsAt === "string" &&
+                isStage(p.stage) &&
+                typeof p.planName === "string" &&
+                typeof p.nextPlanName === "string" &&
+                typeof p.endsOn === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      overrideId: p.overrideId,
+                      endsAt: p.endsAt,
+                      stage: p.stage,
+                      planName: p.planName,
+                      nextPlanName: p.nextPlanName,
+                      endsOn: p.endsOn,
+                      pauses: pausesOf(p),
+                      domain: domainOf(p),
+                  }
+                : null;
+        case "TERM_ENDING":
+            return typeof p.subscriptionId === "string" &&
+                typeof p.endsAt === "string" &&
+                isStage(p.stage)
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      endsAt: p.endsAt,
+                      stage: p.stage,
+                      pauses: pausesOf(p),
+                      domain: domainOf(p),
+                  }
+                : null;
+        case "PRICE_CHANGE":
+            if (
+                p.variant === "custom" &&
+                typeof p.subscriptionId === "string" &&
+                typeof p.overrideId === "string" &&
+                typeof p.startsAt === "string"
+            ) {
+                return {
+                    kind,
+                    variant: p.variant,
+                    organizationId,
+                    subscriptionId: p.subscriptionId,
+                    overrideId: p.overrideId,
+                    startsAt: p.startsAt,
+                    aboveToken: p.aboveToken === true,
+                };
+            }
+            return typeof p.subscriptionId === "string" &&
+                typeof p.pendingPlanId === "string" &&
+                typeof p.pendingFrom === "string"
+                ? {
+                      kind,
+                      organizationId,
+                      subscriptionId: p.subscriptionId,
+                      pendingPlanId: p.pendingPlanId,
+                      pendingFrom: p.pendingFrom,
+                  }
+                : null;
+        case "MOVE_DOWN": {
+            const pauses = { pausesOn: p.pausesOn, lines: p.lines };
+            return typeof p.eventKey === "string" &&
+                typeof p.graceKey === "string" &&
+                (p.mode === "scheduled" || p.mode === "now") &&
+                typeof p.planName === "string" &&
+                nullableString(p.nextPlanName) &&
+                nullableString(p.movesOn) &&
+                isPausesWords(pauses)
+                ? {
+                      kind,
+                      organizationId,
+                      eventKey: p.eventKey,
+                      graceKey: p.graceKey,
+                      mode: p.mode,
+                      planName: p.planName,
+                      nextPlanName: p.nextPlanName,
+                      movesOn: p.movesOn,
+                      pausesOn: pauses.pausesOn,
+                      lines: pauses.lines,
+                      domain: domainOf(p),
+                  }
+                : null;
+        }
+        case "DOMAIN":
+            return typeof p.eventKey === "string" &&
+                (p.mode === "ending" ||
+                    p.mode === "ended" ||
+                    p.mode === "paused") &&
+                isDomainWords(p)
+                ? {
+                      kind,
+                      organizationId,
+                      eventKey: p.eventKey,
+                      mode: p.mode,
+                      hostnames: p.hostnames,
+                      stopsOn: p.stopsOn,
+                      address: p.address,
+                  }
+                : null;
+        default: {
+            // A new kind without a reader fails type-checking here; an
+            // unknown kind at run time is not one we send.
+            const unread: never = kind;
+            void unread;
+            return null;
+        }
     }
-    if (p.kind === "INVOICE" && typeof p.invoiceId === "string") {
-        return p as unknown as BillingEmailPayload;
-    }
-    if (
-        p.kind === "PAYMENT_FAILED" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.eventKey === "string"
-    ) {
-        return {
-            ...(p as object),
-            final: p.final === true,
-            monthDue: p.monthDue === true,
-        } as never;
-    }
-    if (
-        p.kind === "DOUBLE_CHARGE_REFUNDED" &&
-        typeof p.providerPaymentId === "string"
-    ) {
-        return {
-            ...(p as object),
-            amountPaise:
-                typeof p.amountPaise === "number" ? p.amountPaise : null,
-            customerReason:
-                p.customerReason === "BILL_REPLACED" ||
-                p.customerReason === "BILL_ENDED"
-                    ? p.customerReason
-                    : undefined,
-        } as never;
-    }
-    if (
-        p.kind === "AUTOPAY_ENDED" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.planName === "string" &&
-        typeof p.endsAt === "string"
-    ) {
-        return p as unknown as BillingEmailPayload;
-    }
-    if (
-        p.kind === "TRIAL_ENDING" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.endsAt === "string"
-    ) {
-        return p as unknown as BillingEmailPayload;
-    }
-    if (
-        p.kind === "RENEWAL" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.renewsAt === "string"
-    ) {
-        return p as unknown as BillingEmailPayload;
-    }
-    if (
-        p.kind === "PLAN_ENDING" &&
-        typeof p.overrideId === "string" &&
-        typeof p.endsAt === "string" &&
-        PLAN_ENDING_NOTICE_DAYS.includes(p.stage as PlanEndingStage) &&
-        typeof p.planName === "string" &&
-        typeof p.nextPlanName === "string" &&
-        typeof p.endsOn === "string"
-    ) {
-        return {
-            ...(p as object),
-            pauses: pausesOf(p),
-            domain: domainOf(p),
-        } as never;
-    }
-    if (
-        p.kind === "TERM_ENDING" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.endsAt === "string" &&
-        PLAN_ENDING_NOTICE_DAYS.includes(p.stage as PlanEndingStage)
-    ) {
-        return {
-            ...(p as object),
-            pauses: pausesOf(p),
-            domain: domainOf(p),
-        } as never;
-    }
-    if (
-        p.kind === "PRICE_CHANGE" &&
-        p.variant === "custom" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.overrideId === "string" &&
-        typeof p.startsAt === "string"
-    ) {
-        return { ...(p as object), aboveToken: p.aboveToken === true } as never;
-    }
-    if (
-        p.kind === "PRICE_CHANGE" &&
-        typeof p.subscriptionId === "string" &&
-        typeof p.pendingPlanId === "string" &&
-        typeof p.pendingFrom === "string"
-    ) {
-        return p as unknown as BillingEmailPayload;
-    }
-    if (
-        p.kind === "MOVE_DOWN" &&
-        typeof p.eventKey === "string" &&
-        typeof p.graceKey === "string" &&
-        (p.mode === "scheduled" || p.mode === "now") &&
-        typeof p.planName === "string" &&
-        nullableString(p.nextPlanName) &&
-        nullableString(p.movesOn) &&
-        isPausesWords({ pausesOn: p.pausesOn, lines: p.lines })
-    ) {
-        return { ...(p as object), domain: domainOf(p) } as never;
-    }
-    if (
-        p.kind === "DOMAIN" &&
-        typeof p.eventKey === "string" &&
-        (p.mode === "ending" || p.mode === "ended" || p.mode === "paused") &&
-        isDomainWords(p)
-    ) {
-        return p as unknown as BillingEmailPayload;
-    }
-    return null;
+}
+
+function isStage(v: unknown): v is PlanEndingStage {
+    return PLAN_ENDING_NOTICE_DAYS.includes(v as PlanEndingStage);
 }

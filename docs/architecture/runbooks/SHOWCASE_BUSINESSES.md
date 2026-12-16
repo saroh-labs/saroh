@@ -173,7 +173,9 @@ docker run --rm --network <network> --env-file "$ENV_FILE" \
 
 `DATABASE_TARGET_CONFIRM` must equal the database name in `DATABASE_URL`,
 or the guard refuses before anything connects. The whole write is one
-transaction and takes minutes; run it when the database is quiet.
+transaction and takes minutes: run it off-peak, when the database is
+quiet. It waits at most 10 seconds for any lock; a run that stops on a lock
+timeout wrote nothing, so run it again later.
 
 5. Check in admin › Businesses: under Real, none of them; under Demo, each
    with a Demo badge, "Showcase business" on its page. Sign in to one as
