@@ -1609,6 +1609,8 @@ describe("SitesService public read (drafts never leak)", () => {
                             },
                         },
                     },
+                    // Not while it uses its own website (DEC-296 B).
+                    { organization: { usesOwnWebsite: false } },
                 ],
             },
             select: {

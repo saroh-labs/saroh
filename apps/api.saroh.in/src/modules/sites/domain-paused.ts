@@ -50,12 +50,16 @@ export async function domainPausedHere(domain: {
             },
             select: {
                 subdomain: true,
-                organization: { select: { lifecycleStatus: true } },
+                organization: {
+                    select: { lifecycleStatus: true, usesOwnWebsite: true },
+                },
             },
         }),
     );
     if (!site?.subdomain) return null;
     if (!publicSiteOnline(site.organization.lifecycleStatus)) return null;
+    // "Use my own website" (DEC-296 B): no Saroh address to send them to.
+    if (site.organization.usesOwnWebsite) return null;
     return new NotFoundException({
         message: "This domain isn't showing a site right now",
         details: {

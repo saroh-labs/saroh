@@ -741,6 +741,11 @@ export interface SiteDetailView {
      * False whenever the shop isn't open for the business (DEC-057).
      */
     shopAwaitsSellsFrom: boolean;
+    /**
+     * The business uses its own website (DEC-296 B): this site is served
+     * nowhere, published or not. A business setting, read with the site.
+     */
+    usesOwnWebsite: boolean;
 }
 
 /**
@@ -1637,6 +1642,7 @@ export class SitesService {
                 // publication rather than stamped on the Site, so it cannot
                 // drift from the publication history it describes.
                 currentPublication: { select: { publishedAt: true } },
+                organization: { select: { usesOwnWebsite: true } },
                 pages: {
                     // Not filtered: this is the EDITOR's list, and a merchant
                     // cannot unhide a page they cannot see.
@@ -1687,6 +1693,7 @@ export class SitesService {
             pages,
             iconUrl,
             iconMediaId,
+            organization,
             ...rest
         } = site;
         const pending = await this.pendingSectionChanges([site.id]);
@@ -1781,6 +1788,7 @@ export class SitesService {
                 : [],
             packsBlockOffered: await packsBlockOffered(ctx.organizationId),
             routeModules: await routeModuleStates(ctx.organizationId),
+            usesOwnWebsite: organization.usesOwnWebsite,
         };
     }
 
@@ -3259,6 +3267,8 @@ export class SitesService {
                     where,
                     { currentPublication: { kind: "LIVE" } },
                     { organization: SITE_ONLINE_ORGANIZATION },
+                    // "Use my own website" (DEC-296 B): served on no host.
+                    { organization: { usesOwnWebsite: false } },
                 ],
             },
             select: {

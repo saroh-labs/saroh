@@ -972,6 +972,11 @@ export interface SiteDetail extends SiteSummary {
      */
     shopAwaitsSellsFrom?: boolean;
     /**
+     * The business uses its own website (DEC-296 B): this site is served
+     * nowhere. Absent from an older API: off.
+     */
+    usesOwnWebsite?: boolean;
+    /**
      * The module pages this caller could add now (G14): kinds whose module is
      * on and that the site doesn't have yet, in menu order. Empty without
      * `site:update`; a module that isn't rolled out is never listed

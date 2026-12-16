@@ -520,6 +520,11 @@ model Organization {
   // dismissed. Only people added after it are listed again.
   storefrontTeamNoticeDismissedAt DateTime?
 
+  // "Use my own website" (DEC-296 B): while true, the business's Saroh site
+  // is served on no host and no link to it is handed out. Publishing still
+  // works, and the public API still reads the shop and posts.
+  usesOwnWebsite Boolean @default(false)
+
   // The moments this business has seen (wave G): a first order, a first
   // booking, a tenth order. One key per moment, with the time someone put
   // it away or opened what it pointed at, so it is said once for the whole
