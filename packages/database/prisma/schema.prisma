@@ -45,6 +45,11 @@ model User {
   // recorded (DEC-125, 10 Oct). Null: not yet, so it is shown, and nothing is
   // recorded before it has been.
   usageNoticeSeenAt DateTime?
+  // Notices this person closed, as { key: ISO time } (DEC-290): today only
+  // the card-expiry banner, keyed `card-expiring:<mandate id>:<renewal day>`,
+  // so a new card or renewal shows it again. Theirs on every device and in
+  // every business; entries past ~3 months are dropped on the next close.
+  noticesClosed     Json?
 
   // A phone added to the account (messaging brief, 27 Oct; DEC-196): a second
   // way to sign in, never instead of the email. E.164 ("+919876543210").

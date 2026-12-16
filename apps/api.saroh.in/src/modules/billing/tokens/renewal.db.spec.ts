@@ -1255,6 +1255,7 @@ describe("prices and reads (billing map U8)", () => {
         });
         expect(Object.keys(read.token ?? {}).sort()).toEqual([
             "hint",
+            "id",
             "limitPaise",
             "method",
             "pending",

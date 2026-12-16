@@ -3856,15 +3856,15 @@ yearly offer price
 - Later, not decided: a personal "email me straight away" setting.
 - Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).
 
-## DEC-290 The card-expiry banner can be closed, and stays closed in that browser
+## DEC-290 The card-expiry banner can be closed, and stays closed for the person on every device
 
-**Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API")
+**Status: Accepted — 2026-12-08, amended 2026-12-16** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API"; 16 Dec: the API added)
 
 - Context: Saroh's "Your card expires before ‹date›. Set up autopay again…" banner sits above every page until autopay is set up again, with no way to put it away.
-- Decision: **only that banner gets a close button.** Closing is kept in the browser's storage, keyed by the banner's words, which carry the renewal date, so a later expiry shows again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
-- Limits: per browser, not per account; another browser or device shows it again.
-- Later (owner): keep the closing on the account through the API, so it follows the person.
-- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`).
+- Decision: **only that banner gets a close button.** A close is keyed by the card and its renewal day (`card-expiring:<mandate id>:<YYYY-MM-DD>`), so a new card or a later renewal shows it again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
+- Since 16 Dec the close follows the person: it hides the banner in the browser at once, then is kept on their account (`User.noticesClosed`, `POST /organizations/:id/me/notices-closed`, the session's own user only; closes past about three months are dropped). Another device or business reads it with the shell and stays closed. A write that fails keeps the browser's close and is tried again on the next load; it never shows an error.
+- Per person, not per business: another member of the same business still sees it until they close it.
+- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`), `apps/api.saroh.in/src/modules/notifications/notices-closed.service.ts`.
 
 ## DEC-300 Adding a phone, only a WhatsApp code that arrived counts toward the person's limits
 

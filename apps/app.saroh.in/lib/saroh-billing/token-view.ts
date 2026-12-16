@@ -77,6 +77,8 @@ export interface NextBill {
 }
 
 export interface AutopayToken {
+    /** Saroh's mandate row; absent from an API before DEC-290's close key. */
+    id?: string;
     method: "UPI" | "CARD";
     hint: string | null;
     limitPaise: number;
@@ -214,8 +216,7 @@ export function tokenNotes(
             ),
         );
     }
-    // The bill autopay pays, as the Autopay row picks it: a yearly plan's packs.
-    const on = plan?.payLinkReason === "YEARLY" ? packs : (plan ?? packs);
+    const on = autopayBill(next);
     const auto = on?.autopay;
     // A setup is waiting for its bank beside a token that can't pay: never ask to set up twice.
     const waiting = Boolean(auto?.replacing) && auto?.state !== "ON";
@@ -669,6 +670,14 @@ export function paySheet(
     };
 }
 
+/** The bill autopay pays, as the Autopay row picks it: a yearly plan's packs. */
+function autopayBill(next: NextBills): NextBill | null {
+    const plan = next.plan;
+    return plan?.payLinkReason === "YEARLY"
+        ? next.addons
+        : (plan ?? next.addons);
+}
+
 // ── The shell's one banner (board 7) ───────────────────────────────────
 
 export type BannerWhy = "failed" | "billToPay" | "due" | "addonBillToPay";
@@ -678,6 +687,14 @@ export interface TokenBanner {
     why: BannerWhy | "raiseLimit" | "cardExpiring";
     words: string;
     action: "pay" | "setUp";
+    /**
+     * The expiring card's banner only (DEC-290): `card-expiring:<mandate
+     * id>:<renewal day>`, what a close is kept under, so a new card or a
+     * new renewal date shows it again.
+     */
+    closeKey?: string;
+    /** This person closed it already, on any device (the shell's read). */
+    closed?: boolean;
 }
 
 /** The first true banner, in U2's order (closing and plan ending are the shell's). */
@@ -704,7 +721,16 @@ export function tokenBanner(
     const raise = first("raiseLimit");
     if (raise) return { why: "raiseLimit", words: raise.lead, action: "setUp" };
     const card = first("cardExpiring");
-    if (card) return { why: "cardExpiring", words: card.lead, action: "setUp" };
+    if (card) {
+        const id = next.token?.id;
+        const day = autopayBill(next)?.renewsOn;
+        return {
+            why: "cardExpiring",
+            words: card.lead,
+            action: "setUp",
+            ...(id && day ? { closeKey: `card-expiring:${id}:${day}` } : {}),
+        };
+    }
     return null;
 }
 
