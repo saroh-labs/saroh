@@ -15,6 +15,7 @@ export const MODULE_OPTIONS = [
     { key: "COMMUNICATIONS", label: "Communications" },
     { key: "AUTOMATIONS", label: "Automations" },
     { key: "INSIGHTS", label: "Insights" },
+    { key: "EMAILS", label: "Emails" },
 ] as const;
 
 const LABEL = new Map<string, string>(

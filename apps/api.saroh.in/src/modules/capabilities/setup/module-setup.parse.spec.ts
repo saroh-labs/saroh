@@ -276,6 +276,7 @@ describe("modules that ask nothing", () => {
         "PAYMENTS",
         "COMMUNICATIONS",
         "INSIGHTS",
+        "EMAILS",
         "CLASS_PACKS",
         "COURSES",
         "AUTOMATIONS",

@@ -34,7 +34,7 @@ describe("module registry", () => {
         expect(MODULES.some((m) => (m.key as string) === "AI")).toBe(false);
     });
 
-    it("exposes exactly the ten keys", () => {
+    it("exposes exactly the eleven keys", () => {
         expect([...MODULE_KEYS]).toEqual([
             "WEBSITE",
             "CRM",
@@ -46,6 +46,7 @@ describe("module registry", () => {
             "COMMUNICATIONS",
             "AUTOMATIONS",
             "INSIGHTS",
+            "EMAILS",
         ]);
         expect(MODULES.map((m) => m.key)).toEqual([...MODULE_KEYS]);
     });

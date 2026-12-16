@@ -19,6 +19,7 @@ const EVERYTHING = [
     "COMMERCE",
     "PAYMENTS",
     "INSIGHTS",
+    "EMAILS",
 ];
 
 const ownerNav = (moduleKeys: string[] | null = EVERYTHING) =>

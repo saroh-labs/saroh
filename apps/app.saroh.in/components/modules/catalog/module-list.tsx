@@ -137,6 +137,9 @@ const DISPLAY: Partial<Record<string, { note: string }>> = {
         note: "Follow-ups that run on their own. No new menu item.",
     },
     INSIGHTS: { note: "Figures across whatever else is turned on." },
+    EMAILS: {
+        note: "Change the words and look of the emails your customers get. Adds Emails to the menu.",
+    },
 };
 
 function labelOf(modules: ModuleView[], key: string): string {

@@ -258,6 +258,21 @@ export const MODULES: readonly ModuleDescriptor[] = [
         readinessAdapter: "INSIGHTS",
         deactivationPolicy: "INSIGHTS",
     },
+    {
+        // DEC-303: the words and look of the emails a business's customers
+        // get. Reading needs `message:read`; each write asks `comms:manage`.
+        key: "EMAILS",
+        label: "Emails",
+        description:
+            "Change the words and look of the emails your customers get. Adds Emails to the menu.",
+        rootRoutes: ["/emails"],
+        requiredAction: "message:read",
+        dependencies: [],
+        projectSelectable: true,
+        rolloutFlag: FlagKey.MODULE_EMAILS,
+        readinessAdapter: "EMAILS",
+        deactivationPolicy: "EMAILS",
+    },
 ];
 
 const MODULE_KEY_SET: ReadonlySet<string> = new Set(MODULE_KEYS);

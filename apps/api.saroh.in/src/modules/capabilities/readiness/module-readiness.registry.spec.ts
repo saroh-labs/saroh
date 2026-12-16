@@ -112,6 +112,12 @@ describe("ModuleReadinessRegistry", () => {
         }
     });
 
+    it("Emails: ready as soon as it is on (DEC-303)", async () => {
+        const r = await registry({}).evaluate("EMAILS", input);
+        expect(r.readiness).toBe("ACTIVE");
+        expect(r.blockers).toEqual([]);
+    });
+
     it("Website: no site → setup; publication → active", async () => {
         expect(
             (await registry({}).evaluate("WEBSITE", input)).blockers[0].code,
@@ -947,6 +953,7 @@ describe("deactivationImpact (F13)", () => {
             "COMMUNICATIONS",
             "AUTOMATIONS",
             "INSIGHTS",
+            "EMAILS",
         ] as const) {
             expect(await impact(impactDb(), key)).toEqual([]);
         }
