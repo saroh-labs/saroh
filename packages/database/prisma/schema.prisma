@@ -580,6 +580,8 @@ model Organization {
   // Which automatic customer notices it has turned off or on, where that
   // differs from the default in code (DEC-174, U1 #1132).
   customerNoticeSettings        CustomerNoticeSetting[]
+  emailTemplates                EmailTemplate[]
+  emailLook                     EmailLook?
   overdueReminderTiming         OverdueReminderTiming?
   // "Tell me when it's back" (DEC-174 U23).
   stockWatches                  StockWatch[]
@@ -9055,6 +9057,48 @@ model CustomerNotice {
 // kinds and their defaults are code (`communications/notice-settings.ts`);
 // a row is kept only while the business's choice differs from the default,
 // as NotificationPreference does, so a switch put back removes it.
+// One customer email a business changed (ADR-012, DEC-303): its draft and
+// what goes out, as an @saroh/email-blocks document. No row: Saroh's default
+// words. Sends read `published` only; publishing changes the next sends.
+model EmailTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // An email kind: INVOICE_SENT, BOOKING_CONFIRMED, ... (api customer-emails/kinds.ts).
+  kind        String
+  draft       Json
+  // Null: never published, Saroh's words still go.
+  published   Json?
+  // Bumped on every draft save; a save naming an older one is a conflict.
+  revision    Int       @default(0)
+  publishedAt DateTime?
+  // Who changed it last. Informational, no FK: the email outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, kind])
+}
+
+// How every customer email of a business looks (ADR-012): an EmailLook from
+// @saroh/email-blocks, draft and published. No row: the website's look.
+model EmailLook {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  draft           Json
+  published       Json?
+  revision        Int       @default(0)
+  publishedAt     DateTime?
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model CustomerNoticeSetting {
   id             String       @id @default(cuid())
   organizationId String
