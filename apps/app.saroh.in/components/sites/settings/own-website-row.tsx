@@ -31,17 +31,17 @@ export const OWN_WEBSITE_OFF = "Off. This site shows at your web address.";
  * A failed save keeps what was there and says why.
  */
 export function OwnWebsiteRow({
-    on: saved,
+    on: savedOn,
     canChange,
 }: {
     on: boolean;
     canChange: boolean;
 }) {
-    const { saved: reread, orgId } = useSettingsSaved();
+    const { saved, orgId } = useSettingsSaved();
     const [pending, startTransition] = useTransition();
     const { open, opened, show, close } = useSheetControl();
     // What the row says: the site's own, then the save as it lands.
-    const [on, setOn] = useState(saved);
+    const [on, setOn] = useState(savedOn);
 
     function save(next: boolean) {
         startTransition(async () => {
@@ -53,7 +53,7 @@ export function OwnWebsiteRow({
             }
             setOn(next);
             close();
-            await reread();
+            await saved();
             showSuccess(
                 next
                     ? "This site is off. Your own website keeps reading from Saroh."
