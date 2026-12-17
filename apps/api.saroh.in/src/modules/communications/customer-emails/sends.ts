@@ -17,7 +17,7 @@ import type { EmailRowDef, MessageKey } from "./kinds";
 export const SENDS_DAYS = 90;
 /** How far back the Overview counts. */
 export const OVERVIEW_DAYS = 30;
-const PAGE = 20;
+const PAGE = 10;
 const DAY = 86_400_000;
 
 /** A send's state, one word the app turns into words. */

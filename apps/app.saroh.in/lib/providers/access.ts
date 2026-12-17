@@ -77,6 +77,14 @@ export function commsFacts(c: ConnectedCommsProvider): ConnectedCommsProvider {
             ? { reason: c.attention.reason, since: c.attention.since }
             : c.attention,
         updatedAt: c.updatedAt,
+        // A Resend connection's delivery-report setup (URL, secret saved).
+        ...(c.reports !== undefined
+            ? {
+                  reports: c.reports
+                      ? { url: c.reports.url, on: c.reports.on }
+                      : null,
+              }
+            : {}),
     };
 }
 

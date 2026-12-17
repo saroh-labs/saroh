@@ -98,7 +98,7 @@ describe("readSends", () => {
 
     it("pages on, and another business's cursor ends the list", async () => {
         db.message.findMany.mockResolvedValue(
-            Array.from({ length: 21 }, (_, i) => ({
+            Array.from({ length: 11 }, (_, i) => ({
                 id: `m${i}`,
                 createdAt: new Date(),
                 toAddress: "a@example.com",
@@ -109,8 +109,8 @@ describe("readSends", () => {
         );
         db.message.findFirst.mockResolvedValueOnce({ id: "m0" });
         const page = await readSends("org_1", row, "m0");
-        expect(page.sends).toHaveLength(20);
-        expect(page.next).toBe("m19");
+        expect(page.sends).toHaveLength(10);
+        expect(page.next).toBe("m9");
         expect(db.message.findFirst).toHaveBeenCalledWith({
             where: { id: "m0", organizationId: "org_1" },
             select: { id: true },
