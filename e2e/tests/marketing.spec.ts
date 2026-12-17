@@ -225,6 +225,9 @@ async function resolves(request: APIRequestContext, url: string) {
 test.describe("every page", () => {
     for (const path of PAGES) {
         test(`${path} loads clean and passes axe`, async ({ page }) => {
+            // Contrast is read at rest: an entrance fade still running reads
+            // as faint text (the story hero's last line, 17 Dec 2026).
+            await page.emulateMedia({ reducedMotion: "reduce" });
             const errors = await openCollecting(page, path);
             // The website library's previews are separate merchant pages in
             // frames: their own h1/h2 read as skipped levels on this page.
