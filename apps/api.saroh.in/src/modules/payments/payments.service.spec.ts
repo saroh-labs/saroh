@@ -78,6 +78,7 @@ jest.mock("@saroh/database", () => {
         // The business's edition, where a plan check reads it: unset, India.
         organization: { findUnique: jest.fn() },
         $queryRaw: jest.fn(),
+        $executeRaw: jest.fn(),
     };
     return {
         ...actual,
@@ -103,6 +104,7 @@ import { prisma } from "@saroh/database";
 
 import { fakePaymentsRow } from "../../../test/fixtures/pricing-catalog";
 import type { OrganizationContext } from "../../common/types/organization-context";
+import type { ItemCap } from "../billing/item-limits";
 import { planMeter } from "../billing/metering.service";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { FlagKey } from "../feature-flags/flags";
@@ -419,10 +421,9 @@ describe("PaymentsService on a plan without online payments", () => {
         jest.spyOn(planMeter, "enforcedRow").mockImplementation(
             (_org: string, moduleId: string) =>
                 Promise.resolve(
-                    fakePaymentsRow(
-                        "free",
-                        moduleId as "payments" | "subscriptions",
-                    ),
+                    moduleId === "payments" || moduleId === "subscriptions"
+                        ? fakePaymentsRow("free", moduleId)
+                        : null,
                 ),
         );
         providerUpsert.mockImplementation(
@@ -491,6 +492,111 @@ describe("PaymentsService on a plan without online payments", () => {
         await locked(service.createIntentForOrder(ctx(), "order_1"));
         expect(fake.calls).toHaveLength(0);
         expect(intentCreate).not.toHaveBeenCalled();
+    });
+});
+
+describe("PaymentsService.connectProvider: one payment account on a capped plan (DEC-091)", () => {
+    const providerFindManyRows = prisma.merchantPaymentProvider
+        .findMany as jest.Mock;
+    const CASHFREE = {
+        provider: "cashfree",
+        publicKey: "cf_app_id",
+        keyId: "cf_app_id",
+        keySecret: "cfsk_secret",
+        webhookSecret: "wh-secret-value",
+    };
+    let cap: ItemCap | null;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        cap = {
+            row: {
+                ...fakePaymentsRow("free", "payments"),
+                moduleId: "payment-accounts",
+                limit: 1,
+            },
+            key: "paymentAccounts",
+            limit: 1,
+        };
+        jest.spyOn(planMeter, "itemCap").mockImplementation(
+            (_org: string, moduleId: string) =>
+                Promise.resolve(moduleId === "payment-accounts" ? cap : null),
+        );
+        (prisma.$queryRaw as jest.Mock).mockResolvedValue([{ prev: "0" }]);
+        providerUpsert.mockImplementation(
+            ({ create }: { create: Record<string, unknown> }) =>
+                Promise.resolve({
+                    id: "mpp_2",
+                    createdAt: new Date("2026-01-01"),
+                    updatedAt: new Date("2026-01-01"),
+                    ...create,
+                }),
+        );
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const connected = (...providers: string[]) =>
+        providerFindManyRows.mockResolvedValue(
+            providers.map((provider) => ({ provider })),
+        );
+
+    it("refuses a second provider: 403 PLAN_LIMIT_REACHED, nothing stored", async () => {
+        const { service } = makeService(new FakeMerchantProvider("CASHFREE"));
+        connected("RAZORPAY");
+
+        const err = await service.connectProvider(ctx(), CASHFREE).then(
+            () => null,
+            (e: unknown) => e,
+        );
+        expect(err).toBeInstanceOf(ForbiddenException);
+        expect((err as ForbiddenException).getResponse()).toMatchObject({
+            details: {
+                code: "PLAN_LIMIT_REACHED",
+                moduleId: "payment-accounts",
+                limitKey: "paymentAccounts",
+                limit: 1,
+                used: 1,
+                notice: {
+                    body: expect.stringContaining(
+                        "Disconnect one before you connect another.",
+                    ),
+                },
+            },
+        });
+        expect(providerUpsert).not.toHaveBeenCalled();
+        // Refused before the business details are asked for.
+        expect(assertBusinessDetails).not.toHaveBeenCalled();
+    });
+
+    it("connects the first one", async () => {
+        const { service } = makeService(new FakeMerchantProvider("CASHFREE"));
+        connected();
+
+        await expect(
+            service.connectProvider(ctx(), CASHFREE),
+        ).resolves.toMatchObject({ provider: "CASHFREE" });
+        expect(providerUpsert).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets the keys of a connected one be entered again, even with two connected after a move down", async () => {
+        const { service } = makeService(new FakeMerchantProvider("CASHFREE"));
+        for (const has of [["CASHFREE"], ["RAZORPAY", "CASHFREE"]]) {
+            connected(...has);
+            await expect(
+                service.connectProvider(ctx(), CASHFREE),
+            ).resolves.toMatchObject({ provider: "CASHFREE" });
+        }
+        expect(providerUpsert).toHaveBeenCalledTimes(2);
+    });
+
+    it("caps nothing where the plan has no such row or no limit", async () => {
+        const { service } = makeService(new FakeMerchantProvider("CASHFREE"));
+        connected("RAZORPAY");
+        cap = null;
+
+        await expect(
+            service.connectProvider(ctx(), CASHFREE),
+        ).resolves.toMatchObject({ provider: "CASHFREE" });
     });
 });
 

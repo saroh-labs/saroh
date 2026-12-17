@@ -28,6 +28,7 @@ import {
     assertPlanTakesOnlinePayment,
     planTakesOnlinePayment,
 } from "../billing/online-payments-plan";
+import { holdXactLock } from "../billing/xact-lock";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { assertBusinessDetails } from "../invoices/business-details";
 import { creditNoteForRefund } from "../invoices/order-invoicing";
@@ -67,6 +68,10 @@ import {
     refundsOfAttemptInTx,
 } from "./mismatch-refund";
 import { businessPayLinkProvider, payLinkProvider } from "./pay-link-provider";
+import {
+    assertPaymentAccountRoom,
+    paymentAccountsCap,
+} from "./payment-accounts";
 import {
     assertKeysAccepted,
     credentialsUnreadable,
@@ -676,6 +681,17 @@ export class PaymentsService {
             await planMeter.assertIncluded(ctx.organizationId, "integrations");
         }
 
+        // One payment account at a time where the plan caps them (DEC-091),
+        // said before the business details and the provider call; counted
+        // again on the write's transaction below.
+        const accountsCap = await paymentAccountsCap(ctx.organizationId);
+        await assertPaymentAccountRoom(
+            prisma,
+            accountsCap,
+            ctx.organizationId,
+            provider,
+        );
+
         // Taking money online starts here, and every payment it takes is
         // invoiced: the business details before the keys are kept (DEC-068).
         await assertBusinessDetails(prisma, ctx.organizationId);
@@ -703,6 +719,19 @@ export class PaymentsService {
             ctx.organizationId,
             "integrations",
             async (tx) => {
+                if (accountsCap) {
+                    // Two connects at once can't both take the last place.
+                    await holdXactLock(
+                        tx,
+                        `plan-meter:${ctx.organizationId}:paymentAccounts`,
+                    );
+                    await assertPaymentAccountRoom(
+                        tx,
+                        accountsCap,
+                        ctx.organizationId,
+                        provider,
+                    );
+                }
                 const before = await tx.merchantPaymentProvider.findUnique({
                     where: {
                         organizationId_provider: {

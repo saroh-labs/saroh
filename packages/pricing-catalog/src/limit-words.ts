@@ -80,6 +80,13 @@ export const LIMIT_WORDS: Readonly<Record<string, LimitWords>> = {
         paused: "Disconnect one of yours before connecting another.",
         monthly: false,
     },
+    // Connected at once, never metered (DEC-091): one provider per category.
+    paymentAccounts: {
+        what: "payment accounts",
+        one: "payment account",
+        paused: "Disconnect one before you connect another.",
+        monthly: false,
+    },
     ordersPerMonth: {
         what: "orders a month",
         one: "order a month",
