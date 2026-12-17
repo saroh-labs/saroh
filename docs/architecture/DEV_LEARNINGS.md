@@ -7907,7 +7907,7 @@ duplicate customer, sign-in help's email-in-use check and the `ask` CLI.
 match grants something; normalise both sides (emails are stored lower-cased)
 and compare exactly, or escape `\ % _`.
 
-### A pnpm override doesn't move an auto-installed peer (17 Dec 2026)
+## 2026-12-17: A pnpm override doesn't move an auto-installed peer
 
 **Symptom**: the pre-push audit kept failing on a critical vite advisory
 (GHSA-p4f5-76q4-ffq7) after `"vite@>=7.0.0 <7.3.8": "7.3.8"` was added to
