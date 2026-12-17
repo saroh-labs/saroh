@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 import { SITE_FONTS } from "@/components/feature-pages/reach/site-fonts";
+import { HOME_METADATA, HomeJsonLd } from "@/components/home/home-head";
 import { HomeHero } from "@/components/home/home-hero";
 import { CtaLink } from "@/components/shared/buttons/cta-link";
-import { JsonLd } from "@/components/shared/layout/json-ld";
 import { menusList } from "@/components/shared/layout/site-chrome";
 import { HOME_FAQ } from "@/content/faq";
 import { featureList } from "@/content/features";
@@ -13,7 +13,6 @@ import { shownResources } from "@/content/resources";
 import { HOME_SITE_SHOWCASE, RYE_MONDAY, WORLD } from "@/content/world";
 import { claimOn } from "@/lib/feature-switches";
 import { LAUNCH_MODE } from "@/lib/links";
-import { HOME_OG_ALT } from "@/lib/og-card";
 import { faqWithPlans, freePlanLine } from "@/lib/plan-teasers";
 import { readLivePricing } from "@/lib/pricing";
 import { resourcesContext } from "@/lib/resources-context";
@@ -23,13 +22,6 @@ import {
     shownToolLinks,
     TOOLS_HUB,
 } from "@/lib/search-pages";
-import { pageMetadata, pageTitle } from "@/lib/seo";
-import {
-    faqPageLd,
-    organizationLd,
-    softwareApplicationLd,
-    webSiteLd,
-} from "@/lib/structured-data";
 import { ButtonLink } from "@saroh/marketing/button";
 import { HomeChapters } from "@saroh/marketing/home/home-chapters";
 import {
@@ -64,13 +56,7 @@ import { StickyBar } from "@saroh/marketing/kit/sticky-bar";
  * answers or the structured data, and no plan or Pricing link is drawn.
  */
 
-export const metadata: Metadata = pageMetadata({
-    title: pageTitle(home.seoTitle),
-    socialTitle: home.titleLabel,
-    description: home.seoDescription,
-    path: "/",
-    image: { url: "/opengraph-image", alt: HOME_OG_ALT },
-});
+export const metadata: Metadata = HOME_METADATA;
 
 /**
  * The landing's six free tools: the footer's five most asked-for, then the
@@ -112,15 +98,7 @@ export default async function HomePage() {
 
     return (
         <div className={SITE_FONTS}>
-            <JsonLd
-                data={[
-                    organizationLd(),
-                    webSiteLd(),
-                    softwareApplicationLd(catalog, home.seoDescription),
-                    // The very answers drawn under Questions, so the two never drift.
-                    faqPageLd(faq),
-                ]}
-            />
+            <HomeJsonLd catalog={catalog} faq={faq} />
             <HomeHero />
             <TourVideo video={TOUR_VIDEO} />
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { JsonLd } from "@/components/shared/layout/json-ld";
+import { HOME_METADATA, HomeJsonLd } from "@/components/home/home-head";
 import { StoryPage, storyTrade } from "@/components/story/story-page";
 import { HOME_FAQ } from "@/content/faq";
 import { featureList } from "@/content/features";
@@ -8,16 +8,8 @@ import { home } from "@/content/home";
 import { homeStory } from "@/content/home-story";
 import { HOME_VIS, STORY_ORDER } from "@/content/story-world";
 import { LAUNCH_MODE } from "@/lib/links";
-import { HOME_OG_ALT } from "@/lib/og-card";
 import { faqWithPlans } from "@/lib/plan-teasers";
 import { readLivePricing } from "@/lib/pricing";
-import { pageMetadata, pageTitle } from "@/lib/seo";
-import {
-    faqPageLd,
-    organizationLd,
-    softwareApplicationLd,
-    webSiteLd,
-} from "@/lib/structured-data";
 
 /**
  * `/`, the story landing (board "Live demo home, features as rows", owner 12
@@ -31,13 +23,7 @@ import {
  * no plan's name or price reaches the answers or the structured data.
  */
 
-export const metadata: Metadata = pageMetadata({
-    title: pageTitle(home.seoTitle),
-    socialTitle: home.titleLabel,
-    description: home.seoDescription,
-    path: "/",
-    image: { url: "/opengraph-image", alt: HOME_OG_ALT },
-});
+export const metadata: Metadata = HOME_METADATA;
 
 export default async function HomePage() {
     const catalog = LAUNCH_MODE === "open" ? await readLivePricing() : null;
@@ -48,15 +34,7 @@ export default async function HomePage() {
     );
     return (
         <>
-            <JsonLd
-                data={[
-                    organizationLd(),
-                    webSiteLd(),
-                    softwareApplicationLd(catalog, home.seoDescription),
-                    // The very answers drawn under Questions, so the two never drift.
-                    faqPageLd(faq),
-                ]}
-            />
+            <HomeJsonLd catalog={catalog} faq={faq} />
             <StoryPage
                 src="home"
                 words={homeStory}

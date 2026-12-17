@@ -1,7 +1,6 @@
 "use client";
 
 import { SarohSymbol } from "@saroh/ui/wordmark";
-import { Check, Mail, Pause, Play } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
@@ -10,6 +9,15 @@ import { useAutoplay } from "../kit/autoplay";
 import { ring } from "../ring";
 import type { PillTone } from "./cards";
 import { Pill } from "./cards";
+import {
+    BillMail,
+    Chips,
+    DemoControls,
+    DoneScene,
+    initials,
+    PickRow,
+    Toast,
+} from "./parts";
 
 /** A list row on the owner's screen: who, what, how much, where it stands. */
 export interface HeroRow {
@@ -75,13 +83,14 @@ export interface HeroWords {
 export const HERO_STEP_MS = 2800;
 const STEPS = 5;
 
-const initials = (name: string) =>
-    name
-        .split(" ")
-        .map((w) => w.charAt(0))
-        .slice(0, 2)
-        .join("")
-        .toUpperCase();
+const TRADE_CHIP = (on: boolean) =>
+    cn(
+        "h-[38px] rounded-full border px-4 text-[14px] font-semibold transition-colors",
+        on
+            ? "border-foreground bg-foreground text-background"
+            : "border-border bg-transparent text-foreground hover:bg-mk-hover",
+        ring(),
+    );
 
 function Row({ row, fresh = false }: { row: HeroRow; fresh?: boolean }) {
     return (
@@ -192,28 +201,17 @@ export function StoryHero({
                         trades.length < 2 && "hidden",
                     )}
                 >
-                    {trades.map((x, i) => (
-                        <button
-                            key={x.key}
-                            type="button"
-                            aria-pressed={i === at}
-                            onClick={() => {
-                                setAt(i);
-                                setStep(0);
-                                setPicked(true);
-                                onPick?.(i);
-                            }}
-                            className={cn(
-                                "h-[38px] rounded-full border px-4 text-[14px] font-semibold transition-colors",
-                                i === at
-                                    ? "border-foreground bg-foreground text-background"
-                                    : "border-border bg-transparent text-foreground hover:bg-mk-hover",
-                                ring(),
-                            )}
-                        >
-                            {x.label}
-                        </button>
-                    ))}
+                    <Chips
+                        items={trades}
+                        at={at}
+                        chip={TRADE_CHIP}
+                        onPick={(i) => {
+                            setAt(i);
+                            setStep(0);
+                            setPicked(true);
+                            onPick?.(i);
+                        }}
+                    />
                 </div>
 
                 <div className="flex flex-col gap-4 rounded-[24px] bg-foreground p-[18px] shadow-[0_30px_80px_rgba(28,28,26,0.22)]">
@@ -235,14 +233,11 @@ export function StoryHero({
                                         {t.pick}
                                     </div>
                                     {t.opts.map((o, i) => (
-                                        <div
+                                        <PickRow
                                             key={o.t}
-                                            className={cn(
-                                                "flex items-center justify-between gap-2.5 rounded-[12px] px-3 py-2.5",
-                                                i === 0
-                                                    ? "border-[1.5px] border-foreground bg-background"
-                                                    : "border border-border",
-                                            )}
+                                            on={i === 0}
+                                            onLook="border-[1.5px] border-foreground bg-background"
+                                            offLook="border border-border"
                                         >
                                             <div className="flex min-w-0 flex-col">
                                                 <span className="text-[13px] font-semibold leading-[1.3]">
@@ -255,7 +250,7 @@ export function StoryHero({
                                             <span className="whitespace-nowrap text-[13px] font-semibold">
                                                 {o.p}
                                             </span>
-                                        </div>
+                                        </PickRow>
                                     ))}
                                 </div>
                             ) : null}
@@ -287,39 +282,20 @@ export function StoryHero({
                                 </div>
                             ) : null}
                             {step >= 2 ? (
-                                <div
+                                <DoneScene
                                     key={`${t.key}-done`}
-                                    className="mk-st-scene flex flex-1 flex-col items-center justify-center gap-2.5 text-center"
+                                    title={t.price}
+                                    line={t.done}
+                                    lineTone="text-mk-copy"
                                 >
-                                    <div className="flex size-[52px] items-center justify-center rounded-full bg-mk-pill-ok-bg">
-                                        <Check
-                                            aria-hidden
-                                            strokeWidth={2.2}
-                                            className="size-[26px] text-mk-ok"
-                                        />
-                                    </div>
-                                    <div className="font-display text-[22px] font-semibold tracking-[-0.02em]">
-                                        {t.price}
-                                    </div>
-                                    <div className="max-w-[18em] text-[12.5px] leading-[1.45] text-mk-copy">
-                                        {t.done}
-                                    </div>
                                     {step === 3 ? (
-                                        <div className="mk-st-pop mt-1.5 flex items-center gap-2 rounded-[10px] border border-border px-2.5 py-2 text-left text-[11.5px]">
-                                            <Mail
-                                                aria-hidden
-                                                className="size-4 text-mk-copy"
-                                            />
-                                            <span>
-                                                {W.billIn.split("{bill}")[0]}
-                                                <span className="font-mono">
-                                                    {t.bill}
-                                                </span>
-                                                {W.billIn.split("{bill}")[1]}
-                                            </span>
-                                        </div>
+                                        <BillMail
+                                            text={W.billIn}
+                                            bill={t.bill}
+                                            iconTone="text-mk-copy"
+                                        />
                                     ) : null}
-                                </div>
+                                </DoneScene>
                             ) : null}
                         </div>
 
@@ -335,7 +311,7 @@ export function StoryHero({
                                         aria-hidden
                                         className="flex size-[26px] items-center justify-center rounded-full bg-foreground text-[10px] font-semibold text-background"
                                     >
-                                        {initials(t.owner)}
+                                        {initials(t.owner).toUpperCase()}
                                     </span>
                                 </span>
                             </div>
@@ -362,15 +338,7 @@ export function StoryHero({
                                         ))}
                                     </div>
                                     {step === 3 ? (
-                                        <div className="mk-st-pop absolute inset-x-0 bottom-4 flex justify-center">
-                                            <span className="flex items-center gap-2 rounded-[10px] bg-foreground px-3.5 py-2.5 text-[12.5px] font-medium text-background shadow-[0_8px_24px_rgba(28,28,26,0.25)]">
-                                                <Check
-                                                    aria-hidden
-                                                    className="size-3.5"
-                                                />
-                                                {t.toast}
-                                            </span>
-                                        </div>
+                                        <Toast>{t.toast}</Toast>
                                     ) : null}
                                 </>
                             ) : (
@@ -407,73 +375,17 @@ export function StoryHero({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3.5">
-                        <button
-                            type="button"
-                            aria-label={paused ? W.play : W.pause}
-                            onClick={() => setPaused((p) => !p)}
-                            className={cn(
-                                "flex size-10 shrink-0 items-center justify-center rounded-full border border-mk-on-ink-line bg-transparent text-mk-on-ink transition-transform active:scale-95",
-                                ring({ color: "paper" }),
-                            )}
-                        >
-                            {paused ? (
-                                <Play
-                                    aria-hidden
-                                    className="size-3.5 fill-current"
-                                />
-                            ) : (
-                                <Pause
-                                    aria-hidden
-                                    className="size-3.5 fill-current"
-                                />
-                            )}
-                        </button>
-                        <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <div className="flex gap-1.5">
-                                {t.caps.map((c, i) => (
-                                    <button
-                                        key={c}
-                                        type="button"
-                                        aria-label={`${W.step} ${i + 1}: ${c}`}
-                                        aria-current={
-                                            i === step ? "step" : undefined
-                                        }
-                                        onClick={() => setStep(i)}
-                                        className={cn(
-                                            "h-3.5 flex-1 bg-transparent py-[5px]",
-                                            ring({ color: "paper" }),
-                                        )}
-                                    >
-                                        <span className="block h-1 overflow-hidden rounded-full bg-mk-on-ink-line">
-                                            {i <= step ? (
-                                                <span
-                                                    key={`${t.key}-${step}-${paused}`}
-                                                    className={cn(
-                                                        "block h-1 origin-left bg-mk-saffron",
-                                                        i === step &&
-                                                            !paused &&
-                                                            "animate-[mk-fill_2.8s_linear_both] motion-reduce:animate-none",
-                                                    )}
-                                                />
-                                            ) : null}
-                                        </span>
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex items-baseline justify-between gap-3">
-                                <span
-                                    key={`${t.key}-${step}`}
-                                    className="mk-st-scene text-[14.5px] leading-[1.4] text-mk-on-ink"
-                                >
-                                    {t.caps[step]}
-                                </span>
-                                <span className="shrink-0 text-[12px] text-mk-on-ink-muted">
-                                    {W.step} {step + 1} {W.of} {STEPS}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
+                    <DemoControls
+                        paused={paused}
+                        onPause={() => setPaused((p) => !p)}
+                        step={step}
+                        total={STEPS}
+                        caps={t.caps}
+                        onStep={setStep}
+                        words={W}
+                        runKey={t.key}
+                        look="ink"
+                    />
                 </div>
             </div>
         </div>

@@ -250,6 +250,8 @@ const RULES: Rule[] = [
                 "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
             "packages/marketing/src/story/story-hero.tsx":
                 "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "packages/marketing/src/story/parts.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
             "components/story/story-page.tsx":
                 "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
             "components/story/claim-name.tsx":
@@ -262,9 +264,7 @@ const RULES: Rule[] = [
         pattern: /max-w-\[(?:720|760|768|860|900)px\]/,
         home: [`${MK}/layout/container.tsx`],
         allow: {
-            "packages/marketing/src/story/gym-story.tsx":
-                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
-            "packages/marketing/src/story/story-body.tsx":
+            "packages/marketing/src/story/parts.tsx":
                 "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
         },
         files: SITE,
