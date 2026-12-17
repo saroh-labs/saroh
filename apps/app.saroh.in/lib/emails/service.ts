@@ -41,7 +41,7 @@ export async function saveLook(
     revision: number,
 ): Promise<CrmResult<LookState>> {
     const draft = await mutate<LookState>(
-        `${PATH}/look`,
+        `${PATH}/look/draft`,
         "PUT",
         { look, revision },
         SAVE_FAILED,

@@ -1,4 +1,5 @@
 import {
+    BadGatewayException,
     BadRequestException,
     ConflictException,
     ForbiddenException,
@@ -23,7 +24,8 @@ import { prismaErrorCode } from "../../../common/prisma-errors";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import type { AuthUser } from "../../../common/types/store-context";
 import { allows, authorize } from "../../organizations/organization-policy";
-import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
+import type { WindowLimiter } from "../../rate-limits/shared-window";
+import { SharedRateLimiter } from "../../rate-limits/shared-window";
 import { businessEmailBrand } from "../email-frame";
 import { emailSender } from "../email-sender";
 import { openCommsCredentials } from "../message-send.handler";
@@ -95,12 +97,21 @@ export class CustomerEmailsService {
         private readonly factory: CommsProviderFactory,
         // Not DI providers: per-instance defaults, replaced in tests.
         @Optional()
-        private readonly testLimiter: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        // Shared across replicas (Redis): 3 a minute per person, 20 an hour
+        // per business, so a test loop can't run up Saroh's sender.
+        private readonly testLimiter: WindowLimiter = new SharedRateLimiter(
+            "email-test-user",
             3,
             60_000,
         ),
         @Optional()
         private readonly sendSarohTest: typeof sendCustomerEmailTest = sendCustomerEmailTest,
+        @Optional()
+        private readonly businessTestLimiter: WindowLimiter = new SharedRateLimiter(
+            "email-test-business",
+            20,
+            3_600_000,
+        ),
     ) {}
 
     // ---- The list -------------------------------------------------------
@@ -400,9 +411,15 @@ export class CustomerEmailsService {
                 "Verify your email address before sending a test.",
             );
         }
-        if (!this.testLimiter.take(user.id)) {
+        if (!(await this.testLimiter.take(user.id))) {
             throw new HttpException(
                 "Too many test emails. Try again in a minute.",
+                429,
+            );
+        }
+        if (!(await this.businessTestLimiter.take(ctx.organizationId))) {
+            throw new HttpException(
+                "This business has sent a lot of test emails this hour. Try again later.",
                 429,
             );
         }
@@ -442,16 +459,23 @@ export class CustomerEmailsService {
 
         if (providerRow && sendable(providerRow)) {
             const sender = await emailSender(organizationId);
-            await this.factory.get("EMAIL", providerRow.provider).send({
-                to: user.email,
-                from: providerRow.fromAddress ?? undefined,
-                ...(sender.fromName ? { fromName: sender.fromName } : {}),
-                ...(sender.replyTo ? { replyTo: sender.replyTo } : {}),
-                subject: `[Test] ${out.subject}`,
-                body: out.html,
-                text: out.text,
-                credentials: openCommsCredentials(providerRow),
-            });
+            try {
+                await this.factory.get("EMAIL", providerRow.provider).send({
+                    to: user.email,
+                    from: providerRow.fromAddress ?? undefined,
+                    ...(sender.fromName ? { fromName: sender.fromName } : {}),
+                    ...(sender.replyTo ? { replyTo: sender.replyTo } : {}),
+                    subject: `[Test] ${out.subject}`,
+                    body: out.html,
+                    text: out.text,
+                    credentials: openCommsCredentials(providerRow),
+                });
+            } catch {
+                // The adapter's error is sanitised already; say it plainly.
+                throw new BadGatewayException(
+                    "Your email service didn't take the test. Check it in Settings › Integrations.",
+                );
+            }
             return { sentTo: redactEmail(user.email), via: "business" };
         }
         await this.sendSarohTest(user.email, out, ctx.edition ?? "INDIA");
@@ -557,6 +581,13 @@ export class CustomerEmailsService {
         } catch {
             throw new BadRequestException(
                 "This email can't be saved as it is.",
+            );
+        }
+        // `{{…}}` is Saroh's send-time fill-in (secret links); typed by a
+        // business it would stop the email going, so it's refused here.
+        if (JSON.stringify(doc).includes("{{")) {
+            throw new BadRequestException(
+                "Remove the {{ }} from this email. Use a detail chip instead.",
             );
         }
         const problem = lockedProblem(message, doc);

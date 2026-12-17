@@ -32,6 +32,7 @@ jest.mock("../message-send.handler", () => ({
 }));
 
 import {
+    BadGatewayException,
     BadRequestException,
     ConflictException,
     ForbiddenException,
@@ -60,12 +61,13 @@ const factory = {
     get: jest.fn(() => ({ send: providerSend })),
 } as unknown as CommsProviderFactory;
 
-function service(limit = 100) {
+function service(limit = 100, businessLimit = 100) {
     return new CustomerEmailsService(
         { read, moduleOn } as unknown as NoticeSettingsService,
         factory,
         new FixedWindowRateLimiter(limit, 60_000),
         sarohSend,
+        new FixedWindowRateLimiter(businessLimit, 3_600_000),
     );
 }
 
@@ -293,6 +295,26 @@ describe("drafts", () => {
         expect(db.emailTemplate.create).not.toHaveBeenCalled();
     });
 
+    it("400s Saroh's {{ }} fill-ins typed into an email", async () => {
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc: {
+                    ...doc,
+                    blocks: [
+                        ...doc.blocks,
+                        {
+                            type: "text",
+                            id: "slot",
+                            paragraphs: [[{ text: "Pay: {{secret_link}}" }]],
+                        },
+                    ],
+                },
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(db.emailTemplate.create).not.toHaveBeenCalled();
+    });
+
     it("refuses a message whose words can't be edited yet, or isn't the row's", async () => {
         await expect(
             service().saveDraft(ctx(), "INVOICE", "AUTOPAY_CANCELLED", {
@@ -432,6 +454,32 @@ describe("test sends", () => {
             s.sendTest(ctx(), user, "INVOICE", "INVOICE_SENT"),
         ).rejects.toBeInstanceOf(HttpException);
         expect(sarohSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("stop past the business's hourly limit, whoever sends", async () => {
+        const s = service(100, 1);
+        await s.sendTest(ctx(), user, "INVOICE", "INVOICE_SENT");
+        await expect(
+            s.sendTest(
+                ctx(),
+                { ...user, id: "user_2" },
+                "INVOICE",
+                "INVOICE_SENT",
+            ),
+        ).rejects.toBeInstanceOf(HttpException);
+    });
+
+    it("say plainly when the business's email service refuses", async () => {
+        db.communicationProvider.findUnique.mockResolvedValue({
+            channel: "EMAIL",
+            provider: "RESEND",
+            status: "CONNECTED",
+            fromAddress: "hello@example.com",
+        });
+        providerSend.mockRejectedValueOnce(new Error("Resend 401"));
+        await expect(
+            service().sendTest(ctx(), user, "INVOICE", "INVOICE_SENT"),
+        ).rejects.toBeInstanceOf(BadGatewayException);
     });
 
     it("need comms:manage", async () => {
