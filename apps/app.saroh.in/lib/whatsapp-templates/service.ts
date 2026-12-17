@@ -15,7 +15,7 @@ import type {
  * `comms:manage`; the API decides both. A 404 is null, a 403 the
  * `forbidden()` interrupt, anything else throws (`getJson`).
  */
-const PATH = "/messages/templates";
+const PATH = "/inbox/templates";
 
 async function read<T>(path: string): Promise<T | null> {
     const base = await orgBase();

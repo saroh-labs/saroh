@@ -24,11 +24,12 @@ const LIBRARY_WORDS = /^[\w .-]{1,80}$/;
 
 /**
  * Messages › Templates (WA3, DEC-306), under
- * `/organizations/:organizationId/messages/templates`. Gated on MESSAGES;
+ * `/organizations/:organizationId/inbox/templates`. Gated on MESSAGES;
  * the service asks `message:read` for reads and `comms:manage` for writes.
- * `library` and `sync` sit above `:id`.
+ * `library` and `sync` sit above `:id`. The API prefix is `inbox`, not
+ * `messages`: Communications' `GET messages/:messageId` would catch it.
  */
-@Controller("organizations/:organizationId/messages/templates")
+@Controller("organizations/:organizationId/inbox/templates")
 @UseGuards(BetterAuthGuard, OrganizationGuard, ModuleEnforcementGuard)
 @RequireModule("MESSAGES")
 export class TemplatesController {
