@@ -35,7 +35,10 @@ export function LookScreen({ businessName }: { businessName: string }) {
     const orgId = useOrgId();
     const saved = useEmailsSaved();
     const list = useEmailList();
-    const keys = list.data ? allRows(list.data.groups).map((r) => r.key) : [];
+    // The preview draws only emails with words to draw; the look reads from any.
+    const rows = list.data ? allRows(list.data.groups) : [];
+    const drawn = rows.filter((r) => r.editable);
+    const keys = (drawn.length ? drawn : rows).map((r) => r.key);
     const [at, setAt] = useState(0);
     const detail = useEmailDetail(keys[at] ?? null);
     const [edit, setEdit] = useState<EmailLook | null>(null);

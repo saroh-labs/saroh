@@ -12,7 +12,11 @@ import { useState } from "react";
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { allRows } from "@/lib/emails/list";
 import { startingLook } from "@/lib/emails/look-form";
-import { previewMessage, subjectWithLabels } from "@/lib/emails/preview";
+import {
+    LOOK_ONLY,
+    previewMessage,
+    subjectWithLabels,
+} from "@/lib/emails/preview";
 import {
     useEmailActions,
     useEmailDetail,
@@ -69,12 +73,13 @@ export function EmailDetailScreen({
     const row = allRows(list.data.groups).find((r) => r.key === emailKey);
     const message = detail.data.messages.at(0);
     if (!row || !message) notFound();
-    const { html } = previewMessage(
+    const preview = previewMessage(
         detail.data,
         message,
         startingLook(detail.data.look),
         businessName,
     );
+    const subject = subjectWithLabels(message);
     const canChange = list.data.canChange;
     const sends = row.switch ? (row.switch.on ? "On" : "Off") : "Always on";
 
@@ -88,13 +93,19 @@ export function EmailDetailScreen({
                 Emails
             </IntentLink>
             <h2 className="text-lg font-semibold">{row.label}</h2>
-            <div className="overflow-hidden rounded-lg border border-border">
-                <EmailFramePreview
-                    html={html}
-                    title={`${row.label}, as your customer gets it`}
-                    className="h-96"
-                />
-            </div>
+            {preview ? (
+                <div className="overflow-hidden rounded-lg border border-border">
+                    <EmailFramePreview
+                        html={preview.html}
+                        title={`${row.label}, as your customer gets it`}
+                        className="h-96"
+                    />
+                </div>
+            ) : (
+                <p data-ph-unmask="" className="text-sm text-muted-foreground">
+                    {LOOK_ONLY}
+                </p>
+            )}
             <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
                 <Fact term="Sends">
                     {row.sentBy === "saroh"
@@ -102,9 +113,11 @@ export function EmailDetailScreen({
                         : sends}
                 </Fact>
                 <Fact term="Goes when">{row.goesWhen}</Fact>
-                <Fact term="Subject">
-                    <SubjectLine parts={subjectWithLabels(message)} />
-                </Fact>
+                {subject ? (
+                    <Fact term="Subject">
+                        <SubjectLine parts={subject} />
+                    </Fact>
+                ) : null}
                 <Fact term="Wording">
                     {row.wording === "edited"
                         ? [

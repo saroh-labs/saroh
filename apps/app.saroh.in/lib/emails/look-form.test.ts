@@ -112,9 +112,17 @@ describe("the preview", () => {
             STATE.default,
             "Prana <Yoga>",
         );
-        expect(shown.subject).toBe("Invoice INV-0142");
-        expect(shown.html).toContain("INV-0142");
-        expect(shown.html).not.toContain("<Yoga>");
+        expect(shown?.subject).toBe("Invoice INV-0142");
+        expect(shown?.html).toContain("INV-0142");
+        expect(shown?.html).not.toContain("<Yoga>");
+    });
+
+    it("draws nothing for an email Saroh writes, whose default is null", () => {
+        const lookOnly = { ...DETAIL.messages[0], default: null };
+        expect(
+            previewMessage(DETAIL, lookOnly, STATE.default, "Prana"),
+        ).toBeNull();
+        expect(subjectWithLabels(lookOnly)).toBeNull();
     });
 
     it("names a subject's details by their label", () => {

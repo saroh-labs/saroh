@@ -5,7 +5,7 @@ import { IconButton } from "@saroh/ui/icon-button";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { previewMessage } from "@/lib/emails/preview";
+import { LOOK_ONLY, previewMessage } from "@/lib/emails/preview";
 import type { EmailDetail } from "@/lib/emails/queries";
 
 import { EmailFramePreview } from "../email-frame-preview";
@@ -80,6 +80,13 @@ export function LookPreview({
                         className="h-[640px]"
                     />
                 </>
+            ) : message ? (
+                <p
+                    data-ph-unmask=""
+                    className="p-4 text-sm text-muted-foreground"
+                >
+                    {LOOK_ONLY}
+                </p>
             ) : (
                 <div role="status" aria-busy="true" className="p-4">
                     <span data-ph-unmask="" className="sr-only">

@@ -57,7 +57,8 @@ export interface EmailMessage {
     label: string;
     editable: boolean;
     details: EmailDetailField[];
-    default: EmailDocument;
+    /** Null: Saroh writes this one, and its words can't change yet. */
+    default: EmailDocument | null;
     draft: EmailDocument | null;
     published: EmailDocument | null;
     revision: number;

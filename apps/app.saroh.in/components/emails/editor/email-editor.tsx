@@ -27,6 +27,7 @@ import type { AddableType } from "@/lib/email-editor/doc-ops";
 import { addBlock, moveBlock } from "@/lib/email-editor/doc-ops";
 import type { EmailView } from "@/lib/email-editor/types";
 
+import { LOOK_ONLY } from "@/lib/emails/preview";
 import type { PreviewWidth } from "./email-canvas";
 import { EmailCanvas } from "./email-canvas";
 import { EmailInspector } from "./email-inspector";
@@ -37,8 +38,7 @@ import { useEmailEditor } from "./use-email-editor";
 import { ViewOnly } from "./view-only";
 
 /** Said once for a message whose words can't change yet (U13). */
-export const LOOK_ONLY =
-    "Words for this email can be changed soon. Its look follows your Look.";
+export { LOOK_ONLY } from "@/lib/emails/preview";
 
 /** Said once to someone without `comms:manage`. */
 export const VIEW_ONLY =
