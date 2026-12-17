@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SiteTheme } from "@saroh/site-blocks";
 
 import { EmailStopForm } from "@/components/email-stop-form";
+import { LinkGone } from "@/components/pay-link-gone";
 import { getEmailStop } from "@/lib/email-stops";
 import { SITE_FACES } from "@/lib/site-fonts";
 
@@ -42,17 +43,7 @@ export default async function StopPage({
     const result = await getEmailStop(token);
 
     if (!result.ok) {
-        const copy = GONE[result.reason];
-        return (
-            <main className="min-h-screen bg-site-bg text-site-body">
-                <section className="mx-auto w-full max-w-xl px-5 py-16 sm:px-8">
-                    <h1 className="text-2xl font-bold tracking-tight text-site-fg">
-                        {copy.title}
-                    </h1>
-                    <p className="mt-2 text-site-muted">{copy.body}</p>
-                </section>
-            </main>
-        );
+        return <LinkGone {...GONE[result.reason]} />;
     }
 
     return (

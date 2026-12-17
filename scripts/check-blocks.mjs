@@ -157,6 +157,10 @@ const SITE_LAYER_ALLOWED = new Set([
     // The review page a customer reaches from an invitation email.
     "apps/saroh.app/components/review-form.tsx",
     "apps/saroh.app/app/review/[token]/page.tsx",
+    // A business email's "Stop these emails" page (DEC-305): same category,
+    // in the business's palette, drawing no block.
+    "apps/saroh.app/app/stop/[token]/page.tsx",
+    "apps/saroh.app/components/email-stop-form.tsx",
     // The invoice pay page a customer reaches from a pay link (ADR-007, U13).
     // Same category as the review page: a Saroh surface in the business's
     // palette, drawing no block. Its Pay and payment states are the

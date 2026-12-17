@@ -384,6 +384,10 @@ const NEVER: Record<string, string> = {
     "account-phone/account-phone.controller.ts":
         "signing in to Saroh and a person's own phone, before or across any business",
     "webhooks/webhooks.controller.ts": "provider webhook inbox",
+    // A business's own Resend reports bounces and complaints whatever its
+    // modules; a customer's stop link (DEC-305) works with Emails off too.
+    "communications/email-events.controller.ts": "provider webhook inbox",
+    "communications/email-stops.controller.ts": "a customer's email opt-out",
     "messaging/msg91-webhook.controller.ts":
         "Saroh's own MSG91 delivery reports, across businesses",
     "messaging/meta-webhook.controller.ts":

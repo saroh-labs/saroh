@@ -136,6 +136,13 @@ const ASKS: Record<string, How> = {
         exempt: "a provider's callback",
     },
     "POST public/webhooks/msg91": { exempt: "Saroh's MSG91 delivery reports" },
+    "POST public/webhooks/email/resend/:organizationId": {
+        exempt: "a business's own Resend delivery reports, signed",
+    },
+    // A customer's opt-out (DEC-305) always works; a demo sends no email,
+    // so it has no signed stop link to follow.
+    "POST public/email-stops/:token": { exempt: "a customer's opt-out" },
+    "DELETE public/email-stops/:token": { exempt: "a customer's opt-out" },
     "POST public/webhooks/meta": {
         exempt: "Saroh's WhatsApp delivery reports from Meta",
     },

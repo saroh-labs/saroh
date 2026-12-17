@@ -19,7 +19,7 @@ describe("commsFacts", () => {
         const out = commsFacts({
             ...base,
             reports: { url: "https://api.example.com/x", on: false },
-        } as Parameters<typeof commsFacts>[0]);
+        });
         expect(out.reports).toEqual({
             url: "https://api.example.com/x",
             on: false,

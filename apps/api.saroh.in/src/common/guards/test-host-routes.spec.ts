@@ -55,6 +55,10 @@ const EXEMPT = [
 
 /** Refused from a test host with 409 TEST_RELEASE. */
 const REFUSED = [
+    // A customer stopping, or restarting, one kind of a business's email
+    // (DEC-305): a test release sends no email, so it has no stop link.
+    "DELETE public/email-stops/:token",
+    "POST public/email-stops/:token",
     // Signing in and out (KTD-9: sign-in is off on a test host).
     "DELETE public/site-accounts/session",
     "DELETE public/site-accounts/sessions",
