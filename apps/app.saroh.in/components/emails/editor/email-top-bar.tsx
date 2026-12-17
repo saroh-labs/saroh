@@ -32,8 +32,11 @@ export function EmailTopBar({
     width,
     setWidth,
     phone,
+    onTest,
 }: {
     editor: EmailEditorState;
+    /** Send test: opens the choice of who it goes to. */
+    onTest: () => void;
     width: PreviewWidth;
     setWidth: (w: PreviewWidth) => void;
     phone: boolean;
@@ -134,7 +137,7 @@ export function EmailTopBar({
                             busy={busy === "test"}
                             busyLabel="Sending…"
                             disabled={busy !== null || editor.conflict}
-                            onClick={() => void editor.sendTest()}
+                            onClick={onTest}
                         >
                             Send test
                         </Button>

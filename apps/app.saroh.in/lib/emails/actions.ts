@@ -31,10 +31,12 @@ export async function saveEmailLook(
 }
 
 export async function sendEmailTest(
-    input: { key: string; message: string },
+    input: { key: string; message: string; memberUserId?: string },
     orgId: string,
 ) {
-    return writeAsOrg(orgId, () => sendTestEmail(input.key, input.message));
+    return writeAsOrg(orgId, () =>
+        sendTestEmail(input.key, input.message, input.memberUserId),
+    );
 }
 
 export async function resetEmail(

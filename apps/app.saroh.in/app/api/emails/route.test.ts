@@ -47,6 +47,9 @@ const SENDER = {
     replyTo: "hello@example.com",
     replyToIsDefault: true,
 };
+const ADDRESSES = [
+    { userId: "u1", name: "Asha", email: "asha@example.com", you: true },
+];
 const asked: string[] = vi.hoisted(() => []);
 const SENDS = { sends: [], next: null };
 const OVERVIEW = {
@@ -63,6 +66,7 @@ vi.mock("@/lib/emails/service", () => ({
     readEmailOverview: () => Promise.resolve(OVERVIEW),
     readEmailList: () => Promise.resolve(LIST),
     readEmailSender: () => Promise.resolve(SENDER),
+    readTestAddresses: () => Promise.resolve(ADDRESSES),
     readEmailDetail: (key: string) => {
         asked.push(key);
         return Promise.resolve(key === "gone" ? null : { key, label: key });
@@ -75,6 +79,7 @@ import {
     emailOverviewServer,
     emailSenderServer,
     emailSendsServer,
+    emailTestAddressesServer,
 } from "@/lib/emails/access";
 import {
     expectAuthzMatrix,
@@ -87,6 +92,7 @@ import { GET as overviewGET } from "./overview/route";
 import { GET, POST } from "./route";
 import { GET as senderGET } from "./sender/route";
 import { GET as sendsGET } from "./sends/route";
+import { GET as addressesGET } from "./test-addresses/route";
 
 const as =
     (actions: string[] = ["message:read"]) =>
@@ -137,6 +143,31 @@ describe("/api/emails", () => {
                 },
             },
             () => GET(readRequest("/api/emails", { orgId: "org_a" })),
+        );
+    });
+
+    it("who a test can go to: only to someone who may send tests", async () => {
+        as(["message:read", "comms:manage"])();
+        await expectReadContract(
+            emailTestAddressesServer,
+            addressesGET,
+            "org_a",
+            {},
+        );
+        await expectAuthzMatrix(
+            {
+                "may send tests": {
+                    as: as(["message:read", "comms:manage"]),
+                    status: 200,
+                },
+                "may only read messages": { as: as(), status: 403 },
+            },
+            () =>
+                addressesGET(
+                    readRequest("/api/emails/test-addresses", {
+                        orgId: "org_a",
+                    }),
+                ),
         );
     });
 

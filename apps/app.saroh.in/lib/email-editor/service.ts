@@ -88,11 +88,15 @@ export function publishEmail(key: string, message: string) {
     );
 }
 
-export function sendEmailTest(key: string, message: string) {
+export function sendEmailTest(
+    key: string,
+    message: string,
+    memberUserId?: string,
+) {
     return write<{ sentTo: string; via: "business" | "saroh" }>(
         `${msg(key, message)}/test`,
         "POST",
-        undefined,
+        memberUserId ? { memberUserId } : undefined,
         "Couldn't send the test. Try again.",
     );
 }

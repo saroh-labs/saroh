@@ -11,6 +11,13 @@ import { EmailEditor, LOOK_ONLY, VIEW_ONLY } from "./email-editor";
 import { publishLabel } from "./email-top-bar";
 import { publishCount } from "./use-email-editor";
 
+// The Connect sheet and the test dialog have their own reads.
+vi.mock("@/components/emails/emails-header", () => ({
+    ConnectEmailService: () => null,
+}));
+vi.mock("@/components/emails/send-test-dialog", () => ({
+    SendTestDialog: () => null,
+}));
 vi.mock("@/lib/email-editor/actions", () => ({
     saveEmailDraft: vi.fn(),
     publishEmail: vi.fn(),

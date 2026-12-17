@@ -37,7 +37,7 @@ describe("the email kinds", () => {
         expect(new Set(keys).size).toBe(keys.length);
     });
 
-    it("lets only the invoice family be edited, each with its details", () => {
+    it("lets only the invoice family and the sign-in code be edited, each with its details", () => {
         for (const r of rows) {
             for (const m of r.messages) {
                 const editable = (

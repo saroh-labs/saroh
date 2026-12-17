@@ -90,7 +90,7 @@ test(
             if (onPhone(page)) {
                 await expect(
                     page.getByRole("button", {
-                        name: "Send a test to yourself",
+                        name: "Send a test",
                     }),
                 ).toBeDisabled();
             }

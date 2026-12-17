@@ -10,7 +10,9 @@ import { HOW_TO_PAY_SLOT, SECRET_LINK_SLOT } from "../transactional";
  * `renderInvoiceReceipt` say today. No stored row, or a broken one, and
  * these (for previews) or today's code (for sends) go.
  *
- * v1 is the invoice family only. A sentence today's code picks by case
+ * v1 is the invoice family, and the site sign-in code while the business's
+ * own email service sends it (owner, 16 Dec: sent by Saroh, Saroh's words;
+ * the business's service, its words). A sentence today's code picks by case
  * (overdue or not, pay link or view link) is one detail here, so an edited
  * email still says the right thing in every case.
  */
@@ -18,6 +20,7 @@ export const EDITABLE_MESSAGES = [
     "INVOICE_SENT",
     "INVOICE_REMINDER",
     "INVOICE_PAYMENT_RECEIVED",
+    "SIGN_IN_CODE",
 ] as const;
 export type EditableMessage = (typeof EDITABLE_MESSAGES)[number];
 
@@ -95,6 +98,15 @@ export const MESSAGE_DETAILS: Record<EditableMessage, readonly EmailDetail[]> =
             },
             { key: "paidLine", label: "Paid in full", sample: "" },
             { key: "packLine", label: "What a pack bought", sample: "" },
+        ],
+        SIGN_IN_CODE: [
+            {
+                key: "business",
+                label: "Business name",
+                sample: "Prana Yoga Studio",
+            },
+            { key: "minutes", label: "Minutes it lasts", sample: "10" },
+            { key: "code", label: "Code", sample: "482913" },
         ],
     };
 
@@ -246,6 +258,44 @@ const DEFAULTS: Record<EditableMessage, EmailDocument> = {
             },
         ],
     },
+    // The code is only ever the locked `code` block (`lockedProblem`).
+    SIGN_IN_CODE: {
+        subject: [t("Your code for "), d("business")],
+        preview: [t("Enter it on "), d("business"), t("'s website.")],
+        blocks: [
+            {
+                type: "heading",
+                id: "heading",
+                runs: [t("Your code for "), d("business")],
+            },
+            {
+                type: "text",
+                id: "lead",
+                paragraphs: [
+                    [
+                        t("Enter this code on "),
+                        d("business"),
+                        t("'s website to confirm it's you."),
+                    ],
+                ],
+            },
+            { type: "code", id: "code", locked: true, detail: "code" },
+            {
+                type: "text",
+                id: "expiry",
+                size: "small",
+                paragraphs: [
+                    [
+                        t("This code expires in "),
+                        d("minutes"),
+                        t(
+                            " minutes. If you didn't ask for it, you can ignore this email.",
+                        ),
+                    ],
+                ],
+            },
+        ],
+    },
 };
 
 /** Saroh's document for a message: a fresh copy, safe to change. */
@@ -285,13 +335,25 @@ export function detailsWithSamples(
 
 /**
  * Why a business's document can't be saved for `message`: a locked block of
- * Saroh's default (the invoice's facts, its button) is missing, or is no
- * longer the same kind of block. Null when every one is there.
+ * Saroh's default (the invoice's facts, its button, the code) is missing, or
+ * is no longer the same kind of block. Null when every one is there.
+ *
+ * A sign-in code shows only in its locked block, once: never in the subject,
+ * a link, a button or a second place, so it can't be sent anywhere else.
  */
 export function lockedProblem(
     message: EditableMessage,
     doc: EmailDocument,
 ): string | null {
+    if (message === "SIGN_IN_CODE") {
+        const block = doc.blocks.find((b) => b.id === "code");
+        const uses = JSON.stringify(doc).match(/"detail":"code"/g) ?? [];
+        return block?.type === "code" &&
+            block.detail === "code" &&
+            uses.length === 1
+            ? null
+            : "This email has to show the code once, in its code block.";
+    }
     for (const block of DEFAULTS[message].blocks) {
         if (!("locked" in block) || !block.locked) continue;
         const kept = doc.blocks.find((b) => b.id === block.id);

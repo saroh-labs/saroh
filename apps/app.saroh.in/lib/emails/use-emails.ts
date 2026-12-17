@@ -91,6 +91,7 @@ export function useEmailActions() {
             what: "test" | "reset",
             key: string,
             message?: string,
+            memberUserId?: string,
         ): Promise<boolean> => {
             setBusy(`${what}:${key}`);
             try {
@@ -101,10 +102,15 @@ export function useEmailActions() {
                     showError("Couldn't read that email. Try again.");
                     return false;
                 }
-                const action = what === "test" ? sendEmailTest : resetEmail;
+                let sentTo: string | null = null;
                 for (const m of targets) {
                     const res = await runAction(() =>
-                        action({ key, message: m }, orgId),
+                        what === "test"
+                            ? sendEmailTest(
+                                  { key, message: m, memberUserId },
+                                  orgId,
+                              )
+                            : resetEmail({ key, message: m }, orgId),
                     );
                     if (!res) return false;
                     if (!res.ok) {
@@ -112,9 +118,13 @@ export function useEmailActions() {
                         if (what === "reset") await saved();
                         return false;
                     }
+                    const data = res.data as { sentTo?: string } | undefined;
+                    sentTo = data?.sentTo ?? null;
                 }
                 if (what === "test") {
-                    showSuccess("Test sent to your email.");
+                    showSuccess(
+                        sentTo ? `Test sent to ${sentTo}` : "Test sent.",
+                    );
                 } else {
                     showSuccess("Saroh's wording is back.");
                     await saved();
@@ -129,7 +139,8 @@ export function useEmailActions() {
 
     return {
         busy,
-        sendTest: (key: string, message?: string) => run("test", key, message),
+        sendTest: (key: string, message?: string, memberUserId?: string) =>
+            run("test", key, message, memberUserId),
         reset: (key: string, message?: string) => run("reset", key, message),
     };
 }

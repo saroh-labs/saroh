@@ -14,7 +14,7 @@ import { PageLoading } from "@/components/shared/page/page-loading";
 import { allRows } from "@/lib/emails/list";
 import { startingLook } from "@/lib/emails/look-form";
 import {
-    LOOK_ONLY,
+    lookOnlyWords,
     previewMessage,
     stoppedLine,
     subjectWithLabels,
@@ -27,14 +27,16 @@ import {
 
 import { EmailFramePreview } from "./email-frame-preview";
 import { editorHref, ResetConfirm } from "./email-row-menu";
+import { ConnectEmailService } from "./emails-header";
 import { RecentSends } from "./recent-sends";
+import { SendTestDialog } from "./send-test-dialog";
 import { SubjectLine } from "./subject-line";
 
 /**
  * One email (EMV-E Detail, phone first; the desk's ⋯ holds the same):
  * how it looks, when it goes, its subject and wording, then Edit email,
- * Send a test to me and Go back to Saroh's wording; then its Recent
- * sends (sign-in codes write none).
+ * Send a test (to me or a teammate) and Go back to Saroh's wording;
+ * then its Recent sends (sign-in codes write none).
  */
 export function EmailDetailScreen({
     emailKey,
@@ -48,6 +50,7 @@ export function EmailDetailScreen({
     const actions = useEmailActions();
     const [confirming, setConfirming] = useState(false);
     const [chosen, setChosen] = useState<string | null>(null);
+    const [testing, setTesting] = useState(false);
 
     const failed = list.isError || detail.isError;
     if (failed && !(list.data && detail.data)) {
@@ -122,9 +125,17 @@ export function EmailDetailScreen({
                 </div>
             ) : null}
             {!message.editable ? (
-                <p data-ph-unmask="" className="text-sm text-muted-foreground">
-                    {LOOK_ONLY}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <p
+                        data-ph-unmask=""
+                        className="text-sm text-muted-foreground"
+                    >
+                        {lookOnlyWords(message.key)}
+                    </p>
+                    {message.key === "SIGN_IN_CODE" && canChange ? (
+                        <ConnectEmailService />
+                    ) : null}
+                </div>
             ) : null}
             <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
                 <Fact term="Sends">
@@ -177,11 +188,9 @@ export function EmailDetailScreen({
                         aria-busy={
                             actions.busy === `test:${row.key}` || undefined
                         }
-                        onClick={() =>
-                            void actions.sendTest(row.key, message.key)
-                        }
+                        onClick={() => setTesting(true)}
                     >
-                        Send a test to me
+                        Send a test
                     </Button>
                 ) : null}
                 {canChange && message.editable && ownWords ? (
@@ -208,6 +217,13 @@ export function EmailDetailScreen({
                 onOpenChange={setConfirming}
                 onConfirm={() => actions.reset(row.key, message.key)}
             />
+            {canChange && message.editable ? (
+                <SendTestDialog
+                    open={testing}
+                    onOpenChange={setTesting}
+                    onSend={(to) => actions.sendTest(row.key, message.key, to)}
+                />
+            ) : null}
         </div>
     );
 }

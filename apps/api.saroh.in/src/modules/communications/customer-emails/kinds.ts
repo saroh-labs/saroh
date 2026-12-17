@@ -28,7 +28,10 @@ export type MessageKey = TransactionalTemplate | "SIGN_IN_CODE";
 export interface EmailMessageDef {
     key: MessageKey;
     label: string;
-    /** Whether its words can be edited now (v1: the invoice family only). */
+    /**
+     * Whether its words can be edited now (v1: the invoice family, and the
+     * sign-in code while the business's own service sends it: `asConnected`).
+     */
     editable: boolean;
     /** The details its words can carry, with a sample for previews. */
     details: readonly EmailDetail[];
@@ -97,9 +100,9 @@ function isEditable(key: MessageKey): key is EditableMessage {
 }
 
 /**
- * The messages a row is made of. Only the invoice family is editable in v1;
- * every other message is listed look-only, its words editable in a later
- * unit (with its details then).
+ * The messages a row is made of. Only the invoice family and the sign-in
+ * code are editable in v1; every other message is listed look-only, its
+ * words editable in a later unit (with its details then).
  */
 function messages(...keys: MessageKey[]): EmailMessageDef[] {
     return keys.map((key) => ({
@@ -247,4 +250,22 @@ export function emailRow(key: string): EmailRowDef | null {
         if (row) return row;
     }
     return null;
+}
+
+/**
+ * A row as this business has it now. A sign-in code goes in the business's
+ * words only while its own email service sends it; without one Saroh sends
+ * it in Saroh's words (owner, 16 Dec), so it is look-only.
+ */
+export function asConnected(
+    row: EmailRowDef,
+    emailConnected: boolean,
+): EmailRowDef {
+    if (emailConnected) return row;
+    return {
+        ...row,
+        messages: row.messages.map((m) =>
+            m.key === "SIGN_IN_CODE" ? { ...m, editable: false } : m,
+        ),
+    };
 }

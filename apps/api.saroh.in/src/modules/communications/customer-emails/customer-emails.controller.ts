@@ -19,7 +19,11 @@ import type { AuthUser } from "../../../common/types/store-context";
 import { ModuleEnforcementGuard } from "../../capabilities/module-enforcement.guard";
 import { RequireModule } from "../../capabilities/require-module.decorator";
 import { CustomerEmailsService } from "./customer-emails.service";
-import { SaveEmailDraftDto, SaveEmailLookDraftDto } from "./dto";
+import {
+    SaveEmailDraftDto,
+    SaveEmailLookDraftDto,
+    SendEmailTestDto,
+} from "./dto";
 
 /**
  * Emails (ADR-012, DEC-303, U7), under `/organizations/:organizationId`.
@@ -28,7 +32,7 @@ import { SaveEmailDraftDto, SaveEmailLookDraftDto } from "./dto";
  * Reads are not module-gated, so what is sent stays readable with Emails
  * off; every write is gated on EMAILS. Registered after
  * `CommunicationsController`, so its `customer-emails/sender` wins over
- * `customer-emails/:key`; `look` and `overview` sit above `:key` here.
+ * `customer-emails/:key`; `look`, `overview` and `test-addresses` sit above `:key` here.
  */
 @Controller("organizations/:organizationId/customer-emails")
 @UseGuards(BetterAuthGuard, OrganizationGuard, ModuleEnforcementGuard)
@@ -72,6 +76,12 @@ export class CustomerEmailsController {
     @HttpCode(200)
     resetLook(@OrgContext() ctx: OrganizationContext) {
         return this.emails.resetLook(ctx);
+    }
+
+    /** Who a test can go to: this business's members with a verified address. */
+    @Get("test-addresses")
+    testAddresses(@OrgContext() ctx: OrganizationContext) {
+        return this.emails.testAddresses(ctx);
     }
 
     // ---- One email ----
@@ -148,7 +158,8 @@ export class CustomerEmailsController {
         @CurrentUser() user: AuthUser,
         @Param("key") key: string,
         @Param("message") message: string,
+        @Body() dto: SendEmailTestDto,
     ) {
-        return this.emails.sendTest(ctx, user, key, message);
+        return this.emails.sendTest(ctx, user, key, message, dto.memberUserId);
     }
 }

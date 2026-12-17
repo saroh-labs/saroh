@@ -43,8 +43,8 @@ import {
 } from "./defaults";
 import { readStoredDocument } from "./edited-words";
 import type { EmailRowDef, MessageKey } from "./kinds";
-import { EMAIL_GROUPS } from "./kinds";
-import { lookOnlyPreview, SAMPLE_CODE } from "./look-only-preview";
+import { asConnected, EMAIL_GROUPS } from "./kinds";
+import { lookOnlyPreview } from "./look-only-preview";
 import { emailReason } from "./reasons";
 import {
     lastSentByTemplate,
@@ -70,6 +70,14 @@ export interface EmailRowView {
     lastEditedBy: string | null;
     /** When it last went to a customer; null: not yet. */
     lastSentAt: Date | null;
+}
+
+/** A member a test can go to: verified addresses only. */
+export interface TestAddress {
+    userId: string;
+    name: string | null;
+    email: string;
+    you: boolean;
 }
 
 export interface EmailListView {
@@ -161,7 +169,11 @@ export class CustomerEmailsService {
 
         const groups: EmailListView["groups"] = [];
         for (const l of listed) {
-            const keys = new Set<string>(l.row.messages.map((m) => m.key));
+            // A look-only message's saved words don't go (a sign-in code
+            // with no email service), so they don't count as the row's.
+            const keys = new Set<string>(
+                l.row.messages.filter((m) => m.editable).map((m) => m.key),
+            );
             const mine = stored.filter((s) => keys.has(s.kind));
             const last = mine.reduce<(typeof mine)[number] | null>(
                 (a, b) => (a && a.updatedAt >= b.updatedAt ? a : b),
@@ -262,15 +274,7 @@ export class CustomerEmailsService {
                               sampleCurrency(ctx),
                               business?.name,
                           )
-                        : m.key === "SIGN_IN_CODE"
-                          ? [
-                                {
-                                    key: "code",
-                                    label: "Code",
-                                    sample: SAMPLE_CODE,
-                                },
-                            ]
-                          : m.details,
+                        : m.details,
                     default: isEditableMessage(m.key)
                         ? defaultDocument(m.key)
                         : null,
@@ -278,8 +282,16 @@ export class CustomerEmailsService {
                     preview: isEditableMessage(m.key)
                         ? null
                         : lookOnlyPreview(m.key, sample),
-                    draft: s ? readStoredDocument(s.id, s.draft) : null,
-                    published: s ? readStoredDocument(s.id, s.published) : null,
+                    // Look-only (a sign-in code Saroh sends): what goes is
+                    // Saroh's, whatever was saved while connected.
+                    draft:
+                        s && m.editable
+                            ? readStoredDocument(s.id, s.draft)
+                            : null,
+                    published:
+                        s && m.editable
+                            ? readStoredDocument(s.id, s.published)
+                            : null,
                     revision: s?.revision ?? 0,
                     // The footer line the send frames it with (design R1).
                     reason: emailReason(m.key, sample.business),
@@ -508,18 +520,44 @@ export class CustomerEmailsService {
 
     // ---- Test send ------------------------------------------------------
 
+    /** The members of this business a test can go to: verified addresses only. */
+    async testAddresses(ctx: OrganizationContext): Promise<TestAddress[]> {
+        authorize(ctx, "comms:manage");
+        const members = await prisma.membership.findMany({
+            where: {
+                organizationId: ctx.organizationId,
+                user: { emailVerified: true },
+            },
+            select: {
+                user: { select: { id: true, name: true, email: true } },
+            },
+            orderBy: { createdAt: "asc" },
+            take: 200,
+        });
+        return members
+            .map(({ user: u }) => ({
+                userId: u.id,
+                name: u.name,
+                email: u.email,
+                you: u.id === ctx.userId,
+            }))
+            .sort((a, b) => Number(b.you) - Number(a.you));
+    }
+
     /**
      * The draft (else the published words, else Saroh's), with sample
      * details and the draft Look, to the signed-in person's own verified
-     * address only (DEC-011): never an address from the request. Through the
-     * business's own email service when it has one, so they see what their
-     * customers will; else from Saroh's identity sender. A few a minute.
+     * address, or another member's of this business (`memberUserId`), never
+     * an address from the request (DEC-011). Through the business's own
+     * email service when it has one, so they see what their customers will;
+     * else from Saroh's identity sender. A few a minute per sender.
      */
     async sendTest(
         ctx: OrganizationContext,
         user: AuthUser,
         key: string,
         messageKey: string,
+        memberUserId?: string,
     ): Promise<{ sentTo: string; via: "business" | "saroh" }> {
         authorize(ctx, "comms:manage");
         const message = await this.editableMessage(ctx, key, messageKey);
@@ -540,6 +578,7 @@ export class CustomerEmailsService {
                 429,
             );
         }
+        const to = await this.testRecipient(ctx, user, memberUserId);
 
         const organizationId = ctx.organizationId;
         const [row, savedLook, framing, providerRow] = await Promise.all([
@@ -584,7 +623,7 @@ export class CustomerEmailsService {
             const sender = await emailSender(organizationId);
             try {
                 await this.factory.get("EMAIL", providerRow.provider).send({
-                    to: user.email,
+                    to,
                     from: providerRow.fromAddress ?? undefined,
                     ...(sender.fromName ? { fromName: sender.fromName } : {}),
                     ...(sender.replyTo ? { replyTo: sender.replyTo } : {}),
@@ -599,13 +638,40 @@ export class CustomerEmailsService {
                     "Your email service didn't take the test. Check it in Settings › Integrations.",
                 );
             }
-            return { sentTo: redactEmail(user.email), via: "business" };
+            return { sentTo: redactEmail(to), via: "business" };
         }
-        await this.sendSarohTest(user.email, out, ctx.edition ?? "INDIA");
-        return { sentTo: redactEmail(user.email), via: "saroh" };
+        await this.sendSarohTest(to, out, ctx.edition ?? "INDIA");
+        return { sentTo: redactEmail(to), via: "saroh" };
     }
 
     // ---- Helpers --------------------------------------------------------
+
+    /** The sender's own address, or a verified member's of this business. */
+    private async testRecipient(
+        ctx: OrganizationContext,
+        user: AuthUser,
+        memberUserId?: string,
+    ): Promise<string> {
+        if (!memberUserId || memberUserId === user.id) return user.email;
+        const member = await prisma.membership.findUnique({
+            where: {
+                organizationId_userId: {
+                    organizationId: ctx.organizationId,
+                    userId: memberUserId,
+                },
+            },
+            select: { user: { select: { email: true, emailVerified: true } } },
+        });
+        if (!member) {
+            throw new NotFoundException("That person isn't in this business.");
+        }
+        if (!member.user.emailVerified) {
+            throw new ForbiddenException(
+                "They haven't verified their email address yet. Pick someone else.",
+            );
+        }
+        return member.user.email;
+    }
 
     /** The rows this business sees, with their switches, in the list's order. */
     private async listed(ctx: OrganizationContext): Promise<{
@@ -631,7 +697,7 @@ export class CustomerEmailsService {
                     if (!n) continue;
                     listed.push({
                         group: group.label,
-                        row,
+                        row: asConnected(row, settings.emailConnected),
                         goesWhen: n.says,
                         switch: {
                             kind: n.kind,
@@ -642,7 +708,7 @@ export class CustomerEmailsService {
                 } else if (!row.module || (await moduleOn(row.module))) {
                     listed.push({
                         group: group.label,
-                        row,
+                        row: asConnected(row, settings.emailConnected),
                         goesWhen: row.goesWhen,
                         switch: null,
                     });

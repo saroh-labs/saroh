@@ -27,7 +27,9 @@ import type { AddableType } from "@/lib/email-editor/doc-ops";
 import { addBlock, moveBlock } from "@/lib/email-editor/doc-ops";
 import type { EmailView } from "@/lib/email-editor/types";
 
-import { LOOK_ONLY, previewFooter } from "@/lib/emails/preview";
+import { ConnectEmailService } from "@/components/emails/emails-header";
+import { SendTestDialog } from "@/components/emails/send-test-dialog";
+import { lookOnlyWords, previewFooter } from "@/lib/emails/preview";
 import type { PreviewWidth } from "./email-canvas";
 import { EmailCanvas } from "./email-canvas";
 import { EmailInspector } from "./email-inspector";
@@ -75,6 +77,7 @@ export function EmailEditor({
     const [subject, setSubject] = useState<Subject | null>(null);
     const [width, setWidth] = useState<PreviewWidth>("desk");
     const [sheet, setSheet] = useState<Sheet>(null);
+    const [testing, setTesting] = useState(false);
     const [body, setBody] = useState<HTMLDivElement | null>(null);
     const canChange = initial.canChange;
     const readOnly = !message.editable || !canChange;
@@ -133,6 +136,7 @@ export function EmailEditor({
                     width={phone ? "phone" : width}
                     setWidth={setWidth}
                     phone={phone}
+                    onTest={() => setTesting(true)}
                 />
                 <div
                     ref={setBody}
@@ -206,8 +210,16 @@ export function EmailEditor({
                                     {VIEW_ONLY}
                                 </Notice>
                             ) : readOnly ? (
-                                <Notice tone="info" data-look-only="">
-                                    {LOOK_ONLY}
+                                <Notice
+                                    tone="info"
+                                    data-look-only=""
+                                    action={
+                                        message.key === "SIGN_IN_CODE" ? (
+                                            <ConnectEmailService />
+                                        ) : undefined
+                                    }
+                                >
+                                    {lookOnlyWords(message.key)}
                                 </Notice>
                             ) : null}
                         </div>
@@ -215,6 +227,7 @@ export function EmailEditor({
                             doc={
                                 doc ??
                                 message.preview ??
+                                message.default ??
                                 lookOnlyDoc(message.label)
                             }
                             look={present.look}
@@ -277,9 +290,16 @@ export function EmailEditor({
                             onBlocks={() => setSheet("blocks")}
                             onAdd={() => setSheet("add")}
                             onLook={() => select({ kind: "look" })}
-                            onTest={() => void editor.sendTest()}
+                            onTest={() => setTesting(true)}
                         />
                     </>
+                ) : null}
+                {message.editable && canChange ? (
+                    <SendTestDialog
+                        open={testing}
+                        onOpenChange={setTesting}
+                        onSend={editor.sendTest}
+                    />
                 ) : null}
             </div>
         </ViewOnly.Provider>
@@ -375,9 +395,7 @@ function PhoneEmailBar({
                     key={label}
                     type="button"
                     aria-current={current ? "true" : undefined}
-                    aria-label={
-                        label === "Test" ? "Send a test to yourself" : undefined
-                    }
+                    aria-label={label === "Test" ? "Send a test" : undefined}
                     disabled={disabled}
                     onClick={on}
                     className={cn(PHONE_BAR_CELL, current && PHONE_BAR_CURRENT)}

@@ -3,6 +3,8 @@ import type { EmailDocument } from "@saroh/email-blocks";
 import { renderEmail } from "@saroh/email-blocks";
 
 import { decryptSecret } from "../payments/crypto";
+import { defaultDocument, lockedProblem } from "./customer-emails/defaults";
+import { readStoredDocument } from "./customer-emails/edited-words";
 import { emailReason } from "./customer-emails/reasons";
 import { businessEmailBrand } from "./email-frame";
 import { emailSender } from "./email-sender";
@@ -18,7 +20,7 @@ export type BusinessCodeOutcome = "sent" | "no-provider" | "failed";
 /**
  * A site sign-in code from the business's own email service (ADR-012,
  * DEC-303): once a business has connected one, its codes go from its
- * address, in its frame. "no-provider" and "failed" both leave the caller to
+ * address, in its frame and its own words (Emails). "no-provider" and "failed" both leave the caller to
  * send it from Saroh's code stream, so a customer can always sign in.
  *
  * Sent straight through the adapter, not the outbox: a code is wanted now.
@@ -44,11 +46,12 @@ export async function sendCodeThroughBusiness(
                 authTag: row.credentialsAuthTag,
             }),
         ) as CommsCredentials;
-        const [framing, sender] = await Promise.all([
+        const [framing, sender, published] = await Promise.all([
             businessEmailBrand(prisma, organizationId),
             emailSender(organizationId),
+            publishedCodeWords(organizationId),
         ]);
-        const mail = businessCodeEmail(framing, details);
+        const mail = businessCodeEmail(framing, details, published);
         await factory.get("EMAIL", row.provider).send({
             to,
             from: row.fromAddress ?? undefined,
@@ -65,57 +68,42 @@ export async function sendCodeThroughBusiness(
     }
 }
 
-/** The code email in the business's frame and words. */
+/**
+ * The code email in the business's frame, in its published words when it
+ * has some (Emails, U9), else Saroh's. The code comes only from `details`;
+ * a stored document that no longer keeps it in its one locked block reads
+ * as none.
+ */
 export function businessCodeEmail(
     framing: Awaited<ReturnType<typeof businessEmailBrand>>,
     details: { code: string; businessName: string; minutes: number },
+    published: EmailDocument | null = null,
 ) {
+    const doc =
+        published && !lockedProblem("SIGN_IN_CODE", published)
+            ? published
+            : defaultDocument("SIGN_IN_CODE");
     return renderEmail({
         ...framing,
         reason: emailReason("SIGN_IN_CODE", framing.brand.name) ?? undefined,
-        doc: businessCodeDocument(details.businessName, details.minutes),
-        details: { code: details.code },
+        doc,
+        details: {
+            code: details.code,
+            business: details.businessName,
+            minutes: String(details.minutes),
+        },
     });
 }
 
-/** The code email's words; its code is the `code` detail. */
-export function businessCodeDocument(
-    name: string,
-    minutes: number,
-): EmailDocument {
-    return {
-        subject: [{ text: `Your code for ${name}` }],
-        preview: [{ text: `Enter it on ${name}'s website.` }],
-        blocks: [
-            {
-                type: "heading",
-                id: "heading",
-                runs: [{ text: `Your code for ${name}` }],
-            },
-            {
-                type: "text",
-                id: "lead",
-                paragraphs: [
-                    [
-                        {
-                            text: `Enter this code on ${name}'s website to confirm it's you.`,
-                        },
-                    ],
-                ],
-            },
-            { type: "code", id: "code", locked: true, detail: "code" },
-            {
-                type: "text",
-                id: "expiry",
-                size: "small",
-                paragraphs: [
-                    [
-                        {
-                            text: `This code expires in ${minutes} minutes. If you didn't ask for it, you can ignore this email.`,
-                        },
-                    ],
-                ],
-            },
-        ],
-    };
+/** The business's published sign-in code words, or null. */
+async function publishedCodeWords(
+    organizationId: string,
+): Promise<EmailDocument | null> {
+    const row = await prisma.emailTemplate.findUnique({
+        where: {
+            organizationId_kind: { organizationId, kind: "SIGN_IN_CODE" },
+        },
+        select: { id: true, published: true },
+    });
+    return row ? readStoredDocument(row.id, row.published) : null;
 }

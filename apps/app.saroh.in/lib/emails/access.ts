@@ -12,6 +12,7 @@ import type {
     EmailSender,
     EmailSends,
     EmailSendsAsk,
+    TestAddress,
 } from "./queries";
 import {
     emailDetailRead,
@@ -19,6 +20,7 @@ import {
     emailOverviewRead,
     emailSenderRead,
     emailSendsRead,
+    emailTestAddressesRead,
 } from "./queries";
 import {
     readEmailDetail,
@@ -26,6 +28,7 @@ import {
     readEmailOverview,
     readEmailSender,
     readEmailSends,
+    readTestAddresses,
 } from "./service";
 
 /**
@@ -35,6 +38,11 @@ import {
  */
 export async function mayReadEmails(): Promise<boolean> {
     return permits(await activeOrganizationOnce(), "message:read");
+}
+
+/** Who may send a test, and so see who it can go to (`comms:manage`). */
+export async function maySendEmailTests(): Promise<boolean> {
+    return permits(await activeOrganizationOnce(), "comms:manage");
 }
 
 type NoAsk = Parameters<typeof emailListRead.options>[1];
@@ -52,6 +60,11 @@ export const emailDetailServer: ServerRead<EmailDetailAsk, EmailDetail> = {
 export const emailSenderServer: ServerRead<NoAsk, EmailSender> = {
     read: emailSenderRead,
     service: readEmailSender,
+};
+
+export const emailTestAddressesServer: ServerRead<NoAsk, TestAddress[]> = {
+    read: emailTestAddressesRead,
+    service: readTestAddresses,
 };
 
 export const emailSendsServer: ServerRead<EmailSendsAsk, EmailSends> = {

@@ -4,7 +4,6 @@ import { dayWords, moneyWordsMinor } from "../../../common/words-format";
 import type { NoticeVars } from "../../site-accounts/notices";
 import { renderNotice } from "../../site-accounts/notices";
 import type { MembershipNoticeKind } from "../../site-accounts/notices/membership";
-import { businessCodeDocument } from "../business-code-email";
 import type { RenderedMessage } from "../transactional";
 import {
     fillHowToPay,
@@ -38,7 +37,6 @@ export function lookOnlyPreview(
     key: MessageKey,
     s: PreviewSample,
 ): EmailDocument | null {
-    if (key === "SIGN_IN_CODE") return businessCodeDocument(s.business, 10);
     const rendered = renderedSample(key, s);
     if (!rendered) return null;
     const html = fillHowToPay(

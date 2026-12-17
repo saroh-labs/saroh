@@ -1,4 +1,12 @@
-import { IsInt, IsObject, Max, Min } from "class-validator";
+import {
+    IsInt,
+    IsObject,
+    IsOptional,
+    IsString,
+    Max,
+    MaxLength,
+    Min,
+} from "class-validator";
 
 /**
  * A draft saved (U7). The document itself is checked by the block contract
@@ -24,4 +32,15 @@ export class SaveEmailLookDraftDto {
     @Min(0)
     @Max(1_000_000_000)
     revision!: number;
+}
+
+/**
+ * A test send: to the sender's own address, or to another member of this
+ * business by their user id (never an address typed in).
+ */
+export class SendEmailTestDto {
+    @IsOptional()
+    @IsString()
+    @MaxLength(64)
+    memberUserId?: string;
 }

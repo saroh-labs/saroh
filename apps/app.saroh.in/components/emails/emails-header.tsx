@@ -8,8 +8,10 @@ import { PageHeader } from "@saroh/ui/page-header";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { Pencil } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 import { editorHref } from "@/components/emails/email-row-menu";
+import { SendTestDialog } from "@/components/emails/send-test-dialog";
 import { ProviderSetupSheet } from "@/components/providers/connections/provider-setup-sheet";
 import { allRows } from "@/lib/emails/list";
 import {
@@ -21,6 +23,20 @@ import { commsProviderName } from "@/lib/providers/rows";
 
 export const NO_SERVICE_NOTE =
     "These emails reach your customers once you connect an email service. Saroh still sends their sign-in codes";
+
+/** Connect, opening the email service sheet in place (read-first, no redirect). */
+export function ConnectEmailService() {
+    return (
+        <ProviderSetupSheet
+            kind="messaging"
+            label="Email service"
+            trigger="Connect"
+            urgent={false}
+            channel="EMAIL"
+            connected={[]}
+        />
+    );
+}
 
 /** The email the header's buttons act on: the one open, else the list's first. */
 export function headerEmailKey(
@@ -45,6 +61,7 @@ export function EmailsHeader() {
     const list = useEmailList();
     const sender = useEmailSender();
     const actions = useEmailActions();
+    const [testing, setTesting] = useState(false);
     const data = list.data;
     // Open editor lands on an email whose words can change, never a look-only one.
     const rows = data ? allRows(data.groups) : [];
@@ -92,10 +109,19 @@ export function EmailsHeader() {
                                         undefined
                                     }
                                     disabled={actions.busy !== null}
-                                    onClick={() => void actions.sendTest(key)}
+                                    onClick={() => setTesting(true)}
                                 >
                                     Send test
                                 </Button>
+                            ) : null}
+                            {data?.canChange && first ? (
+                                <SendTestDialog
+                                    open={testing}
+                                    onOpenChange={setTesting}
+                                    onSend={(to) =>
+                                        actions.sendTest(key, undefined, to)
+                                    }
+                                />
                             ) : null}
                             <Button asChild variant="outline">
                                 <IntentLink href={editorHref(key)}>
@@ -111,18 +137,7 @@ export function EmailsHeader() {
                 <Notice
                     className="-mt-4 mb-8"
                     tone="warning"
-                    action={
-                        data.canChange ? (
-                            <ProviderSetupSheet
-                                kind="messaging"
-                                label="Email service"
-                                trigger="Connect"
-                                urgent={false}
-                                channel="EMAIL"
-                                connected={[]}
-                            />
-                        ) : null
-                    }
+                    action={data.canChange ? <ConnectEmailService /> : null}
                 >
                     {NO_SERVICE_NOTE}
                 </Notice>

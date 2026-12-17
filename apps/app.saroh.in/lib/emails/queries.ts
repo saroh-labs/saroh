@@ -186,6 +186,19 @@ export const emailSenderRead = defineRead<EmailSender>()({
 
 export type EmailDetailAsk = Parameters<typeof emailDetailRead.options>[1];
 
+/** A member a test can go to: verified addresses only, the reader first. */
+export interface TestAddress {
+    userId: string;
+    name: string | null;
+    email: string;
+    you: boolean;
+}
+
+export const emailTestAddressesRead = defineRead<TestAddress[]>()({
+    key: (orgId) => domainKey("emails", orgId, "test-addresses"),
+    route: { path: "/api/emails/test-addresses", params: {} },
+    tier: "settings",
+});
 /** A send cursor, as the API makes them (a message id). */
 const sendCursor = z
     .string()

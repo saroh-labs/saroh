@@ -260,23 +260,28 @@ export function useEmailEditor({
         }
     };
 
-    const sendTest = async () => {
-        if (busy) return;
+    /** True once it went; to `memberUserId`, else the sender. */
+    const sendTest = async (memberUserId?: string): Promise<boolean> => {
+        if (busy) return false;
         setBusy("test");
         try {
             if (!(await flushAll())) {
                 showError("Couldn't save, so no test was sent.");
-                return;
+                return false;
             }
             const res = await runAction(() =>
-                sendEmailTest(orgId, view.key, message.key),
+                sendEmailTest(orgId, view.key, message.key, memberUserId),
             );
-            if (!res) return;
-            if (!res.ok) return void showError(res.error);
+            if (!res) return false;
+            if (!res.ok) {
+                showError(res.error);
+                return false;
+            }
             showSuccess(
                 `Test sent to ${res.data.sentTo}`,
-                "It went to your own email address, with sample details.",
+                "It went with sample details.",
             );
+            return true;
         } finally {
             setBusy(null);
         }

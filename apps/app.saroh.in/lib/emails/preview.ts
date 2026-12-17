@@ -7,6 +7,14 @@ import type { EmailDetail, EmailMessage } from "./queries";
 export const LOOK_ONLY =
     "Its words can be changed soon. Its look follows your Look.";
 
+/** Said for the sign-in code while Saroh sends it (owner, 16 Dec). */
+export const SIGN_IN_BY_SAROH =
+    "Sent by Saroh with Saroh's words until you connect your email service.";
+
+/** What a look-only message says: why its words can't change. */
+export const lookOnlyWords = (messageKey: string): string =>
+    messageKey === "SIGN_IN_CODE" ? SIGN_IN_BY_SAROH : LOOK_ONLY;
+
 /**
  * The words a message goes out with now: published, else Saroh's default,
  * else (an email Saroh writes) today's words as sampled; null when none.

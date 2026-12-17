@@ -16,6 +16,8 @@ import { useState } from "react";
 import type { EmailRow } from "@/lib/emails/queries";
 import { useEmailActions } from "@/lib/emails/use-emails";
 
+import { SendTestDialog } from "./send-test-dialog";
+
 const ITEM = "cursor-pointer active:bg-secondary-hover";
 
 /** Where an email's editor is (built by the editor unit). */
@@ -49,7 +51,7 @@ export function ResetConfirm({
 }
 
 /**
- * A desk row's ⋯ (EMV-E): open it in the editor, send a test to me, and,
+ * A desk row's ⋯ (EMV-E): open it in the editor, send a test, and,
  * only when its words were edited, go back to Saroh's wording. Someone who
  * can't change emails gets the editor link alone.
  */
@@ -62,6 +64,7 @@ export function EmailRowMenu({
 }) {
     const actions = useEmailActions();
     const [confirming, setConfirming] = useState(false);
+    const [testing, setTesting] = useState(false);
     return (
         <>
             <DropdownMenu>
@@ -89,10 +92,10 @@ export function EmailRowMenu({
                     {canChange && row.editable ? (
                         <DropdownMenuItem
                             className={ITEM}
-                            onSelect={() => void actions.sendTest(row.key)}
+                            onSelect={() => setTesting(true)}
                         >
                             <Send aria-hidden />
-                            Send a test to me
+                            Send a test…
                         </DropdownMenuItem>
                     ) : null}
                     {canChange && row.wording === "edited" ? (
@@ -115,6 +118,13 @@ export function EmailRowMenu({
                 onOpenChange={setConfirming}
                 onConfirm={() => actions.reset(row.key)}
             />
+            {canChange && row.editable ? (
+                <SendTestDialog
+                    open={testing}
+                    onOpenChange={setTesting}
+                    onSend={(to) => actions.sendTest(row.key, undefined, to)}
+                />
+            ) : null}
         </>
     );
 }

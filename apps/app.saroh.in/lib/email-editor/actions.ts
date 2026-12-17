@@ -36,8 +36,11 @@ export async function sendEmailTest(
     orgId: string,
     key: string,
     message: string,
+    memberUserId?: string,
 ) {
-    return writeAsOrg(orgId, () => api.sendEmailTest(key, message));
+    return writeAsOrg(orgId, () =>
+        api.sendEmailTest(key, message, memberUserId),
+    );
 }
 
 export async function saveLookDraft(

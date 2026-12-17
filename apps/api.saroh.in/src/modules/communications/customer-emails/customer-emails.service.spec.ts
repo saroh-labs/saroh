@@ -17,6 +17,7 @@ jest.mock("@saroh/database", () => ({
             deleteMany: jest.fn(),
         },
         user: { findMany: jest.fn() },
+        membership: { findMany: jest.fn(), findUnique: jest.fn() },
         communicationProvider: { findUnique: jest.fn() },
         organization: { findUnique: jest.fn() },
         businessProfile: { findUnique: jest.fn() },
@@ -51,6 +52,8 @@ import type { NoticeSettingsService } from "../notice-settings.service";
 import type { CommsProviderFactory } from "../providers/provider.port";
 import { CustomerEmailsService } from "./customer-emails.service";
 import { defaultDocument } from "./defaults";
+
+const codeDoc = () => defaultDocument("SIGN_IN_CODE");
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>;
 
@@ -191,6 +194,53 @@ describe("the list", () => {
             sentBy: "saroh",
             editable: false,
         });
+    });
+
+    it("lets the business word its sign-in codes only while its email service sends them", async () => {
+        db.emailTemplate.findMany.mockResolvedValue([
+            {
+                id: "t1",
+                kind: "SIGN_IN_CODE",
+                draft: codeDoc(),
+                published: codeDoc(),
+                revision: 1,
+                updatedAt: new Date(),
+                updatedByUserId: null,
+            },
+        ]);
+        const on = await service().detail(ctx(), "SIGN_IN_CODE");
+        expect(on.messages[0]).toMatchObject({ editable: true, preview: null });
+        expect(on.messages[0].published).not.toBeNull();
+        expect(on.messages[0].details.map((d) => d.key)).toEqual([
+            "business",
+            "minutes",
+            "code",
+        ]);
+        expect((await service().list(ctx())).groups[0].rows[0]).toMatchObject({
+            editable: true,
+            sentBy: "business",
+            wording: "edited",
+        });
+
+        switches([], false);
+        const off = await service().detail(ctx(), "SIGN_IN_CODE");
+        expect(off.messages[0]).toMatchObject({
+            editable: false,
+            draft: null,
+            published: null,
+        });
+        expect(off.messages[0].default).not.toBeNull();
+        expect((await service().list(ctx())).groups[0].rows[0]).toMatchObject({
+            editable: false,
+            sentBy: "saroh",
+            wording: "saroh",
+        });
+        await expect(
+            service().saveDraft(ctx(), "SIGN_IN_CODE", "SIGN_IN_CODE", {
+                doc: codeDoc(),
+                revision: 0,
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it("needs message:read", async () => {
@@ -360,6 +410,56 @@ describe("drafts", () => {
         ).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it("keeps a sign-in code in its one locked block: never removed, linked or repeated", async () => {
+        db.emailTemplate.create.mockReset();
+        const save = (doc: unknown) =>
+            service().saveDraft(ctx(), "SIGN_IN_CODE", "SIGN_IN_CODE", {
+                doc: doc as Record<string, unknown>,
+                revision: 0,
+            });
+        const base = codeDoc();
+        const refused = [
+            { ...base, blocks: base.blocks.filter((b) => b.id !== "code") },
+            { ...base, subject: [...base.subject, { detail: "code" }] },
+            {
+                ...base,
+                blocks: [
+                    ...base.blocks,
+                    {
+                        type: "button",
+                        id: "go",
+                        label: "Sign in",
+                        href: { detail: "code" },
+                    },
+                ],
+            },
+            {
+                ...base,
+                blocks: [
+                    ...base.blocks,
+                    { type: "code", id: "again", detail: "code" },
+                ],
+            },
+            {
+                ...base,
+                blocks: base.blocks.map((b) =>
+                    b.id === "code" ? { ...b, detail: "minutes" } : b,
+                ),
+            },
+        ];
+        for (const doc of refused) {
+            await expect(save(doc)).rejects.toBeInstanceOf(BadRequestException);
+        }
+        expect(db.emailTemplate.create).not.toHaveBeenCalled();
+        // Moved and restyled is fine.
+        const moved = {
+            ...base,
+            blocks: [...base.blocks].reverse(),
+        };
+        await save(moved);
+        expect(db.emailTemplate.create).toHaveBeenCalledTimes(1);
+    });
+
     it("publishes the draft, and 409s with nothing saved", async () => {
         await expect(
             service().publish(ctx(), "INVOICE", "INVOICE_SENT"),
@@ -510,6 +610,106 @@ describe("test sends", () => {
         await expect(
             service().sendTest(ctx(), user, "INVOICE", "INVOICE_SENT"),
         ).rejects.toBeInstanceOf(BadGatewayException);
+    });
+
+    it("go to another verified member of this business when chosen", async () => {
+        db.membership.findUnique.mockResolvedValue({
+            user: { email: "asha@example.com", emailVerified: true },
+        });
+        const res = await service().sendTest(
+            ctx(),
+            user,
+            "INVOICE",
+            "INVOICE_SENT",
+            "user_2",
+        );
+        expect(res.sentTo).toBe("a***@example.com");
+        expect(db.membership.findUnique).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId_userId: {
+                        organizationId: "org_1",
+                        userId: "user_2",
+                    },
+                },
+            }),
+        );
+        expect(sarohSend).toHaveBeenCalledWith(
+            "asha@example.com",
+            expect.anything(),
+            "INDIA",
+        );
+    });
+
+    it("refuse someone outside the business, or not verified", async () => {
+        db.membership.findUnique.mockResolvedValueOnce(null);
+        await expect(
+            service().sendTest(
+                ctx(),
+                user,
+                "INVOICE",
+                "INVOICE_SENT",
+                "user_x",
+            ),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        db.membership.findUnique.mockResolvedValueOnce({
+            user: { email: "new@example.com", emailVerified: false },
+        });
+        await expect(
+            service().sendTest(
+                ctx(),
+                user,
+                "INVOICE",
+                "INVOICE_SENT",
+                "user_3",
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(sarohSend).not.toHaveBeenCalled();
+    });
+
+    it("go to the sender by default, and naming themselves is the same", async () => {
+        await service().sendTest(
+            ctx(),
+            user,
+            "INVOICE",
+            "INVOICE_SENT",
+            "user_1",
+        );
+        expect(db.membership.findUnique).not.toHaveBeenCalled();
+        expect(sarohSend).toHaveBeenCalledWith(
+            "owner@example.com",
+            expect.anything(),
+            "INDIA",
+        );
+    });
+
+    it("list verified members, the sender first, for comms:manage only", async () => {
+        db.membership.findMany.mockResolvedValue([
+            { user: { id: "user_2", name: "Asha", email: "asha@example.com" } },
+            {
+                user: {
+                    id: "user_1",
+                    name: "Owner",
+                    email: "owner@example.com",
+                },
+            },
+        ]);
+        const out = await service().testAddresses(ctx());
+        expect(out.map((a) => [a.userId, a.you])).toEqual([
+            ["user_1", true],
+            ["user_2", false],
+        ]);
+        expect(db.membership.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId: "org_1",
+                    user: { emailVerified: true },
+                },
+            }),
+        );
+        await expect(
+            service().testAddresses(ctx(["message:read"])),
+        ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it("need comms:manage", async () => {

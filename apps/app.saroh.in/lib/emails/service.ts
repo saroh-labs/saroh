@@ -12,6 +12,7 @@ import type {
     EmailSender,
     EmailSends,
     LookState,
+    TestAddress,
 } from "./queries";
 
 /**
@@ -33,6 +34,7 @@ export const readEmailDetail = (key: string) =>
 
 export const readEmailSender = () => read<EmailSender>("/sender");
 
+export const readTestAddresses = () => read<TestAddress[]>("/test-addresses");
 export const readEmailSends = (key: string, cursor?: string) =>
     read<EmailSends>(
         `/${encodeURIComponent(key)}/sends${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
@@ -74,14 +76,16 @@ export async function saveLook(
 const at = (key: string, message: string) =>
     `${PATH}/${encodeURIComponent(key)}/messages/${encodeURIComponent(message)}`;
 
+/** To the sender, or to `memberUserId` (another member of the business). */
 export function sendTestEmail(
     key: string,
     message: string,
-): Promise<CrmResult<unknown>> {
-    return mutate(
+    memberUserId?: string,
+): Promise<CrmResult<{ sentTo: string }>> {
+    return mutate<{ sentTo: string }>(
         `${at(key, message)}/test`,
         "POST",
-        {},
+        memberUserId ? { memberUserId } : {},
         "Couldn't send the test. Try again.",
     );
 }

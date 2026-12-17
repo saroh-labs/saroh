@@ -28,6 +28,7 @@ import {
     subjectParts,
     wordingWords,
 } from "@/lib/emails/list";
+import { SIGN_IN_BY_SAROH } from "@/lib/emails/preview";
 import type { EmailRow, EmailList as List } from "@/lib/emails/queries";
 import { useEmailList } from "@/lib/emails/use-emails";
 
@@ -265,7 +266,7 @@ export function EmailListView({ list }: { list: List }) {
                                                         data-ph-unmask=""
                                                         className="text-xs text-muted-foreground"
                                                     >
-                                                        Sent by Saroh
+                                                        {SIGN_IN_BY_SAROH}
                                                     </p>
                                                 ) : null}
                                                 {row.subject ? (
