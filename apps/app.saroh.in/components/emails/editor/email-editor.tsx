@@ -27,7 +27,7 @@ import type { AddableType } from "@/lib/email-editor/doc-ops";
 import { addBlock, moveBlock } from "@/lib/email-editor/doc-ops";
 import type { EmailView } from "@/lib/email-editor/types";
 
-import { LOOK_ONLY } from "@/lib/emails/preview";
+import { LOOK_ONLY, previewFooter } from "@/lib/emails/preview";
 import type { PreviewWidth } from "./email-canvas";
 import { EmailCanvas } from "./email-canvas";
 import { EmailInspector } from "./email-inspector";
@@ -226,6 +226,7 @@ export function EmailEditor({
                             from={from}
                             phone={phone}
                             pickable={message.editable}
+                            footer={previewFooter(editor.view, message)}
                         />
                         {phone ? <div className="h-20" aria-hidden /> : null}
                     </main>

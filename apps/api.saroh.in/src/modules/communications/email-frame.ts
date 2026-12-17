@@ -103,14 +103,17 @@ export async function businessEmailBrand(
 /**
  * Today's email body (HTML Saroh's code built and escaped) inside the
  * business's frame. Slots (`{{secret_link}}`) pass through untouched.
+ * `footer`: why the customer got it, and a switchable email's stop link.
  */
 export function frameBusinessEmail(
     framing: { brand: EmailBrand; look: EmailLook },
     subject: string,
     bodyHtml: string,
+    footer: { reason?: string; stopUrl?: string } = {},
 ): { html: string; text: string } {
     return renderEmail({
         ...framing,
+        ...footer,
         doc: {
             subject: [{ text: subject || framing.brand.name }],
             blocks: [{ type: "trusted", id: "body", html: bodyHtml }],

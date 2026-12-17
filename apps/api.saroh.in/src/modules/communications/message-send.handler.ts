@@ -8,8 +8,17 @@ import { IssuedInvoicePdf } from "../invoices/issued-invoice-pdf";
 import type { EncryptedSecret } from "../payments/crypto";
 import { decryptSecret } from "../payments/crypto";
 import { stampConfirmedEmail } from "./confirmation-stamp";
+import { emailReason } from "./customer-emails/reasons";
 import { businessEmailBrand, frameBusinessEmail } from "./email-frame";
 import { emailSender } from "./email-sender";
+import {
+    emailStopSecret,
+    stopHeaders,
+    stopLinks,
+    stopToken,
+} from "./email-stop";
+import type { NoticeKind } from "./notice-settings";
+import { isNoticeKind } from "./notice-settings";
 import { commsProviderWorks, flagCommsProvider } from "./provider-keys";
 import type {
     CommsAttachment,
@@ -61,6 +70,11 @@ export interface MessageSendPayload {
      * with its link alone.
      */
     attach?: typeof INVOICE_PDF_ATTACHMENT;
+    /**
+     * The switch a switchable email sits behind (DEC-305): it goes with a
+     * "Stop these emails" link and `List-Unsubscribe` headers for it.
+     */
+    stop?: NoticeKind;
 }
 
 /** The sealed "How to pay us" lines, opened: strings only, or none. */
@@ -137,7 +151,7 @@ export class MessageSendHandler {
 
     /** Bound {@link JobHandler} to register with the {@link JobHandlerRegistry}. */
     readonly handle = async (job: Job): Promise<void> => {
-        const { messageId, deliveryId, link, howToPay, attach } =
+        const { messageId, deliveryId, link, howToPay, attach, stop } =
             job.payload as unknown as MessageSendPayload;
 
         const delivery = await prisma.delivery.findUnique({
@@ -238,8 +252,12 @@ export class MessageSendHandler {
         // a message a person typed goes as typed. The stored body stays the
         // bare email, so what the app shows is unchanged.
         let text: string | undefined;
+        const stopAt =
+            message.channel === "EMAIL" && isNoticeKind(stop)
+                ? this.stopAt(message, stop)
+                : null;
         if (message.channel === "EMAIL" && message.template) {
-            const framed = await this.framed(message, body);
+            const framed = await this.framed(message, body, stopAt?.page);
             body = framed.html;
             text = framed.text;
         }
@@ -272,6 +290,10 @@ export class MessageSendHandler {
                 ...(text ? { text } : {}),
                 credentials,
                 ...(attachments.length > 0 ? { attachments } : {}),
+                ...(stopAt?.oneClick &&
+                provider.takesHeaders?.(providerRow.provider)
+                    ? { headers: stopHeaders(stopAt) }
+                    : {}),
             });
 
             await prisma.delivery.update({
@@ -311,17 +333,52 @@ export class MessageSendHandler {
         await this.stamp(message);
     };
 
-    /** The body in the business's frame; on any failure, the bare body. */
+    /**
+     * A switchable email's stop links (DEC-305); null, logged, with no
+     * secret set: the email then goes without them, never held back.
+     */
+    private stopAt(
+        message: Pick<Message, "id" | "organizationId">,
+        kind: NoticeKind,
+    ): ReturnType<typeof stopLinks> | null {
+        const secret = emailStopSecret();
+        if (!secret) {
+            this.logger.warn(
+                `message.send: EMAIL_STOP_SECRET is not set; message ${message.id} goes without a stop link.`,
+            );
+            return null;
+        }
+        return stopLinks(
+            stopToken(secret, {
+                organizationId: message.organizationId,
+                messageId: message.id,
+                kind,
+            }),
+        );
+    }
+
+    /**
+     * The body in the business's frame, with why they got it and, on a
+     * switchable email, its stop link; on any failure, the bare body.
+     */
     private async framed(
         message: Message,
         body: string,
+        stopUrl?: string,
     ): Promise<{ html: string; text?: string }> {
         try {
             const framing = await businessEmailBrand(
                 prisma,
                 message.organizationId,
             );
-            return frameBusinessEmail(framing, message.subject ?? "", body);
+            const reason = emailReason(
+                message.template ?? "",
+                framing.brand.name,
+            );
+            return frameBusinessEmail(framing, message.subject ?? "", body, {
+                ...(reason ? { reason } : {}),
+                ...(stopUrl ? { stopUrl } : {}),
+            });
         } catch (err) {
             // Never hold an email back for its frame.
             this.logger.warn(

@@ -3,7 +3,9 @@
 // AES-256-GCM crypto round-trips the sealed provider credentials the handler
 // decrypts. The provider is a FakeCommsProvider — no network.
 jest.mock("../../env", () => ({
+    declaredNodeEnv: "test",
     env: {
+        API_PUBLIC_URL: "https://api.example.com",
         PAYMENTS_ENC_KEY:
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     },
@@ -30,6 +32,8 @@ jest.mock("@saroh/database", () => {
                 .fn()
                 .mockResolvedValue({ contactEmail: "owner@example.com" }),
         },
+        site: { findFirst: jest.fn().mockResolvedValue(null) },
+        emailLook: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     return {
         prisma: {
@@ -550,6 +554,89 @@ describe("MessageSendHandler", () => {
             status: "FAILED",
             error: "how to pay missing",
         });
+    });
+
+    it("frames a switchable email with why they got it, Stop these emails and the one-click headers (DEC-305)", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "BACK_IN_STOCK",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle({
+            ...job(),
+            payload: {
+                messageId: "msg_1",
+                deliveryId: "del_1",
+                stop: "BACK_IN_STOCK",
+            },
+        } as unknown as Job);
+
+        const sent = fake.calls[0];
+        expect(sent?.body).toContain(
+            "You&#39;re getting this because you asked Acme Studio to tell you when something is back.",
+        );
+        expect(sent?.body).toMatch(
+            /href="https:\/\/saroh\.app\/stop\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+"/,
+        );
+        expect(sent?.body).toContain("Stop these emails");
+        expect(sent?.headers).toEqual({
+            "List-Unsubscribe": expect.stringMatching(
+                /^<https:\/\/api\.example\.com\/public\/email-stops\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+>$/,
+            ) as unknown,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        });
+    });
+
+    it("an always-on email carries its reason but no stop link or headers", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "BOOKING_CONFIRMED",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL");
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle(job());
+
+        expect(fake.calls[0]?.body).toContain(
+            "You&#39;re getting this because you booked with Acme Studio.",
+        );
+        expect(fake.calls[0]?.body).not.toContain("Stop these emails");
+        expect(fake.calls[0]?.headers).toBeUndefined();
+    });
+
+    it("never gives headers to a provider that doesn't take them; the footer link stays", async () => {
+        deliveryFindUnique.mockResolvedValue({ id: "del_1", status: "QUEUED" });
+        messageFindUnique.mockResolvedValue({
+            ...message,
+            template: "COURSE_ENROLLED",
+        });
+        providerFindUnique.mockResolvedValue(sealedProviderRow());
+        const fake = new FakeCommsProvider("EMAIL", undefined, false);
+        const handler = new MessageSendHandler(
+            new FakeCommsProviderFactory(fake),
+        );
+
+        await handler.handle({
+            ...job(),
+            payload: {
+                messageId: "msg_1",
+                deliveryId: "del_1",
+                stop: "COURSE",
+            },
+        } as unknown as Job);
+
+        expect(fake.calls[0]?.body).toContain("Stop these emails");
+        expect(fake.calls[0]?.headers).toBeUndefined();
     });
 
     it("registers under the message.send job type", () => {

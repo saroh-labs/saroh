@@ -140,6 +140,33 @@ describe("renderEmail", () => {
         );
     });
 
+    it("draws Stop these emails only with an https stop link", () => {
+        const stop = "https://saroh.app/stop/abc.def";
+        const out = renderEmail({
+            look,
+            brand,
+            doc: invoice,
+            details,
+            reason: "You're getting this because you booked with Prana Yoga Studio.",
+            stopUrl: stop,
+        });
+        expect(out.html).toContain(
+            `because you booked with Prana Yoga Studio. <a href="${stop}"`,
+        );
+        expect(out.html).toContain(">Stop these emails</a>");
+        expect(out.text).toContain(`Stop these emails: ${stop}`);
+        for (const bad of [undefined, "javascript:alert(1)", "mailto:a@b.c"]) {
+            const none = renderEmail({
+                look,
+                brand,
+                doc: invoice,
+                stopUrl: bad,
+            });
+            expect(none.html).not.toContain("Stop these emails");
+            expect(none.text).not.toContain("Stop these emails");
+        }
+    });
+
     it("never puts Saroh's mark on a business email, and always on Saroh's", () => {
         expect(
             renderEmail({ look, brand, doc: invoice, details }).html,

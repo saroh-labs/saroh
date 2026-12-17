@@ -16,6 +16,7 @@ import { startingLook } from "@/lib/emails/look-form";
 import {
     LOOK_ONLY,
     previewMessage,
+    stoppedLine,
     subjectWithLabels,
 } from "@/lib/emails/preview";
 import {
@@ -130,6 +131,11 @@ export function EmailDetailScreen({
                         : sends}
                 </Fact>
                 <Fact term="Goes when">{row.goesWhen}</Fact>
+                {stoppedLine(detail.data.stopped) ? (
+                    <Fact term="Stopped">
+                        {stoppedLine(detail.data.stopped)}
+                    </Fact>
+                ) : null}
                 {subject ? (
                     <Fact term="Subject">
                         <SubjectLine parts={subject} />

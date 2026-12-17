@@ -30,6 +30,7 @@ jest.mock("@saroh/database", () => {
         },
         delivery: { create: jest.fn() },
         job: { create: jest.fn() },
+        emailStop: { findUnique: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
         contact: { findUnique: jest.fn() },
         lead: { findUnique: jest.fn() },
@@ -887,9 +888,63 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
             input(link),
         );
         expect(res.status).toBe("SUPPRESSED");
+        expect(messageCreate.mock.calls[0][0].data.suppressReason).toBe(
+            "CONSENT_REVOKED",
+        );
         expect(link).not.toHaveBeenCalled();
         expect(deliveryCreate).not.toHaveBeenCalled();
         expect(jobCreate).not.toHaveBeenCalled();
+    });
+
+    it("a customer who stopped renewal invoices gets none: SUPPRESSED, STOPPED (DEC-305)", async () => {
+        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        stopFind.mockResolvedValue({ id: "stop_1" });
+        const link = jest.fn();
+        const res = await new CommunicationsService().queueTransactional(
+            tx,
+            "org_1",
+            { ...input(link), stopKind: "RENEWAL_INVOICE" },
+        );
+        expect(res.status).toBe("SUPPRESSED");
+        expect(messageCreate.mock.calls[0][0].data).toMatchObject({
+            status: "SUPPRESSED",
+            suppressReason: "STOPPED",
+        });
+        expect(stopFind).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId_address_kind: {
+                        organizationId: "org_1",
+                        address: "asha@example.com",
+                        kind: "RENEWAL_INVOICE",
+                    },
+                },
+            }),
+        );
+        expect(link).not.toHaveBeenCalled();
+        expect(jobCreate).not.toHaveBeenCalled();
+    });
+
+    it("a switchable send not stopped goes with its kind in the job; an always-on one asks nothing", async () => {
+        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        stopFind.mockResolvedValue(null);
+        await new CommunicationsService().queueTransactional(tx, "org_1", {
+            ...input(),
+            stopKind: "OVERDUE_REMINDERS",
+        });
+        expect(jobCreate.mock.calls[0][0].data.payload).toMatchObject({
+            stop: "OVERDUE_REMINDERS",
+        });
+        jest.clearAllMocks();
+        await new CommunicationsService().queueTransactional(
+            tx,
+            "org_1",
+            input(),
+        );
+        expect(stopFind).not.toHaveBeenCalled();
+        expect(jobCreate.mock.calls[0][0].data.payload).not.toHaveProperty(
+            "stop",
+        );
     });
 
     it("needs no marketing opt-in: a GRANTED or absent consent both send", async () => {

@@ -26,6 +26,8 @@ export interface EmailMessageView {
     preview?: EmailDocument | null;
     /** The draft's revision every save carries; 0 before the first. */
     revision: number;
+    /** Why the customer got it, under the footer (design R1). */
+    reason?: string | null;
 }
 
 export interface EmailLookView {
@@ -42,6 +44,11 @@ export interface EmailView {
     label: string;
     messages: EmailMessageView[];
     look: EmailLookView;
+    /**
+     * A switchable email: how many customers stopped it (DEC-305); null or
+     * absent for one that is always on.
+     */
+    stopped?: number | null;
     /** False without `comms:manage`: the editor is opened to look only. */
     canChange: boolean;
 }

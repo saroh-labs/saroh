@@ -80,6 +80,7 @@ export function EmailCanvas({
     from,
     phone,
     pickable,
+    footer,
 }: {
     doc: EmailDocument;
     look: EmailLook;
@@ -93,6 +94,8 @@ export function EmailCanvas({
     /** A phone's screen: one Subject row. */
     phone: boolean;
     pickable: boolean;
+    /** Why they got it, and a stop link (`previewFooter`). */
+    footer?: { reason?: string; stopUrl?: string };
 }) {
     const ring = useRing();
     const part: PreviewPart | null =
@@ -109,6 +112,7 @@ export function EmailCanvas({
         selected: part,
         ring,
         pickable,
+        footer,
     });
 
     const attach = (frame: HTMLIFrameElement) => {

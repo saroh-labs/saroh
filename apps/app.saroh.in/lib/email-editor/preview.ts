@@ -24,6 +24,8 @@ export function previewHtml(input: {
     ring: string;
     /** Clicking picks a part; a read-only email has nothing to pick. */
     pickable: boolean;
+    /** Why they got it, and a switchable email's stop link (`previewFooter`). */
+    footer?: { reason?: string; stopUrl?: string };
 }): string {
     const { doc, look, brand, details } = input;
     const wrapped: EmailDocument = {
@@ -41,7 +43,13 @@ export function previewHtml(input: {
             }</div>`,
         })),
     };
-    const html = renderEmail({ look, brand, details, doc: wrapped })
+    const html = renderEmail({
+        look,
+        brand,
+        details,
+        doc: wrapped,
+        ...input.footer,
+    })
         .html.replace(
             '<tr><td style="padding:4px 4px 20px">',
             '<tr><td data-part="header" style="padding:4px 4px 20px">',

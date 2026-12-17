@@ -11,7 +11,12 @@ import {
     startingLook,
     swatchName,
 } from "./look-form";
-import { previewMessage, rowMessages, subjectWithLabels } from "./preview";
+import {
+    previewMessage,
+    rowMessages,
+    stoppedLine,
+    subjectWithLabels,
+} from "./preview";
 import type { EmailDetail, EmailMessage, LookState } from "./queries";
 
 const STATE: LookState = {
@@ -115,6 +120,31 @@ describe("the preview", () => {
         expect(shown?.subject).toBe("Invoice INV-0142");
         expect(shown?.html).toContain("INV-0142");
         expect(shown?.html).not.toContain("<Yoga>");
+    });
+
+    it("frames it with why they got it, and a stop link only on a switchable email (DEC-305)", () => {
+        const message = {
+            ...DETAIL.messages[0],
+            reason: "You're getting this because you booked with Prana.",
+        };
+        const always = previewMessage(DETAIL, message, STATE.default, "Prana");
+        expect(always?.html).toContain("because you booked with Prana.");
+        expect(always?.html).not.toContain("Stop these emails");
+        const switchable = previewMessage(
+            { ...DETAIL, stopped: 0 },
+            message,
+            STATE.default,
+            "Prana",
+        );
+        expect(switchable?.html).toContain("Stop these emails");
+    });
+
+    it("says how many stopped a switchable email, and nothing for one always on", () => {
+        expect(stoppedLine(null)).toBeNull();
+        expect(stoppedLine(undefined)).toBeNull();
+        expect(stoppedLine(0)).toBe("No customers have stopped these");
+        expect(stoppedLine(1)).toBe("1 customer stopped these");
+        expect(stoppedLine(12)).toBe("12 customers stopped these");
     });
 
     it("draws nothing for an email Saroh writes, whose default is null", () => {

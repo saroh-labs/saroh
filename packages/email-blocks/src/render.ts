@@ -16,7 +16,15 @@ export interface RenderInput {
     details?: Readonly<Record<string, string | null | undefined>>;
     /** Why the customer got this email, under the footer. */
     reason?: string;
+    /**
+     * Where the customer stops this kind of email (an https link): drawn as
+     * "Stop these emails" after the reason. Only switchable emails have one.
+     */
+    stopUrl?: string;
 }
+
+/** The footer link's words on a switchable email. */
+export const STOP_LINK_WORDS = "Stop these emails";
 
 export interface RenderedEmail {
     subject: string;
@@ -47,6 +55,11 @@ export function safeUrl(u: string | null | undefined): string | null {
     if (/^https?:\/\/[^\s"'<>]+$/i.test(v) || /^mailto:[^\s"'<>]+$/i.test(v))
         return v;
     return null;
+}
+
+function httpsOrNull(u: string | undefined): string | null {
+    const v = safeUrl(u);
+    return v && /^https?:/i.test(v) ? v : null;
 }
 
 function detailValue(input: RenderInput, key: string): string {
@@ -346,8 +359,15 @@ function footer(c: Ctx): string {
         ...lines.map(escapeHtml),
         links.join(" · "),
     ].filter(Boolean);
-    const reason = c.input.reason
-        ? `<p style="margin:12px 0 0;font:12px/1.5 ${c.font};color:${MUTED}">${escapeHtml(c.input.reason)}</p>`
+    const stop = httpsOrNull(c.input.stopUrl);
+    const why = [
+        c.input.reason ? escapeHtml(c.input.reason) : "",
+        stop
+            ? `<a href="${escapeHtml(stop)}" style="color:${MUTED}">${STOP_LINK_WORDS}</a>`
+            : "",
+    ].filter(Boolean);
+    const reason = why.length
+        ? `<p style="margin:12px 0 0;font:12px/1.5 ${c.font};color:${MUTED}">${why.join(" ")}</p>`
         : "";
     return `<p style="margin:0;font:13px/1.7 ${c.font};color:${MUTED}">${parts.join("<br>")}</p>${reason}`;
 }
@@ -427,6 +447,9 @@ ${body}
         blocksText(input),
         footerText,
         ...(input.reason ? [input.reason] : []),
+        ...(httpsOrNull(input.stopUrl)
+            ? [`${STOP_LINK_WORDS}: ${httpsOrNull(input.stopUrl)}`]
+            : []),
     ]
         .join("\n\n")
         .replace(/\n{3,}/g, "\n\n")

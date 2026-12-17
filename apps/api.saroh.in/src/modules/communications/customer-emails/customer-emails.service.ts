@@ -44,6 +44,7 @@ import { readStoredDocument } from "./edited-words";
 import type { EmailRowDef, MessageKey } from "./kinds";
 import { EMAIL_GROUPS } from "./kinds";
 import { lookOnlyPreview, SAMPLE_CODE } from "./look-only-preview";
+import { emailReason } from "./reasons";
 
 /** The largest document or Look saved, as JSON. */
 export const MAX_SAVED_BYTES = 100_000;
@@ -208,6 +209,15 @@ export class CustomerEmailsService {
                 editionProfile(ctx.edition ?? "INDIA").defaultZone,
             now: new Date(),
         };
+        // A switchable email: how many customers stopped it (DEC-305).
+        const stopped = row.switch
+            ? await prisma.emailStop.count({
+                  where: {
+                      organizationId: ctx.organizationId,
+                      kind: row.switch,
+                  },
+              })
+            : null;
         const stored = await prisma.emailTemplate.findMany({
             where: {
                 organizationId: ctx.organizationId,
@@ -255,8 +265,11 @@ export class CustomerEmailsService {
                     draft: s ? readStoredDocument(s.id, s.draft) : null,
                     published: s ? readStoredDocument(s.id, s.published) : null,
                     revision: s?.revision ?? 0,
+                    // The footer line the send frames it with (design R1).
+                    reason: emailReason(m.key, sample.business),
                 };
             }),
+            stopped,
             look: await this.lookView(ctx),
             canChange: allows(ctx, "comms:manage"),
         };
@@ -488,10 +501,12 @@ export class CustomerEmailsService {
             parsedLook(savedLook?.draft) ??
             parsedLook(savedLook?.published) ??
             framing.look;
+        const reason = emailReason(message, framing.brand.name);
         const out = renderEmail({
             look,
             brand: framing.brand,
             doc,
+            ...(reason ? { reason } : {}),
             details: sampleDetails(
                 message,
                 sampleCurrency(ctx),

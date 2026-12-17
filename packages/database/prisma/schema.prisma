@@ -582,6 +582,7 @@ model Organization {
   customerNoticeSettings        CustomerNoticeSetting[]
   emailTemplates                EmailTemplate[]
   emailLook                     EmailLook?
+  emailStops                    EmailStop[]
   overdueReminderTiming         OverdueReminderTiming?
   customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
@@ -6936,6 +6937,9 @@ model Message {
   invoiceId String?
   invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   template  String?
+  // Why a SUPPRESSED message wasn't sent: STOPPED (the customer stopped
+  // this kind, DEC-305) or CONSENT_REVOKED. Null on any other.
+  suppressReason String?
 
   // The review invitation this message carried (REVIEW_INVITATION, D11).
   // Its deliveries say whether the invitation went: only one the provider
@@ -9098,6 +9102,23 @@ model EmailLook {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// A customer stopped one kind of switchable email from this business
+// (DEC-305, RFC 8058): its "Stop these emails" link or one-click header.
+// `address` is lower-cased; `kind` a NoticeKind. Undo deletes the row.
+model EmailStop {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  address String
+  kind    String
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, address, kind])
+  @@index([organizationId, kind])
 }
 
 model CustomerNoticeSetting {

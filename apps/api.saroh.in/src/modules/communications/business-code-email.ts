@@ -3,6 +3,7 @@ import type { EmailDocument } from "@saroh/email-blocks";
 import { renderEmail } from "@saroh/email-blocks";
 
 import { decryptSecret } from "../payments/crypto";
+import { emailReason } from "./customer-emails/reasons";
 import { businessEmailBrand } from "./email-frame";
 import { emailSender } from "./email-sender";
 import { DefaultCommsProviderFactory } from "./providers/provider.factory";
@@ -71,6 +72,7 @@ export function businessCodeEmail(
 ) {
     return renderEmail({
         ...framing,
+        reason: emailReason("SIGN_IN_CODE", framing.brand.name) ?? undefined,
         doc: businessCodeDocument(details.businessName, details.minutes),
         details: { code: details.code },
     });

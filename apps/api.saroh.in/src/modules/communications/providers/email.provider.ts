@@ -32,7 +32,8 @@ const RESEND_API = "https://api.resend.com";
  * SENDGRID and SMTP are reached here through a relay speaking this same
  * shape, and nothing says a relay passes attachments on — one that
  * rejected the field would fail the send — so they send the message alone,
- * its link to the invoice as before.
+ * its link to the invoice as before. Extra headers (DEC-305's
+ * `List-Unsubscribe`) go to RESEND alone, as `headers`, for the same reason.
  *
  * SECURITY: on any non-2xx the error is SANITIZED to the HTTP status only —
  * never the Authorization header, the api key, or the raw provider body.
@@ -49,6 +50,10 @@ export class EmailCommsProvider implements CommsProvider {
     }
 
     takesAttachments(provider: string): boolean {
+        return this.attaching.includes(provider);
+    }
+
+    takesHeaders(provider: string): boolean {
         return this.attaching.includes(provider);
     }
 
@@ -115,6 +120,7 @@ export class EmailCommsProvider implements CommsProvider {
             text,
             credentials,
             attachments,
+            headers,
         } = input;
 
         const { apiKey, baseUrl } = credentials as {
@@ -143,6 +149,9 @@ export class EmailCommsProvider implements CommsProvider {
                     subject: subject ?? "",
                     html: body,
                     ...(text ? { text } : {}),
+                    ...(headers && Object.keys(headers).length > 0
+                        ? { headers }
+                        : {}),
                     ...(attachments && attachments.length > 0
                         ? {
                               attachments: attachments.map((a) => ({

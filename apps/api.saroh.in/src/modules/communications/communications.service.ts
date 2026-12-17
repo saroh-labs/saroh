@@ -50,11 +50,13 @@ import {
 } from "./email-sender";
 import type { EmailSetup } from "./email-setup";
 import { readEmailSetup } from "./email-setup";
+import { stopKindOf, STOPPED, stopped } from "./email-stop";
 import type { MessageSendPayload } from "./message-send.handler";
 import {
     INVOICE_PDF_ATTACHMENT,
     MESSAGE_SEND_TYPE,
 } from "./message-send.handler";
+import type { NoticeKind } from "./notice-settings";
 import { assertCommsKeysAccepted } from "./provider-keys";
 import type { CommsProviderFactory } from "./providers/provider.port";
 import {
@@ -135,6 +137,12 @@ export interface TransactionalSend {
      * An invoice's come from its `vars`.
      */
     details?: Readonly<Record<string, string>>;
+    /**
+     * The switch this send sits behind when its template is also always on
+     * (a renewal invoice, an overdue reminder): then the customer can stop
+     * it (DEC-305). A template only ever behind a switch needs none here.
+     */
+    stopKind?: NoticeKind | null;
     /** The invoice it is about, recorded on the Message. */
     invoiceId?: string;
     /**
@@ -875,6 +883,8 @@ export class CommunicationsService {
      * - A REVOKED email consent still suppresses it: a SUPPRESSED Message is
      *   written for the record, with no delivery and no job, and the secret
      *   link is never made. No marketing opt-in is asked (default 10).
+     * - So does a stop: the customer stopped this switchable kind from this
+     *   business (DEC-305), `suppressReason` STOPPED.
      * - Otherwise Message + Delivery + `message.send` Job, as any send. A
      *   secret link is sealed into the job's payload (AES-256-GCM, the
      *   credentials' key) and put into the email only when the job hands it
@@ -937,9 +947,18 @@ export class CommunicationsService {
                   select: { status: true },
               })
             : null;
-        if (consent?.status === "REVOKED") {
+        // The customer stopped this kind from this business (DEC-305).
+        const stopKind = stopKindOf(input.template, input.stopKind);
+        const suppressReason =
+            consent?.status === "REVOKED"
+                ? "CONSENT_REVOKED"
+                : stopKind &&
+                    (await stopped(tx, organizationId, to.address, stopKind))
+                  ? STOPPED
+                  : null;
+        if (suppressReason) {
             const suppressed = await tx.message.create({
-                data: { ...base, status: "SUPPRESSED" },
+                data: { ...base, status: "SUPPRESSED", suppressReason },
             });
             return {
                 id: suppressed.id,
@@ -970,6 +989,7 @@ export class CommunicationsService {
             ...(input.attachInvoicePdf && input.invoiceId
                 ? { attach: INVOICE_PDF_ATTACHMENT }
                 : {}),
+            ...(stopKind ? { stop: stopKind } : {}),
         };
         await tx.job.create({
             data: {

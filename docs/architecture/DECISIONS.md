@@ -3917,3 +3917,11 @@ yearly offer price
 
 - Decision: campaigns, lists, segments and a free drag-and-drop email editor are a separate Saroh tool, planned and designed on their own (its own canvas), not part of the Emails module (DEC-303).
 - Build our own. Notifuse is a reference for ideas only: from v40 it is BSL 1.1 (a paid key for more than three workspaces and for white-label). MIT email-builder libraries may be used where they fit.
+
+## DEC-305 Switchable customer emails can be stopped; every business email says why it came
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026)
+
+- Decision: every email a business sends its customers carries one quiet footer line saying why it came ("You're getting this because you booked with Prana Yoga Studio."), worded per message kind beside the kinds (`customer-emails/reasons.ts`); the app's previews draw the same line.
+- Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
+- The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.

@@ -67,6 +67,8 @@ export interface EmailMessage {
      */
     preview?: EmailDocument | null;
     revision: number;
+    /** Why the customer got it, under the footer (design R1). */
+    reason?: string | null;
 }
 
 export interface LookState {
@@ -83,6 +85,11 @@ export interface EmailDetail {
     label: string;
     messages: EmailMessage[];
     look: LookState;
+    /**
+     * A switchable email: how many customers stopped it (DEC-305); null or
+     * absent for one that is always on.
+     */
+    stopped?: number | null;
 }
 
 /** Who a business's emails are from (`email-sender.ts`). */

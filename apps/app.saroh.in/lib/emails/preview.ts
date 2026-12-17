@@ -14,6 +14,30 @@ export const LOOK_ONLY =
 export const sentDocument = (m: EmailMessage): EmailDocument | null =>
     m.published ?? m.default ?? m.preview ?? null;
 
+/** Where a preview's "Stop these emails" points: each send signs its own. */
+export const SAMPLE_STOP_URL = "https://example.com/stop";
+
+/**
+ * The footer a send frames a message with: why they got it, and on a
+ * switchable email (DEC-305) its stop link.
+ */
+export function previewFooter(
+    detail: { stopped?: number | null },
+    message: { reason?: string | null },
+): { reason?: string; stopUrl?: string } {
+    return {
+        ...(message.reason ? { reason: message.reason } : {}),
+        ...(detail.stopped != null ? { stopUrl: SAMPLE_STOP_URL } : {}),
+    };
+}
+
+/** "3 customers stopped these"; null for an email that is always on. */
+export function stoppedLine(stopped: number | null | undefined): string | null {
+    if (stopped == null) return null;
+    if (stopped === 0) return "No customers have stopped these";
+    return `${stopped} ${stopped === 1 ? "customer" : "customers"} stopped these`;
+}
+
 /** One message as a customer gets it, in `look`, with its sample details. */
 export function previewMessage(
     detail: EmailDetail,
@@ -34,6 +58,7 @@ export function previewMessage(
         details: Object.fromEntries(
             message.details.map((d) => [d.key, d.sample]),
         ),
+        ...previewFooter(detail, message),
     });
     return { subject, html };
 }
