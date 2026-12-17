@@ -214,7 +214,14 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
                 ? `<p style="margin:0 0 16px;font:14px/1.6 ${c.font}">${socialsHtml(c)}</p>`
                 : "";
         case "trusted":
-            return b.html;
+            // Saroh's own HTML carries no type: give it the look's font,
+            // body colour and link colour, as the other blocks have.
+            return `<div style="font:16px/1.6 ${c.font};color:${BODY}">${b.html
+                .replace(/<p>/gi, '<p style="margin:0 0 16px">')
+                .replace(
+                    /<a (?![^>]*\bstyle=)/gi,
+                    `<a style="color:${c.link}" `,
+                )}</div>`;
     }
 }
 

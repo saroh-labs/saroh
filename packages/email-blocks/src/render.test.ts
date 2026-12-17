@@ -171,8 +171,8 @@ describe("renderEmail", () => {
             ],
         };
         const out = renderEmail({ look, brand, doc });
-        expect(out.html).toContain(
-            '<a href="https://x.example.com">See it</a>',
+        expect(out.html).toMatch(
+            /<div style="font:16px\/1\.6 [^"]+"><p style="margin:0 0 16px">Hi Meera,<\/p><p style="margin:0 0 16px"><a style="color:#[0-9A-Fa-f]{6}" href="https:\/\/x\.example\.com">See it<\/a>/,
         );
         expect(out.text).toContain("See it (https://x.example.com)");
     });

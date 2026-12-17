@@ -46,8 +46,7 @@ const GROUPS: { label: string; sections: Section[] }[] = [
             {
                 id: "service",
                 label: "Email service",
-                href: "/settings/integrations",
-                leaves: true,
+                href: "/emails/sender#email-service",
             },
         ],
     },
@@ -75,7 +74,8 @@ export function EmailsFrame({ children }: { children: ReactNode }) {
 
     return (
         <PageContainer width="full">
-            <div className="flex flex-col gap-5">
+            {/* PageHeader's own mb-8 is the gap under the header. */}
+            <div className="flex flex-col">
                 <EmailsHeader />
                 <div className="grid min-w-0 gap-5 min-[760px]:grid-cols-[220px_minmax(0,1fr)] min-[760px]:gap-8">
                     <nav

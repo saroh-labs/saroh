@@ -27,6 +27,7 @@ export function EmailServiceCard({
     const name = key ? commsProviderName(key) : "Email service";
     return (
         <section
+            id="email-service"
             aria-labelledby={id}
             className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
         >

@@ -54,7 +54,7 @@ export function EmailsHeader() {
     const connected = data?.provider.connected;
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
             <PageHeader
                 title="Emails"
                 holdsData="description"
@@ -109,6 +109,7 @@ export function EmailsHeader() {
             />
             {data && !connected ? (
                 <Notice
+                    className="-mt-4 mb-8"
                     tone="warning"
                     action={
                         data.canChange ? (
