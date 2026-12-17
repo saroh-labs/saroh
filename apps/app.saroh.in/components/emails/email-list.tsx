@@ -293,9 +293,7 @@ export function EmailListView({ list }: { list: List }) {
             <div className="flex flex-col gap-4 min-[760px]:hidden">
                 {shown.map((group) => (
                     <section key={group.label} aria-label={group.label}>
-                        <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            {group.label}
-                        </h2>
+                        <h2 className="label px-1 pb-1.5">{group.label}</h2>
                         <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
                             {group.rows.map((row) => {
                                 const line = phoneWordingLine(row);

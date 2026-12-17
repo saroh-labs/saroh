@@ -94,9 +94,7 @@ export function EmailsFrame({ children }: { children: ReactNode }) {
                                     key={g.label}
                                     className="flex flex-col gap-0.5"
                                 >
-                                    <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                                        {g.label}
-                                    </p>
+                                    <p className="label px-3 pb-1">{g.label}</p>
                                     {g.sections.map((s) => {
                                         const on = s.id === here;
                                         return (

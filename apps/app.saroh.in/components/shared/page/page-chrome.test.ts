@@ -35,6 +35,11 @@ const rel = (file: string) => path.relative(SHELL, file) || ".";
  * above them, so the page file names no width. Each says where it is drawn.
  */
 const DRAWN_ELSEWHERE: Record<string, string> = {
+    // `EmailsFrame` draws the Emails pages' `PageContainer`, full width.
+    emails: "full",
+    "emails/[key]": "full",
+    "emails/look": "full",
+    "emails/sender": "full",
     // `EditorShell` draws the page's one <main>, edge to edge.
     "billing/plans/[planId]/edit": "full",
     "class-packs/[packId]/edit": "full",

@@ -4,6 +4,7 @@ import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { Notice } from "@saroh/ui/notice";
+import { PageHeader } from "@saroh/ui/page-header";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { Pencil } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -51,60 +52,58 @@ export function EmailsHeader() {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <h1
-                    data-ph-unmask=""
-                    className="text-2xl font-semibold tracking-tight"
-                >
-                    Emails
-                </h1>
-                {from ? (
-                    <p
-                        data-ph-mask=""
-                        className="min-w-0 text-sm text-muted-foreground"
-                    >
-                        {[
+            <PageHeader
+                title="Emails"
+                holdsData="description"
+                description={
+                    from ? (
+                        [
                             "From",
                             from.fromName,
                             from.replyTo && `· ${from.replyTo}`,
                         ]
                             .filter(Boolean)
-                            .join(" ")}
-                    </p>
-                ) : sender.isPending ? (
-                    <Skeleton aria-hidden className="h-4 w-56" />
-                ) : null}
-                {connected ? (
-                    <Badge variant="success">
-                        {data.provider.name
-                            ? `Sending through ${data.provider.name}`
-                            : "Sending through your email service"}
-                    </Badge>
-                ) : null}
-                <div className="flex flex-wrap gap-2 min-[760px]:ml-auto">
-                    {key && data?.canChange ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            aria-busy={
-                                actions.busy === `test:${key}` || undefined
-                            }
-                            disabled={actions.busy !== null}
-                            onClick={() => void actions.sendTest(key)}
-                        >
-                            Send test
-                        </Button>
-                    ) : null}
-                    {key ? (
-                        <Button asChild variant="outline">
-                            <IntentLink href={editorHref(key)}>
-                                <Pencil aria-hidden />
-                                Open editor
-                            </IntentLink>
-                        </Button>
-                    ) : null}
-                </div>
-            </div>
+                            .join(" ")
+                    ) : sender.isPending ? (
+                        <Skeleton aria-hidden className="h-4 w-56" />
+                    ) : undefined
+                }
+                badge={
+                    connected ? (
+                        <Badge variant="success">
+                            {data.provider.name
+                                ? `Sending through ${data.provider.name}`
+                                : "Sending through your email service"}
+                        </Badge>
+                    ) : undefined
+                }
+                actions={
+                    key ? (
+                        <>
+                            {data?.canChange ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    aria-busy={
+                                        actions.busy === `test:${key}` ||
+                                        undefined
+                                    }
+                                    disabled={actions.busy !== null}
+                                    onClick={() => void actions.sendTest(key)}
+                                >
+                                    Send test
+                                </Button>
+                            ) : null}
+                            <Button asChild variant="outline">
+                                <IntentLink href={editorHref(key)}>
+                                    <Pencil aria-hidden />
+                                    Open editor
+                                </IntentLink>
+                            </Button>
+                        </>
+                    ) : undefined
+                }
+            />
             {data && !connected ? (
                 <Notice
                     tone="warning"

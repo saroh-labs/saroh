@@ -175,9 +175,10 @@ export function RunsEditor({
         if (!editor) return;
         const now = JSON.stringify(read(editor.getJSON()));
         if (now !== JSON.stringify(value)) {
-            editor.commands.setContent(paragraphsToTip(value), {
-                emitUpdate: false,
-            });
+            editor
+                .chain()
+                .setContent(paragraphsToTip(value), { emitUpdate: false })
+                .run();
         }
     });
 
