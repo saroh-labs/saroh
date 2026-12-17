@@ -19,7 +19,8 @@
   is still `PENDING` (`CANCELLED`, below).
 - **Lanes** (18 Nov 2026, GC-04). The worker runs one poll loop per lane
   (`JOB_LANES` in `job-queue.port.ts`), each claiming only its own types:
-  `calendar` takes `calendar.*`, `main` everything else. A job that waits
+  `calendar` takes `calendar.*`, `messages` takes `messages.*` (DEC-306),
+  `main` everything else. A job that waits
   on an outside service many times per business (Google Calendar's busy
   reads, every ten minutes per person) gets its own lane, so a slow
   provider delays only itself, never a payment webhook or a customer's
@@ -29,7 +30,7 @@
 - **Long schedules.** A type whose failures are an outside service's
   outage retries on `RETRY_SCHEDULES` (minutes to hours) with its own
   `maxAttempts`, not the 5-minute backoff: `webhook.process`,
-  `webhooks.deliver`, and `calendar.sync` (1, 5, 15, 60, 240 minutes, six
+  `messages.webhook`, `webhooks.deliver`, and `calendar.sync` (1, 5, 15, 60, 240 minutes, six
   tries, each wait spread by up to a fifth either way so a bulk change
   that met a rate limit doesn't return at once). The handler tells a
   person once when the last try fails, where someone is waiting on it.
@@ -145,6 +146,7 @@ waits while holding one.
 | `job-chain:invoice.overdue-remind`        | Leaving one waiting run of the overdue reminder sweep (automatic notices U20), as the manager link sweep does                                                                                                                                                                                                                            | `invoices/overdue-remind.handler.ts` (`schedule`)                                                  |
 | `job-chain:messaging.wallet-sweep`        | Leaving one waiting run of the messaging wallet sweep (#1240): stale WhatsApp holds given back, expired balances zeroed, as the manager link sweep does                                                                                                                                                                                  | `messaging/wallet-sweep.handler.ts` (`schedule`)                                                   |
 | `job-chain:ai.retention`                  | Leaving one waiting run of Ask AI's daily history sweep (DEC-220), as the manager link sweep does                                                                                                                                                                                                                                        | `ai/history/retention.job.ts` (`schedule`)                                                         |
+| `job-chain:messages.inbox-retention`      | Leaving one waiting run of the daily sweep of stored WhatsApp webhook changes past 7 days (DEC-306 U1), as the manager link sweep does                                                                                                                                                                                                   | `messages/webhook/inbox-retention.job.ts` (`schedule`)                                             |
 | `plan-meter:<organizationId>:<limitKey>`  | Writes that add to one plan limit (a product, a booking…)                                                                                                                                                                                                                                                                                | `billing/metering.service.ts` (`lockMeter`, U13)                                                   |
 | `ask-ai-turn-start`                       | Every Ask AI turn start, while it checks the allowance, the business's and Saroh's day, and running turns, then writes its RUNNING row (one lock for all businesses, so Saroh's day can't be over-reserved)                                                                                                                              | `ai/access/ask-ai-access.ts` (`admit`, plan 2026-11-13-001 U7)                                     |
 | `job-chain:ai.spend-alarm`                | Leaving one waiting run of Ask AI's spend alarm (U8), as the manager link sweep does                                                                                                                                                                                                                                                     | `ai/ops/alarm-chain.ts` (`schedule`)                                                               |

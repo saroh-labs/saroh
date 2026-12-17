@@ -1,15 +1,59 @@
+import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Module } from "@nestjs/common";
 
+import { env } from "../../env";
+import { JobHandlerRegistry } from "../jobs/job-handler.registry";
+import { JobsModule } from "../jobs/jobs.module";
 import { waGraphProvider } from "./meta/provider";
 import { WA_GRAPH } from "./meta/wa-graph.port";
+import {
+    MESSAGES_WEBHOOK_TYPE,
+    MessagesWebhookApplyHandler,
+} from "./webhook/apply.handler";
+import {
+    INBOX_RETENTION_TYPE,
+    InboxRetentionJob,
+} from "./webhook/inbox-retention.job";
+
+/** How often a stopped inbox sweep chain is looked for and restarted. */
+const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Messages (DEC-306): a business's own WhatsApp, and later its other
- * channels, in one shared inbox. U0 holds the Graph port; routes arrive
- * with their units.
+ * channels, in one shared inbox. Holds the Graph port and the webhook
+ * pipeline (U1: the stored changes' job and their 7-day sweep); routes
+ * arrive with their units.
  */
 @Module({
-    providers: [waGraphProvider],
+    imports: [JobsModule],
+    providers: [
+        waGraphProvider,
+        MessagesWebhookApplyHandler,
+        InboxRetentionJob,
+    ],
     exports: [WA_GRAPH],
 })
-export class MessagesModule {}
+export class MessagesModule implements OnModuleInit, OnModuleDestroy {
+    private chainCheck?: ReturnType<typeof setInterval>;
+
+    constructor(
+        private readonly registry: JobHandlerRegistry,
+        private readonly apply: MessagesWebhookApplyHandler,
+        private readonly retention: InboxRetentionJob,
+    ) {}
+
+    async onModuleInit(): Promise<void> {
+        this.registry.register(MESSAGES_WEBHOOK_TYPE, this.apply.handle);
+        this.registry.register(INBOX_RETENTION_TYPE, this.retention.handle);
+        if (env.NODE_ENV === "test") return;
+        await this.retention.ensureScheduled();
+        this.chainCheck = setInterval(() => {
+            void this.retention.ensureScheduled();
+        }, CHAIN_CHECK_MS);
+        this.chainCheck.unref();
+    }
+
+    onModuleDestroy(): void {
+        if (this.chainCheck) clearInterval(this.chainCheck);
+    }
+}
