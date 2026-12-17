@@ -20,7 +20,7 @@ const OFF =
     "font-medium text-muted-foreground hover:bg-muted hover:text-foreground active:bg-accent-active";
 const ON = "bg-muted font-semibold text-foreground";
 
-type SectionId = "list" | "look" | "sender";
+type SectionId = "overview" | "list" | "look" | "sender";
 
 interface Section {
     id: SectionId | "service";
@@ -30,8 +30,14 @@ interface Section {
     leaves?: boolean;
 }
 
-/** The area's map (DEC-303). Overview is left out until it is built. */
-const GROUPS: { label: string; sections: Section[] }[] = [
+/** The area's map (DEC-303): Overview on its own, then the two groups. */
+const GROUPS: { label: string | null; sections: Section[] }[] = [
+    {
+        label: null,
+        sections: [
+            { id: "overview", label: "Overview", href: "/emails/overview" },
+        ],
+    },
     {
         label: "Emails",
         sections: [
@@ -54,6 +60,7 @@ const GROUPS: { label: string; sections: Section[] }[] = [
 
 /** Which section the address is; one email (`/emails/<key>`) is the list's. */
 export function sectionOf(pathname: string): SectionId {
+    if (pathname.startsWith("/emails/overview")) return "overview";
     if (pathname.startsWith("/emails/look")) return "look";
     if (pathname.startsWith("/emails/sender")) return "sender";
     return "list";
@@ -62,7 +69,7 @@ export function sectionOf(pathname: string): SectionId {
 /**
  * The Emails area's frame (DEC-303, built like the Website area's): the
  * header, the desk's 220px section list and the content; on a phone the
- * sections are one row of pills (Emails · Look · Sending) under the
+ * sections are one row of pills (Overview · Emails · Look · Sending) under the
  * header. Drawn at once; the header's facts and the list's count come with
  * their reads.
  */
@@ -85,10 +92,14 @@ export function EmailsFrame({ children }: { children: ReactNode }) {
                         <div className="sticky top-[77px] flex flex-col gap-4">
                             {GROUPS.map((g) => (
                                 <div
-                                    key={g.label}
+                                    key={g.label ?? "top"}
                                     className="flex flex-col gap-0.5"
                                 >
-                                    <p className="label px-3 pb-1">{g.label}</p>
+                                    {g.label ? (
+                                        <p className="label px-3 pb-1">
+                                            {g.label}
+                                        </p>
+                                    ) : null}
                                     {g.sections.map((s) => {
                                         const on = s.id === here;
                                         return (
@@ -131,6 +142,11 @@ export function EmailsFrame({ children }: { children: ReactNode }) {
                                 label="Emails sections"
                                 value={here}
                                 items={[
+                                    {
+                                        value: "overview",
+                                        label: "Overview",
+                                        href: "/emails/overview",
+                                    },
                                     {
                                         value: "list",
                                         label:

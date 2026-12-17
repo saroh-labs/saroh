@@ -60,7 +60,7 @@ import { prisma } from "@saroh/database";
 import type { CredentialCheck } from "../../common/providers/provider-attention";
 import { LIST_LIMIT } from "../../common/store-list-query";
 import type { OrganizationContext } from "../../common/types/organization-context";
-import { decryptSecret } from "../payments/crypto";
+import { decryptSecret, encryptSecret } from "../payments/crypto";
 import { CommunicationsService } from "./communications.service";
 import { renderReviewInvitation } from "./transactional";
 
@@ -1142,5 +1142,73 @@ describe("CommunicationsService.queueTransactional — review invitation", () =>
             ),
         ).rejects.toThrow("There's no email address to send this to.");
         expect(messageCreate).not.toHaveBeenCalled();
+    });
+});
+
+describe("CommunicationsService.setEmailWebhookSecret (Resend delivery reports)", () => {
+    const WHSEC = `whsec_${Buffer.from("a-test-signing-key-of-some-length").toString("base64")}`;
+    beforeEach(() => jest.clearAllMocks());
+
+    function resendRow(credentials: Record<string, string>) {
+        const sealed = encryptSecret(JSON.stringify(credentials));
+        return {
+            id: "cp_1",
+            organizationId: "org_1",
+            channel: "EMAIL",
+            provider: "RESEND",
+            status: "CONNECTED",
+            fromAddress: "hello@example.com",
+            attentionReason: null,
+            attentionAt: null,
+            encryptedCredentials: sealed.ciphertext,
+            credentialsIv: sealed.iv,
+            credentialsAuthTag: sealed.authTag,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        };
+    }
+
+    it("seals the secret beside the keys, keeping the keys, and never echoes it", async () => {
+        providerFindUnique.mockResolvedValue(resendRow({ apiKey: SECRET }));
+        providerUpdate.mockImplementation(
+            ({ data }: { data: Record<string, string> }) =>
+                Promise.resolve({ ...resendRow({}), ...data }),
+        );
+        const out = await new CommunicationsService().setEmailWebhookSecret(
+            ctx(),
+            WHSEC,
+        );
+        const data = providerUpdate.mock.calls[0][0].data;
+        const opened = JSON.parse(
+            decryptSecret({
+                ciphertext: data.encryptedCredentials,
+                iv: data.credentialsIv,
+                authTag: data.credentialsAuthTag,
+            }),
+        );
+        expect(opened).toEqual({ apiKey: SECRET, webhookSecret: WHSEC });
+        expect(JSON.stringify(out)).not.toContain(WHSEC);
+        expect(out.reports?.on).toBe(true);
+    });
+
+    it("refuses what isn't a signing secret, and a business without Resend", async () => {
+        const service = new CommunicationsService();
+        await expect(
+            service.setEmailWebhookSecret(ctx(), "re_not_a_secret"),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        providerFindUnique.mockResolvedValue(null);
+        await expect(
+            service.setEmailWebhookSecret(ctx(), WHSEC),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(providerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("needs comms:manage", async () => {
+        await expect(
+            new CommunicationsService().setEmailWebhookSecret(
+                ctx({ role: "MEMBER", actions: new Set() }),
+                WHSEC,
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
     });
 });

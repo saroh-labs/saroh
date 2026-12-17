@@ -1,0 +1,52 @@
+import type { SendStatus } from "./queries";
+
+/**
+ * What a send's state says to the merchant (Emails › Recent sends and
+ * Overview): the badge's words and its tone. "Sent" means handed to the
+ * email service; "Delivered" only once the service reports it.
+ */
+export interface SendWords {
+    label: string;
+    variant:
+        | "default"
+        | "success"
+        | "destructive"
+        | "warning"
+        | "neutral"
+        | "outline";
+}
+
+const WORDS: Record<SendStatus, SendWords> = {
+    QUEUED: { label: "Going out", variant: "outline" },
+    SENT: { label: "Sent", variant: "default" },
+    DELAYED: { label: "Delayed", variant: "warning" },
+    DELIVERED: { label: "Delivered", variant: "success" },
+    BOUNCED: { label: "Bounced", variant: "destructive" },
+    COMPLAINED: { label: "Marked as spam", variant: "destructive" },
+    FAILED: { label: "Failed", variant: "destructive" },
+    // Their email consent is off: they unsubscribed, or an address bounced.
+    SUPPRESSED: { label: "Not sent: emails off for them", variant: "neutral" },
+    CANCELLED: { label: "Not sent: a newer one went", variant: "neutral" },
+};
+
+/** The words for `status`; one this screen doesn't know reads as Sent. */
+export function sendWords(status: string): SendWords {
+    return Object.prototype.hasOwnProperty.call(WORDS, status)
+        ? WORDS[status as SendStatus]
+        : WORDS.SENT;
+}
+
+/**
+ * Why nothing is listed, or what to know above the list: an email that is
+ * switched off, or a business with no email service, writes no send at all.
+ */
+export function noSendsNote(
+    switchedOff: boolean,
+    connected: boolean,
+): string | null {
+    if (!connected) {
+        return "Not sent: no email service is connected. Connect one in Sending › Email service.";
+    }
+    if (switchedOff) return "Not sent: this email is switched off.";
+    return null;
+}

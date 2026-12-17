@@ -16,7 +16,9 @@ import { rowMessages } from "./preview";
 import {
     emailDetailRead,
     emailListRead,
+    emailOverviewRead,
     emailSenderRead,
+    emailSendsRead,
     emailsKeys,
 } from "./queries";
 
@@ -33,6 +35,20 @@ export function useEmailDetail(key: string | null) {
         // Stepping between emails keeps the last one up until the next lands.
         placeholderData: keepPreviousData,
     });
+}
+
+/** One page of an email's recent sends; `cursor` names the page. */
+export function useEmailSends(key: string, cursor?: string) {
+    return useQuery(
+        emailSendsRead.options(useOrgId(), {
+            key,
+            ...(cursor ? { cursor } : {}),
+        }),
+    );
+}
+
+export function useEmailOverview() {
+    return useQuery(emailOverviewRead.options(useOrgId(), {}));
 }
 
 export function useEmailSender() {

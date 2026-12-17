@@ -40,6 +40,11 @@ import { readAccountUpdates, writeAccountUpdates } from "./account-updates";
 import { contactNoticeAddress } from "./contact-address";
 import { invoiceDetails, isEditableMessage } from "./customer-emails/defaults";
 import { editedWords } from "./customer-emails/edited-words";
+import {
+    emailReports,
+    isWebhookSecret,
+    storedWebhookSecret,
+} from "./email-events";
 import { emailRoute } from "./email-route";
 import type { EmailSender } from "./email-sender";
 import {
@@ -55,6 +60,7 @@ import type { MessageSendPayload } from "./message-send.handler";
 import {
     INVOICE_PDF_ATTACHMENT,
     MESSAGE_SEND_TYPE,
+    openCommsCredentials,
 } from "./message-send.handler";
 import type { NoticeKind } from "./notice-settings";
 import { assertCommsKeysAccepted } from "./provider-keys";
@@ -208,6 +214,12 @@ export interface RedactedCommsProvider {
      * entered again.
      */
     attention: ProviderAttention | null;
+    /**
+     * A Resend email connection's delivery reports (`email-events.ts`):
+     * the URL to paste into Resend and whether its signing secret is
+     * saved. Listed only; null on any other connection.
+     */
+    reports?: { url: string | null; on: boolean } | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -217,6 +229,14 @@ export interface QueueMessageResult {
     id: string;
     status: string;
     channel: string;
+}
+
+function badWebhookSecret(): BadRequestException {
+    return new BadRequestException({
+        message:
+            "That isn't a Resend signing secret. Copy it from the webhook in Resend; it starts with whsec_.",
+        field: "webhookSecret",
+    });
 }
 
 /** Strip every secret/encrypted field — only the safe columns survive. */
@@ -296,6 +316,30 @@ export class CommunicationsService {
         }
 
         const credentials = this.normalizeCredentials(input.credentials);
+        // Resend's delivery-report secret: checked when given, else the one
+        // saved with the Resend keys before is kept, so new keys don't
+        // quietly stop the reports.
+        if (channel === "EMAIL" && provider === "RESEND") {
+            if ("webhookSecret" in credentials) {
+                if (!isWebhookSecret(credentials.webhookSecret)) {
+                    throw badWebhookSecret();
+                }
+            } else {
+                const before = await prisma.communicationProvider.findUnique({
+                    where: {
+                        organizationId_channel: {
+                            organizationId: ctx.organizationId,
+                            channel,
+                        },
+                    },
+                });
+                const kept =
+                    before?.provider === "RESEND"
+                        ? storedWebhookSecret(before)
+                        : null;
+                if (kept) credentials.webhookSecret = kept;
+            }
+        }
         // A relay address would skip the key check below and save as
         // connected unchecked (04 S12); the screens never send one, so the
         // API takes none either. A row saved with one before keeps working.
@@ -403,7 +447,50 @@ export class CommunicationsService {
             where: { organizationId: ctx.organizationId },
             orderBy: { createdAt: "desc" },
         });
-        return rows.map(redact);
+        return rows.map((row) => ({
+            ...redact(row),
+            reports: row.channel === "EMAIL" ? emailReports(row, ctx) : null,
+        }));
+    }
+
+    /**
+     * Save (or, with null, remove) the signing secret of the business's
+     * Resend webhook (`email-events.ts`), sealed with its keys; the keys
+     * stay as they are. `comms:manage`. 409 with no Resend connection.
+     */
+    async setEmailWebhookSecret(
+        ctx: OrganizationContext,
+        secret: string | null,
+    ): Promise<RedactedCommsProvider> {
+        authorize(ctx, "comms:manage");
+        const value = secret?.trim() ? secret.trim() : null;
+        if (value !== null && !isWebhookSecret(value)) throw badWebhookSecret();
+        const row = await prisma.communicationProvider.findUnique({
+            where: {
+                organizationId_channel: {
+                    organizationId: ctx.organizationId,
+                    channel: "EMAIL",
+                },
+            },
+        });
+        if (row?.provider !== "RESEND" || !sendable(row)) {
+            throw new ConflictException(
+                "Connect Resend first, then add its webhook.",
+            );
+        }
+        const { webhookSecret: _old, ...keys } = openCommsCredentials(row);
+        const sealed = encryptSecret(
+            JSON.stringify(value ? { ...keys, webhookSecret: value } : keys),
+        );
+        const saved = await prisma.communicationProvider.update({
+            where: { id: row.id },
+            data: {
+                encryptedCredentials: sealed.ciphertext,
+                credentialsIv: sealed.iv,
+                credentialsAuthTag: sealed.authTag,
+            },
+        });
+        return { ...redact(saved), reports: emailReports(saved, ctx) };
     }
 
     /**

@@ -35,9 +35,9 @@ import { EmailRowMenu, editorHref } from "./email-row-menu";
 import { SubjectLine } from "./subject-line";
 import { useEmailSwitch } from "./use-email-switch";
 
-/** Desk columns: Email, Goes when, On, Wording, Last edited, ⋯. */
+/** Desk columns: Email, Goes when, On, Wording, Last sent, Last edited, ⋯. */
 const COLS =
-    "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.8fr)_84px_72px_minmax(0,1fr)_36px] items-center gap-3";
+    "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.8fr)_84px_72px_minmax(0,0.9fr)_minmax(0,1fr)_36px] items-center gap-3";
 
 /**
  * Emails › Emails to customers (list E, DEC-303): every email the
@@ -205,6 +205,7 @@ export function EmailListView({ list }: { list: List }) {
                         <span data-ph-unmask="">Goes when</span>
                         <span data-ph-unmask="">On</span>
                         <span data-ph-unmask="">Wording</span>
+                        <span data-ph-unmask="">Last sent</span>
                         <span data-ph-unmask="">Last edited</span>
                         <span />
                     </ListTableHead>
@@ -290,6 +291,7 @@ export function EmailListView({ list }: { list: List }) {
                                             >
                                                 {wordingWords(row)}
                                             </span>
+                                            <LastSent row={row} />
                                             <LastEdited row={row} />
                                             <EmailRowMenu
                                                 row={row}
@@ -358,6 +360,22 @@ export function EmailListView({ list }: { list: List }) {
                 </p>
             </div>
         </div>
+    );
+}
+
+/** When it last went to a customer (sign-in codes keep no record). */
+function LastSent({ row }: { row: EmailRow }) {
+    if (!row.lastSentAt) {
+        return (
+            <span data-ph-unmask="" className="text-sm text-muted-foreground">
+                {row.key === "SIGN_IN_CODE" ? "Not logged" : "Not yet"}
+            </span>
+        );
+    }
+    return (
+        <span className="min-w-0 truncate text-sm">
+            <ViewerDate iso={row.lastSentAt} variant="recent" />
+        </span>
     );
 }
 

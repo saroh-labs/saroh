@@ -5,7 +5,14 @@ import type { EmailLook } from "@saroh/email-blocks";
 import type { CrmResult } from "@/lib/api/http";
 import { getJson, mutate, orgBase } from "@/lib/api/http";
 
-import type { EmailDetail, EmailList, EmailSender, LookState } from "./queries";
+import type {
+    EmailDetail,
+    EmailList,
+    EmailOverview,
+    EmailSender,
+    EmailSends,
+    LookState,
+} from "./queries";
 
 /**
  * The Emails API (ADR-012): reads need `message:read`, writes
@@ -25,6 +32,13 @@ export const readEmailDetail = (key: string) =>
     read<EmailDetail>(`/${encodeURIComponent(key)}`);
 
 export const readEmailSender = () => read<EmailSender>("/sender");
+
+export const readEmailSends = (key: string, cursor?: string) =>
+    read<EmailSends>(
+        `/${encodeURIComponent(key)}/sends${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+    );
+
+export const readEmailOverview = () => read<EmailOverview>("/overview");
 
 const SAVE_FAILED = "Couldn't save that. Try again.";
 

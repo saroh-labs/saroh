@@ -53,6 +53,7 @@ import { IntentLink } from "@saroh/ui/intent-link";
 import { useOverlayDirty } from "@saroh/ui/overlay-form";
 import { Segmented } from "@saroh/ui/segmented";
 
+import { EmailReports } from "./email-reports";
 import {
     SecretInput,
     StepHeading,
@@ -968,6 +969,14 @@ function MessagingForm({
                         }))}
                     onDisconnect={(key) => setConfirming(key as CommsChannel)}
                 />
+
+                {channel === "EMAIL" &&
+                current?.provider === "RESEND" &&
+                current.reports ? (
+                    <EmailReports
+                        current={{ ...current, reports: current.reports }}
+                    />
+                ) : null}
 
                 <div className="grid gap-1.5">
                     <Label htmlFor={providerId}>

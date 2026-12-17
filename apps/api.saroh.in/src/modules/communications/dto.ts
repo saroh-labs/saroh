@@ -68,6 +68,15 @@ export class ConnectCommsProviderDto {
     credentials!: Record<string, string>;
 }
 
+/** The Resend webhook's signing secret (`email-events.ts`); null removes it. */
+export class EmailWebhookSecretDto {
+    @ValidateIf((_o, v) => v !== null)
+    @Transform(trim)
+    @IsString()
+    @MaxLength(200)
+    webhookSecret!: string | null;
+}
+
 /**
  * Set (upsert) a contact's consent for a channel (S6-001). The stored consent
  * is what {@link sendMessage} checks before ever handing a message to a

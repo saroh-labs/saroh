@@ -28,7 +28,7 @@ export function headerEmailKey(
     firstKey: string | null,
 ): string | null {
     const open = /^\/emails\/([^/]+)$/.exec(pathname)?.[1];
-    return open && open !== "look" && open !== "sender"
+    return open && !["look", "sender", "overview"].includes(open)
         ? decodeURIComponent(open)
         : firstKey;
 }

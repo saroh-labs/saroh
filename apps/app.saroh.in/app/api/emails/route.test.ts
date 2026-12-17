@@ -48,7 +48,19 @@ const SENDER = {
     replyToIsDefault: true,
 };
 const asked: string[] = vi.hoisted(() => []);
+const SENDS = { sends: [], next: null };
+const OVERVIEW = {
+    counts: { sent: 3, delivered: 2, bounced: 1, failed: 0, notSent: 0 },
+    problems: [],
+    reports: null,
+};
+const sendsAsked: [string, string | undefined][] = vi.hoisted(() => []);
 vi.mock("@/lib/emails/service", () => ({
+    readEmailSends: (key: string, cursor?: string) => {
+        sendsAsked.push([key, cursor]);
+        return Promise.resolve(SENDS);
+    },
+    readEmailOverview: () => Promise.resolve(OVERVIEW),
     readEmailList: () => Promise.resolve(LIST),
     readEmailSender: () => Promise.resolve(SENDER),
     readEmailDetail: (key: string) => {
@@ -60,7 +72,9 @@ vi.mock("@/lib/emails/service", () => ({
 import {
     emailDetailServer,
     emailListServer,
+    emailOverviewServer,
     emailSenderServer,
+    emailSendsServer,
 } from "@/lib/emails/access";
 import {
     expectAuthzMatrix,
@@ -69,8 +83,10 @@ import {
 } from "@/lib/query/test-utils";
 
 import { GET as detailGET } from "./email/route";
+import { GET as overviewGET } from "./overview/route";
 import { GET, POST } from "./route";
 import { GET as senderGET } from "./sender/route";
+import { GET as sendsGET } from "./sends/route";
 
 const as =
     (actions: string[] = ["message:read"]) =>
@@ -82,6 +98,7 @@ const as =
 beforeEach(() => {
     as()();
     asked.length = 0;
+    sendsAsked.length = 0;
 });
 
 describe("/api/emails", () => {
@@ -134,6 +151,28 @@ describe("/api/emails", () => {
         expect((await ask("../sender")).status).toBe(400);
         expect((await ask("gone")).status).toBe(404);
         expect(asked).toEqual(["gone"]);
+    });
+
+    it("answer an email's sends and the overview", async () => {
+        await expectReadContract(emailOverviewServer, overviewGET, "org_a", {});
+        await expectReadContract(
+            emailSendsServer,
+            sendsGET,
+            "org_a",
+            { key: "INVOICE", cursor: "cm123" },
+            { key: "INVOICE", cursor: "cm123" },
+        );
+        expect(sendsAsked.at(-1)).toEqual(["INVOICE", "cm123"]);
+    });
+
+    it("refuse a send cursor that isn't one", async () => {
+        const res = await sendsGET(
+            readRequest("/api/emails/sends", {
+                orgId: "org_a",
+                params: { key: "INVOICE", cursor: "../x" },
+            }),
+        );
+        expect(res.status).toBe(400);
     });
 
     it("take no other params and only GET", async () => {

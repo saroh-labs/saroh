@@ -582,7 +582,7 @@ describe("MessageSendHandler", () => {
             "You&#39;re getting this because you asked Acme Studio to tell you when something is back.",
         );
         expect(sent?.body).toMatch(
-            /href="https:\/\/saroh\.app\/stop\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+"/,
+            /href="https:\/\/[^"/]+\/stop\/org_1\.msg_1\.BACK_IN_STOCK\.[\w-]+"/,
         );
         expect(sent?.body).toContain("Stop these emails");
         expect(sent?.headers).toEqual({

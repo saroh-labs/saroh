@@ -27,12 +27,14 @@ import {
 
 import { EmailFramePreview } from "./email-frame-preview";
 import { editorHref, ResetConfirm } from "./email-row-menu";
+import { RecentSends } from "./recent-sends";
 import { SubjectLine } from "./subject-line";
 
 /**
  * One email (EMV-E Detail, phone first; the desk's ⋯ holds the same):
  * how it looks, when it goes, its subject and wording, then Edit email,
- * Send a test to me and Go back to Saroh's wording.
+ * Send a test to me and Go back to Saroh's wording; then its Recent
+ * sends (sign-in codes write none).
  */
 export function EmailDetailScreen({
     emailKey,
@@ -193,6 +195,13 @@ export function EmailDetailScreen({
                     </Button>
                 ) : null}
             </div>
+            {row.key !== "SIGN_IN_CODE" ? (
+                <RecentSends
+                    emailKey={row.key}
+                    switchedOff={row.switch ? !row.switch.on : false}
+                    connected={list.data.provider.connected}
+                />
+            ) : null}
             <ResetConfirm
                 label={message.label}
                 open={confirming}

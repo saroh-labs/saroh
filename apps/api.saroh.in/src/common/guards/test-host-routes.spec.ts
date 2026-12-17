@@ -45,6 +45,8 @@ const EXEMPT = [
     "POST public/payments/return",
     "POST public/webhooks/:provider/:organizationId",
     "POST public/webhooks/msg91",
+    // A business's own Resend: delivery reports, signed.
+    "POST public/webhooks/email/resend/:organizationId",
     "POST public/webhooks/meta",
     // Saroh Social: Meta's deauthorize and data deletion, per login.
     "POST public/webhooks/meta/deauthorize/:kind",

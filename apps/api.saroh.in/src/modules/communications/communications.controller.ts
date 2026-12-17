@@ -7,6 +7,7 @@ import {
     Param,
     Patch,
     Post,
+    Put,
     Query,
     UseGuards,
 } from "@nestjs/common";
@@ -20,6 +21,7 @@ import { RequireModule } from "../capabilities/require-module.decorator";
 import { CommunicationsService } from "./communications.service";
 import {
     ConnectCommsProviderDto,
+    EmailWebhookSecretDto,
     SendMessageDto,
     SetAccountUpdatesDto,
     SetConsentDto,
@@ -77,6 +79,16 @@ export class CommunicationsController {
     @Get("comms-providers/email-setup")
     emailSetup(@OrgContext() ctx: OrganizationContext) {
         return this.comms.emailSetup(ctx);
+    }
+
+    /** The Resend webhook's signing secret, alone; null removes it (`email-events.ts`). */
+    @Put("comms-providers/EMAIL/webhook-secret")
+    @RequireModule("COMMUNICATIONS")
+    setEmailWebhookSecret(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: EmailWebhookSecretDto,
+    ) {
+        return this.comms.setEmailWebhookSecret(ctx, dto.webhookSecret);
     }
 
     @Delete("comms-providers/:channel")

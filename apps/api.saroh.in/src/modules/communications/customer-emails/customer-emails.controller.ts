@@ -6,6 +6,7 @@ import {
     Param,
     Post,
     Put,
+    Query,
     UseGuards,
 } from "@nestjs/common";
 
@@ -27,7 +28,7 @@ import { SaveEmailDraftDto, SaveEmailLookDraftDto } from "./dto";
  * Reads are not module-gated, so what is sent stays readable with Emails
  * off; every write is gated on EMAILS. Registered after
  * `CommunicationsController`, so its `customer-emails/sender` wins over
- * `customer-emails/:key`; `look` routes sit above `:key` here.
+ * `customer-emails/:key`; `look` and `overview` sit above `:key` here.
  */
 @Controller("organizations/:organizationId/customer-emails")
 @UseGuards(BetterAuthGuard, OrganizationGuard, ModuleEnforcementGuard)
@@ -37,6 +38,11 @@ export class CustomerEmailsController {
     @Get()
     list(@OrgContext() ctx: OrganizationContext) {
         return this.emails.list(ctx);
+    }
+
+    @Get("overview")
+    overview(@OrgContext() ctx: OrganizationContext) {
+        return this.emails.overview(ctx);
     }
 
     // ---- The Look ----
@@ -72,6 +78,22 @@ export class CustomerEmailsController {
     @Get(":key")
     detail(@OrgContext() ctx: OrganizationContext, @Param("key") key: string) {
         return this.emails.detail(ctx, key);
+    }
+
+    /** Its sends, newest first, the last 90 days; `cursor`: the page before's last id. */
+    @Get(":key/sends")
+    sends(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("key") key: string,
+        @Query("cursor") cursor?: string,
+    ) {
+        return this.emails.sends(
+            ctx,
+            key,
+            typeof cursor === "string" && /^[a-z0-9]{1,40}$/i.test(cursor)
+                ? cursor
+                : null,
+        );
     }
 
     @Put(":key/messages/:message/draft")

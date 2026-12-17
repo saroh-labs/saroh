@@ -8,10 +8,25 @@ import type {
     EmailDetail,
     EmailDetailAsk,
     EmailList,
+    EmailOverview,
     EmailSender,
+    EmailSends,
+    EmailSendsAsk,
 } from "./queries";
-import { emailDetailRead, emailListRead, emailSenderRead } from "./queries";
-import { readEmailDetail, readEmailList, readEmailSender } from "./service";
+import {
+    emailDetailRead,
+    emailListRead,
+    emailOverviewRead,
+    emailSenderRead,
+    emailSendsRead,
+} from "./queries";
+import {
+    readEmailDetail,
+    readEmailList,
+    readEmailOverview,
+    readEmailSender,
+    readEmailSends,
+} from "./service";
 
 /**
  * The Emails area on the server (DEC-259, DEC-303): what `/api/emails/*`
@@ -37,4 +52,14 @@ export const emailDetailServer: ServerRead<EmailDetailAsk, EmailDetail> = {
 export const emailSenderServer: ServerRead<NoAsk, EmailSender> = {
     read: emailSenderRead,
     service: readEmailSender,
+};
+
+export const emailSendsServer: ServerRead<EmailSendsAsk, EmailSends> = {
+    read: emailSendsRead,
+    service: ({ key, cursor }) => readEmailSends(key, cursor),
+};
+
+export const emailOverviewServer: ServerRead<NoAsk, EmailOverview> = {
+    read: emailOverviewRead,
+    service: readEmailOverview,
 };

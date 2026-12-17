@@ -26,6 +26,7 @@ import type { AuthUser } from "../../../common/types/store-context";
 import { allows, authorize } from "../../organizations/organization-policy";
 import type { WindowLimiter } from "../../rate-limits/shared-window";
 import { SharedRateLimiter } from "../../rate-limits/shared-window";
+import { emailReports } from "../email-events";
 import { businessEmailBrand } from "../email-frame";
 import { emailSender } from "../email-sender";
 import { openCommsCredentials } from "../message-send.handler";
@@ -45,6 +46,12 @@ import type { EmailRowDef, MessageKey } from "./kinds";
 import { EMAIL_GROUPS } from "./kinds";
 import { lookOnlyPreview, SAMPLE_CODE } from "./look-only-preview";
 import { emailReason } from "./reasons";
+import {
+    lastSentByTemplate,
+    readOverview,
+    readSends,
+    templatesOf,
+} from "./sends";
 
 /** The largest document or Look saved, as JSON. */
 export const MAX_SAVED_BYTES = 100_000;
@@ -61,6 +68,8 @@ export interface EmailRowView {
     wording: "saroh" | "edited";
     lastEditedAt: Date | null;
     lastEditedBy: string | null;
+    /** When it last went to a customer; null: not yet. */
+    lastSentAt: Date | null;
 }
 
 export interface EmailListView {
@@ -146,6 +155,9 @@ export class CustomerEmailsService {
                   })
                 : [];
         const nameOf = new Map(users.map((u) => [u.id, u.name]));
+        const lastSent = await lastSentByTemplate(ctx.organizationId, [
+            ...new Set(listed.flatMap((l) => templatesOf(l.row))),
+        ]);
 
         const groups: EmailListView["groups"] = [];
         for (const l of listed) {
@@ -172,6 +184,10 @@ export class CustomerEmailsService {
                 lastEditedBy: last?.updatedByUserId
                     ? (nameOf.get(last.updatedByUserId) ?? null)
                     : null,
+                lastSentAt: templatesOf(l.row).reduce<Date | null>((a, t) => {
+                    const at = lastSent.get(t);
+                    return at && (!a || at > a) ? at : a;
+                }, null),
             };
             const group = groups.find((g) => g.label === l.group);
             if (group) group.rows.push(view);
@@ -367,6 +383,56 @@ export class CustomerEmailsService {
             where: { organizationId: ctx.organizationId, kind: message },
         });
         return this.detail(ctx, key);
+    }
+
+    // ---- What was sent --------------------------------------------------
+
+    /** One email's recent sends, a page at a time (`readSends`). */
+    async sends(ctx: OrganizationContext, key: string, cursor: string | null) {
+        authorize(ctx, "message:read");
+        const row = await this.visibleRow(ctx, key);
+        return readSends(ctx.organizationId, row, cursor);
+    }
+
+    /**
+     * Emails › Overview: the last 30 days' sends in counts, the latest
+     * bounces and failures (each with the email it is, to open), and
+     * whether the email service reports deliveries back.
+     */
+    async overview(ctx: OrganizationContext) {
+        authorize(ctx, "message:read");
+        const [{ listed }, sent, providerRow] = await Promise.all([
+            this.listed(ctx),
+            readOverview(ctx.organizationId),
+            prisma.communicationProvider.findUnique({
+                where: {
+                    organizationId_channel: {
+                        organizationId: ctx.organizationId,
+                        channel: "EMAIL",
+                    },
+                },
+            }),
+        ]);
+        const rowOf = (template: string) =>
+            listed.find((l) => l.row.messages.some((m) => m.key === template))
+                ?.row ?? null;
+        return {
+            counts: sent.counts,
+            problems: sent.problems.map(({ template, ...p }) => {
+                const row = rowOf(template);
+                return {
+                    ...p,
+                    email: row ? { key: row.key, label: row.label } : null,
+                    message:
+                        row?.messages.find((m) => m.key === template)?.label ??
+                        null,
+                };
+            }),
+            reports: emailReports(
+                providerRow && sendable(providerRow) ? providerRow : null,
+                ctx,
+            ),
+        };
     }
 
     // ---- The Look -------------------------------------------------------

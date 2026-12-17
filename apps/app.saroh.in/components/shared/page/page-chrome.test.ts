@@ -39,6 +39,7 @@ const DRAWN_ELSEWHERE: Record<string, string> = {
     emails: "full",
     "emails/[key]": "full",
     "emails/look": "full",
+    "emails/overview": "full",
     "emails/sender": "full",
     // `EditorShell` draws the page's one <main>, edge to edge.
     "billing/plans/[planId]/edit": "full",

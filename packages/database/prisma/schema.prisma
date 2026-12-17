@@ -6952,6 +6952,8 @@ model Message {
   @@index([contactId])
   @@index([invoiceId, createdAt])
   @@index([reviewInvitationId, createdAt])
+  // An email's recent sends and when it last went (Emails › Recent sends).
+  @@index([organizationId, template, createdAt])
 }
 
 // Delivery — one provider send attempt for a Message, with its final state.
@@ -6965,7 +6967,7 @@ model Delivery {
 
   provider          String
   providerMessageId String?
-  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a SAROH one (DEC-086) also STOPPED | UNKNOWN
+  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a business's Resend reports also DELAYED | COMPLAINED (email-events.ts); a SAROH one (DEC-086) also STOPPED | UNKNOWN
   error             String?
   attempts          Int     @default(0)
 
@@ -6977,6 +6979,8 @@ model Delivery {
   // A business's deliveries by route and time: the monthly count of the
   // emails Saroh sends for it (DEC-086, `COUNTED_SAROH_DELIVERIES`).
   @@index([organizationId, provider, createdAt])
+  // A provider's delivery report finds its send (email-events.ts).
+  @@index([organizationId, providerMessageId])
   // Every business's Saroh sends in the last day: the platform's ceiling.
   @@index([createdAt], map: "Delivery_saroh_createdAt_idx", where: raw("provider = 'SAROH'"))
 }

@@ -22,6 +22,7 @@ jest.mock("@saroh/database", () => ({
         businessProfile: { findUnique: jest.fn() },
         site: { findFirst: jest.fn() },
         customerEmailSender: { findUnique: jest.fn() },
+        message: { groupBy: jest.fn() },
     },
 }));
 jest.mock("../../../common/email", () => ({
@@ -116,6 +117,7 @@ beforeEach(() => {
     db.customerEmailSender.findUnique.mockResolvedValue(null);
     db.emailTemplate.updateMany.mockResolvedValue({ count: 1 });
     db.emailLook.updateMany.mockResolvedValue({ count: 1 });
+    db.message.groupBy.mockResolvedValue([]);
 });
 
 describe("the list", () => {
@@ -132,7 +134,22 @@ describe("the list", () => {
             },
         ]);
         db.user.findMany.mockResolvedValue([{ id: "user_2", name: "Asha" }]);
+        db.message.groupBy.mockResolvedValue([
+            {
+                template: "INVOICE_REMINDER",
+                _max: { createdAt: new Date("2026-12-15T09:00:00Z") },
+            },
+            {
+                template: "INVOICE_SENT",
+                _max: { createdAt: new Date("2026-12-14T09:00:00Z") },
+            },
+        ]);
         const view = await service().list(ctx());
+        // When each row last went: its messages' latest, the business's own.
+        expect(db.message.groupBy.mock.calls[0][0].where).toMatchObject({
+            organizationId: "org_1",
+            status: { in: ["QUEUED", "SENT"] },
+        });
         const keys = view.groups.flatMap((g) => g.rows.map((r) => r.key));
         expect(keys).toEqual([
             "SIGN_IN_CODE",
@@ -152,6 +169,7 @@ describe("the list", () => {
             editable: true,
             lastEditedBy: "Asha",
             sentBy: "business",
+            lastSentAt: new Date("2026-12-15T09:00:00Z"),
         });
         const course = view.groups
             .flatMap((g) => g.rows)
@@ -160,6 +178,7 @@ describe("the list", () => {
             switch: { kind: "COURSE", on: true, canChange: true },
             editable: false,
             wording: "saroh",
+            lastSentAt: null,
         });
         expect(view.provider.connected).toBe(true);
     });
