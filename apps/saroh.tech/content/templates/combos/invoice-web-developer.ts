@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceWebDeveloper: Combo = {
     document: "invoice",
     trade: "web-developer",
-    reviewed: false,
+    reviewed: true,
     lede: "Set up for web builds: signed-off milestones, hours or sprints, care plans, hosting and the licences you bought for the site. Fill it online, or download the file.",
     example: { number: "INV-0420" },
     tips: [

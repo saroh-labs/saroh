@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceSalon: Combo = {
     document: "invoice",
     trade: "salon",
-    reviewed: false,
+    reviewed: true,
     lede: "For the bills a salon does send: a bridal party, a hotel or film account, a staff perk or a stylist renting a chair. Fill it online, or download the file.",
     items: [
         {
