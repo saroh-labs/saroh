@@ -41,7 +41,7 @@ export interface EmailGroup {
 export interface EmailList {
     groups: EmailGroup[];
     /** `name` ("Resend") when the API says which service it is. */
-    provider: { connected: boolean; name?: string | null };
+    provider: { connected: boolean; key: string | null };
     /** `comms:manage`: switches, edits and tests. */
     canChange: boolean;
 }
@@ -69,6 +69,8 @@ export interface LookState {
     draft: EmailLook | null;
     published: EmailLook | null;
     revision: number;
+    /** Who the frame says it's from: name, logo, footer lines. */
+    brand?: EmailBrand;
 }
 
 export interface EmailDetail {
@@ -76,8 +78,6 @@ export interface EmailDetail {
     label: string;
     messages: EmailMessage[];
     look: LookState;
-    /** Who the frame says it's from, when the API sends it. */
-    brand?: EmailBrand;
 }
 
 /** Who a business's emails are from (`email-sender.ts`). */

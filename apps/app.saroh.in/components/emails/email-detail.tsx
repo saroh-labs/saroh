@@ -132,11 +132,17 @@ export function EmailDetailScreen({
             </dl>
             <div className="flex flex-col gap-2">
                 <Button asChild>
-                    <IntentLink href={editorHref(row.key)}>
-                        Edit email
-                    </IntentLink>
+                    {row.editable ? (
+                        <IntentLink href={editorHref(row.key)}>
+                            Edit email
+                        </IntentLink>
+                    ) : (
+                        <IntentLink href="/emails/look">
+                            Change the look
+                        </IntentLink>
+                    )}
                 </Button>
-                {canChange ? (
+                {canChange && row.editable ? (
                     <Button
                         type="button"
                         variant="outline"

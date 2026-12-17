@@ -31,7 +31,7 @@ import {
 import type { EmailRow, EmailList as List } from "@/lib/emails/queries";
 import { useEmailList } from "@/lib/emails/use-emails";
 
-import { EmailRowMenu } from "./email-row-menu";
+import { EmailRowMenu, editorHref } from "./email-row-menu";
 import { SubjectLine } from "./subject-line";
 import { useEmailSwitch } from "./use-email-switch";
 
@@ -134,7 +134,7 @@ export function EmailListView({ list }: { list: List }) {
                             value={query.on}
                             onValueChange={(on) => set({ on })}
                             options={[
-                                { value: "all", label: "All emails" },
+                                { value: "all", label: "All switches" },
                                 { value: "on", label: "On" },
                                 { value: "off", label: "Off" },
                                 { value: "always", label: "Always on" },
@@ -145,7 +145,7 @@ export function EmailListView({ list }: { list: List }) {
                             value={query.by}
                             onValueChange={(by) => set({ by })}
                             options={[
-                                { value: "all", label: "All emails" },
+                                { value: "all", label: "All editors" },
                                 { value: "saroh", label: "Saroh's wording" },
                                 ...people.map((p) => ({
                                     value: p,
@@ -181,7 +181,13 @@ export function EmailListView({ list }: { list: List }) {
                 }
             />
 
-            {shown.length === 0 ? (
+            {list.groups.length === 0 ? (
+                <EmptyState
+                    size="inline"
+                    title="No emails yet"
+                    description="Emails come with the modules you use: turn on Bookings, Orders or Invoices in Settings › Modules."
+                />
+            ) : shown.length === 0 ? (
                 <EmptyState
                     size="inline"
                     title="No email matches"
@@ -241,9 +247,18 @@ export function EmailListView({ list }: { list: List }) {
                                             className={cn(listTable.row, COLS)}
                                         >
                                             <div className="min-w-0">
-                                                <p className="font-semibold">
+                                                <IntentLink
+                                                    href={
+                                                        row.editable
+                                                            ? editorHref(
+                                                                  row.key,
+                                                              )
+                                                            : `/emails/${encodeURIComponent(row.key)}`
+                                                    }
+                                                    className="rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                >
                                                     {row.label}
-                                                </p>
+                                                </IntentLink>
                                                 {row.sentBy === "saroh" ? (
                                                     <p
                                                         data-ph-unmask=""

@@ -63,7 +63,7 @@ export interface EmailRowView {
 
 export interface EmailListView {
     groups: { label: string; rows: EmailRowView[] }[];
-    provider: { connected: boolean };
+    provider: { connected: boolean; key: string | null };
     canChange: boolean;
 }
 
@@ -118,7 +118,8 @@ export class CustomerEmailsService {
 
     async list(ctx: OrganizationContext): Promise<EmailListView> {
         authorize(ctx, "message:read");
-        const { listed, emailConnected } = await this.listed(ctx);
+        const { listed, emailConnected, emailProvider } =
+            await this.listed(ctx);
         const stored = await prisma.emailTemplate.findMany({
             where: { organizationId: ctx.organizationId },
             select: {
@@ -176,7 +177,7 @@ export class CustomerEmailsService {
         }
         return {
             groups,
-            provider: { connected: emailConnected },
+            provider: { connected: emailConnected, key: emailProvider },
             canChange: allows(ctx, "comms:manage"),
         };
     }
@@ -497,9 +498,11 @@ export class CustomerEmailsService {
     // ---- Helpers --------------------------------------------------------
 
     /** The rows this business sees, with their switches, in the list's order. */
-    private async listed(
-        ctx: OrganizationContext,
-    ): Promise<{ listed: Listed[]; emailConnected: boolean }> {
+    private async listed(ctx: OrganizationContext): Promise<{
+        listed: Listed[];
+        emailConnected: boolean;
+        emailProvider: string | null;
+    }> {
         const settings = await this.notices.read(ctx);
         const modules = new Map<string, boolean>();
         const moduleOn = async (m: NonNullable<EmailRowDef["module"]>) => {
@@ -536,7 +539,11 @@ export class CustomerEmailsService {
                 }
             }
         }
-        return { listed, emailConnected: settings.emailConnected };
+        return {
+            listed,
+            emailConnected: settings.emailConnected,
+            emailProvider: settings.emailProvider,
+        };
     }
 
     private async visibleRow(

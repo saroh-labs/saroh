@@ -10,7 +10,7 @@ import {
 } from "@saroh/ui/dropdown-menu";
 import { IconButton } from "@saroh/ui/icon-button";
 import { IntentLink } from "@saroh/ui/intent-link";
-import { MoreHorizontal, Pencil, RotateCcw, Send } from "lucide-react";
+import { MoreHorizontal, Palette, Pencil, RotateCcw, Send } from "lucide-react";
 import { useState } from "react";
 
 import type { EmailRow } from "@/lib/emails/queries";
@@ -74,12 +74,19 @@ export function EmailRowMenu({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-52">
                     <DropdownMenuItem asChild className={ITEM}>
-                        <IntentLink href={editorHref(row.key)}>
-                            <Pencil aria-hidden />
-                            Open in the editor
-                        </IntentLink>
+                        {row.editable ? (
+                            <IntentLink href={editorHref(row.key)}>
+                                <Pencil aria-hidden />
+                                Open in the editor
+                            </IntentLink>
+                        ) : (
+                            <IntentLink href="/emails/look">
+                                <Palette aria-hidden />
+                                Change the look
+                            </IntentLink>
+                        )}
                     </DropdownMenuItem>
-                    {canChange ? (
+                    {canChange && row.editable ? (
                         <DropdownMenuItem
                             className={ITEM}
                             onSelect={() => void actions.sendTest(row.key)}

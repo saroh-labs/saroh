@@ -101,6 +101,16 @@ describe("blocks: add, move, remove", () => {
         expect(blockName(DOC.blocks[0], fill)).toBe("Text · Hi Meera,");
         expect(blockName(DOC.blocks[1], fill)).toBe("Invoice details");
         expect(blockName(DOC.blocks[2], fill)).toBe("Button · Open invoice");
+        expect(
+            blockName(
+                {
+                    type: "text",
+                    id: "two",
+                    paragraphs: [[t("Hi,")], [t("Thanks")]],
+                },
+                fill,
+            ),
+        ).toBe("Text · Hi, Thanks");
     });
 
     it("says a document too long to save before sending it", () => {

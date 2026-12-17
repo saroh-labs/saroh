@@ -122,8 +122,8 @@ export function LookFields({
                         className="min-w-0 flex-1 text-sm text-muted-foreground"
                     >
                         {logoUrl
-                            ? "From Business."
-                            : "From Business. No logo yet, so your initial shows."}
+                            ? "Your logo, from your business details."
+                            : "No logo yet, so your first letter shows in your colour."}
                     </p>
                     <Button asChild variant="outline">
                         <IntentLink href="/settings/organization">
@@ -292,7 +292,7 @@ export function LookFields({
                     disabled={disabled}
                     onChange={(showAddress) => setFooter({ showAddress })}
                 >
-                    Address, from Business
+                    Your address, from your business details
                 </CheckRow>
                 <CheckRow
                     checked={look.footer.showWebsite}

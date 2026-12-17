@@ -96,8 +96,11 @@ export function EmailEditor({
     };
     const move = (from: number, to: number) =>
         doc && change({ doc: moveBlock(doc, from, to) });
-    const fill = (key: string) =>
-        message.details.find((d) => d.key === key)?.sample ?? "";
+    // A detail with no sample yet (no UPI set, say) names itself in the rail.
+    const fill = (key: string) => {
+        const detail = message.details.find((d) => d.key === key);
+        return detail ? detail.sample || detail.label : "";
+    };
 
     const rail = (
         <EmailRail

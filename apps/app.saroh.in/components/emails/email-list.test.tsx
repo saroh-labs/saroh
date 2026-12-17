@@ -28,7 +28,7 @@ vi.mock("@saroh/ui/toast", () => ({
 
 const LIST: EmailList = {
     canChange: true,
-    provider: { connected: true, name: "Resend" },
+    provider: { connected: true, key: "RESEND" },
     groups: [
         {
             label: "Signing in",

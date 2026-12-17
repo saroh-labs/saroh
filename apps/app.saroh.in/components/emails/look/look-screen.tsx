@@ -101,8 +101,8 @@ export function LookScreen({ businessName }: { businessName: string }) {
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <p data-ph-unmask="" className="text-sm text-muted-foreground">
-                One look for every email to your customers. Step through them on
-                the right.
+                One look for every email to your customers. Step through them in
+                the preview.
             </p>
             {!canChange ? (
                 <p className="text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ export function LookScreen({ businessName }: { businessName: string }) {
                     look={look}
                     websiteColour={state.default.colour}
                     businessName={businessName}
-                    logoUrl={detail.data?.brand?.logoUrl ?? null}
+                    logoUrl={detail.data?.look.brand?.logoUrl ?? null}
                     disabled={!canChange || saving}
                     onChange={setEdit}
                 />

@@ -17,9 +17,10 @@ import {
     useEmailList,
     useEmailSender,
 } from "@/lib/emails/use-emails";
+import { commsProviderName } from "@/lib/providers/rows";
 
 export const NO_SERVICE_NOTE =
-    "Nothing reaches your customers until you connect an email service";
+    "These emails reach your customers once you connect an email service. Saroh still sends their sign-in codes";
 
 /** The email the header's buttons act on: the one open, else the list's first. */
 export function headerEmailKey(
@@ -45,7 +46,9 @@ export function EmailsHeader() {
     const sender = useEmailSender();
     const actions = useEmailActions();
     const data = list.data;
-    const first = data ? (allRows(data.groups)[0]?.key ?? null) : null;
+    // Open editor lands on an email whose words can change, never a look-only one.
+    const rows = data ? allRows(data.groups) : [];
+    const first = (rows.find((r) => r.editable) ?? rows[0])?.key ?? null;
     const key = headerEmailKey(pathname, first);
     const from = sender.data;
     const connected = data?.provider.connected;
@@ -71,8 +74,8 @@ export function EmailsHeader() {
                 badge={
                     connected ? (
                         <Badge variant="success">
-                            {data.provider.name
-                                ? `Sending through ${data.provider.name}`
+                            {data.provider.key
+                                ? `Sending through ${commsProviderName(data.provider.key)}`
                                 : "Sending through your email service"}
                         </Badge>
                     ) : undefined
@@ -80,7 +83,7 @@ export function EmailsHeader() {
                 actions={
                     key ? (
                         <>
-                            {data?.canChange ? (
+                            {data?.canChange && first ? (
                                 <Button
                                     type="button"
                                     variant="outline"

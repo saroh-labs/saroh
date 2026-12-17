@@ -207,9 +207,15 @@ export function blockName(
         case "heading":
             return lead("Heading", runsPlain(block.runs, fill));
         case "text":
-            return lead("Text", runsPlain(block.paragraphs.flat(), fill));
+            return lead(
+                "Text",
+                block.paragraphs.map((p) => runsPlain(p, fill)).join(" "),
+            );
         case "note":
-            return lead("Note box", runsPlain(block.paragraphs.flat(), fill));
+            return lead(
+                "Note box",
+                block.paragraphs.map((p) => runsPlain(p, fill)).join(" "),
+            );
         case "button":
             return lead("Button", block.label);
         case "facts":

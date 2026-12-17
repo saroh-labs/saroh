@@ -20,7 +20,7 @@ export function previewMessage(
 ): { subject: string; html: string } | null {
     const doc = sentDocument(message);
     if (!doc) return null;
-    const brand: EmailBrand = detail.brand ?? {
+    const brand: EmailBrand = detail.look.brand ?? {
         kind: "business",
         name: businessName,
     };

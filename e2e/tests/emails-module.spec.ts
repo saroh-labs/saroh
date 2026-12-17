@@ -22,7 +22,7 @@ import { onPhone } from "../fixtures/roles";
  */
 
 const NO_SERVICE =
-    /Nothing reaches your customers until you connect an email service/;
+    /These emails reach your customers once you connect an email service/;
 
 test("Emails off keeps the switches in Integrations; on, it joins the menu under Online and takes them", async ({
     browser,
