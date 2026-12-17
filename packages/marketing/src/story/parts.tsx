@@ -625,7 +625,7 @@ export function StorySection({
                                     "self-start bg-transparent p-0 text-left font-display text-[clamp(34px,4vw,52px)] font-bold leading-[1.02] tracking-[-0.045em] transition-colors duration-200",
                                     i === ch
                                         ? "text-foreground"
-                                        : "text-neutral-400",
+                                        : "text-neutral-500",
                                     ring(),
                                 )}
                             >

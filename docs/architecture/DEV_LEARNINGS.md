@@ -7917,3 +7917,8 @@ while it was still part-transparent. Its colour at rest passes.
 story's motion already honours, so contrast is read at rest.
 **Rule**: check contrast at rest; an animated page is checked with reduced
 motion, never by waiting a guessed time.
+**Then**: at rest, axe found the scroll chapters' dimmed titles
+(`text-neutral-400`, about 2.5:1) under the 3:1 that large text needs; dimmed
+text is `neutral-500` or darker. The same CI round's
+`admin-team-list.db.spec.ts` failed because a random cuid contained "90000";
+a "not in the output" check matches the whole planted value.
