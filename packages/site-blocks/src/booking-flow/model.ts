@@ -121,6 +121,11 @@ export interface BookingPageData {
      * service is chosen. Null or absent otherwise, and it reads as rupees.
      */
     currency?: string | null;
+    /**
+     * The business has WhatsApp connected (DEC-306): Your details offers
+     * "Send me updates on WhatsApp". Absent from an older API: not offered.
+     */
+    whatsappConnected?: boolean;
     rules: BookingRules;
     services: BookingService[];
 }

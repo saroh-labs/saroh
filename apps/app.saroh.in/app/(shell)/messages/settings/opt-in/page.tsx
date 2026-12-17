@@ -1,8 +1,8 @@
-import { MessagesEmpty } from "@/components/messages/messages-empty";
+import { OptInScreen } from "@/components/messages/settings/opt-in-screen";
 
-/** Messages › Opt-in and QR (DEC-306). Built in its own unit; empty until then. */
+/** Messages › Opt-in and QR (DEC-306, WA6): the WhatsApp chat link and its QR code. */
 export const metadata = { title: "Opt-in and QR" };
 
 export default function MessagesOptInPage() {
-    return <MessagesEmpty section="opt-in" />;
+    return <OptInScreen />;
 }

@@ -17,6 +17,8 @@ import {
 
 import { CapabilitiesModule } from "../capabilities/capabilities.module";
 import { OrganizationContextModule } from "../organizations/organization-context.module";
+import { MessagesSettingsController } from "./settings/messages-settings.controller";
+import { MessagesSettingsService } from "./settings/messages-settings.service";
 import { TemplatesController } from "./templates/templates.controller";
 import { TemplatesService } from "./templates/templates.service";
 import { WhatsAppConnectController } from "./whatsapp/connect.controller";
@@ -33,11 +35,16 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
  */
 @Module({
     imports: [JobsModule, OrganizationContextModule, CapabilitiesModule],
-    controllers: [TemplatesController, WhatsAppConnectController],
+    controllers: [
+        TemplatesController,
+        WhatsAppConnectController,
+        MessagesSettingsController,
+    ],
     providers: [
         waGraphProvider,
         TemplatesService,
         WhatsAppConnectService,
+        MessagesSettingsService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
     ],

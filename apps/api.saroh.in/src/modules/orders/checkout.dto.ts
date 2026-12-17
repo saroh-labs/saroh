@@ -3,6 +3,7 @@ import {
     ArrayMaxSize,
     ArrayMinSize,
     IsArray,
+    IsBoolean,
     IsIn,
     IsInt,
     IsOptional,
@@ -125,6 +126,15 @@ export class CheckoutStartDto {
     @IsString()
     @MaxLength(32)
     gstin?: string | null;
+
+    /**
+     * "Send me updates on WhatsApp", ticked (DEC-306, WA6): kept as the
+     * contact's WhatsApp consent, only while the business has WhatsApp
+     * connected. Unticked or absent changes nothing.
+     */
+    @IsOptional()
+    @IsBoolean()
+    whatsappOptIn?: boolean;
 
     /**
      * How it is paid: online in the provider's window (the default, and

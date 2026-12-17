@@ -104,6 +104,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "messages/templates/templates.controller.ts": "MESSAGES",
     // DEC-306 U2: Channels and connecting WhatsApp.
     "messages/whatsapp/connect.controller.ts": "MESSAGES",
+    // Messages › Settings (DEC-306): quick replies, team settings, opt-in.
+    "messages/settings/messages-settings.controller.ts": "MESSAGES",
 };
 
 /**

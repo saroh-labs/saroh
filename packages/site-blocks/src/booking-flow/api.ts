@@ -232,6 +232,8 @@ export interface SignedInBookRequest {
      * the payment window.
      */
     bookerPhone?: string;
+    /** "Send me updates on WhatsApp", ticked (DEC-306). */
+    whatsappOptIn?: boolean;
     /**
      * The tag this page's address carried when a QR code's scan opened it
      * (`qr-<code>`, `qr-source.ts`). The API looks the code up on this site

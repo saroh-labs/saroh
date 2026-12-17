@@ -176,6 +176,15 @@ export class AccountBookDto {
     bookerPhone?: string;
 
     /**
+     * "Send me updates on WhatsApp", ticked (DEC-306, WA6): kept as the
+     * contact's WhatsApp consent, only while the business has WhatsApp
+     * connected. Unticked or absent changes nothing.
+     */
+    @IsOptional()
+    @IsBoolean()
+    whatsappOptIn?: boolean;
+
+    /**
      * The tag the booking page's address carried when a QR code's scan
      * opened it, `qr-<code>`. Never refuses a booking: anything that isn't
      * a well-formed tag is dropped before validation (`qrSourceTagOf`),

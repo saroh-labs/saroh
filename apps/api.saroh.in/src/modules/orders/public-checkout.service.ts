@@ -20,6 +20,7 @@ import { notTakingOrders } from "../billing/paused-errors";
 import { reservedAccountEmail } from "../contacts/contact-email";
 import { DiscountsService } from "../discounts/discounts.service";
 import { gstinProblem, normaliseGstin } from "../invoices/gst-states";
+import { whatsappConnected } from "../messages/opt-in-consent";
 import {
     assertOrganizationOpen,
     demoRefusal,
@@ -132,6 +133,11 @@ export interface CheckoutOptions {
      * orders right now." and draws no bag. Absent from an older API.
      */
     notTakingOrders?: boolean;
+    /**
+     * The business has WhatsApp connected (DEC-306): checkout offers "Send
+     * me updates on WhatsApp". Absent from an older API: not offered.
+     */
+    whatsappConnected?: boolean;
     /**
      * A demo business (DEC-188), with `notTakingOrders`: the site says
      * "This is a demo" where Add to bag and Pay would be. Absent otherwise.
@@ -272,6 +278,9 @@ export class PublicCheckoutService {
                     over !== null && ways.some((w) => w.fee !== null)
                         ? fromCents(over)
                         : null,
+                whatsappConnected: await whatsappConnected(
+                    scope.organizationId,
+                ),
             };
         });
     }

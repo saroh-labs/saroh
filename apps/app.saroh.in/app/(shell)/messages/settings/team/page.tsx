@@ -1,8 +1,8 @@
-import { MessagesEmpty } from "@/components/messages/messages-empty";
+import { TeamScreen } from "@/components/messages/settings/team-screen";
 
-/** Messages › Team and alerts (DEC-306). Built in its own unit; empty until then. */
+/** Messages › Team and alerts (DEC-306, WA16): who gets a chat, alerts, the away message. */
 export const metadata = { title: "Team and alerts" };
 
 export default function MessagesTeamPage() {
-    return <MessagesEmpty section="team" />;
+    return <TeamScreen />;
 }
