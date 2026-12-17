@@ -100,6 +100,8 @@ const CLASS_LEVEL: Record<string, string> = {
     // U23: who waits for a product to be back, for the workspace.
     "stock/stock-watches.controller.ts": "COMMERCE",
     "imports/imports.controller.ts": "COMMERCE",
+    // Messages › Templates (WA3, DEC-306): reads and writes, all on MESSAGES.
+    "messages/templates/templates.controller.ts": "MESSAGES",
 };
 
 /**

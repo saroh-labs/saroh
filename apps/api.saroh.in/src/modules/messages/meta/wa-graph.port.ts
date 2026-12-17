@@ -56,6 +56,23 @@ export interface WaTemplateInput {
     components: unknown[];
     /** Made from a template in Meta's library. */
     libraryName?: string;
+    /** A library template's website and phone, for its buttons that need them. */
+    libraryButtonInputs?: unknown[];
+    /** Variables written `{{first_name}}`, not `{{1}}`. */
+    parameterFormat?: "NAMED";
+}
+
+/** A ready-made template in Meta's library (utility only), as Meta words it. */
+export interface WaLibraryTemplate {
+    name: string;
+    language: string;
+    category: string;
+    /** What it's about: "ORDER_MANAGEMENT", "PAYMENTS", "APPOINTMENTS", …. */
+    topic: string | null;
+    header: string | null;
+    body: string;
+    /** Each button's kind and words; a URL or phone one asks for its address. */
+    buttons: { type: string; text: string }[];
 }
 
 /** Who a send goes to: a phone number (wa_id) or a business-scoped user id. */
@@ -114,6 +131,8 @@ export interface WaGraphPort {
         name: string,
         templateId?: string,
     ): Promise<void>;
+    /** Meta's library of ready-made utility templates, optionally searched. */
+    listLibrary(token: string, search?: string): Promise<WaLibraryTemplate[]>;
     /** A short-lived address for a received file, fetched with the token. */
     mediaUrl(
         mediaId: string,

@@ -11621,6 +11621,9 @@ model WhatsAppTemplate {
   // The Meta library template it was made from.
   libraryName    String?
   pausedUntil    DateTime?
+  // What it was before Meta moved it (template_category_update): a utility
+  // template Meta now counts as marketing says so.
+  previousCategory String?
 
   messages   ConversationMessage[]
   broadcasts Broadcast[]

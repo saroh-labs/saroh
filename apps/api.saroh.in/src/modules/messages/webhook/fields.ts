@@ -1,6 +1,13 @@
 import type { FieldChange } from "./field-change";
 import { applyMessages, applyUserPreferences } from "./messages-field";
 
+import {
+    templateCategoryUpdate,
+    templateComponentsUpdate,
+    templateQualityUpdate,
+    templateStatusUpdate,
+} from "../templates/template-fields";
+
 export type { FieldChange } from "./field-change";
 
 export type FieldHandler = (change: FieldChange) => Promise<void>;
@@ -15,10 +22,10 @@ const noop: FieldHandler = () => Promise.resolve();
  */
 export const FIELD_HANDLERS: Readonly<Record<string, FieldHandler>> = {
     messages: (change) => applyMessages(change),
-    message_template_status_update: noop,
-    message_template_quality_update: noop,
-    template_category_update: noop,
-    message_template_components_update: noop,
+    message_template_status_update: templateStatusUpdate,
+    message_template_quality_update: templateQualityUpdate,
+    template_category_update: templateCategoryUpdate,
+    message_template_components_update: templateComponentsUpdate,
     phone_number_quality_update: noop,
     phone_number_name_update: noop,
     account_update: noop,

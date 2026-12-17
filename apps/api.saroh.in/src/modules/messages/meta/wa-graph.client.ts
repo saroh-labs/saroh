@@ -6,6 +6,7 @@ import { GRAPH_VERSION } from "../../social/meta/meta-clients";
 import type {
     WaAccount,
     WaGraphPort,
+    WaLibraryTemplate,
     WaNumber,
     WaTemplate,
     WaTemplateInput,
@@ -206,9 +207,22 @@ export class WaGraphClient implements WaGraphPort {
                     name: input.name,
                     language: input.language,
                     category: input.category,
-                    components: JSON.stringify(input.components),
+                    // A library template brings its own words: Meta refuses components beside it.
                     ...(input.libraryName
-                        ? { library_template_name: input.libraryName }
+                        ? {
+                              library_template_name: input.libraryName,
+                              ...(input.libraryButtonInputs?.length
+                                  ? {
+                                        library_template_button_inputs:
+                                            JSON.stringify(
+                                                input.libraryButtonInputs,
+                                            ),
+                                    }
+                                  : {}),
+                          }
+                        : { components: JSON.stringify(input.components) }),
+                    ...(input.parameterFormat
+                        ? { parameter_format: input.parameterFormat }
                         : {}),
                 },
             },
@@ -218,6 +232,41 @@ export class WaGraphClient implements WaGraphPort {
             status: str(r.status) ?? "PENDING",
             category: str(r.category) ?? input.category,
         };
+    }
+
+    async listLibrary(
+        token: string,
+        search?: string,
+    ): Promise<WaLibraryTemplate[]> {
+        const r = await metaCall<{ data?: Record<string, unknown>[] }>(
+            this.fetchFn,
+            `${this.base}/message_template_library${query({
+                search,
+                limit: "100",
+            })}`,
+            { token },
+        );
+        return (r.data ?? []).flatMap((t) => {
+            const name = str(t.name);
+            const body = str(t.body);
+            if (!name || !body) return [];
+            return [
+                {
+                    name,
+                    language: str(t.language) ?? "en_US",
+                    category: str(t.category) ?? "UTILITY",
+                    topic: str(t.topic),
+                    header: str(t.header),
+                    body,
+                    buttons: (Array.isArray(t.buttons) ? t.buttons : []).map(
+                        (b: Record<string, unknown>) => ({
+                            type: str(b.type) ?? "",
+                            text: str(b.text) ?? "",
+                        }),
+                    ),
+                },
+            ];
+        });
     }
 
     async deleteTemplate(

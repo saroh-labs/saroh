@@ -15,6 +15,11 @@ import {
     InboxRetentionJob,
 } from "./webhook/inbox-retention.job";
 
+import { CapabilitiesModule } from "../capabilities/capabilities.module";
+import { OrganizationContextModule } from "../organizations/organization-context.module";
+import { TemplatesController } from "./templates/templates.controller";
+import { TemplatesService } from "./templates/templates.service";
+
 /** How often a stopped inbox sweep chain is looked for and restarted. */
 const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
 
@@ -25,9 +30,11 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
  * arrive with their units.
  */
 @Module({
-    imports: [JobsModule],
+    imports: [JobsModule, OrganizationContextModule, CapabilitiesModule],
+    controllers: [TemplatesController],
     providers: [
         waGraphProvider,
+        TemplatesService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
     ],

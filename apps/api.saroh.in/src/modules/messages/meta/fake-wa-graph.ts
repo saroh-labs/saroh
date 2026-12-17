@@ -4,6 +4,7 @@ import { SocialMetaError } from "../../social/meta/social-meta.port";
 import type {
     WaAccount,
     WaGraphPort,
+    WaLibraryTemplate,
     WaNumber,
     WaTemplate,
     WaTemplateInput,
@@ -12,6 +13,37 @@ import type {
 } from "./wa-graph.port";
 
 type Method = keyof WaGraphPort;
+
+/** A few of Meta's library templates, as Meta words them. */
+export const FAKE_LIBRARY: WaLibraryTemplate[] = [
+    {
+        name: "appointment_reminder_1",
+        language: "en_US",
+        category: "UTILITY",
+        topic: "APPOINTMENTS",
+        header: null,
+        body: "Hi {{1}}, a reminder of your appointment on {{2}} at {{3}}.",
+        buttons: [],
+    },
+    {
+        name: "order_shipped_1",
+        language: "en_US",
+        category: "UTILITY",
+        topic: "ORDER_MANAGEMENT",
+        header: null,
+        body: "Your order {{1}} has shipped. Track it with the button below.",
+        buttons: [{ type: "URL", text: "Track order" }],
+    },
+    {
+        name: "payment_received_1",
+        language: "en_US",
+        category: "UTILITY",
+        topic: "PAYMENTS",
+        header: null,
+        body: "We got your payment of {{1}} for {{2}}. Thank you!",
+        buttons: [],
+    },
+];
 
 export interface FakeSend {
     phoneNumberId: string;
@@ -133,6 +165,17 @@ export class FakeWaGraph implements WaGraphPort {
             t,
         ]);
         return { id: t.id, status: t.status, category: t.category };
+    }
+
+    async listLibrary(
+        _token: string,
+        search?: string,
+    ): Promise<WaLibraryTemplate[]> {
+        this.check("listLibrary");
+        const q = search?.toLowerCase();
+        return FAKE_LIBRARY.filter(
+            (t) => !q || `${t.name} ${t.body}`.toLowerCase().includes(q),
+        );
     }
 
     async deleteTemplate(
