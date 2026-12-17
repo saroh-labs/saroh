@@ -8,6 +8,7 @@ export type MessagesSectionId =
     | "broadcasts"
     | "templates"
     | "automatic"
+    | "channels"
     | "whatsapp"
     | "chat"
     | "opt-in"
@@ -80,6 +81,16 @@ export const MESSAGES_GROUPS: {
     {
         label: "Channels",
         sections: [
+            {
+                id: "channels",
+                label: "All channels",
+                href: "/messages/channels",
+                empty: {
+                    title: "No channels yet",
+                    description:
+                        "Every way your customers reach you shows here, with what each needs.",
+                },
+            },
             {
                 id: "whatsapp",
                 label: "WhatsApp",

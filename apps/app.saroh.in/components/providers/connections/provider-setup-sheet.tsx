@@ -14,6 +14,7 @@ import {
     reportFailure,
 } from "@/components/billing/plan-refusal";
 import { useBusinessDetailsStep } from "@/components/organizations/business-details/use-business-details-step";
+import { useModulesScreen } from "@/lib/modules/use-modules";
 import {
     checkPaymentKeys,
     connectCommsProvider,
@@ -872,6 +873,12 @@ function MessagingForm({
     onDone: () => void;
 }) {
     const save = useSettingsSave();
+    // Messages on (DEC-306): WhatsApp connects in Messages, not here.
+    const messagesOn = Boolean(
+        useModulesScreen().data?.modules.some(
+            (m) => m.key === "MESSAGES" && m.lifecycle === "ENABLED",
+        ),
+    );
     const [channel, setChannel] = useState<CommsChannel>(initialChannel);
     const spec = CHANNELS[channel];
     const offered = sendable(channel);
@@ -953,9 +960,12 @@ function MessagingForm({
                     block
                     value={channel}
                     onValueChange={pickChannel}
-                    options={(Object.keys(CHANNELS) as CommsChannel[]).map(
-                        (key) => ({ value: key, label: CHANNELS[key].label }),
-                    )}
+                    options={(Object.keys(CHANNELS) as CommsChannel[])
+                        .filter((key) => key !== "WHATSAPP" || !messagesOn)
+                        .map((key) => ({
+                            value: key,
+                            label: CHANNELS[key].label,
+                        }))}
                 />
 
                 <Connected

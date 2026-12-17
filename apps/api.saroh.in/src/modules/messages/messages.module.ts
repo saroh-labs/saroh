@@ -19,6 +19,8 @@ import { CapabilitiesModule } from "../capabilities/capabilities.module";
 import { OrganizationContextModule } from "../organizations/organization-context.module";
 import { TemplatesController } from "./templates/templates.controller";
 import { TemplatesService } from "./templates/templates.service";
+import { WhatsAppConnectController } from "./whatsapp/connect.controller";
+import { WhatsAppConnectService } from "./whatsapp/connect.service";
 
 /** How often a stopped inbox sweep chain is looked for and restarted. */
 const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
@@ -31,10 +33,11 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
  */
 @Module({
     imports: [JobsModule, OrganizationContextModule, CapabilitiesModule],
-    controllers: [TemplatesController],
+    controllers: [TemplatesController, WhatsAppConnectController],
     providers: [
         waGraphProvider,
         TemplatesService,
+        WhatsAppConnectService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
     ],

@@ -475,6 +475,11 @@ e2e_stack() {
     # Connect's callback address, as CI; unset, Connect answers 503.
     export API_PUBLIC_URL=http://localhost:3333
     export SOCIAL_ENC_KEY=0011223344556677889900aabbccddeeff0011223344556677889900aabbccdd # gitleaks:allow (test key, this stack only)
+    # Messages on an in-memory WhatsApp (the messages specs), as CI. Test
+    # only; the key is a throwaway for this stack's test channels.
+    export MESSAGES_FAKE=1
+    export MESSAGES_MANUAL_CONNECT=1
+    export MESSAGING_ENC_KEY=33445566778899aabbccddeeff00112233445566778899aabbccddeeff001122 # gitleaks:allow (test key, this stack only)
     # Google Calendar on an in-memory Google (the google-calendar spec), as
     # CI: consent comes straight back and nothing calls Google. Test only.
     export GOOGLE_CALENDAR_FAKE=1

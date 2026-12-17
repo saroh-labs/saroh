@@ -1,0 +1,67 @@
+import type { CrmResult } from "@/lib/api/http";
+import { apiFetch, destroy, getJson, mutate, orgBase } from "@/lib/api/http";
+
+import type { MessagesChannels, WhatsAppChannel } from "./channels";
+
+/**
+ * Messages › Channels on the API (DEC-306). Server-only through `http.ts`
+ * (next/headers), as `./service.ts`, so the actions file stays importable in
+ * tests. Reads need `message:read`,
+ * connecting and disconnecting `comms:manage`; the API decides both.
+ */
+export async function readMessagesChannels(): Promise<MessagesChannels | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    const channels = await getJson<Omit<MessagesChannels, "signup">>(
+        `${base}/inbox/channels`,
+    );
+    if (!channels) return null;
+    // 503 while Embedded Signup isn't set up: no ids, not a failure.
+    const res = channels.connect.signup
+        ? await apiFetch(`${base}/inbox/whatsapp/signup-config`)
+        : null;
+    const signup = res?.ok
+        ? ((await res.json()) as { appId: string; configId: string })
+        : null;
+    return { ...channels, signup };
+}
+
+export interface ConnectWhatsAppInput {
+    code: string;
+    wabaId: string;
+    phoneNumberId: string;
+    businessId?: string;
+    coexistence?: boolean;
+}
+
+export interface ManualWhatsAppInput {
+    token: string;
+    wabaId: string;
+    phoneNumberId: string;
+}
+
+export function postConnectWhatsApp(
+    input: ConnectWhatsAppInput,
+): Promise<CrmResult<WhatsAppChannel>> {
+    return mutate<WhatsAppChannel>(
+        "/inbox/whatsapp/connect",
+        "POST",
+        input,
+        "WhatsApp didn't accept the connection. Try again in a minute.",
+    );
+}
+
+export function postManualWhatsApp(
+    input: ManualWhatsAppInput,
+): Promise<CrmResult<WhatsAppChannel>> {
+    return mutate<WhatsAppChannel>(
+        "/inbox/whatsapp/manual",
+        "POST",
+        input,
+        "Couldn't connect with those details. Check them and try again.",
+    );
+}
+
+export function deleteWhatsApp(): Promise<CrmResult<unknown>> {
+    return destroy("/inbox/whatsapp", "Couldn't disconnect. Try again.");
+}

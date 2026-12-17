@@ -171,6 +171,7 @@ export const providersServer: ServerRead<
             checkout,
             webhooks,
             locks: connectLocksOf(access, emailSetup),
+            messagesOn: Boolean(modules && on(modules, "MESSAGES")),
         });
         const notice = rowNotice(access, "integrations");
         return {

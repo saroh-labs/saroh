@@ -102,6 +102,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "imports/imports.controller.ts": "COMMERCE",
     // Messages › Templates (WA3, DEC-306): reads and writes, all on MESSAGES.
     "messages/templates/templates.controller.ts": "MESSAGES",
+    // DEC-306 U2: Channels and connecting WhatsApp.
+    "messages/whatsapp/connect.controller.ts": "MESSAGES",
 };
 
 /**
