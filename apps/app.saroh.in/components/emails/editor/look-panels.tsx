@@ -11,6 +11,8 @@ import { TextLink } from "@saroh/ui/text-link";
 import { Check, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
+import { LogoSize } from "../look/logo-size";
+
 type SetLook = (next: EmailLook, typing?: boolean) => void;
 
 /** "White words on it read clearly (7.6 : 1)": whether a button's words read on the colour. */
@@ -191,16 +193,9 @@ export function HeaderPanel({
                     </TextLink>
                 </p>
             </div>
-            <Segmented
-                label="Logo size"
-                block
-                value={String(look.logoSize)}
-                options={[
-                    { value: "32", label: "Small" },
-                    { value: "40", label: "Medium" },
-                    { value: "56", label: "Large" },
-                ]}
-                onValueChange={(v) => setLook({ ...look, logoSize: Number(v) })}
+            <LogoSize
+                value={look.logoSize}
+                onChange={(logoSize) => setLook({ ...look, logoSize }, true)}
             />
         </div>
     );

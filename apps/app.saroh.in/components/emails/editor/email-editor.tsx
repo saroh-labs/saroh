@@ -212,7 +212,11 @@ export function EmailEditor({
                             ) : null}
                         </div>
                         <EmailCanvas
-                            doc={doc ?? lookOnlyDoc(message.label)}
+                            doc={
+                                doc ??
+                                message.preview ??
+                                lookOnlyDoc(message.label)
+                            }
                             look={present.look}
                             brand={editor.view.look.brand}
                             details={message.details}

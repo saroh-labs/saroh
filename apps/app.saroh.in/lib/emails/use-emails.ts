@@ -12,6 +12,7 @@ import { runAction } from "@/lib/api/run-action";
 import { useOrgId } from "@/lib/query/org";
 
 import { resetEmail, sendEmailTest } from "./actions";
+import { rowMessages } from "./preview";
 import {
     emailDetailRead,
     emailListRead,
@@ -50,7 +51,7 @@ export function useEmailsSaved(): () => Promise<void> {
 
 /**
  * Send a test, or put Saroh's wording back, for one email. Without a
- * message key (a list row) the email's first message is the one: its
+ * message key (a list row) the row's own are found (`rowMessages`): its
  * read is fetched first, from the cache when held.
  */
 export function useEmailActions() {
@@ -59,12 +60,12 @@ export function useEmailActions() {
     const saved = useEmailsSaved();
     const [busy, setBusy] = useState<string | null>(null);
 
-    const firstMessage = useCallback(
-        async (key: string) => {
+    const rowTargets = useCallback(
+        async (key: string, what: "test" | "reset") => {
             const detail = await qc
                 .fetchQuery(emailDetailRead.options(orgId, { key }))
                 .catch(() => null);
-            return detail?.messages[0]?.key ?? null;
+            return detail ? rowMessages(detail, what) : [];
         },
         [qc, orgId],
     );
@@ -77,19 +78,24 @@ export function useEmailActions() {
         ): Promise<boolean> => {
             setBusy(`${what}:${key}`);
             try {
-                const m = message ?? (await firstMessage(key));
-                if (!m) {
+                const targets = message
+                    ? [message]
+                    : await rowTargets(key, what);
+                if (targets.length === 0) {
                     showError("Couldn't read that email. Try again.");
                     return false;
                 }
                 const action = what === "test" ? sendEmailTest : resetEmail;
-                const res = await runAction(() =>
-                    action({ key, message: m }, orgId),
-                );
-                if (!res) return false;
-                if (!res.ok) {
-                    showError(res.error);
-                    return false;
+                for (const m of targets) {
+                    const res = await runAction(() =>
+                        action({ key, message: m }, orgId),
+                    );
+                    if (!res) return false;
+                    if (!res.ok) {
+                        showError(res.error);
+                        if (what === "reset") await saved();
+                        return false;
+                    }
                 }
                 if (what === "test") {
                     showSuccess("Test sent to your email.");
@@ -102,7 +108,7 @@ export function useEmailActions() {
                 setBusy(null);
             }
         },
-        [firstMessage, orgId, saved],
+        [rowTargets, orgId, saved],
     );
 
     return {

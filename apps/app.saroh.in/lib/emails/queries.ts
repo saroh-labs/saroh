@@ -61,6 +61,11 @@ export interface EmailMessage {
     default: EmailDocument | null;
     draft: EmailDocument | null;
     published: EmailDocument | null;
+    /**
+     * An email Saroh writes: today's words with sample details, as Saroh's
+     * own document, to draw it in any look. Null on an editable one.
+     */
+    preview?: EmailDocument | null;
     revision: number;
 }
 
@@ -86,6 +91,8 @@ export interface EmailSender {
     fromNameIsDefault: boolean;
     replyTo: string | null;
     replyToIsDefault: boolean;
+    /** The address the email service sends from; null with none connected. */
+    fromAddress?: string | null;
 }
 
 /** Every Emails read of a business: what a save there reads again. */

@@ -2,13 +2,10 @@
 
 import type { EmailLook } from "@saroh/email-blocks";
 import { RADIUS, readableOnWhite, textOn, tint } from "@saroh/email-blocks";
-import { Button } from "@saroh/ui/button";
 import { CheckRow } from "@saroh/ui/check-row";
 import { ChoiceGroup, RadioCards } from "@saroh/ui/choice-group";
 import { Field } from "@saroh/ui/field";
 import { Input } from "@saroh/ui/input";
-import { IntentLink } from "@saroh/ui/intent-link";
-import { Label } from "@saroh/ui/label";
 import { cn } from "@saroh/ui/lib/utils";
 import { Segmented } from "@saroh/ui/segmented";
 import { Check, TriangleAlert } from "lucide-react";
@@ -20,6 +17,9 @@ import {
     EMAIL_SWATCHES,
     swatchName,
 } from "@/lib/emails/look-form";
+
+import { ChangeLogo } from "./change-logo";
+import { LogoSize } from "./logo-size";
 
 /** One titled card of the Look page. */
 function LookCard({ title, children }: { title: string; children: ReactNode }) {
@@ -43,6 +43,8 @@ export interface LookFieldsProps {
     websiteColour: string;
     businessName: string;
     logoUrl: string | null;
+    /** May change the business's logo (`org:update`): its sheet opens here. */
+    canSetLogo: boolean;
     disabled: boolean;
     onChange: (next: EmailLook) => void;
 }
@@ -84,10 +86,10 @@ export function LookFields({
     websiteColour,
     businessName,
     logoUrl,
+    canSetLogo,
     disabled,
     onChange,
 }: LookFieldsProps) {
-    const id = useId();
     const set = (patch: Partial<EmailLook>) => onChange({ ...look, ...patch });
     const setFooter = (patch: Partial<EmailLook["footer"]>) =>
         onChange({ ...look, footer: { ...look.footer, ...patch } });
@@ -125,36 +127,17 @@ export function LookFields({
                             ? "Your logo, from your business details."
                             : "No logo yet, so your first letter shows in your colour."}
                     </p>
-                    <Button asChild variant="outline">
-                        <IntentLink href="/settings/organization">
-                            {logoUrl ? "Change logo" : "Upload logo"}
-                        </IntentLink>
-                    </Button>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Label
-                        htmlFor={`${id}-size`}
-                        className="text-sm font-normal text-muted-foreground"
-                    >
-                        Size
-                    </Label>
-                    <input
-                        id={`${id}-size`}
-                        type="range"
-                        min={24}
-                        max={96}
-                        step={4}
-                        value={look.logoSize}
-                        disabled={disabled}
-                        onChange={(e) =>
-                            set({ logoSize: Number(e.target.value) })
-                        }
-                        className="min-w-0 flex-1 accent-foreground"
+                    <ChangeLogo
+                        logoUrl={logoUrl}
+                        businessName={businessName}
+                        canSetLogo={canSetLogo}
                     />
-                    <span className="w-8 text-right text-sm tabular-nums">
-                        {look.logoSize}
-                    </span>
                 </div>
+                <LogoSize
+                    value={look.logoSize}
+                    disabled={disabled}
+                    onChange={(logoSize) => set({ logoSize })}
+                />
             </LookCard>
 
             <LookCard title="Colour">

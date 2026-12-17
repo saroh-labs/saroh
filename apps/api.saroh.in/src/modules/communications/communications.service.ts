@@ -242,6 +242,12 @@ function redact(row: CommunicationProvider): RedactedCommsProvider {
  *     a CONNECTED provider, then atomically creates the Message + Delivery +
  *     `message.send` outbox Job. Actual delivery happens in the job handler.
  */
+/** The sender read: plus the address the email service sends from. */
+export type EmailSenderView = EmailSender & {
+    fromAddress: string | null;
+    canChange: boolean;
+};
+
 @Injectable()
 export class CommunicationsService {
     private readonly logger = new Logger(CommunicationsService.name);
@@ -1043,12 +1049,35 @@ export class CommunicationsService {
      * replies go (ADR-012): each value as sent, and whether it is the
      * default. `message:read`.
      */
-    async emailSender(
-        ctx: OrganizationContext,
-    ): Promise<EmailSender & { canChange: boolean }> {
+    async emailSender(ctx: OrganizationContext): Promise<EmailSenderView> {
         authorize(ctx, "message:read");
-        const sender = await emailSender(ctx.organizationId);
-        return { ...sender, canChange: allows(ctx, "comms:manage") };
+        const [sender, fromAddress] = await Promise.all([
+            emailSender(ctx.organizationId),
+            this.sendingAddress(ctx.organizationId),
+        ]);
+        return {
+            ...sender,
+            fromAddress,
+            canChange: allows(ctx, "comms:manage"),
+        };
+    }
+
+    /** The address the business's email service sends from; null with none that sends. */
+    private async sendingAddress(
+        organizationId: string,
+    ): Promise<string | null> {
+        const row = await prisma.communicationProvider.findUnique({
+            where: {
+                organizationId_channel: { organizationId, channel: "EMAIL" },
+            },
+            select: {
+                fromAddress: true,
+                status: true,
+                channel: true,
+                provider: true,
+            },
+        });
+        return row && sendable(row) ? row.fromAddress : null;
     }
 
     /**
@@ -1058,7 +1087,7 @@ export class CommunicationsService {
     async setEmailSender(
         ctx: OrganizationContext,
         change: { fromName?: string | null; replyTo?: string | null },
-    ): Promise<EmailSender & { canChange: boolean }> {
+    ): Promise<EmailSenderView> {
         authorize(ctx, "comms:manage");
         let fromName = change.fromName;
         if (fromName) {
@@ -1082,7 +1111,11 @@ export class CommunicationsService {
             fromName,
             replyTo,
         });
-        return { ...sender, canChange: true };
+        return {
+            ...sender,
+            fromAddress: await this.sendingAddress(ctx.organizationId),
+            canChange: true,
+        };
     }
 
     // ---- Reads (auditable lifecycle) --------------------------------------

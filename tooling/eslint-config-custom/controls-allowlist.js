@@ -325,7 +325,7 @@ export const RAW_ALLOWED = {
     // input: a slider
     "components/sites/section-fields/padding.tsx": ["input"],
     // input: a slider (the email logo's size)
-    "components/emails/look/look-fields.tsx": ["input"],
+    "components/emails/look/logo-size.tsx": ["input"],
     // button: a block's name tag on the canvas
     "components/sites/canvas/section-preview.tsx": ["button"],
     // input: a file picker

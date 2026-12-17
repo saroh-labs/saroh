@@ -33,6 +33,7 @@ export function ProviderList({
     payments,
     messaging,
     webhooks,
+    emailsOn = false,
 }: {
     view: ProvidersView;
     /** What is connected, for the setup dialogs. */
@@ -40,8 +41,10 @@ export function ProviderList({
     messaging: ConnectedCommsProvider[];
     /** Each payment provider's webhook (DEC-063); `null` when unread. */
     webhooks: PaymentWebhookSetup[] | null;
+    /** Emails is on: the email service's row points there (EMM3). */
+    emailsOn?: boolean;
 }) {
-    const dialogs = { payments, messaging, webhooks };
+    const dialogs = { payments, messaging, webhooks, emailsOn };
     const offersPayments = view.available.some((e) => e.type === "Payments");
     // With a list unread, "nothing connected" might not be true.
     const showConnected = view.connected.length > 0 || view.unread.length === 0;

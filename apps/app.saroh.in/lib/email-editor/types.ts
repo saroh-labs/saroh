@@ -22,6 +22,8 @@ export interface EmailMessageView {
     default: EmailDocument | null;
     draft: EmailDocument | null;
     published: EmailDocument | null;
+    /** A message whose words can't change yet: today's words, sampled. */
+    preview?: EmailDocument | null;
     /** The draft's revision every save carries; 0 before the first. */
     revision: number;
 }

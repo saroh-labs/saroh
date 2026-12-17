@@ -1,4 +1,5 @@
 import { prisma } from "@saroh/database";
+import type { EmailDocument } from "@saroh/email-blocks";
 import { renderEmail } from "@saroh/email-blocks";
 
 import { decryptSecret } from "../payments/crypto";
@@ -68,44 +69,51 @@ export function businessCodeEmail(
     framing: Awaited<ReturnType<typeof businessEmailBrand>>,
     details: { code: string; businessName: string; minutes: number },
 ) {
-    const name = details.businessName;
     return renderEmail({
         ...framing,
-        doc: {
-            subject: [{ text: `Your code for ${name}` }],
-            preview: [{ text: `Enter it on ${name}'s website.` }],
-            blocks: [
-                {
-                    type: "heading",
-                    id: "heading",
-                    runs: [{ text: `Your code for ${name}` }],
-                },
-                {
-                    type: "text",
-                    id: "lead",
-                    paragraphs: [
-                        [
-                            {
-                                text: `Enter this code on ${name}'s website to confirm it's you.`,
-                            },
-                        ],
-                    ],
-                },
-                { type: "code", id: "code", locked: true, detail: "code" },
-                {
-                    type: "text",
-                    id: "expiry",
-                    size: "small",
-                    paragraphs: [
-                        [
-                            {
-                                text: `This code expires in ${details.minutes} minutes. If you didn't ask for it, you can ignore this email.`,
-                            },
-                        ],
-                    ],
-                },
-            ],
-        },
+        doc: businessCodeDocument(details.businessName, details.minutes),
         details: { code: details.code },
     });
+}
+
+/** The code email's words; its code is the `code` detail. */
+export function businessCodeDocument(
+    name: string,
+    minutes: number,
+): EmailDocument {
+    return {
+        subject: [{ text: `Your code for ${name}` }],
+        preview: [{ text: `Enter it on ${name}'s website.` }],
+        blocks: [
+            {
+                type: "heading",
+                id: "heading",
+                runs: [{ text: `Your code for ${name}` }],
+            },
+            {
+                type: "text",
+                id: "lead",
+                paragraphs: [
+                    [
+                        {
+                            text: `Enter this code on ${name}'s website to confirm it's you.`,
+                        },
+                    ],
+                ],
+            },
+            { type: "code", id: "code", locked: true, detail: "code" },
+            {
+                type: "text",
+                id: "expiry",
+                size: "small",
+                paragraphs: [
+                    [
+                        {
+                            text: `This code expires in ${minutes} minutes. If you didn't ask for it, you can ignore this email.`,
+                        },
+                    ],
+                ],
+            },
+        ],
+    };
 }

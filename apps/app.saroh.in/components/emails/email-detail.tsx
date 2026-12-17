@@ -4,6 +4,7 @@ import { Button } from "@saroh/ui/button";
 import { FailedState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
+import { OptionSelect } from "@saroh/ui/option-select";
 import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -43,6 +44,7 @@ export function EmailDetailScreen({
     const detail = useEmailDetail(emailKey);
     const actions = useEmailActions();
     const [confirming, setConfirming] = useState(false);
+    const [chosen, setChosen] = useState<string | null>(null);
 
     const failed = list.isError || detail.isError;
     if (failed && !(list.data && detail.data)) {
@@ -71,7 +73,8 @@ export function EmailDetailScreen({
         );
     }
     const row = allRows(list.data.groups).find((r) => r.key === emailKey);
-    const message = detail.data.messages.at(0);
+    const messages = detail.data.messages;
+    const message = messages.find((m) => m.key === chosen) ?? messages.at(0);
     if (!row || !message) notFound();
     const preview = previewMessage(
         detail.data,
@@ -82,6 +85,7 @@ export function EmailDetailScreen({
     const subject = subjectWithLabels(message);
     const canChange = list.data.canChange;
     const sends = row.switch ? (row.switch.on ? "On" : "Off") : "Always on";
+    const ownWords = message.published !== null || message.draft !== null;
 
     return (
         <div className="flex min-w-0 max-w-xl flex-col gap-4">
@@ -93,19 +97,32 @@ export function EmailDetailScreen({
                 Emails
             </IntentLink>
             <h2 className="text-lg font-semibold">{row.label}</h2>
+            {messages.length > 1 ? (
+                <OptionSelect
+                    aria-label="Which email"
+                    value={message.key}
+                    onValueChange={setChosen}
+                    options={messages.map((m) => ({
+                        value: m.key,
+                        label: m.label,
+                    }))}
+                    className="w-full sm:w-auto sm:self-start"
+                />
+            ) : null}
             {preview ? (
                 <div className="overflow-hidden rounded-lg border border-border">
                     <EmailFramePreview
                         html={preview.html}
-                        title={`${row.label}, as your customer gets it`}
+                        title={`${message.label}, as your customer gets it`}
                         className="h-96"
                     />
                 </div>
-            ) : (
+            ) : null}
+            {!message.editable ? (
                 <p data-ph-unmask="" className="text-sm text-muted-foreground">
                     {LOOK_ONLY}
                 </p>
-            )}
+            ) : null}
             <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
                 <Fact term="Sends">
                     {row.sentBy === "saroh"
@@ -119,7 +136,7 @@ export function EmailDetailScreen({
                     </Fact>
                 ) : null}
                 <Fact term="Wording">
-                    {row.wording === "edited"
+                    {message.published !== null
                         ? [
                               "Yours",
                               row.lastEditedBy &&
@@ -132,8 +149,10 @@ export function EmailDetailScreen({
             </dl>
             <div className="flex flex-col gap-2">
                 <Button asChild>
-                    {row.editable ? (
-                        <IntentLink href={editorHref(row.key)}>
+                    {message.editable ? (
+                        <IntentLink
+                            href={`${editorHref(row.key)}?message=${encodeURIComponent(message.key)}`}
+                        >
                             Edit email
                         </IntentLink>
                     ) : (
@@ -142,7 +161,7 @@ export function EmailDetailScreen({
                         </IntentLink>
                     )}
                 </Button>
-                {canChange && row.editable ? (
+                {canChange && message.editable ? (
                     <Button
                         type="button"
                         variant="outline"
@@ -157,7 +176,7 @@ export function EmailDetailScreen({
                         Send a test to me
                     </Button>
                 ) : null}
-                {canChange && row.wording === "edited" ? (
+                {canChange && message.editable && ownWords ? (
                     <Button
                         type="button"
                         variant="link"
@@ -169,7 +188,7 @@ export function EmailDetailScreen({
                 ) : null}
             </div>
             <ResetConfirm
-                label={row.label}
+                label={message.label}
                 open={confirming}
                 onOpenChange={setConfirming}
                 onConfirm={() => actions.reset(row.key, message.key)}

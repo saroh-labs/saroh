@@ -31,14 +31,18 @@ import { LookPreview } from "./look-preview";
  * goes until Save, which saves the look and publishes it: the next emails
  * take it, never ones already sent. Discard puts back what was loaded.
  */
-export function LookScreen({ businessName }: { businessName: string }) {
+export function LookScreen({
+    businessName,
+    canSetLogo,
+}: {
+    businessName: string;
+    canSetLogo: boolean;
+}) {
     const orgId = useOrgId();
     const saved = useEmailsSaved();
     const list = useEmailList();
-    // The preview draws only emails with words to draw; the look reads from any.
-    const rows = list.data ? allRows(list.data.groups) : [];
-    const drawn = rows.filter((r) => r.editable);
-    const keys = (drawn.length ? drawn : rows).map((r) => r.key);
+    // The preview steps through every email; the look reads from any.
+    const keys = list.data ? allRows(list.data.groups).map((r) => r.key) : [];
     const [at, setAt] = useState(0);
     const detail = useEmailDetail(keys[at] ?? null);
     const [edit, setEdit] = useState<EmailLook | null>(null);
@@ -115,6 +119,7 @@ export function LookScreen({ businessName }: { businessName: string }) {
                     websiteColour={state.default.colour}
                     businessName={businessName}
                     logoUrl={detail.data?.look.brand?.logoUrl ?? null}
+                    canSetLogo={canSetLogo}
                     disabled={!canChange || saving}
                     onChange={setEdit}
                 />

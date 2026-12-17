@@ -3,13 +3,16 @@ import { renderEmail } from "@saroh/email-blocks";
 
 import type { EmailDetail, EmailMessage } from "./queries";
 
-/** Said for an email whose words can't change yet: it has no words to draw here. */
+/** Said under an email whose words can't change yet. */
 export const LOOK_ONLY =
-    "Words for this email can be changed soon. Its look follows your Look.";
+    "Its words can be changed soon. Its look follows your Look.";
 
-/** The words a message goes out with now: published, else Saroh's default; null when it has none to draw. */
+/**
+ * The words a message goes out with now: published, else Saroh's default,
+ * else (an email Saroh writes) today's words as sampled; null when none.
+ */
 export const sentDocument = (m: EmailMessage): EmailDocument | null =>
-    m.published ?? m.default;
+    m.published ?? m.default ?? m.preview ?? null;
 
 /** One message as a customer gets it, in `look`, with its sample details. */
 export function previewMessage(
@@ -46,4 +49,20 @@ export function subjectWithLabels(
     return doc.subject.map((r) =>
         "detail" in r ? { detail: label(r.detail) } : { text: r.text },
     );
+}
+
+/**
+ * The messages a row's action acts on when none is chosen (a list row's
+ * ⋯): a test goes for its first editable message; going back to Saroh's
+ * wording puts back every message with words of the business's own.
+ */
+export function rowMessages(
+    detail: Pick<EmailDetail, "messages">,
+    what: "test" | "reset",
+): string[] {
+    const editable = detail.messages.filter((m) => m.editable);
+    if (what === "test") return editable.slice(0, 1).map((m) => m.key);
+    return editable
+        .filter((m) => m.published !== null || m.draft !== null)
+        .map((m) => m.key);
 }

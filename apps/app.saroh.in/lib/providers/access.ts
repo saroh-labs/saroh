@@ -154,6 +154,7 @@ export const providersServer: ServerRead<
             // for everyone: whether Emails holds the customer emails' switches.
             modulesOrUnknown(),
         ]);
+        const emailsOn = Boolean(modules && on(modules, "EMAILS"));
         const view = buildProvidersView({
             health: result.health,
             payments,
@@ -192,10 +193,8 @@ export const providersServer: ServerRead<
             accountUpdates,
             // With Emails on, the switches live there (DEC-303). Unknown
             // modules keep them here, where they were.
-            customerEmails:
-                modules && on(modules, "EMAILS")
-                    ? null
-                    : await customerEmailsRead,
+            customerEmails: emailsOn ? null : await customerEmailsRead,
+            emailsOn,
             tabNote: emailMay.connect
                 ? providersTabNote(emailAttention(modules, messaging), {
                       setup: emailSetup,

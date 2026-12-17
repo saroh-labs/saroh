@@ -9,6 +9,7 @@ jest.mock("@saroh/database", () => ({
         },
         organization: { findUnique: jest.fn() },
         businessProfile: { findUnique: jest.fn() },
+        communicationProvider: { findUnique: jest.fn() },
     },
 }));
 
@@ -43,6 +44,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     db.customerEmailSender.findUnique.mockResolvedValue(null);
     db.organization.findUnique.mockResolvedValue({ name: "Kavi Studio" });
+    db.communicationProvider.findUnique.mockResolvedValue(null);
     db.businessProfile.findUnique.mockResolvedValue({
         contactEmail: "Owner@Example.com",
     });
@@ -118,12 +120,32 @@ describe("CommunicationsService email sender", () => {
             fromNameIsDefault: true,
             replyTo: "owner@example.com",
             replyToIsDefault: true,
+            fromAddress: null,
             canChange: false,
         });
         expect(db.organization.findUnique).toHaveBeenCalledWith({
             where: { id: "org_1" },
             select: { name: true },
         });
+    });
+
+    it("names the address a connected email service sends from, never one that doesn't send", async () => {
+        db.communicationProvider.findUnique.mockResolvedValueOnce({
+            fromAddress: "hello@example.com",
+            status: "CONNECTED",
+            channel: "EMAIL",
+            provider: "RESEND",
+        });
+        const read = await service().emailSender(ctx(["message:read"]));
+        expect(read.fromAddress).toBe("hello@example.com");
+        db.communicationProvider.findUnique.mockResolvedValueOnce({
+            fromAddress: "hello@example.com",
+            status: "ERROR",
+            channel: "EMAIL",
+            provider: "RESEND",
+        });
+        const broken = await service().emailSender(ctx(["message:read"]));
+        expect(broken.fromAddress).toBeNull();
     });
 
     it("refuses a read without message:read (403)", async () => {

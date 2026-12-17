@@ -11,8 +11,8 @@ import {
     startingLook,
     swatchName,
 } from "./look-form";
-import { previewMessage, subjectWithLabels } from "./preview";
-import type { EmailDetail, LookState } from "./queries";
+import { previewMessage, rowMessages, subjectWithLabels } from "./preview";
+import type { EmailDetail, EmailMessage, LookState } from "./queries";
 
 const STATE: LookState = {
     default: { ...DEFAULT_BUSINESS_LOOK, colour: "#2F5D4A" },
@@ -125,10 +125,60 @@ describe("the preview", () => {
         expect(subjectWithLabels(lookOnly)).toBeNull();
     });
 
+    it("draws an email Saroh writes from its sampled preview", () => {
+        const lookOnly = {
+            ...DETAIL.messages[0],
+            default: null,
+            editable: false,
+            preview: {
+                subject: [{ text: "You're booked with Prana" }],
+                blocks: [
+                    {
+                        type: "trusted" as const,
+                        id: "body",
+                        html: "<p>Hi Meera,</p>",
+                    },
+                ],
+            },
+        };
+        const shown = previewMessage(DETAIL, lookOnly, STATE.default, "Prana");
+        expect(shown?.subject).toBe("You're booked with Prana");
+        expect(shown?.html).toContain("Hi Meera,");
+        expect(subjectWithLabels(lookOnly)).toEqual([
+            { text: "You're booked with Prana" },
+        ]);
+    });
+
     it("names a subject's details by their label", () => {
         expect(subjectWithLabels(DETAIL.messages[0])).toEqual([
             { text: "Invoice " },
             { detail: "Invoice number" },
         ]);
+    });
+});
+
+describe("a row's messages, when none is chosen", () => {
+    const m = (key: string, editable: boolean, published: unknown = null) =>
+        ({
+            ...DETAIL.messages[0],
+            key,
+            editable,
+            published,
+            draft: null,
+        }) as EmailMessage;
+
+    it("tests the first editable message, not the first one", () => {
+        const detail = {
+            messages: [m("A", false), m("B", true), m("C", true)],
+        };
+        expect(rowMessages(detail, "test")).toEqual(["B"]);
+    });
+
+    it("puts back every message with its own words", () => {
+        const detail = {
+            messages: [m("A", true), m("B", true, DOC), m("C", true, DOC)],
+        };
+        expect(rowMessages(detail, "reset")).toEqual(["B", "C"]);
+        expect(rowMessages({ messages: [m("A", false)] }, "test")).toEqual([]);
     });
 });

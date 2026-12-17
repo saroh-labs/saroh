@@ -23,7 +23,7 @@ const ON = "bg-muted font-semibold text-foreground";
 type SectionId = "list" | "look" | "sender";
 
 interface Section {
-    id: SectionId | "logo" | "service";
+    id: SectionId | "service";
     label: string;
     href: string;
     /** Opens outside the Emails area. */
@@ -37,12 +37,6 @@ const GROUPS: { label: string; sections: Section[] }[] = [
         sections: [
             { id: "list", label: "Emails to customers", href: "/emails" },
             { id: "look", label: "Look and colours", href: "/emails/look" },
-            {
-                id: "logo",
-                label: "Logo",
-                href: "/settings/organization",
-                leaves: true,
-            },
         ],
     },
     {

@@ -22,6 +22,8 @@ import {
 } from "@/lib/emails/use-emails";
 import { useOrgId } from "@/lib/query/org";
 
+import { EmailServiceCard } from "./email-service-card";
+
 const replyToSchema = z.union([z.literal(""), z.string().trim().email()]);
 
 /** What a field shows: empty while it follows the default. */
@@ -115,111 +117,114 @@ function SenderForm({
     };
 
     return (
-        <form
-            className="flex max-w-xl flex-col gap-4"
-            onSubmit={(e) => {
-                e.preventDefault();
-                void save();
-            }}
-        >
-            <p data-ph-unmask="" className="text-sm text-muted-foreground">
-                Who your customers see the emails are from, and where their
-                replies go.
-            </p>
-            {!canChange ? (
-                <p className="text-sm text-muted-foreground">
-                    {CUSTOMER_EMAILS_READ_ONLY}
+        <div className="flex max-w-xl flex-col gap-4">
+            <form
+                className="flex flex-col gap-4"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void save();
+                }}
+            >
+                <p data-ph-unmask="" className="text-sm text-muted-foreground">
+                    Who your customers see the emails are from, and where their
+                    replies go.
                 </p>
-            ) : null}
-            <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
-                <Field
-                    label="From name"
-                    holdsData
-                    hint={
-                        sender.fromNameIsDefault && sender.fromName
-                            ? `Default: ${sender.fromName}. Leave empty to keep it.`
-                            : "Leave empty to use your business's name."
-                    }
-                >
-                    {(control) => (
-                        <Input
-                            {...control}
-                            value={typed.fromName}
-                            maxLength={80}
-                            disabled={!canChange || saving}
-                            placeholder={
-                                sender.fromNameIsDefault
-                                    ? (sender.fromName ?? "")
-                                    : ""
-                            }
-                            onChange={(e) =>
-                                setTyped((t) => ({
-                                    ...t,
-                                    fromName: e.target.value,
-                                }))
-                            }
-                        />
-                    )}
-                </Field>
-                <Field
-                    label="Replies go to"
-                    holdsData
-                    error={
-                        wrong
-                            ? "An email address, like hello@example.com."
-                            : undefined
-                    }
-                    hint={
-                        sender.replyToIsDefault && sender.replyTo
-                            ? `Default: ${sender.replyTo}. Leave empty to keep it.`
-                            : "Leave empty to use your business's email."
-                    }
-                >
-                    {(control) => (
-                        <Input
-                            {...control}
-                            type="email"
-                            value={typed.replyTo}
-                            maxLength={254}
-                            disabled={!canChange || saving}
-                            placeholder={
-                                sender.replyToIsDefault
-                                    ? (sender.replyTo ?? "")
-                                    : ""
-                            }
-                            onChange={(e) => {
-                                setWrong(false);
-                                setTyped((t) => ({
-                                    ...t,
-                                    replyTo: e.target.value,
-                                }));
-                            }}
-                        />
-                    )}
-                </Field>
-            </div>
-            {canChange ? (
-                <div className="flex gap-2">
-                    <Button
-                        type="submit"
-                        disabled={!dirty || saving}
-                        aria-busy={saving || undefined}
+                {!canChange ? (
+                    <p className="text-sm text-muted-foreground">
+                        {CUSTOMER_EMAILS_READ_ONLY}
+                    </p>
+                ) : null}
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
+                    <Field
+                        label="From name"
+                        holdsData
+                        hint={
+                            sender.fromNameIsDefault && sender.fromName
+                                ? `Default: ${sender.fromName}. Leave empty to keep it.`
+                                : "Leave empty to use your business's name."
+                        }
                     >
-                        {saving ? "Saving…" : "Save"}
-                    </Button>
-                    {dirty ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={saving}
-                            onClick={() => setTyped(loaded)}
-                        >
-                            Discard
-                        </Button>
-                    ) : null}
+                        {(control) => (
+                            <Input
+                                {...control}
+                                value={typed.fromName}
+                                maxLength={80}
+                                disabled={!canChange || saving}
+                                placeholder={
+                                    sender.fromNameIsDefault
+                                        ? (sender.fromName ?? "")
+                                        : ""
+                                }
+                                onChange={(e) =>
+                                    setTyped((t) => ({
+                                        ...t,
+                                        fromName: e.target.value,
+                                    }))
+                                }
+                            />
+                        )}
+                    </Field>
+                    <Field
+                        label="Replies go to"
+                        holdsData
+                        error={
+                            wrong
+                                ? "An email address, like hello@example.com."
+                                : undefined
+                        }
+                        hint={
+                            sender.replyToIsDefault && sender.replyTo
+                                ? `Default: ${sender.replyTo}. Leave empty to keep it.`
+                                : "Leave empty to use your business's email."
+                        }
+                    >
+                        {(control) => (
+                            <Input
+                                {...control}
+                                type="email"
+                                value={typed.replyTo}
+                                maxLength={254}
+                                disabled={!canChange || saving}
+                                placeholder={
+                                    sender.replyToIsDefault
+                                        ? (sender.replyTo ?? "")
+                                        : ""
+                                }
+                                onChange={(e) => {
+                                    setWrong(false);
+                                    setTyped((t) => ({
+                                        ...t,
+                                        replyTo: e.target.value,
+                                    }));
+                                }}
+                            />
+                        )}
+                    </Field>
                 </div>
-            ) : null}
-            {guard.dialog}
-        </form>
+                {canChange ? (
+                    <div className="flex gap-2">
+                        <Button
+                            type="submit"
+                            disabled={!dirty || saving}
+                            aria-busy={saving || undefined}
+                        >
+                            {saving ? "Saving…" : "Save"}
+                        </Button>
+                        {dirty ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={saving}
+                                onClick={() => setTyped(loaded)}
+                            >
+                                Discard
+                            </Button>
+                        ) : null}
+                    </div>
+                ) : null}
+                {guard.dialog}
+            </form>
+            <EmailServiceCard fromAddress={sender.fromAddress ?? null} />
+        </div>
     );
 }

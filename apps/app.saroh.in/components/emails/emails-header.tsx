@@ -48,7 +48,7 @@ export function EmailsHeader() {
     const data = list.data;
     // Open editor lands on an email whose words can change, never a look-only one.
     const rows = data ? allRows(data.groups) : [];
-    const first = (rows.find((r) => r.editable) ?? rows[0])?.key ?? null;
+    const first = (rows.find((r) => r.editable) ?? rows.at(0))?.key ?? null;
     const key = headerEmailKey(pathname, first);
     const from = sender.data;
     const connected = data?.provider.connected;
@@ -63,7 +63,7 @@ export function EmailsHeader() {
                         [
                             "From",
                             from.fromName,
-                            from.replyTo && `· ${from.replyTo}`,
+                            from.fromAddress && `· ${from.fromAddress}`,
                         ]
                             .filter(Boolean)
                             .join(" ")

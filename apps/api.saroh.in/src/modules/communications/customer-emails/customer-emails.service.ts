@@ -43,6 +43,7 @@ import {
 import { readStoredDocument } from "./edited-words";
 import type { EmailRowDef, MessageKey } from "./kinds";
 import { EMAIL_GROUPS } from "./kinds";
+import { lookOnlyPreview, SAMPLE_CODE } from "./look-only-preview";
 
 /** The largest document or Look saved, as JSON. */
 export const MAX_SAVED_BYTES = 100_000;
@@ -187,10 +188,26 @@ export class CustomerEmailsService {
     async detail(ctx: OrganizationContext, key: string) {
         authorize(ctx, "message:read");
         const row = await this.visibleRow(ctx, key);
-        const business = await prisma.organization.findUnique({
-            where: { id: ctx.organizationId },
-            select: { name: true },
-        });
+        const [business, profile] = await Promise.all([
+            prisma.organization.findUnique({
+                where: { id: ctx.organizationId },
+                select: { name: true },
+            }),
+            prisma.businessProfile.findUnique({
+                where: { organizationId: ctx.organizationId },
+                select: { timezone: true },
+            }),
+        ]);
+        const sample = {
+            business:
+                business?.name.trim().replace(/^$/, "Your business") ??
+                "Your business",
+            currency: sampleCurrency(ctx),
+            timeZone:
+                profile?.timezone ??
+                editionProfile(ctx.edition ?? "INDIA").defaultZone,
+            now: new Date(),
+        };
         const stored = await prisma.emailTemplate.findMany({
             where: {
                 organizationId: ctx.organizationId,
@@ -219,10 +236,22 @@ export class CustomerEmailsService {
                               sampleCurrency(ctx),
                               business?.name,
                           )
-                        : m.details,
+                        : m.key === "SIGN_IN_CODE"
+                          ? [
+                                {
+                                    key: "code",
+                                    label: "Code",
+                                    sample: SAMPLE_CODE,
+                                },
+                            ]
+                          : m.details,
                     default: isEditableMessage(m.key)
                         ? defaultDocument(m.key)
                         : null,
+                    // No document: today's words, sampled, to draw it.
+                    preview: isEditableMessage(m.key)
+                        ? null
+                        : lookOnlyPreview(m.key, sample),
                     draft: s ? readStoredDocument(s.id, s.draft) : null,
                     published: s ? readStoredDocument(s.id, s.published) : null,
                     revision: s?.revision ?? 0,

@@ -79,6 +79,14 @@ export function LookPreview({
                         title={`${detail?.label ?? "Email"}, in this look`}
                         className="h-[640px]"
                     />
+                    {message && !message.editable ? (
+                        <p
+                            data-ph-unmask=""
+                            className="border-t border-border px-4 py-2 text-xs text-muted-foreground"
+                        >
+                            {LOOK_ONLY}
+                        </p>
+                    ) : null}
                 </>
             ) : message ? (
                 <p
