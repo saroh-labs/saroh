@@ -3925,3 +3925,17 @@ yearly offer price
 - Decision: every email a business sends its customers carries one quiet footer line saying why it came ("You're getting this because you booked with Prana Yoga Studio."), worded per message kind beside the kinds (`customer-emails/reasons.ts`); the app's previews draw the same line.
 - Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
 - The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.
+
+## DEC-306 Messages: a business's own WhatsApp in a shared inbox, its own module
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026, after the WhatsApp designs) · amends DEC-197 and DEC-174
+
+- Decision: **Messages** is a module (`MESSAGES`, no dependency, rollout flag `MODULE_MESSAGES` off by default). When on, "Messages" sits in Today right after Bookings (DEC-262). One menu item holds the inbox, broadcasts, templates, automatic messages, channels and settings. Not on `COMMUNICATIONS`: it needs CRM and Leads (the reasoning of DEC-303).
+- A business connects its own WhatsApp number now (amends DEC-197), through Meta's Embedded Signup, and WhatsApp customer notices no longer wait (amends DEC-174). Saroh's own number for codes is unchanged (DEC-213).
+- Broadcasts go on the standard Cloud API behind a `MarketingSender` port; moving to Meta's Marketing Messages API later swaps the adapter and nothing else.
+- Permissions reuse what exists: `message:read` reads, `message:write` replies, assigns and writes notes, `comms:manage` connects, makes templates, sends broadcasts and changes settings, `consent:read|write` for consent. No new action.
+- Nothing business-started goes on WhatsApp without the customer's yes (`Consent` WHATSAPP GRANTED). Meta's Stop on an offer turns off only `WHATSAPP_MARKETING`.
+- Someone who writes in is not made a customer: a conversation links to a customer only on an exact phone number or an exact verified email; otherwise it asks "Who is this?".
+- The channel table is `MessageChannel`: `MessagingChannel` is already the enum Saroh's own sends use. Channel tokens are sealed on the `MESSAGING_ENC_KEY` ring.
+- No plan limit: Meta bills the business for its messages, and Saroh adds nothing.
+- Not chosen: a menu item per channel; auto-creating customers from unknown numbers; building on the old `CommunicationProvider` WhatsApp row, which stays for the manual developer path.

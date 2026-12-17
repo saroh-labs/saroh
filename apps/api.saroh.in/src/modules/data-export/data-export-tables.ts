@@ -64,6 +64,13 @@ export const EXPORT_TABLES: readonly ExportTable[] = [
     { file: "course-enrolments.csv", model: "CourseEnrollment", where: OWN },
     { file: "leads.csv", model: "Lead", where: OWN },
     { file: "enquiries.csv", model: "Submission", where: OWN },
+    // WhatsApp and other channels' conversations (DEC-306).
+    { file: "conversations.csv", model: "Conversation", where: OWN },
+    {
+        file: "conversation-messages.csv",
+        model: "ConversationMessage",
+        where: OWN,
+    },
 ];
 
 /** Rows read at a time: memory stays flat whatever the business's size. */

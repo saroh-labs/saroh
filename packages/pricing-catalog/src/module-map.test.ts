@@ -56,6 +56,8 @@ describe("module map (KTD-8)", () => {
         // Emails (DEC-303) is on every plan, as customer emails are: no row
         // sits under it, so the catalogue never locks it.
         expect(catalogueModulesFor("EMAILS")).toEqual([]);
+        // Messages (DEC-306) has no plan limit: Meta bills the business.
+        expect(catalogueModulesFor("MESSAGES")).toEqual([]);
         // A merchant's own trackers (DEC-108) are a switch under no module.
         // Missing reads as off: the page never renders them (closed on doubt).
         expect(MODULE_MAP["site-trackers"]).toEqual({

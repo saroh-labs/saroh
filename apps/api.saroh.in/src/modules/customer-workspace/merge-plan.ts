@@ -132,6 +132,14 @@ export const MERGE_RULES: Readonly<Record<string, MergeRule>> = {
         kind: "waitlist",
         note: "Places in line follow them; in one class the better place stays, and a second held place goes to the next in line (A12).",
     },
+    "Conversation.contactId": {
+        kind: "repoint",
+        note: "Their WhatsApp and other conversations follow them (DEC-306).",
+    },
+    "BroadcastRecipient.contactId": {
+        kind: "repoint-skip-duplicates",
+        note: "Their places in broadcasts move, once per broadcast (DEC-306).",
+    },
     "CustomerDataRequest.contactId": {
         kind: "data-request",
         note: "“Ask to remove my data” requests follow them, open or closed, so a removal of the survivor marks them done (DEC-172).",
@@ -314,7 +322,12 @@ function addressOf(c: ContactAddress): ContactAddress {
 
 // ── Consent ─────────────────────────────────────────────────────────────
 
-export const CONSENT_CHANNELS = ["EMAIL", "WHATSAPP"] as const;
+// WHATSAPP_MARKETING: offers on WhatsApp; Meta's Stop turns only it off (DEC-306).
+export const CONSENT_CHANNELS = [
+    "EMAIL",
+    "WHATSAPP",
+    "WHATSAPP_MARKETING",
+] as const;
 export type ConsentChannel = (typeof CONSENT_CHANNELS)[number];
 
 export interface ConsentAnswer {
@@ -379,6 +392,10 @@ export function keptAddresses(
             other: sameEmail(fields.email, offeredEmail(other, accounts.other)),
         },
         WHATSAPP: {
+            survivor: samePhone(fields.phone, survivor.phone),
+            other: samePhone(fields.phone, other.phone),
+        },
+        WHATSAPP_MARKETING: {
             survivor: samePhone(fields.phone, survivor.phone),
             other: samePhone(fields.phone, other.phone),
         },

@@ -273,6 +273,23 @@ export const MODULES: readonly ModuleDescriptor[] = [
         readinessAdapter: "EMAILS",
         deactivationPolicy: "EMAILS",
     },
+    {
+        // DEC-306: the business's own WhatsApp (and later its other
+        // channels) in one shared inbox. Reading needs `message:read`;
+        // replying `message:write`; connecting, templates, broadcasts and
+        // settings `comms:manage`.
+        key: "MESSAGES",
+        label: "Messages",
+        description:
+            "Talk to your customers on WhatsApp from one shared inbox. Adds Messages to the menu.",
+        rootRoutes: ["/messages"],
+        requiredAction: "message:read",
+        dependencies: [],
+        projectSelectable: true,
+        rolloutFlag: FlagKey.MODULE_MESSAGES,
+        readinessAdapter: "MESSAGES",
+        deactivationPolicy: "MESSAGES",
+    },
 ];
 
 const MODULE_KEY_SET: ReadonlySet<string> = new Set(MODULE_KEYS);

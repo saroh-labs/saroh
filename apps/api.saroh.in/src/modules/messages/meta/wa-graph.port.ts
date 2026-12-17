@@ -1,0 +1,122 @@
+/**
+ * Everything Messages asks of Meta's WhatsApp Cloud API for a business's
+ * own number (DEC-306): Embedded Signup's code exchange, subscribing the
+ * app to the account, registering the number, reading the number and the
+ * account, sending, templates and media. One port, so the services run on
+ * the real client (`wa-graph.client.ts`) or, in tests, the fake
+ * (`fake-wa-graph.ts`, `MESSAGES_FAKE=1`).
+ *
+ * Every call that acts for a business takes its token; nothing here stores
+ * one. Nothing logs a token, a number or a message's words. Errors are
+ * `SocialMetaError` (`social/meta/graph-http.ts`), whose detail keeps
+ * Meta's numeric codes only.
+ */
+
+/** The DI token for the port. */
+export const WA_GRAPH = Symbol("WA_GRAPH");
+
+/** The business's number as Meta has it. */
+export interface WaNumber {
+    id: string;
+    /** "+91 98765 43210", as Meta shows it. */
+    displayPhoneNumber: string;
+    verifiedName: string | null;
+    /** GREEN | YELLOW | RED | UNKNOWN. */
+    qualityRating: string | null;
+    /** TIER_250, TIER_1K, …, UNLIMITED. */
+    messagingLimit: string | null;
+    /** On the WhatsApp Business app as well (coexistence). */
+    coexistence: boolean;
+}
+
+/** The WhatsApp Business Account. */
+export interface WaAccount {
+    id: string;
+    name: string | null;
+    /** What Meta bills it in (ISO 4217). */
+    currency: string | null;
+}
+
+/** A template as Meta lists it; the words Meta uses, kept as they come. */
+export interface WaTemplate {
+    id: string;
+    name: string;
+    language: string;
+    category: string;
+    status: string;
+    quality: string | null;
+    rejectedReason: string | null;
+    components: unknown[];
+}
+
+export interface WaTemplateInput {
+    name: string;
+    language: string;
+    category: string;
+    components: unknown[];
+    /** Made from a template in Meta's library. */
+    libraryName?: string;
+}
+
+/** Who a send goes to: a phone number (wa_id) or a business-scoped user id. */
+export interface WaRecipient {
+    to: string;
+}
+
+export interface WaTextSend extends WaRecipient {
+    body: string;
+    /** The wamid it answers, shown as a quote. */
+    replyTo?: string;
+}
+
+export interface WaTemplateSend extends WaRecipient {
+    name: string;
+    language: string;
+    components?: unknown[];
+}
+
+export interface WaGraphPort {
+    /** Embedded Signup's code for the business's own token. */
+    exchangeCode(code: string): Promise<{ token: string }>;
+    /** Subscribe Saroh's app to the account's webhooks. */
+    subscribeApp(accountId: string, token: string): Promise<void>;
+    /** Register the number for the Cloud API (not for a coexistence number). */
+    registerNumber(
+        phoneNumberId: string,
+        pin: string,
+        token: string,
+    ): Promise<void>;
+    readNumber(phoneNumberId: string, token: string): Promise<WaNumber>;
+    readAccount(accountId: string, token: string): Promise<WaAccount>;
+    sendText(
+        phoneNumberId: string,
+        token: string,
+        send: WaTextSend,
+    ): Promise<{ messageId: string }>;
+    sendTemplate(
+        phoneNumberId: string,
+        token: string,
+        send: WaTemplateSend,
+    ): Promise<{ messageId: string }>;
+    listTemplates(
+        accountId: string,
+        token: string,
+        after?: string,
+    ): Promise<{ templates: WaTemplate[]; next: string | null }>;
+    createTemplate(
+        accountId: string,
+        token: string,
+        input: WaTemplateInput,
+    ): Promise<{ id: string; status: string; category: string }>;
+    deleteTemplate(
+        accountId: string,
+        token: string,
+        name: string,
+        templateId?: string,
+    ): Promise<void>;
+    /** A short-lived address for a received file, fetched with the token. */
+    mediaUrl(
+        mediaId: string,
+        token: string,
+    ): Promise<{ url: string; mimeType: string }>;
+}

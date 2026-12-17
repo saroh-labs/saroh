@@ -221,6 +221,19 @@ export const PERSONAL_FIELDS: Readonly<Record<string, PersonalField>> = {
         rule: "deleted",
         why: "The thread is deleted with its messages.",
     },
+    // Messages (DEC-306): their conversations go with every message.
+    "Conversation.phone": {
+        rule: "deleted",
+        why: "Their conversations are deleted with their messages.",
+    },
+    "Conversation.profileName": {
+        rule: "deleted",
+        why: "Their conversations are deleted with their messages.",
+    },
+    "ConversationMessage.body": {
+        rule: "deleted",
+        why: "Deleted with the conversation it is in.",
+    },
 
     // The CRM's own.
     "Activity.body": {
