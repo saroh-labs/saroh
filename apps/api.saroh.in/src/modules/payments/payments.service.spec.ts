@@ -576,6 +576,8 @@ describe("PaymentsService.connectProvider: one payment account on a capped plan 
             service.connectProvider(ctx(), CASHFREE),
         ).resolves.toMatchObject({ provider: "CASHFREE" });
         expect(providerUpsert).toHaveBeenCalledTimes(1);
+        // No integrations row here: the cap's lock still gets a transaction.
+        expect(prisma.$transaction).toHaveBeenCalled();
     });
 
     it("lets the keys of a connected one be entered again, even with two connected after a move down", async () => {
