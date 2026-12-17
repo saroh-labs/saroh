@@ -50,6 +50,15 @@ describe("limit words", () => {
         });
     });
 
+    it("words payment accounts as one provider per category (DEC-091)", () => {
+        expect(limitWordsFor("payment-accounts")).toMatchObject({
+            what: "payment accounts",
+            one: "payment account",
+            paused: "Disconnect one before you connect another.",
+            monthly: false,
+        });
+    });
+
     it("has none for a switch or an unknown row", () => {
         expect(limitWordsFor("invoicing")).toBeNull();
         expect(limitWordsFor("toString")).toBeNull();
