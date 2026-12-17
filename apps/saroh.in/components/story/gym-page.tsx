@@ -1,9 +1,7 @@
-import { ButtonLink } from "@saroh/marketing/button";
 import { featurePictures } from "@saroh/marketing/story/cards";
 import { GymStory } from "@saroh/marketing/story/gym-story";
 
 import { SITE_FONTS } from "@/components/feature-pages/reach/site-fonts";
-import { CtaLink } from "@/components/shared/buttons/cta-link";
 import { ClaimName } from "@/components/story/claim-name";
 import type {
     PlanCatalog,
@@ -11,6 +9,7 @@ import type {
 } from "@/components/story/story-page";
 import {
     FeaturesSection,
+    HeroActions,
     Honest,
     PlanSection,
     Questions,
@@ -46,22 +45,12 @@ export function GymPage({
             <GymStory
                 data={G}
                 note={home.freeNote}
-                actions={
-                    <>
-                        <CtaLink src={`${src}-hero`} size="kit" />
-                        <ButtonLink
-                            href="#story"
-                            variant="secondary"
-                            size="kit"
-                        >
-                            {G.follow}
-                        </ButtonLink>
-                    </>
-                }
+                actions={<HeroActions src={src} follow={G.follow} />}
             >
                 <FeaturesSection
                     title={G.features.title}
                     lead={G.features.lead}
+                    leadAskAi={G.features.leadAskAi}
                     groups={G.features.groups.map((g, i) => ({
                         ...g,
                         picture: pictures[i],

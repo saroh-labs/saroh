@@ -2,7 +2,10 @@ import { ButtonLink } from "@saroh/marketing/button";
 import { PlanLine } from "@saroh/marketing/kit/plan-line";
 import type { FeatureVis, PillTone } from "@saroh/marketing/story/cards";
 import { featurePictures } from "@saroh/marketing/story/cards";
-import type { FeatureGroup } from "@saroh/marketing/story/feature-rows";
+import type {
+    FeatureGroup,
+    FeatureItem,
+} from "@saroh/marketing/story/feature-rows";
 import { FeatureRows } from "@saroh/marketing/story/feature-rows";
 import type {
     StoryTradeData,
@@ -14,6 +17,7 @@ import type { HeroRow } from "@saroh/marketing/story/story-hero";
 import { SITE_FONTS } from "@/components/feature-pages/reach/site-fonts";
 import { CtaLink } from "@/components/shared/buttons/cta-link";
 import { ClaimName } from "@/components/story/claim-name";
+import { featureList } from "@/content/features";
 import { home } from "@/content/home";
 import type { homeStory } from "@/content/home-story";
 import type {
@@ -23,6 +27,7 @@ import type {
     StoryTradeKey,
 } from "@/content/story-world";
 import { STORY_TRADES } from "@/content/story-world";
+import { claimOn } from "@/lib/feature-switches";
 import { LAUNCH_MODE } from "@/lib/links";
 import { freePlanLine } from "@/lib/plan-teasers";
 
@@ -60,16 +65,29 @@ export interface StoryVis extends Omit<FeatureVis, "pays" | "stock"> {
     stock?: readonly { t: string; n: string; tone: StoryTone }[];
 }
 
+/** A feature row; `claim` names the switch it waits for. */
+type StoryFeatureItem = FeatureItem & { claim?: "ask-ai-plans" };
+
+/** "Ask AI, on paid plans" is said only as the old home page said it. */
+const ASK_AI_ON_PLANS =
+    LAUNCH_MODE === "open" &&
+    claimOn("ask-ai-plans") &&
+    featureList.some((f) => f.slug === "ask-ai");
+
 /** A page's words: the landing's shape, each trade's own text. */
 type Words = {
     [K in keyof typeof homeStory]: K extends "features"
-        ? Omit<(typeof homeStory)["features"], "groups" | "title" | "lead"> & {
+        ? Omit<
+              (typeof homeStory)["features"],
+              "groups" | "title" | "lead" | "leadAskAi"
+          > & {
               title: string;
               lead: string;
+              leadAskAi: string;
               groups: readonly {
                   title: string;
                   line: string;
-                  items: readonly { name: string; line: string }[];
+                  items: readonly StoryFeatureItem[];
               }[];
           }
         : { [P in keyof (typeof homeStory)[K]]: unknown };
@@ -126,22 +144,12 @@ export function StoryPage({
                         hero: { ...S.hero, note: home.freeNote },
                     } as unknown as StoryWords
                 }
-                actions={
-                    <>
-                        <CtaLink src={`${src}-hero`} size="kit" />
-                        <ButtonLink
-                            href="#story"
-                            variant="secondary"
-                            size="kit"
-                        >
-                            {S.follow as string}
-                        </ButtonLink>
-                    </>
-                }
+                actions={<HeroActions src={src} follow={S.follow as string} />}
             >
                 <FeaturesSection
                     title={S.features.title}
                     lead={S.features.lead}
+                    leadAskAi={S.features.leadAskAi}
                     groups={S.features.groups.map((g, n) => ({
                         ...g,
                         picture: pictures[n],
@@ -171,15 +179,32 @@ export function StoryPage({
     );
 }
 
+/** The hero's two actions: start, and follow the story down the page. */
+export function HeroActions({ src, follow }: { src: string; follow: string }) {
+    return (
+        <>
+            <CtaLink src={`${src}-hero`} size="kit" />
+            <ButtonLink href="#story" variant="secondary" size="kit">
+                {follow}
+            </ButtonLink>
+        </>
+    );
+}
+
 /** "Everything you can do": the heading beside its lead, over the rows. */
 export function FeaturesSection({
     title,
     lead,
+    leadAskAi,
     groups,
 }: {
     title: string;
     lead: string;
-    groups: readonly FeatureGroup[];
+    /** The lead naming Ask AI, said when its claim is on. */
+    leadAskAi: string;
+    groups: readonly (Omit<FeatureGroup, "items"> & {
+        items: readonly StoryFeatureItem[];
+    })[];
 }) {
     return (
         <section
@@ -189,10 +214,15 @@ export function FeaturesSection({
             <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3">
                 <h2 className={`${H2} flex-[1_1_420px]`}>{title}</h2>
                 <p className="m-0 max-w-[44ch] flex-[1_1_320px] text-[16px] leading-[1.6] text-mk-copy">
-                    {lead}
+                    {ASK_AI_ON_PLANS ? leadAskAi : lead}
                 </p>
             </div>
-            <FeatureRows groups={groups} />
+            <FeatureRows
+                groups={groups.map((g) => ({
+                    ...g,
+                    items: g.items.filter((i) => ASK_AI_ON_PLANS || !i.claim),
+                }))}
+            />
         </section>
     );
 }

@@ -127,7 +127,9 @@ export const tradeStory = {
         features: {
             ...H.features,
             title: "Everything your salon can do on Saroh.",
-            lead: "Your website, bookings, payments and bills, in one account. Free covers your first clients. Paid plans raise the limits and add your own domain, your stylists and Ask AI.",
+            lead: "Your website, bookings, payments and bills, in one account. Free covers your first clients. Paid plans raise the limits and add your own domain and your stylists.",
+            leadAskAi:
+                "Your website, bookings, payments and bills, in one account. Free covers your first clients. Paid plans raise the limits and add your own domain, your stylists and Ask AI.",
             groups: [
                 {
                     title: "Get found",
@@ -235,6 +237,7 @@ export const tradeStory = {
                         },
                         {
                             name: "Ask AI, on paid plans",
+                            claim: "ask-ai-plans" as const,
                             line: 'Ask about your salon in plain words, like "Who hasn\'t paid this month?"',
                         },
                     ],
@@ -295,7 +298,9 @@ export const tradeStory = {
         features: {
             ...H.features,
             title: "Everything your clinic can do on Saroh.",
-            lead: "Your website, appointments, payments and bills, in one account. No medical records. Free covers your first patients. Paid plans raise the limits and add your own domain, your staff and Ask AI.",
+            lead: "Your website, appointments, payments and bills, in one account. No medical records. Free covers your first patients. Paid plans raise the limits and add your own domain and your staff.",
+            leadAskAi:
+                "Your website, appointments, payments and bills, in one account. No medical records. Free covers your first patients. Paid plans raise the limits and add your own domain, your staff and Ask AI.",
             groups: [
                 {
                     title: "Get found",
@@ -403,6 +408,7 @@ export const tradeStory = {
                         },
                         {
                             name: "Ask AI, on paid plans",
+                            claim: "ask-ai-plans" as const,
                             line: 'Ask about your clinic in plain words, like "Who hasn\'t paid this month?"',
                         },
                     ],
@@ -453,7 +459,9 @@ export const tradeStory = {
         features: {
             ...H.features,
             title: "Everything your shop can do on Saroh.",
-            lead: "Your shop page, orders, payments and bills, in one account. Free covers your first orders. Paid plans raise the limits and add your own domain, a team and Ask AI.",
+            lead: "Your shop page, orders, payments and bills, in one account. Free covers your first orders. Paid plans raise the limits and add your own domain and a team.",
+            leadAskAi:
+                "Your shop page, orders, payments and bills, in one account. Free covers your first orders. Paid plans raise the limits and add your own domain, a team and Ask AI.",
             groups: [
                 {
                     title: "Get found",
@@ -561,6 +569,7 @@ export const tradeStory = {
                         },
                         {
                             name: "Ask AI, on paid plans",
+                            claim: "ask-ai-plans" as const,
                             line: 'Ask about your shop in plain words, like "What sold most this month?"',
                         },
                     ],

@@ -1115,18 +1115,18 @@
             "lines": 14,
             "files": [
                 "packages/site-blocks/src/account/sheet.tsx",
-                "packages/site-blocks/src/account/sign-in-sheet.tsx"
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
             ],
             "windows": [
-                "cf7bfe5d0df6",
-                "a0b79368fbaa",
-                "734afc1066bc",
-                "805a90d8a41e",
-                "e4685afa9dc1",
-                "5e56f802a25d",
-                "856699edc6cc",
-                "5fc4b8fda0f4",
-                "3a42e5486d3a"
+                "4b834fa8dc9d",
+                "24d90abfb9e3",
+                "82748de5feba",
+                "252caffa5a8f",
+                "0e40aa39f60d",
+                "e173b1febf2d",
+                "12527590cd44",
+                "41513b6a873e",
+                "4ee34f8e7ecb"
             ]
         },
         {
@@ -1216,6 +1216,23 @@
                 "c5d75872f99e",
                 "14584cfeb2c2",
                 "c01f116bfb6e"
+            ]
+        },
+        {
+            "lines": 13,
+            "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/account/sign-in-sheet.tsx"
+            ],
+            "windows": [
+                "cf7bfe5d0df6",
+                "a0b79368fbaa",
+                "734afc1066bc",
+                "805a90d8a41e",
+                "e4685afa9dc1",
+                "5e56f802a25d",
+                "856699edc6cc",
+                "5fc4b8fda0f4"
             ]
         },
         {
@@ -1916,35 +1933,6 @@
                 "69571bfc5b05",
                 "32a095e9f809",
                 "dd616d1781b7"
-            ]
-        },
-        {
-            "lines": 10,
-            "files": [
-                "packages/site-blocks/src/account/sheet.tsx",
-                "packages/site-blocks/src/account/sign-in-sheet.tsx",
-                "packages/site-blocks/src/shop/sheet-frame.tsx"
-            ],
-            "windows": [
-                "e173b1febf2d",
-                "12527590cd44",
-                "41513b6a873e",
-                "4ee34f8e7ecb",
-                "b4805490e9d6"
-            ]
-        },
-        {
-            "lines": 10,
-            "files": [
-                "packages/site-blocks/src/account/sheet.tsx",
-                "packages/site-blocks/src/shop/sheet-frame.tsx"
-            ],
-            "windows": [
-                "4b834fa8dc9d",
-                "24d90abfb9e3",
-                "82748de5feba",
-                "252caffa5a8f",
-                "0e40aa39f60d"
             ]
         },
         {
@@ -2758,6 +2746,18 @@
         {
             "lines": 8,
             "files": [
+                "packages/site-blocks/src/account/sheet.tsx",
+                "packages/site-blocks/src/shop/sheet-frame.tsx"
+            ],
+            "windows": [
+                "68ce149af64b",
+                "97d516051ae3",
+                "2c0a7e295fb6"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
                 "packages/site-blocks/src/blocks/booking-month-strip.tsx",
                 "packages/site-blocks/src/blocks/booking-picker.tsx"
             ],
@@ -3339,18 +3339,6 @@
             "lines": 7,
             "files": [
                 "apps/saroh.app/app/[domain]/book/page.tsx",
-                "apps/saroh.app/app/[domain]/checkout/page.tsx",
-                "apps/saroh.app/components/published-page.tsx"
-            ],
-            "windows": [
-                "7067d5eaa2cf",
-                "85983e6568cd"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "apps/saroh.app/app/[domain]/book/page.tsx",
                 "apps/saroh.app/lib/module-pages.ts"
             ],
             "windows": [
@@ -3583,23 +3571,11 @@
             "lines": 7,
             "files": [
                 "packages/site-blocks/src/account/sheet.tsx",
-                "packages/site-blocks/src/account/sign-in-sheet.tsx",
                 "packages/site-blocks/src/shop/sheet-frame.tsx"
             ],
             "windows": [
                 "e8533b784a3d",
                 "babd6e9b43ad"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/account/sheet.tsx",
-                "packages/site-blocks/src/shop/sheet-frame.tsx"
-            ],
-            "windows": [
-                "68ce149af64b",
-                "97d516051ae3"
             ]
         },
         {
@@ -4604,16 +4580,6 @@
                 "apps/app.saroh.in/components/sites/settings/site-settings.tsx"
             ],
             "windows": [
-                "3334ecc60ca6"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/app.saroh.in/components/sites/settings/site-settings-read.tsx",
-                "apps/app.saroh.in/components/sites/settings/site-settings.tsx"
-            ],
-            "windows": [
                 "ab9bc475d023"
             ]
         },
@@ -4750,26 +4716,6 @@
             ],
             "windows": [
                 "690346464e89"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/saroh.app/app/[domain]/checkout/page.tsx",
-                "apps/saroh.app/components/published-page.tsx"
-            ],
-            "windows": [
-                "c222c9184aa3"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "apps/saroh.app/app/[domain]/layout.tsx",
-                "apps/saroh.app/app/[domain]/shop/order/[orderId]/page.tsx"
-            ],
-            "windows": [
-                "df9fc7c4ff41"
             ]
         },
         {
@@ -5468,7 +5414,7 @@
                 "packages/site-blocks/src/shop/sheet-frame.tsx"
             ],
             "windows": [
-                "2c0a7e295fb6"
+                "becebcf550f6"
             ]
         },
         {
@@ -5479,7 +5425,7 @@
                 "packages/site-blocks/src/shop/sheet-frame.tsx"
             ],
             "windows": [
-                "becebcf550f6"
+                "b4805490e9d6"
             ]
         },
         {

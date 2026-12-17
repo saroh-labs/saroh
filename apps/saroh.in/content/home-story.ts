@@ -99,7 +99,9 @@ export const homeStory = {
     },
     features: {
         title: "Everything you can do on Saroh.",
-        lead: "One account for your website, bookings, payments and bills. Free covers the basics. Paid plans raise the limits and add your own domain, a team and Ask AI.",
+        lead: "One account for your website, bookings, payments and bills. Free covers the basics. Paid plans raise the limits and add your own domain and a team.",
+        leadAskAi:
+            "One account for your website, bookings, payments and bills. Free covers the basics. Paid plans raise the limits and add your own domain, a team and Ask AI.",
         pictures: {
             taken: "Taken times disappear for everyone else.",
             today: "Into your own account, today",
@@ -218,6 +220,7 @@ export const homeStory = {
                     },
                     {
                         name: "Ask AI, on paid plans",
+                        claim: "ask-ai-plans" as const,
                         line: 'Ask about your business in plain words, like "Who hasn\'t paid this month?"',
                     },
                 ],

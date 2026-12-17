@@ -315,7 +315,9 @@ export const gymStory = {
     },
     features: {
         title: "Everything your gym can do on Saroh.",
-        lead: "Joining, fees, classes and bills, in one account. Free covers your first members. Paid plans raise the limits and add your own domain, trainers and Ask AI.",
+        lead: "Joining, fees, classes and bills, in one account. Free covers your first members. Paid plans raise the limits and add your own domain and trainers.",
+        leadAskAi:
+            "Joining, fees, classes and bills, in one account. Free covers your first members. Paid plans raise the limits and add your own domain, trainers and Ask AI.",
         groups: [
             {
                 title: "Get found",
@@ -423,6 +425,7 @@ export const gymStory = {
                     },
                     {
                         name: "Ask AI, on paid plans",
+                        claim: "ask-ai-plans" as const,
                         line: 'Ask "Who hasn\'t paid this month?" and get the list.',
                     },
                 ],
