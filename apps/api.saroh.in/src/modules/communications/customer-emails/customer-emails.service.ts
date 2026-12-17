@@ -186,6 +186,10 @@ export class CustomerEmailsService {
     async detail(ctx: OrganizationContext, key: string) {
         authorize(ctx, "message:read");
         const row = await this.visibleRow(ctx, key);
+        const business = await prisma.organization.findUnique({
+            where: { id: ctx.organizationId },
+            select: { name: true },
+        });
         const stored = await prisma.emailTemplate.findMany({
             where: {
                 organizationId: ctx.organizationId,
@@ -209,7 +213,11 @@ export class CustomerEmailsService {
                     label: m.label,
                     editable: m.editable,
                     details: isEditableMessage(m.key)
-                        ? detailsWithSamples(m.key, sampleCurrency(ctx))
+                        ? detailsWithSamples(
+                              m.key,
+                              sampleCurrency(ctx),
+                              business?.name,
+                          )
                         : m.details,
                     default: isEditableMessage(m.key)
                         ? defaultDocument(m.key)
@@ -454,7 +462,11 @@ export class CustomerEmailsService {
             look,
             brand: framing.brand,
             doc,
-            details: sampleDetails(message, sampleCurrency(ctx)),
+            details: sampleDetails(
+                message,
+                sampleCurrency(ctx),
+                framing.brand.name,
+            ),
         });
 
         if (providerRow && sendable(providerRow)) {

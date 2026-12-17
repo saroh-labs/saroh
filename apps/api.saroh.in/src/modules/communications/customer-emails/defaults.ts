@@ -257,9 +257,13 @@ export function defaultDocument(message: EditableMessage): EmailDocument {
 export function sampleDetails(
     message: EditableMessage,
     currency: string,
+    businessName?: string,
 ): Record<string, string> {
     return Object.fromEntries(
-        detailsWithSamples(message, currency).map((x) => [x.key, x.sample]),
+        detailsWithSamples(message, currency, businessName).map((x) => [
+            x.key,
+            x.sample,
+        ]),
     );
 }
 
@@ -267,11 +271,15 @@ export function sampleDetails(
 export function detailsWithSamples(
     message: EditableMessage,
     currency: string,
+    businessName?: string,
 ): EmailDetail[] {
+    // The business's own name, never the sample's: a preview is its email.
     return MESSAGE_DETAILS[message].map(({ money, ...x }) =>
-        money === undefined
-            ? x
-            : { ...x, sample: moneyWordsMinor(money, currency) },
+        money !== undefined
+            ? { ...x, sample: moneyWordsMinor(money, currency) }
+            : x.key === "business" && businessName
+              ? { ...x, sample: businessName }
+              : x,
     );
 }
 

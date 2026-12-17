@@ -191,6 +191,17 @@ describe("the list", () => {
         ).toBe(false);
     });
 
+    it("fills the business-name sample with the business's own name", async () => {
+        db.organization.findUnique.mockResolvedValue({
+            name: "Northwind Supply",
+        });
+        const out = await service().detail(ctx(), "INVOICE");
+        const sample = out.messages[0].details.find(
+            (d) => d.key === "business",
+        )?.sample;
+        expect(sample).toBe("Northwind Supply");
+    });
+
     it("404s a row that isn't listed", async () => {
         await expect(
             service().detail(ctx(), "ORDER_DELIVERY"),
