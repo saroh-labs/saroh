@@ -134,7 +134,7 @@ describe("frameBusinessEmail", () => {
             "Your booking",
             '<p>Hi Meera,</p><p><a href="{{secret_link}}">{{secret_link}}</a></p>',
         );
-        expect(html).toContain("<p>Hi Meera,</p>");
+        expect(html).toContain('<p style="margin:0 0 16px">Hi Meera,</p>');
         expect(html).toContain('href="{{secret_link}}"');
         expect(html).toContain("<title>Your booking</title>");
         expect(html).toContain("Prana Yoga Studio");
