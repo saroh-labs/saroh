@@ -106,6 +106,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "messages/whatsapp/connect.controller.ts": "MESSAGES",
     // Messages › Settings (DEC-306): quick replies, team settings, opt-in.
     "messages/settings/messages-settings.controller.ts": "MESSAGES",
+    // "Who is this?" (WA17, DEC-306): link a chat to a customer.
+    "messages/inbox/conversation-link.controller.ts": "MESSAGES",
 };
 
 /**
@@ -183,6 +185,9 @@ const NEVER: Record<string, string> = {
     // customer removal, which is no module's.
     "customer-workspace/data-requests.controller.ts":
         "a customer's data removal request: the law's, whichever modules are on",
+    // WA14: a customer's messages on every channel and their consents.
+    "customer-workspace/customer-messages.controller.ts":
+        "a customer's message history and consents, whichever modules are on",
     "contacts/contact-search.controller.ts":
         "the customer picker in New booking and New order (B13) works whichever of CRM, Appointments and Commerce is on",
     // #1047: a person's own Google connection. The service asks the

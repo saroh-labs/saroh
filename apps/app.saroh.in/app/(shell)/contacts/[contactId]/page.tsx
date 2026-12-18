@@ -275,6 +275,7 @@ export default async function PersonPage({
                 userId={session.user.id}
                 reviews={reviews}
                 canReplyReviews={may("product-review:write")}
+                canSeeConsents={may("consent:read")}
                 packSale={packSale}
                 canExtendPacks={packsShown && canWritePacks(organization)}
                 nowIso={now.toISOString()}

@@ -25,12 +25,14 @@ import {
     linkCustomer,
     markThreadRead,
     mergeContacts,
+    putCustomerConsent,
     removeAttention,
     replyToThread,
     unlinkAccount,
     updateAttention,
     updateDetails,
 } from "./service";
+import type { ConsentChannel } from "./timeline";
 
 /**
  * Server actions for Customer Detail (#120, U18). Each forwards the session
@@ -220,4 +222,19 @@ export async function replyAction(
     // Every caller is a React Query screen, which reads itself again.
     if (!orgId) return replyToThread(contactId, text);
     return writeAsOrg(orgId, () => replyToThread(contactId, text));
+}
+
+/**
+ * "How <name> hears from you" (WA14): the team records a yes or a no. The
+ * API keeps a stop the customer made themselves (DEC-305).
+ */
+export async function setCustomerConsentAction(
+    contactId: string,
+    channel: ConsentChannel,
+    status: "GRANTED" | "REVOKED",
+    orgId: string,
+) {
+    return writeAsOrg(orgId, () =>
+        putCustomerConsent(contactId, channel, status),
+    );
 }

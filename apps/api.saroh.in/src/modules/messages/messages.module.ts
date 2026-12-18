@@ -17,6 +17,8 @@ import {
 
 import { CapabilitiesModule } from "../capabilities/capabilities.module";
 import { OrganizationContextModule } from "../organizations/organization-context.module";
+import { ConversationLinkController } from "./inbox/conversation-link.controller";
+import { ConversationLinkService } from "./inbox/conversation-link.service";
 import { MessagesSettingsController } from "./settings/messages-settings.controller";
 import { MessagesSettingsService } from "./settings/messages-settings.service";
 import { TemplatesController } from "./templates/templates.controller";
@@ -39,12 +41,14 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         TemplatesController,
         WhatsAppConnectController,
         MessagesSettingsController,
+        ConversationLinkController,
     ],
     providers: [
         waGraphProvider,
         TemplatesService,
         WhatsAppConnectService,
         MessagesSettingsService,
+        ConversationLinkService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
     ],

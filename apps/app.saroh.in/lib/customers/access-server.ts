@@ -7,7 +7,16 @@ import { listDataRequests } from "@/lib/customer-workspace/data-requests";
 import { openRequestFor } from "@/lib/customer-workspace/data-requests-view";
 import { getCustomerDetail } from "@/lib/customer-workspace/detail";
 import type { Suggestion } from "@/lib/customer-workspace/service";
-import { getSuggestions, getThread } from "@/lib/customer-workspace/service";
+import {
+    getCustomerConsents,
+    getCustomerMessages,
+    getSuggestions,
+    getThread,
+} from "@/lib/customer-workspace/service";
+import type {
+    CustomerConsents,
+    TimelinePage,
+} from "@/lib/customer-workspace/timeline";
 import type { ThreadRead } from "@/lib/customer-workspace/view";
 import type { Organization } from "@/lib/organizations/service";
 import { activeOrganizationOnce } from "@/lib/organizations/service";
@@ -17,6 +26,8 @@ import { allowedQuery, listMay, readListQuery } from "./list";
 import { getCustomersPage } from "./list-service";
 import type {
     CustomerAsk,
+    CustomerConsentsAsk,
+    CustomerMessagesAsk,
     CustomerRequestsAsk,
     CustomerRequestsView,
     CustomersAsk,
@@ -24,6 +35,8 @@ import type {
     CustomerView,
 } from "./queries";
 import {
+    customerConsentsRead,
+    customerMessagesRead,
     customerRead,
     customerRequestsRead,
     customersListRead,
@@ -136,4 +149,31 @@ export const customerRequestsServer: ServerRead<
 export const customerServer: ServerRead<CustomerAsk, CustomerView> = {
     read: customerRead,
     service: readCustomerView,
+};
+
+/** A customer's messages on every channel (WA14): `message:read` as well. */
+export async function mayReadCustomerMessages(): Promise<boolean> {
+    const may = await mayOnce();
+    return may("contact:read") && may("message:read");
+}
+
+/** How a customer hears from you: `consent:read`. */
+export async function mayReadCustomerConsents(): Promise<boolean> {
+    return (await mayOnce())("consent:read");
+}
+
+export const customerMessagesServer: ServerRead<
+    CustomerMessagesAsk,
+    TimelinePage
+> = {
+    read: customerMessagesRead,
+    service: ({ customerId, ...ask }) => getCustomerMessages(customerId, ask),
+};
+
+export const customerConsentsServer: ServerRead<
+    CustomerConsentsAsk,
+    CustomerConsents
+> = {
+    read: customerConsentsRead,
+    service: ({ customerId }) => getCustomerConsents(customerId),
 };

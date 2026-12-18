@@ -95,6 +95,7 @@ export function CustomerDetailScreen({
     thread = null,
     reviews = null,
     canReplyReviews = false,
+    canSeeConsents = false,
     packSale = null,
     canExtendPacks = false,
     nowIso,
@@ -137,6 +138,8 @@ export function CustomerDetailScreen({
     reviews?: ReviewsRead;
     /** `product-review:write`: reply to and hide a review. */
     canReplyReviews?: boolean;
+    /** `consent:read`: the Messages tab shows how they hear from you. */
+    canSeeConsents?: boolean;
     /** Selling them a pack (C7); null when this viewer may not. */
     packSale?: PackSale | null;
     /** `pack:write`: give one of their packs more days (E16). */
@@ -301,6 +304,7 @@ export function CustomerDetailScreen({
                         firstName={first}
                         timeZone={d.timezone}
                         now={now}
+                        canSeeConsents={canSeeConsents}
                     />
                 ) : (
                     <Failed what="Messages" />
