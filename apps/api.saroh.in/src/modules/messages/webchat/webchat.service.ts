@@ -16,7 +16,8 @@ import { FeatureFlagService } from "../../feature-flags/feature-flags.service";
 import { assertNotDemo } from "../../organizations/organization-lifecycle.gate";
 import { SITE_ONLINE_ORGANIZATION } from "../../organizations/organization-lifecycle.policy";
 import { authorize } from "../../organizations/organization-policy";
-import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
+import type { WindowLimiter } from "../../rate-limits/shared-window";
+import { SharedRateLimiter } from "../../rate-limits/shared-window";
 import { siteCodeSecret } from "../../site-accounts/site-secrets";
 import { assignNewConversation } from "../routing/assign";
 import { queueUnansweredCheck } from "../routing/unanswered-alert.job";
@@ -66,6 +67,8 @@ const SENDS_PER_CHAT = 10;
 const SENDS_PER_VISITOR = 30;
 /** Reads (config, polling) per visitor per minute: a poll every few seconds. */
 const READS_PER_MINUTE = 60;
+/** New chats one site takes a day, whoever starts them: a flood of visitors (many addresses) can't bury the inbox or the team's alerts. */
+const STARTS_PER_SITE_PER_DAY = 200;
 /** The newest messages the widget shows. */
 const SHOWN = 100;
 
@@ -103,25 +106,37 @@ const flags = new FeatureFlagService();
 export class WebchatService {
     constructor(
         // Not DI providers: per-instance defaults that tests can replace.
+        // Shared across replicas and deploys (Redis): these guard writes and
+        // the team's alerts, as the contact and enquiry forms' limits do.
         @Optional()
-        private readonly starts: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        private readonly starts: WindowLimiter = new SharedRateLimiter(
+            "webchat-starts",
             STARTS_PER_HOUR,
             3_600_000,
         ),
         @Optional()
-        private readonly perChat: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        private readonly perChat: WindowLimiter = new SharedRateLimiter(
+            "webchat-chat-sends",
             SENDS_PER_CHAT,
             60_000,
         ),
         @Optional()
-        private readonly perVisitor: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        private readonly perVisitor: WindowLimiter = new SharedRateLimiter(
+            "webchat-visitor-sends",
             SENDS_PER_VISITOR,
             60_000,
         ),
         @Optional()
-        private readonly reads: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        private readonly reads: WindowLimiter = new SharedRateLimiter(
+            "webchat-reads",
             READS_PER_MINUTE,
             60_000,
+        ),
+        @Optional()
+        private readonly siteStarts: WindowLimiter = new SharedRateLimiter(
+            "webchat-site-starts",
+            STARTS_PER_SITE_PER_DAY,
+            86_400_000,
         ),
     ) {}
 
@@ -184,7 +199,7 @@ export class WebchatService {
         siteId: string,
         visitor: string | undefined,
     ): Promise<ChatConfig> {
-        if (!this.reads.take(visitor ?? `site:${siteId}`)) tooMany();
+        if (!(await this.reads.take(visitor ?? `site:${siteId}`))) tooMany();
         return this.inChat(siteId, async (chat, tx) => {
             const s = settingsOf(chat.settings);
             const wa = s.offerWhatsApp
@@ -214,7 +229,8 @@ export class WebchatService {
         visitor: string | undefined,
         now: Date = new Date(),
     ): Promise<ChatStarted> {
-        if (!this.starts.take(visitor ?? `site:${siteId}`)) tooMany();
+        if (!(await this.starts.take(visitor ?? `site:${siteId}`))) tooMany();
+        if (!(await this.siteStarts.take(siteId))) tooMany();
         // The DTO trims; left empty is not given.
         const contact = dto.contact ?? null;
         const email =
@@ -283,8 +299,9 @@ export class WebchatService {
     ): Promise<VisitorMessage[]> {
         const id = verifyVisitorToken(siteCodeSecret(), siteId, token);
         if (!id) notFound();
-        if (!this.perChat.take(`${siteId}:${id}`)) tooMany();
-        if (!this.perVisitor.take(visitor ?? `site:${siteId}`)) tooMany();
+        if (!(await this.perChat.take(`${siteId}:${id}`))) tooMany();
+        if (!(await this.perVisitor.take(visitor ?? `site:${siteId}`)))
+            tooMany();
         return this.inChat(siteId, async (chat, tx) => {
             await assertNotDemo(chat.organizationId);
             const c = await this.own(tx, chat, id);
@@ -333,7 +350,7 @@ export class WebchatService {
     ): Promise<VisitorMessage[]> {
         const id = verifyVisitorToken(siteCodeSecret(), siteId, token);
         if (!id) notFound();
-        if (!this.reads.take(visitor ?? `site:${siteId}`)) tooMany();
+        if (!(await this.reads.take(visitor ?? `site:${siteId}`))) tooMany();
         return this.inChat(siteId, async (chat, tx) => {
             const c = await this.own(tx, chat, id);
             return shown(tx, chat.organizationId, c.id, after);

@@ -297,6 +297,21 @@ describe("website chat", () => {
         ).toBe(429);
     });
 
+    it("caps new chats per site, whichever address starts them", async () => {
+        const b = await business();
+        const svc = new WebchatService(
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            new FixedWindowRateLimiter(1, 60_000),
+        );
+        await svc.start(b.siteId, { body: "Hi" }, "v20");
+        expect(await status(svc.start(b.siteId, { body: "Hi" }, "v21"))).toBe(
+            429,
+        );
+    });
+
     it("routes a new chat in turn and queues the unanswered alert (U10)", async () => {
         const b = await business();
         await prisma.messagesSettings.create({
