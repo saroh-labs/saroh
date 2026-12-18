@@ -104,7 +104,7 @@ const CHANNELS: Record<
         fromRequired: true,
         fromHint:
             "An address on that domain, like hello@yourbusiness.com. Customers see your emails come from it.",
-        setup: "Your own account with the email service. Add your domain there and put the DNS records it shows you where your domain is managed; once it says the domain is verified, make an API key and paste it here.",
+        setup: "Your own account with the email service. Add your domain there and put the DNS records it shows you where your domain is managed. Once it says the domain is verified, make an API key and paste it here.",
     },
     WHATSAPP: {
         label: "WhatsApp",

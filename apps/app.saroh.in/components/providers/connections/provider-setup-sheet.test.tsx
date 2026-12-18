@@ -809,7 +809,7 @@ describe("connecting an email service", () => {
             );
         });
         act(() => host.querySelector("button")?.click());
-        expect(text()).toContain("once it says the domain is verified");
+        expect(text()).toContain("Once it says the domain is verified");
         typeInto(byLabel("API key"), "re_not_a_real_key");
         await press(() => button(/^ Connect email$/));
         expect(text()).toContain("Fill in every key and Send from to connect.");
