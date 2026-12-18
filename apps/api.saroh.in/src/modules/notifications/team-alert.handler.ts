@@ -34,6 +34,7 @@ import type { TeamAlertPayload, WordedAlert } from "./team-alerts";
 import { TEAM_ALERT_TYPE } from "./team-alerts";
 import { putOffUntilDue, wordUncollected } from "./uncollected-alert";
 import { wordWebhook } from "./webhook-alerts";
+import { WHATSAPP_ABOUT, wordWhatsApp } from "./whatsapp-alerts";
 
 export { DATA_REQUEST_NOTIFICATION_TYPE } from "./data-request-alerts";
 export {
@@ -90,6 +91,7 @@ const ROW_LABEL: Record<AlertEvent, string> = {
     enquiry: "New enquiry",
     message: "Customer messages",
     social: "Saroh Social",
+    whatsapp: "WhatsApp",
 };
 
 const BUILT_IN_LABEL: Partial<Record<string, string>> = {
@@ -474,6 +476,8 @@ export async function wordAlert(
             return wordProvider(tx, organizationId, payload);
         case "social":
             return wordSocial(tx, organizationId, payload);
+        case "whatsapp":
+            return wordWhatsApp(tx, organizationId, payload, now);
         case "review":
             return wordReview(tx, organizationId, payload);
         case "domain":
@@ -802,6 +806,14 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "webhook":
             return str("webhookEventId") ? (p as TeamAlertPayload) : null;
+        case "whatsapp":
+            return str("channelId") &&
+                str("value") &&
+                str("since") &&
+                typeof p.about === "string" &&
+                WHATSAPP_ABOUT.has(p.about)
+                ? (p as TeamAlertPayload)
+                : null;
         case "member":
             return str("subscriptionId") &&
                 (((p.change === "cancelled" || p.change === "paused") &&

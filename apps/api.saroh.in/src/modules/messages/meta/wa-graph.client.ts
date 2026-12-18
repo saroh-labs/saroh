@@ -6,6 +6,7 @@ import { GRAPH_VERSION } from "../../social/meta/meta-clients";
 import type {
     WaAccount,
     WaGraphPort,
+    WaHealth,
     WaLibraryTemplate,
     WaNumber,
     WaPricingPoint,
@@ -93,6 +94,44 @@ export class WaGraphClient implements WaGraphPort {
             qualityRating: str(r.quality_rating),
             messagingLimit: str(r.messaging_limit_tier),
             coexistence: r.is_on_biz_app === true,
+        };
+    }
+
+    async readHealth(
+        phoneNumberId: string,
+        accountId: string,
+        token: string,
+    ): Promise<WaHealth> {
+        // Unverified field names (see WaHealth): `last_onboarded_time` stands
+        // for the Business app's last activity until a live coexistence
+        // number shows the real one; `primary_funding_id` for the card.
+        const [n, a] = await Promise.all([
+            metaCall<Record<string, unknown>>(
+                this.fetchFn,
+                `${this.base}/${phoneNumberId}${query({
+                    fields: "quality_rating,messaging_limit_tier,last_onboarded_time",
+                })}`,
+                { token },
+            ),
+            metaCall<Record<string, unknown>>(
+                this.fetchFn,
+                `${this.base}/${accountId}${query({ fields: "primary_funding_id" })}`,
+                { token },
+            ),
+        ]);
+        const opened = Date.parse(str(n.last_onboarded_time) ?? "");
+        return {
+            qualityRating: str(n.quality_rating),
+            messagingLimit: str(n.messaging_limit_tier),
+            payment:
+                "primary_funding_id" in a
+                    ? str(a.primary_funding_id)
+                        ? "OK"
+                        : "MISSING"
+                    : null,
+            appOpenedAt: Number.isFinite(opened)
+                ? Math.floor(opened / 1000)
+                : null,
         };
     }
 

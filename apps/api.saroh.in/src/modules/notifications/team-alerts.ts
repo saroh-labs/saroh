@@ -96,6 +96,12 @@ export const TEAM_ALERT_TYPE = "team.alert";
  *   started needing it), or a post that didn't go out on a channel
  *   (`about` "post", keyed to the post and the run). Told once each, on
  *   the Saroh Social row.
+ * - `whatsapp`: the business's WhatsApp lost something Meta can take away
+ *   (WA15, DEC-306, `whatsapp-alerts.ts`): a template paused, quality down,
+ *   the daily limit changed, no payment method at Meta, the Business app
+ *   not opened for 14 days. `value` is what it became (the template's id
+ *   for a pause), `since` when Saroh saw it; told once each, and only
+ *   while it still stands, on the WhatsApp row.
  * - `member`: a member cancelled or paused their own membership from their
  *   account (`eventId`, the SubscriptionEvent), or their bank cancelled its
  *   autopay (`mandateId`, once per mandate), DEC-174 U19 (#1150), on the
@@ -183,6 +189,14 @@ export type TeamAlertPayload =
           about: "deleted";
           kind: "INSTAGRAM" | "FACEBOOK" | "THREADS";
           at: string;
+      }
+    | {
+          event: "whatsapp";
+          about:
+              "template-paused" | "quality" | "limit" | "payment" | "inactive";
+          channelId: string;
+          value: string;
+          since: string;
       }
     | {
           event: "site";

@@ -450,6 +450,8 @@ describe("what each person sees of the inbox (F14)", () => {
                 // Saroh Social's, to who reads posts.
                 "social.attention",
                 "social.failed",
+                // WhatsApp's health, to who manages messaging (WA15).
+                "whatsapp.attention",
                 // A rules request, only to who may approve it (#1138).
                 "hours.rule-request",
             ],

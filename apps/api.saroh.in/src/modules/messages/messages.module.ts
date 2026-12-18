@@ -27,6 +27,11 @@ import {
     MESSAGES_BROADCAST_TYPE,
 } from "./broadcasts/fan-out.handler";
 import { CloudApiMarketingSender } from "./cloud-api-marketing-sender";
+import {
+    HEALTH_REFRESH_TYPE,
+    HealthRefreshJob,
+} from "./health/health-refresh.job";
+import { WhatsAppHealthService } from "./health/health.service";
 import { ConversationLinkController } from "./inbox/conversation-link.controller";
 import { ConversationLinkService } from "./inbox/conversation-link.service";
 import { MARKETING_SENDER } from "./marketing-sender.port";
@@ -72,6 +77,8 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         ConversationLinkService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
+        HealthRefreshJob,
+        WhatsAppHealthService,
         AutomaticMessagesService,
         MessagesSendHandler,
         BroadcastsService,
@@ -94,6 +101,7 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         private readonly retention: InboxRetentionJob,
         private readonly send: MessagesSendHandler,
         private readonly fanOut: BroadcastFanOutHandler,
+        private readonly healthRefresh: HealthRefreshJob,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -101,10 +109,13 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         this.registry.register(INBOX_RETENTION_TYPE, this.retention.handle);
         this.registry.register(MESSAGES_SEND_TYPE, this.send.handle);
         this.registry.register(MESSAGES_BROADCAST_TYPE, this.fanOut.handle);
+        this.registry.register(HEALTH_REFRESH_TYPE, this.healthRefresh.handle);
         if (env.NODE_ENV === "test") return;
         await this.retention.ensureScheduled();
+        await this.healthRefresh.ensureScheduled();
         this.chainCheck = setInterval(() => {
             void this.retention.ensureScheduled();
+            void this.healthRefresh.ensureScheduled();
         }, CHAIN_CHECK_MS);
         this.chainCheck.unref();
     }

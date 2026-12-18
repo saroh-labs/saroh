@@ -108,6 +108,24 @@ export interface WaPricingPoint {
     cost: number;
 }
 
+/**
+ * What WA15 shows of the number and its account, read daily
+ * (`messages.health-refresh`). Unverified against a live account: the
+ * payment field (`primary_funding_id` on the account) and the Business
+ * app's last-opened time (`last_onboarded_time`-like fields on the
+ * number) are read from Meta's reference and may be named otherwise.
+ */
+export interface WaHealth {
+    /** GREEN | YELLOW | RED | UNKNOWN. */
+    qualityRating: string | null;
+    /** TIER_250 … UNLIMITED. */
+    messagingLimit: string | null;
+    /** A payment method on the account; null when Meta didn't say. */
+    payment: "OK" | "MISSING" | null;
+    /** When the Business app was last opened on the phone (coexistence), Unix seconds. */
+    appOpenedAt: number | null;
+}
+
 export interface WaGraphPort {
     /** Embedded Signup's code for the business's own token. */
     exchangeCode(code: string): Promise<{ token: string }>;
@@ -155,6 +173,12 @@ export interface WaGraphPort {
         token: string,
         range: { start: number; end: number },
     ): Promise<WaPricingPoint[]>;
+    /** Quality, daily limit, payment and the Business app, for WA15. */
+    readHealth(
+        phoneNumberId: string,
+        accountId: string,
+        token: string,
+    ): Promise<WaHealth>;
     /** A short-lived address for a received file, fetched with the token. */
     mediaUrl(
         mediaId: string,

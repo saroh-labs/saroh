@@ -14,6 +14,7 @@ import { OrganizationGuard } from "../../../common/guards/organization.guard";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { ModuleEnforcementGuard } from "../../capabilities/module-enforcement.guard";
 import { RequireModule } from "../../capabilities/require-module.decorator";
+import { WhatsAppHealthService } from "../health/health.service";
 import { WhatsAppConnectService } from "./connect.service";
 import { ConnectWhatsAppDto, ManualWhatsAppDto } from "./dto";
 
@@ -26,12 +27,21 @@ import { ConnectWhatsAppDto, ManualWhatsAppDto } from "./dto";
 @UseGuards(BetterAuthGuard, OrganizationGuard, ModuleEnforcementGuard)
 @RequireModule("MESSAGES")
 export class WhatsAppConnectController {
-    constructor(private readonly connects: WhatsAppConnectService) {}
+    constructor(
+        private readonly connects: WhatsAppConnectService,
+        private readonly health: WhatsAppHealthService,
+    ) {}
 
     /** Every channel's state, for Channels and the WhatsApp page. */
     @Get("channels")
     channels(@OrgContext() ctx: OrganizationContext) {
         return this.connects.channels(ctx);
+    }
+
+    /** The number's health and what needs the business (WA15). */
+    @Get("whatsapp/health")
+    whatsappHealth(@OrgContext() ctx: OrganizationContext) {
+        return this.health.view(ctx);
     }
 
     /** Embedded Signup's app and configuration ids; 503 while unset. */

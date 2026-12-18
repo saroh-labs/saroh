@@ -470,9 +470,16 @@ function Connected({
                     The daily limit grows as you send messages people read.
                     Quality goes down when people block you or report messages.
                 </p>
-                <Button asChild variant="outline">
-                    <IntentLink href="/messages">Open inbox</IntentLink>
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline">
+                        <IntentLink href="/messages/channels/whatsapp/health">
+                            See health
+                        </IntentLink>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <IntentLink href="/messages">Open inbox</IntentLink>
+                    </Button>
+                </div>
             </aside>
             {confirming ? (
                 <ConfirmDialog

@@ -103,6 +103,8 @@ export const NOTICE_KINDS = {
     // Social's page: Channels, or the post by the address's `post`.
     "social.attention": "social",
     "social.failed": "social",
+    // Messages' WhatsApp health (WA15): its health page.
+    "whatsapp.attention": "whatsapp",
 } as const;
 
 export type NoticeType = keyof typeof NOTICE_KINDS;
@@ -128,6 +130,7 @@ interface TargetColumns {
     member: { contactId: string };
     developers: Record<never, never>;
     social: Record<never, never>;
+    whatsapp: Record<never, never>;
 }
 
 /** What a notice of type `T` must point at. */
@@ -264,6 +267,7 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     member: (n) => n.contactId ?? null,
     developers: () => null,
     social: () => null,
+    whatsapp: () => null,
 };
 
 /**

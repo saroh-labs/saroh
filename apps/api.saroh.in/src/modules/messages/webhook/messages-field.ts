@@ -130,7 +130,7 @@ async function applyInbound(
  * conversation started before Meta sent BSUIDs is moved onto it), else a
  * new one, linked to a customer only on an exact phone match (DEC-306).
  */
-async function conversationInTx(
+export async function conversationInTx(
     tx: Prisma.TransactionClient,
     p: {
         organizationId: string;
@@ -140,6 +140,11 @@ async function conversationInTx(
         phone: string | null;
         profileName: string | null;
     },
+    /** A new conversation's own state: history comes in DONE, at its own time. */
+    create?: Pick<
+        Prisma.ConversationUncheckedCreateInput,
+        "status" | "lastMessageAt"
+    >,
 ): Promise<{ id: string }> {
     const keys = [p.bsuid, p.waId].filter(Boolean);
     const found = await tx.conversation.findMany({
@@ -169,13 +174,14 @@ async function conversationInTx(
             contactId: p.phone
                 ? await contactByPhone(tx, p.organizationId, p.phone)
                 : null,
+            ...create,
         },
         select: { id: true },
     });
 }
 
 /** The one customer with exactly this E.164 phone; none or two links nothing. */
-async function contactByPhone(
+export async function contactByPhone(
     tx: Pick<Prisma.TransactionClient, "contact">,
     organizationId: string,
     phone: string,

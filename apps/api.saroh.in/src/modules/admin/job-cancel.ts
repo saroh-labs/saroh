@@ -56,6 +56,8 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The unconfirmed-upload sweep runs itself again; cancelling a run would only hide it",
     "messages.inbox-retention":
         "The WhatsApp webhook inbox sweep runs itself again; cancelling a run would only hide it",
+    "messages.health-refresh":
+        "The daily WhatsApp health read runs itself again; cancelling a run would only hide it",
     "ai.retention":
         "The Ask AI history sweep runs itself again; cancelling a run would only hide it",
     "ai.spend-alarm":

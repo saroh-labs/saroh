@@ -4,6 +4,7 @@ import { SocialMetaError } from "../../social/meta/social-meta.port";
 import type {
     WaAccount,
     WaGraphPort,
+    WaHealth,
     WaLibraryTemplate,
     WaNumber,
     WaPricingPoint,
@@ -46,6 +47,13 @@ export const FAKE_LIBRARY: WaLibraryTemplate[] = [
     },
 ];
 
+const FAKE_HEALTH = (): WaHealth => ({
+    qualityRating: "GREEN",
+    messagingLimit: "TIER_250",
+    payment: "OK",
+    appOpenedAt: null,
+});
+
 export interface FakeSend {
     phoneNumberId: string;
     messageId: string;
@@ -68,6 +76,8 @@ export class FakeWaGraph implements WaGraphPort {
     readonly registered = new Set<string>();
     /** What `pricingAnalytics` answers; a test sets it. */
     pricing: WaPricingPoint[] = [];
+    /** What `readHealth` answers; a test changes it. */
+    health: WaHealth = FAKE_HEALTH();
     private failures: { method: Method; error: SocialMetaError }[] = [];
     private seq = 0;
 
@@ -85,6 +95,7 @@ export class FakeWaGraph implements WaGraphPort {
         this.subscribed.clear();
         this.registered.clear();
         this.pricing = [];
+        this.health = FAKE_HEALTH();
         this.failures = [];
     }
 
@@ -204,6 +215,11 @@ export class FakeWaGraph implements WaGraphPort {
             url: `https://fake.invalid/media/${mediaId}`,
             mimeType: "image/jpeg",
         };
+    }
+
+    async readHealth(): Promise<WaHealth> {
+        this.check("readHealth");
+        return { ...this.health };
     }
 
     async pricingAnalytics(): Promise<WaPricingPoint[]> {

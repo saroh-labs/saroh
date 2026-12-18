@@ -6,6 +6,7 @@ import { domainKey } from "@/lib/query/keys";
 
 import type { MessagesChannels } from "./channels";
 import type { LinkSuggestions } from "./conversation-link";
+import type { WhatsAppHealth } from "./health";
 
 /**
  * Messages' reads (DEC-306, DEC-259). Client-safe: keys and routes; the
@@ -19,6 +20,13 @@ export const messagesKeys = (orgId: string): DomainKey =>
 export const messagesChannelsRead = defineRead<MessagesChannels>()({
     key: (orgId) => domainKey("messages", orgId, "channels"),
     route: { path: "/api/messages/channels", params: {} },
+    tier: "settings",
+});
+
+/** WA15: the WhatsApp number's health and what needs the business. */
+export const whatsAppHealthRead = defineRead<WhatsAppHealth>()({
+    key: (orgId) => domainKey("messages", orgId, "whatsapp-health"),
+    route: { path: "/api/messages/whatsapp-health", params: {} },
     tier: "settings",
 });
 

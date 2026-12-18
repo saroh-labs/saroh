@@ -35,7 +35,8 @@ export type NoticeKind =
     | "customer-request"
     | "member"
     | "developers"
-    | "social";
+    | "social"
+    | "whatsapp";
 
 export interface NoticeTarget {
     kind: NoticeKind;
@@ -100,6 +101,8 @@ const HREF: Record<NoticeKind, (id: string | null, type: string) => string> = {
     // Saroh Social: a channel to reconnect, or a post that didn't go out.
     social: (_id, type) =>
         type === "social.attention" ? "/social?tab=channels" : "/social",
+    // WhatsApp lost something Meta can take away (WA15): its health page.
+    whatsapp: () => "/messages/channels/whatsapp/health",
 };
 
 function isKind(kind: string): kind is NoticeKind {

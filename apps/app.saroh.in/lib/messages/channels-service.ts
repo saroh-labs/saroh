@@ -2,6 +2,7 @@ import type { CrmResult } from "@/lib/api/http";
 import { apiFetch, destroy, getJson, mutate, orgBase } from "@/lib/api/http";
 
 import type { MessagesChannels, WhatsAppChannel } from "./channels";
+import type { WhatsAppHealth } from "./health";
 
 /**
  * Messages › Channels on the API (DEC-306). Server-only through `http.ts`
@@ -24,6 +25,13 @@ export async function readMessagesChannels(): Promise<MessagesChannels | null> {
         ? ((await res.json()) as { appId: string; configId: string })
         : null;
     return { ...channels, signup };
+}
+
+/** WA15: the number's health; `message:read`. */
+export async function readWhatsAppHealth(): Promise<WhatsAppHealth | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    return getJson<WhatsAppHealth>(`${base}/inbox/whatsapp/health`);
 }
 
 export interface ConnectWhatsAppInput {

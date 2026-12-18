@@ -109,6 +109,13 @@ export const ALERTS = [
         label: "Saroh Social",
         note: "When a channel needs reconnecting or a post didn't go out",
     },
+    // Messages (WA15): offered by the API to who manages messaging, while
+    // Messages is on.
+    {
+        key: "whatsapp",
+        label: "WhatsApp",
+        note: "When WhatsApp pauses a template, lowers your quality or limit, or needs a card",
+    },
 ] as const;
 export type AlertKey = (typeof ALERTS)[number]["key"];
 
@@ -205,7 +212,8 @@ export function alertGrid(read: AlertPreferencesRead): AlertGrid {
                     alert.key !== "member" &&
                     alert.key !== "enquiry" &&
                     alert.key !== "message" &&
-                    alert.key !== "social",
+                    alert.key !== "social" &&
+                    alert.key !== "whatsapp",
             ).map((alert) => ({
                 key: alert.key,
                 label: alert.label,
