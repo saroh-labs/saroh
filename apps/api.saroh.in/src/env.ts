@@ -702,6 +702,8 @@ const TEST_ONLY = [
     "AI_PROVIDER_FAKE",
     "SOCIAL_FAKE",
     "MESSAGES_FAKE",
+    // A pasted token and ids in place of Embedded Signup: developers only.
+    "MESSAGES_MANUAL_CONNECT",
     "GOOGLE_CALENDAR_FAKE",
     "GOOGLE_CALENDAR_LOCAL_REDIRECT",
     "COMMS_KEYS_FAKE",
