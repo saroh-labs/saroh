@@ -168,6 +168,37 @@
   buttons (`ctaClasses`) take a surface (`page`, `hero`, `band`, `photo`)
   and carry hover, focus-visible, pressed and disabled states on each.
 
+## Four ways a merchant's site changes shape — **Current** (DEC-288)
+
+Keep them apart; each lives in one place and one stored key.
+
+- **Layout** — how one block is laid out, chosen per section
+  (`content.variant`). The ids live in `BLOCK_META` (`fixtures.ts` in
+  `@saroh/block-contract`); `blockVariantIds(type)` lists them and
+  `orderedVariants(type)` puts the `recommended` ones first. Every layout is
+  open to every merchant; recommended only orders the picker. The editor's
+  Add panel and inspector, the saroh.in library (DEC-228, tagged
+  "Recommended") and MCP's `list_section_types` all read this one list.
+  **An existing layout's output never changes:** a different drawing is a
+  new id, never an edit to an old one, because live sections and published
+  snapshots name it. The first declared variant is the default and the
+  least demanding; an unknown id is refused only where a merchant or agent
+  writes, and draws the default everywhere else.
+- **Look** — Classic, Folio, Quiet or Live, per site (`Site.style.look`,
+  DEC-172): tokens, fonts, motion, and which layout a block takes when its
+  section names none. Colours are the business's, never a look's.
+- **Component styles** — buttons, cards, corners and the like, per site
+  (`Site.style.components`, DEC-237): a few curated options per kind,
+  absent means "as the look draws it".
+- **Site style: chrome and account** — the header and footer layouts and
+  the announcement strip (`Site.style.chrome`, `site-chrome.ts`), and the
+  customer account's and sign-in's layouts (`Site.style.account`,
+  `site-account.ts`). Not sections: one choice dresses every page. Absent
+  is today's header, footer and account, byte for byte, and is never
+  written out. Free on every plan (`paidStyleParts` never reads them). The
+  API, the editor and MCP's `update_site_settings` all validate them with
+  `parseChrome` and `parseAccount`.
+
 ## Saroh tokens — Ink & Saffron
 
 - **Current** — **The brand is the "Saroh Brand System" page in the Claude
@@ -301,7 +332,7 @@
   ConfirmDialog, RadioCards/ChoiceGroup, CheckRow, SectionList, ListCard,
   FailedRead) live in `@saroh/ui` so both apps draw the same ones; its scan
   is `apps/accounts.saroh.in/lib/consistency/shared-pieces.test.ts`, and
-  `check:dupes` reads its `app`, `components` and `lib`. Every phone field
+  `check:dupes` reads its `app`, `components` and `lib`. **Merchant sites and the website editor joined on 10 Dec (DEC-295):** `packages/site-blocks/src`, `packages/block-contract/src`, saroh.app's `app`, `components` and `lib`, and `apps/app.saroh.in/components/sites`. A layout, helper or hook used twice lives once and is imported (`blocks/layout-kit.tsx` for block pieces, `@saroh/ui` for editor pieces). Every phone field
   in accounts is `PhoneInput lockCountry="IN"`.
 
     | Piece                                     | The one                                                                               | Don't hand-draw                                                               |
@@ -852,6 +883,18 @@ results), mark it `data-ph-mask`; a picture inside it is left out too, and
 
 ## Touch, reflow and accessibility
 
+- **Current** (9 Dec 2026) — **A sticky piece stops at `--sticky-top`.** The
+  merchant app's page scrolls the document under a 61px top bar, so
+  `#main-content` sets `--sticky-top: 61px`; a box that scrolls its own
+  content (Settings' panel from 760px, `ScrollX`, a list's sideways
+  scroller) sets it to `0px`. A side panel is
+  `top-[calc(var(--sticky-top,61px)+16px)]`, with a `max-h` and its own
+  scroll when it can outgrow the screen. `ListTableHead` sticks at it and
+  never sticks where it is unset (a dialog, another app); its card clips
+  with `overflow-clip`, since `overflow-hidden` would trap the head. A new
+  scroller round a `ListTableHead` sets the variable to `0px`, or the head
+  sits 61px down inside it. `DataView`'s table scrolls inside its own box
+  from 760px (`ScrollX tall`), its head stuck to the box.
 - **Current** — **A sticky bottom bar reports its height.** Anything stuck to
   the foot of the screen (an editor's phone bar, a count's Save, a settings
   Save) calls `useBottomBarInset(ref)` (`lib/hooks/use-bottom-bar-inset.ts`);

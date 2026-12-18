@@ -14,7 +14,11 @@ import { bookingsPaused } from "../billing/plan-limit-errors";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { phoneToFill } from "../customer-workspace/contact-phone-fill";
-import { resolveContact } from "../customer-workspace/resolve-contact";
+import type { ResolvedContact } from "../customer-workspace/resolve-contact";
+import {
+    resolveContact,
+    resolveContactForWrite,
+} from "../customer-workspace/resolve-contact";
 import type { PriceTerms } from "../invoices/gst-price";
 import { NO_GST_TERMS } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
@@ -923,7 +927,12 @@ async function accountContactInTx(
     who: SignedInBooker,
     input: BookInput,
 ): Promise<{ id: string }> {
-    const resolved = await resolveContact(tx, who.contactId, organizationId);
+    const resolved = await resolveContactToFillInTx(
+        tx,
+        organizationId,
+        who.contactId,
+        input,
+    );
     if (!resolved || resolved.removed) {
         throw new NotFoundException("Sign in to continue.");
     }
@@ -976,21 +985,17 @@ async function emailContactInTx(
     return contact;
 }
 
-/**
- * A name and a phone the booker gave fill their contact where it has none
- * (UX-049); what the business already has is never replaced from the
- * booking page.
- */
-async function fillEmptyInTx(
-    tx: Prisma.TransactionClient,
+type FillInput = Pick<BookInput, "bookerName" | "bookerPhone">;
+
+/** What {@link fillEmptyInTx} would write to `contact`; empty for nothing. */
+function emptyFill(
     contact: {
-        id: string;
         firstName: string | null;
         lastName: string | null;
         phone: string | null;
     },
-    input: BookInput,
-): Promise<void> {
+    input: FillInput,
+): Prisma.ContactUpdateInput {
     const { first, last } = splitName(input.bookerName);
     const data: Prisma.ContactUpdateInput = {};
     if (!contact.firstName?.trim() && !contact.lastName?.trim() && first) {
@@ -999,6 +1004,49 @@ async function fillEmptyInTx(
     }
     const phone = phoneToFill(input.bookerPhone, contact.phone);
     if (phone) data.phone = phone;
+    return data;
+}
+
+/**
+ * `resolveContact` for a signed-in customer whose contact `fillEmptyInTx`
+ * may then fill: locked for that write when there is something to fill (or
+ * the contact can't be seen), so two fills queue instead of deadlocking on
+ * the share lock; for share when there is nothing, so a customer already
+ * named keeps no write lock. The look is unlocked: a stale one costs a lock
+ * not needed, or a fill the next visit makes.
+ */
+export async function resolveContactToFillInTx(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    contactId: string,
+    input: FillInput,
+): Promise<ResolvedContact | null> {
+    const seen = await tx.contact.findFirst({
+        where: { id: contactId, organizationId },
+        select: { firstName: true, lastName: true, phone: true },
+    });
+    const fills = !seen || Object.keys(emptyFill(seen, input)).length > 0;
+    return fills
+        ? resolveContactForWrite(tx, contactId, organizationId)
+        : resolveContact(tx, contactId, organizationId);
+}
+
+/**
+ * A name and a phone the booker gave fill their contact where it has none
+ * (UX-049); what the business already has is never replaced from the
+ * booking page.
+ */
+export async function fillEmptyInTx(
+    tx: Pick<Prisma.TransactionClient, "contact">,
+    contact: {
+        id: string;
+        firstName: string | null;
+        lastName: string | null;
+        phone: string | null;
+    },
+    input: FillInput,
+): Promise<void> {
+    const data = emptyFill(contact, input);
     if (Object.keys(data).length > 0) {
         await tx.contact.update({
             where: { id: contact.id },

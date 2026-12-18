@@ -20,6 +20,7 @@ import { BetterAuthGuard } from "../../common/guards/better-auth.guard";
 import { OrganizationGuard } from "../../common/guards/organization.guard";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { AuthUser } from "../../common/types/store-context";
+import { setUsesOwnWebsite } from "../sites/own-website";
 import {
     accountManagerOf,
     seesAccountManager,
@@ -29,6 +30,7 @@ import { closingNotice } from "./closing-notice";
 import {
     OnboardOrganizationDto,
     SetLogoDto,
+    SetOwnWebsiteDto,
     UpdateOrganizationDto,
 } from "./dto";
 import type { UserOrganization } from "./organization-context.service";
@@ -143,6 +145,19 @@ export class OrganizationsController {
     @UseGuards(BetterAuthGuard, OrganizationGuard)
     setLogo(@OrgContext() ctx: OrganizationContext, @Body() dto: SetLogoDto) {
         return this.settings.setLogo(ctx, dto.mediaId);
+    }
+
+    /**
+     * "Use my own website" on or off (DEC-296 B, OWNER/ADMIN, `org:update`):
+     * while on, the Saroh site is served nowhere. Read back on the site.
+     */
+    @Put(":organizationId/own-website")
+    @UseGuards(BetterAuthGuard, OrganizationGuard)
+    setOwnWebsite(
+        @OrgContext() ctx: OrganizationContext,
+        @Body() dto: SetOwnWebsiteDto,
+    ) {
+        return setUsesOwnWebsite(ctx, dto.on);
     }
 
     /** Take the logo off. The image stays in the library. */

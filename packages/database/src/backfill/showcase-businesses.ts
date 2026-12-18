@@ -87,6 +87,8 @@ const GLOBAL_PLAN = new Map(
 
 /** The whole write: the showcase is tens of thousands of rows. */
 const TIMEOUT_MS = 60 * 60_000;
+/** How long one statement waits for a lock (Postgres units). */
+const LOCK_TIMEOUT = "10s";
 
 export interface ShowcaseReport {
     businesses: { id: string; name: string; slug: string; edition: string }[];
@@ -147,6 +149,9 @@ export async function makeShowcaseBusinesses(
 
     const run = async (tx: TransactionClient): Promise<ShowcaseReport> => {
         await setStatementTimeout(tx, TIMEOUT_MS);
+        // A row the API holds fails the run fast, rather than the run
+        // waiting in the lock queue and stalling every request behind it.
+        await tx.$executeRaw`SELECT set_config('lock_timeout', ${LOCK_TIMEOUT}, true)`;
         // Inside one transaction the planner has no statistics for the rows
         // the seed has just written, and a nested loop over them runs for
         // minutes. This transaction only.

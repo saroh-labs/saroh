@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { destructiveAlertClasses } from "../alert";
-import { PayOption } from "../booking-flow/steps/pay-option";
+import { PayOption } from "../booking-flow/pay-option";
 import { cn } from "../lib/utils";
 import type { AccountSubscription } from "./model";
 import { pauseEndsOn } from "./model";

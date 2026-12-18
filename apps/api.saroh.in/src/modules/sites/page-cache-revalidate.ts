@@ -47,7 +47,10 @@ export type PageRevalidateCause =
     // The ways its customers sign in (DEC-196): the sheet is in every page.
     | "sign-in"
     // Who appears on Our team (round 3): read live on every Our team page.
-    | "team";
+    | "team"
+    // "Use my own website" turned on or off (DEC-296 B): every page goes or
+    // comes back.
+    | "own-website";
 
 export interface PageRevalidatePayload {
     cause: PageRevalidateCause;

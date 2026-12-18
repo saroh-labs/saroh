@@ -15,16 +15,14 @@ import {
     payChoices,
     restAfterDeposit,
     rulesText,
-    serviceGstWords,
     unpayableText,
 } from "./model";
 import { waitlistTerms } from "./waitlist";
 
 /**
  * What the booking page says about paying, worked out from what is chosen:
- * the ways to pay, the one chosen, what is due now and what is left, the
- * words on the summary's button and the phone's bar, and the rules under
- * them. Pure, so the flow's shell only draws it.
+ * the ways to pay, the one chosen, what is due now and what is left, and
+ * the rules. Pure, so the flow's shell only draws it.
  */
 
 /** Joining a full class's line, already in it, or a place held for them. */
@@ -39,14 +37,12 @@ export function payWords({
     service,
     credit,
     payChoice,
-    signedIn,
     waitMode,
 }: {
     page: BookingPageData;
     service: BookingService | null;
     credit: OfferedCredit | null;
     payChoice: BookPay | null;
-    signedIn: boolean;
     waitMode: WaitMode;
 }) {
     const waiting = waitMode === "join" || waitMode === "waiting";
@@ -59,7 +55,6 @@ export function payWords({
         service && !free
             ? formatMoney(payCentsOf(service), service.currency)
             : null;
-    const gstWords = serviceGstWords(service);
     // The ways this service may be paid (E8): the one chosen, else the
     // first — and a service that takes a deposit is at the desk only when
     // online can't take it (DEC-089). Only the ways the business allows
@@ -81,6 +76,7 @@ export function payWords({
                       page.payOnline,
                       page.businessName,
                       way,
+                      page.rules.payInPersonPlace,
                   ),
               ]
             : [];
@@ -104,7 +100,11 @@ export function payWords({
         formatMoney(0, service?.currency ?? page.currency ?? "INR") ?? "₹0";
 
     // "At the desk" for a visit in person, "later" for one held online.
-    const later = laterWords(service, page.businessName);
+    const later = laterWords(
+        service,
+        page.businessName,
+        page.rules.payInPersonPlace,
+    );
     const dueLabel = unpayable
         ? ""
         : waiting
@@ -127,33 +127,6 @@ export function payWords({
           : free
             ? FREE
             : (chosenPay?.amount ?? price ?? zero);
-    // Not signed in yet, the last step is signing in (A9).
-    const confirmLabel = !signedIn
-        ? "Continue to sign in"
-        : waitMode === "join"
-          ? "Join the waitlist"
-          : waitMode === "waiting"
-            ? "Leave the waitlist"
-            : pay === "CREDIT"
-              ? "Book with 1 credit"
-              : pay === "DEPOSIT"
-                ? `Pay ${payingNow} deposit and book`
-                : pay === "NOW"
-                  ? `Pay ${price ?? ""} and book`
-                  : price && !unpayable
-                    ? later.confirm
-                    : "Book";
-    const barLabel = !signedIn
-        ? "Continue to sign in"
-        : waitMode === "join"
-          ? "Join waitlist"
-          : waitMode === "waiting"
-            ? "Leave waitlist"
-            : pay === "CREDIT"
-              ? "Book with 1 credit"
-              : pay === "NOW" || pay === "DEPOSIT"
-                ? "Pay and book"
-                : "Book";
     const rules = waiting
         ? waitlistTerms()
         : rulesText(page.rules, pay === "NOW" || pay === "DEPOSIT");
@@ -162,7 +135,6 @@ export function payWords({
         waiting,
         free,
         price,
-        gstWords,
         choices,
         unpayable,
         deskOffered,
@@ -172,8 +144,6 @@ export function payWords({
         rest,
         dueLabel,
         due,
-        confirmLabel,
-        barLabel,
         rules,
     };
 }

@@ -13,6 +13,10 @@ import type { FeatureTemplates as Words } from "@saroh/marketing/content-types";
  * and the preview drawn from the gallery's own templates, then the three
  * points and a link to /templates. The caller draws it only while
  * templates are switched on (`NEXT_PUBLIC_TEMPLATES`).
+ *
+ * Parked: nothing draws it since the feature page writes its own template
+ * words. Kept, not deleted (keep code, don't delete); wire it back or
+ * remove it with the owner's yes.
  */
 export function FeatureTemplates({ words }: { words: Words }) {
     const picks = words.picks.flatMap((slug) => {

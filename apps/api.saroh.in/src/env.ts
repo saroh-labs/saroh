@@ -101,6 +101,17 @@ const envSchema = z.object({
     R2_GLOBAL_PUBLIC_BASE_URL: z.string().optional(),
     R2_GLOBAL_ACCESS_KEY_ID: z.string().optional(),
     R2_GLOBAL_SECRET_ACCESS_KEY: z.string().optional(),
+    // The private buckets: no public domain, so a file there is only read
+    // through a signed link (data exports, Ask AI images). Same account and
+    // R2_ENDPOINT; each bucket with its own key pair, all three or none
+    // (checked below). Unset, those files go to the public media bucket as
+    // before, with a warning at boot. `media/object-storage.provider.ts`.
+    R2_PRIVATE_BUCKET: z.string().optional(),
+    R2_PRIVATE_ACCESS_KEY_ID: z.string().optional(),
+    R2_PRIVATE_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_GLOBAL_PRIVATE_BUCKET: z.string().optional(),
+    R2_GLOBAL_PRIVATE_ACCESS_KEY_ID: z.string().optional(),
+    R2_GLOBAL_PRIVATE_SECRET_ACCESS_KEY: z.string().optional(),
 
     // Email (Nodemailer). Legacy aliases kept until callers converge.
     EMAIL_FROM: z.string().optional(),
@@ -198,6 +209,12 @@ const envSchema = z.object({
     // NODE_ENV=production (below), and honoured only in a test run, as
     // DOMAIN_HOSTING_FAKE is (`payments/providers/stripe-fake.ts`).
     STRIPE_FAKE: z.enum(["1"]).optional(),
+    // TEST ONLY. `1`: a Razorpay or Cashfree key check is answered without
+    // calling them, test keys only (the connect sheet's browser specs and
+    // help shots). Orders, refunds and webhooks stay real. Refused at boot
+    // under NODE_ENV=production (below), and honoured only in a test run, as
+    // STRIPE_FAKE is (`payments/providers/payment-keys-fake.ts`).
+    PAYMENT_KEYS_FAKE: z.enum(["1"]).optional(),
     // TEST ONLY. `1`: Saroh's own bills on tokens run on the fake token
     // provider (billing map U11's browser journeys): a signed window return
     // is the payment, a setup is approved, customers are made up; nothing
@@ -244,6 +261,12 @@ const envSchema = z.object({
     // Refused at boot under NODE_ENV=production (below), and honoured only in
     // a test run, as STRIPE_FAKE is (`communications/provider-keys.ts`).
     COMMS_KEYS_FAKE: z.enum(["1"]).optional(),
+    // TEST ONLY. `1`: a style save may switch to a look DEC-295 hides
+    // (Classic, Folio, Live), so the browser specs can set one on Northwind
+    // and check a site that has it still renders it. Refused at boot under
+    // NODE_ENV=production (below), and honoured only in a test run, as
+    // STRIPE_FAKE is (`sites/site-looks.ts`).
+    LOOKS_ALL_OFFERED: z.enum(["1"]).optional(),
     // Cloudflare Turnstile, the bot challenge a code needs past a shared
     // ceiling. Unset: no challenge is ever asked (and an ERROR says when one
     // would have been), so a customer is never stuck on a widget that can't load.
@@ -659,12 +682,14 @@ const TEST_ONLY = [
     "LINK_PREVIEW_TEST_HOSTS",
     "DOMAIN_HOSTING_FAKE",
     "STRIPE_FAKE",
+    "PAYMENT_KEYS_FAKE",
     "SAROH_TOKENS_FAKE",
     "AI_PROVIDER_FAKE",
     "SOCIAL_FAKE",
     "GOOGLE_CALENDAR_FAKE",
     "GOOGLE_CALENDAR_LOCAL_REDIRECT",
     "COMMS_KEYS_FAKE",
+    "LOOKS_ALL_OFFERED",
     // Where Saroh's Meta token and MSG91 key are sent: a value left in
     // production would hand them to that host (03-L8).
     "META_GRAPH_BASE_URL",
@@ -681,7 +706,36 @@ const R2_GLOBAL = [
     "R2_ENDPOINT",
 ] as const;
 
+/** A private bucket: its name, key pair and the account's endpoint, all or none. */
+const R2_PRIVATE_SETS = [
+    [
+        "R2_PRIVATE_BUCKET",
+        "R2_PRIVATE_ACCESS_KEY_ID",
+        "R2_PRIVATE_SECRET_ACCESS_KEY",
+        "R2_ENDPOINT",
+    ],
+    [
+        "R2_GLOBAL_PRIVATE_BUCKET",
+        "R2_GLOBAL_PRIVATE_ACCESS_KEY_ID",
+        "R2_GLOBAL_PRIVATE_SECRET_ACCESS_KEY",
+        "R2_ENDPOINT",
+    ],
+] as const;
+
 const checkedSchema = envSchema.superRefine((value, ctx) => {
+    // Half a private bucket would send private files nowhere.
+    for (const set of R2_PRIVATE_SETS) {
+        if (!set.slice(0, 3).some((key) => value[key])) continue;
+        for (const key of set) {
+            if (!value[key]) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: [key],
+                    message: `required with ${set[0]}: set its bucket, key pair and R2_ENDPOINT, or none`,
+                });
+            }
+        }
+    }
     // Some of Global's bucket set and not the rest: Global uploads would go
     // nowhere, or back into the main bucket. Refuse to boot instead.
     if (R2_GLOBAL.slice(0, 4).some((key) => value[key])) {

@@ -10,7 +10,12 @@ import { makeBusiness } from "../fixtures/own-business";
 import { business, stamp } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { urls } from "../playwright.config";
-import { asNewVisitor, nameThenBook, signInOnSheet } from "./site-codes";
+import {
+    asNewVisitor,
+    signInOnDetails,
+    stepAction,
+    stepOf,
+} from "./site-codes";
 
 /**
  * Stripe end to end on the business's own keys, through Stripe's hosted
@@ -310,8 +315,9 @@ async function stripeBookingSite(
 
 /**
  * As a new customer on the business's booking page: the first free time,
- * Pay now, sign in with a code, and press Pay. The page leaves for Stripe's
- * (stubbed) Checkout; answers the hold's pay token and the session.
+ * the code on Your details, Pay now on the pay step, and press Pay. The
+ * page leaves for Stripe's (stubbed) Checkout; answers the hold's pay
+ * token and the session.
  */
 async function bookAndLeaveForStripe(
     customer: Page,
@@ -320,28 +326,32 @@ async function bookAndLeaveForStripe(
     email: string,
 ): Promise<{ payToken: string; session: Session }> {
     await customer.goto(`${site}/book?service=${serviceId}`);
+    await expect.poll(() => stepOf(customer)).toMatch(/^(who|when)$/);
+    if (stepOf(customer) === "who") await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("when");
     const days = customer.getByRole("radio", { name: /times? free/ });
     await expect(days.first()).toBeVisible({ timeout: 15_000 });
     await days.first().click();
     const times = customer.locator('[role="radiogroup"] button[role="radio"]', {
-        hasText: /^\d{1,2}:\d{2} [ap]m$/,
+        hasText: /^\d{1,2}:\d{2} [ap]m/,
     });
     await expect(times.first()).toBeVisible({ timeout: 15_000 });
     await times.first().click();
+    await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("details");
+    await signInOnDetails(customer, email, "Jo Rivera");
+    await stepAction(customer).click();
+    await expect.poll(() => stepOf(customer)).toBe("pay");
 
     const payNow = customer.getByRole("radio", { name: /^Pay \$\S+ now/ });
     await payNow.click();
     await expect(payNow).toHaveAttribute("aria-checked", "true");
+    await expect(stepAction(customer)).toHaveText(/^Pay \$\S+ and book$/);
 
     const intent = customer.waitForRequest((r: Request) =>
         r.url().includes("/payment-intent"),
     );
-    await customer
-        .getByRole("button", { name: "Continue to sign in" })
-        .first()
-        .click();
-    await signInOnSheet(customer, email);
-    await nameThenBook(customer, "Jo Rivera");
+    await stepAction(customer).click();
     const payToken = new URL((await intent).url()).pathname.split("/")[3] ?? "";
     expect(payToken).toBeTruthy();
     await customer.waitForURL(CHECKOUT, { timeout: 30_000 });
@@ -942,8 +952,9 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
         ).toBeVisible();
         await expect(page.getByText("Stripe", { exact: true })).toHaveCount(0);
 
-        // The sheet's provider choice holds India's two, and no Stripe field.
-        const sheet = page.getByRole("dialog", { name: "Payments" });
+        // Each row opens its own provider's sheet (#36): no Stripe field,
+        // and no picker to reach one.
+        const sheet = page.getByRole("dialog", { name: "Connect Razorpay" });
         await pressUntil(
             page.getByRole("button", { name: "Connect Razorpay" }),
             sheet,
@@ -952,11 +963,58 @@ test.describe("Stripe on the business's own keys, through hosted Checkout (DEC-2
             sheet.getByLabel("Key secret", { exact: true }),
         ).toBeVisible();
         await expect(sheet.getByLabel("Publishable key")).toHaveCount(0);
-        await expect(sheet.getByLabel("Restricted key")).toHaveCount(0);
-        await sheet.getByRole("combobox", { name: "Provider" }).click();
-        await expect(page.getByRole("option")).toHaveText([
-            "Razorpay",
-            "Cashfree",
-        ]);
+        await expect(
+            sheet.getByLabel("Restricted key", { exact: true }),
+        ).toHaveCount(0);
+        await expect(sheet).toContainText("Step 1 of 3 · Your API keys");
+        await expect(sheet.getByRole("combobox")).toHaveCount(0);
+
+        // Continue asks Razorpay about the keys (PAYMENT_KEYS_FAKE answers
+        // on this stack: test keys yes, anything else no). Refused keys are
+        // said on the step, and it stays there.
+        const keyId = sheet.getByLabel("Key ID (public)");
+        const go = sheet.getByRole("button", { name: "Continue" });
+        await keyId.fill("rzp_live_example");
+        await sheet.getByLabel("Key secret", { exact: true }).fill("a-secret");
+        await go.click();
+        await expect(sheet).toContainText("Razorpay didn't accept these keys.");
+        await expect(sheet).toContainText("Step 1 of 3");
+
+        await keyId.fill("rzp_test_example");
+        await go.click();
+        await expect(sheet).toContainText("Step 2 of 3 · Payment updates");
+        await expect(sheet).toContainText("Paste this address");
+        await go.click();
+        await expect(sheet).toContainText("Step 3 of 3 · Signing secret");
+        await sheet
+            .getByRole("button", { name: "Generate a webhook signing secret" })
+            .click();
+        await sheet.getByRole("button", { name: "Connect Razorpay" }).click();
+
+        // A new business has no address yet: asked for in place, and saving
+        // it connects, with no second press.
+        const details = page.getByRole("dialog", {
+            name: "Add your business details",
+        });
+        await details.getByLabel("Address line 1").fill("Plot 12, Peenya");
+        await details.getByLabel("City").fill("Bengaluru");
+        await details.getByLabel("PIN code").fill("560058");
+        await details.getByRole("combobox", { name: "State" }).click();
+        await page.getByRole("option", { name: "Karnataka" }).click();
+        await details.getByRole("button", { name: "Save and connect" }).click();
+        await expect(details).toHaveCount(0);
+
+        // Connected: said in the sheet, and Done closes it. Its title may
+        // change once the row is connected, so it is found by role alone.
+        const open = page.getByRole("dialog");
+        await expect(open).toContainText("Razorpay is connected");
+        await expect(open).toContainText("Test mode: no real money moves.");
+        await open.getByRole("button", { name: "Done" }).click();
+        await expect(open).toHaveCount(0);
+        await expect(
+            page
+                .getByRole("region", { name: "Connected" })
+                .getByText("Razorpay", { exact: true }),
+        ).toBeVisible();
     });
 });

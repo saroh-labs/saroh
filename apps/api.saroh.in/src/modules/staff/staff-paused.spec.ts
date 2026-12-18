@@ -3,7 +3,10 @@
 // with them; everyone else reads as before. What is paused is mocked.
 jest.mock("@saroh/database", () => ({
     ...jest.requireActual("@saroh/database"),
-    prisma: { staffMember: { findMany: jest.fn() } },
+    prisma: {
+        staffMember: { findMany: jest.fn() },
+        membership: { findMany: jest.fn().mockResolvedValue([]) },
+    },
 }));
 
 const pausedNow = jest.fn();

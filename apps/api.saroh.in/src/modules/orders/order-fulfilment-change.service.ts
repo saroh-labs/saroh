@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    HttpException,
     Injectable,
     Logger,
     Optional,
@@ -402,10 +403,14 @@ export class OrderFulfilmentChangeService {
                     status: r.status,
                 };
             } catch (err) {
+                // Only a refusal written for the merchant is shown; any
+                // other error's text stays in the log (L1-2).
                 moneyError =
-                    err instanceof Error ? err.message : "The refund failed";
+                    err instanceof HttpException && err.getStatus() < 500
+                        ? err.message
+                        : "The refund couldn't be sent.";
                 this.logger.warn(
-                    `Order ${result.id} changed how it's fulfilled; handing back the difference failed: ${moneyError}`,
+                    `Order ${result.id} changed how it's fulfilled; handing back the difference failed: ${err instanceof Error ? err.message : String(err)}`,
                 );
             }
         }

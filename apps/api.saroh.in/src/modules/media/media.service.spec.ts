@@ -1279,3 +1279,155 @@ describe("MediaService — images for Ask AI (owner, 22 Nov)", () => {
         ).rejects.toBeInstanceOf(BadRequestException);
     });
 });
+
+describe("MediaService — private buckets for private files (M1)", () => {
+    const pub = (base: string) =>
+        fakeStorage({
+            createSignedUploadUrl: jest.fn().mockResolvedValue(SIGNED),
+            getPublicUrl: jest.fn((key: string) => `${base}/${key}`),
+            putObject: jest.fn().mockResolvedValue(undefined),
+        });
+    // No public base: an address from it is an error, as from R2's.
+    const priv = () =>
+        fakeStorage({
+            seesUploads: true,
+            createSignedUploadUrl: jest.fn().mockResolvedValue(SIGNED),
+            getPublicUrl: jest.fn(() => {
+                throw new Error("no public base");
+            }),
+            createSignedDownloadUrl: jest.fn((key: string) =>
+                Promise.resolve({
+                    url: `https://r2.test/${key}?X-Amz-Signature=s`,
+                    method: "GET" as const,
+                    key,
+                    expiresAt: "2026-01-01T00:00:00.000Z",
+                }),
+            ),
+            readObject: jest.fn(() =>
+                Promise.resolve(
+                    (async function* () {
+                        yield new Uint8Array([1, 2]);
+                        yield new Uint8Array([3]);
+                    })(),
+                ),
+            ),
+        });
+    let india: ObjectStorage;
+    let global: ObjectStorage;
+    let indiaPrivate: ObjectStorage;
+    let globalPrivate: ObjectStorage;
+    beforeEach(() => {
+        jest.clearAllMocks();
+        india = pub("https://media.saroh.in");
+        global = pub("https://media.saroh.tech");
+        indiaPrivate = priv();
+        globalPrivate = priv();
+        create.mockImplementation(({ data }: { data: object }) =>
+            Promise.resolve({ id: "media_1", ...data }),
+        );
+    });
+
+    it("chooses the edition's private bucket, and its public one while that isn't set", () => {
+        const all = mediaStorages(india, global, {
+            main: indiaPrivate,
+            global: globalPrivate,
+        });
+        expect(all.privateFor("INDIA")).toEqual({
+            bucket: "PRIVATE",
+            storage: indiaPrivate,
+        });
+        expect(all.privateFor("GLOBAL")).toEqual({
+            bucket: "GLOBAL_PRIVATE",
+            storage: globalPrivate,
+        });
+        // Unset: today's public bucket, never another edition's private one.
+        const none = mediaStorages(india, global);
+        expect(none.privateFor("INDIA")).toEqual({
+            bucket: "MAIN",
+            storage: india,
+        });
+        expect(
+            mediaStorages(india, global, {
+                main: indiaPrivate,
+                global: null,
+            }).privateFor("GLOBAL"),
+        ).toEqual({ bucket: "GLOBAL", storage: global });
+        // Private buckets serve no address.
+        expect(all.all.map((b) => b.bucket)).toEqual(["MAIN", "GLOBAL"]);
+        expect(() => none.of("PRIVATE")).toThrow(/R2_PRIVATE_BUCKET/);
+    });
+
+    it("signs an Ask AI upload in the private bucket and records it; a site image stays public", async () => {
+        orgFind.mockResolvedValue({ edition: "INDIA" });
+        const service = new MediaService(
+            mediaStorages(india, null, { main: indiaPrivate, global: null }),
+        );
+        const input = {
+            contentType: "image/png",
+            contentLength: 1234,
+            filename: "img.png",
+        };
+        await service.createUpload(ctx(), { ...input, purpose: "ask-ai" });
+        expect(indiaPrivate.createSignedUploadUrl).toHaveBeenCalled();
+        expect(create.mock.calls[0][0].data.bucket).toBe("PRIVATE");
+
+        await service.createUpload(ctx(), { ...input, purpose: "site-image" });
+        expect(india.createSignedUploadUrl).toHaveBeenCalled();
+        expect(create.mock.calls[1][0].data.bucket).toBe("MAIN");
+    });
+
+    it("links a private file only by a signed link, whatever its purpose", async () => {
+        const service = new MediaService(
+            mediaStorages(india, null, { main: indiaPrivate, global: null }),
+        );
+        findMany.mockResolvedValue([
+            {
+                id: "m1",
+                key: "org/org_1/ask-ai/m1.png",
+                bucket: "PRIVATE",
+                purpose: "site-image",
+                filename: "a.png",
+            },
+        ]);
+        const views = await service.askAiImageViews("org_1", ["m1"]);
+        expect(views.get("m1")?.url).toContain("X-Amz-Signature");
+        expect(india.getPublicUrl).not.toHaveBeenCalled();
+    });
+
+    it("moves a private image to the public bucket when it is put to public use", async () => {
+        orgFind.mockResolvedValue({ edition: "GLOBAL" });
+        const service = new MediaService(
+            mediaStorages(india, global, {
+                main: indiaPrivate,
+                global: globalPrivate,
+            }),
+        );
+        const key = "org/org_1/ask-ai/m1.png";
+        findUnique.mockResolvedValue({
+            id: "m1",
+            organizationId: "org_1",
+            key,
+            bucket: "GLOBAL_PRIVATE",
+            status: "READY",
+            contentType: "image/png",
+            sizeBytes: 3,
+            width: null,
+            height: null,
+            placeholder: null,
+            variants: null,
+        });
+        const ready = await service.readyObject("org_1", "m1");
+        expect(global.putObject).toHaveBeenCalledWith(
+            key,
+            Buffer.from([1, 2, 3]),
+            { contentType: "image/png", contentLength: 3 },
+        );
+        expect(prisma.media.updateMany).toHaveBeenCalledWith({
+            where: { id: "m1", bucket: "GLOBAL_PRIVATE" },
+            data: { bucket: "GLOBAL" },
+        });
+        expect(globalPrivate.deleteObject).toHaveBeenCalledWith(key);
+        expect(ready.url).toBe(`https://media.saroh.tech/${key}`);
+        expect(india.putObject).not.toHaveBeenCalled();
+    });
+});

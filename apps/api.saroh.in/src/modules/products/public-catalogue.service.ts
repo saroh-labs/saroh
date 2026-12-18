@@ -17,11 +17,9 @@ import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { sellUnit } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
 import { variantWidths } from "../media/variants";
-import {
-    commerceOpen,
-    effectiveStorefront,
-    shopRolloutOn,
-} from "../sites/sells-from";
+import { commerceOpen, shopRolloutOn } from "../sites/sells-from";
+import type { ShopPlace } from "../sites/shop-place";
+import { shopAt } from "../sites/shop-place";
 import { businessTracksStock } from "../stock/tracking";
 import { collectionOnSale } from "./grid-collection";
 import type { GridQuery } from "./product-grid";
@@ -148,6 +146,9 @@ function photoSizes(row: ImageRow): {
 }
 
 /** Where the shop reads from, once every gate has passed. */
+/** The site's id (its own shop), or the place the storefront API resolved. */
+type ShopAt = string | ShopPlace;
+
 interface ShopScope {
     organizationId: string;
     storefront: { id: string; name: string };
@@ -175,6 +176,8 @@ const CARD_SELECT = {
             gstRate: true,
             gstPriceMode: true,
             stockTracked: true,
+            preOrder: true,
+            preOrderShipsFrom: true,
             // The product's own category, for the shop's chips.
             category: { select: { name: true } },
             option: { select: { name: true } },
@@ -205,6 +208,7 @@ const STOCK_SELECT = {
             id: true,
             slug: true,
             stockTracked: true,
+            preOrder: true,
             variants: {
                 orderBy: [{ position: "asc" }, { id: "asc" }],
                 select: { id: true },
@@ -218,7 +222,41 @@ interface StockListing {
     id: string;
     soldOutAt: Date | null;
     variants: { variantId: string }[];
-    product: { id: string; stockTracked: boolean; variants: { id: string }[] };
+    product: {
+        id: string;
+        stockTracked: boolean;
+        /** Takes pre-orders (KTD-6): never sold out on a card. */
+        preOrder: boolean;
+        variants: { id: string }[];
+    };
+}
+
+/** A card shows its options to add from the grid when it has 2 to 6. */
+export const QUICK_ADD_MOST = 6;
+
+/**
+ * The shop's order (KTD-8): newest first, or by the lowest price offered.
+ * Anything else, or none, is today's order (by name): a public page never
+ * answers a stray `?sort` with a 400.
+ */
+export type ShopSort = "newest" | "price-asc" | "price-desc";
+const SHOP_SORTS: readonly ShopSort[] = ["newest", "price-asc", "price-desc"];
+
+export function parseShopSort(raw: unknown): ShopSort | null {
+    return SHOP_SORTS.includes(raw as ShopSort) ? (raw as ShopSort) : null;
+}
+
+/** A pre-order's words for the site (KTD-6); null when it takes none. */
+function preOrderOf(p: {
+    preOrder: boolean;
+    preOrderShipsFrom: Date | null;
+}): { shipsFrom: string | null } | null {
+    return p.preOrder
+        ? {
+              shipsFrom:
+                  p.preOrderShipsFrom?.toISOString().slice(0, 10) ?? null,
+          }
+        : null;
 }
 
 /** A listing with the variants it offers here. */
@@ -262,14 +300,18 @@ function cardStock(
                   }),
               ];
     const words = stocks.map((s) => s.word);
-    const bagAt = words.findIndex((w) => w !== "SOLD_OUT");
+    const sells = words.findIndex((w) => w !== "SOLD_OUT");
+    // A pre-order sells with nothing left: its first option goes in the bag.
+    const bagAt = sells < 0 && p.preOrder ? 0 : sells;
     return {
-        soldOut: words.every((w) => w === "SOLD_OUT"),
+        soldOut: !p.preOrder && words.every((w) => w === "SOLD_OUT"),
         bagVariantId:
             bagAt >= 0 && offered.length > 0
                 ? (offered[bagAt]?.id ?? null)
                 : null,
-        bagLeft: bagAt >= 0 ? (stocks[bagAt]?.left ?? null) : null,
+        // A pre-order isn't counted out: no "Only N left" cap on its card.
+        bagLeft:
+            bagAt >= 0 && !p.preOrder ? (stocks[bagAt]?.left ?? null) : null,
     };
 }
 
@@ -326,11 +368,12 @@ export class PublicCatalogueService {
      * grid (G12), the products `grid` asks for, at most its count.
      */
     async list(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         grid: GridQuery | null = null,
+        sort: ShopSort | null = null,
     ): Promise<PublicCatalogue> {
-        return this.inShop(siteId, callerHash, async (scope) => {
+        return this.inShop(at, callerHash, async (scope) => {
             if (grid) {
                 return {
                     storefront: { name: scope.storefront.name },
@@ -344,13 +387,28 @@ export class PublicCatalogueService {
                         storeId: scope.storefront.id,
                         product: { status: "PUBLISHED", ...scope.kept },
                     },
-                    orderBy: [{ product: { name: "asc" } }, { id: "asc" }],
+                    orderBy:
+                        sort === "newest"
+                            ? [
+                                  { product: { createdAt: "desc" } },
+                                  { id: "asc" },
+                              ]
+                            : [{ product: { name: "asc" } }, { id: "asc" }],
                     take: MAX_PRODUCTS,
                     select: CARD_SELECT,
                 }),
             );
             const products = await this.cards(scope, listings);
             if (products.length === 0) notFound();
+            if (sort === "price-asc" || sort === "price-desc") {
+                // By the lowest price offered here; a tie keeps name order
+                // (the sort is stable).
+                const way = sort === "price-asc" ? 1 : -1;
+                products.sort(
+                    (a, b) =>
+                        way * (moneyToCents(a.price) - moneyToCents(b.price)),
+                );
+            }
             return { storefront: { name: scope.storefront.name }, products };
         });
     }
@@ -364,16 +422,17 @@ export class PublicCatalogueService {
      * the list.
      */
     async stock(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         now: number = Date.now(),
     ): Promise<PublicShopStock> {
-        this.limit(siteId, callerHash);
+        this.limit(at, callerHash);
         // The gates are inside what is kept, so a poll costs no query at
-        // all while the answer is fresh.
+        // all while the answer is fresh. The API's answer is kept apart
+        // from the site's: its store may differ.
         return this.kept.get(
-            siteId,
-            () => this.scoped(siteId, (scope) => this.stockOf(scope)),
+            typeof at === "string" ? at : `org:${at.organizationId}`,
+            () => this.scoped(at, (scope) => this.stockOf(scope)),
             now,
         );
     }
@@ -536,17 +595,34 @@ export class PublicCatalogueService {
                 listingId: listing.id,
                 bagVariantId: stock.bagVariantId,
                 bagLeft: stock.bagLeft,
+                preOrder: preOrderOf(p),
+                quickAdd:
+                    offered.length >= 2 && offered.length <= QUICK_ADD_MOST
+                        ? offered.map((v) => ({
+                              id: v.id,
+                              name: v.title,
+                              price: money(v.price) ?? base.price,
+                              // Honest for a pre-order too: `preOrder` says
+                              // it can still be added.
+                              inStock:
+                                  publicStock({
+                                      tracked: p.stockTracked && businessTracks,
+                                      markedSoldOut: listing.soldOutAt !== null,
+                                      row: shelfFor(rows, p.id, v.id),
+                                  }).word !== "SOLD_OUT",
+                          }))
+                        : null,
             };
         });
     }
 
     /** One product sold at the site's storefront, by its address. */
     async product(
-        siteId: string,
+        at: ShopAt,
         slug: string,
         callerHash: string | undefined,
     ): Promise<PublicProduct> {
-        return this.inShop(siteId, callerHash, async (scope) => {
+        return this.inShop(at, callerHash, async (scope) => {
             const p = await prisma.product.findFirst({
                 where: {
                     organizationId: scope.organizationId,
@@ -566,6 +642,8 @@ export class PublicCatalogueService {
                     gstRate: true,
                     gstPriceMode: true,
                     stockTracked: true,
+                    preOrder: true,
+                    preOrderShipsFrom: true,
                     shopFields: true,
                     howToUse: true,
                     materials: true,
@@ -712,6 +790,7 @@ export class PublicCatalogueService {
                               markedSoldOut,
                               row: shelfFor(rows, p.id, null),
                           }),
+                preOrder: preOrderOf(p),
                 ...reviews,
                 seoTitle: p.seoTitle,
                 seoDescription: p.seoDescription,
@@ -724,19 +803,25 @@ export class PublicCatalogueService {
      * business's RLS context with the storefront it sells from.
      */
     private async inShop<T>(
-        siteId: string,
+        at: ShopAt,
         callerHash: string | undefined,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        this.limit(siteId, callerHash);
-        return this.scoped(siteId, fn);
+        this.limit(at, callerHash);
+        return this.scoped(at, fn);
     }
 
     /** The per-visitor limit: a 429 past it. */
-    private limit(siteId: string, callerHash: string | undefined): void {
+    private limit(at: ShopAt, callerHash: string | undefined): void {
         // A caller the platform gives no address for shares one bucket per
-        // site, as the other public reads do.
-        if (!this.limiter.take(callerHash ?? `site:${siteId}`)) {
+        // site, as the other public reads do; per business without one.
+        const shared =
+            typeof at === "string"
+                ? `site:${at}`
+                : at.siteId
+                  ? `site:${at.siteId}`
+                  : `org:${at.organizationId}`;
+        if (!this.limiter.take(callerHash ?? shared)) {
             throw new HttpException(
                 "Too many requests. Try again shortly.",
                 429,
@@ -744,17 +829,14 @@ export class PublicCatalogueService {
         }
     }
 
-    /** The site, its business and every gate, then `fn` in its context. */
+    /** The site (or the API's place), its business and every gate, then `fn` in its context. */
     private async scoped<T>(
-        siteId: string,
+        at: ShopAt,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        const site = await prisma.site.findFirst({
-            where: { id: siteId, deletedAt: null },
-            select: { organizationId: true, storefrontId: true },
-        });
-        if (!site) notFound();
-        const { organizationId } = site;
+        const shop = await shopAt(at);
+        if (!shop) notFound();
+        const { organizationId } = shop;
         if (!(await shopRolloutOn(organizationId))) notFound();
 
         return runInOrgContext(organizationId, async () => {
@@ -763,7 +845,7 @@ export class PublicCatalogueService {
             // Product grid.
             if (!(await commerceOpen(prisma, organizationId))) notFound();
             if (!(await commerceRolledOut(organizationId))) notFound();
-            const storefront = await effectiveStorefront(prisma, site);
+            const storefront = await shop.storefront();
             if (!storefront) notFound();
             const paused = await overLimit.pausedNow(organizationId);
             const kept: Prisma.ProductWhereInput = keptByCut(

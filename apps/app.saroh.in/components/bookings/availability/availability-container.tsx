@@ -86,6 +86,7 @@ export function AvailabilityContainer({
             {limitNotice}
             <AvailabilityEditor
                 staff={data.staff}
+                team={data.team}
                 closures={data.closures}
                 openingHours={data.openingHours}
                 rules={data.rules}

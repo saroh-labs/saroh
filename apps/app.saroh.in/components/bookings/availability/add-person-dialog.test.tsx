@@ -35,10 +35,12 @@ function Harness({
     hoursHint,
     week,
     seatNote,
+    team,
 }: {
     hoursHint?: string;
     week?: "opening" | "default";
     seatNote?: string | null;
+    team?: { membershipId: string; name: string }[];
 }) {
     const [open, setOpen] = useState(false);
     return (
@@ -53,6 +55,7 @@ function Harness({
                 hoursHint={hoursHint}
                 week={week}
                 seatNote={seatNote}
+                team={team}
             />
         </>
     );
@@ -199,6 +202,36 @@ describe("Add someone who takes bookings", () => {
         expect(dialogSays()).toMatch(
             /They use a team seat: 2 of 3 are taken\.$/,
         );
+    });
+
+    it("offers team members first: one picked is linked, with no seat said", async () => {
+        createStaff.mockResolvedValue({
+            ok: true,
+            data: { id: "st_ravi", name: "Ravi Kumar" },
+        });
+        act(() =>
+            root.render(
+                <Harness
+                    week="opening"
+                    seatNote="They use a team seat: 2 of 3 are taken."
+                    team={[{ membershipId: "mem_ravi", name: "Ravi Kumar" }]}
+                />,
+            ),
+        );
+        await press(opener());
+        expect(dialog()?.textContent).toContain("From your team");
+        await press(button("Ravi Kumar"));
+        // Their name is their own: only What they do is asked.
+        expect(fields()).toHaveLength(1);
+        expect(dialogSays()).toBe(
+            "Ravi starts with your opening hours, signs in as themselves and uses no extra seat.",
+        );
+        await press(button("Add Ravi"));
+        expect(createStaff).toHaveBeenCalledWith({
+            name: "Ravi Kumar",
+            membershipId: "mem_ravi",
+        });
+        expect(onAdded).toHaveBeenCalledWith("st_ravi");
     });
 
     it("drops what was typed on Cancel, and goes back to the button", async () => {

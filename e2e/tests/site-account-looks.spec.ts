@@ -8,6 +8,7 @@ import { urls } from "../playwright.config";
 import {
     asNewVisitor,
     expectNoZoomOnFocus,
+    giveNameInline,
     lastCode,
     readSiteCode,
 } from "./site-codes";
@@ -81,6 +82,19 @@ function tabs(page: Page): Locator {
         .filter({ visible: true });
 }
 
+/**
+ * Your details' way in: the Details tab, or the avatar beside the title
+ * where a phone's bar holds five tabs and Your details left it (U14).
+ */
+async function detailsLink(page: Page): Promise<Locator> {
+    const avatar = page.locator("[data-account-avatar]").filter({
+        visible: true,
+    });
+    return (await avatar.count()) > 0
+        ? avatar
+        : tabs(page).getByRole("link", { name: "Details" });
+}
+
 async function holdsTheRules(page: Page, phone: boolean, look: string) {
     expect(await sideways(page)).toBeLessThanOrEqual(0);
     await expect(page.getByRole("tablist")).toHaveCount(0);
@@ -132,6 +146,8 @@ test.describe("the customer's account in each look", { tag: "@serial" }, () => {
                 await expect(codeField).toHaveAttribute("inputmode", "numeric");
                 await expectNoZoomOnFocus(codeField);
                 await codeField.fill(code);
+                // New here: their name, asked once.
+                await giveNameInline(frame, "Asha Sample");
 
                 // Home: the look's greeting, the tabs, Home marked.
                 await expect(tabs(page)).toHaveCount(1, { timeout: 15_000 });
@@ -139,8 +155,8 @@ test.describe("the customer's account in each look", { tag: "@serial" }, () => {
                     page.getByRole("heading", { level: 1 }),
                 ).toHaveText(
                     id === "live"
-                        ? "Hi there."
-                        : /^Good (morning|afternoon|evening)\.$/,
+                        ? /^Hi, Asha/
+                        : /^Good (morning|afternoon|evening), Asha/,
                 );
                 await expect(
                     tabs(page).getByRole("link", { name: "Home" }),
@@ -160,12 +176,12 @@ test.describe("the customer's account in each look", { tag: "@serial" }, () => {
                 ).toHaveText("Bookings");
                 await holdsTheRules(page, phone, id);
 
-                // Details is the tab; Your details the page.
-                await tabs(page).getByRole("link", { name: "Details" }).click();
+                // Details is the tab; Your details the page. On a phone
+                // with six tabs it stands behind the avatar (U14).
+                const details = await detailsLink(page);
+                await details.click();
                 await expect(page).toHaveURL(/\/account\/me$/);
-                await expect(
-                    tabs(page).getByRole("link", { name: "Details" }),
-                ).toHaveAttribute("aria-current", "page");
+                await expect(details).toHaveAttribute("aria-current", "page");
                 await expect(
                     page.getByRole("heading", { level: 1 }),
                 ).toHaveText("Your details");

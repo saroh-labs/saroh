@@ -121,7 +121,7 @@ export class MessagingController {
     @Get("packs")
     packs(@OrgContext() ctx: OrganizationContext) {
         authorize(ctx, "comms:manage");
-        return this.topups.packs();
+        return this.topups.packs(ctx);
     }
 
     /** Buy a pack: owner only (`billing:manage`), as every Saroh charge. */

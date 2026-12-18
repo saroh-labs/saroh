@@ -9,6 +9,7 @@ import type { LookId } from "@saroh/block-contract";
 
 import type { GridCatalogueRead } from "./grid-catalogue";
 import { readGridCatalogue } from "./grid-catalogue";
+import { saveUsesOwnWebsite } from "./own-website-save";
 import { withPhotoDescription } from "./photo-description";
 import { savePublishNeedsApproval } from "./publish-approval-read";
 import type { SearchTrackingSave } from "./search-tracking";
@@ -44,6 +45,7 @@ import {
     listComments as listCommentsApi,
     listDraftVersions as listDraftVersionsApi,
     listPreviewLinks as listPreviewLinksApi,
+    prepareSiteFont as prepareSiteFontApi,
     publishSite as publishSiteApi,
     recordChangeVerdict as recordChangeVerdictApi,
     recordPageView as recordPageViewApi,
@@ -261,8 +263,18 @@ export async function undoStarterContent(siteId: string, snapshotId: string) {
     return undoStarterContentApi(siteId, snapshotId);
 }
 
-export async function updateSiteStyle(siteId: string, style: SiteStyle) {
-    return updateSiteStyleApi(siteId, style);
+/** Fetch a Google family's files for the font picker (DEC-295). */
+export async function prepareSiteFont(siteId: string, family: string) {
+    return prepareSiteFontApi(siteId, family);
+}
+
+export async function updateSiteStyle(
+    siteId: string,
+    style: SiteStyle,
+    /** The tab's business, from a React Query screen (DEC-259). */
+    orgId?: string,
+) {
+    return writeAsOrgIfSent(orgId, () => updateSiteStyleApi(siteId, style));
 }
 
 export async function updateSiteNavigation(
@@ -449,6 +461,14 @@ export async function setPublishNeedsApproval(
     orgId?: string,
 ) {
     return writeAsOrgIfSent(orgId, () => savePublishNeedsApproval(siteId, on));
+}
+
+/**
+ * "Use my own website" on or off (DEC-296 B): a business setting, at once,
+ * never draft state.
+ */
+export async function setUsesOwnWebsite(on: boolean, orgId?: string) {
+    return writeAsOrgIfSent(orgId, () => saveUsesOwnWebsite(on));
 }
 
 /**

@@ -39,7 +39,13 @@ export async function createStaff(
  * couldn't be read), so nobody starts with an empty week.
  */
 export async function addPerson(
-    input: { name: string; title?: string },
+    input: {
+        name: string;
+        title?: string;
+        /** A team member, linked to their login (no seat of their own). */
+        membershipId?: string;
+        serviceIds?: string[];
+    },
     orgId?: string,
 ) {
     return asOrg(orgId, async () => {

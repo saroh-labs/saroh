@@ -239,6 +239,12 @@ describe("provider rows", () => {
         const [razorpay, cashfree] = view.connected;
         expect(razorpay.note).toBe("Takes online payments at Rye & Co.");
         expect(cashfree.note).toMatch(/No location's checkout uses it yet/);
+        // Where a location picks it; none for one already in use.
+        expect(cashfree.noteLink).toEqual({
+            label: "Choose it under Sell › Locations",
+            href: "/commerce/locations?section=payments",
+        });
+        expect(razorpay.noteLink).toBeNull();
         expect(view.available.some((e) => e.type === "Payments")).toBe(false);
     });
 
@@ -286,11 +292,8 @@ describe("provider rows", () => {
             "Needs its webhook signing secret. Payments can't be confirmed until you add it.",
         );
         expect(razorpay.fix).toBe("Add webhook secret");
-        // The same setup dialog, opened on Razorpay, is the fix.
-        expect(razorpay.setup).toEqual({
-            kind: "payments",
-            provider: "RAZORPAY",
-        });
+        // The fix is the webhook sheet: the keys are not asked for again.
+        expect(razorpay.fixesWebhook).toBe(true);
     });
 
     it("asks for the key id first when both are missing, and nothing of a healthy one", () => {
@@ -305,6 +308,8 @@ describe("provider rows", () => {
             }),
         ).connected[0];
         expect(both.fix).toBe("Add key id");
+        // The keys come first, in the setup sheet.
+        expect(both.fixesWebhook).toBe(false);
         expect(both.note).toMatch(/^Needs its key id/);
 
         const healthy = buildProvidersView(
@@ -361,7 +366,26 @@ describe("provider rows", () => {
         );
         expect(view.connected.map((e) => e.update)).toEqual([
             "Last payment update from Razorpay: 2 minutes ago.",
-            "No payment updates received yet. Check the webhook in Cashfree.",
+            "No payment updates received yet.",
+        ]);
+        // Only the line that none has arrived carries the way to check it.
+        expect(view.connected.map((e) => e.checkWebhook)).toEqual([
+            null,
+            "Check the webhook in Cashfree",
+        ]);
+        // Details shows where each sends its updates, beside the public key.
+        expect(view.connected[0].refs).toEqual([
+            { label: "Public key", code: "rzp_live_A1" },
+            {
+                label: "Webhook address",
+                code: "https://api.saroh.in/public/webhooks/razorpay/org_1",
+            },
+        ]);
+        expect(view.connected[1].refs).toEqual([
+            {
+                label: "Webhook address",
+                code: "https://api.saroh.in/public/webhooks/cashfree/org_1",
+            },
         ]);
 
         // Unread: nothing is claimed either way.
@@ -369,6 +393,17 @@ describe("provider rows", () => {
             input({ payments: [pay("CASHFREE")], webhooks: null, now }),
         );
         expect(unread.connected[0].update).toBeNull();
+        expect(unread.connected[0].checkWebhook).toBeNull();
+        expect(unread.connected[0].refs).toEqual([]);
+        // The server has no public address: no address is shown.
+        const unset = buildProvidersView(
+            input({
+                payments: [pay("CASHFREE")],
+                webhooks: [{ ...hook("CASHFREE", null), url: null }],
+                now,
+            }),
+        );
+        expect(unset.connected[0].refs).toEqual([]);
     });
 
     it("never asks a Cashfree or a disconnected Razorpay connection for a public key", () => {
@@ -562,6 +597,15 @@ describe("stripeKeyProblems", () => {
 
     it("says nothing of an empty key until the button is pressed", () => {
         const empty = { publishable: "", restricted: "", webhookSecret: "" };
+        // With a secret already saved, an empty one is kept, not asked for;
+        // one typed is still checked.
+        expect(stripeKeyProblems(empty, true, true)).not.toHaveProperty(
+            "webhookSecret",
+        );
+        expect(
+            stripeKeyProblems({ ...empty, webhookSecret: "nope" }, false, true)
+                .webhookSecret,
+        ).toMatch(/starts whsec_/);
         expect(stripeKeyProblems(empty, false)).toEqual({});
         expect(stripeKeyProblems(empty, true)).toEqual({
             publishable:

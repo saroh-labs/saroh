@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@saroh/ui/button";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -64,6 +65,17 @@ export const PHONE_SEND_WORDS = {
 export const NO_CODE_WORDS = {
     line: "No code yet?",
     action: "Get it by SMS instead",
+} as const;
+
+/**
+ * Signing in, the same box also says the code only reaches a number on an
+ * account, and offers the ways on (owner, 16 Dec: DEC-198 option 2). It
+ * shows for every number alike, so it never says whether this one had one.
+ */
+export const NO_ACCOUNT_WORDS = {
+    line: "No code yet? This number may not be on a Saroh account yet. Sign in with your email, then add your phone in Account.",
+    email: "Sign in with email",
+    signUp: "Create an account",
 } as const;
 
 /**
@@ -140,11 +152,33 @@ export function PhoneSignIn({
                 onChangeEmail={() => flow.reset()}
                 onDone={onDone}
                 client={client}
-                fallback={
-                    onWhatsapp && sms
-                        ? { ...NO_CODE_WORDS, onSelect: flow.toSms }
-                        : undefined
-                }
+                fallback={{
+                    line: NO_ACCOUNT_WORDS.line,
+                    ...(onWhatsapp && sms
+                        ? {
+                              action: NO_CODE_WORDS.action,
+                              onSelect: flow.toSms,
+                          }
+                        : {}),
+                    more: (
+                        <div className="mt-2 flex flex-col gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={onUseEmail}
+                                className="coarse:h-11 h-10 w-full rounded-[9px] text-[13.5px] font-semibold"
+                            >
+                                {NO_ACCOUNT_WORDS.email}
+                            </Button>
+                            <Link
+                                href={signUpHref}
+                                className="text-foreground decoration-border-strong hover:decoration-foreground active:text-muted-foreground self-center text-[13px] underline underline-offset-4 transition-colors"
+                            >
+                                {NO_ACCOUNT_WORDS.signUp}
+                            </Link>
+                        </div>
+                    ),
+                }}
             />
         );
     }

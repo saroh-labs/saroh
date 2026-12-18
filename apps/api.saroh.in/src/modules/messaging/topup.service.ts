@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import {
     BadRequestException,
+    ConflictException,
     Inject,
     Injectable,
     Logger,
@@ -9,6 +10,7 @@ import {
 } from "@nestjs/common";
 import type { MessagingTopup } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
+import { editionProfile } from "@saroh/edition";
 import { withGstPaise } from "@saroh/pricing-catalog";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
@@ -40,6 +42,17 @@ export interface TopupView {
     paidAt: Date | null;
 }
 
+export const MESSAGING_ONLY_IN_INDIA =
+    "WhatsApp and SMS credit isn't available for businesses outside India.";
+
+/**
+ * Whether the business's edition has a messaging wallet: the one that sends
+ * phone codes, the fact every send asks (`VerificationService.approved`).
+ * Unset is India.
+ */
+const hasWallet = (ctx: Pick<OrganizationContext, "edition">) =>
+    editionProfile(ctx.edition).phoneSignIn;
+
 /**
  * Buying a money pack for the messaging wallet (DEC-191, #1241). The packs
  * are the live catalogue's; one is bought as a one-off order on Saroh's own
@@ -63,7 +76,11 @@ export class TopupService {
         private readonly providers: BillingProviderFactory,
     ) {}
 
-    async packs(): Promise<MessagePackView[]> {
+    /** None for a business whose edition has no wallet to fill. */
+    async packs(
+        ctx: Pick<OrganizationContext, "edition">,
+    ): Promise<MessagePackView[]> {
+        if (!hasWallet(ctx)) return [];
         // Messaging is India's only: Global is email only (DEC-211).
         const live = await this.catalogue.live("INDIA", new Date());
         return (live?.catalog.messagePacks ?? []).map((p) => ({
@@ -79,7 +96,15 @@ export class TopupService {
         packId: string,
     ): Promise<{ topup: TopupView; handoff: CheckoutHandoff | null }> {
         authorize(ctx, "billing:manage");
-        const pack = (await this.packs()).find((p) => p.id === packId);
+        // The packs are priced in rupees with GST, for a wallet only India
+        // spends (L6-2): refused before any order is made.
+        if (!hasWallet(ctx)) {
+            throw new ConflictException({
+                message: MESSAGING_ONLY_IN_INDIA,
+                details: { code: "saroh-billing-unavailable" },
+            });
+        }
+        const pack = (await this.packs(ctx)).find((p) => p.id === packId);
         if (!pack) {
             throw new BadRequestException({
                 message: "That pack isn't on sale. Reload and pick another.",

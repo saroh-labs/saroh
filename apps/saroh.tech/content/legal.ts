@@ -9,7 +9,7 @@ import { planWords } from "./plan-words";
  * lib/tools/draft-store.ts. Who handles data is the code's: the billing provider
  * isn't here, because a Global business has no billing profile (DEC-203).
  */
-export const LEGAL_UPDATED = "2026-12-06";
+export const LEGAL_UPDATED = "2026-12-14";
 
 const COMPANY = `Virashi Softwares LLP, ${REGISTERED_OFFICE.join(", ")}`;
 
@@ -366,12 +366,19 @@ export const PRIVACY: readonly LegalSection[] = [
             "Cloudflare: serving our websites and apps, network security and speed, and keeping the photos and videos you upload.",
             "Amazon Web Services (SES): sending the emails Saroh sends, from India.",
             "Google (Workspace): our mailboxes, when you write to us.",
+            "Razorpay: your name, email, phone, billing address, tax number and card payment, when you pay for a Saroh plan. Saroh never sees or stores your card number.",
             "PostHog: counting visits to this site, finding and fixing errors in Saroh, seeing which setup steps businesses complete, and keeping the recordings of use. Stored in the EU.",
             "Google or GitHub: your name, email and account ID, only if you choose to sign in with them.",
             "Cloudflare Turnstile: your IP address and browser details, to check a form is filled in by a person and not a bot.",
             "Anthropic: the question you type in Ask AI and the business records needed to answer it, when your business turns Ask AI on. Processed outside India. Anthropic keeps it under its own data retention policy and does not use it to train its models (privacy.anthropic.com).",
             "Google (Calendar and Meet): the bookings Saroh adds to your calendar, your calendars' busy times and Meet link settings, when you connect Google Calendar.",
             "Meta (Facebook, Instagram) and Threads: the posts you schedule, and your Page's or profile's name and access, when you turn on Saroh Social and connect those accounts.",
+        ],
+    },
+    {
+        title: "Fonts on your website",
+        paragraphs: [
+            "Fonts on your website may come from Google Fonts, but Saroh copies the font files to its own storage and serves them from your website itself, so your visitors' browsers never contact Google and no visitor data goes to Google.",
         ],
     },
     {

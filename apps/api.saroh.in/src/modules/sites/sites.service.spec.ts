@@ -357,7 +357,12 @@ describe("SitesService.createFromTemplate", () => {
     });
 
     it("creates a Site + Pages + DRAFT PageVersions + Sections in one org-scoped transaction from the real starter template", async () => {
-        const dto: CreateSiteFromTemplateDto = { name: "Acme" };
+        // Asked for by id: a new site's default is Complete (DEC-295), and
+        // the service still builds every template for staff and tests.
+        const dto: CreateSiteFromTemplateDto = {
+            name: "Acme",
+            templateId: STARTER_TEMPLATE_ID,
+        };
 
         const result = await service.createFromTemplate(ctx(), dto);
 
@@ -374,10 +379,10 @@ describe("SitesService.createFromTemplate", () => {
                 slug: "acme",
                 // Never without an address (L5): the business's own.
                 subdomain: "acme",
-                // The template it came from (KTD-7): the kind's default, in
-                // the first of its colourways (DEC-141).
+                // The template it came from (KTD-7), in the first of its
+                // colourways (DEC-141).
                 templateId: STARTER_TEMPLATE_ID,
-                templateVersion: 5, // starter@5 (U10): what new sites start from
+                templateVersion: 5, // starter@5 (U10)
                 templateStyleId: "stone",
                 storefrontId: null,
                 style: expect.objectContaining({
@@ -550,6 +555,7 @@ describe("SitesService.createFromTemplate", () => {
 });
 
 describe("SitesService.getSite", () => {
+    const OWN_OFF = { usesOwnWebsite: false };
     const service = new SitesService(entitlements);
 
     beforeEach(() => jest.clearAllMocks());
@@ -562,7 +568,11 @@ describe("SitesService.getSite", () => {
     ] as const)(
         "reports draft edit permission for %s",
         async (role, canEdit) => {
-            siteFindFirst.mockResolvedValue({ id: "site_1", pages: [] });
+            siteFindFirst.mockResolvedValue({
+                id: "site_1",
+                pages: [],
+                organization: OWN_OFF,
+            });
             (prisma.site.findMany as jest.Mock).mockResolvedValue([]);
             await expect(
                 service.getSite(ctx({ role }), "site_1"),
@@ -574,6 +584,7 @@ describe("SitesService.getSite", () => {
         const written =
             '<p>Hill Road</p><script>alert(1)</script><img src=x onerror="alert(2)">';
         siteFindFirst.mockResolvedValue({
+            organization: OWN_OFF,
             id: "site_1",
             pages: [],
             footer: { format: "html", value: written },
@@ -589,6 +600,7 @@ describe("SitesService.getSite", () => {
 
     it("dates each page by its last change, page or sections (#908)", async () => {
         siteFindFirst.mockResolvedValue({
+            organization: OWN_OFF,
             id: "site_1",
             pages: [
                 {
@@ -617,7 +629,11 @@ describe("SitesService.getSite", () => {
     });
 
     it("has no footer preview when there is no footer", async () => {
-        siteFindFirst.mockResolvedValue({ id: "site_1", pages: [] });
+        siteFindFirst.mockResolvedValue({
+            id: "site_1",
+            pages: [],
+            organization: OWN_OFF,
+        });
         (prisma.site.findMany as jest.Mock).mockResolvedValue([]);
         const site = await service.getSite(ctx(), "site_1");
         expect(site.footerPreview).toBeNull();

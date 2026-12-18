@@ -177,7 +177,7 @@ function offerCard(
         const off = offerMonth !== null && offerMonth < monthly;
         price = money(off ? offerMonth : monthly);
         was = off ? money(monthly) : undefined;
-        // Board PRP: "20% off for your first N months · then ₹X + GST a month".
+        // Board PRP: "N% off for your first M months · then ₹X + GST a month".
         if (off && entry) {
             const pct = Math.round(
                 (100 * (p.pricePaise - entry.monthlyPaise)) / p.pricePaise,
@@ -322,8 +322,8 @@ function notice(
 /**
  * The launch offer's own line when its percent isn't one for everything
  * (Global's packs take none): the plans it really lowers, with their one
- * percent when they share it ("20% off Pro and Max for your first 6
- * months"), else just their names; a plan whose offer price is its regular
+ * percent when they share it (made up: "99% off Pro and Max for your first
+ * 99 months"), else just their names; a plan whose offer price is its regular
  * price isn't named.
  */
 function offerLineOf(

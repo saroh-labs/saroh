@@ -40,6 +40,7 @@ import {
     FakeBillingProviderFactory,
 } from "../providers/fake.provider";
 import { SarohInvoicesService } from "../saroh-invoices.service";
+import * as billToPayModule from "./bill-to-pay";
 import { freezeBillInTx } from "./bills";
 import { ConfirmCheckoutDto } from "./dto";
 import { RenewalChargeHandler } from "./renewal-charge.job";
@@ -747,6 +748,30 @@ describe("token checkout: confirm (billing map U7)", () => {
             state: "failed",
         });
         expect((await billOf(result.billId!)).status).toBe("OPEN");
+    });
+
+    it("the step after the capture fails: the payment stays applied, raised as the webhook would (#1539 b)", async () => {
+        const b = await freeBusiness();
+        const result = await change(b, "b");
+        const after = jest
+            .spyOn(billToPayModule, "mergeAfterAddonPaidInTx")
+            .mockRejectedValueOnce(new Error("after-capture"));
+        try {
+            await expect(payAndConfirm(b, result)).resolves.toMatchObject({
+                state: "completed",
+            });
+        } finally {
+            after.mockRestore();
+        }
+        expect((await billOf(result.billId!)).status).toBe("PAID");
+        expect(
+            await prisma.billingAction.count({
+                where: {
+                    organizationId: b.organizationId,
+                    code: "saroh_after_capture_failed",
+                },
+            }),
+        ).toBe(1);
     });
 
     it("afterBillCaptured twice marks once", async () => {

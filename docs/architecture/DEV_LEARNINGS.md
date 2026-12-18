@@ -7736,6 +7736,13 @@ object doesn't prove the read carries the field.
 **Fix**: the route is on all three, and the quick gate runs the three specs every time (`check:route-lists`).
 **Rule**: a new `public/...` route goes on the three lists in the same commit.
 
+## A header class fix vanished on commit and the gate still passed in its worktree (5 Dec 2026)
+
+**Symptom**: a unit reported fixing a glued class (`${ACTION[look]}${phone ? "" : "max-[699px]:hidden"}`) and a passing quick gate, but its commit still had the glued class and 20 header tests failed after the merge.
+**Cause**: the Tailwind class sorter in prettier (lint-staged on commit) trims a leading space inside a class string in a `className` template, so `" max-[699px]:hidden"` became `"max-[699px]:hidden"` again. The tests had passed on the unformatted file.
+**Fix**: the conditional class sits in a plain `const` outside `className` (`look-header-parts.tsx`), which the sorter leaves alone.
+**Rule**: a conditional class that needs its own leading space goes in a variable, not inside the `className` template; rerun the tests after the commit hook has formatted the file.
+
 ## Ad visitors' utm never reached the sign-up count (5 Dec 2026)
 
 **Symptom**: Meta reported 30 visits from an ad tagged `utm_source=meta`, and no `signup_page_viewed` that day carried any utm.
@@ -7749,3 +7756,169 @@ object doesn't prove the read carries the field.
 - **Cause:** the policy was checked against the Disconnect path only; Google cutting access is a second way a connection ends, and it was written to keep choices for a reconnect (U7) before the policy said otherwise.
 - **Fix:** `markLapsed` drops busy times and choices too; the sweep deletes LAPSED rows 30 days after `lapsedAt`, as it does DISCONNECTED ones. Both policies say what stays and for how long.
 - **Rule:** before a privacy sentence says "deletes", find every path that ends the thing (button, admin, leaving, account closed, provider revoking, expiry) and check each one. DEC-233's 6 Dec amendment.
+
+## A header and footer snapshot that only matched Wednesday to Sunday (7 Dec 2026)
+
+- **Symptom:** `site-chrome-layouts.test.tsx` passed for days, then failed on a Monday: the footer's hours put "Today" on another row.
+- **Cause:** the footer marks today's opening hours from the real clock, and the snapshot was written on a day the fixture's "Wednesday to Sunday" row covered.
+- **Fix:** the test pins the clock (Wednesday 2 Dec 2026, 10:00 in Mumbai) with `vi.setSystemTime`, as `bakery-template.test.tsx` does.
+- **Rule:** a snapshot or text check of anything that draws opening hours, "open now" or "today" pins the date first.
+
+## A trailing-slash regex CodeQL marked high, again (7 Dec 2026)
+
+- **Symptom:** CodeQL failed PR #1585 with js/polynomial-redos on `builtInRoute` (`packages/block-contract/src/site-routes.ts`).
+- **Cause:** the new code trimmed trailing slashes with `.replace(/\/+$/, "")`, which is quadratic on a long run of slashes; the API already had `trimTrailingSlashes` (`apps/api.saroh.in/src/common/paths.ts`) for this reason, but block-contract can't import it.
+- **Fix:** the same loop in `site-routes.ts`, with a test of 50,000 slashes.
+- **Rule:** trim slashes with a loop wherever the input comes from a merchant or visitor; never `/\/+$/`.
+
+## A loading.tsx on /shop shifted the page and broke specs (8 Dec 2026)
+
+- **Symptom:** the local gate on batch-2026-12-08-2 failed the shop's CLS under 4G at the desk (0.138 and 0.136 against 0.1, Folio and Quiet), and four specs that never passed since U9: `getByLabel("Phone", { exact: true })` found no pick-up phone, and a US shop card's name link held no price.
+- **Cause:** (1) U6 added `shop/(listing)/loading.tsx`. `/shop` is public and can 404, and UX-071 had already said no `loading.tsx` above such a page: it streams the page, answering 200 before `notFound()`, and under a slow network the skeleton was swapped for the shop (the likely source of the shift, not yet confirmed in a browser). (2) Playwright's `getByLabel` matches a label's whole text, " *" included, even when the star is `aria-hidden`; the field's accessible name is "Phone". (3) The card's design (plan U6) puts the price beside the name link, not inside it.
+- **Fix:** the loading file went (the skeleton is parked), and `app/[domain]/loading-boundaries.test.ts` fails any `loading.tsx` under a merchant site's public path. The specs find the phone by role and name, and the card as the list item holding the product's heading. The sort is chosen again until the address changes, as a press before hydration is lost.
+- **Rule:** a field whose label carries a drawn required star is found with `getByRole(…, { name, exact: true })`, never `getByLabel(…, { exact: true })`. A public site page gets no `loading.tsx`; the test says so.
+
+## The built-in shop called a "use client" helper on the server (9 Dec 2026)
+
+- **Symptom:** the template design-match audit found `/shop?all=1` on Kiln Street drawing "This page didn't load".
+- **Cause:** a470c4cf7 added `shopCategoryOf` to `product/shop-listing.tsx`, a "use client" module, and the shop's server page called it. On the server every export of a client module is a client reference, so the call threw on every built-in listing. The page's unit test mocks `@saroh/site-blocks`, and `check:client-calls` only read `@saroh/ui`.
+- **Fix:** `categoriesOf` and `shopCategoryOf` moved to `product/shop-category.ts` (no "use client"). `check:client-calls` now resolves `@saroh/site-blocks` names through its `index.ts`; the page test reads where each called helper lives; `site-shop-looks.spec.ts` opens `?all=1` with a category it has none of.
+- **Rule:** the same as the 20 Oct entry, now for site-blocks too: a function a server page calls lives in a module with no "use client".
+
+## Checkout's "Your order" drew as an oval under Quiet (10 Dec 2026)
+
+- **Symptom:** the owner saw the checkout summary card as a big oval on Kiln Street (Quiet look).
+- **Cause:** the D63 design-match fix gave the look's summary card `rounded-[var(--site-radius)]`. That is the BUTTON's radius, a pill (999px) under Quiet; look-theme only remaps that class on images, and `*1.4` / `*1.6` on cards.
+- **Fix:** the card takes `rounded-site-s`. `look-card-corners.test.ts` fails any surface box on `rounded-[var(--site-radius)]` in the look-drawn screens (shop, booking flow, account, product).
+- **Rule:** a card on a screen drawn for the looks rounds with `rounded-site-s` (photos `rounded-site-photo`); `rounded-[var(--site-radius)]` is for buttons and pills only.
+- **Again, 10 Dec evening:** the check only read the shop, booking, account and product screens, so the blocks' product-grid photo frames (circles) and the booking Next open panel (an oval) got through under Quiet. The check now reads `blocks/` too, and every surface box there moved to `rounded-site-s` / `rounded-site-photo`. A browser scan of the Quiet template (non-button elements whose corner radius is ≥30% of their size) found them; run it after any look work.
+
+## Hiding looks broke every look spec, and three regressions hid behind it (12 Dec 2026)
+
+- **Symptom:** PR #1594's browser shards failed about 45 look tests: Folio and Live could not be set (`look-not-offered`), a Quiet spec that published could not put Classic back, and every later spec ran on a Northwind stuck in Quiet. Under the noise, Quiet itself failed three checks: the hero's Book link left `/book` for `/?…&step=details`, the footer's account links were 36px on a phone, and the closing band's line failed axe contrast.
+- **Cause:** (1) DEC-295 made the API refuse switching to a hidden look, Classic included, and `fixtures/site-look.ts` sets and restores looks through that save. (2) `useStepHistory` read `window.location` during the draw; a client navigation draws the new page before Next's router moves the address (an insertion effect), so its first write used Home's path. (3) The board footer's account links were `min-h-9`. (4) The closing band's line was `text-site-cta-fg/80`.
+- **Fix:** `LOOKS_ALL_OFFERED=1`, a test-only switch (refused at boot in production, honoured only in a test run), lets the browser stack's saves switch to a hidden look; CI and `prepush` set it. The picker and starter specs follow DEC-295 (Quiet offered, Classic leaves once Quiet is live). The address is read in the effect (1e10a14bf, with a test), the account links are 44px on touch and at phone width, and the band's line takes its full colour.
+- **Rule:** a product rule that refuses a write the browser fixtures use gets a test-only switch in the same change, never a spec skip. A hook that writes the address reads it in an effect, never in the draw.
+
+## A reload on Your details dropped to the time step for a moment (13 Dec 2026)
+
+- **Symptom:** `site-booking-steps.spec.ts` "a reload on the details step keeps the choices" failed now and then (phone on #1594, desk twice on #1596): the address read `?service=…&staff=…&step=when`, its day and time gone.
+- **Cause:** the booking kept for the visit (`booking-draft.ts`) is stored under the address without its step, so a reload on Your details finds it. Bringing it back cleared the day and time to load the days again, the page fell back to When, and `useStepHistory` wrote that address until the days arrived and the time came back. A spec reading the address in that gap saw When; a visitor saw the step flicker.
+- **Fix:** when the address already names the kept service's day and time, `use-kept-choice.ts` leaves them to the address and brings back only where and how they pay. Test: `booking-flow-customer.test.tsx` "a reload on Your details with the booking kept" (fails on the old code with `step=when`).
+- **Rule:** state restored after a first draw must not clear what the address already says; a test that passes on retry in CI is read before it is called flaky.
+
+## A long email on Your details pushed the phone booking bar over its button (13 Dec 2026)
+
+- **Symptom:** on PR #1597, `stripe-checkout.spec.ts` "a booking hold whose session expired…" failed on phone twice in a row: Continue on Your details could not be clicked, because the bar's "To pay now · …" line covered it.
+- **Cause:** since #1595 a new site customer has no name until after signing in, so "Booking as" shows their email on its first line. Only the second line wrapped (`[overflow-wrap:anywhere]`), so a long address made the page wider than a phone and the fixed bar's layout shifted onto the button.
+- **Fix:** the "Booking as" line wraps anywhere too (`look-details.tsx`).
+- **Rule:** any line that can show an email or a handle wraps with `[overflow-wrap:anywhere]`. Two failures in a row in CI are a bug, not a flake.
+
+## Checkout: two starts at once by one customer deadlocked on the contact's share lock (CI flake on #1589)
+
+**Symptom**: `public-checkout.db.spec.ts` "two starts at once with different
+bags leave one checkout waiting" failed at random in CI with `deadlock
+detected` (40P01) from `tx.contact.updateMany` in `contact-phone-fill.ts`; in
+production, a 500 for a customer who starts two checkouts at once, or a
+checkout beside a signed-in booking or a waitlist join.
+**Cause**: `resolveContact` locks the contact `FOR SHARE`, and four writers
+then updated that same row: the checkout's phone fill and name fill, the
+signed-in booking and the waitlist join. Two transactions both held the share
+lock, each UPDATE needed `FOR NO KEY UPDATE` and waited for the other's share
+lock to go, and Postgres killed one. It only happens while the contact still
+has an empty phone or name. It was seen on the rls shard only because the
+window is one round trip wide; the locks are the same in both modes.
+**Fix**: `resolveContactForWrite` takes `FOR NO KEY UPDATE` from the start, so
+writers queue. Each writer looks first, without a lock, and takes it only when
+there is something to fill, so a checkout by a customer who already has a phone
+holds no write lock. The checkout's loop also runs a deadlock's victim again
+(`isDeadlock` in `common/prisma-errors.ts`) and logs a warning each time.
+Pinned by `resolve-contact.db.spec.ts`: "two writers of one contact queue, and
+both commit", and "the share lock deadlocks those two writers", which keeps the
+old behaviour on record.
+**Rule**: a lock is taken at the strength of the write that follows it
+(`docs/patterns/backend-data-and-money.md`). A share lock that the same
+transaction then writes through is an upgrade, and two upgrades deadlock.
+
+## Gate: a test that reads screens from disk never ran for a changed screen (CI on #1595)
+
+**Symptom**: CI failed on two unmarked labels in the stepped payment connect
+sheet (`apps/app.saroh.in/lib/usage-sharing/replay-marks.test.ts`, DEC-125);
+the local quick gate had passed on the same tree.
+**Cause**: the quick gate runs `vitest --changed`, which picks a test by what
+it imports. `replay-marks.test.ts` imports no screen: it reads every `.tsx`
+from disk. A changed screen therefore never selected it.
+**Fix**: the quick gate runs it every time (`pnpm run check:replay-marks`, the
+`replay-marks` step in `scripts/prepush.sh`), as `route-lists` already does for
+the API's disk-reading specs. It takes about two seconds.
+**Rule**: a test that reads source files from disk gets its own always-run
+step in `scripts/prepush.sh`; `--changed` cannot see what it depends on.
+
+## Security review, 14 Dec 2026: what reading and attacking the whole product found
+
+**Symptom**: a full review of every app and both editions found no way from
+one business into another, and these, each fixed in the same batch:
+
+- `/api/auth/*` read a body of any size whole. Better Auth's handler is mounted
+  outside Nest's body parser, so the API's 100 kB limit never applied to it.
+- A location invitation added a team member without asking the plan's seats.
+- Admin sign-in help looked a person up by id alone, so staff of one edition
+  could change the sign-in email of an owner on the other.
+- A storefront's currency took any code, in either edition.
+- The merchant sites' own address served any merchant's site at
+  `/<their-host>/…`.
+- A v1 key that could make an order or a booking could name any customer
+  without `contact:read`.
+- An order edit returned the raw text of a failed charge or refund.
+- Logs kept `?token=`, `?code=` and `?state=` values.
+
+**Cause**: each is a second way into something the first way already guarded:
+a handler mounted beside the framework's parser, an invitation beside the
+ordinary one, an id lookup beside the scoped list, a path beside the host.
+**Fix**: see the commit "fix(security): the 14 Dec review's fixes". Each has a
+spec that fails without it (`auth-body.spec.ts`, `plan-limits.db.spec.ts`,
+`admin-sign-in-help.service.spec.ts`, `storefronts.spec.ts`,
+`apps/saroh.app/middleware.test.ts`, `orders.v1.controller.spec.ts`,
+`bookings.v1.controller.spec.ts`, `redact.spec.ts`).
+**Rule**: when a guard, cap or scope is added to one way in, grep for the other
+ways to the same row or handler (a sibling route, an invitation, a v1 or MCP
+tool, a job, a raw mount in `main.ts`) and give each the same check.
+
+## 2026-12-15: An insensitive Prisma `equals` is an ILIKE: `%` and `_` in the input are wildcards
+
+**Symptom**: the third security pass found that the staff exemption on the
+sign-in code cap matched `user.email` with `{ equals, mode: "insensitive" }`.
+An address with `_` or `%` matched staff addresses, so it escaped the cap and
+let anyone read staff addresses out a letter at a time.
+**Cause**: Prisma renders an insensitive `equals` as `ILIKE $1` and does not
+escape the pattern characters in the value.
+**Fix**: compare the stored lower-cased address exactly
+(`common/auth/code-mail-limits.ts`, `isStaff`), with a spec that a wildcard
+address is not staff (`code-mail-limits.db.spec.ts`). The same pass also
+closed a second way into a guarded read (a v1 booking by email returning the
+customer) and five more currency writers, per the rule above.
+The sweep after it moved every email match that links, stamps or revokes onto
+`sameText` (`common/same-text.ts`, escapes `\ % _`): a treatment's store
+customer, the confirmation stamp, same-email linking, checkout's customer,
+open-checkout count and pay intent, a team order's store customer, a stock
+watch's contact, removing a member's storefront invites, an AI draft's
+duplicate customer, sign-in help's email-in-use check and the `ask` CLI.
+**Rule**: never match a value someone typed with `mode: "insensitive"` when the
+match grants something; normalise both sides (emails are stored lower-cased)
+and compare exactly, or escape `\ % _`.
+
+## 2026-12-17: axe read an entrance fade as low contrast (CI on #1605)
+
+**Symptom**: `marketing.spec.ts` "/ loads clean and passes axe" failed on desk and
+phone with `color-contrast` on `.mk-st-d4`, the story hero's last line.
+**Cause**: the line fades in (`mk-st-in`, the longest delay); axe ran on `load`
+while it was still part-transparent. Its colour at rest passes.
+**Fix**: the axe test emulates `prefers-reduced-motion: reduce`, which the
+story's motion already honours, so contrast is read at rest.
+**Rule**: check contrast at rest; an animated page is checked with reduced
+motion, never by waiting a guessed time.
+**Then**: at rest, axe found the scroll chapters' dimmed titles
+(`text-neutral-400`, about 2.5:1) under the 3:1 that large text needs; dimmed
+text is `neutral-500` or darker. The same CI round's
+`admin-team-list.db.spec.ts` failed because a random cuid contained "90000";
+a "not in the output" check matches the whole planted value.

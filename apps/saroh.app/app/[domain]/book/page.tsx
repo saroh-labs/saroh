@@ -66,6 +66,7 @@ import {
     findMyBooking,
     joinWaitlist,
     leaveWaitlist,
+    ownStartsFor,
     waitlistFor,
 } from "./actions";
 
@@ -259,13 +260,16 @@ export default async function BookPage({
                   ),
               )
             : { sections: route.page.sections, serviceLists: undefined };
+        // The page's main landmark (UX-082), as the shop page has.
         return (
-            <PublishedPage
-                page={{ ...route.page, sections }}
-                snapshot={resolved.snapshot}
-                siteId={resolved.siteId}
-                serviceLists={serviceLists}
-            />
+            <main className="w-full">
+                <PublishedPage
+                    page={{ ...route.page, sections }}
+                    snapshot={resolved.snapshot}
+                    siteId={resolved.siteId}
+                    serviceLists={serviceLists}
+                />
+            </main>
         );
     }
 
@@ -357,9 +361,12 @@ export default async function BookPage({
                         verifyCode: verifySignInCode,
                         requestPhoneCode: requestPhoneSignInCode,
                         verifyPhoneCode: verifyPhoneSignInCode,
+                        // No `updateName`: Your details asks the name here.
                     },
                     book: bookSignedIn,
                     credit: creditFor,
+                    // Their own times, marked before the press (KTD-9).
+                    ownStarts: ownStartsFor,
                     signOut,
                     // A full class's waitlist (A12).
                     waitlist: {

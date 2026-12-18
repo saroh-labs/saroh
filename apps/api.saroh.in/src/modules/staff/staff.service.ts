@@ -23,6 +23,7 @@ import {
     BOOKING_RULES_SELECT,
     bookingRulesOf,
     loadBookingRules,
+    payInPersonPlaceOf,
 } from "../bookings/booking-rules";
 import { pausedDiaryIds } from "../bookings/diary-paused";
 import { liveServiceIds } from "../bookings/live-service-ids";
@@ -134,6 +135,12 @@ export interface StaffList {
      * bookings keep to them (DEC-087).
      */
     openingHours: AvailabilityRuleWindow[] | null;
+    /**
+     * Team members not on the diary yet, who can be put on it linked to
+     * their login (`membershipId`) and so use no seat of their own
+     * (DEC-155). Empty unless the caller may add people (`service:write`).
+     */
+    team: { membershipId: string; name: string }[];
 }
 
 const staffInclude = (since: Date) =>
@@ -261,27 +268,48 @@ export class StaffService {
         // Calendar only sees its own diary (#868): themselves, not the
         // team's hours, time off or reasons.
         const own = await ownDiaryOf(prisma, ctx);
-        const [rows, timezone, closures, opening, paused] = await Promise.all([
-            prisma.staffMember.findMany({
-                where: {
-                    organizationId: ctx.organizationId,
-                    ...(own ? { id: own.staffId ?? { in: [] } } : {}),
-                },
-                include: staffInclude(since),
-                orderBy: [{ status: "asc" }, { name: "asc" }],
-            }),
-            businessTimezone(prisma, ctx.organizationId),
-            closureViews(ctx.organizationId, since),
-            loadOpeningHours(prisma, ctx.organizationId),
-            // Past the plan's team limit (#800): the diary marks them and
-            // offers no new booking with them.
-            pausedDiaryIds(ctx.organizationId),
-        ]);
+        const [rows, timezone, closures, opening, paused, team] =
+            await Promise.all([
+                prisma.staffMember.findMany({
+                    where: {
+                        organizationId: ctx.organizationId,
+                        ...(own ? { id: own.staffId ?? { in: [] } } : {}),
+                    },
+                    include: staffInclude(since),
+                    orderBy: [{ status: "asc" }, { name: "asc" }],
+                }),
+                businessTimezone(prisma, ctx.organizationId),
+                closureViews(ctx.organizationId, since),
+                loadOpeningHours(prisma, ctx.organizationId),
+                // Past the plan's team limit (#800): the diary marks them and
+                // offers no new booking with them.
+                pausedDiaryIds(ctx.organizationId),
+                !own && allows(ctx, "service:write")
+                    ? prisma.membership.findMany({
+                          where: {
+                              organizationId: ctx.organizationId,
+                              staffMember: null,
+                          },
+                          select: {
+                              id: true,
+                              user: { select: { name: true, email: true } },
+                          },
+                      })
+                    : [],
+            ]);
         return {
             timezone,
             staff: rows.map((row) => toView(row, paused, this.urlOf)),
             closures,
             openingHours: opening?.windows ?? null,
+            team: team
+                .map((m) => ({
+                    membershipId: m.id,
+                    name: m.user.name?.trim()
+                        ? m.user.name.trim()
+                        : m.user.email,
+                }))
+                .sort((a, b) => a.name.localeCompare(b.name)),
         };
     }
 
@@ -949,7 +977,15 @@ export class StaffService {
         dto: UpdateBookingRulesDto,
     ): Promise<BookingRulesValue> {
         requireBookingPower(ctx, "service:write");
+        const place =
+            dto.payInPersonPlace === undefined
+                ? undefined
+                : payInPersonPlaceOf(dto.payInPersonPlace);
+        if (place && "refusal" in place) {
+            throw new BadRequestException(place.refusal);
+        }
         const data = {
+            ...(place ? { payInPersonPlace: place.place } : {}),
             ...(dto.bookAheadDays !== undefined
                 ? { bookAheadDays: dto.bookAheadDays }
                 : {}),

@@ -2,17 +2,18 @@
 
 import type { LookId } from "@saroh/block-contract";
 
-import { dateIn } from "../booking-flow/model";
 import { useBrowserNow } from "../lib/browser-now";
-import { clockWords, timeWords } from "../lib/clock";
+import { clockWords } from "../lib/clock";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import { placesLeftWords } from "../live/live-words";
-import { ctaClasses } from "./cta";
+import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import { FRONT_TYPE, FRONT_WRAP, frontButton, LookEyebrow } from "./look-front";
+import { formatDuration } from "./service-words";
 import type { TimetableShow } from "./timetable-look";
-import { waitlistHref } from "./timetable-look";
+import { actionName, offersWaitlist, waitlistHref } from "./timetable-look";
+import { dateOn, nowWords, SessionRow } from "./timetable-week";
 
 /**
  * The Timetable's `today` layout (BLOCK-MAP §3 block 9, board LCTimetable
@@ -30,23 +31,7 @@ import { waitlistHref } from "./timetable-look";
  * live rule: "3 left", "Last place", "Full" with Join waitlist, "Open".
  */
 
-/** The business's `YYYY-MM-DD` at `at`; null for a zone this browser can't read. */
-export function dateOn(at: number, timeZone: string): string | null {
-    try {
-        return dateIn(new Date(at).toISOString(), timeZone);
-    } catch {
-        return null;
-    }
-}
-
-/** "Now 4:10 pm" on the business's clock. */
-export function nowWords(at: number, timeZone: string): string {
-    try {
-        return `Now ${timeWords(at, timeZone)}`;
-    } catch {
-        return `Now ${timeWords(at, undefined)}`;
-    }
-}
+export { dateOn, nowWords };
 
 function nextDay(date: string): string {
     const d = new Date(`${date}T12:00:00Z`);
@@ -130,6 +115,8 @@ export function TimetableToday({
     lede,
     week,
     show,
+    weekWord,
+    emptyWord,
     now: pinned,
     clock = true,
 }: {
@@ -143,6 +130,10 @@ export function TimetableToday({
     lede: string | null;
     week: PublicTimetable;
     show: TimetableShow;
+    /** The merchant's words for "The whole week" link; absent, those. */
+    weekWord?: string;
+    /** The merchant's words with nothing left this week; absent, the default. */
+    emptyWord?: string;
     /** The moment "now" is, for fixtures and tests. */
     now?: Date;
 }) {
@@ -151,15 +142,31 @@ export function TimetableToday({
     const today = now === null ? null : dateOn(now, week.timezone);
     const next = nextClasses(week.sessions, now);
     const line = todayLine(week.sessions, today, now);
-    const key = look ?? "classic";
+    if (!look) {
+        return (
+            <ClassicToday
+                title={title}
+                lede={lede}
+                week={week}
+                show={show}
+                weekWord={weekWord}
+                emptyWord={emptyWord}
+                now={now}
+                today={today}
+                next={next}
+                line={line}
+            />
+        );
+    }
+    const key = look;
     const button = (kind: "outline" | "quiet") =>
-        look ? frontButton(look, kind, "px-4") : ctaClasses("secondary");
+        frontButton(look, kind, "px-4");
     const wholeWeek = show.bookHref ? (
         <a
             href={show.bookHref}
             className="text-site-accent-text focus-visible:ring-site-accent focus-visible:ring-offset-site-bg inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-            The whole week
+            {weekWord ?? "The whole week"}
             <span aria-hidden="true">→</span>
         </a>
     ) : null;
@@ -167,26 +174,13 @@ export function TimetableToday({
         <section
             data-timetable-today=""
             data-site-look-timetable={look}
-            className={cn(
-                "text-site-fg w-full py-[var(--site-section-padding)]",
-                !look &&
-                    "mx-auto max-w-screen-xl px-5 sm:px-[var(--site-page-margin)]",
-            )}
+            className="text-site-fg w-full py-[var(--site-section-padding)]"
         >
-            <div className={look ? FRONT_WRAP : undefined}>
+            <div className={FRONT_WRAP}>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pb-5">
                     <div className="grid min-w-0 gap-2">
-                        {look ? (
-                            <LookEyebrow content={content} look={look} />
-                        ) : null}
-                        <h2
-                            data-site-title=""
-                            className={
-                                look
-                                    ? FRONT_TYPE[look].h2
-                                    : "font-site-heading text-[calc(1.625rem*var(--site-heading-scale))] font-semibold tracking-[-0.01em]"
-                            }
-                        >
+                        <LookEyebrow content={content} look={look} />
+                        <h2 data-site-title="" className={FRONT_TYPE[look].h2}>
                             {title}
                         </h2>
                         {lede ? (
@@ -214,7 +208,7 @@ export function TimetableToday({
                 </p>
                 {next.length === 0 ? (
                     <p className="text-site-body text-[15px]">
-                        No more classes this week.
+                        {emptyWord ?? "No more classes this week."}
                     </p>
                 ) : (
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -241,17 +235,18 @@ export function TimetableToday({
                                     <h3
                                         className={cn(
                                             "[overflow-wrap:anywhere]",
-                                            look
-                                                ? FRONT_TYPE[look].name
-                                                : "font-site-heading text-site-fg text-[20px] leading-tight",
+                                            FRONT_TYPE[look].name,
                                         )}
                                     >
                                         {s.serviceName}
                                     </h3>
                                     <span className="text-site-muted text-[14px]">
-                                        {who
-                                            ? `${who} · ${s.durationMinutes} min`
-                                            : `${s.durationMinutes} min`}
+                                        {[
+                                            who,
+                                            formatDuration(s.durationMinutes),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(" · ")}
                                     </span>
                                     <span className="mt-3 flex flex-wrap items-center justify-between gap-2">
                                         <span
@@ -266,16 +261,21 @@ export function TimetableToday({
                                             {tag?.text ?? ""}
                                         </span>
                                         {!show.bookHref ? null : full ? (
-                                            s.capacity > 1 ? (
+                                            offersWaitlist(s, show) ? (
                                                 <a
                                                     href={waitlistHref(
                                                         show.bookHref,
                                                         s,
                                                     )}
-                                                    aria-label={`Join the waitlist: ${label}`}
+                                                    aria-label={actionName(
+                                                        show.waitlistWord,
+                                                        "Join the waitlist: ",
+                                                        label,
+                                                    )}
                                                     className={button("quiet")}
                                                 >
-                                                    Join waitlist
+                                                    {show.waitlistWord ??
+                                                        "Join waitlist"}
                                                 </a>
                                             ) : null
                                         ) : (
@@ -284,16 +284,123 @@ export function TimetableToday({
                                                     show.bookHref,
                                                     s,
                                                 )}
-                                                aria-label={`Book ${label}`}
+                                                aria-label={actionName(
+                                                    show.bookWord,
+                                                    "Book ",
+                                                    label,
+                                                )}
                                                 className={button("outline")}
                                             >
-                                                Book
+                                                {show.bookWord ?? "Book"}
                                             </a>
                                         )}
                                     </span>
                                 </li>
                             );
                         })}
+                    </ul>
+                )}
+            </div>
+        </section>
+    );
+}
+
+/**
+ * Today in Classic (board FTB-Timetable C, DEC-295): the heading at the
+ * section size, the owner's line and The whole week on the left; on the
+ * right, once the browser has read its clock, Now and what today is, then
+ * the next classes as rows, each with when, who, its places and Book.
+ */
+function ClassicToday({
+    title,
+    lede,
+    week,
+    show,
+    weekWord,
+    emptyWord,
+    now,
+    today,
+    next,
+    line,
+}: {
+    title: string;
+    lede: string | null;
+    week: PublicTimetable;
+    show: TimetableShow;
+    weekWord?: string;
+    emptyWord?: string;
+    now: number | null;
+    today: string | null;
+    next: TimetableSession[];
+    line: string | null;
+}) {
+    return (
+        <section
+            data-timetable-today=""
+            className={cn(
+                LAYOUT_SECTION,
+                "text-site-fg grid items-start gap-8 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-12 lg:gap-20",
+            )}
+        >
+            <div className="grid content-start justify-items-start gap-3">
+                <h2 data-site-title="" className={layoutH2()}>
+                    {title}
+                </h2>
+                {lede ? (
+                    <p className="text-site-body max-w-[40ch] text-[16px] leading-relaxed md:text-[17px]">
+                        {lede}
+                    </p>
+                ) : null}
+                {show.bookHref ? (
+                    <a
+                        href={show.bookHref}
+                        className="text-site-fg focus-visible:ring-site-fg focus-visible:ring-offset-site-bg inline-flex min-h-11 items-center text-[15px] font-semibold underline decoration-1 underline-offset-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                    >
+                        {weekWord ?? "The whole week"}
+                    </a>
+                ) : null}
+            </div>
+            <div className="grid min-w-0 gap-2">
+                {/* Its height kept, so nothing moves when the clock is read. */}
+                <p className="text-site-muted flex min-h-[24px] flex-wrap items-center gap-x-3 text-[14px]">
+                    {now !== null ? (
+                        <span
+                            aria-hidden="true"
+                            data-timetable-now=""
+                            className="bg-site-accent text-site-accent-fg rounded-[var(--site-tag-radius,4px)] px-2 py-0.5 text-[12px] font-bold tabular-nums"
+                        >
+                            {nowWords(now, week.timezone)}
+                        </span>
+                    ) : null}
+                    <span role="status" aria-live="polite" aria-atomic="true">
+                        {line ?? ""}
+                    </span>
+                </p>
+                {next.length === 0 ? (
+                    <p className="text-site-body text-[15px]">
+                        {emptyWord ?? "No more classes this week."}
+                    </p>
+                ) : (
+                    <ul className="border-site-border grid border-t">
+                        {next.map((s) => (
+                            <li
+                                key={`${s.serviceId}:${s.startAt}`}
+                                data-timetable-row=""
+                                data-timetable-full={
+                                    s.placesLeft <= 0 ? "" : undefined
+                                }
+                                className="border-site-border border-b py-2"
+                            >
+                                <SessionRow
+                                    session={s}
+                                    show={{ ...show, now }}
+                                    when={whenWords(s, today).replace(
+                                        " · ",
+                                        ", ",
+                                    )}
+                                />
+                            </li>
+                        ))}
                     </ul>
                 )}
             </div>

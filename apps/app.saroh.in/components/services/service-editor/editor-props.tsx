@@ -9,7 +9,11 @@ import type { ServicePerson } from "@/lib/services/queries";
 import type { AvailabilityRule, Service } from "@/lib/services/service";
 import type { ServiceUsage } from "@/lib/services/usage";
 import type { ShareSetup } from "@/lib/share-item/share";
-import type { BookingPaymentView, WeeklyRange } from "@/lib/staff/types";
+import type {
+    BookingPaymentView,
+    TeamMate,
+    WeeklyRange,
+} from "@/lib/staff/types";
 
 /** What the Service Editor is handed, new or saved. */
 export interface EditorProps {
@@ -35,6 +39,8 @@ export interface EditorProps {
     rules: AvailabilityRule[] | null;
     /** Null when the people on the diary couldn't be read. */
     staff: ServicePerson[] | null;
+    /** Team members not on the diary yet, offered under Who does it. */
+    team?: TeamMate[];
     /** Null when the bookings couldn't be counted. */
     usage: ServiceUsage | null;
     /** The business's currency. */

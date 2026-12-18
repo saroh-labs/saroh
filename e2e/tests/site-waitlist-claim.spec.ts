@@ -14,7 +14,13 @@ import type { OwnService } from "../fixtures/own-service";
 import { bookOnOwn } from "../fixtures/own-service";
 import { useSession } from "../fixtures/sessions";
 import { ignoreHTTPSErrors, urls } from "../playwright.config";
-import { asNewVisitor, signInOnSheet } from "./site-codes";
+import {
+    asNewVisitor,
+    pressOnAndBook,
+    signInOnDetails,
+    stepAction,
+    stepOf,
+} from "./site-codes";
 
 /**
  * The waitlist offer's claim link (automatic notices U18, #1149): the
@@ -174,33 +180,17 @@ async function joinLine(
     email: string,
 ): Promise<void> {
     const { date, time } = inKolkata(startAt);
+    // On Your details (C3): the code inside it, the name typed with it, and
+    // the step's button joins the line.
     await page.goto(
-        `${NORTHWIND}/book?service=${serviceId}&date=${date}&start=${time}`,
+        `${NORTHWIND}/book?service=${serviceId}&date=${date}&start=${time}&step=details`,
     );
-    await page
-        .getByRole("button", { name: "Continue to sign in" })
-        .filter({ visible: true })
-        .first()
-        .click();
-    await signInOnSheet(page, email);
-    const joined = page.getByRole("heading", { name: /on the waitlist/ });
-    // A new account may be asked its name first, as booking does.
-    const name = page.getByLabel("Name");
-    await expect(joined.or(name).first()).toBeVisible({ timeout: 15_000 });
-    if ((await name.isVisible()) && !(await joined.isVisible())) {
-        // The sheet can join by itself while the name goes in, and the
-        // field leaves mid-fill; the line below waits for either outcome.
-        await name.fill("Sneha Pillai").catch(() => undefined);
-        // The sheet may finish joining by itself once it has a name: click
-        // Join only while it is still there.
-        const join = page
-            .getByRole("button", { name: /^Join (the )?waitlist$/ })
-            .filter({ visible: true })
-            .first();
-        await expect(joined.or(join).first()).toBeVisible({ timeout: 15_000 });
-        if (!(await joined.isVisible())) await join.click();
-    }
-    await expect(joined).toBeVisible({ timeout: 15_000 });
+    await signInOnDetails(page, email, "Sneha Pillai");
+    await expect(stepAction(page)).toHaveText("Join the waitlist");
+    await pressOnAndBook(page);
+    await expect(
+        page.getByRole("heading", { name: /on the waitlist/ }),
+    ).toBeVisible({ timeout: 15_000 });
 }
 
 /** The owner's side: their own context, so the visitor's page stays theirs. */
@@ -289,30 +279,32 @@ test.describe("the waitlist offer's claim link (#1149)", () => {
             await expect(book).toBeVisible();
             await book.click();
 
-            // The booking page, on that session, held for them.
+            // The booking page, on that session (Your details), held for
+            // them: one step back, the session says so and is chosen.
             await expect(page).toHaveURL(/\/book\?service=/);
-            await expect(
-                page.getByRole("button", { name: /^Edit the class/ }),
-            ).toBeVisible({ timeout: 15_000 });
-            await expect(page.getByText(/Held for you until/)).toBeVisible();
+            await expect.poll(() => stepOf(page)).toBe("details");
             await expect(page.getByText(/That time has gone/)).toHaveCount(0);
+            await page
+                .getByRole("button", { name: "Back a step" })
+                .filter({ visible: true })
+                .first()
+                .click();
+            await expect.poll(() => stepOf(page)).toBe("when");
+            await expect(
+                page.getByRole("radio", { name: /Held for you until/ }),
+            ).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+            await stepAction(page).click();
+            await expect.poll(() => stepOf(page)).toBe("details");
             // An account that joined the line without a name is asked for
             // one before booking, as any booking does.
-            const bookName = page
-                .getByLabel("Name")
-                .filter({ visible: true })
-                .first();
+            const bookName = page.getByLabel("Your name");
             if (
                 (await bookName.count()) > 0 &&
                 !(await bookName.inputValue())
             ) {
                 await bookName.fill("Sneha Pillai");
             }
-            await page
-                .getByRole("button", { name: /^Book/ })
-                .filter({ visible: true })
-                .first()
-                .click();
+            await pressOnAndBook(page);
             await expect(
                 page.getByRole("heading", { name: /You're booked/ }),
             ).toBeVisible({ timeout: 30_000 });

@@ -236,6 +236,25 @@ export class WebhooksService {
 
         const event = provider.parseEvent({ payload, headers });
 
+        // shortcut: a retry of a delivery stored under its old key (the
+        // header, before L7-2) is still a duplicate; drop a day after deploy,
+        // when Razorpay's retries of those have run out.
+        if (
+            event.legacyEventId &&
+            (await prisma.webhookEvent.findUnique({
+                where: {
+                    organizationId_provider_providerEventId: {
+                        organizationId,
+                        provider: name,
+                        providerEventId: event.legacyEventId,
+                    },
+                },
+                select: { id: true },
+            }))
+        ) {
+            return { status: "duplicate", changed: false };
+        }
+
         // Store, answer, then apply. The inbox row and its retry job commit
         // together: a duplicate `(organizationId, provider, providerEventId)`
         // → P2002 → 200 no-op, per business (PAY-05). Only a row that could
@@ -1645,6 +1664,10 @@ export class WebhooksService {
         // A pay-now hold's draft (U19): the booking is confirmed and the
         // invoice numbered and paid — unless its place went to someone else
         // after the hold ran out, and then the money is owed back, below.
+        // A confirmed booking's draft the customer asked to pay (DEC-297)
+        // is numbered and paid too (`billed`), and marked paid below —
+        // unless paid another way since, or for another amount, and then
+        // it stays a draft and the money is owed back.
         const held =
             invoice?.status === "DRAFT" && invoice.source === "BOOKING"
                 ? await confirmHoldInTx(tx, {
@@ -1708,6 +1731,7 @@ export class WebhooksService {
         if (
             recorded?.applied ||
             held === "confirmed" ||
+            held === "billed" ||
             bought === "bought" ||
             joined === "joined"
         ) {
@@ -1731,6 +1755,9 @@ export class WebhooksService {
                 ) {
                     await markBookingPaidInTx(tx, invoice.bookingId);
                 }
+            }
+            if (held === "billed" && invoice?.bookingId) {
+                await markBookingPaidInTx(tx, invoice.bookingId);
             }
             if (providerRef) {
                 await tx.paymentAttempt.create({
@@ -1757,15 +1784,19 @@ export class WebhooksService {
         const found =
             held === "released" || lateHold
                 ? "RELEASED_HOLD"
-                : bought === "gone"
-                  ? "PACK_NOT_BOUGHT"
-                  : joined === "gone"
-                    ? "PLAN_NOT_JOINED"
-                    : cancelledBooking
-                      ? "CANCELLED_BOOKING"
-                      : recorded
-                        ? recorded.found
-                        : (invoice?.status ?? "MISSING");
+                : held === "already-paid"
+                  ? "PAID"
+                  : held === "amount-changed"
+                    ? "AMOUNT_MISMATCH"
+                    : bought === "gone"
+                      ? "PACK_NOT_BOUGHT"
+                      : joined === "gone"
+                        ? "PLAN_NOT_JOINED"
+                        : cancelledBooking
+                          ? "CANCELLED_BOOKING"
+                          : recorded
+                            ? recorded.found
+                            : (invoice?.status ?? "MISSING");
         await tx.paymentAttempt.create({
             data: {
                 organizationId: intent.organizationId,

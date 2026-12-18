@@ -23,8 +23,10 @@ import { ownDiaryOf } from "./own-diary";
 import type { SignedInCustomer } from "./public-bookings.service";
 import {
     alreadyBooked,
+    fillEmptyInTx,
     holdsSlotAlready,
     loadBookableService,
+    resolveContactToFillInTx,
 } from "./reservation";
 import { freePlacesInTx, sessionEnd } from "./waitlist-offer";
 import { offerFreedPlaceInTx } from "./waitlist-queue";
@@ -92,6 +94,8 @@ export class WaitlistService {
         serviceId: string,
         startAtISO: string,
         now: Date = new Date(),
+        /** The name typed on the booking page: fills a contact that has none. */
+        bookerName?: string,
     ): Promise<WaitlistJoined> {
         const { service, rules } = await loadBookableService(serviceId, {
             bookingPage: true,
@@ -136,16 +140,30 @@ export class WaitlistService {
                     // The lock the offer job takes: a join and an offer
                     // for this service queue behind each other.
                     await tx.$queryRaw`SELECT id FROM "Service" WHERE id = ${service.id} FOR UPDATE`;
-                    const contact = await resolveContact(
+                    // For the write when the name below will fill it.
+                    const contact = await resolveContactToFillInTx(
                         tx,
-                        customer.contactId,
                         organizationId,
+                        customer.contactId,
+                        { bookerName: bookerName ?? undefined },
                     );
                     if (!contact || contact.removed) {
                         throw new UnauthorizedException({
                             message: "Sign in to continue.",
                             details: { reason: "signed-out" },
                         });
+                    }
+                    if (bookerName?.trim()) {
+                        const row = await tx.contact.findFirst({
+                            where: { id: contact.id, organizationId },
+                            select: {
+                                id: true,
+                                firstName: true,
+                                lastName: true,
+                                phone: true,
+                            },
+                        });
+                        if (row) await fillEmptyInTx(tx, row, { bookerName });
                     }
                     const session = { serviceId: service.id, startAt };
                     const live = await tx.classWaitlistEntry.findFirst({

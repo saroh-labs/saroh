@@ -39,7 +39,10 @@ import {
 } from "./renewal-charge.job";
 import { renewalChooserInTx } from "./renewal-chooser";
 import { applyMandateCheckCaptureInTx } from "./token-check";
-import { enqueueTokenSettleInTx } from "./token-job-queue";
+import {
+    enqueueTokenCancelInTx,
+    enqueueTokenSettleInTx,
+} from "./token-job-queue";
 import { lockSubInTx } from "./token-moves";
 import {
     abandonPayLinkSetupInTx,
@@ -501,6 +504,12 @@ export async function applyTokenEventInTx(
         row.status === "FAILED" ||
         (row.providerEventAt && eventAt <= row.providerEventAt)
     ) {
+        if (
+            row.status === "FAILED" &&
+            (change.status === "ACTIVE" || change.status === "PAUSED")
+        ) {
+            await cancelLateTokenInTx(tx, row, change, now);
+        }
         logger.log(`saroh_token_event_stale type=${word} token=${mandateId}`);
         return false;
     }
@@ -509,10 +518,16 @@ export async function applyTokenEventInTx(
     if (row.status === "PENDING") {
         moved = await settlePendingInTx(tx, row, change, eventAt, now);
     } else if (change.status === "ACTIVE" && row.status === "ACTIVE") {
-        // A replay: nothing but the time.
+        // A replay: the time, and a read's refreshed expiry and hint.
         await tx.sarohMandate.update({
             where: { id: mandateId },
-            data: { providerEventAt: eventAt },
+            data: {
+                providerEventAt: eventAt,
+                ...(change.expiresAt ? { expiresAt: change.expiresAt } : {}),
+                ...(change.displayHint
+                    ? { displayHint: change.displayHint }
+                    : {}),
+            },
         });
     } else if (change.status !== "PENDING" && change.status !== "FAILED") {
         // ACTIVE ↔ PAUSED, or CANCELLED (terminal, no longer current).
@@ -541,6 +556,38 @@ export async function applyTokenEventInTx(
     }
     logger.log(`saroh_token_event type=${word} token=${mandateId} org=${org}`);
     return moved;
+}
+
+/**
+ * A setup Saroh failed whose token Razorpay confirmed after all: that live
+ * token is cancelled at Razorpay, queued once (`cancelRequestedAt` guards).
+ */
+async function cancelLateTokenInTx(
+    tx: Tx,
+    row: SarohMandate,
+    change: TokenChange,
+    now: Date,
+): Promise<void> {
+    if (change.providerTokenId && !row.providerTokenId) {
+        const taken = await tx.sarohMandate.findFirst({
+            where: {
+                provider: row.provider,
+                providerTokenId: change.providerTokenId,
+            },
+            select: { id: true },
+        });
+        if (!taken) {
+            await tx.sarohMandate.updateMany({
+                where: { id: row.id, providerTokenId: null },
+                data: { providerTokenId: change.providerTokenId },
+            });
+        }
+    }
+    const marked = await tx.sarohMandate.updateMany({
+        where: { id: row.id, status: "FAILED", cancelRequestedAt: null },
+        data: { cancelRequestedAt: now },
+    });
+    if (marked.count > 0) await enqueueTokenCancelInTx(tx, row.id);
 }
 
 /** A setup's token decided: confirmed (made current), rejected, or cancelled. */

@@ -179,6 +179,7 @@ describe("SitesService.createPage", () => {
     });
 
     it("refuses / — that path belongs to the home page", async () => {
+        pageFindFirst.mockResolvedValueOnce({ id: "page_home" });
         await expect(
             service.createPage(ctx(), "site_1", { title: "Hi", path: "/" }),
         ).rejects.toBeInstanceOf(BadRequestException);

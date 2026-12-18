@@ -12,7 +12,8 @@ import { normaliseSiteHost } from "@/lib/site-host-mode";
  *   dev:templates` sets it). Unset or `off`, a 404.
  * - **Not a production deployment**: `VERCEL_ENV=production` refuses even
  *   with the switch on, so a stray variable cannot put sample businesses
- *   on saroh.app.
+ *   on saroh.app. The production root domain refuses on its own too, as a
+ *   second lock: on Cloudflare `VERCEL_ENV` is only a wrangler var.
  * - **The renderer's own host**: the apex (`NEXT_PUBLIC_ROOT_DOMAIN`), never
  *   a merchant's address. The middleware already rewrites every tenant
  *   host into `/[domain]/…`, where `/template-renders` would be one of that
@@ -21,6 +22,12 @@ import { normaliseSiteHost } from "@/lib/site-host-mode";
  *
  * Pure, so the rule is tested on its own (`guard.test.ts`).
  */
+/**
+ * The merchant sites' production apex. Global (saroh.tech) businesses'
+ * sites are served by the same Worker on it, so there is no second one.
+ */
+const PRODUCTION_ROOT_DOMAINS = new Set(["saroh.app"]);
+
 export function templateRendersAllowed({
     host,
     rootDomain,
@@ -38,5 +45,6 @@ export function templateRendersAllowed({
     if (vercelEnv === "production") return false;
     const bare = normaliseSiteHost(host ?? "");
     const root = normaliseSiteHost(rootDomain);
+    if (PRODUCTION_ROOT_DOMAINS.has(root)) return false;
     return bare !== "" && root !== "" && bare === root;
 }

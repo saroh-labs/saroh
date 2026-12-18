@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isOfferedForNewSites } from "@saroh/templates";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -201,11 +202,17 @@ export const newSiteServer: ServerRead<Record<string, never>, NewSiteScreen> = {
     read: newSiteRead,
     service: async () => {
         const [templates, defaults, modules] = await Promise.all([
+            // Complete only (DEC-295): the catalogue still names every
+            // template, for the sites built from the hidden ones.
             templateChoiceOn()
-                ? listTemplates().catch((error: unknown): null => {
-                      unstable_rethrow(error);
-                      return null;
-                  })
+                ? listTemplates()
+                      .then((all) =>
+                          all.filter((t) => isOfferedForNewSites(t.id)),
+                      )
+                      .catch((error: unknown): null => {
+                          unstable_rethrow(error);
+                          return null;
+                      })
                 : Promise.resolve<Template[]>([]),
             // The business's own address, or a free one like it (DEC-069, L5).
             getNewSiteDefaults(),
@@ -228,22 +235,32 @@ export const siteFrameServer: ServerRead<SiteAsk, SiteFrame> = {
         ]);
         if (!site) return null;
         const name = nameOf(site);
+        // Settings' Advanced row in the menu, for whoever it offers
+        // Settings to: the screen's own rule (DEC-071, T13).
+        const approval = site.can.edit ? await readPublishApproval(site) : null;
         // One web address per business (DEC-230).
         const at = businessAddress(site, webAddress, RENDERER_APEX);
         // From the list's summary when there is one, as the header always did.
         const status = siteStatus(sites.find((s) => s.id === site.id) ?? site, {
             reader: !site.can.edit,
+            ownWebsite: site.usesOwnWebsite === true,
         });
         return {
             id: site.id,
             name,
             host: at?.host ?? null,
             address: at?.host ?? `/${site.slug}`,
-            liveUrl: site.currentPublication && at ? at.url : null,
+            // Served nowhere while the business uses its own website.
+            liveUrl:
+                site.currentPublication && at && !site.usesOwnWebsite
+                    ? at.url
+                    : null,
             qrUrl: at?.url ?? null,
             status,
             paused: pausedSiteIds(paused).includes(site.id),
             canEdit: site.can.edit,
+            shop: Boolean(site.sellsFrom),
+            advanced: approval !== null,
             // The Publish sheet (U11), for whoever may publish; a Reviewer
             // approves in the editor instead (DEC-226).
             publish: site.can.publish
@@ -284,7 +301,10 @@ export const siteOverviewServer: ServerRead<SiteAsk, SiteOverviewScreen> = {
         const home = site.pages.find((p) => p.isHome && !p.hidden);
         return {
             overview,
-            status: siteStatus(site, { reader: !site.can.edit }),
+            status: siteStatus(site, {
+                reader: !site.can.edit,
+                ownWebsite: site.usesOwnWebsite === true,
+            }),
             live: site.currentPublicationId !== null,
             host: at?.host ?? null,
             url: at?.url ?? null,

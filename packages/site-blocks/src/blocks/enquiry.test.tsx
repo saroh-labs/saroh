@@ -186,6 +186,32 @@ describe("the Contact page's form, signed in (A13)", () => {
         expect(body.pagePath).toBe("/bridal");
     });
 
+    it("says to try tomorrow once the day's limit refuses, and to wait a moment otherwise", async () => {
+        const refuse = (details: object) =>
+            vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+                new Response(JSON.stringify({ error: { details } }), {
+                    status: 429,
+                }),
+            );
+        refuse({ reason: "day_limit" });
+        render(<EnquirySection content={content} thread={null} />);
+        act(() => {
+            fireEvent.change(screen.getByLabelText(/Email/), {
+                target: { value: "asha@example.com" },
+            });
+        });
+        await send();
+        expect(await screen.findByText(/try again tomorrow/)).toBeTruthy();
+        refuse({ reason: "form_day_limit" });
+        await send();
+        expect(
+            await screen.findByText(/This form can't take more messages today/),
+        ).toBeTruthy();
+        refuse({});
+        await send();
+        expect(await screen.findByText(/wait a moment/)).toBeTruthy();
+    });
+
     it("reaches the form through the page's sections", () => {
         render(
             <PageSections

@@ -201,6 +201,24 @@ async function candidateRow(
         : { kind: "NONE", id: null };
 }
 
+/**
+ * The products among these that take pre-orders (KTD-6): their lines hold
+ * past what is on hand (the shelf goes short, never refused) and a
+ * hand-marked Sold out doesn't stop them. Read when the hold is decided, so
+ * a product switched off since its quote is judged as it stands now.
+ */
+async function takingPreOrders(
+    tx: Tx,
+    productIds: readonly string[],
+): Promise<Set<string>> {
+    if (productIds.length === 0) return new Set();
+    const rows = await tx.product.findMany({
+        where: { id: { in: [...new Set(productIds)] }, preOrder: true },
+        select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+}
+
 async function storefrontName(tx: Tx, storeId: string): Promise<string> {
     const store = await tx.store.findUnique({
         where: { id: storeId },
@@ -244,6 +262,10 @@ async function tryHold(
             chosen[i] = { kind: "NONE", id: null };
         }
     }
+    const preOrder = await takingPreOrders(
+        tx,
+        fresh.map((l) => l.productId),
+    );
     // An untracked product marked Sold out by hand at the line's storefront
     // (#515) is refused as a counted one is: "Sourdough — Sold out".
     const marked = await markedSoldOut(
@@ -251,7 +273,10 @@ async function tryHold(
         fresh.filter((l) => untracked.has(l.productId)),
     );
     const soldOut = fresh.find(
-        (l) => untracked.has(l.productId) && marked.has(soldOutKey(l)),
+        (l) =>
+            untracked.has(l.productId) &&
+            !preOrder.has(l.productId) &&
+            marked.has(soldOutKey(l)),
     );
     if (soldOut) {
         const storefront = await storefrontName(tx, soldOut.storeId);
@@ -281,7 +306,7 @@ async function tryHold(
     });
     for (const row of rows.sort((a, b) => (a.id < b.id ? -1 : 1))) {
         const asked = need.get(row.id);
-        if (!asked) continue;
+        if (!asked || preOrder.has(asked.line.productId)) continue;
         const available = Math.max(0, row.onHand - row.promised);
         if (asked.units > available) {
             const storefront = await storefrontName(tx, asked.line.storeId);
@@ -300,6 +325,13 @@ async function tryHold(
     }
 
     for (const [rowId, asked] of need) {
+        if (preOrder.has(asked.line.productId)) {
+            // A pre-order promises past the shelf: it goes short, by design.
+            await tx.$executeRaw`
+                UPDATE "StockLevel" SET "promised" = "promised" + ${asked.units}
+                WHERE id = ${rowId}`;
+            continue;
+        }
         // Conditional as well as locked: the row sells only what it has.
         const moved = await tx.$executeRaw`
             UPDATE "StockLevel" SET "promised" = "promised" + ${asked.units}
@@ -378,9 +410,16 @@ export async function changeHold(
         await releaseOne(tx, line, -delta);
         return;
     }
-    const moved = await tx.$executeRaw`
-        UPDATE "StockLevel" SET "promised" = "promised" + ${delta}
-        WHERE id = ${line.stockLevelId} AND "onHand" - "promised" >= ${delta}`;
+    const preOrder = (await takingPreOrders(tx, [line.productId])).has(
+        line.productId,
+    );
+    const moved = preOrder
+        ? await tx.$executeRaw`
+            UPDATE "StockLevel" SET "promised" = "promised" + ${delta}
+            WHERE id = ${line.stockLevelId}`
+        : await tx.$executeRaw`
+            UPDATE "StockLevel" SET "promised" = "promised" + ${delta}
+            WHERE id = ${line.stockLevelId} AND "onHand" - "promised" >= ${delta}`;
     if (moved !== 1) {
         const row = await tx.stockLevel.findUniqueOrThrow({
             where: { id: line.stockLevelId },

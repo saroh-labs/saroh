@@ -151,17 +151,18 @@ const nextConfig = {
 
     /**
      * Old addresses to their V2 pages, one hop each; before launch, Pricing
-     * to the waitlist; after it, the waitlist to sign-up (`redirects.js`).
+     * to the waitlist; after it, the waitlist to sign-up (`redirects.js`),
+     * first, so an old address bound for the waitlist goes there directly.
      */
     async redirects() {
         return [
-            ...REDIRECTS,
-            ...searchRedirects(searchPages, familyOf, toolExists, docExists),
-            ...temporary(process.env.NEXT_PUBLIC_LAUNCH_MODE),
             ...launched(
                 process.env.NEXT_PUBLIC_LAUNCH_MODE,
                 process.env.NEXT_PUBLIC_ACCOUNTS_URL,
             ),
+            ...REDIRECTS,
+            ...searchRedirects(searchPages, familyOf, toolExists, docExists),
+            ...temporary(process.env.NEXT_PUBLIC_LAUNCH_MODE),
         ];
     },
 

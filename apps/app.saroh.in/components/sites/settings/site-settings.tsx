@@ -18,6 +18,11 @@ import {
 import type { SiteAddress } from "@/lib/sites/share-links";
 import type { VisitedLocation } from "@/lib/stores/storefronts";
 import { Group } from "@saroh/ui/settings-rows";
+import {
+    OwnWebsiteRow,
+    addressOf,
+    showsOwnWebsiteRow,
+} from "./own-website-row";
 import { PublishApprovalSection } from "./publish-approval-row";
 import { SellsFromRow } from "./sells-from-row";
 
@@ -25,6 +30,7 @@ import { AddressGroup } from "@/components/sites/contact/address-group";
 import { ContactSocialGroup } from "@/components/sites/contact/contact-social-group";
 import { MenuFooterGroup } from "@/components/sites/menu-footer/menu-footer-group";
 import { SearchSharingGroup } from "@/components/sites/search-sharing/search-sharing-group";
+import { useWebsiteArea } from "@/components/sites/website-area";
 import { PublishBar } from "./publish-bar";
 import { SettingsSections } from "./settings-sections";
 import { useSettingsSave } from "./use-settings-save";
@@ -102,6 +108,9 @@ export function SiteSettings({
     const live = Boolean(site.currentPublication);
     const shop = Boolean(site.sellsFrom);
     const groups = settingsGroups({ shop, advanced: approval !== null });
+    // The area's menu holds these groups for whoever it offers them to
+    // (`siteGroups`: `site.can.edit`).
+    const inMenu = useWebsiteArea() && site.can.edit;
 
     return (
         <SettingsSections
@@ -109,15 +118,14 @@ export function SiteSettings({
             steps={shareReadiness(site)}
             live={live}
             canEdit
+            inMenu={inMenu}
             onJump={state.open}
             startOn={arrivedAt ? groupOfSheet(arrivedAt) : null}
             onArrive={state.open}
             panels={{
                 address: (
                     <AddressGroup
-                        siteId={site.id}
-                        address={address}
-                        live={live}
+                        {...addressOf(site, address, live)}
                         canChangeAddress={canChangeAddress}
                         domain={
                             <CustomDomain
@@ -125,7 +133,14 @@ export function SiteSettings({
                                 sheet={state.control("domain")}
                             />
                         }
-                    />
+                    >
+                        {showsOwnWebsiteRow(site) && (
+                            <OwnWebsiteRow
+                                on={site.usesOwnWebsite === true}
+                                canChange={site.can.manageOwnWebsite === true}
+                            />
+                        )}
+                    </AddressGroup>
                 ),
                 "search-and-sharing": (
                     <SearchSharingGroup

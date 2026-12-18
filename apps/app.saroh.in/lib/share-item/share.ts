@@ -64,6 +64,8 @@ export interface ShareSetup {
     swatches?: readonly string[];
     /** The site's name, as the post's preview shows its account. */
     business?: string;
+    /** The business uses its own website (DEC-301): Saroh's pages aren't shown. */
+    ownWebsite?: boolean;
 }
 
 /** What the sheet changes about every card at once. */

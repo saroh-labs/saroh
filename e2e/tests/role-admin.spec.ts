@@ -51,7 +51,6 @@ const MENU: readonly MenuRow[] = [
     { label: "Stock", href: "/commerce/stock", optional: true },
     { label: "Services", href: "/services" },
     { label: "Courses", href: "/courses" },
-    { label: "Membership plans", href: "/billing/subscriptions?tab=plans" },
     { label: "Discount codes", href: "/commerce/discounts" },
     { label: "Website", href: "/sites" },
     { label: "Social", href: "/social" },

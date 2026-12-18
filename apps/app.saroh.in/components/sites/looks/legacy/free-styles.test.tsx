@@ -22,6 +22,11 @@ import { styleChoiceRules } from "@/lib/sites/style-access";
 import type { LookChoices } from "./look-picker";
 import { StylePanel } from "./style-panel";
 
+// Every look offered here; DEC-295's rule is tested on its own.
+vi.mock("@saroh/block-contract", async (original) =>
+    (await import("../every-look-offered.test-kit")).everyLookOffered(original),
+);
+
 /**
  * Free and paid looks, typefaces and colourways in Website › Style
  * (DEC-177): a paid one says "Paid plans"; on a plan without "Themes,

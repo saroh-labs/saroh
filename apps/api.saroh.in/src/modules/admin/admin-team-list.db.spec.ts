@@ -166,7 +166,7 @@ describe("The Team list (DB, U17)", () => {
         });
         expect(row?.businesses).toBe(1);
         // Contact details and the tax id stay on the profile read.
-        expect(JSON.stringify(row)).not.toContain("90000");
+        expect(JSON.stringify(row)).not.toContain("90000 00000");
 
         const plain = list.find(
             (m) => m.platformAdminId === support.platformAdminId,

@@ -34,6 +34,7 @@ export const CODE_WORDS = {
     checking: "Checking…",
     resend: "Resend code",
     sendNew: "Send a new code",
+    tryTomorrow: "Try again tomorrow",
     changeEmail: "Change email",
     spam: "Not there? Look in spam.",
     signedIn: "You're signed in",
@@ -69,8 +70,15 @@ export function codeLead(email: string): string {
     return `We sent a ${VERIFICATION_OTP_LENGTH}-digit code to ${email}. It lasts ${CODE_MINUTES} minutes.`;
 }
 
-/** "Resend code in 24s", or "Resend code" once it may be pressed. */
+/** Past this the wait is the day's cap, not a moment: no countdown (F3-4). */
+export const LONG_WAIT_SECONDS = 60 * 60;
+
+/**
+ * "Resend code in 24s", "Resend code" once it may be pressed, or "Try again
+ * tomorrow" when the server's wait is hours long.
+ */
 export function resendLabel(waitSeconds: number): string {
+    if (waitSeconds > LONG_WAIT_SECONDS) return CODE_WORDS.tryTomorrow;
     return waitSeconds > 0
         ? `${CODE_WORDS.resend} in ${waitSeconds}s`
         : CODE_WORDS.resend;
@@ -98,8 +106,10 @@ export function resendWait(resendAt: number | null, now: number): number {
  */
 export function waitFromServer(header: string | null | undefined): number {
     const seconds = Number(header);
+    // Not clamped: past the day's cap the server's wait is hours, and a
+    // shorter one would offer a Resend the server refuses (F3-4).
     return header && Number.isFinite(seconds) && seconds > 0
-        ? Math.min(Math.ceil(seconds), 10 * 60)
+        ? Math.ceil(seconds)
         : CODE_RESEND_SECONDS;
 }
 
@@ -191,11 +201,15 @@ export async function sendCode(
             resendAfterSeconds: limited ? waitFromServer(retryAfter) : null,
         };
     }
+    // Past the day's hard stop the server waits hours, not a moment.
+    const forHours = Number(retryAfter) > LONG_WAIT_SECONDS;
     return {
         ok: false,
-        message: limited
-            ? "Too many codes asked for. Wait a moment, then try again."
-            : authFailureCopy(error, "Couldn't send the code. Try again."),
+        message: !limited
+            ? authFailureCopy(error, "Couldn't send the code. Try again.")
+            : forHours
+              ? "Too many codes asked for this address today. Sign in with your password, or try again tomorrow."
+              : "Too many codes asked for. Wait a moment, then try again.",
         // Only a refusal for asking too often has a wait to count down.
         resendAfterSeconds: limited ? waitFromServer(retryAfter) : null,
     };

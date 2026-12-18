@@ -5,8 +5,8 @@ import "reflect-metadata";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 
-import { ConnectProviderDto, RefundOrderDto } from "./dto";
-import { WEBHOOK_SECRET_REQUIRED } from "./webhook-secret";
+import { ConnectProviderDto, RefundOrderDto, WebhookSecretDto } from "./dto";
+import { WEBHOOK_SECRET_EMPTY } from "./webhook-secret";
 
 async function refused(body: unknown): Promise<string[]> {
     return (await validate(plainToInstance(RefundOrderDto, body)))
@@ -64,9 +64,12 @@ describe("another amount (kind goodwill)", () => {
     });
 });
 
-describe("connecting a provider needs its webhook signing secret (DEC-063)", () => {
-    async function errors(body: unknown) {
-        const found = await validate(plainToInstance(ConnectProviderDto, body));
+describe("a connect's webhook signing secret (DEC-063)", () => {
+    async function errors(
+        body: unknown,
+        dto: new () => object = ConnectProviderDto,
+    ) {
+        const found = await validate(plainToInstance(dto, body));
         return found.map((e) => ({
             property: e.property,
             messages: Object.values(e.constraints ?? {}),
@@ -78,16 +81,13 @@ describe("connecting a provider needs its webhook signing secret (DEC-063)", () 
         keySecret: "super-secret-value",
     };
 
-    it("refuses Razorpay without one, or with a blank one, in words a merchant can act on", async () => {
+    it("lets Razorpay through without one: the service refuses it when none is stored", async () => {
         for (const webhookSecret of [undefined, "", "   "]) {
-            const found = await errors({ ...razorpay, webhookSecret });
-            expect(found.map((e) => e.property)).toEqual(["webhookSecret"]);
-            expect(found[0].messages).toContain(WEBHOOK_SECRET_REQUIRED);
+            expect(await errors({ ...razorpay, webhookSecret })).toEqual([]);
         }
-        expect(WEBHOOK_SECRET_REQUIRED).toMatch(/Razorpay › Webhooks/);
     });
 
-    it("takes Razorpay with one, trimmed", async () => {
+    it("takes Razorpay with one, trimmed, and refuses what isn't text", async () => {
         expect(
             await errors({ ...razorpay, webhookSecret: "whsec_value" }),
         ).toEqual([]);
@@ -96,6 +96,8 @@ describe("connecting a provider needs its webhook signing secret (DEC-063)", () 
             webhookSecret: "  whsec_value  ",
         });
         expect(dto.webhookSecret).toBe("whsec_value");
+        const found = await errors({ ...razorpay, webhookSecret: 5 });
+        expect(found.map((e) => e.property)).toEqual(["webhookSecret"]);
     });
 
     it("leaves Cashfree's optional — it signs with the key secret", async () => {
@@ -107,5 +109,28 @@ describe("connecting a provider needs its webhook signing secret (DEC-063)", () 
         expect(await errors(cashfree)).toEqual([]);
         expect(await errors({ ...cashfree, webhookSecret: "" })).toEqual([]);
         expect(await errors({ ...cashfree, webhookSecret: "w" })).toEqual([]);
+    });
+
+    it("changing it alone needs one: trimmed, never empty, 1024 at most", async () => {
+        for (const webhookSecret of [undefined, "", "   ", 5]) {
+            const found = await errors({ webhookSecret }, WebhookSecretDto);
+            expect(found.map((e) => e.property)).toEqual(["webhookSecret"]);
+            expect(found[0].messages).toContain(WEBHOOK_SECRET_EMPTY);
+        }
+        expect(
+            (
+                await errors(
+                    { webhookSecret: "x".repeat(1025) },
+                    WebhookSecretDto,
+                )
+            ).length,
+        ).toBe(1);
+        expect(
+            await errors({ webhookSecret: "  whsec_a  " }, WebhookSecretDto),
+        ).toEqual([]);
+        expect(
+            plainToInstance(WebhookSecretDto, { webhookSecret: "  whsec_a  " })
+                .webhookSecret,
+        ).toBe("whsec_a");
     });
 });

@@ -338,8 +338,10 @@ for (const root of SEARCH_ROOTS) {
  */
 // Not preceded by a dash either: `--site-font-mono` is the merchant's own
 // mono role (industry templates), and `font-site-mono` its utility.
+// Nor followed by a colon: `font-display: swap` in an `@font-face` rule
+// is the CSS descriptor (a chosen Google family's faces, DEC-295), not a class.
 const SAROH_FONT_UTILITY_RE =
-    /(?<![\w-])font-(?:sans|display|mono)\b(?![\w-])/g;
+    /(?<![\w-])font-(?:sans|display|mono)\b(?![\w:-])/g;
 const SAROH_FONT_LOAD_RE =
     /packages\/ui\/fonts|from\s+["']next\/font(?:\/[\w-]+)?["']/g;
 

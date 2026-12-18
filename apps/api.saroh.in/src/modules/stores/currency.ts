@@ -1,5 +1,11 @@
-import { ConflictException } from "@nestjs/common";
+import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
+import type { Edition } from "@saroh/edition";
+import {
+    currencyForCountry,
+    editionProfile,
+    GLOBAL_CURRENCIES,
+} from "@saroh/edition";
 
 /**
  * A business sells in one currency, and every storefront uses it (DEC-030,
@@ -61,6 +67,63 @@ export async function businessCurrency(
         select: { currency: true },
     });
     return organization?.currency ?? null;
+}
+
+/**
+ * The currencies a business may sell in, asked from its edition (DEC-204):
+ * India's own for a business there; for one that chose its country at
+ * setup, the currency it chose then, or, from before that was asked, any
+ * that setup offers. The first is what a new storefront takes.
+ */
+export function allowedCurrencies(organization: {
+    edition: Edition;
+    currency: string | null;
+}): readonly string[] {
+    if (editionProfile(organization.edition).businessCountry === "india-only")
+        return [currencyForCountry("IN")];
+    return organization.currency ? [organization.currency] : GLOBAL_CURRENCIES;
+}
+
+/**
+ * Refuse (400) moving a storefront to a currency its business can't sell
+ * in. Only a change is asked, so a storefront saved with another before
+ * keeps it and can still save the rest.
+ */
+export async function assertCurrencyAllowed(
+    db: Pick<Db, "organization">,
+    input: { organizationId: string; currency: string },
+): Promise<void> {
+    const organization = await db.organization.findUnique({
+        where: { id: input.organizationId },
+        select: { edition: true, currency: true },
+    });
+    if (!organization) return;
+    const allowed = allowedCurrencies(organization);
+    if (allowed.includes(input.currency)) return;
+    throw new BadRequestException({
+        message:
+            allowed.length === 1
+                ? `Your business sells in ${allowed[0]}, at every location.`
+                : "Choose one of the currencies listed.",
+        field: "currency",
+    });
+}
+
+/**
+ * The currency a new storefront, or a product with none given, takes: the
+ * business's (DEC-030), else its edition's own. Never the column's USD.
+ */
+export async function currencyForNew(
+    db: Db,
+    organizationId: string,
+): Promise<string | null> {
+    const settled = await businessCurrency(db, organizationId);
+    if (settled) return settled;
+    const organization = await db.organization.findUnique({
+        where: { id: organizationId },
+        select: { edition: true, currency: true },
+    });
+    return organization ? (allowedCurrencies(organization)[0] ?? null) : null;
 }
 
 /** Why a product can't be sold at a storefront in another currency. */
@@ -131,8 +194,8 @@ export async function assertCurrencyChangeAllowed(
 
 /**
  * What a new product made at `storeId` is priced in when no currency is
- * given: the storefront's, else the business's (DEC-030). Null when neither
- * has one yet, and the column's default applies.
+ * given: the storefront's, else the business's (DEC-030), else its
+ * edition's own. Null only for a business that can't be read.
  */
 export async function defaultProductCurrency(
     db: Db,
@@ -140,6 +203,6 @@ export async function defaultProductCurrency(
 ): Promise<string | null> {
     return (
         (await storefrontCurrency(db, input.storeId)) ??
-        (await businessCurrency(db, input.organizationId))
+        (await currencyForNew(db, input.organizationId))
     );
 }

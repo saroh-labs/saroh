@@ -389,6 +389,64 @@ describe("middleware: a private page says so on its response (DEC-142)", () => {
     });
 });
 
+describe("middleware: the renderer's own address serves no merchant's site", () => {
+    it("404s an apex path that names a site, or anything not its own", () => {
+        for (const url of [
+            "https://saroh.app/leela-and-loom.saroh.app",
+            "https://saroh.app/leela-and-loom.saroh.app/account",
+            "https://saroh.app/shop.rye.in/checkout",
+            "https://www.saroh.app/northwind.saroh.app/book",
+            "https://saroh.app/Leela-And-Loom.saroh.app",
+            "https://saroh.app/%6ceela-and-loom.saroh.app",
+            "https://saroh.app/preview/../northwind.saroh.app",
+            "https://saroh.app/shop",
+            "https://saroh.app/account",
+            "https://saroh.app/robots.txt",
+            // An empty first segment is the root page only.
+            "https://saroh.app//northwind.saroh.app/book",
+        ]) {
+            const res = middleware(request(url));
+            expect(res.status, url).toBe(404);
+            expect(rewrittenTo(res), url).toBeNull();
+            expect(res.headers.get("x-middleware-next"), url).toBeNull();
+            expect(res.headers.get("x-robots-tag"), url).toBe("noindex");
+        }
+    });
+
+    it("still serves every route the apex has", async () => {
+        const { readdirSync } = await import("node:fs");
+        // Every folder beside `[domain]` is a route of the apex's own.
+        const folders = readdirSync(new URL("./app", import.meta.url), {
+            withFileTypes: true,
+        })
+            .filter((entry) => entry.isDirectory() && entry.name !== "[domain]")
+            .map((entry) => entry.name);
+        expect(folders).toEqual(
+            expect.arrayContaining(["pay", "preview", "review"]),
+        );
+        for (const path of [
+            "/",
+            "/pay/abc",
+            "/pay/o/abc",
+            "/pay/abc/pdf",
+            "/pay/paid",
+            "/preview/abc",
+            "/preview/abc/shop",
+            "/review/abc",
+            "/template-renders",
+            "/template-renders/bakery/crust",
+            "/test-release-gate",
+            "/_img/780/org/x/photo.jpg",
+            "/_fonts/google/inter/400.woff2",
+            ...folders.map((folder) => `/${folder}/x`),
+        ]) {
+            const res = middleware(request(`https://saroh.app${path}`));
+            expect(res.status, path).toBe(200);
+            expect(res.headers.get("x-middleware-next"), path).toBe("1");
+        }
+    });
+});
+
 describe("middleware matcher: only real files skip it", () => {
     // Read as Next reads this form of matcher: one pattern, anchored.
     const runs = async (pathname: string) => {

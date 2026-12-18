@@ -16,11 +16,13 @@ import { AVAILABILITY_HREF } from "@/lib/services/cards";
 import type { ServiceKind } from "@/lib/services/editor";
 import { sameNameLine } from "@/lib/services/form";
 import type { ServicePerson } from "@/lib/services/queries";
+import type { TeamMate } from "@/lib/staff/types";
 import { CheckRow } from "@saroh/ui/check-row";
 import { FailedRead } from "@saroh/ui/failed-read";
 
 import type { Edit } from "@/components/services/service-editor/fields";
 import { HELP, LABEL } from "@/components/services/service-editor/fields";
+import { teamIdOf } from "@/components/services/service-editor/use-service-save";
 import { ChargeField } from "./charge-field";
 import { LengthField } from "./length-field";
 
@@ -205,13 +207,27 @@ export function WhoDoesItQuestion({
     problem,
     staff,
     people,
+    team = [],
 }: Edit & {
     /** Null when the people on the diary couldn't be read. */
     staff: ServicePerson[] | null;
     /** The active ones, who can do it. */
     people: readonly ServicePerson[];
+    /**
+     * Team members not on the diary yet: ticked, Save puts them on it with
+     * this service, linked to their login (no seat of their own).
+     */
+    team?: readonly TeamMate[];
 }) {
     const id = useId();
+    const rows = [
+        ...people.map((p) => ({ id: p.id, name: p.name, title: p.title })),
+        ...team.map((t) => ({
+            id: teamIdOf(t),
+            name: t.name,
+            title: "On your team, not taking bookings yet",
+        })),
+    ];
     const error = problem("staffIds");
     const flip = (personId: string) =>
         set({
@@ -229,7 +245,7 @@ export function WhoDoesItQuestion({
                     things="who does it"
                     reassurance="Saving leaves it as it is."
                 />
-            ) : people.length ? (
+            ) : rows.length ? (
                 <>
                     <div
                         role="group"
@@ -237,7 +253,7 @@ export function WhoDoesItQuestion({
                         aria-describedby={error ? `${id}-problem` : undefined}
                         className="grid gap-2 min-[760px]:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]"
                     >
-                        {people.map((p, i) => {
+                        {rows.map((p, i) => {
                             const on = draft.staffIds.includes(p.id);
                             return (
                                 <CheckRow
@@ -297,6 +313,7 @@ export function FiveQuestions({
     currency,
     staff,
     people,
+    team,
 }: {
     edit: Edit;
     /** On a phone, More details is open in their place. */
@@ -305,6 +322,7 @@ export function FiveQuestions({
     currency: string;
     staff: ServicePerson[] | null;
     people: readonly ServicePerson[];
+    team?: readonly TeamMate[];
 }) {
     const { draft, set, problem, leave } = edit;
     return (
@@ -324,7 +342,12 @@ export function FiveQuestions({
                 onLeave={() => leave("minutes")}
             />
             <PriceQuestion {...edit} currency={currency} />
-            <WhoDoesItQuestion {...edit} staff={staff} people={people} />
+            <WhoDoesItQuestion
+                {...edit}
+                staff={staff}
+                people={people}
+                team={team}
+            />
         </section>
     );
 }

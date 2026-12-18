@@ -18,7 +18,7 @@ import {
 
 import { NEW_STOREFRONT_TYPES } from "../orders/fulfilment";
 import { isLocationScoped } from "../orders/order-location";
-import { businessCurrency } from "./currency";
+import { currencyForNew } from "./currency";
 import type { CreateStoreDto, UpdateStoreDto } from "./dto";
 import type { LogoPatch } from "./location-logo";
 
@@ -540,9 +540,9 @@ export class StoresService {
             });
         }
         // A business sells in one currency (DEC-030): a new storefront takes
-        // the business's, rather than reading as the column default (USD)
-        // until someone saves its settings.
-        const currency = await businessCurrency(prisma, organizationId);
+        // the business's, else its edition's own, rather than reading as the
+        // column default (USD) until someone saves its settings.
+        const currency = await currencyForNew(prisma, organizationId);
         // No slug: the storefront "Web address" is gone (DEC-069, L14). A
         // `slug` an older app still sends is ignored.
         const store = await prisma.store.create({

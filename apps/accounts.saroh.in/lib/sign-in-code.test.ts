@@ -75,8 +75,13 @@ describe("the Resend countdown", () => {
         expect(waitFromServer(null)).toBe(CODE_RESEND_SECONDS);
         expect(waitFromServer("soon")).toBe(CODE_RESEND_SECONDS);
         expect(waitFromServer("-3")).toBe(CODE_RESEND_SECONDS);
-        // Never a countdown longer than the code itself lasts.
-        expect(waitFromServer("86400")).toBe(600);
+        // The day's cap waits hours: kept, so Resend isn't offered early (F3-4).
+        expect(waitFromServer("72000")).toBe(72000);
+    });
+
+    it("past an hour says try again tomorrow instead of counting down", () => {
+        expect(resendLabel(20 * 3600)).toBe("Try again tomorrow");
+        expect(resendLabel(30)).toBe("Resend code in 30s");
     });
 });
 
@@ -124,6 +129,21 @@ describe("sendCode: asking for a code", () => {
             ok: false,
             message: "Too many codes asked for. Wait a moment, then try again.",
             resendAfterSeconds: 37,
+        });
+    });
+
+    it("past the day's hard stop it says try tomorrow, not a moment", async () => {
+        const c = client({
+            send: vi.fn().mockResolvedValue({
+                error: { status: 429 },
+                retryAfter: String(7 * 3600),
+            }),
+        });
+        expect(await sendCode(c, { email: "asha@example.com" })).toEqual({
+            ok: false,
+            message:
+                "Too many codes asked for this address today. Sign in with your password, or try again tomorrow.",
+            resendAfterSeconds: 7 * 3600,
         });
     });
 

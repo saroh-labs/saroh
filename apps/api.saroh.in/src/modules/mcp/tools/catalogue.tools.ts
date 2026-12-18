@@ -304,7 +304,7 @@ export function catalogueTools(catalogue: CatalogueV1Controller): McpTool[] {
             name: "update_product",
             title: "Change a product",
             description:
-                "Use this when the person changes a product's name, price, description, status (published puts it on sale, archived takes it off) or units in stock. Send only what changes. Example: product_id from list_products, price 200, stock 12. Not for a new product (create_product).",
+                "Use this when the person changes a product's name, price, description, status (published puts it on sale, archived takes it off), units in stock, or pre-order (pre_order true lets customers order and pay when none are left, with an optional pre_order_ships_from day). Send only what changes. Example: product_id from list_products, price 200, stock 12; or pre_order true, pre_order_ships_from 2027-02-01. Not for a new product (create_product).",
             contract: updateProductTool,
             capability: "store:write",
             module: "COMMERCE",
@@ -327,6 +327,15 @@ export function catalogueTools(catalogue: CatalogueV1Controller): McpTool[] {
                                 ? { description: change.description }
                                 : {}),
                             ...(change.status ? { status: change.status } : {}),
+                            ...(change.pre_order !== undefined
+                                ? { preOrder: change.pre_order }
+                                : {}),
+                            ...(change.pre_order_ships_from !== undefined
+                                ? {
+                                      preOrderShipsFrom:
+                                          change.pre_order_ships_from,
+                                  }
+                                : {}),
                             ...(change.price !== undefined
                                 ? {
                                       price: {
@@ -346,7 +355,7 @@ export function catalogueTools(catalogue: CatalogueV1Controller): McpTool[] {
                 if (!product && stock === undefined) {
                     throw new ToolError(
                         "Nothing to change.",
-                        "Send at least one of name, price, description, status or stock.",
+                        "Send at least one of name, price, description, status, stock or pre_order.",
                     );
                 }
                 product ??= await catalogue.getProduct(ctx, product_id);

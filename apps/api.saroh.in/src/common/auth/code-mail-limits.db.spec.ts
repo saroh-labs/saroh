@@ -1,9 +1,12 @@
 import { prisma } from "@saroh/database";
 
 import { env } from "../../env";
+import { AdminRole } from "../../modules/admin/admin-permissions";
 import {
     claimCodeMail,
     CODE_MAIL_COOLDOWN_SECONDS,
+    CODE_MAILS_PER_ADDRESS_HARD_PER_DAY,
+    CODE_MAILS_PER_ADDRESS_PER_DAY,
     CODE_MAILS_PER_ADDRESS_PER_HOUR,
     emailHash,
 } from "./code-mail-limits";
@@ -45,6 +48,22 @@ describe("claimCodeMail", () => {
         ).toBeNull();
     });
 
+    it("counts a +tag, and Gmail's dots, as the address they reach (LA3-5)", async () => {
+        expect(await claim("asha@example.com", t0)).toBeNull();
+        expect(await claim("asha+x@example.com", at(5))).toEqual({
+            retryAfterSeconds: CODE_MAIL_COOLDOWN_SECONDS - 5,
+        });
+        expect(await claim("a.sha@gmail.com", t0)).toBeNull();
+        expect(await claim("ASHA+1@googlemail.com", at(5))).not.toBeNull();
+        expect(emailHash("a.s.h.a@gmail.com")).toBe(
+            emailHash("asha@gmail.com"),
+        );
+        // Dots stay part of the name outside Gmail.
+        expect(emailHash("a.sha@example.com")).not.toBe(
+            emailHash("asha@example.com"),
+        );
+    });
+
     async function fillTheHour(email: string) {
         for (let i = 0; i < CODE_MAILS_PER_ADDRESS_PER_HOUR; i++) {
             expect(await claim(email, at(i * 60))).toBeNull();
@@ -75,6 +94,67 @@ describe("claimCodeMail", () => {
         ).toEqual({ retryAfterSeconds: CODE_MAIL_COOLDOWN_SECONDS - 5 });
         // Once the hour has aged out, no challenge again.
         expect(await claim("asha@example.com", at(3600 + 300))).toBeNull();
+    });
+
+    it(`past ${CODE_MAILS_PER_ADDRESS_PER_DAY} a day a code needs the challenge, past ${CODE_MAILS_PER_ADDRESS_HARD_PER_DAY} it waits, and Saroh staff are not counted`, async () => {
+        // n codes 20 minutes apart, the newest 40 minutes ago: under the hour's cap.
+        const fillTheDay = (
+            email: string,
+            n = CODE_MAILS_PER_ADDRESS_PER_DAY,
+        ) =>
+            prisma.accountEmailCodeSend.createMany({
+                data: Array.from({ length: n }, (_, i) => ({
+                    emailHash: emailHash(email),
+                    createdAt: at(-(i + 2) * 1200),
+                })),
+            });
+        await fillTheDay("asha@example.com");
+        // Past 20: no lock-out, the bot check; a passing token sends it.
+        expect(await claim("asha@example.com", t0)).toEqual({
+            challenge: true,
+        });
+        expect(await claim("asha@example.com", t0, "good")).toBeNull();
+
+        // Past 50: refused, a passing token or not, until the 50th newest
+        // (17 h ago) leaves the day: 7 h.
+        await fillTheDay(
+            "ravi@example.com",
+            CODE_MAILS_PER_ADDRESS_HARD_PER_DAY,
+        );
+        expect(await claim("ravi@example.com", t0, "good")).toEqual({
+            retryAfterSeconds: 7 * 3600,
+        });
+
+        const staffEmail = `staff-${Date.now()}@example.com`;
+        const user = await prisma.user.create({
+            data: { email: staffEmail, name: "Meera" },
+        });
+        const admin = await prisma.platformAdmin.create({
+            data: { userId: user.id },
+        });
+        try {
+            await fillTheDay(staffEmail);
+            // No live role yet: counted like anyone.
+            expect(await claim(staffEmail, t0)).toEqual({ challenge: true });
+            await prisma.platformAdminRoleAssignment.create({
+                data: {
+                    platformAdminId: admin.id,
+                    role: AdminRole.Support,
+                    reason: "test grant",
+                },
+            });
+            // A wildcard address that would match by ILIKE is not staff.
+            const wild = staffEmail.replace("staff", "st_ff");
+            await fillTheDay(wild);
+            expect(await claim(wild, t0)).toEqual({ challenge: true });
+            expect(await claim(staffEmail.toUpperCase(), t0)).toBeNull();
+        } finally {
+            await prisma.platformAdminRoleAssignment.deleteMany({
+                where: { platformAdminId: admin.id },
+            });
+            await prisma.platformAdmin.delete({ where: { id: admin.id } });
+            await prisma.user.delete({ where: { id: user.id } });
+        }
     });
 
     it("under the cap no token is asked for, and the cooldown comes before the challenge", async () => {

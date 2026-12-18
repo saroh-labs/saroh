@@ -53,6 +53,12 @@ describe("what saroh.tech may not say", () => {
         expect(findClaims("/", "through your own PayPal")).not.toEqual([]);
     });
 
+    it("lets only the privacy page name Razorpay, and nowhere Cashfree", () => {
+        expect(findClaims("/legal/privacy", "Razorpay: your name")).toEqual([]);
+        expect(findClaims("/pricing", "Pay through Razorpay")).not.toEqual([]);
+        expect(findClaims("/legal/privacy", "Cashfree")).not.toEqual([]);
+    });
+
     it("lets a country template name a tax invoice, and nothing else", () => {
         expect(
             findClaims("/templates/invoice/australia", "A tax invoice shows"),

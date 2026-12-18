@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
+    bill,
     must,
     NOW,
     planLine,
@@ -11,10 +12,15 @@ import {
 import { tokenBanner } from "@/lib/saroh-billing/token-view";
 
 import {
+    closedKey,
     PAY_DUE_HREF,
     PaymentDueBanner,
     SET_UP_HREF,
 } from "./payment-due-banner";
+
+vi.mock("@/lib/saroh-billing/banner-closed-actions", () => ({
+    closeBannerAction: vi.fn(),
+}));
 
 const due = { planName: "Grow", dueBy: "2026-11-13T09:30:00.000Z" };
 
@@ -120,5 +126,55 @@ describe("PaymentDueBanner on Saroh's own bills (U11, board 7)", () => {
         );
         expect(html).toContain(`href="${SET_UP_HREF}"`);
         expect(html).toContain("Set up autopay");
+        expect(html).not.toContain('aria-label="Close"');
+    });
+
+    it("only the expiring card's banner can be closed, keyed by its card and renewal day", () => {
+        const words =
+            "Your card expires before 8 Jan 2027. Set up autopay again to keep paying automatically.";
+        const html = renderToStaticMarkup(
+            <PaymentDueBanner
+                why="cardExpiring"
+                words={words}
+                action="setUp"
+                at="desk"
+            />,
+        );
+        expect(html).toContain('aria-label="Close"');
+        expect(closedKey(words)).toContain("8 Jan 2027");
+        expect(closedKey(null)).toBeNull();
+        const card = must(
+            tokenBanner(
+                tokens({
+                    plan: bill({
+                        autopay: {
+                            state: "EXPIRES_BEFORE_RENEWAL",
+                            canCharge: false,
+                            replacing: false,
+                        },
+                    }),
+                }),
+                opts,
+            ),
+        );
+        expect(card.why).toBe("cardExpiring");
+        expect(card.closeKey).toBe(
+            `card-expiring:mandate_1:${bill().renewsOn}`,
+        );
+    });
+
+    it("closed on another device: nothing drawn, even with this browser's storage empty", () => {
+        expect(
+            renderToStaticMarkup(
+                <PaymentDueBanner
+                    why="cardExpiring"
+                    words="Your card expires before 8 Jan 2027."
+                    action="setUp"
+                    closeKey="card-expiring:mandate_1:2027-01-08"
+                    closed
+                    at="desk"
+                />,
+            ),
+        ).toBe("");
     });
 });

@@ -277,7 +277,7 @@ const input: CatalogInput = {
             pricing: "show",
             what: "Customers pay online through your own Razorpay or Cashfree account. The money goes straight to you.",
             cells: {
-                free: X("locked"),
+                free: C("Included", "Online payments to your own account"),
                 grow: C("Included", "Online payments to your own account"),
                 pro: C("Included", "Online payments to your own account"),
             },
@@ -362,9 +362,23 @@ const input: CatalogInput = {
             pricing: "show",
             what: "Connect your own email provider and your Razorpay or Cashfree account.",
             cells: {
-                free: X("locked"),
+                free: C("Included", "Your own email and payment accounts"),
                 grow: C("Included", "Your own email and payment accounts"),
                 pro: C("Included", "Your own email and payment accounts"),
+            },
+        },
+        {
+            // One payment account at a time on Free (DEC-091): hidden from
+            // the pricing table, as Google accounts are.
+            id: "payment-accounts",
+            name: "Payment accounts",
+            group: "money",
+            pricing: "hidden",
+            what: "How many payment accounts the business can have connected at once.",
+            cells: {
+                free: C("1", "", 1),
+                grow: C("Included"),
+                pro: C("Included"),
             },
         },
         {

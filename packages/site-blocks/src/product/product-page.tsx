@@ -149,6 +149,12 @@ export interface ProductPageData {
     stock: { word: StockWord; left: number | null } | null;
     rating: { average: number; count: number } | null;
     reviews: ProductPageReview[];
+    /**
+     * Takes pre-orders (KTD-6): a sold-out option can still be ordered,
+     * shipping from `shipsFrom` (YYYY-MM-DD) when set. Null or absent:
+     * a sold-out option is sold out.
+     */
+    preOrder?: { shipsFrom: string | null } | null;
 }
 
 // Lives in `lib/money` (no directive) so a server page can call it too: an
@@ -180,6 +186,17 @@ export function productSaving(
     );
 }
 
+/** A pre-order's line where the stock line goes: "Ships from 12 Jan". */
+export function shipsFromWords(shipsFrom: string | null): string {
+    const day = shipsFrom ? new Date(`${shipsFrom}T00:00:00Z`) : null;
+    if (!day || Number.isNaN(day.getTime())) return "Ships when it's in";
+    return `Ships from ${day.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+    })}`;
+}
+
 export function stockLabel(
     word: StockWord,
     left: number | null,
@@ -205,6 +222,25 @@ export function productGst(
     return variant.price === null ? gstOnPriceOf(product.gst) : null;
 }
 
+/** Said after a sold-out option's name, to a screen reader only. */
+const SOLD_OUT_NOTE = " (sold out)";
+
+/** What an option costs on its card: what is paid, GST and all. */
+function optionPriceWords(
+    product: Pick<ProductPageData, "price" | "gst" | "currency">,
+    variant: Pick<ProductPageVariant, "price" | "gst">,
+    locale?: string,
+): string {
+    const gst = productGst(product, variant);
+    return gst?.mode === "ADDED"
+        ? gstPayWords(gst, product.currency, locale)
+        : formatAmount(
+              variant.price ?? product.price,
+              product.currency,
+              locale,
+          );
+}
+
 /** What the visitor has chosen, for whatever fills the action slot. */
 export interface ProductSelection {
     /** The variant picked; null for a product without variants. */
@@ -226,6 +262,11 @@ export interface ProductSelection {
     currency?: string;
     /** Nothing of it can be sold now: the action is off. */
     soldOut: boolean;
+    /**
+     * Sold out, but the product takes pre-orders (KTD-6): the action says
+     * Pre-order, and the page says when it ships. Absent: not a pre-order.
+     */
+    preOrder?: { shipsFrom: string | null } | null;
     /**
      * How many can be sold, when the page says so ("Only 2 left"); null
      * otherwise. The bag never offers more than this (UX-058).
@@ -347,6 +388,10 @@ function Stars({ rating, className }: { rating: number; className?: string }) {
     );
 }
 
+/** A look's breadcrumb link: muted, underlined on hover. */
+const crumbLink =
+    "coarse:inline-flex coarse:min-h-11 coarse:items-center rounded-sm underline-offset-4 hover:text-site-fg hover:underline";
+
 /** A section's title on the product page: the heading face, one size. */
 const sectionTitle =
     "font-site-heading flex items-center gap-2 text-[calc(1.0625rem*var(--site-heading-scale,1))] font-semibold tracking-[-0.01em]";
@@ -393,6 +438,20 @@ export default function ProductPage({
     const markers = preview && markersAsked;
     const business = useSiteBusiness();
     const taxName = taxWordOf(business);
+    // A look's live page carries its way back as a breadcrumb over the
+    // name (Product A); Classic keeps the back link over the page.
+    const crumbs = Boolean(look && !preview && back);
+    // A look's live page folds how an order reaches the customer and the
+    // returns words under the buy column (Product A), not under the price.
+    const deliveryAndReturns =
+        look && !preview && (facts || product.returns?.trim())
+            ? {
+                  facts,
+                  returns: product.returns?.trim()
+                      ? product.returns.trim()
+                      : null,
+              }
+            : null;
     const firstAvailable =
         product.variants.find((v) => v.stock !== "SOLD_OUT") ??
         product.variants.at(0);
@@ -413,7 +472,17 @@ export default function ProductPage({
     const stock = variant
         ? { word: variant.stock, left: variant.left }
         : product.stock;
-    const soldOut = stock?.word === "SOLD_OUT";
+    // A sold-out option of a pre-order product can still be ordered.
+    const preOrdering =
+        stock?.word === "SOLD_OUT" && product.preOrder
+            ? product.preOrder
+            : null;
+    const soldOut = stock?.word === "SOLD_OUT" && preOrdering === null;
+    const stockWords = preOrdering
+        ? shipsFromWords(preOrdering.shipsFrom)
+        : stock
+          ? stockLabel(stock.word, stock.left)
+          : null;
     const shown = product.images.at(imageIndex) ?? product.images.at(0);
 
     function pick(next: ProductPageVariant) {
@@ -451,7 +520,8 @@ export default function ProductPage({
         ...(product.warranty
             ? [{ label: "Warranty", value: product.warranty }]
             : []),
-        ...(product.returns
+        // Folded under the buy column instead, where a look draws it.
+        ...(product.returns && !deliveryAndReturns
             ? [{ label: "Returns", value: product.returns }]
             : []),
         ...(product.extras ?? []),
@@ -465,7 +535,33 @@ export default function ProductPage({
     // or leading the page when there are none.
     const buy = (
         <div className="min-w-0">
-            {product.categoryName ? (
+            {crumbs && back ? (
+                // A look's way back (Product A): "Shop / Nepal" over the
+                // name, the category opening its chip in the shop.
+                <nav aria-label="Breadcrumb" className="mb-3">
+                    <ol className="text-site-muted flex flex-wrap items-center gap-x-1.5 text-[15px]">
+                        <li>
+                            <a
+                                href={back.href}
+                                className={cn(crumbLink, focusRing)}
+                            >
+                                {back.label}
+                            </a>
+                        </li>
+                        {product.categoryName ? (
+                            <li className="flex items-center gap-x-1.5">
+                                <span aria-hidden="true">/</span>
+                                <a
+                                    href={`${back.href}?category=${encodeURIComponent(product.categoryName.trim())}`}
+                                    className={cn(crumbLink, focusRing)}
+                                >
+                                    {product.categoryName}
+                                </a>
+                            </li>
+                        ) : null}
+                    </ol>
+                </nav>
+            ) : product.categoryName ? (
                 <p className="text-site-muted text-xs font-semibold uppercase tracking-[0.12em]">
                     {product.categoryName}
                 </p>
@@ -576,7 +672,7 @@ export default function ProductPage({
                     Inclusive of all taxes
                 </p>
             ) : null}
-            {facts ? (
+            {facts && !deliveryAndReturns ? (
                 <p className="text-site-body mt-1 text-sm [overflow-wrap:anywhere]">
                     {facts}
                 </p>
@@ -608,7 +704,11 @@ export default function ProductPage({
                         </span>
                     </legend>
                     <div
-                        className="mt-2.5 flex flex-wrap gap-2"
+                        className={
+                            look
+                                ? "mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2.5"
+                                : "mt-2.5 flex flex-wrap gap-2"
+                        }
                         {...(look
                             ? {
                                   role: "radiogroup",
@@ -616,44 +716,82 @@ export default function ProductPage({
                               }
                             : {})}
                     >
-                        {product.variants.map((v) => (
-                            <button
-                                key={v.id}
-                                type="button"
-                                onClick={() => pick(v)}
-                                {...(look
-                                    ? {
-                                          role: "radio",
-                                          "aria-checked": v.id === variantId,
-                                      }
-                                    : { "aria-pressed": v.id === variantId })}
-                                className={cn(
-                                    "min-h-11 min-w-11 max-w-full cursor-pointer rounded-[calc(var(--site-radius,2px)+6px)] border px-3.5 py-1.5 text-sm font-medium transition-[color,background-color,border-color,transform] duration-100 ease-out [overflow-wrap:anywhere] active:scale-[0.97]",
-                                    focusRing,
-                                    v.id === variantId
-                                        ? "border-site-fg bg-site-fg text-site-bg"
-                                        : "border-site-border bg-site-surface text-site-fg hover:border-site-fg",
-                                    // Sold out is struck through, and said
-                                    // to a screen reader; picked, it keeps
-                                    // the picked colours so it still reads.
-                                    v.stock === "SOLD_OUT" &&
-                                        "line-through decoration-1",
-                                    v.stock === "SOLD_OUT" &&
-                                        v.id !== variantId &&
-                                        "text-site-muted decoration-site-muted border-dashed",
-                                )}
-                            >
-                                {v.title}
-                                {v.stock === "SOLD_OUT" ? (
-                                    <span className="sr-only"> (sold out)</span>
-                                ) : null}
-                            </button>
-                        ))}
+                        {product.variants.map((v) => {
+                            // A pre-order's sold-out option is still for sale.
+                            const out =
+                                v.stock === "SOLD_OUT" && !product.preOrder;
+                            return look ? (
+                                // A look's option is a card with its price
+                                // (FTS-Product A); sold out says so.
+                                <button
+                                    key={v.id}
+                                    type="button"
+                                    onClick={() => pick(v)}
+                                    role="radio"
+                                    aria-checked={v.id === variantId}
+                                    data-option-card=""
+                                    className={cn(
+                                        "rounded-site-s bg-site-surface flex min-h-11 min-w-0 cursor-pointer flex-col items-start gap-0.5 border px-3.5 py-2.5 text-left [overflow-wrap:anywhere]",
+                                        focusRing,
+                                        v.id === variantId
+                                            ? "border-site-fg shadow-[inset_0_0_0_1px_hsl(var(--site-fg))]"
+                                            : "border-site-border hover:border-site-fg",
+                                        out && "text-site-muted border-dashed",
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            "text-[15px] font-semibold",
+                                            out && "line-through decoration-1",
+                                        )}
+                                    >
+                                        {v.title}
+                                    </span>
+                                    <span className="text-site-body text-sm tabular-nums">
+                                        {out
+                                            ? "Sold out"
+                                            : optionPriceWords(
+                                                  product,
+                                                  v,
+                                                  locale,
+                                              )}
+                                    </span>
+                                </button>
+                            ) : (
+                                <button
+                                    key={v.id}
+                                    type="button"
+                                    onClick={() => pick(v)}
+                                    aria-pressed={v.id === variantId}
+                                    className={cn(
+                                        "min-h-11 min-w-11 max-w-full cursor-pointer rounded-[calc(var(--site-radius,2px)+6px)] border px-3.5 py-1.5 text-sm font-medium transition-[color,background-color,border-color,transform] duration-100 ease-out [overflow-wrap:anywhere] active:scale-[0.97]",
+                                        focusRing,
+                                        v.id === variantId
+                                            ? "border-site-fg bg-site-fg text-site-bg"
+                                            : "border-site-border bg-site-surface text-site-fg hover:border-site-fg",
+                                        // Sold out is struck through, and said
+                                        // to a screen reader; picked, it keeps
+                                        // the picked colours so it still reads.
+                                        out && "line-through decoration-1",
+                                        out &&
+                                            v.id !== variantId &&
+                                            "text-site-muted decoration-site-muted border-dashed",
+                                    )}
+                                >
+                                    {v.title}
+                                    {out ? (
+                                        <span className="sr-only">
+                                            {SOLD_OUT_NOTE}
+                                        </span>
+                                    ) : null}
+                                </button>
+                            );
+                        })}
                     </div>
                 </fieldset>
             ) : null}
 
-            {stock && stockLabel(stock.word, stock.left) ? (
+            {stock && stockWords ? (
                 <p
                     className={cn(
                         "mt-3 flex items-center gap-2 text-sm",
@@ -665,7 +803,7 @@ export default function ProductPage({
                     {product.variants.length === 0 ? (
                         <Marker n={3} show={markers} />
                     ) : null}
-                    {stockLabel(stock.word, stock.left)}
+                    {stockWords}
                 </p>
             ) : null}
 
@@ -702,12 +840,55 @@ export default function ProductPage({
                                 : undefined,
                         currency: product.currency,
                         soldOut,
+                        preOrder: preOrdering,
                         left:
                             stock?.word === "LOW" ? (stock.left ?? null) : null,
                     }}
                 >
                     <div className="mt-6">{action}</div>
                 </SelectionContext.Provider>
+            ) : null}
+            {deliveryAndReturns ? (
+                <div className="border-site-border mt-6 border-t">
+                    <details
+                        data-product-returns=""
+                        className="border-site-border group border-b"
+                    >
+                        <summary
+                            className={cn(
+                                "text-site-fg flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-semibold [&::-webkit-details-marker]:hidden",
+                                focusRing,
+                            )}
+                        >
+                            Delivery and returns
+                            {/* Decorative: `<details>` says whether it is
+                                open. A plus that turns to a cross. */}
+                            <svg
+                                viewBox="0 0 24 24"
+                                width="18"
+                                height="18"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                aria-hidden="true"
+                                className="shrink-0 transition-transform group-open:rotate-45"
+                            >
+                                <path d="M12 6v12M6 12h12" />
+                            </svg>
+                        </summary>
+                        <div className="text-site-body grid gap-2 pb-[18px] text-[15px] leading-relaxed [overflow-wrap:anywhere]">
+                            {deliveryAndReturns.facts ? (
+                                <p>{deliveryAndReturns.facts}</p>
+                            ) : null}
+                            {deliveryAndReturns.returns ? (
+                                <p className="whitespace-pre-line">
+                                    {deliveryAndReturns.returns}
+                                </p>
+                            ) : null}
+                        </div>
+                    </details>
+                </div>
             ) : null}
         </div>
     );
@@ -803,7 +984,7 @@ export default function ProductPage({
         <article className="bg-site-bg text-site-fg">
             {/* The way back to the shop: a product page reached from a
                 search or a shared link had no link to it but the menu. */}
-            {!preview && back ? (
+            {!preview && back && !crumbs ? (
                 <nav aria-label="Breadcrumb" className={cn(gutter, "pt-5")}>
                     <a
                         href={back.href}
@@ -836,7 +1017,11 @@ export default function ProductPage({
                 className={cn(
                     "grid gap-x-10 gap-y-7 pb-8 lg:gap-x-14",
                     gutter,
-                    !preview && back ? "pt-3 sm:pt-4" : "pt-4 sm:pt-6",
+                    !preview && back && !crumbs
+                        ? "pt-3 sm:pt-4"
+                        : crumbs
+                          ? "pt-8 sm:pt-10"
+                          : "pt-4 sm:pt-6",
                     hasPhotos
                         ? "md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
                         : about
@@ -887,7 +1072,12 @@ export default function ProductPage({
                             <div
                                 role="group"
                                 aria-label="Photos"
-                                className="mt-2.5 grid grid-cols-5 gap-2"
+                                className={cn(
+                                    "mt-2.5 grid grid-cols-5 gap-2",
+                                    // A look's desk gallery (board A): the
+                                    // photos two by two under the big one.
+                                    look && "md:mt-3 md:grid-cols-2 md:gap-3",
+                                )}
                             >
                                 {product.images.map((img, i) => {
                                     const video = img.kind === "video";
@@ -900,7 +1090,15 @@ export default function ProductPage({
                                             type="button"
                                             onClick={() => setImageIndex(i)}
                                             aria-label={`Show ${video ? "video" : "photo"} ${i + 1}: ${img.alt || product.name}${length ? `, ${length}` : ""}`}
-                                            aria-pressed={i === imageIndex}
+                                            // Every tile stays in place, the one
+                                            // shown big marked (UX audit 8 Dec):
+                                            // hiding it moved the others and
+                                            // dropped a keyboard user's focus.
+                                            aria-current={
+                                                i === imageIndex
+                                                    ? "true"
+                                                    : undefined
+                                            }
                                             className={cn(
                                                 "relative cursor-pointer overflow-hidden rounded-[calc(var(--site-radius,2px)+4px)] border transition-[border-color,opacity] duration-100 ease-out hover:opacity-90 active:opacity-80",
                                                 focusRing,
@@ -926,7 +1124,9 @@ export default function ProductPage({
                                                         src: video
                                                             ? img.posterUrl
                                                             : img.url,
-                                                        sizes: "160px",
+                                                        sizes: look
+                                                            ? "(min-width: 768px) 25vw, 160px"
+                                                            : "160px",
                                                     })}
                                                     className="aspect-square w-full object-cover"
                                                 />

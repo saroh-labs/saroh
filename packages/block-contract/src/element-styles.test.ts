@@ -5,10 +5,10 @@ import {
     colourProblem,
     customColourWords,
     darkenToRead,
-    sectionStylesOf,
 } from "./element-styles";
 import { contrastRatio } from "./palette";
 import { parseSectionContent } from "./section-contract";
+import { sectionStylesOf } from "./text-styles";
 import { toRendered } from "./to-rendered";
 
 describe("element and section styles (DEC-253, DEC-254)", () => {

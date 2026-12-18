@@ -11,7 +11,12 @@ import { count } from "@/lib/format/plural";
 import { elementAt, textOf } from "@/lib/sites/element-style";
 import type { Flag } from "@/lib/sites/service";
 
-import { SECTION_LABELS, sectionTitle } from "../editor-constants";
+import {
+    addableFamilies,
+    SECTION_LABELS,
+    sectionTitle,
+} from "../editor-constants";
+import { focusNeededField } from "../layout-choices";
 import { linkPlaces, TextLinksContext } from "../link-picker";
 import type { PhotoTarget } from "../sheets/photo-sheet";
 import { PhotoSheet } from "../sheets/photo-sheet";
@@ -251,6 +256,14 @@ export function SiteInspector({
                     styleOptions={model.styleOptions}
                     onChange={onChange}
                     onOpenBrand={() => model.openRail("brand")}
+                    onNeed={(need) => {
+                        openTab("content");
+                        focusNeededField(need);
+                    }}
+                    families={addableFamilies(model.shopOpen, model.packsOpen)}
+                    onSwitchType={(type) =>
+                        draft.replaceSectionType(index, type)
+                    }
                 />
             ) : tab === "visibility" ? (
                 <VisibilityTab

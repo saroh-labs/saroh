@@ -1062,7 +1062,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 - Amended 2026-10-06 (owner): **a business connects its own email provider on Grow and Pro only.** The catalogue's `integrations` row decides (a plan without it, or at its cap, can't connect one); Free relies on Saroh's allowance and upgrades to get its own. Settings and the allowance's notices offer connecting only when the plan has room for it, read by the connect's own check (`MeteringService.hasRoom`), and otherwise lead with seeing plans.
 - Still open: review invitations (MARKETING_CLAIMS D11), and the other notices after booking emails have run clean.
 - Consequences: the booking notices (confirmed, moved, cancelled) go through Saroh when the rule allows: no provider of its own, the business's flag on, an allowance with room, and no global stop. Every other notice keeps DEC-011's rule: no provider, no customer email.
-- **Reversed 2026-10-07 (owner).** (1) A business's messages to its customers go only through the business's own connected email provider; Saroh sends none of them. The code built for this decision (`sarohMaySend`, the Saroh sender, the allowance, Settings' "Booking emails" block) stayed in place and off, the `SAROH_BUSINESS_EMAIL` flag never switched on for any business, until #1134 removed it on 2026-10-21 (see Status). (2) On Free, which can't connect its own email (DEC-091), customers get no emails; they see their updates in their account on the business's site. That is intended. (3) Review invitations go through the business's own provider only; with no connected email provider, no invitation is sent (settles MARKETING_CLAIMS D11). (4) Unchanged: a site's sign-in codes and the email-changed notice stay on Saroh's own identity email (ADR-011).
+- **Reversed 2026-10-07 (owner).** (1) A business's messages to its customers go only through the business's own connected email provider; Saroh sends none of them. The code built for this decision (`sarohMaySend`, the Saroh sender, the allowance, Settings' "Booking emails" block) stayed in place and off, the `SAROH_BUSINESS_EMAIL` flag never switched on for any business, until #1134 removed it on 2026-10-21 (see Status). (2) On Free, which can't connect its own email (DEC-091; amended 2026-12-11, Free can now connect its own, see DEC-091), customers get no emails; they see their updates in their account on the business's site. That is intended. (3) Review invitations go through the business's own provider only; with no connected email provider, no invitation is sent (settles MARKETING_CLAIMS D11). (4) Unchanged: a site's sign-in codes and the email-changed notice stay on Saroh's own identity email (ADR-011).
 
 ## DEC-087 An in-person booking is offered only inside the business's opening hours
 
@@ -1105,6 +1105,8 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 - Decision: the row is now "Your own email and payment accounts". It is included with no cap on paid plans and locked on Free. Payment and messaging providers both count towards it. Free relies on Saroh's small booking-email allowance (DEC-086) and takes money offline, and upgrades to connect its own.
 - Consequences: the published catalogue needs a new version with the row on for paid plans before plan rules are switched on anywhere. Settings and the Saroh-email notices on Free offer an upgrade rather than "Connect your email". The sample catalogue (`seed.ts`) follows with no caps.
 - Amended 2026-10-07 (owner): DEC-086 is reversed, so Free has no Saroh booking-email allowance to rely on. A Free business's customers get no emails; they see their updates in their account.
+- Amended 2026-12-11 (owner: "lets include online payments, email and payment accounts", "Ask AI, API keys and webhooks should be on paid plans"): **Free connects its own email and payment accounts and takes payments online.** The catalogue's `integrations` and `payments` rows are on for Free; Free's existing order and booking allowances are what bound it. Ask AI, API keys and webhooks stay on paid plans, and so do memberships that renew. No code changes: both rows are read from the published catalogue, so this takes effect when a version with them on is published (Admin › Plans), per edition. Google Calendar rides `integrations`, so Free gets it too. DEC-092's "Comes with a paid plan" aside no longer shows once the `payments` row is on for Free. The sample catalogue (`seed.ts`) has both on for Free since 15 Dec, and the tests that leaned on a locked Free moved with it.
+- Amended 2026-12-17 (owner, 16-17 Dec): **Free connects one provider per category**: one payment account, one email, one SMS, one WhatsApp. Messaging is one per channel by design (`CommunicationProvider` is unique per channel); payments are capped by the catalogue's hidden `payment-accounts` row (a cap within the business's payments, never metered). Connecting a second payment provider on Free is refused with `PLAN_LIMIT_REACHED`; re-entering the keys of a connected one never is, and nothing already connected is taken away. Paid plans are unchanged.
 
 ## DEC-092 Taking payment online is not a setup step on a plan without it
 
@@ -2267,6 +2269,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     - Turning Bookings on switches Website on too for a business with no website, so Website shows in the menu, as it does after selling online.
     - The Turn on sheet says the booking page comes with Bookings, from `setup-defaults`' `alsoBookingPage`.
 - Rules: `docs/patterns/backend-auth-and-access.md` → "Bookings makes the booking page, as selling online makes the shop".
+- **Amended 2026-12-10 (owner):** a bookings-only site is only its Book page and what bookings need: no Home, no Contact, no other page until the merchant adds one. Its `/` goes to `/book` (a 307) until a home page is added at `/`, which then shows as normal. It takes Complete's style and look (DEC-295), not the starter's. Sites made before stay as they are.
 
 ## DEC-176 The GST rate is chosen with buttons: 0, 5, 18 and 40%, with the rest behind Other rate
 
@@ -2621,6 +2624,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     6. **A business's own phone** (Settings' public phone, and the business phone copied into a billing profile) **is Indian**: `+91` and ten digits, a landline allowed, refused on the field otherwise. **Customers' phones are any country**; where phones are matched, a number written with another country's code keeps it (`+…`), so a foreign number never matches an Indian one with the same ten digits.
     7. **A billing profile's phone is Indian** (owner, 28 Oct), on the profile and at checkout.
     8. **MSG91's dashboard is the cost stop for widget SMS**, not the API's limits: India only, captcha, 3 to 5 wrong attempts per OTP, per-number and per-IP daily limits, international SMS off, a spend alert (`MESSAGING_MSG91.md` → MSG91 dashboard: required settings).
+    9. **Signing in by phone, the code step never says whether the number has an account** (owner, 16 Dec 2026, "option 2"): once the resend wait is over, every number alike gets "No code yet? This number may not be on a Saroh account yet. Sign in with your email, then add your phone in Account.", with **Sign in with email** and **Create an account** beside "Get it by SMS instead". Saying "No Saroh account uses this number" outright (option 1) was turned down: anyone could test which numbers have accounts. Rules: `apps/accounts.saroh.in/components/auth/phone-sign-in.tsx` (`NO_ACCOUNT_WORDS`).
 - Consequences:
     - No CHECK constraint was added: rows saved before may not meet the new rules, and a CHECK would block any update of such a row. The counts are an owner to-do before one is added.
     - A bare ten digits still means India, whatever country was meant (the shared rule, #1036).
@@ -3723,6 +3727,31 @@ yearly offer price
 - Unchanged: Ask AI is for paying plans (DEC-220); it receives no Google Calendar data.
 - Rules: `apps/api.saroh.in/src/modules/feature-flags/flags.ts` (`ASK_AI` purpose), `apps/saroh.in/content/privacy.ts` and `apps/saroh.tech/content/legal.ts` (the Anthropic row).
 
+## DEC-288 Every layout for every merchant, recommended first; unknown layouts refused only where a merchant writes
+
+**Status: Accepted — 2026-12-05** · owner (5 Dec 2026: merchants see all layouts, recommended first; one template with a business switcher; the merchant chooses the customer account's look) · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` (KTD-1 to KTD-8) · builds on DEC-172, DEC-216, DEC-228, DEC-237
+
+- Context: the 5 Dec layout boards add many layouts across the blocks, a Complete template and looks for the header, footer and customer account. Live Classic sites must not move, and the editor and the API deploy at different times (API on Coolify, editors on Cloudflare).
+- Decision:
+    - **Every layout is open to every merchant, on every plan.** Each block marks one layout `recommended` in `BLOCK_META` and the editor offers it first (`orderedVariants`), then the rest as declared. A layout's `needs` (e.g. a photo) is a hint for the picker; `VARIANT_REQUIREMENTS` stays the only enforcement. Recommending never changes the default: that is still the first declared variant, the least demanding one.
+    - **A layout is a variant on an existing block, and existing variants are frozen.** A new layout is a new variant id with optional new fields; no contract version, no change to an existing variant's markup. Where a board polishes a layout that exists, the polish ships as a new id; migrating an existing one needs the owner's yes.
+    - **An unknown layout id is refused only at a write boundary.** `unknownVariantError` runs in `replaceDraftSections` (for sections the request changed; an unchanged stored row passes as before) and in the MCP `edit_page` ops, with "That layout isn't available for this section." `parseSectionContent` does not check it: publish, pending changes, version restore, instantiate, seeds and the editor's read keep accepting the row, and `resolveVariant` draws the block's default.
+    - **Deploy order:** a release that adds layout ids ships the API before the editor offers them, or a pick is refused with a 400.
+    - **Header, footer and customer-account looks are optional `SiteStyle` keys** (`chrome`, `account`), absent by default so an untouched site's style stays byte-stable (later units).
+    - **One Complete template with business profiles** (`complete@1`, profiles such as `complete:florist`) rather than one template per trade (later units).
+- Rules: `packages/block-contract/src/fixtures.ts` (`recommended`, `order`, `needs`), `packages/block-contract/src/variants.ts` (`orderedVariants`, `unknownVariantError`), `apps/api.saroh.in/src/modules/sites/sites.service.ts` (`replaceDraftSections`), `apps/api.saroh.in/src/modules/mcp/tools/site.tools.ts` (`assertKnownLayout`).
+
+## DEC-289 One checkout for every look; Classic's in-sheet checkout is retired
+
+**Status: Accepted — 2026-12-07** · owner (7 Dec 2026, asked about retiring Classic's in-sheet checkout for the 5 Dec shop pages: "yes you can replace these") · plan `docs/plans/2026-12-05-001-feat-layout-library-and-complete-template-plan.md` → Deferred to Follow-Up Work · builds on DEC-288
+
+- Context: the 5 Dec boards (`ft-shop`) design one shop page, product page, bag, checkout and order-placed page for every look. Today Classic checks out in a sheet over the page while the other looks use their own pages.
+- Decision: **the next plan builds one checkout, from the `ft-shop` boards, for every look, and Classic's in-sheet checkout goes.** The same yes covers replacing today's shop, product, bag and order-placed pages and the booking flow with the `ft-shop` and `ft-book` designs.
+- Limits: the payment steps and what an order records stay as they are; only the screens change. The `classic-pin` snapshots move only in the unit that replaces Classic's checkout, with that unit's own owner review of the pictures.
+- Amended 2026-12-07 (owner, after the pictures: "Yes, merge it"): Classic sites now use the one shop page, product action, bag drawer (`/cart` opens it), `/checkout` and order-placed page. With it a pick-up order needs a phone (typed, or the account's), and on a test release the checkout asks for sign-in before it shows the price. Classic's in-sheet files are removed in the next step.
+- Amended 2026-12-08 (owner, after the pictures: "Merge, keep a short header"): Classic sites book in the board C flow too. Classic's big "Make a booking" header goes; every look keeps a one-line header above the flow with the time zone, and the phone link when the business has one. The address stays under Where in Your booking.
+- Rules: `apps/saroh.app/app/[domain]/checkout/page.tsx`, `apps/saroh.app/app/[domain]/cart/page.tsx`, `packages/site-blocks/src/shop/look-shop.ts` (`shopStyles`: no look draws Classic), `apps/api.saroh.in/src/modules/orders/public-checkout.service.ts` (pick-up phone).
+
 ## DEC-291 saroh.tech names a team once its paid plans are on sale
 
 **Status: Accepted — 2026-12-08** · owner (8 Dec 2026: "update all the content and make sure it is synced with the features we have") · follows DEC-203
@@ -3731,3 +3760,142 @@ yearly offer price
 - Decision: **the one-person rule follows the paid-plans switch** (`offered`). While plans are on sale, the team answers say a team comes with a paid plan and roles decide who sees what; while they aren't, the one-person answers stand. The wording is pairs in `content/plan-words.ts` (`teamFaq`, `medicalNotesFaq`, `crewFaq`, `sessionNotesFaq`, `privateNotes*`), and `check-claims` reads `offered` from the API the build used: with no answer it stays strict.
 - Unchanged: saroh.tech's `/website-templates` stays off (owner, 8 Dec 2026), whatever the switch.
 - Rules: `apps/saroh.tech/scripts/claims.mjs` (`findClaims`, `plansOn`), `apps/saroh.tech/lib/plans.ts` (`faqWithPlans`, `withoutIndiaWords`).
+
+## DEC-296 The API works without a published Saroh website: services, slots and plans first, then the shop and posts
+
+**Status: Accepted — 2026-12-12** · owner (12 Dec 2026: "in order to book any service we need the booking page or website to be published … and we dont want to use the Website"; chose C, A then B)
+
+- Context: taking a booking through the storefront API needs no site, but every storefront read that starts from the business's site (`StorefrontService.site()`) refuses one that isn't published, so a business on its own website can't even list what to book.
+- Decision: **A** first: services, slots and plans answer from the business whether its site is published, unpublished or missing. **B** next: the shop and posts the same way.
+- Unchanged: a paused, closing or deleted business answers nothing new; only services shown online and plans on sale are listed; an unpublished site is still not served anywhere; every `hostedUrl` is null until the site is published.
+- B answers (owner, 12 Dec 2026): a publishable key is enough for the API to read an unpublished site's shop and posts; a "Use my own website" switch also stops the Saroh site being served, so the same content is never live on two sites (and is the base for custom storefronts); API sales count toward the plan's online-sales limits.
+- No Saroh site (owner, 13 Dec 2026): the API reads the business's main location, or the one picked on the key or the switch; Saroh makes no invisible site.
+- B as built (owner, 16 Dec 2026): DEC-301 — the switch in Website settings, the main location only, no picker yet.
+- Plan: private, saroh-internal `plans/api-without-website/plan.md`.
+
+## DEC-292 Website opens a business's only site straight away
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · an exception to DEC-259's "never a redirect", for `/sites` only
+
+- Context: with the Website area on, `/sites` was All sites for everyone, read in the browser. A business has one site (DEC-230), so the list was one card to press before every visit.
+- Decision: **with exactly one site, `/sites` redirects on the server to that site's Overview.** With none or with two or more, All sites shows as before. A list that can't be read is never a redirect: All sites says so in its place.
+- Unchanged: links to `/sites` from inside the area (breadcrumbs, "Back to the website") land on the Overview for a one-site business; the switcher's All sites row is only drawn with several sites. With the area off, `/sites` forwards to Pages as it did.
+- With it (owner, 9 Dec 2026: an option does its job on its screen): the area has one menu. Settings' seven groups are rows in the area's own list (Web address, Search and sharing and Social under Reach; Menu and footer, Shop, Tracking and Advanced under People and settings) and Settings draws no list of its own there; Look and colours and Logo open the site's Look screen, and the web address's Change opens its dialog on Settings' Web address group, in place.
+- Rules: `apps/app.saroh.in/app/(shell)/sites/page.tsx`, `lib/sites/default-site.ts` (`onlySite`), `components/sites/shell/group-map.ts`, `components/sites/settings/settings-sections.tsx` (`inMenu`).
+
+## DEC-293 Membership plans leaves the menu's What you offer
+
+**Status: Accepted — 2026-12-09** · owner (9 Dec 2026) · amends DEC-262
+
+- Decision: **the "Membership plans" row is removed from What you offer.** Memberships under Money keeps the Plans tab, the same page, and a plan's own pages light Memberships. Breadcrumbs and links to `?tab=plans` are unchanged.
+- Rules: `apps/app.saroh.in/components/shared/navigation/nav-items.tsx` (`NAV_GROUPS`, `NAV_HOMES`).
+
+## DEC-294 A site customer gives their name once, right after signing in
+
+**Status: Accepted — 2026-12-09** · owner (8 Dec 2026: "yes we should add the name too"; 9 Dec 2026: ask after sign-in, and save it)
+
+- Context: no sign-in on a business's site asked for a name, so someone who signed in by code and then joined a membership, bought a class pack, ordered for pick-up or sent an enquiry reached the business as an email address.
+- Decision: **a customer whose contact has no name is asked for it in one step right after signing in, and it is saved to their contact.** A customer who already has a name is never asked. Closing the step carries on without a name, and they are asked at their next sign-in.
+- Unchanged: the booking page keeps its own Your details step, which already asks for a missing name, so it does not show this step.
+- With it: the waitlist saves the name it asks for, a join or pack purchase never stores an email as the bill-to name, and a placeholder address never shows as a name in the merchant app.
+- Rules: `packages/site-blocks/src/account/name-step.tsx`, `apps/api.saroh.in/src/modules/site-accounts` (`PATCH public/site-accounts/me/name`), `apps/api.saroh.in/src/modules/invoices/serialize.ts` (`contactName`).
+
+## DEC-295 One publishable template, Complete, and everything on it configurable
+
+**Status: Accepted — 2026-12-10** · owner (10 Dec 2026) · builds on DEC-237, DEC-253, DEC-254, DEC-288, DEC-289
+
+- Context: the Complete template (as on the local Kiln Street site, Quiet look) has every block, layout and page the 5 Dec designs drew. Keeping several templates in step costs every change twice.
+- Decision:
+    - **Complete is the only template a new site can start from.** Every block and component matches it, and it is the base for future work, carrying every layout.
+    - **The other templates are hidden for new sites, never removed.** The owner will improve them and use them in the app later: every template's code, fixtures, tests and render route stay, compiling and tested, and showing one again is a one-line change to a single hidden list. Existing sites keep working as they are.
+    - **Everything is configurable at three levels: the whole site, one block, one element** (a heading, a paragraph, a button, a photo), closest wins. That covers background and text colour, text style (bold, underline, size, family, weight), padding and margins, and button styles. It extends DEC-237 (site component styles) and DEC-253/254 (section and element styles).
+    - **Controls are curated steps with a checked custom value**: sizes, weights and spacing from a few steps, fonts from the site's font list, colours from the palette or any colour that still reads at 4.5:1. A custom value is accepted only when the text stays readable and the page does not break on a phone.
+    - **Every frozen layout moves to its board** (owner, 10 Dec, the 14 questions of the 9 Dec design-match audit): hero, text, call to action, gallery, highlights, people, projects, product grid, services, plans, booking, timetable, FAQ, reviews, enquiry, visit, journal, the footer, Classic's 48px button and sentence-case labels. This lifts DEC-288's freeze for these; `classic-pin`, `classic-account-pin` and the look snapshots move with before/after pictures. Classic's account takes the looks' five-tab layout.
+    - **The font picker offers every free Google Font**, not a short curated list. Picking one is free on every plan (owner, 10 Dec): a single Google family never needs the plan's "Themes, fonts and templates" row; only the curated font pairs and looks stay catalogue-gated (DEC-177).
+    - **The editor gives long text a text box that grows** (descriptions, quotes, lines), not a one-line input.
+    - **A photo's brief is shown to the merchant only** (owner, 10 Dec; KTD-5): the "Photograph" box with the template's note (`PhotoBrief`) is drawn in the owner's preview and the editor (`isOwnerPreview`), and the template gallery renders draw briefs as pictures (`drawBriefs`); a live site never shows one, and a slot with no photo draws nothing, its block laid out without it (DEC-172).
+    - **Only Quiet is offered** (owner, 10 Dec), the Complete template's look: Folio, Live and Classic are hidden, never removed (`HIDDEN_LOOKS` in `@saroh/block-contract`); a site keeps the one it has, draft or live, and the API refuses switching to a hidden one.
+    - **The footer shows the site's main action** (owner, 10 Dec): whatever the header's is, Book, Order or Contact us, with its link and the merchant's words for it (`chrome.words.action`), as an outline in the `columns` footer. The merchant can turn it off with one switch beside the footer layouts (`chrome.footerAction: false`; absent is shown), free on every plan (KTD-6b). `band`, `line` and `address` draw none: their boards have no place for it.
+- Rules: to be written in the plan for this work.
+
+## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
+
+**Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023
+
+- Context: "Pay ₹X" on a booking in the customer's account (10 Dec) asked the team's "Send a pay link" for them, which issued a numbered invoice. A customer merely pressing Pay made the business issue paper, with a number, before any money and without the business sending anything.
+- Decision:
+    - **An invoice takes its number when the business sends it** — "Send a pay link", Issue or Send on Invoices, taking it at the desk — whether it is paid or not.
+    - **A customer asking to pay makes a draft.** With no invoice sent, the booking's own draft (no number, no dates) carries the pay link; asking again finds the same draft. An invoice the business already sent is the one paid, unchanged.
+    - **The money is checked when it arrives**: the draft is numbered and issued at the payment's date, paid, and the booking reads paid. Nothing is owed back for it.
+    - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
+    - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
+- Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.
+
+## DEC-298 A payment provider is connected one step at a time
+
+**Status: Accepted — 2026-12-11** · owner (9 Dec 2026: design the stepped sheet, #36; 11 Dec 2026: "go with your recommendations and build it", and show the address and secrets in full with a Show button)
+
+- Context: the connect sheet held the keys, the webhook form and the signing secret in one column, with a provider picker and the connected list above them. A wrong key was only refused after every field was filled, and the address and a generated secret were clipped in one-line boxes.
+- Decision: **each provider's row opens a sheet for that provider alone, a step at a time: the keys, where it sends payment updates, its signing secret where it has one, and for Stripe where customers pay.** Razorpay is three steps, Cashfree two, Stripe four. Continue on the keys asks the provider whether it accepts them (`POST payment-providers/check`, which stores nothing), so a wrong key is said on its own step. Nothing is saved until the last step, and closing a sheet with something typed asks first (the frame's own rule).
+- With it: the address shows in full on as many lines as it needs, with Copy address under it. Every secret field has Show and Hide, and a generated secret shows in full. A new connection ends on "is connected", and the page reads it when the sheet closes.
+- Changing a connected provider's keys is one step: its webhook and secret stay (DEC-063). Keys of the other mode (test or live) open all the steps, because the saved secret is not carried across modes.
+- Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
+- Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
+- Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
+
+## DEC-299 Team emails about enquiries and customer messages go in open hours; the rest come in one summary before the day starts
+
+**Status: Accepted — 2026-12-15, not built** · owner (15 Dec 2026: "we will send 100 emails a day when they have the on hours, and in off, we just keep collecting and then before their day begins, we send the email about 1 hour before their day begins, so that they have all info in a summary"; agreed: default hours 9 am to 7 pm, past 100 held for the summary)
+
+- Context: Saroh emails a business's team, from Saroh's own mail, for each new enquiry and each customer message. A flood of either was a flood of email (security review, 14 Dec, A3-3); the stop-gap is a ceiling of 200 a day per business for each kind, past which only the bell notice lands.
+- Decision:
+    - **In the business's open hours, each enquiry and customer message is emailed as now, up to 100 a day per business.** Past 100 it is held, not dropped.
+    - **Out of hours, and past the 100, notices are held and sent as one summary email an hour before the business's next open day starts**, in its own timezone; closed days are skipped.
+    - **A business with no opening hours set counts 9 am to 7 pm, every day.**
+    - The summary is one email per person who is emailed today (role and email setting unchanged): how many came in, the latest few with a line each, and a link to the full list. It does not carry every message's text.
+    - The bell notice in the app stays instant, day or night.
+- Later, not decided: a personal "email me straight away" setting.
+- Rules: to be built; until then `apps/api.saroh.in/src/modules/notifications/team-email-ceiling.ts` (200 a day per kind).
+
+## DEC-290 The card-expiry banner can be closed, and stays closed for the person on every device
+
+**Status: Accepted — 2026-12-08, amended 2026-12-16** · owner (8 Dec 2026: "this one should be able to close, and once the user closes, wont show them again"; "lets keep it for one browser for now, and later we will add the API"; 16 Dec: the API added)
+
+- Context: Saroh's "Your card expires before ‹date›. Set up autopay again…" banner sits above every page until autopay is set up again, with no way to put it away.
+- Decision: **only that banner gets a close button.** A close is keyed by the card and its renewal day (`card-expiring:<mandate id>:<YYYY-MM-DD>`), so a new card or a later renewal shows it again. Payment-due, bill-to-pay and raise-the-limit banners still can't be closed.
+- Since 16 Dec the close follows the person: it hides the banner in the browser at once, then is kept on their account (`User.noticesClosed`, `POST /organizations/:id/me/notices-closed`, the session's own user only; closes past about three months are dropped). Another device or business reads it with the shell and stays closed. A write that fails keeps the browser's close and is tried again on the next load; it never shows an error.
+- Per person, not per business: another member of the same business still sees it until they close it.
+- Rules: `apps/app.saroh.in/components/billing/payment-due-banner.tsx` (`useClosed`, `closedKey`), `apps/api.saroh.in/src/modules/notifications/notices-closed.service.ts`.
+
+## DEC-300 Adding a phone, only a WhatsApp code that arrived counts toward the person's limits
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: "if message is successful only then the limit should count", after the daily limit of 5 blocked them while Meta was refusing every code)
+
+- Context: DEC-196's limits count each request for a code. A send Meta refused up front was already released (owner, 24 Nov), but one Meta failed later, through its delivery report, still counted, and so did "not on WhatsApp". A WhatsApp account billing fault used up a person's 5 daily tries with nothing delivered.
+- Decision:
+    - **Adding a phone, a WhatsApp code that fails, up front or in Meta's delivery report, spends none of the person's limits.** It counts only toward the backstop of 10 failures per 2 hours (per number, person and address), so failures can't loop.
+    - **Signing in, nothing changes:** a failed code still counts, so the limits can't tell a known number from an unknown one (DEC-198).
+    - **SMS starts still count:** the widget sends from the browser, so the server never learns whether the text arrived.
+- Rules: `apps/api.saroh.in/src/modules/account-phone/phone-limits.ts` (`releaseUndelivered`), `account-phone.service.ts` (`sendWhatsapp`), `messaging/whatsapp-signin-health.ts` (`sent`, `deliveryFailed`), `messaging/meta-webhook.controller.ts`.
+
+## DEC-301 "Use my own website" lives in Website settings; a business with no site sells from its main location (DEC-296 B)
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026: the switch in Website settings; main location only, no picker for now)
+
+- Context: DEC-296 B lets the storefront API read the shop and posts with no published Saroh site, and adds a switch so the same content is never live on two sites. Where the switch sits, and which location a business with no site sells from, were open.
+- Decision: **the switch is "Use my own website", in Website › Settings › Web address**, stored on the Organization (`usesOwnWebsite`), not on a site. Owner and Admin (`org:update`) change it; everyone else reads it. Turning it on asks first and says what happens.
+- While it is on: the business's Saroh site is served on no host (its Saroh address, its custom domain, previews, test releases, moved addresses), and no link to it is handed out (`siteOriginOf` is null, so social posts are refused with their own words). Editing and publishing still work. The Website screen's status says the site isn't shown because the business uses its own website.
+- The API reads the shop (products, stock, orders) and posts with no published site. The shop sells from the site's sells-from location, else the business's **main location: the oldest open one**. No location picker on the key or the switch for now (owner's choice); with no open location the shop answers 404.
+- API orders count toward the plan's order limit like the website's orders.
+- Rules: `apps/api.saroh.in/src/modules/sites/own-website.ts`, `site-origin.ts`; `apps/app.saroh.in/components/sites/settings/own-website-row.tsx`; `apps/app.saroh.in/lib/sites/site-status.ts`; `apps/api.saroh.in/src/modules/social/posts/site-not-live.ts`.
+
+## DEC-302 Code and form limits count a mailbox once, and a form and an account have their own ceilings
+
+**Status: Accepted — 2026-12-16** · security lows LA3-5, L2-3, C1-2, F3-4 (plan 2026-12-16-001 U8)
+
+- **One mailbox, one count (LA3-5).** Every per-address count of codes and password tries keys the address by `mailboxKey()` (lower-case, no quotes, no `+tag`, and for Gmail/Googlemail no dots), the rule invitations already used (07 F4). It covers Saroh's sign-in code cap (`emailHash`: the 30-second cooldown, 5 an hour, the challenge past 20 a day and the stop at 50), the wrong-password counters (`password-tries.ts` uses the same `emailHash`), a site customer's change-code cap per address (20 a day) and the 5 new addresses an account may send change codes to in a day. The code still goes to the address as typed, and staff are still recognised by their plain address. Counters already kept under a dotted or tagged address start again from zero on deploy.
+- **Not the site sign-in destination.** A site's code is bound to the address it was sent to (`destinationHashFor`, `changeDestinationHashFor`), and that hash also proves the address at verify. Normalising it would let a code sent to `v+x@` sign in as `v@` where a domain treats `+` as part of a separate mailbox, so it stays exact. Its tagged floods still meet the business's new-address ceilings.
+- **A form's day (L2-3).** One enquiry form takes at most `ENQUIRIES_PER_FORM_PER_DAY` = 100 a day from every visitor address together, on top of 5 a minute and 5 a day per address. Past it the API answers 429 with `reason: "form_day_limit"`, and the form says it can't take more messages today and to reach the business another way. Other forms of the same business are untouched. A flood can fill one form for a day; that is the cost of capping the leads it writes.
+- **"Already booked" per account (C1-2).** `GET /public/site-accounts/bookings/mine` is limited per signed-in account as well as per visitor address, `OWN_STARTS_PER_MINUTE` = 30 a minute each, so changing the relayed address doesn't lift it.
+- **The sign-in wait (F3-4).** accounts.saroh.in keeps the server's `X-Retry-After` as it is (no 10-minute clamp). Past an hour the code step shows "Try again tomorrow" in place of the countdown, with Resend shut.
+- Rules: `apps/api.saroh.in/src/common/mailbox-key.ts`, `common/auth/code-mail-limits.ts`, `modules/site-accounts/email-change.service.ts`, `modules/enquiry/enquiry.service.ts`, `modules/site-accounts/account-bookings.controller.ts`; `apps/accounts.saroh.in/lib/sign-in-code.ts` (`waitFromServer`, `resendLabel`); `packages/site-blocks/src/blocks/enquiry.tsx`.

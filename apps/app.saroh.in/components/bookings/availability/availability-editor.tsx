@@ -26,6 +26,7 @@ import type {
     Closure,
     OnlineBlocker,
     StaffView,
+    TeamMate,
     WeeklyRange,
 } from "@/lib/staff/types";
 import { useNarrow } from "@saroh/ui/lib/use-narrow";
@@ -82,6 +83,7 @@ import { EVERYONE, WhoseRow } from "./whose-hours";
  */
 export function AvailabilityEditor({
     staff,
+    team = [],
     closures,
     openingHours,
     rules,
@@ -101,6 +103,8 @@ export function AvailabilityEditor({
     personRules = null,
 }: {
     staff: StaffView[];
+    /** Team members not on the diary yet, offered by Add someone. */
+    team?: TeamMate[];
     /** When the whole business is closed (E3). */
     closures: Closure[];
     /** When the business is open (DEC-087, DEC-096), or null with no hours saved. */
@@ -283,6 +287,7 @@ export function AvailabilityEditor({
                 onAdded={(id) => setWho(id)}
                 week={openingHours?.length ? "opening" : "default"}
                 seatNote={seatNote}
+                team={team}
                 hoursScreen
                 hoursHint="Their week is on Hours and time off. Change any day."
             />

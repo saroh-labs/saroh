@@ -144,12 +144,22 @@ const TOKEN_PATHS = [
  */
 const QUERY_FREE_PATHS = [/^\/public\/tools\//];
 
+/**
+ * Query parameters whose value is a secret: a pay link's token on the
+ * receipt route, a provider's authorization code and signed state on a
+ * callback, a staff preview token, an AI app's sign-in query (L1-3). The
+ * name stays in the log, the value does not.
+ */
+const SECRET_QUERY =
+    /([?&](?:token|code|state|preview|oauthQuery|access|access_token|key|signature|session_id)=)[^&#]+/gi;
+
 export function redactUrl(url: string): string {
     if (QUERY_FREE_PATHS.some((pattern) => pattern.test(url))) {
         return url.split("?")[0] ?? "";
     }
+    const hidden = url.replace(SECRET_QUERY, `$1${REDACTED}`);
     for (const pattern of TOKEN_PATHS) {
-        if (pattern.test(url)) return url.replace(pattern, "$1[token]");
+        if (pattern.test(hidden)) return hidden.replace(pattern, "$1[token]");
     }
-    return url;
+    return hidden;
 }

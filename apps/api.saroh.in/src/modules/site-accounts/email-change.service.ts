@@ -8,11 +8,15 @@ import {
 } from "@nestjs/common";
 import { Prisma, prisma, runInOrgContext } from "@saroh/database";
 
+import { emailHash } from "../../common/auth/code-mail-limits";
 import type { EmailOutcome } from "../../common/email";
 import { sendSiteEmailChangedEmail } from "../../common/email";
 import { structuredLogger } from "../../common/logging/structured-logger";
+import { mailboxKey } from "../../common/mailbox-key";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { assertOrganizationOpen } from "../organizations/organization-lifecycle.gate";
+import type { WindowLimiter } from "../rate-limits/shared-window";
+import { SharedRateLimiter } from "../rate-limits/shared-window";
 import { normaliseAccountEmail } from "./customer-account.repository";
 import type { CustomerContext } from "./customer-context.decorator";
 import type { ChangeEmailCodeDto, ChangeEmailDto } from "./dto";
@@ -68,6 +72,12 @@ type Applied = { changed: false } | { changed: true; oldEmail: string | null };
  */
 export const CHANGE_DESTINATIONS_PER_DAY = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Change codes to one address in a day, from any account on any site: the
+ * per-address counts in `code-limits.ts` are per account for change codes,
+ * so throwaway accounts could otherwise flood a stranger (review A3-1).
+ */
+export const CHANGE_CODES_PER_ADDRESS_PER_DAY = 20;
 
 @Injectable()
 export class EmailChangeService {
@@ -82,6 +92,12 @@ export class EmailChangeService {
         @Optional()
         @Inject(EMAIL_CHANGED_SENDER)
         private readonly notify: EmailChangedSender = sendSiteEmailChangedEmail,
+        @Optional()
+        private readonly perAddress: WindowLimiter = new SharedRateLimiter(
+            "site-change-code-address-day",
+            CHANGE_CODES_PER_ADDRESS_PER_DAY,
+            DAY_MS,
+        ),
     ) {}
 
     /** Send a code to the new address. */
@@ -101,6 +117,16 @@ export class EmailChangeService {
                 email,
                 now,
             );
+            if (!(await this.perAddress.take(emailHash(email)))) {
+                throw new HttpException(
+                    {
+                        message:
+                            "That address has had too many codes today. Try again tomorrow.",
+                        details: { reason: "limit" },
+                    },
+                    HttpStatus.TOO_MANY_REQUESTS,
+                );
+            }
             const addressBusy = await this.codes.takeAddress(site, relay, now);
             return this.codes.sendCode(site, relay, email, {
                 destinationHash: changeDestinationHashFor(
@@ -132,7 +158,9 @@ export class EmailChangeService {
             day = { since: at, emails: new Set() };
             this.destinations.set(key, day);
         }
-        if (day.emails.has(email)) return;
+        // One mailbox however it is written (LA3-5): `a+1@` is not new.
+        const mailbox = mailboxKey(email);
+        if (day.emails.has(mailbox)) return;
         if (day.emails.size >= CHANGE_DESTINATIONS_PER_DAY) {
             const retryAfter = Math.ceil((day.since + DAY_MS - at) / 1000);
             throw new HttpException(
@@ -144,7 +172,7 @@ export class EmailChangeService {
                 HttpStatus.TOO_MANY_REQUESTS,
             );
         }
-        day.emails.add(email);
+        day.emails.add(mailbox);
     }
 
     /** Trade the code for the change. */

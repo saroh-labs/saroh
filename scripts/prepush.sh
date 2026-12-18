@@ -453,11 +453,15 @@ e2e_stack() {
     # calling Stripe; only the signed webhook settles. Test only, as above;
     # the stripe-checkout spec runs when the runner sees it too.
     export STRIPE_FAKE=1
+    # Razorpay and Cashfree key checks answered here, as CI (test only).
+    export PAYMENT_KEYS_FAKE=1
     # Saroh's own bills on the fake token provider, as CI (test only). Run
     # the token journeys with E2E_SAROH_TOKENS=1 in the environment.
     export SAROH_TOKENS_FAKE=1 E2E_SAROH_TOKENS=1
     # Email keys connect without asking Resend, as CI (test only).
     export COMMS_KEYS_FAKE=1
+    # The look specs set looks DEC-295 hides on Northwind, as CI (test only).
+    export LOOKS_ALL_OFFERED=1
     export PAYMENTS_ENC_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef # gitleaks:allow (test key, as in the API specs)
     # Ask AI on a script, as CI: nothing calls Anthropic. Test only, as above;
     # the text key is a throwaway for this stack's test conversations.
@@ -993,6 +997,11 @@ bg_step private-terms-test pnpm run check:private-terms
 # disk, so `--changedSince` never picks them for a new controller: a new
 # public address passed the quick gate and failed CI (3 Dec 2026).
 bg_step route-lists pnpm run check:route-lists
+# The same miss on the workspace's side: replay-marks reads every screen
+# from disk, so `vitest --changed` never picks it for a changed screen. Two
+# unmarked labels in the payment connect sheet passed the quick gate and
+# failed CI (#1595, 13 Dec 2026).
+bg_step replay-marks pnpm run check:replay-marks
 bg_step e2e-covers pnpm run check:e2e-covers
 bg_step merchant-site-tracking pnpm run check:merchant-site-tracking
 bg_step migration-ids pnpm run check:migration-ids

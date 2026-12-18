@@ -168,9 +168,12 @@ a note saying so.
   against the raw body before anything in it is trusted; a missing secret or a
   bad signature is a 401 and writes nothing.
 - **Current** — **A payment connection holds the secret its webhooks are
-  signed with** (DEC-063). Connecting Razorpay requires its own webhook secret
-  (a 400 without it). Cashfree signs with the key secret, so it needs nothing
-  more. `payments/webhook-secret.ts` says which, and
+  signed with** (DEC-063). Connecting Razorpay or Stripe requires its own
+  webhook secret (a 400 from the service when none is sent and none is
+  stored). Cashfree signs with the key secret, so it needs nothing more. A
+  change of keys that sends no secret keeps the stored one, and the secret
+  changes alone at `PATCH /payment-providers/:provider/webhook-secret`
+  (`setWebhookSecret`), which keeps the keys and asks the provider nothing. `payments/webhook-secret.ts` says which, and
   `payments/webhook-setup.ts` flags a connection saved without one
   (`webhookSecretMissing`, readiness `PAYMENTS_WEBHOOK_SECRET_MISSING`) and
   builds the webhook URL setup shows. A new provider declares its signing
@@ -181,7 +184,10 @@ a note saying so.
   state twice, and another business can never claim an event id first. Saroh's
   own billing inbox (`BillingWebhookEvent`) has no business in its URL and
   stays `(provider, providerEventId)`. Reconciliation follows a state machine that rejects illegal
-  transitions.
+  transitions. `providerEventId` comes only from what the signature covers:
+  Razorpay signs the body alone, so its key is the event, entity and a
+  digest of the body, never the `x-razorpay-event-id` header, which a
+  replayer could change (L7-2).
   A merchant delivery is stored, answered 200 and then applied: its row
   commits with a `webhook.process` retry job, the request tries once, an
   unexpected error is left to the job's retries (about 16 hours, its own

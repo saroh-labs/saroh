@@ -150,6 +150,7 @@ export async function readEditorContext(): Promise<ServiceEditorContext> {
     return {
         others: c.services.map((s) => ({ id: s.id, name: s.name })),
         staff: c.staff ? c.staff.staff.map(personFacts) : null,
+        team: c.staff?.team ?? [],
         openingHours: c.staff?.openingHours ?? null,
         hasPage: c.hasPage,
         hasStorefront: c.hasStorefront,

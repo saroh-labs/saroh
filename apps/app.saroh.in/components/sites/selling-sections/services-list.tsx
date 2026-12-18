@@ -18,6 +18,7 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { ServicesListContent } from "@/lib/sites/service";
 
+import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     CtaActionFields,
     actionOf,
@@ -84,6 +85,7 @@ export function ServicesListFields({
             </Field>
             <Field label="Intro">
                 <Textarea
+                    grow
                     value={c.intro ?? ""}
                     onChange={(e) => patch({ intro: e.target.value })}
                     rows={2}
@@ -315,6 +317,38 @@ export function ServicesListFields({
                 />
             ) : null}
 
+            {variant === "nextOpen" ? (
+                <>
+                    <Field optional label="When nothing is open">
+                        <BlockText
+                            block="servicesList"
+                            field="nothingOpenText"
+                            value={c.nothingOpenText ?? ""}
+                            maxLength={160}
+                            onChange={(e) =>
+                                patch({
+                                    nothingOpenText: wordsOrAbsent(
+                                        e.target.value,
+                                    ),
+                                })
+                            }
+                            placeholder="No open times in the next two weeks."
+                        />
+                    </Field>
+                    <Field optional label="Ask link">
+                        <Input
+                            value={c.askLabel ?? ""}
+                            maxLength={40}
+                            onChange={(e) =>
+                                patch({
+                                    askLabel: wordsOrAbsent(e.target.value),
+                                })
+                            }
+                            placeholder="Ask"
+                        />
+                    </Field>
+                </>
+            ) : null}
             {variant === "priceCard" ? (
                 <PriceCardFields content={c} patch={patch} />
             ) : null}
@@ -350,7 +384,9 @@ function PriceCardFields({
                 long it takes from Services.
             </p>
             <Field label="Under the price">
-                <Input
+                <BlockText
+                    block="servicesList"
+                    field="modeLine"
                     value={c.modeLine ?? ""}
                     onChange={(e) =>
                         patch({ modeLine: e.target.value || undefined })
@@ -361,6 +397,7 @@ function PriceCardFields({
             </Field>
             <Field optional label="Under the button">
                 <Textarea
+                    grow
                     value={c.followUpLine ?? ""}
                     onChange={(e) =>
                         patch({ followUpLine: e.target.value || undefined })
@@ -374,7 +411,9 @@ function PriceCardFields({
                 <div className="grid gap-2">
                     {includes.map((line, i) => (
                         <div key={i} className="flex items-center gap-2">
-                            <Input
+                            <BlockText
+                                block="servicesList"
+                                field="includes"
                                 value={line}
                                 aria-label={`Included ${i + 1}`}
                                 maxLength={200}

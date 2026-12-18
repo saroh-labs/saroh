@@ -1,10 +1,7 @@
 import { prisma } from "@saroh/database";
 
 import { dayWords, moneyWordsMinor } from "../../common/words-format";
-import {
-    renderTransactional,
-    SECRET_LINK_SLOT,
-} from "../communications/transactional";
+import { renderTransactional } from "../communications/transactional";
 import {
     businessPayInstructionsOf,
     payWaysWords,
@@ -12,6 +9,7 @@ import {
 import type { SendRow } from "./invoice-send.service";
 import { firstName } from "./invoice-send.service";
 import { isPastDue, leftToPayCents } from "./invoice-state";
+import { plainWords } from "./plain-words";
 
 /**
  * The reminder one customer gets, as the words a person reads: the
@@ -48,28 +46,4 @@ export async function reminderSample(
               }),
     });
     return plainWords(body);
-}
-
-/** The email's HTML as the words a person reads, the link named. */
-export function plainWords(html: string): string {
-    return (
-        html
-            .split(SECRET_LINK_SLOT)
-            .join("[their own link]")
-            .replace(/<a [^>]*>[^<]*<\/a>/g, "[their own link]")
-            .replace(/<br\s*\/?>/g, " ")
-            .replace(/<\/p>\s*/g, "\n")
-            // A space, never nothing: a tag can't be rebuilt from what is left,
-            // and the lines are trimmed below.
-            .replace(/<[^>]+>/g, " ")
-            .replace(/&#39;/g, "'")
-            .replace(/&quot;/g, '"')
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&amp;/g, "&")
-            .split("\n")
-            .map((line) => line.replace(/\s+/g, " ").trim())
-            .filter(Boolean)
-            .join("\n")
-    );
 }

@@ -12,7 +12,7 @@ import { teamHolding } from "../organizations/team-powers";
  * Whether a connection may sync now (GC-02, GC-03), asked again by both
  * jobs and by every slot read, not only when connecting:
  * - the business: the `GOOGLE_CALENDAR` flag and the plan's `integrations`
- *   row (Free locked);
+ *   row;
  * - the person: still holding `calendar:connect-own` (and not paused past
  *   the plan's member limit), and still on the diary;
  * - the account: within the plan's Google accounts a person
@@ -44,7 +44,7 @@ export async function businessPause(
     return null;
 }
 
-/** The catalogue row Google Calendar rides (`integrations`, Free locked). */
+/** The catalogue row Google Calendar rides (`integrations`, Free too: DEC-091). */
 export const PLAN_ROW = "integrations";
 
 const catalogue = new CatalogueAccessService();

@@ -62,6 +62,8 @@ jest.mock("@saroh/database", () => {
                 findFirst: jest.fn(),
                 updateMany: jest.fn(),
                 deleteMany: jest.fn(),
+                // No customer is paying a draft from their booking (DEC-297).
+                count: jest.fn().mockResolvedValue(0),
             },
             contact: { findFirst: jest.fn() },
             businessProfile: { findUnique: jest.fn() },
@@ -94,9 +96,25 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { resolveCapabilities } from "../organizations/organization-policy";
 import { InvoiceInputDto, RecordPaymentDto } from "./dto";
 import type { InvoicePaymentsService } from "./invoice-payments.service";
-import { InvoicesService } from "./invoices.service";
+import { CUSTOMER_PAYING_DRAFT, InvoicesService } from "./invoices.service";
 import { financialYear } from "./numbering";
 import { serializeInvoice } from "./serialize";
+
+/**
+ * What the list never shows: an online pack's or plan's unnumbered draft,
+ * and a booking's that is a pay-now hold (U19) — not a confirmed
+ * booking's draft the customer asked to pay (DEC-297), which is listed.
+ */
+const HIDDEN_DRAFTS = {
+    number: null,
+    OR: [
+        { source: { in: ["PACK", "SUBSCRIPTION"] } },
+        {
+            source: "BOOKING",
+            NOT: { booking: { is: { status: "CONFIRMED" } } },
+        },
+    ],
+};
 
 type Mocked = Record<string, jest.Mock>;
 const db = prisma as unknown as {
@@ -268,6 +286,25 @@ describe("drafts", () => {
         ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it("refuses a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        db.organization.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.createDraft(owner, {
+                ...DRAFT_INPUT,
+                currency: "USD",
+            } as InvoiceInputDto),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.invoice!.create).not.toHaveBeenCalled();
+        db.organization.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.updateDraft(owner, "inv_1", {
+                currency: "ZZZ",
+            } as InvoiceInputDto),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.invoice!.updateMany).not.toHaveBeenCalled();
+    });
+
     it("refuses to edit or delete an issued invoice", async () => {
         db.invoice.findFirst!.mockResolvedValue(
             row({ status: "ISSUED", number: "INV-0001" }),
@@ -281,6 +318,26 @@ describe("drafts", () => {
             service.deleteDraft(owner, "inv_1"),
         ).rejects.toBeInstanceOf(ConflictException);
         expect(db.invoice.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("refuses to change a booking's draft the customer is paying from their account (DEC-297)", async () => {
+        db.invoice.count!.mockResolvedValueOnce(1);
+        await expect(
+            service.updateDraft(owner, "inv_1", {
+                lines: [
+                    { description: "Day pass", quantity: 1, unitPrice: "300" },
+                ],
+            } as InvoiceInputDto),
+        ).rejects.toThrow(CUSTOMER_PAYING_DRAFT);
+        expect(db.invoice.count).toHaveBeenCalledWith({
+            where: {
+                id: "inv_1",
+                organizationId: "org_1",
+                source: "BOOKING",
+                payTokenHash: { not: null },
+            },
+        });
+        expect(tx.invoice!.updateMany).not.toHaveBeenCalled();
     });
 
     it("replaces the lines as a whole when an edit sends them", async () => {
@@ -708,10 +765,7 @@ describe("lists and what is owed", () => {
         expect(where).toEqual({
             organizationId: "org_1",
             // A pay-now hold's unnumbered draft is not the business's (U19).
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             status: "ISSUED",
             dueAt: { lt: expect.any(Date) },
             contactId: "c_1",
@@ -724,10 +778,7 @@ describe("lists and what is owed", () => {
         const where = db.invoice.findMany!.mock.calls[0]![0].where;
         expect(where).toEqual({
             organizationId: "org_1",
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             status: "PAID",
             AND: [
                 {
@@ -756,10 +807,7 @@ describe("lists and what is owed", () => {
         // months ago and paid this morning is still found.
         expect(where).toEqual({
             organizationId: "org_1",
-            NOT: {
-                source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
-                number: null,
-            },
+            NOT: HIDDEN_DRAFTS,
             // Money in by the one rule (`money-in.ts`, DEC-173): a payment
             // that counts received since, or an order's paper paid since.
             AND: [

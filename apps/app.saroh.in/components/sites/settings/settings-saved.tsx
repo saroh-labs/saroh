@@ -23,3 +23,12 @@ export const SettingsSavedProvider = SettingsSavedContext.Provider;
 export function useSettingsSaved(): SettingsSaved {
     return useContext(SettingsSavedContext);
 }
+
+/** A settings row's sheet: the saved value, whether it shows, and one Save. */
+export interface ChoiceSheetProps<T> {
+    current: T;
+    open: boolean;
+    pending: boolean;
+    onClose: () => void;
+    onSave: (value: T) => void;
+}

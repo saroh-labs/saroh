@@ -38,6 +38,9 @@ describe("accounts.saroh.in page policies", () => {
             "https://challenges.cloudflare.com",
         );
         expect(sources("connect-src")).toContain("https://*.msg91.com");
+        // The SMS widget's captcha (15 Dec: blocked, so no SMS code went out).
+        for (const d of ["script-src", "frame-src", "connect-src", "style-src"])
+            expect(sources(d)).toContain("https://*.hcaptcha.com");
         expect(sources("object-src")).toEqual(["'none'"]);
     });
 

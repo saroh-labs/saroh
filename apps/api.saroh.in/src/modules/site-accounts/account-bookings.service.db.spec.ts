@@ -20,6 +20,7 @@ import { AllExceptionsFilter } from "../../common/filters/all-exceptions.filter"
 import { OrgRlsInterceptor } from "../../common/interceptors/org-rls.interceptor";
 import { validationPipeOptions } from "../../common/validation";
 import { env } from "../../env";
+import { bookingPayLinkInTx } from "../bookings/booking-pay-link";
 import { startTreatmentInTx } from "../bookings/visits";
 import type { PaymentsService } from "../payments/payments.service";
 import { AccountBookingsTabController } from "./account-bookings-tab.controller";
@@ -56,10 +57,16 @@ function dayAt(days: number, hour: number): Date {
 const sent: { to: string; code: string }[] = [];
 const refundsSent: string[] = [];
 /** The provider takes every refund and says it is being confirmed. */
+/** Bookings whose open checkouts a cancel asked to close (DEC-297). */
+const checkoutsClosed: string[] = [];
 const payments = {
     sendAutomaticRefund: (_org: string, refundId: string) => {
         refundsSent.push(refundId);
         return Promise.resolve({ status: "PENDING", beingConfirmed: true });
+    },
+    cancelHoldIntents: (bookingId: string) => {
+        checkoutsClosed.push(bookingId);
+        return Promise.resolve();
     },
 } as unknown as PaymentsService;
 const service = new AccountBookingsService(payments);
@@ -479,6 +486,61 @@ describe("the account's Bookings (A6)", () => {
         expect(text).not.toContain("farah@example.in");
     });
 
+    it("gives the video link on their own booked online booking, and what is still due (U13)", async () => {
+        const c = await clinic();
+        const me = await signIn(c.host);
+        const other = await signIn(c.host);
+        const LINK = "https://meet.google.com/u13-mine";
+        const OTHERS = "https://meet.google.com/u13-other";
+        const online = async (contactId: string, link: string, at: Date) => {
+            const b = await booking(c, contactId, { startAt: at });
+            return prisma.booking.update({
+                where: { id: b.id },
+                data: { locationType: "ONLINE", meetingUrl: link },
+            });
+        };
+        const mine = await online(me.account.contactId, LINK, dayAt(3, 10));
+        // ₹300 paid online of ₹800: ₹500 still due.
+        await paidOnline(c, mine.id, 30_000);
+        const gone = await online(me.account.contactId, LINK, dayAt(4, 10));
+        await prisma.booking.update({
+            where: { id: gone.id },
+            data: { status: "CANCELLED" },
+        });
+        const over = await online(me.account.contactId, LINK, dayAt(-2, 10));
+        await online(other.account.contactId, OTHERS, dayAt(3, 12));
+
+        const res = await call("GET", "/public/site-accounts/me/bookings", {
+            host: c.host,
+            token: me.token,
+        });
+        expect(res.status).toBe(200);
+        const body = res.body as AccountBookings;
+        expect(body.comingUp).toHaveLength(1);
+        expect(body.comingUp[0]).toMatchObject({
+            ref: mine.id,
+            meetingUrl: LINK,
+            due: { amount: "500.00", currency: "INR" },
+        });
+        expect(body.past.find((r) => r.ref === over.id)).toMatchObject({
+            meetingUrl: null,
+        });
+        expect(body.cancelled.find((r) => r.ref === gone.id)).toMatchObject({
+            meetingUrl: null,
+            due: null,
+        });
+        expect(JSON.stringify(body)).not.toContain(OTHERS);
+
+        // The booking's own page reads the same.
+        const one = await call(
+            "GET",
+            `/public/site-accounts/me/bookings/${mine.id}`,
+            { host: c.host, token: me.token },
+        );
+        expect(one.status).toBe(200);
+        expect(one.body).toMatchObject({ meetingUrl: LINK });
+    });
+
     it("moves a check-up to a free time with the same person; the history says by the customer, and the deadline stays", async () => {
         const c = await clinic();
         const me = await signIn(c.host);
@@ -724,6 +786,38 @@ describe("the account's Bookings (A6)", () => {
                 where: { organizationId: c.organizationId },
             }),
         ).toBe(0);
+    });
+
+    it("cancelling voids the draft they asked to pay, and closes its open checkouts (DEC-297)", async () => {
+        const c = await clinic();
+        const me = await signIn(c.host);
+        const b = await booking(c, me.account.contactId, {
+            startAt: dayAt(5, 10),
+        });
+        const asked = await prisma.$transaction((tx) =>
+            bookingPayLinkInTx(tx, {
+                organizationId: c.organizationId,
+                bookingId: b.id,
+                actorUserId: null,
+                now: new Date(),
+                draft: true,
+            }),
+        );
+
+        await service.cancel(me.ctx, b.id);
+
+        await expect(
+            prisma.invoice.findUniqueOrThrow({
+                where: { id: asked.invoiceId },
+            }),
+        ).resolves.toMatchObject({ status: "VOID", payTokenHash: null });
+        expect(checkoutsClosed).toContain(b.id);
+        // A booking with nothing to retire closes nothing.
+        const plain = await booking(c, me.account.contactId, {
+            startAt: dayAt(6, 10),
+        });
+        await service.cancel(me.ctx, plain.id);
+        expect(checkoutsClosed).not.toContain(plain.id);
     });
 
     it("a cancel in time refunds what was paid online once; a business that doesn't refund keeps it", async () => {

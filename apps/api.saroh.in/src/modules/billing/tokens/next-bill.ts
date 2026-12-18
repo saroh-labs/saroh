@@ -42,10 +42,12 @@ export interface NextBill {
 
 /**
  * The token the Autopay row names (U11, board 1): the current one, else a
- * setup waiting for its bank. Method, a masked hint and the limit only;
- * never the provider's id.
+ * setup waiting for its bank. Saroh's own row id, method, a masked hint
+ * and the limit only; never the provider's id.
  */
 export interface AutopayToken {
+    /** Saroh's mandate row: keys a closed card-expiry banner (DEC-290). */
+    id: string;
     method: "UPI" | "CARD";
     /** A masked handle or the last four digits, as the provider gave it. */
     hint: string | null;
@@ -213,6 +215,7 @@ async function autopayTokenOf(
             OR: [{ isCurrent: true }, { status: "PENDING" }],
         },
         select: {
+            id: true,
             isCurrent: true,
             method: true,
             displayHint: true,
@@ -224,6 +227,7 @@ async function autopayTokenOf(
         rows.find((m) => m.isCurrent) ?? (rows.length > 0 ? rows[0] : null);
     if (!shown) return null;
     return {
+        id: shown.id,
         method: shown.method === "CARD" ? "CARD" : "UPI",
         hint: shown.displayHint,
         limitPaise: shown.maxAmountPaise,

@@ -121,6 +121,9 @@ export const SEND_SELECT = {
     status: true,
     kind: true,
     source: true,
+    // A confirmed booking's draft is the customer's to be sent (DEC-297);
+    // a pay-now hold's is not.
+    booking: { select: { status: true } },
     orderId: true,
     // A renewal stays payable online on any plan (`online-payments-plan.ts`).
     subscriptionId: true,
@@ -249,7 +252,9 @@ function notFound(): never {
 /** Owed, or a draft that will be once issued: the paper a pay link is for. */
 function sendable(row: SendRow): boolean {
     if (row.orderId || row.kind === "CREDIT_NOTE") return false;
-    if (row.status === "DRAFT") return row.source !== "BOOKING";
+    if (row.status === "DRAFT") {
+        return row.source !== "BOOKING" || row.booking?.status === "CONFIRMED";
+    }
     return row.status === "ISSUED";
 }
 

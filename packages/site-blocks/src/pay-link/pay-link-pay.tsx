@@ -15,16 +15,19 @@ import {
 } from "../booking-flow/hosted-checkout";
 import { phoneText } from "../lib/phone";
 import { cn } from "../lib/utils";
-import { STANDING_POLL_MS, STANDING_POLL_TRIES } from "../shop/checkout-sheet";
+import {
+    STANDING_POLL_MS,
+    STANDING_POLL_TRIES,
+} from "../shop/checkout-helpers";
 
 /**
  * Paying from a pay link (an invoice's `/pay/<token>`, an order's
  * `/pay/o/<token>`): the Pay button, the business's own provider window,
  * and where the payment stands, in the customer's words.
  *
- * It is the bag's way of paying (`shop/checkout-sheet.tsx`), on a page
- * instead of a sheet. Pay asks the site's server to start the payment (the
- * amount is the server's, from the invoice or the order), then opens the
+ * It pays the way `/checkout` does (`shop/look-checkout.tsx`). Pay asks
+ * the site's server to start the payment (the amount is the server's, from
+ * the invoice or the order), then opens the
  * provider's window on the handoff that comes back, through the one shared
  * helper (`openProviderCheckout`). What the window says is only a hint:
  * "paid" there starts asking the server to read the page again, and the

@@ -1,4 +1,5 @@
 import type { ProductPageData, ShopListingCard } from "@saroh/site-blocks";
+import { hasValidCardExtras } from "@saroh/site-blocks";
 
 /**
  * The public catalogue's answers (round-2 G11), and the checks that narrow
@@ -68,7 +69,9 @@ function isCard(v: unknown): v is ShopListingCard {
         // Where Add another stops (UX-058); an older API sends none.
         (v.bagLeft === undefined ||
             v.bagLeft === null ||
-            typeof v.bagLeft === "number")
+            typeof v.bagLeft === "number") &&
+        // Quick-add sizes and pre-order (plan U6); an older API sends none.
+        hasValidCardExtras(v)
     );
 }
 

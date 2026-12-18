@@ -11,7 +11,7 @@ import type {
     PaymentProviderName,
     PaymentWebhookSetup,
 } from "./service";
-import { lastUpdateLine, webhookFor } from "./webhook";
+import { lastUpdateLine, NO_UPDATES_YET, webhookFor } from "./webhook";
 
 /**
  * Where the email prompt's Connect jumps to on Settings › Integrations: the
@@ -83,6 +83,18 @@ export interface ProviderEntry {
      * ("Add key id", "Add webhook secret"); `null` otherwise.
      */
     fix: string | null;
+    /**
+     * The fix is the webhook secret alone, so its button opens the webhook
+     * sheet, not the keys.
+     */
+    fixesWebhook?: boolean;
+    /** A line after the note that goes somewhere else: where a location picks its provider. */
+    noteLink?: { label: string; href: string } | null;
+    /**
+     * Beside `update` while no payment update has arrived: what opens the
+     * webhook sheet ("Check the webhook in Razorpay"). `null` otherwise.
+     */
+    checkWebhook?: string | null;
     /**
      * A connected payment provider's webhook, in words: when a payment
      * update last arrived, or that none has yet (DEC-063). `null` when
@@ -282,6 +294,8 @@ const modeOf = (key: string) =>
 export function stripeKeyProblems(
     keys: StripeKeys,
     tried: boolean,
+    /** A secret is already saved: an empty one keeps it, so it isn't asked for. */
+    secretKept = false,
 ): Partial<Record<keyof StripeKeys, string>> {
     const out: Partial<Record<keyof StripeKeys, string>> = {};
     const pk = keys.publishable.trim();
@@ -301,7 +315,7 @@ export function stripeKeyProblems(
     } else if (!out.publishable && pk && modeOf(pk) !== modeOf(rk)) {
         out.restricted = `The publishable key is a ${modeOf(pk)} key and the restricted key is a ${modeOf(rk)} key. Use two test keys or two live keys.`;
     }
-    if (wh ? !STRIPE_WEBHOOK_SECRET.test(wh) : tried) {
+    if (wh ? !STRIPE_WEBHOOK_SECRET.test(wh) : tried && !secretKept) {
         out.webhookSecret = wh
             ? "That isn't a webhook signing secret. It starts whsec_."
             : "Enter the webhook signing secret. It starts whsec_.";
@@ -409,7 +423,9 @@ export function buildProvidersView(input: ProviderRowsInput): ProvidersView {
                     continue;
                 view.available.push({
                     ...availablePayment(provider),
-                    lock: input.locks?.payments ?? null,
+                    lock:
+                        input.locks?.payments ??
+                        paymentAccountsLock(input, provider),
                 });
             }
         } else view.unread.push("payments");
@@ -467,6 +483,9 @@ function paymentEntry(
     const stores = input.checkout
         .filter((s) => s.provider === p.provider)
         .map((s) => s.name);
+    const hook = webhookFor(input.webhooks, p.provider);
+    const update = live ? lastUpdateLine(hook, input.now ?? new Date()) : null;
+    const fixesWebhook = noSecret && !refused && !noKey;
     return {
         key: `payments:${p.provider}`,
         name: providerName(p.provider),
@@ -494,16 +513,30 @@ function paymentEntry(
                 : lacking
                   ? "Enter keys again"
                   : null,
-        update: live
-            ? lastUpdateLine(
-                  webhookFor(input.webhooks, p.provider),
-                  input.now ?? new Date(),
-              )
-            : null,
-        refs:
-            live && p.publicKey?.trim()
-                ? [{ label: "Public key", code: p.publicKey.trim() }]
-                : [],
+        fixesWebhook,
+        // Connected and working, but no location charges through it yet.
+        noteLink:
+            live && !attention && stores.length === 0
+                ? {
+                      label: "Choose it under Sell › Locations",
+                      href: LOCATION_PAYMENTS_HREF,
+                  }
+                : null,
+        update,
+        checkWebhook:
+            update === NO_UPDATES_YET
+                ? `Check the webhook in ${providerName(p.provider)}`
+                : null,
+        refs: live
+            ? [
+                  ...(p.publicKey?.trim()
+                      ? [{ label: "Public key", code: p.publicKey.trim() }]
+                      : []),
+                  ...(hook?.url
+                      ? [{ label: "Webhook address", code: hook.url }]
+                      : []),
+              ]
+            : [],
         manageHref: live ? dashboardFor(p.provider) : null,
         target: live ? { kind: "payments", provider: p.provider } : null,
         setup: { kind: "payments", provider: p.provider },
@@ -512,13 +545,33 @@ function paymentEntry(
         // the plan's to allow, as the API asks it (UX-017).
         lock: live
             ? null
-            : input.locks
-              ? input.locks.paymentsAgain === undefined
-                  ? input.locks.payments
-                  : input.locks.paymentsAgain
-              : null,
+            : ((input.locks
+                  ? input.locks.paymentsAgain === undefined
+                      ? input.locks.payments
+                      : input.locks.paymentsAgain
+                  : null) ?? paymentAccountsLock(input, p.provider)),
     };
 }
+
+/**
+ * The plan's cap on payment accounts connected at once (DEC-091), for a
+ * provider not connected now: locked while the others fill it, as the
+ * API's connect refuses. One already connected is never locked.
+ */
+function paymentAccountsLock(
+    input: ProviderRowsInput,
+    provider: string,
+): ConnectLock | null {
+    const cap = input.locks?.paymentAccounts;
+    if (!cap || !input.payments) return null;
+    const others = input.payments.filter(
+        (p) => p.status === "CONNECTED" && p.provider !== provider,
+    ).length;
+    return others >= cap.limit ? cap.lock : null;
+}
+
+/** Sell › Locations on its Payments tab, where a location picks its provider. */
+const LOCATION_PAYMENTS_HREF = "/commerce/locations?section=payments";
 
 /** What the key a checkout opens with is called, in its provider's words. */
 function keyName(provider: PaymentProviderName): string {

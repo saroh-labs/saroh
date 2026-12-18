@@ -49,6 +49,25 @@ describe("templateRendersAllowed", () => {
         ).toBe(true);
     });
 
+    it("refuses on the production root domain with VERCEL_ENV unset, and allows dev", () => {
+        for (const apex of ["saroh.app", "Saroh.App."]) {
+            expect(
+                templateRendersAllowed({
+                    ...on,
+                    rootDomain: apex,
+                    host: "saroh.app",
+                }),
+            ).toBe(false);
+        }
+        expect(
+            templateRendersAllowed({
+                ...on,
+                rootDomain: "saroh.dev",
+                host: "saroh.dev",
+            }),
+        ).toBe(true);
+    });
+
     it("refuses with no host or no apex to compare with", () => {
         expect(templateRendersAllowed({ ...on, host: null })).toBe(false);
         expect(templateRendersAllowed({ ...on, host: "" })).toBe(false);

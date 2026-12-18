@@ -80,6 +80,9 @@ export class OrdersV1Controller {
         @Body(new ZodContractPipe(createOrderBody)) body: CreateOrderBody,
     ): Promise<OrderView> {
         authorize(ctx, "order:create");
+        // Naming a customer who exists reads them back on the order, so the
+        // key needs that too (L3-2): the service asks only its creator.
+        if (body.contactId) authorize(ctx, "contact:read");
         return once(this.idempotency, req, ctx, body, async () => {
             const storeId = body.storefrontId
                 ? await storefrontOf(ctx.organizationId, body.storefrontId)

@@ -246,6 +246,30 @@ describe("BookingsService — Service management authz + isolation", () => {
         expect(serviceCreate).not.toHaveBeenCalled();
     });
 
+    it("refuses a service priced in a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        const orgFind = prisma.organization.findUnique as jest.Mock;
+        orgFind.mockResolvedValueOnce(india);
+        await expect(
+            new BookingsService().createService(ctx(), {
+                name: "X",
+                durationMinutes: 30,
+                timezone: "UTC",
+                currency: "USD",
+            }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(serviceCreate).not.toHaveBeenCalled();
+
+        serviceFindUnique.mockResolvedValue({ ...SERVICE, currency: "INR" });
+        orgFind.mockResolvedValueOnce(india);
+        await expect(
+            new BookingsService().updateService(ctx(), "svc_1", {
+                currency: "ZZ",
+            }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(prisma.service.update).not.toHaveBeenCalled();
+    });
+
     it("getService 404s a cross-tenant service (no 403 probe)", async () => {
         const service = new BookingsService();
         serviceFindUnique.mockResolvedValue({
@@ -306,6 +330,8 @@ describe("BookingsService — bookings management", () => {
             status: "CANCELLED",
             money: { refund: null, kept: null },
             told: true,
+            // Its link or draft (none here; the mock counts one) went with it.
+            retired: true,
         });
         expect(jobCreate.mock.calls[0][0].data).toMatchObject({
             organizationId: "org_SVC",
@@ -411,6 +437,37 @@ describe("BookingsService — bookings management", () => {
         expect(tables.indexOf("Booking")).toBeGreaterThan(
             tables.indexOf("Invoice"),
         );
+    });
+
+    it("cancelBooking closes the open checkouts of a pay link or customer's draft it retired (DEC-297)", async () => {
+        const invoiceUpdateMany = (
+            prisma as unknown as { invoice: { updateMany: jest.Mock } }
+        ).invoice.updateMany;
+        const confirmed = {
+            id: "bk_1",
+            organizationId: "org_SVC",
+            status: "CONFIRMED",
+        };
+        bookingFindUnique.mockResolvedValue(confirmed);
+        bookingUpdate.mockResolvedValue({ ...confirmed, status: "CANCELLED" });
+        eventCreate.mockResolvedValue({ id: "ev_cancel" });
+        const cancelHoldIntents = jest.fn().mockResolvedValue(undefined);
+        const service = new BookingsService(undefined, {
+            cancelHoldIntents,
+        } as never);
+
+        await service.cancelBooking(ctx(), "bk_1");
+        expect(cancelHoldIntents).toHaveBeenCalledWith("bk_1");
+
+        // Nothing retired: nothing to close.
+        cancelHoldIntents.mockClear();
+        invoiceUpdateMany.mockResolvedValue({ count: 0 });
+        try {
+            await service.cancelBooking(ctx(), "bk_1");
+            expect(cancelHoldIntents).not.toHaveBeenCalled();
+        } finally {
+            invoiceUpdateMany.mockResolvedValue({ count: 1 });
+        }
     });
 
     it("cancelBooking re-reads under the lock: a cancel that lost the race writes nothing", async () => {
@@ -2483,7 +2540,11 @@ describe("money paid online when a booking is cancelled (E8, DEC-051)", () => {
     const IN_TIME = new Date("2026-07-19T08:00:00Z");
     const LATE = new Date("2026-07-20T01:00:00Z");
     const sendAutomaticRefund = jest.fn();
-    const payments = { sendAutomaticRefund } as unknown as PaymentsService;
+    const payments = {
+        sendAutomaticRefund,
+        // A link retired with the cancel has its checkouts closed (DEC-297).
+        cancelHoldIntents: jest.fn(),
+    } as unknown as PaymentsService;
     const booking = {
         id: "bk_1",
         organizationId: "org_SVC",

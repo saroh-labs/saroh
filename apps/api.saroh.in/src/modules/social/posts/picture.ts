@@ -8,6 +8,7 @@ import type { MediaService } from "../../media/media.service";
 import type { MediaStorages } from "../../media/object-storage.provider";
 import { renderPhotoJpeg } from "../../share-posts/cards/card-renderer";
 import type { PublicShareService } from "../../share-posts/public-share.service";
+import { siteNotLive } from "./site-not-live";
 
 /** What Saroh draws for a post. */
 export interface PictureInput {
@@ -74,7 +75,7 @@ export async function drawAndStore(
             });
         }
     } catch (error) {
-        if (error instanceof NotFoundException) throw notPublic(input);
+        if (error instanceof NotFoundException) throw await notPublic(input);
         throw error;
     }
     const imageKey = buildObjectKey({
@@ -90,17 +91,18 @@ export async function drawAndStore(
     return { imageKey, imageUrl: deps.storage.getPublicUrl(imageKey) };
 }
 
-function notPublic(input: PictureInput): ConflictException {
+async function notPublic(input: PictureInput): Promise<ConflictException> {
     if (input.picture === "photo") {
         return new ConflictException({
             message: "That photo isn't ready in your media. Pick another.",
             details: { code: "SOCIAL_PHOTO_MISSING" },
         });
     }
+    if (!ITEM_KINDS.has(input.sourceKind)) {
+        return siteNotLive(input.organizationId);
+    }
     return new ConflictException({
-        message: ITEM_KINDS.has(input.sourceKind)
-            ? "Publish it first. A draft has no public page."
-            : "Your website isn't live yet. Put it live first: posts link to it.",
+        message: "Publish it first. A draft has no public page.",
         details: { code: "SOCIAL_NOT_PUBLIC" },
     });
 }

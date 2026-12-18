@@ -61,6 +61,29 @@ function isPaid(v: unknown): boolean {
     );
 }
 
+/** Still to pay (U13): a decimal amount; absent from an older API. */
+export function isDue(v: unknown): boolean {
+    return (
+        v === undefined ||
+        v === null ||
+        (isRecord(v) &&
+            isString(v.amount) &&
+            /^\d+(\.\d{1,2})?$/.test(v.amount) &&
+            isString(v.currency))
+    );
+}
+
+/** The video link (U13): https only, so a page never links elsewhere. */
+export function isMeetingUrl(v: unknown): boolean {
+    if (v === undefined || v === null) return true;
+    if (!isString(v)) return false;
+    try {
+        return new URL(v).protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
 function isTerms(v: unknown): v is AccountCancelTerms {
     return (
         isRecord(v) &&
@@ -92,7 +115,11 @@ export function isBookingRow(v: unknown): v is AccountBookingRow {
         isBoolean(v.cancelledLate) &&
         (v.move === null || isMove(v.move)) &&
         (v.cancel === null || isTerms(v.cancel)) &&
-        isPaid(v.paid)
+        isPaid(v.paid) &&
+        isDue(v.due) &&
+        isMeetingUrl(v.meetingUrl) &&
+        // "Pay ₹X" (owner, 10 Dec): absent from an older API.
+        (v.payOnline === undefined || isBoolean(v.payOnline))
     );
 }
 

@@ -3,6 +3,9 @@ import { pendingChangeCount } from "@/lib/sites/pending";
 import type { SiteSummary } from "@/lib/sites/service";
 import type { SiteStateTone } from "@/lib/sites/site-state";
 
+/** The status while the business uses its own website (DEC-296 B). */
+export const OWN_WEBSITE_STATUS = "Not shown · you use your own website";
+
 /**
  * A site's status in the Website area's words (RULES §1, plan
  * 2026-11-18-001 U3): "Live", "Live · 2 changes waiting", "Not live yet".
@@ -22,8 +25,17 @@ export function siteStatus(
         | "pendingChanges"
         | "hasUnpublishedChanges"
     >,
-    { reader = false }: { reader?: boolean } = {},
+    {
+        reader = false,
+        ownWebsite = false,
+    }: {
+        reader?: boolean;
+        /** "Use my own website" is on (DEC-296 B): served nowhere. */
+        ownWebsite?: boolean;
+    } = {},
 ): { label: string; tone: SiteStateTone; waiting: number } {
+    if (ownWebsite)
+        return { label: OWN_WEBSITE_STATUS, tone: "draft", waiting: 0 };
     if (!site.currentPublicationId) {
         return { label: "Not live yet", tone: "draft", waiting: 0 };
     }

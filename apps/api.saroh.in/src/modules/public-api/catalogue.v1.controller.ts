@@ -179,6 +179,12 @@ export class CatalogueV1Controller {
                     ...(body.status !== undefined
                         ? { status: productStatus.in(body.status) }
                         : {}),
+                    ...(body.preOrder !== undefined
+                        ? { preOrder: body.preOrder }
+                        : {}),
+                    ...(body.preOrderShipsFrom !== undefined
+                        ? { preOrderShipsFrom: body.preOrderShipsFrom }
+                        : {}),
                 };
                 await this.products.patchIn(
                     await this.products.access.edit(

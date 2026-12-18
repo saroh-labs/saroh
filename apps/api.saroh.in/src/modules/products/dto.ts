@@ -145,6 +145,23 @@ class ProductSectionFields {
     @IsBoolean()
     madeHere?: boolean;
 
+    /**
+     * Takes pre-orders (KTD-6): an option with nothing left can still be
+     * ordered and paid; its stock goes short.
+     */
+    @IsOptional()
+    @IsBoolean()
+    preOrder?: boolean;
+
+    /** The day a pre-order ships from, YYYY-MM-DD; "" or null clears it. */
+    @IsOptional()
+    @Transform(nullableTrim)
+    @ValidateIf((_o, v) => v !== null)
+    @Matches(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, {
+        message: "A date like 2027-01-31",
+    })
+    preOrderShipsFrom?: string | null;
+
     @IsOptional()
     @Transform(nullableTrim)
     @ValidateIf((_o, v) => v !== null)

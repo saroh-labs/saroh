@@ -24,6 +24,7 @@ export const metadata = entry ? pageMetadata(entry) : {};
  */
 export default function WebsiteTemplatesPage() {
     if (!entry || featuresOff().includes("templates")) notFound();
+    // What a new site can start from: Complete only (DEC-295).
     const templates = galleryTemplates();
     return (
         <>

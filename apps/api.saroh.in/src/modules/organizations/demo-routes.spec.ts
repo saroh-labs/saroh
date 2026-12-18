@@ -42,6 +42,7 @@ const ASKS: Record<string, How> = {
     "DELETE public/site-accounts/sessions": SESSION,
     // The customer's account.
     "PATCH public/site-accounts/me": SESSION,
+    "PATCH public/site-accounts/me/name": SESSION,
     "PATCH public/site-accounts/me/notifications": SESSION,
     "POST public/site-accounts/me/email": SESSION,
     "POST public/site-accounts/me/email/code": SESSION,
@@ -57,6 +58,7 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/bookings": SESSION,
     "POST public/site-accounts/me/bookings/:ref/cancel": SESSION,
     "POST public/site-accounts/me/bookings/:ref/move": SESSION,
+    "POST public/site-accounts/me/bookings/:ref/pay": SESSION,
     "POST public/site-accounts/me/treatments/:orderRef/visits": SESSION,
     "POST public/site-accounts/waitlist": SESSION,
     "POST public/site-accounts/waitlist/leave": SESSION,

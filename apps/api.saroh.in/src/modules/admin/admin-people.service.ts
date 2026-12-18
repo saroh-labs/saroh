@@ -664,6 +664,13 @@ export class AdminPeopleService {
         if (!invitation) {
             throw new NotFoundException("That invitation is no longer open.");
         }
+        // Making someone an Owner takes two staff (OwnerChangeRequest); one
+        // can't revive a lapsed Owner invitation instead (review L4-3).
+        if (invitation.role === "OWNER") {
+            throw new ForbiddenException(
+                "An Owner invitation can't be sent again from here. Ask the business to invite them, or change the role with a second staff member.",
+            );
+        }
         await this.members.invite(
             operatorContext(input.staff, input.organizationId),
             {

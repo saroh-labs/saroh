@@ -236,7 +236,7 @@ export async function confirmTokenCheckout(
         outcome.outcome === "APPLIED" ||
         outcome.outcome === "ALREADY_APPLIED"
     ) {
-        await afterBillCaptured(bill.id, now);
+        await afterBillCapturedOrRaise(bill.id, now);
     }
 
     // 6.
@@ -397,8 +397,8 @@ export async function queueCommission(
  *    a one-time bill within the step leaves the current token renewing.
  */
 /**
- * `afterBillCaptured` for a path that won't run it again (webhook, LOOK,
- * reconcile): never throws; a failure is one Needs-action row and one
+ * `afterBillCaptured` after a payment is applied (webhook, LOOK,
+ * reconcile, both confirms): never throws; a failure is one Needs-action row and one
  * alert per bill, so a second bill failing is never hidden by the first.
  */
 export async function afterBillCapturedOrRaise(

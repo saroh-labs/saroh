@@ -176,7 +176,12 @@ export async function resolveTestRelease(
                         organizationId: true,
                         subdomain: true,
                         deletedAt: true,
-                        organization: { select: { lifecycleStatus: true } },
+                        organization: {
+                            select: {
+                                lifecycleStatus: true,
+                                usesOwnWebsite: true,
+                            },
+                        },
                     },
                 },
             },
@@ -188,6 +193,8 @@ export async function resolveTestRelease(
         site.deletedAt ||
         // Offline with its business (#921).
         !publicSiteOnline(site.organization.lifecycleStatus) ||
+        // "Use my own website" (DEC-296 B): served on no host.
+        site.organization.usesOwnWebsite ||
         release.siteId !== site.id ||
         release.publication.siteId !== site.id ||
         // Never anything but the frozen TEST row (R12).

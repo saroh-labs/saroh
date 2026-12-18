@@ -75,8 +75,10 @@ export function Rows({
     const many = (page.storefronts?.length ?? 0) > 1;
     return (
         <ListTable>
-            <div className="sm:overflow-x-auto">
-                <div className="sm:min-w-[620px]">
+            {/* Sideways only where the columns can't fit; from lg they
+                do, and the head sticks to the page. */}
+            <div className="sm:max-lg:overflow-x-auto sm:max-lg:[--sticky-top:0px]">
+                <div className="sm:max-lg:min-w-[620px]">
                     <ListTableHead className={cn("hidden gap-3 sm:grid", cols)}>
                         <span data-ph-unmask="">Name</span>
                         <span data-ph-unmask="">Phone</span>

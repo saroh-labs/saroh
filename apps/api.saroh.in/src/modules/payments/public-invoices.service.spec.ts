@@ -599,6 +599,41 @@ describe("PublicInvoicesService.read", () => {
         expect(invoiceFindFirst.mock.calls[0][0].select.sellerName).toBe(true);
     });
 
+    it("shows a confirmed booking's draft the customer asked to pay as owed, with no number yet (DEC-297)", async () => {
+        invoiceFindFirst.mockResolvedValue({
+            ...STORED,
+            status: "DRAFT",
+            number: null,
+            issuedAt: null,
+            dueAt: null,
+            source: "BOOKING",
+            booking: { status: "CONFIRMED" },
+        });
+        const view = await makeService().service.read(TOKEN);
+        expect(view).toMatchObject({
+            number: null,
+            issuedAt: null,
+            status: "ISSUED",
+            leftToPay: "1400.00",
+        });
+    });
+
+    it.each([
+        ["a pay-now hold's", "PENDING"],
+        ["a cancelled booking's", "CANCELLED"],
+    ])("is a 404 for %s draft", async (_label, bookingStatus) => {
+        invoiceFindFirst.mockResolvedValue({
+            ...STORED,
+            status: "DRAFT",
+            number: null,
+            source: "BOOKING",
+            booking: { status: bookingStatus },
+        });
+        await expect(makeService().service.read(TOKEN)).rejects.toBeInstanceOf(
+            NotFoundException,
+        );
+    });
+
     it.each([
         ["an unknown token", "not-a-real-token"],
         ["a rotated or revoked token", mintPayToken().token],
@@ -1032,6 +1067,22 @@ describe("PublicInvoicesService.createIntent — a pay-now hold (U19)", () => {
             ConflictException,
         );
         expect(fake.calls).toHaveLength(0);
+    });
+
+    it("pays a confirmed booking's draft the customer asked to pay, with no hold window (DEC-297)", async () => {
+        const { service, fake } = makeService();
+        invoiceFindFirst.mockResolvedValue({
+            ...HOLD_DRAFT,
+            subscriptionId: null,
+            booking: { status: "CONFIRMED", holdExpiresAt: null },
+        });
+        providerFindFirst.mockResolvedValue(connectedRow());
+        intentCreate.mockResolvedValue({ id: "pi_1" });
+
+        const result = await service.createIntent(TOKEN, {});
+
+        expect(fake.calls[0]?.amountCents).toBe(80000);
+        expect(result.amountCents).toBe(80000);
     });
 
     it("still refuses a hand-written draft", async () => {

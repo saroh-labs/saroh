@@ -34,7 +34,8 @@ jest.mock("@saroh/database", () => {
     };
 });
 jest.mock("../stores/currency", () => ({
-    businessCurrency: jest.fn().mockResolvedValue("INR"),
+    assertCurrencyAllowed: jest.fn(),
+    currencyForNew: jest.fn().mockResolvedValue("INR"),
 }));
 
 import { ForbiddenException } from "@nestjs/common";

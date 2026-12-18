@@ -55,7 +55,7 @@ export function ProfileRows({
 }) {
     const router = useRouter();
     const { data: session } = authClient.useSession();
-    const currentToken = session?.session.token;
+    const currentId = session?.session.id;
     const [open, setOpen] = useState<Open | null>(null);
     const [phone, setPhone] = useState({
         e164: phoneE164,
@@ -117,9 +117,13 @@ export function ProfileRows({
         </Button>
     );
 
-    async function signOutDevice(token: string): Promise<string | null> {
+    async function signOutDevice(id: string): Promise<string | null> {
+        // By id: the list carries no tokens (LA-5, `@saroh/auth` session-list).
         const { error } = await settle(() =>
-            authClient.revokeSession({ token }),
+            authClient.$fetch("/revoke-session-by-id", {
+                method: "POST",
+                body: { id },
+            }),
         );
         if (error)
             return authFailureCopy(
@@ -253,7 +257,7 @@ export function ProfileRows({
                                 in.
                             </Absent>
                         ) : sessions ? (
-                            devicesLine(sessions, currentToken)
+                            devicesLine(sessions, currentId)
                         ) : sessionsFailed ? (
                             <Absent>Couldn&apos;t load</Absent>
                         ) : (
@@ -327,7 +331,7 @@ export function ProfileRows({
                 open={open === "devices"}
                 sessions={sessions}
                 failed={sessionsFailed}
-                currentToken={currentToken}
+                currentId={currentId}
                 onClose={close}
                 onSignOut={signOutDevice}
                 onSignOutOthers={signOutOthers}

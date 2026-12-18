@@ -232,7 +232,10 @@
   `resolveContact(tx, contactId, organizationId)` in its transaction and
   writes against the returned id; its `FOR SHARE` waits on the merge's
   `FOR UPDATE`, so the write lands before the merge (and is moved) or after
-  it (on the survivor). Lists and search leave tombstones out
+  it (on the survivor). A transaction that goes on to update the contact row
+  itself (a name or a phone filled in) calls `resolveContactForWrite`
+  instead, and only when there is something to fill: two writers that both
+  held the share lock deadlocked on its upgrade (40P01). Lists and search leave tombstones out
   (`mergedIntoId: null`). Every relation to `Contact` needs a rule in
   `merge-plan.ts` `MERGE_RULES`; `merge.relations.spec.ts` fails a new one
   without.

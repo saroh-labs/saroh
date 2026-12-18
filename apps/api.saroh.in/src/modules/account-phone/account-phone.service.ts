@@ -574,21 +574,21 @@ export class AccountPhoneService {
             reason = "transport_error";
         }
         // Signing in, nobody sees a failed send: Saroh counts it instead.
-        await this.health.sent(messageId);
+        // Adding a phone, a code Meta later fails spends no limit (DEC-300).
+        await this.health.sent(
+            messageId,
+            Date.now(),
+            account ? undefined : eventId,
+        );
         if (reason) await this.health.failed(reason);
         if (reason) {
             this.blocked("start", `whatsapp_${reason}`, keys);
             // Signing in, the failure must look like an unknown number: the
             // cooldown holds and the saved row stands as a decoy (02 A-1, A-2).
             if (!account) {
-                // Not on WhatsApp is the number's; anything else was ours and
-                // counts toward no limit (owner, 24 Nov).
-                await releaseStart(
-                    eventId,
-                    reason === "not_on_whatsapp"
-                        ? `whatsapp_${reason}`
-                        : `${OUR_FAILURE}whatsapp_${reason}`,
-                );
+                // Only a code that arrived counts; a failed send spends only
+                // the backstop (owner, 24 Nov; DEC-300 for not on WhatsApp).
+                await releaseStart(eventId, `${OUR_FAILURE}whatsapp_${reason}`);
             }
             throw new UnprocessableEntityException({
                 message: "Couldn't send on WhatsApp. Try SMS instead.",

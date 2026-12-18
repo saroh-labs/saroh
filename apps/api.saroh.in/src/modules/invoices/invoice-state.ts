@@ -135,11 +135,23 @@ export type InvoiceSource = (typeof INVOICE_SOURCES)[number];
  * So is a plan a customer is joining online (G20): a source SUBSCRIPTION
  * draft with no number. A period's invoice the desk or the renewal job
  * issues always has a number.
+ *
+ * A draft on a confirmed booking is not a hold but the customer's ask to
+ * pay from their account (DEC-297): the business's draft, kept in.
  */
 export const NOT_A_BOOKING_HOLD = {
     NOT: {
-        source: { in: ["BOOKING", "PACK", "SUBSCRIPTION"] },
         number: null,
+        OR: [
+            { source: { in: ["PACK", "SUBSCRIPTION"] } },
+            // A confirmed booking's draft, made when the customer asked to
+            // pay from their account (DEC-297), is the business's draft:
+            // listed, and issued or sent like any other.
+            {
+                source: "BOOKING",
+                NOT: { booking: { is: { status: "CONFIRMED" } } },
+            },
+        ],
     },
 } satisfies Prisma.InvoiceWhereInput;
 

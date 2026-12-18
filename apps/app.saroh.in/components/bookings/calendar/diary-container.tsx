@@ -146,6 +146,7 @@ export function DiaryContainer({
                 timezone={timezone}
                 calendar={data?.calendar ?? null}
                 staff={data?.staff ?? null}
+                team={data?.team}
                 services={services}
                 rules={rules}
                 notices={notices}

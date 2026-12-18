@@ -46,6 +46,7 @@ jest.mock("@saroh/database", () => {
         // The student's notice (U17): the COURSE switch, and its job.
         customerNoticeSetting: { findUnique: jest.fn() },
         job: { create: jest.fn() },
+        organization: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     // Making a course is one transaction with its first price history
     // entry: the specs read the create off either client.
@@ -69,6 +70,8 @@ jest.mock("@saroh/database", () => {
             // A course's price history, as its page reads it.
             auditEvent: { findMany: jest.fn() },
             user: { findMany: jest.fn() },
+            // The edition's currencies (no row: nothing refused).
+            organization: { findUnique: jest.fn().mockResolvedValue(null) },
             $transaction: jest.fn(
                 (fn: (t: typeof tx) => unknown, _opts?: unknown) => fn(tx),
             ),
@@ -614,6 +617,33 @@ describe("making and changing a course", () => {
         await expect(
             service.update(owner, "course_1", { serviceId: "svc_2" }),
         ).rejects.toThrow("stays on the service it was made for");
+    });
+
+    it("refuses a currency the business's edition can't sell in", async () => {
+        const india = { edition: "INDIA", currency: "INR" };
+        db.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.create(owner, {
+                serviceId: "svc_1",
+                name: "Wheel",
+                price: "8000",
+                seats: 4,
+                currency: "USD",
+            }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(db.course!.create).not.toHaveBeenCalled();
+        tx.course!.findFirst!.mockResolvedValue({
+            currency: "INR",
+            serviceId: "svc_1",
+            status: "OPEN",
+            service: { capacity: 10 },
+            _count: { sessions: 8, enrollments: 0 },
+        });
+        tx.organization!.findUnique!.mockResolvedValueOnce(india);
+        await expect(
+            service.update(owner, "course_1", { currency: "ZZZ" }),
+        ).rejects.toThrow("Your business sells in INR");
+        expect(tx.course!.update).not.toHaveBeenCalled();
     });
 
     it("will not archive while people are still booked on sessions to come", async () => {

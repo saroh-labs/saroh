@@ -24,7 +24,8 @@ import type { BillingProviderFactory } from "../providers/billing-provider.port"
 import { BILLING_PROVIDER_FACTORY } from "../providers/billing-provider.port";
 import { firstFullCycleStart } from "./bill-emails";
 import { emailOnceInTx } from "./bill-to-pay";
-import { noteTokenReadInTx, TOKEN_PROVIDER } from "./tokens";
+import { applyTokenEventInTx } from "./token-events";
+import { TOKEN_PROVIDER } from "./tokens";
 
 export const BILLING_RENEWAL_WARNINGS_TYPE = "billing.renewal.warnings";
 export const RENEWAL_WARNINGS_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -126,7 +127,9 @@ export class RenewalWarningsHandler {
                               .catch(() => null)
                         : null;
                 const sent = await prisma.$transaction(async (tx) => {
-                    if (read) await noteTokenReadInTx(tx, card.id, read, now);
+                    if (read) {
+                        await applyTokenEventInTx(tx, card.id, read, now, now);
+                    }
                     const fresh = await tx.sarohMandate.findUniqueOrThrow({
                         where: { id: card.id },
                     });

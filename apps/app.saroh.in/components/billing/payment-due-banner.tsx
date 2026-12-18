@@ -1,10 +1,14 @@
 import { Button } from "@saroh/ui/button";
+import { IconButton } from "@saroh/ui/icon-button";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { Notice } from "@saroh/ui/notice";
+import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { ViewerDate } from "@/components/shared/dates/viewer-date";
 import type { BillingAccessView } from "@/lib/billing/access";
+import { closeBannerAction } from "@/lib/saroh-billing/banner-closed-actions";
 import { plansShown } from "@/lib/saroh-billing/plans-shown";
 import type { TokenBanner } from "@/lib/saroh-billing/token-view";
 
@@ -71,11 +75,19 @@ function BillBanner({
     why,
     words,
     action,
+    closeKey,
+    closed: closedOnAccount,
     at,
 }: TokenBanner & { at: "desk" | "phone" }) {
     const href = action === "pay" ? PAY_DUE_HREF : SET_UP_HREF;
     // On Plan and billing itself a plain hash link fires hashchange, which opens the sheet.
     const here = usePathname() === href.split("#")[0];
+    const closed = useClosed(
+        why === "cardExpiring" ? (closeKey ?? words) : null,
+        why === "cardExpiring" ? (closeKey ?? null) : null,
+        Boolean(closedOnAccount),
+    );
+    if (closed.gone) return null;
     return (
         <Notice
             tone="warning"
@@ -107,7 +119,85 @@ function BillBanner({
                         </IntentLink>
                     )}
                 </Button>
+                {closed.close ? (
+                    <IconButton
+                        label="Close"
+                        size="sm"
+                        variant="ghost"
+                        className="shrink-0"
+                        icon={<X />}
+                        onClick={closed.close}
+                    />
+                ) : null}
             </div>
         </Notice>
     );
+}
+
+const CLOSED_PREFIX = "saroh:billing:banner-closed:";
+const CLOSED_EVENT = "saroh:billing:banner-closed";
+
+/** The browser storage key for a closable banner, or null when it can't be closed. */
+export function closedKey(id: string | null): string | null {
+    return id ? CLOSED_PREFIX + id : null;
+}
+
+/**
+ * The card-expiry banner, once closed, stays closed for the person on
+ * every device (DEC-290). Keyed by the card and its renewal day
+ * (`account`), so a new card or a later renewal shows it again; an API
+ * from before the key leaves only its words, kept in this browser.
+ *
+ * Closing hides it here at once (browser storage, or for this visit when
+ * storage refuses), then keeps it on the account. Whenever it is closed
+ * here but the account doesn't say so (a write that failed, a close from
+ * before the API), the write is tried again, quietly: the banner is a
+ * reminder, and a failed write must never put it back or raise an error.
+ */
+function useClosed(
+    id: string | null,
+    account: string | null,
+    closedOnAccount: boolean,
+) {
+    const key = closedKey(id);
+    const [here, setHere] = useState(false);
+    const kept = useSyncExternalStore(
+        subscribeClosed,
+        () => (key ? readClosed(key) : false),
+        () => false,
+    );
+    const closedHere = kept || here;
+    useEffect(() => {
+        if (!closedHere || !account || closedOnAccount) return;
+        closeBannerAction(account).catch(() => undefined);
+    }, [closedHere, account, closedOnAccount]);
+    if (!key) return { gone: false, close: null };
+    return {
+        gone: closedOnAccount || closedHere,
+        close: () => {
+            try {
+                window.localStorage.setItem(key, "1");
+                window.dispatchEvent(new Event(CLOSED_EVENT));
+            } catch {
+                setHere(true);
+            }
+        },
+    };
+}
+
+function readClosed(key: string): boolean {
+    try {
+        return window.localStorage.getItem(key) === "1";
+    } catch {
+        return false;
+    }
+}
+
+function subscribeClosed(change: () => void) {
+    window.addEventListener(CLOSED_EVENT, change);
+    window.addEventListener("storage", change);
+    return () => {
+        window.removeEventListener(CLOSED_EVENT, change);
+        window.removeEventListener("storage", change);
+    };
 }

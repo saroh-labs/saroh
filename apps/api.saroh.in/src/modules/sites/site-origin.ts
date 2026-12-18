@@ -8,7 +8,8 @@ import { domainPlan } from "../billing/domain-plan.service";
  * Where a business's own site lives, as `https://host` with no trailing
  * slash (round-2 D12): its verified custom domain when it has one, else its
  * platform subdomain on the renderer's apex (`northwind.saroh.app`). Null
- * when the business has no published site. While its plan has paused the
+ * when the business has no published site, or uses its own website
+ * (DEC-296 B). While its plan has paused the
  * domain (DEC-139) the Saroh address is the one given: the domain would
  * only send the customer on to it.
  *
@@ -29,8 +30,10 @@ export async function siteOriginOf(
             ...(opts.siteId ? { id: opts.siteId } : {}),
             deletedAt: null,
             currentPublicationId: { not: null },
+            // "Use my own website" (DEC-296 B): no link to a site not served.
+            organization: { usesOwnWebsite: false },
         },
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, subdomain: true },
     });
     if (!site) return null;

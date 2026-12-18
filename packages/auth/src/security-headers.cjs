@@ -41,10 +41,13 @@ const POSTHOG_DEFAULT = "https://eu.i.posthog.com";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
+/** hCaptcha, as its CSP guide lists it. */
+const HCAPTCHA = ["https://hcaptcha.com", "https://*.hcaptcha.com"];
+
 /**
  * Third parties an app may load, by name. Each lists the hosts per CSP
- * directive (`script`, `connect`, `img`, `frame`).
- * @type {Record<string, Partial<Record<"script" | "connect" | "img" | "frame", string[]>>>}
+ * directive (`script`, `connect`, `img`, `frame`, `style`).
+ * @type {Record<string, Partial<Record<"script" | "connect" | "img" | "frame" | "style", string[]>>>}
  */
 const SOURCES = {
     // Cloudflare Web Analytics: the zone injects its beacon into every page.
@@ -57,8 +60,18 @@ const SOURCES = {
     // MSG91's OTP widget (SMS codes); the API names the script (DEC-196).
     phoneCodeWidget: {
         // The widget's loader, and what it loads from its own hosts.
-        script: ["https://verify.msg91.com", "https://*.msg91.com"],
-        connect: ["https://*.msg91.com"],
+        script: [
+            "https://verify.msg91.com",
+            "https://*.msg91.com",
+            ...HCAPTCHA,
+        ],
+        connect: ["https://*.msg91.com", ...HCAPTCHA],
+        // The widget's captcha (owner's dashboard: on for every request)
+        // is hCaptcha: its script, its challenge frame and its styles.
+        // Missing since the enforced CSP (21 Nov), the widget failed to
+        // start and no SMS code went out (15 Dec).
+        frame: HCAPTCHA,
+        style: HCAPTCHA,
     },
     // Razorpay's checkout window: a script, then its own frame.
     razorpay: {
@@ -150,7 +163,7 @@ function contentSecurityPolicy({
     const own = Array.from(
         new Set(origins.map(originOf).filter((o) => o !== null)),
     );
-    const from = (/** @type {"script" | "connect" | "img" | "frame"} */ kind) =>
+    const from = (/** @type {"script" | "connect" | "img" | "frame" | "style"} */ kind) =>
         ["cloudflare", ...uses].flatMap((name) => SOURCES[name]?.[kind] ?? []);
     const list = (/** @type {string[]} */ ...sources) =>
         Array.from(new Set(sources)).join(" ");
@@ -166,7 +179,7 @@ function contentSecurityPolicy({
         `script-src ${list("'self'", ...(nonce ? [`'nonce-${nonce}'`] : ["'unsafe-inline'"]), ...(dev ? ["'unsafe-eval'"] : []), ...from("script"))}`,
         // Inline styles stay: React's `style={…}` props, Radix's positioning
         // and next/font's tags write them, and none can carry a nonce.
-        "style-src 'self' 'unsafe-inline'",
+        `style-src ${list("'self'", "'unsafe-inline'", ...from("style"))}`,
         `img-src ${list("'self'", "data:", "blob:", ...own, ...MEDIA, ...from("img"))}`,
         `media-src ${list("'self'", "blob:", ...own, ...MEDIA)}`,
         "font-src 'self' data:",

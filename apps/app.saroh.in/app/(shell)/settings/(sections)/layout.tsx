@@ -91,7 +91,7 @@ export default async function SettingsLayout({
                         }
                     />
                 ) : null}
-                <div className="flex min-w-0 flex-1 flex-col min-[760px]:overflow-y-auto min-[760px]:overscroll-contain">
+                <div className="flex min-w-0 flex-1 flex-col min-[760px]:overflow-y-auto min-[760px]:overscroll-contain min-[760px]:[--sticky-top:0px]">
                     {children}
                 </div>
             </div>

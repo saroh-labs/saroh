@@ -13,6 +13,7 @@ import type { ShareSetup } from "@/lib/share-item/share";
 import type {
     BookingPaymentView,
     StaffView,
+    TeamMate,
     WeeklyRange,
 } from "@/lib/staff/types";
 
@@ -77,6 +78,8 @@ export interface ServiceEditorContext {
     /** The business's services, for a name another already has. */
     others: { id: string; name: string }[];
     staff: ServicePerson[] | null;
+    /** Team members not on the diary yet: Who does it offers them too. */
+    team: TeamMate[];
     openingHours: WeeklyRange[] | null;
     hasPage: boolean | null;
     hasStorefront: boolean | null;

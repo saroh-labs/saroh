@@ -201,6 +201,50 @@ describe("Download your data (DEC-120)", () => {
         );
     });
 
+    it("puts the zip in the private bucket when one is set, and still reads an older one where it is", async () => {
+        const privateStorage = createMemoryStorage({
+            publicBaseUrl: "https://private.test",
+        });
+        const storages = mediaStorages(storage, null, {
+            main: privateStorage,
+            global: null,
+        });
+        const privService = new DataExportService(storages, new AuditService());
+        const privHandler = new DataExportHandler(storages);
+
+        const { org, ctx } = await business();
+        const asked = await privService.request(ctx("OWNER"));
+        await privHandler.build(await buildJob(org.id));
+        const row = await prisma.dataExport.findUniqueOrThrow({
+            where: { id: asked.export.id },
+        });
+        expect(row).toMatchObject({ status: "READY", bucket: "PRIVATE" });
+        const key = row.storageKey ?? "";
+        expect(await privateStorage.readObject(key)).not.toBeNull();
+        expect(await storage.readObject(key)).toBeNull();
+        // Signed, from the private bucket.
+        const link = await privService.link(ctx("OWNER"), row.id);
+        expect(link.url).toMatch(/^https:\/\/private\.test\/download\//);
+
+        // An export made before, in the public bucket, is read and deleted there.
+        await prisma.dataExport.update({
+            where: { id: row.id },
+            data: { bucket: "MAIN" },
+        });
+        const zip = new TextEncoder().encode("zip");
+        await storage.putObject(key, zip, {
+            contentType: "application/zip",
+            contentLength: zip.byteLength,
+        });
+        const old = await privService.link(ctx("OWNER"), row.id);
+        expect(old.url).not.toMatch(/private\.test/);
+        const expire = await prisma.job.findFirstOrThrow({
+            where: { organizationId: org.id, type: DATA_EXPORT_EXPIRE_TYPE },
+        });
+        await privHandler.expire(expire);
+        expect(await storage.readObject(key)).toBeNull();
+    });
+
     it("makes one at a time: asking again answers with the one being made", async () => {
         const { org, ctx } = await business("PENDING_DELETION");
         const first = await service.request(ctx("OWNER"));

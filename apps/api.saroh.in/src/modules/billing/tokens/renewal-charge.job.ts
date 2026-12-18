@@ -331,6 +331,33 @@ export class RenewalChargeHandler {
     async debit(chargeId: string, now: Date, tries = 0): Promise<void> {
         const claim = await prisma.$transaction(async (tx) => {
             const locked = await lockChargeInTx(tx, chargeId);
+            if (locked?.charge.status === "DEBITING") {
+                // Claimed before a crash left no LOOK: queue one, never a second debit.
+                const looking = await tx.job.count({
+                    where: {
+                        type: BILLING_RENEWAL_CHARGE_TYPE,
+                        status: { in: ["PENDING", "PROCESSING"] },
+                        AND: [
+                            {
+                                payload: {
+                                    path: ["chargeId"],
+                                    equals: chargeId,
+                                },
+                            },
+                            { payload: { path: ["step"], equals: "LOOK" } },
+                        ],
+                    },
+                });
+                if (looking === 0) {
+                    await enqueueRenewalChargeInTx(
+                        tx,
+                        locked.charge,
+                        "LOOK",
+                        new Date(now.getTime() + LOOK_RETRY_MS),
+                    );
+                }
+                return null;
+            }
             if (locked?.charge.status !== "ORDERED") return null;
             const { sub, charge } = locked;
             const { bill, mandate } = charge;

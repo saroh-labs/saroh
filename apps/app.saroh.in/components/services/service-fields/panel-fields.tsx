@@ -24,7 +24,7 @@ import { onlineBookingProblem } from "@/lib/services/online-booking";
 import type { PanelKey } from "@/lib/services/panels";
 import type { ServicePerson } from "@/lib/services/queries";
 import type { DepositMode } from "@/lib/services/service";
-import type { BookingPaymentView } from "@/lib/staff/types";
+import type { BookingPaymentView, TeamMate } from "@/lib/staff/types";
 import { FailedRead } from "@saroh/ui/failed-read";
 import { TimezoneSelect } from "./timezone-select";
 
@@ -51,6 +51,8 @@ export interface PanelSetup {
     /** Null when the people on the diary couldn't be read. */
     staff: ServicePerson[] | null;
     people: readonly ServicePerson[];
+    /** Team members not on the diary yet, offered under Who does it. */
+    team?: readonly TeamMate[];
     payment: BookingPaymentView | null;
     paymentsLock: PlanLock | null;
     /** What is saved: a deposit kept on a locked plan, a length changed. */
@@ -361,6 +363,7 @@ export function PanelFields({
                         {...edit}
                         staff={setup.staff}
                         people={setup.people}
+                        team={setup.team}
                     />
                 </div>
             );

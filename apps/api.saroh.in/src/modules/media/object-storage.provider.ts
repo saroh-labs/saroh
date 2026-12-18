@@ -34,18 +34,49 @@ export interface MediaStorages {
     forEdition(edition: Edition): BucketStorage;
     /** The same, by the business's edition read from its row. */
     forOrganization(organizationId: string): Promise<BucketStorage>;
+    /**
+     * Where a business with this edition stores a private file (a data
+     * export, an Ask AI image): its private bucket, served only by signed
+     * links. Without one, its public bucket, as before.
+     */
+    privateFor(edition: Edition): BucketStorage;
+    /** The same, by the business's edition read from its row. */
+    privateForOrganization(organizationId: string): Promise<BucketStorage>;
     /** Where a stored file is: the bucket it was written to. */
     of(bucket: MediaBucket): ObjectStorage;
     /** The bucket that serves `key` at exactly `url`, or null. */
     servingUrl(key: string, url: string): ObjectStorage | null;
-    /** Every configured bucket, main first. */
+    /** Every configured public bucket, main first. */
     readonly all: readonly BucketStorage[];
 }
+
+/** The private twins of the main and Global buckets; null when not set. */
+export interface PrivateStorages {
+    main: ObjectStorage | null;
+    global: ObjectStorage | null;
+}
+
+/** Is this a private bucket: no public address, signed links only? */
+export function isPrivateBucket(bucket: MediaBucket): boolean {
+    return bucket === "PRIVATE" || bucket === "GLOBAL_PRIVATE";
+}
+
+/** The variable naming each bucket, for an error. */
+const BUCKET_ENV: Record<MediaBucket, string> = {
+    MAIN: "R2_BUCKET",
+    GLOBAL: "R2_GLOBAL_BUCKET",
+    PRIVATE: "R2_PRIVATE_BUCKET",
+    GLOBAL_PRIVATE: "R2_GLOBAL_PRIVATE_BUCKET",
+};
+
+/** Each public bucket's private twin. */
+const PRIVATE_OF = { MAIN: "PRIVATE", GLOBAL: "GLOBAL_PRIVATE" } as const;
 
 /** The buckets from their storages; `global` null means Global uses main. */
 export function mediaStorages(
     main: ObjectStorage,
     global: ObjectStorage | null,
+    privates: PrivateStorages = { main: null, global: null },
 ): MediaStorages {
     const all: BucketStorage[] = [{ bucket: "MAIN", storage: main }];
     if (global) all.push({ bucket: "GLOBAL", storage: global });
@@ -56,6 +87,16 @@ export function mediaStorages(
     const byBucket: Record<MediaBucket, ObjectStorage | null> = {
         MAIN: main,
         GLOBAL: global,
+        PRIVATE: privates.main,
+        GLOBAL_PRIVATE: privates.global,
+    };
+    // The private twin of the edition's public bucket; that public bucket
+    // itself while the twin isn't set (see `createPrivateStorages`).
+    const privateFor = (edition: Edition): BucketStorage => {
+        const pub = forEdition(edition);
+        const bucket = PRIVATE_OF[pub.bucket as keyof typeof PRIVATE_OF];
+        const storage = byBucket[bucket];
+        return storage ? { bucket, storage } : pub;
     };
     return {
         all,
@@ -65,13 +106,18 @@ export function mediaStorages(
             global
                 ? forEdition(await editionOf(organizationId))
                 : forEdition("INDIA"),
+        privateFor,
+        privateForOrganization: async (organizationId) =>
+            global
+                ? privateFor(await editionOf(organizationId))
+                : privateFor("INDIA"),
         of(bucket) {
             // A row always names one; main for anything else.
             const storage = bucket in byBucket ? byBucket[bucket] : main;
             // Never main in its place: that is another bucket's key space.
             if (!storage) {
                 throw new Error(
-                    "A file is in the Global media bucket, but R2_GLOBAL_BUCKET is not set",
+                    `A file is in the ${bucket} media bucket, but ${BUCKET_ENV[bucket]} is not set`,
                 );
             }
             return storage;
@@ -155,11 +201,71 @@ export function createGlobalObjectStorage(
     });
 }
 
+/**
+ * The private buckets, from env: no public base URL, so `getPublicUrl`
+ * throws and a file there is only ever read through a signed link.
+ *
+ * Until their variables are set (local, CI, and a deploy before the keys
+ * exist), private files keep going to the public media bucket as they
+ * always have, and this warns once at boot, so nothing breaks before then.
+ */
+export function createPrivateStorages(
+    logger: Logger,
+    hasGlobal: boolean,
+): PrivateStorages {
+    const make = (
+        bucket: string | undefined,
+        accessKeyId: string | undefined,
+        secretAccessKey: string | undefined,
+    ): ObjectStorage | null => {
+        if (!bucket) return null;
+        // `env.ts` refuses a partial set; checked again for SKIP_ENV_VALIDATION.
+        if (!env.R2_ENDPOINT || !accessKeyId || !secretAccessKey) {
+            throw new Error(
+                `${bucket}: a private bucket needs its key pair and R2_ENDPOINT: set all or none`,
+            );
+        }
+        logger.log(`Object storage: private R2 bucket "${bucket}"`);
+        return createR2Storage({
+            endpoint: env.R2_ENDPOINT,
+            bucket,
+            accessKeyId,
+            secretAccessKey,
+        });
+    };
+    const privates = {
+        main: make(
+            env.R2_PRIVATE_BUCKET,
+            env.R2_PRIVATE_ACCESS_KEY_ID,
+            env.R2_PRIVATE_SECRET_ACCESS_KEY,
+        ),
+        global: make(
+            env.R2_GLOBAL_PRIVATE_BUCKET,
+            env.R2_GLOBAL_PRIVATE_ACCESS_KEY_ID,
+            env.R2_GLOBAL_PRIVATE_SECRET_ACCESS_KEY,
+        ),
+    };
+    const missing = [
+        ...(privates.main ? [] : ["R2_PRIVATE_BUCKET"]),
+        ...(hasGlobal && !privates.global ? ["R2_GLOBAL_PRIVATE_BUCKET"] : []),
+    ];
+    if (missing.length) {
+        logger.warn(
+            `Object storage: ${missing.join(" and ")} not set, so data exports and Ask AI images go to the PUBLIC media bucket, ` +
+                "readable by anyone with the address. Set R2_PRIVATE_BUCKET, R2_PRIVATE_ACCESS_KEY_ID, R2_PRIVATE_SECRET_ACCESS_KEY " +
+                "(and R2_GLOBAL_PRIVATE_* when R2_GLOBAL_BUCKET is set).",
+        );
+    }
+    return privates;
+}
+
 /** Every media bucket, from env. */
 export function createMediaStorages(logger: Logger): MediaStorages {
+    const global = createGlobalObjectStorage(logger);
     return mediaStorages(
         createObjectStorage(logger),
-        createGlobalObjectStorage(logger),
+        global,
+        createPrivateStorages(logger, global !== null),
     );
 }
 

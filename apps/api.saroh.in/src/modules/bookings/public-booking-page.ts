@@ -19,6 +19,7 @@ import {
     staffSlots,
 } from "./availability";
 import { HAS_BOOKABLE_HOURS } from "./bookable-hours";
+import { bookingMeetingUrl } from "./booking-meeting-url";
 import { onlinePaymentBlocker } from "./booking-payment";
 import type { BookingRulesValue } from "./booking-rules";
 import {
@@ -128,6 +129,37 @@ export interface PublicDay {
      */
     closed: boolean;
     starts: PublicStart[];
+    /**
+     * Why there is nothing to book, on a day with no start that has a
+     * place (plan 2026-12-07-001 U4, KTD-10); absent when there is one.
+     * See {@link noStartsReason}.
+     */
+    whyNone?: NoStartsReason;
+}
+
+/**
+ * Why a day has nothing to book: the business is `closed`; it is past
+ * book-ahead (`beyond-book-ahead`); its hours offered times and every one
+ * is taken (`full`, which also covers everyone being away: the page never
+ * says why someone is); or this service has no times that day
+ * (`not-offered`).
+ */
+export type NoStartsReason =
+    "closed" | "full" | "not-offered" | "beyond-book-ahead";
+
+/** {@link PublicDay.whyNone}, in that order of precedence. Pure. */
+export function noStartsReason(day: {
+    closed: boolean;
+    beyondAhead: boolean;
+    hoursLeft: boolean;
+    starts: Pick<PublicStart, "placesLeft">[];
+}): NoStartsReason | undefined {
+    if (day.starts.some((s) => s.placesLeft === null || s.placesLeft > 0)) {
+        return undefined;
+    }
+    if (day.closed) return "closed";
+    if (day.beyondAhead) return "beyond-book-ahead";
+    return day.hoursLeft || day.starts.length > 0 ? "full" : "not-offered";
 }
 
 /** One service's next two weeks on the booking page (U19). */
@@ -422,20 +454,32 @@ export async function publicDays(
             const t = new Date(iso).getTime();
             return t >= dayFrom && t < dayTo;
         };
+        const beyondAhead = aheadEnd !== null && dayFrom > aheadEnd;
+        const isClosed = businessClosedOn(
+            {
+                startAt: new Date(dayFrom),
+                endAt: new Date(dayTo),
+            },
+            opening,
+            closed,
+        );
+        const dayStarts = starts.filter((start) => inDay(start.startAt));
+        const reason = noStartsReason({
+            closed: isClosed,
+            beyondAhead,
+            // Hours still to come that day: today after its last time is
+            // "not offered", not "full".
+            hoursLeft: hours.some(
+                (slot) => inDay(slot.startAt) && slot.startAt > now,
+            ),
+            starts: dayStarts,
+        });
         days.push({
             date: day.toISODate() ?? "",
-            open:
-                hours.some((slot) => inDay(slot.startAt)) &&
-                (aheadEnd === null || dayFrom <= aheadEnd),
-            closed: businessClosedOn(
-                {
-                    startAt: new Date(dayFrom),
-                    endAt: new Date(dayTo),
-                },
-                opening,
-                closed,
-            ),
-            starts: starts.filter((start) => inDay(start.startAt)),
+            open: hours.some((slot) => inDay(slot.startAt)) && !beyondAhead,
+            closed: isClosed,
+            starts: dayStarts,
+            ...(reason ? { whyNone: reason } : {}),
         });
     }
     return {
@@ -485,7 +529,7 @@ export function eitherWay(
  * page (E1), and of this site or of no site. On today (G18) lists the same
  * ones, so it never shows a time the booking page would not.
  */
-export function offeredOnSite(organizationId: string, siteId: string) {
+export function offeredOnSite(organizationId: string, siteId: string | null) {
     return {
         organizationId,
         deletedAt: null,
@@ -494,7 +538,8 @@ export function offeredOnSite(organizationId: string, siteId: string) {
         showOnBookingPage: true,
         // Never a trade starter's sample before it is kept (DEC-189).
         ...NOT_SAMPLE,
-        OR: [{ siteId: null }, { siteId }],
+        // No site (DEC-296): only the services of no site.
+        OR: siteId ? [{ siteId: null }, { siteId }] : [{ siteId: null }],
     };
 }
 
@@ -523,7 +568,26 @@ export async function publicBookingPage(
         },
     });
     if (!site) throw new NotFoundException("Site not found");
-    const organizationId = site.organizationId;
+    return bookingPageFor(site.organizationId, siteId, site.organization);
+}
+
+/**
+ * What can be booked, for a site or for none (DEC-296): the storefront API
+ * lists a business's services whether its site is published, unpublished or
+ * missing. The booking page above is a web page, so it still needs a
+ * published site.
+ */
+export async function bookingPageFor(
+    organizationId: string,
+    siteId: string | null,
+    known?: { name: string; isDemo: boolean; currency: string | null },
+): Promise<PublicBookingPage> {
+    const organization =
+        known ??
+        (await prisma.organization.findUniqueOrThrow({
+            where: { id: organizationId },
+            select: { name: true, isDemo: true, currency: true },
+        }));
     const open = await appointmentsOpen(organizationId);
     const [services, rules, zone, online, paused, terms] = await Promise.all([
         open
@@ -581,13 +645,13 @@ export async function publicBookingPage(
         ? await siteTakingBookings(organizationId, siteId)
         : true;
     return {
-        businessName: site.organization.name,
+        businessName: organization.name,
         open,
         paused: paused || !siteOpen,
-        ...(site.organization.isDemo ? { demo: true as const } : {}),
+        ...(organization.isDemo ? { demo: true as const } : {}),
         timezone: zone,
         payOnline: online && allowsOnline(rules),
-        currency: site.organization.currency,
+        currency: organization.currency,
         rules,
         services: offered.map((svc) => ({
             id: svc.id,
@@ -761,36 +825,15 @@ export function toPublicBooking(booking: {
     /** Its own Google Meet link (#1048), when one was made for it. */
     meetingUrl?: string | null;
 }): PublicBooking {
-    const service = (
-        booking.snapshot as {
-            service?: {
-                name?: unknown;
-                locationType?: unknown;
-                meetingUrl?: unknown;
-            };
-        } | null
-    )?.service;
-    const online = booking.locationType
-        ? booking.locationType === "ONLINE"
-        : service?.locationType === "ONLINE";
+    const name = (booking.snapshot as { service?: { name?: unknown } } | null)
+        ?.service?.name;
+    const { online, meetingUrl } = bookingMeetingUrl(booking);
     return {
         reference: booking.id,
         startAt: booking.startAt.toISOString(),
         endAt: booking.endAt.toISOString(),
-        serviceName: typeof service?.name === "string" ? service.name : "",
+        serviceName: typeof name === "string" ? name : "",
         online,
-        // Only a CONFIRMED booking holds a place in the class — a PENDING
-        // pay-now hold has not paid yet, and a cancelled booking no longer
-        // holds one at all — so only CONFIRMED carries the way in. `outcome`
-        // (ATTENDED/NO_SHOW) never touches this: it is set after the class,
-        // once the link is no longer needed either way.
-        // Its own Meet link first; else the service's, frozen at booking.
-        meetingUrl:
-            online && booking.status === "CONFIRMED"
-                ? (booking.meetingUrl ??
-                  (typeof service?.meetingUrl === "string"
-                      ? service.meetingUrl
-                      : null))
-                : null,
+        meetingUrl,
     };
 }

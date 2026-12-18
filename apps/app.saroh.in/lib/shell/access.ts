@@ -17,12 +17,14 @@ import {
 } from "@/lib/organizations/service";
 import { toWire } from "@/lib/query/define-read";
 import type { Access, ServerRead } from "@/lib/query/route";
+import { closedNotices } from "@/lib/saroh-billing/banner-closed";
 import { plansShown } from "@/lib/saroh-billing/plans-shown";
 import {
     billingAccessOrNull,
     getNextBill,
     pausedOrNull,
 } from "@/lib/saroh-billing/service";
+import type { TokenBanner } from "@/lib/saroh-billing/token-view";
 import { tokenBanner } from "@/lib/saroh-billing/token-view";
 import { listSites } from "@/lib/sites/service";
 import { websiteAreaOn } from "@/lib/sites/website-area-switch";
@@ -84,6 +86,13 @@ export async function readShellSettings(): Promise<ShellSettings> {
                   .catch(() => null)
             : null,
     ]);
+    const sarohBill =
+        nextBills?.collection === "TOKENS"
+            ? tokenBanner(nextBills, {
+                  planName: billing?.plan?.name ?? "your plan",
+                  now: new Date(),
+              })
+            : null;
     // Shut only by the plan: locked, not off, so they stay in the rail
     // with a lock (U14). None while plans aren't shown (DEC-136).
     const planLocked =
@@ -102,13 +111,7 @@ export async function readShellSettings(): Promise<ShellSettings> {
         storefronts,
         stockTracked: stock?.tracked ?? null,
         paymentDue: billing?.paymentDue ?? null,
-        sarohBill:
-            nextBills?.collection === "TOKENS"
-                ? tokenBanner(nextBills, {
-                      planName: billing?.plan?.name ?? "your plan",
-                      now: new Date(),
-                  })
-                : null,
+        sarohBill: await withClosed(sarohBill),
         tokenBilling: nextBills?.collection === "TOKENS",
         planEnding: billing?.planEnding ?? null,
         paused,
@@ -116,6 +119,18 @@ export async function readShellSettings(): Promise<ShellSettings> {
         askAi,
         websiteArea,
     };
+}
+
+/**
+ * The card-expiry banner, marked closed when this person closed it on any
+ * device (DEC-290). Read only for that banner, so no other page pays for it.
+ */
+async function withClosed(
+    banner: TokenBanner | null,
+): Promise<TokenBanner | null> {
+    if (!banner?.closeKey) return banner;
+    const closed = (await closedNotices()).includes(banner.closeKey);
+    return closed ? { ...banner, closed } : banner;
 }
 
 /**

@@ -16,6 +16,8 @@ import {
     ENQUIRY_NOTIFY_TYPE,
     EnquiryNotifyHandler,
 } from "./enquiry-notify.handler";
+import { NoticesClosedController } from "./notices-closed.controller";
+import { NoticesClosedService } from "./notices-closed.service";
 import { NotificationPreferencesController } from "./notification-preferences.controller";
 import { NotificationPreferencesService } from "./notification-preferences.service";
 import { NotificationsController } from "./notifications.controller";
@@ -58,11 +60,14 @@ import { UsageSharingService } from "./usage-sharing.service";
         NotificationPreferencesController,
         // "Help improve Saroh" (DEC-125): the person's own, beside their alerts.
         UsageSharingController,
+        // Notices the person closed (DEC-290): theirs on every device.
+        NoticesClosedController,
     ],
     providers: [
         NotificationsService,
         NotificationPreferencesService,
         UsageSharingService,
+        NoticesClosedService,
         EnquiryNotifyHandler,
         CustomerMessageNotifyHandler,
         TeamAlertHandler,

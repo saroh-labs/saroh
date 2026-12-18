@@ -136,6 +136,21 @@ export function connectPaymentProvider(
     );
 }
 
+/** Asks the provider whether a pair of keys works. Stores nothing. */
+export function checkPaymentKeys(
+    input: Pick<
+        ConnectPaymentInput,
+        "provider" | "keyId" | "keySecret" | "publicKey"
+    >,
+): Promise<CrmResult<{ accepted: true }>> {
+    return mutate<{ accepted: true }>(
+        "/payment-providers/check",
+        "POST",
+        input,
+        "Couldn't check the keys.",
+    );
+}
+
 /** Where a connected Stripe's customers pay (DEC-208, 8 Nov). */
 export function setStripeCheckoutStyle(
     checkoutStyle: StripeCheckoutStyle,
@@ -145,6 +160,22 @@ export function setStripeCheckoutStyle(
         "PATCH",
         { checkoutStyle },
         "Couldn't save where customers pay.",
+    );
+}
+
+/**
+ * A connection's webhook signing secret, changed on its own: the keys stay
+ * as they are. Goes in only, like the keys.
+ */
+export function setWebhookSecret(
+    provider: PaymentProviderName,
+    webhookSecret: string,
+): Promise<CrmResult<ConnectedPaymentProvider>> {
+    return mutate<ConnectedPaymentProvider>(
+        `/payment-providers/${provider}/webhook-secret`,
+        "PATCH",
+        { webhookSecret },
+        "Couldn't save the webhook signing secret.",
     );
 }
 

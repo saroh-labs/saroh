@@ -164,7 +164,7 @@ export function ReleaseReviewView({
 
             <aside
                 aria-label="Review this test link"
-                className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:sticky lg:top-4"
+                className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card lg:sticky lg:top-[calc(var(--sticky-top,61px)+16px)] lg:max-h-[calc(100dvh-93px)] lg:overflow-y-auto"
             >
                 <ReviewPanel
                     siteId={siteId}

@@ -5,6 +5,7 @@ import type {
     BookingResult,
     BookResult,
     CreditAnswer,
+    OwnStarts,
     SignedInBookRequest,
     WaitlistJoined,
     WaitlistPlaces,
@@ -12,6 +13,7 @@ import type {
 import {
     isBookResult,
     isCreditAnswer,
+    isOwnStarts,
     isWaitlistJoined,
     isWaitlistLeft,
     isWaitlistPlaces,
@@ -135,6 +137,46 @@ export async function creditFor(
     );
 }
 
+/**
+ * The signed-in customer's own confirmed bookings and live holds of one
+ * service over the times on show (plan 2026-12-07-001 KTD-9), so the page
+ * marks them before the press: `GET public/site-accounts/bookings/mine`
+ * with the session. Signed out there are none — not an error. The API caps
+ * the range and the rate; any failure is the page's, which then marks
+ * nothing. Its argument comes from the browser, so it is read as unknown.
+ */
+export async function ownStartsFor(
+    request: unknown,
+): Promise<BookingResult<OwnStarts>> {
+    if (!(await siteOrigin())) {
+        return { ok: false, status: 403, message: TROUBLE };
+    }
+    const r = (request && typeof request === "object" ? request : {}) as Record<
+        string,
+        unknown
+    >;
+    const serviceId = typeof r.serviceId === "string" ? r.serviceId.trim() : "";
+    const from = typeof r.from === "string" ? r.from.trim() : "";
+    const to = typeof r.to === "string" ? r.to.trim() : "";
+    if (
+        !serviceId ||
+        serviceId.length > MAX_ID ||
+        Number.isNaN(Date.parse(from)) ||
+        Number.isNaN(Date.parse(to))
+    ) {
+        return { ok: false, status: 400, message: TROUBLE };
+    }
+    const query = new URLSearchParams({ serviceId, from, to });
+    const call = await accountFetch(`bookings/mine?${query}`);
+    if (!call) return { ok: true, value: { starts: [] } };
+    if (!call.ok) return OFFLINE_RESULT;
+    return resultOf(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        isOwnStarts,
+    );
+}
+
 // ── A full class's waitlist (round-2 A12) ────────────────────────────────
 
 /** A session named by the browser: a service id and an instant. */
@@ -196,8 +238,13 @@ export async function joinWaitlist(
         return { ok: false, status: 403, message: TROUBLE };
     }
     if (await testMode()) return TEST_REFUSAL;
-    const body = sessionOf(request);
-    if (!body) return { ok: false, status: 400, message: TROUBLE };
+    const session = sessionOf(request);
+    if (!session) return { ok: false, status: 400, message: TROUBLE };
+    // The name typed in Your details fills a contact that has none.
+    const typed = (request as { bookerName?: unknown }).bookerName;
+    const bookerName =
+        typeof typed === "string" ? typed.trim().slice(0, 128) : "";
+    const body = bookerName ? { ...session, bookerName } : session;
     const call = await accountFetch("waitlist", { method: "POST", body });
     if (!call) {
         return {

@@ -121,14 +121,10 @@ test.describe("merchant sites load no Saroh font", () => {
         });
         expectNoSarohFont(fonts);
 
-        const title = page.getByRole("heading", {
-            name: "Book your next session",
-        });
-        await expect(title).toBeVisible();
-        expect(await fontFamily(title)).not.toMatch(SAROH_FACE);
-
+        // Board C since the Classic switch (C3): the step's question is the
+        // page's heading, with no title above it.
         const step = page.getByRole("heading", {
-            name: "What would you like?",
+            name: "What would you like to book?",
         });
         await expect(step).toBeVisible();
         const family = await fontFamily(step);

@@ -1,12 +1,16 @@
-import { ConflictException, HttpException } from "@nestjs/common";
+import { ConflictException, HttpException, Logger } from "@nestjs/common";
 import { nextOrderNumberInTx, Prisma, prisma } from "@saroh/database";
 
-import { isSerializationFailure } from "../../common/prisma-errors";
+import { isDeadlock, isSerializationFailure } from "../../common/prisma-errors";
+import { sameText } from "../../common/same-text";
 import { planMeter } from "../billing/metering.service";
 import { ordersPaused } from "../billing/plan-limit-errors";
 import { splitName } from "../bookings/reservation";
 import { fillContactPhoneInTx } from "../customer-workspace/contact-phone-fill";
-import { resolveContact } from "../customer-workspace/resolve-contact";
+import {
+    resolveContact,
+    resolveContactForWrite,
+} from "../customer-workspace/resolve-contact";
 import type { AppliedDiscount } from "../discounts/discounts.service";
 import { recordRedemptionInTx } from "../discounts/redemption";
 import { soldColumns } from "../invoices/gst-price";
@@ -33,6 +37,8 @@ import {
 import { applyInventoryTransition } from "./order-inventory";
 import { fromCents, withGstRates } from "./order-pricing";
 
+const logger = new Logger("CheckoutOrder");
+
 /** The signed-in site account a checkout is for (ADR-011). */
 export interface SiteAccount {
     /**
@@ -44,6 +50,8 @@ export interface SiteAccount {
     contactId: string;
     firstName: string | null;
     lastName: string | null;
+    /** The account's own verified phone (DEC-196), E.164; a pick-up's fallback. */
+    phone?: string | null;
     /**
      * A storefront API guest's token (U7). Its order changes nothing on
      * an existing contact, replaces only the same token's checkouts, and
@@ -91,6 +99,10 @@ export async function createCheckoutOrder(
          * site (`sites/qr-source.ts`).
          */
         sourceCode?: string | null;
+        /** A pick-up's number to ring, kept on `deliveryPhone` (U1). */
+        pickupPhone?: string | null;
+        /** The buyer's GSTIN, already checked (`Order.gstin`, U1). */
+        gstin?: string | null;
     },
 ): Promise<string> {
     const { lines, type, shippingCents, dto } = input;
@@ -108,6 +120,8 @@ export async function createCheckoutOrder(
                       priceCents: l.unitCents,
                       listCents: l.listCents,
                       gstPriceMode: l.gstPriceMode,
+                      // A pre-order's day, as the customer was told it.
+                      shipsFrom: l.preOrder?.shipsFrom ?? null,
                   },
               ]
             : [],
@@ -166,14 +180,15 @@ export async function createCheckoutOrder(
                               account,
                               address?.name,
                           );
-                    // The phone typed for the delivery fills their contact
-                    // when it has none, as the booking page's does (UX-049).
+                    // The phone given for the delivery or the pick-up fills
+                    // their contact when it has none, as the booking page's
+                    // does (UX-049).
                     if (!guestToken) {
                         await fillContactPhoneInTx(
                             tx,
                             scope.organizationId,
                             account.contactId,
-                            address?.phone,
+                            address?.phone ?? input.pickupPhone,
                         );
                     }
                     // Found whatever case staff typed it in, as a treatment's
@@ -182,10 +197,7 @@ export async function createCheckoutOrder(
                         (await tx.customer.findFirst({
                             where: {
                                 storeId,
-                                email: {
-                                    equals: account.email,
-                                    mode: "insensitive",
-                                },
+                                email: sameText(account.email),
                             },
                             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
                             select: { id: true },
@@ -247,10 +259,7 @@ export async function createCheckoutOrder(
                                 : {
                                       storefrontTokenId: null,
                                       customer: {
-                                          email: {
-                                              equals: account.email,
-                                              mode: "insensitive",
-                                          },
+                                          email: sameText(account.email),
                                       },
                                   }),
                         },
@@ -269,10 +278,18 @@ export async function createCheckoutOrder(
                         where: { customerId: customer.id },
                     });
                     if (linked === 0) {
+                        // Through `resolveContact` (C9): a merge racing this
+                        // checkout leaves the link on the survivor. After
+                        // the fills above, so no write follows this lock.
+                        const who = await resolveContact(
+                            tx,
+                            account.contactId,
+                            scope.organizationId,
+                        );
                         await tx.customerIdentityLink.create({
                             data: {
                                 organizationId: scope.organizationId,
-                                contactId: account.contactId,
+                                contactId: who?.id ?? account.contactId,
                                 customerId: customer.id,
                                 reason: "SITE_ACCOUNT",
                                 linkedByUserId: null,
@@ -306,6 +323,7 @@ export async function createCheckoutOrder(
                             customerAccountId: account.accountId,
                             storefrontTokenId: guestToken,
                             sourceCode: input.sourceCode ?? null,
+                            gstin: input.gstin ?? null,
                             ...(address
                                 ? {
                                       deliveryName: address.name ?? null,
@@ -317,7 +335,7 @@ export async function createCheckoutOrder(
                                       deliveryPostalCode: address.postalCode,
                                       deliveryCountry: address.country ?? null,
                                   }
-                                : {}),
+                                : { deliveryPhone: input.pickupPhone ?? null }),
                             // Paid online: no stockRow, nothing is held until
                             // it is paid. On handover: held just below.
                             items: {
@@ -326,6 +344,9 @@ export async function createCheckoutOrder(
                                     variantId: l.variantId,
                                     quantity: l.quantity,
                                     price: fromCents(l.priceCents),
+                                    shipsFrom: l.shipsFrom
+                                        ? new Date(l.shipsFrom)
+                                        : null,
                                     ...soldColumns({
                                         listCents: l.listCents,
                                         mode: l.gstPriceMode,
@@ -414,6 +435,19 @@ export async function createCheckoutOrder(
             if (applied && isSerializationFailure(err) && attempt < 4) {
                 continue;
             }
+            // A deadlock's victim wrote nothing: tried again, and said in
+            // the log, since each one is a lock order to put right.
+            // Never a refusal of the checkout's own, whatever its words say.
+            if (
+                !(err instanceof HttpException) &&
+                isDeadlock(err) &&
+                attempt < 4
+            ) {
+                logger.warn(
+                    `Checkout start retried after a deadlock (attempt ${attempt + 1})`,
+                );
+                continue;
+            }
             if (applied && isSerializationFailure(err)) {
                 throw new ConflictException({
                     message: `${applied.code} was used by another order a moment ago. Try again, or remove it.`,
@@ -468,7 +502,7 @@ async function nameContactInTx(
     if (!first || account.firstName?.trim() || account.lastName?.trim()) {
         return kept;
     }
-    const resolved = await resolveContact(
+    const resolved = await resolveContactForWrite(
         tx,
         account.contactId,
         organizationId,

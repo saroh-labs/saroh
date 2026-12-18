@@ -6,7 +6,12 @@ import { resolveVariant } from "@saroh/block-contract";
 import { EditableText } from "../editable-text";
 import { withElement } from "../element-theme";
 import { siteImage } from "../lib/site-image";
-import { CtaButton } from "./cta";
+import { cn } from "../lib/utils";
+import {
+    HERO_DISPLAY_BESIDE,
+    HERO_DISPLAY_CENTRED,
+    HeroButtons,
+} from "./hero-buttons";
 import { HeroHeading } from "./hero-heading";
 import type { HeroLevel } from "./hero-level";
 import { PhoneText } from "./phone-text";
@@ -37,9 +42,11 @@ import { PhoneText } from "./phone-text";
  * the one the palette checked.
  *
  * THE HEADLINE'S SIZE runs with the screen up to the template's display
- * size (`--site-display-size`, 60px without one) and never below 36px, then
- * times the merchant's heading scale, so one slider still moves the whole
- * page's voice.
+ * size (`--site-display-size`; without one the boards' 88px centred and
+ * 76px beside a photo, Q2 / DEC-295) and never below 40px, then times the
+ * merchant's heading scale, so one slider still moves the whole page's
+ * voice. The second button (`secondaryCta`) is an outline beside the
+ * first, and a split hero's photo is portrait on a desk.
  *
  * The page margin applies from `sm` up only. It goes to 80px, which on a
  * 375px-wide phone would leave the headline about half the screen — §18 makes
@@ -91,8 +98,8 @@ export default function PlainHero({
                 <div
                     className={
                         hasImage
-                            ? "grid items-center gap-10 lg:grid-cols-2"
-                            : "mx-auto max-w-[52rem] text-center"
+                            ? "grid items-center gap-10 lg:grid-cols-2 lg:gap-16"
+                            : "mx-auto max-w-[56rem] text-center"
                     }
                 >
                     <div
@@ -100,7 +107,12 @@ export default function PlainHero({
                     >
                         <HeroHeading
                             level={level}
-                            className="font-site-heading text-balance text-[calc(clamp(2.25rem,6vw_+_0.75rem,var(--site-display-size,3.75rem))*var(--site-heading-scale))] font-bold leading-[1.05] tracking-[-0.03em]"
+                            className={cn(
+                                "font-site-heading text-balance font-bold leading-[1.02] tracking-[-0.03em] [overflow-wrap:anywhere]",
+                                hasImage
+                                    ? HERO_DISPLAY_BESIDE
+                                    : HERO_DISPLAY_CENTRED,
+                            )}
                         >
                             <EditableText field="heading">
                                 {content.heading}
@@ -116,14 +128,12 @@ export default function PlainHero({
                             </p>
                         ) : null}
                         {afterLine ?? null}
-                        {content.cta ? (
-                            <div className="mt-8">
-                                <CtaButton
-                                    content={content.cta}
-                                    surface="hero"
-                                />
-                            </div>
-                        ) : null}
+                        <HeroButtons
+                            content={content}
+                            surface="hero"
+                            center={!hasImage}
+                            className="mt-8"
+                        />
                         {below ?? null}
                     </div>
                     {photo ? (
@@ -151,7 +161,8 @@ export default function PlainHero({
                             )}
                             className={
                                 hasImage
-                                    ? "h-auto w-full rounded-[var(--site-radius)] object-cover"
+                                    ? // Portrait beside the words on a desk (FTT-Hero B).
+                                      "aspect-[4/3] h-auto w-full rounded-[var(--site-radius)] object-cover lg:aspect-[4/5]"
                                     : "mt-10 h-auto w-full rounded-[var(--site-radius)] object-cover"
                             }
                         />

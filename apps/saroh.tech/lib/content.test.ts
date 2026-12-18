@@ -260,8 +260,10 @@ describe("saroh.tech's words", () => {
 
     it("name only who handles data on Global", () => {
         expect(words(PRIVACY)).not.toMatch(
-            /Razorpay|Cashfree|Google Analytics|MSG91|DPDP|grievance|Data Fiduciary/i,
+            /Cashfree|Google Analytics|MSG91|DPDP|grievance|Data Fiduciary/i,
         );
+        // Razorpay charges Global's paid plans (live 8 Dec 2026), so it is named.
+        expect(words(PRIVACY)).toMatch(/Razorpay: your name/);
     });
 
     it("have nothing false left in legal", () => {

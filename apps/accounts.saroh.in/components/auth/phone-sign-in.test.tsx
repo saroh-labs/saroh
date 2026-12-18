@@ -22,6 +22,7 @@ import {
 } from "../billing-profiles/test-kit";
 
 import {
+    NO_ACCOUNT_WORDS,
     NO_CODE_WORDS,
     PHONE_SIGN_IN_WORDS,
     PhoneSignIn,
@@ -207,8 +208,27 @@ describe("signing in with a phone", () => {
             drawIt({ sms: false });
             await sendFor("98450 12345");
             await waitOut();
-            expect(text(host)).not.toContain(NO_CODE_WORDS.line);
+            expect(text(host)).not.toContain(NO_CODE_WORDS.action);
             expect(button("Resend code", host)).toBeTruthy();
+        });
+
+        // Owner, 16 Dec: DEC-198 option 2, the same for every number.
+        it("then says the number may not be on an account, and offers email and sign-up", async () => {
+            drawIt({ sms: false });
+            await sendFor("90000 00001");
+            expect(text(host)).not.toContain(NO_ACCOUNT_WORDS.line);
+            await waitOut();
+            expect(text(host)).toContain(NO_ACCOUNT_WORDS.line);
+            expect(
+                must(
+                    [...host.querySelectorAll("a")].find(
+                        (a) => a.textContent === NO_ACCOUNT_WORDS.signUp,
+                    ),
+                ).getAttribute("href"),
+            ).toBe("/signup");
+            onUseEmail.mockClear();
+            await press(button(NO_ACCOUNT_WORDS.email, host));
+            expect(onUseEmail).toHaveBeenCalled();
         });
     });
 

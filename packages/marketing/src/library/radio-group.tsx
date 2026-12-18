@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import { ChoiceChip } from "../fields/choice-chip";
+import { Pill } from "../links/pill";
 import { useRovingChoice } from "../roving";
 import type { LibraryControl } from "./types";
 
@@ -57,6 +58,14 @@ export function RadioGroup({
                         onKeyDown={(e) => onKeyDown(e, i)}
                     >
                         {o.label}
+                        {o.mark ? (
+                            <Pill
+                                tone="soon"
+                                className="ml-1.5 px-1.5 py-px text-[10.5px]"
+                            >
+                                {o.mark}
+                            </Pill>
+                        ) : null}
                     </ChoiceChip>
                 ))}
             </div>

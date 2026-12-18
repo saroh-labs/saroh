@@ -846,6 +846,9 @@ jobs:
       # without calling Stripe; only the signed webhook settles. Test only,
       # as above; the stripe-checkout spec runs when it sees it too.
       STRIPE_FAKE: "1"
+      # Razorpay and Cashfree key checks answered without calling them, test
+      # keys only (the connect sheet past its first step). Test only, as above.
+      PAYMENT_KEYS_FAKE: "1"
       # Saroh's own bills on the fake token provider (billing map U11): a
       # signed window return is the payment, nothing calls Razorpay. Test
       # only, as above. E2E_SAROH_TOKENS tells the token journeys it's there.
@@ -857,6 +860,9 @@ jobs:
       # The open build is a second copy on 3009 (E2E_WEB_OPEN_URL above).
       # A business's email keys connect without asking Resend (test only).
       COMMS_KEYS_FAKE: "1"
+      # A style save may switch to a look DEC-295 hides, so the look specs
+      # can set Folio, Live or Classic on Northwind (test only, as above).
+      LOOKS_ALL_OFFERED: "1"
       # Every real environment has a payments key, and sending an invoice
       # seals its pay link with it (D17): without one, Send answered 500 on
       # this stack. The same throwaway key the API specs use; it opens

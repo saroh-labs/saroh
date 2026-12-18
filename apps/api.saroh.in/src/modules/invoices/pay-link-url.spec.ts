@@ -99,6 +99,8 @@ describe("payLinkUrlFor", () => {
                     organizationId: "org_rye",
                     deletedAt: null,
                     currentPublicationId: { not: null },
+                    // "Use my own website" (DEC-301): no link to a site it hides.
+                    organization: { usesOwnWebsite: false },
                 },
             }),
         );

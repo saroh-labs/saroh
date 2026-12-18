@@ -38,6 +38,7 @@ import {
     NEW_KEY_LEVELS,
     originsFrom,
     originsLine,
+    OWN_WEBSITE_ACTION,
     SCOPE_AREAS,
     scopeOf,
 } from "@/lib/api-keys/scope";
@@ -79,6 +80,8 @@ interface Draft {
     kind: ApiKeyKind;
     name: string;
     levels: ScopeLevels;
+    /** A server key may give its own website's visitors a short-lived pass. */
+    website: boolean;
     origins: string;
     ai: boolean;
     expiry: Expiry;
@@ -92,6 +95,7 @@ const draftFrom = (key: ApiKeyView | null, kind: ApiKeyKind): Draft =>
               kind: key.kind,
               name: key.name,
               levels: levelsOf(key.scope),
+              website: key.scope.includes(OWN_WEBSITE_ACTION),
               origins: key.allowedOrigins.join("\n"),
               ai: key.aiEnabled,
               expiry: "never",
@@ -100,6 +104,7 @@ const draftFrom = (key: ApiKeyView | null, kind: ApiKeyKind): Draft =>
               kind,
               name: "",
               levels: NEW_KEY_LEVELS,
+              website: false,
               origins: "",
               ai: false,
               expiry: "never",
@@ -613,7 +618,15 @@ function NewKeyFields({
             kind: d.kind,
             name: d.name.trim(),
             ...(d.kind === "SECRET"
-                ? { scope: scopeOf(d.levels, may), aiEnabled: d.ai }
+                ? {
+                      scope: [
+                          ...scopeOf(d.levels, may),
+                          ...(d.website && may(OWN_WEBSITE_ACTION)
+                              ? [OWN_WEBSITE_ACTION]
+                              : []),
+                      ],
+                      aiEnabled: d.ai,
+                  }
                 : { allowedOrigins: originsFrom(d.origins) }),
             ...(d.expiry === "never"
                 ? {}
@@ -632,7 +645,8 @@ function NewKeyFields({
             // Only what changed: a rename never rewrites what the key may do.
             const { name, scope, aiEnabled, allowedOrigins } = body;
             const levelsChanged =
-                JSON.stringify(d.levels) !== JSON.stringify(start.levels);
+                JSON.stringify(d.levels) !== JSON.stringify(start.levels) ||
+                d.website !== start.website;
             const originsChanged =
                 originsFrom(d.origins).join("\n") !==
                 originsFrom(start.origins).join("\n");
@@ -789,6 +803,42 @@ function NewKeyFields({
                                 })}
                             </div>
                         </Field>
+                        {may(OWN_WEBSITE_ACTION) ? (
+                            <div>
+                                <CheckRow
+                                    checked={d.website}
+                                    onChange={(website) => set({ website })}
+                                    className="items-start"
+                                >
+                                    <span>
+                                        <b className="block text-[13.5px]">
+                                            Your own website takes bookings and
+                                            orders
+                                        </b>
+                                        <span
+                                            data-ph-unmask=""
+                                            className="text-[12.5px] text-muted-foreground"
+                                        >
+                                            Its server uses this key to give
+                                            each visitor a short-lived pass to
+                                            book, order and send enquiries.
+                                        </span>
+                                    </span>
+                                </CheckRow>
+                                <a
+                                    href={`${docs}/api/bookings-and-orders`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="ml-6 inline-flex items-center gap-1 text-[12.5px] font-semibold underline underline-offset-[3px]"
+                                >
+                                    How it works
+                                    <ExternalLink
+                                        aria-hidden
+                                        className="size-3.5"
+                                    />
+                                </a>
+                            </div>
+                        ) : null}
                         <CheckRow
                             checked={d.ai}
                             onChange={(ai) => set({ ai })}

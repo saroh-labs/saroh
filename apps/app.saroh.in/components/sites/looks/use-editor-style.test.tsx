@@ -11,6 +11,11 @@ import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { StylePanel } from "./style-panel";
 import { useEditorStyle } from "./use-editor-style";
 
+// Every look offered here; DEC-295's rule is tested on its own.
+vi.mock("@saroh/block-contract", async (original) =>
+    (await import("./every-look-offered.test-kit")).everyLookOffered(original),
+);
+
 /**
  * Choosing a look in Website › Style (DEC-172, plan U16): the choice is a
  * draft change the style autosave sends, and a save that fails puts the

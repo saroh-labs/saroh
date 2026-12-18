@@ -23,6 +23,7 @@ import type {
     PersonRulesView,
     RuleRequest,
     StaffView,
+    TeamMate,
     WeeklyRange,
 } from "@/lib/staff/types";
 import type { DateRange } from "@/lib/views/date-range";
@@ -98,6 +99,8 @@ export interface BookingsDiary {
     calendar: BookingsCalendar;
     /** Null when the staff read failed: no hours, so no free times. */
     staff: StaffView[] | null;
+    /** Team members not on the diary yet, for Add someone. */
+    team: TeamMate[];
     serviceHours: ServiceHours | null;
     googleBusy: CalendarBusy | null;
     /** The business's zone the days were read in. */
@@ -147,6 +150,8 @@ export interface DiaryAsk {
  */
 export interface AvailabilityView {
     staff: StaffView[];
+    /** Team members not on the diary yet, for Add someone. */
+    team: TeamMate[];
     closures: Closure[];
     /** When the business is open, or null with no hours saved. */
     openingHours: WeeklyRange[] | null;

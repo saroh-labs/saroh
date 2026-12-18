@@ -42,6 +42,7 @@ import {
     paymentPayload,
     tokenPayload,
 } from "./fake-webhooks";
+import { failPendingSetupInTx } from "./tokens";
 
 const VERSION = 931;
 const T7 = ist("2030-07-09", 1);
@@ -182,14 +183,50 @@ describe("payments on Saroh bills (billing map U9)", () => {
                 now: RENEWAL,
             }),
         ).toEqual({ status: "duplicate", changed: false });
+        // The same signed body under a new header id is a replay (L7-2).
+        expect(
+            await send(w, "payment.captured", payload, {
+                eventId: `evt_replay_${bill.id}`,
+                now: RENEWAL,
+            }),
+        ).toEqual({ status: "duplicate", changed: false });
         expect(
             await prisma.sarohInvoice.count({ where: { billId: bill.id } }),
         ).toBe(1);
+        // Keyed on the signed body, not the header id (L7-2).
         expect(
             await prisma.billingWebhookEvent.count({
-                where: { providerEventId: eventId },
+                where: {
+                    providerEventId: {
+                        startsWith: `payment.captured:pay_${bill.id}:`,
+                    },
+                },
             }),
         ).toBe(1);
+    });
+
+    it("a retry of a delivery stored under its old header key is a duplicate (L7-2)", async () => {
+        const { bill, charge } = await orderedRenewal();
+        const eventId = `evt_legacy_${bill.id}`;
+        await prisma.billingWebhookEvent.create({
+            data: {
+                provider: "RAZORPAY",
+                providerEventId: eventId,
+                type: "payment.captured",
+                payload: {},
+            },
+        });
+        expect(
+            await send(
+                w,
+                "payment.captured",
+                paymentPayload(captured(charge, bill)),
+                { eventId, now: RENEWAL },
+            ),
+        ).toEqual({ status: "duplicate", changed: false });
+        expect(
+            await prisma.sarohInvoice.count({ where: { billId: bill.id } }),
+        ).toBe(0);
     });
 
     it("payment.captured then order.paid for one order: one invoice", async () => {
@@ -231,7 +268,11 @@ describe("payments on Saroh bills (billing map U9)", () => {
             "saroh_bill_order_mismatch",
         );
         const inbox = await prisma.billingWebhookEvent.findFirstOrThrow({
-            where: { providerEventId: eventId },
+            where: {
+                providerEventId: {
+                    startsWith: `payment.captured:pay_${bill.id}:`,
+                },
+            },
         });
         expect(inbox.processedAt).toBeNull();
         expect(inbox.organizationId).toBe(b.organizationId);
@@ -526,6 +567,50 @@ describe("token events (billing map U9)", () => {
         expect(await mandateOf(token.id)).toMatchObject({ status: "ACTIVE" });
         const [after] = await renewalBills(b.organizationId);
         expect(after).toMatchObject({ collectBy: "AUTOPAY" });
+    });
+
+    it("token.confirmed after Saroh failed its setup: that live token is cancelled once (#1539 d)", async () => {
+        const b = await monthlyOnTokens(rows.get("b:month")!);
+        const { row, tokenId } = await pendingSetup(b);
+        await prisma.$transaction((tx) =>
+            failPendingSetupInTx(tx, row.id, "setup_expired", T7),
+        );
+        for (const at of [T5, T2]) {
+            await send(w, "token.confirmed", tokenPayload({ id: tokenId }), {
+                now: at,
+            });
+        }
+        expect(await mandateOf(row.id)).toMatchObject({
+            status: "FAILED",
+            isCurrent: false,
+            cancelRequestedAt: T5,
+        });
+        expect((await tokenJobs(row.id)).map((j) => j.type)).toEqual([
+            "billing.token.cancel",
+        ]);
+        await w.cancel.cancel(row.id, T2);
+        expect(await mandateOf(row.id)).toMatchObject({
+            status: "CANCELLED",
+        });
+        expect(
+            w.fake.tokens.calls.filter((c) => c.op === "cancelToken"),
+        ).toHaveLength(1);
+    });
+
+    it("token.confirmed for a token already cancelled: nothing queued", async () => {
+        const b = await monthlyOnTokens(rows.get("b:month")!);
+        const token = await liveToken(w, b, 20_000);
+        const id = token.providerTokenId!;
+        await send(
+            w,
+            "token.cancelled",
+            tokenPayload({ id, status: "cancelled" }),
+            {
+                now: T7,
+            },
+        );
+        await send(w, "token.confirmed", tokenPayload({ id }), { now: T5 });
+        expect(await tokenJobs(token.id)).toEqual([]);
     });
 
     it("a stale token.confirmed after token.cancelled is ignored", async () => {
@@ -946,7 +1031,11 @@ describe("the token branch under a held lock (billing map U9)", () => {
         }
         expect(
             await prisma.billingWebhookEvent.count({
-                where: { providerEventId: eventId },
+                where: {
+                    providerEventId: {
+                        startsWith: `payment.captured:pay_${bill.id}:`,
+                    },
+                },
             }),
         ).toBe(0);
     });

@@ -109,6 +109,27 @@ describe("FormsService.create", () => {
         expect(formCreate).not.toHaveBeenCalled();
     });
 
+    it("rejects a choice field with fewer than two options (400) (U6)", async () => {
+        const service = new FormsService();
+        await expect(
+            service.create(
+                ctx(),
+                dto({
+                    fields: [
+                        emailField,
+                        {
+                            name: "about",
+                            label: "About",
+                            type: "choice",
+                            options: ["Only one", "  "],
+                        },
+                    ],
+                }),
+            ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(formCreate).not.toHaveBeenCalled();
+    });
+
     it("rejects duplicate field names (400) and never creates", async () => {
         const service = new FormsService();
         await expect(

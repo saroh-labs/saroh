@@ -10,11 +10,16 @@ import {
 } from "@nestjs/common";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { editionProfile } from "@saroh/edition";
+
+import { editionOf } from "../../common/app-url";
 import { isCustomerPhone } from "../../common/customer-phone";
 import { toMinor, toMoneyString } from "../../common/money";
+import { sameText } from "../../common/same-text";
 import { notTakingOrders } from "../billing/paused-errors";
 import { reservedAccountEmail } from "../contacts/contact-email";
 import { DiscountsService } from "../discounts/discounts.service";
+import { gstinProblem, normaliseGstin } from "../invoices/gst-states";
 import {
     assertOrganizationOpen,
     demoRefusal,
@@ -25,11 +30,9 @@ import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { qrSourceFor } from "../sites/qr-source";
-import {
-    commerceOpen,
-    effectiveStorefront,
-    shopRolloutOn,
-} from "../sites/sells-from";
+import { commerceOpen, shopRolloutOn } from "../sites/sells-from";
+import type { ShopPlace } from "../sites/shop-place";
+import { shopAt } from "../sites/shop-place";
 import { soldOutRefundKey } from "../stock/reserve";
 import {
     ORDER_CLOSED_REFUNDING,
@@ -338,11 +341,12 @@ export class PublicCheckoutService {
     /**
      * {@link start} for whoever `accountOf` names, at a site of
      * `organizationId`: the session's account, or a storefront API guest
-     * (plan 2026-11-10-001, U7), whose order names no account. Read inside
-     * the shop's organization context.
+     * (plan 2026-11-10-001, U7), whose order names no account, at the
+     * place the API resolved (DEC-296 B). Read inside the shop's
+     * organization context.
      */
     async startAs(
-        siteId: string,
+        at: string | ShopPlace,
         organizationId: string,
         accountOf: () => Promise<SiteAccount>,
         clientHash: string,
@@ -350,7 +354,8 @@ export class PublicCheckoutService {
     ): Promise<CheckoutStarted> {
         if (!(await this.startLimiter.take(clientHash)))
             throw tooManyRequests();
-        return this.inShop(siteId, async (scope) => {
+        const siteId = typeof at === "string" ? at : at.siteId;
+        return this.inShop(at, async (scope) => {
             if (scope.organizationId !== organizationId) {
                 throw signedOut();
             }
@@ -472,6 +477,29 @@ export class PublicCheckoutService {
                 });
             }
 
+            // Pick-up: a number to ring when it is ready, the one typed or
+            // else the account's own. Required since every site's checkout
+            // sends it (plan 2026-12-07-001 KTD-5, the Classic switch).
+            let pickupPhone: string | null = null;
+            if (!shipsToAddress(type)) {
+                if (dto.phone && !isCustomerPhone(dto.phone)) {
+                    throw new BadRequestException({
+                        message: "Enter a phone number we can ring.",
+                        details: { reason: "phone", field: "phone" },
+                    });
+                }
+                // An empty one typed falls back to the account's.
+                pickupPhone = account.phone ?? null;
+                if (dto.phone) pickupPhone = dto.phone;
+                if (!pickupPhone) {
+                    throw new BadRequestException({
+                        message: "Add a phone number for the pick-up.",
+                        details: { reason: "phone", field: "phone" },
+                    });
+                }
+            }
+            const gstin = await checkoutGstin(scope.organizationId, dto.gstin);
+
             if (dto.address) {
                 dto.address = await settleDeliveryAddress(
                     scope.organizationId,
@@ -482,10 +510,12 @@ export class PublicCheckoutService {
             // The QR code whose scan opened the page, if its address
             // still carried the tag: this site's own code or nothing, and
             // never a reason to refuse the order.
-            const sourceCode = await qrSourceFor(
-                { siteId, organizationId: scope.organizationId },
-                dto.source,
-            );
+            const sourceCode = siteId
+                ? await qrSourceFor(
+                      { siteId, organizationId: scope.organizationId },
+                      dto.source,
+                  )
+                : null;
             const orderId = await createCheckoutOrder(scope, account, {
                 lines,
                 type,
@@ -497,6 +527,8 @@ export class PublicCheckoutService {
                 payOnHandover: payBy === "ON_HANDOVER",
                 discount: applied,
                 sourceCode,
+                pickupPhone,
+                gstin,
             });
             return payBy === "ON_HANDOVER"
                 ? this.placed(orderId)
@@ -617,30 +649,27 @@ export class PublicCheckoutService {
         }
     }
 
-    /** The site, its business and every gate, then `fn` in its context. */
+    /** The site (or the API's place), its business and every gate, then `fn` in its context. */
     private async inShop<T>(
-        siteId: string,
+        at: string | ShopPlace,
         fn: (scope: ShopScope) => Promise<T>,
     ): Promise<T> {
-        const site = await prisma.site.findFirst({
-            where: { id: siteId, deletedAt: null },
-            select: { organizationId: true, storefrontId: true },
-        });
-        if (!site) notFound();
-        const { organizationId } = site;
+        const shop = await shopAt(at);
+        if (!shop) notFound();
+        const { organizationId } = shop;
         if (!(await shopRolloutOn(organizationId))) notFound();
         // Public checkout is never module-gated off mid-payment: a payment
         // already started still lands through the webhook. Only new starts
         // ask whether Commerce is on.
         return runInOrgContext(organizationId, async () => {
             if (!(await commerceOpen(prisma, organizationId))) notFound();
-            const storefront = await effectiveStorefront(prisma, site);
+            const storefront = await shop.storefront();
             if (!storefront) notFound();
             // A move to a lower plan (#800): a paused website or location
             // takes no orders, and a paused product isn't sold here.
             const pause = await shopPause(
                 organizationId,
-                siteId,
+                shop.siteId,
                 storefront.id,
             );
             return fn({ organizationId, storefront, ...pause });
@@ -657,6 +686,7 @@ export class PublicCheckoutService {
             },
             select: {
                 email: true,
+                phoneE164: true,
                 contactId: true,
                 contact: { select: { firstName: true, lastName: true } },
             },
@@ -670,6 +700,7 @@ export class PublicCheckoutService {
             contactId: row.contactId,
             firstName: row.contact.firstName,
             lastName: row.contact.lastName,
+            phone: row.phoneE164,
         };
     }
 
@@ -685,7 +716,7 @@ export class PublicCheckoutService {
         const customers = await prisma.customer.findMany({
             where: {
                 storeId: scope.storefront.id,
-                email: { equals: account.email, mode: "insensitive" },
+                email: sameText(account.email),
             },
             select: { id: true },
         });
@@ -727,6 +758,30 @@ export class PublicCheckoutService {
             payment: null,
         };
     }
+}
+
+/**
+ * The GSTIN an order keeps (KTD-4): upper-cased, checked with the one GSTIN
+ * check, field named when it fails. A business not under GST keeps none,
+ * and a GSTIN sent to one anyway is ignored, never refused.
+ */
+export async function checkoutGstin(
+    organizationId: string,
+    given: string | null | undefined,
+): Promise<string | null> {
+    const gstin = normaliseGstin(given);
+    if (!gstin) return null;
+    if (editionProfile(await editionOf(organizationId)).taxSystem !== "gst") {
+        return null;
+    }
+    const problem = gstinProblem(gstin);
+    if (problem) {
+        throw new BadRequestException({
+            message: problem,
+            details: { reason: "gstin", field: "gstin" },
+        });
+    }
+    return gstin;
 }
 
 /** How a storefront can be paid; neither when it can't take orders. */

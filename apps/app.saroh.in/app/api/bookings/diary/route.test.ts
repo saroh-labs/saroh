@@ -127,6 +127,7 @@ describe("/api/bookings/diary", () => {
         expect(await (await get()).json()).toEqual({
             calendar: { timezone: "Asia/Kolkata", money: true, diaries: [] },
             staff: STAFF.staff,
+            team: [],
             serviceHours: null,
             googleBusy: BUSY,
             zone: "Asia/Kolkata",

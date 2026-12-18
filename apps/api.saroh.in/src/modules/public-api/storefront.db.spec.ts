@@ -213,16 +213,45 @@ describe("storefront reads (publishable key)", () => {
         ).toBe(404);
     });
 
-    it("404s a business with no published site", async () => {
+    it("lists services from an unpublished site, without a link to it (DEC-296)", async () => {
         const org = await business("Rye");
         await prisma.site.updateMany({
             where: { organizationId: org.id },
             data: { currentPublicationId: null },
         });
         const pk = await keyFor(org, "PUBLISHABLE");
+        const read = await call("GET", `/v1/storefront/${pk.token}/services`);
+        expect(read.status).toBe(200);
+        exactly(storefrontServices, read.body);
+        expect(read.body.data).toEqual([
+            expect.objectContaining({ id: org.serviceId, hostedUrl: null }),
+        ]);
+    });
+
+    it("lists services for a business with no site at all (DEC-296)", async () => {
+        const org = await business("Rye");
+        await prisma.site.updateMany({
+            where: { organizationId: org.id },
+            data: { deletedAt: new Date() },
+        });
+        const pk = await keyFor(org, "PUBLISHABLE");
+        const read = await call("GET", `/v1/storefront/${pk.token}/services`);
+        expect(read.status).toBe(200);
+        expect(read.body.data).toEqual([
+            expect.objectContaining({ id: org.serviceId, hostedUrl: null }),
+        ]);
+    });
+
+    it("answers nothing for a deleted business: its key no longer works", async () => {
+        const org = await business("Rye");
+        await prisma.organization.update({
+            where: { id: org.id },
+            data: { lifecycleStatus: "DELETED_RETAINED" },
+        });
+        const pk = await keyFor(org, "PUBLISHABLE");
         expect(
             (await call("GET", `/v1/storefront/${pk.token}/services`)).status,
-        ).toBe(404);
+        ).toBe(401);
     });
 });
 
@@ -315,6 +344,23 @@ describe("storefront writes (storefront token)", () => {
         expect(again.body.error?.code).toBe("conflict");
         expect(typeof again.body.error?.message).toBe("string");
         expect(typeof again.body.error?.requestId).toBe("string");
+    });
+
+    it("books with no Saroh website at all (DEC-296)", async () => {
+        const org = await business("Pulse Fitness");
+        await prisma.site.updateMany({
+            where: { organizationId: org.id },
+            data: { deletedAt: new Date() },
+        });
+        const { token } = await mint(org);
+        const booked = await call(
+            "POST",
+            "/v1/storefront/write/bookings",
+            { ...bearer(token), origin: SITE },
+            booking(org.serviceId, nextMonday(7)),
+        );
+        expect(booked.status).toBe(201);
+        expect(booked.body).toMatchObject({ state: "confirmed" });
     });
 
     it("books and orders only as the visitor the token was minted for", async () => {

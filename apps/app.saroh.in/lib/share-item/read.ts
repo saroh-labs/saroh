@@ -42,6 +42,7 @@ export const readShareSetup = cache(
         return {
             swatches: shareSwatches(siteColours(detail)),
             business: site.name,
+            ownWebsite: detail?.usesOwnWebsite === true,
             apiOrigin:
                 env.NEXT_PUBLIC_API_URL ??
                 env.NEXT_PUBLIC_BETTER_AUTH_URL ??

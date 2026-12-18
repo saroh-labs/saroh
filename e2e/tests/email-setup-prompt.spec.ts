@@ -15,9 +15,8 @@ import { urls } from "../playwright.config";
  * The prompt to connect the business's own email (#850, DEC-011 amended
  * 2026-10-07): with none, its customers get no emails, and see their
  * updates in their account only where Saroh posts there (U5). Its owner sees that on Home's Needs you
- * and on Settings › Integrations, with Connect — or, on a plan that can't
- * connect one (DEC-091), See plans — and it goes once a provider is
- * connected.
+ * and on Settings › Integrations, with Connect — on Free too, since
+ * DEC-091's 11 Dec amendment — and it goes once a provider is connected.
  *
  * Owns its data: three of Asha's businesses the seed writes for this spec
  * alone (`packages/database/src/seed/email-prompt.ts`), with Communications
@@ -41,7 +40,6 @@ const missed = (accountUpdates: boolean | null | undefined) =>
         : accountUpdates === false
           ? "No email provider is connected, so invoices, booking and order updates and review invitations aren't emailed, and your customers don't hear about them."
           : "No email provider is connected, so invoices, booking and order updates and review invitations aren't emailed.";
-const PLAN = "Connecting your own email comes with a paid plan.";
 
 const orgOf = (key: "desk" | "phone" | "free") =>
     `seed_org_email-prompt_${key}`;
@@ -201,7 +199,7 @@ test("with no email provider, the owner is asked to connect one on Home and Prov
     await expect(page.getByText(TITLE)).toHaveCount(0);
 });
 
-test("on a plan that can't connect one, it says a paid plan brings it, with See plans", async ({
+test("on Free with plan limits enforced, it offers Connect, not a paid plan (DEC-091)", async ({
     page,
 }) => {
     await useSession(page, "founder");
@@ -210,24 +208,24 @@ test("on a plan that can't connect one, it says a paid plan brings it, with See 
     const setup = await emailSetup(page, org);
     expect(setup).toMatchObject({
         connected: false,
-        canConnect: false,
+        canConnect: true,
     });
     const MISSED = missed(setup.accountUpdates);
 
     const needs = await openHome(page, org);
     const row = promptRow(needs);
-    await expect(row).toContainText(`${MISSED} ${PLAN}`);
-    await expect(row).toHaveAttribute("href", "/settings/billing/plans");
-    await expect(needs).toContainText("Paid plans");
+    await expect(row).toContainText(MISSED);
+    await expect(row).toHaveAttribute("href", "/settings/integrations");
+    await expect(needs).not.toContainText("Paid plans");
 
     await openProviders(page);
     const prompt = page.getByRole("region", { name: TITLE });
-    await expect(prompt).toContainText(`${MISSED} ${PLAN}`);
-    await expect(
-        prompt.getByRole("link", { name: "See plans" }),
-    ).toHaveAttribute("href", "/settings/billing/plans");
+    await expect(prompt).toContainText(MISSED);
     await expect(
         prompt.getByRole("link", { name: "Connect your email" }),
-    ).toHaveCount(0);
+    ).toHaveAttribute("href", "#connect-email");
+    await expect(prompt.getByRole("link", { name: "See plans" })).toHaveCount(
+        0,
+    );
     await noSideways(page);
 });

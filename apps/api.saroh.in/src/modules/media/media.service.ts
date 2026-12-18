@@ -38,7 +38,7 @@ import { authorize } from "../organizations/organization-policy";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { MediaStorages } from "./object-storage.provider";
-import { OBJECT_STORAGE } from "./object-storage.provider";
+import { isPrivateBucket, OBJECT_STORAGE } from "./object-storage.provider";
 import type { CreateUploadInput } from "./upload-checks";
 import {
     ASK_AI_NOT_IMAGE_MESSAGE,
@@ -149,10 +149,11 @@ export class MediaService {
         }
 
         // The business's edition's bucket; the row remembers which (owner,
-        // 22 Nov 2026).
-        const { bucket, storage } = await this.storages.forOrganization(
-            ctx.organizationId,
-        );
+        // 22 Nov 2026). A chat image is private: its private bucket.
+        const { bucket, storage } =
+            input.purpose === ASK_AI_IMAGE_PURPOSE
+                ? await this.storages.privateForOrganization(ctx.organizationId)
+                : await this.storages.forOrganization(ctx.organizationId);
         const signed = await storage.createSignedUploadUrl({
             organizationId: ctx.organizationId,
             contentType: input.contentType,
@@ -417,9 +418,9 @@ export class MediaService {
 
     /**
      * Where a person's browser reads an object. A chat image (Ask AI's, before
-     * it is applied) is private: a short-lived signed link from its own
-     * edition's bucket, never the public media host (M2). Everything else is
-     * served from the public address.
+     * it is applied), or anything in a private bucket, is private: a
+     * short-lived signed link from the bucket it is in, never the public
+     * media host (M2). Everything else is served from the public address.
      */
     private async viewUrlFor(media: {
         key: string;
@@ -428,7 +429,8 @@ export class MediaService {
     }): Promise<string | null> {
         if (
             media.purpose !== ASK_AI_IMAGE_PURPOSE &&
-            media.purpose !== ASK_AI_SENT_PURPOSE
+            media.purpose !== ASK_AI_SENT_PURPOSE &&
+            !isPrivateBucket(media.bucket)
         ) {
             return this.publicUrlFor(media);
         }
@@ -658,6 +660,11 @@ export class MediaService {
             media.status !== "READY"
         ) {
             throw new NotFoundException("That photo is not in your library");
+        }
+        // Put to public use (an Ask AI image placed on a page or product):
+        // it moves to the public bucket first, so it has an address.
+        if (isPrivateBucket(media.bucket)) {
+            media.bucket = await this.makePublic(media);
         }
         return {
             id: media.id,
@@ -968,6 +975,54 @@ export class MediaService {
             }
         }
         return own;
+    }
+
+    /**
+     * Move a READY upload from a private bucket to its business's public one:
+     * each file copied, the row pointed at the public bucket, then the
+     * private files deleted (best-effort: one left behind is unreachable, not
+     * exposed). Returns the bucket it is in now.
+     */
+    private async makePublic(media: {
+        id: string;
+        organizationId: string;
+        key: string;
+        bucket: MediaBucket;
+        contentType: string;
+        variants: unknown;
+    }): Promise<MediaBucket> {
+        const from = this.storages.of(media.bucket);
+        const { bucket, storage } = await this.storages.forOrganization(
+            media.organizationId,
+        );
+        const keys = mediaFileKeys(media);
+        for (const key of keys) {
+            const body = await from.readObject(key);
+            if (!body) {
+                // Local in-memory storage never saw the browser's PUT.
+                if (key === media.key && from.seesUploads) {
+                    throw new NotFoundException(
+                        "That photo is not in your library",
+                    );
+                }
+                continue;
+            }
+            const chunks: Uint8Array[] = [];
+            for await (const chunk of body) chunks.push(chunk);
+            const bytes = Buffer.concat(chunks);
+            await storage.putObject(key, bytes, {
+                contentType: media.contentType,
+                contentLength: bytes.length,
+            });
+        }
+        await prisma.media.updateMany({
+            where: { id: media.id, bucket: media.bucket },
+            data: { bucket },
+        });
+        for (const key of keys) {
+            await from.deleteObject(key).catch(() => undefined);
+        }
+        return bucket;
     }
 
     /** Delete every file of an upload: the photo and its copies. Idempotent. */

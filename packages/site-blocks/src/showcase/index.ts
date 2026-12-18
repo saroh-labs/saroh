@@ -28,3 +28,4 @@ export type {
     TemplateRender,
     TemplateRenderEntry,
 } from "./render";
+export { TemplateFooter } from "./template-footer";

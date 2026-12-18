@@ -46,4 +46,25 @@ describe("plan rules in the sample catalogue", () => {
             expect(at(plan, "members").limit).toBeGreaterThan(0);
         }
     });
+
+    it("Free connects its own accounts and takes payments online; Ask AI, API keys, webhooks and renewing memberships stay paid (DEC-091)", () => {
+        expect(at("free", "payments").state).toBe("on");
+        expect(at("free", "integrations").state).toBe("on");
+        for (const row of ["ask-ai", "api-keys", "webhooks", "subscriptions"]) {
+            expect(at("free", row).state).not.toBe("on");
+        }
+    });
+
+    it("Free connects one payment account at a time; paid plans have no cap (DEC-091)", () => {
+        expect(at("free", "payment-accounts")).toMatchObject({
+            state: "on",
+            limit: 1,
+        });
+        for (const plan of ["grow", "pro"]) {
+            expect(at(plan, "payment-accounts")).toMatchObject({
+                state: "on",
+                limit: null,
+            });
+        }
+    });
 });

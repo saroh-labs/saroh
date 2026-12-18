@@ -113,3 +113,11 @@ export function backWords(
 /** With accounts switched off, the page under a look says this. */
 export const ACCOUNTS_OFF_TEXT =
     "Sign-in isn't used on this site. Your bookings are in your email.";
+
+/** Over the side menu of an account layout with no name to show. */
+export const ACCOUNT_MENU_HEADING = "Your account";
+
+/** The `beside` sign-in page's heading (KTD-8): the business by name. */
+export function signInTitle(businessName: string): string {
+    return `Sign in to ${businessName}`;
+}

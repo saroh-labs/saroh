@@ -17,7 +17,7 @@ import {
 import { toMoneyString } from "../../common/money";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { liveServiceIds } from "../bookings/live-service-ids";
-import { businessCurrency } from "../stores/currency";
+import { assertCurrencyAllowed, currencyForNew } from "../stores/currency";
 import type { PackDraftDto, PackInputDto } from "./dto";
 import type { PackDraftRow, PackValues } from "./pack-draft-view";
 import {
@@ -190,10 +190,16 @@ export async function createPackDraft(
     if (!name) fieldError("Give the pack a name", "name");
     const patch = await patchOf(organizationId, dto);
     return prisma.$transaction(async (tx) => {
+        if (patch.currency) {
+            await assertCurrencyAllowed(tx, {
+                organizationId,
+                currency: patch.currency,
+            });
+        }
         const currency =
             patch.currency ??
-            (await businessCurrency(tx, organizationId)) ??
-            "INR";
+            (await currencyForNew(tx, organizationId)) ??
+            fieldError("Choose a currency", "currency");
         const values: PackValues = {
             name,
             description: patch.description ?? null,
@@ -254,6 +260,14 @@ export async function savePackDraft(
             refuse(ARCHIVED_REFUSAL);
         }
         await checkPackRevision(tx, row, dto.revision);
+        // Only a change is asked: one saved in another before keeps it.
+        const shown = pendingOf(row)?.currency ?? columnValues(row).currency;
+        if (patch.currency && patch.currency !== shown) {
+            await assertCurrencyAllowed(tx, {
+                organizationId,
+                currency: patch.currency,
+            });
+        }
         const saved = { ...revised(ctx), pendingChangedAt: new Date() };
 
         if (row.status === PACK_DRAFT) {

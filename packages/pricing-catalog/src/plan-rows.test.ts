@@ -110,6 +110,7 @@ describe("plan keys", () => {
                 "locations",
                 "members",
                 "orders",
+                "payment-accounts",
                 "payments",
                 "products",
                 "qr-branding",

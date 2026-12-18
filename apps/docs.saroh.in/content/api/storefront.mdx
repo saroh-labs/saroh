@@ -8,7 +8,7 @@ import { API_URL, Sample } from "../../components/api-reference";
 
 A publishable key (`pk_live_…`) lets your website show the business's
 products, services, open slots, posts and plans. It is safe to put in a
-web page: it only reads what the business's Saroh website already shows.
+web page: it only reads what the business shows customers anyway.
 
 ### The key goes in the address
 
@@ -40,16 +40,16 @@ list, swap it into your website, then revoke the old one.
 
 ### What it reads
 
-| Path                                   | What                                              |
-| -------------------------------------- | ------------------------------------------------- |
-| `/{key}/products`, `/{key}/products/{slug}` | Products, with prices, photos and options    |
-| `/{key}/stock`                         | Which products are sold out, and how many are left when only a few are |
-| `/{key}/services`                      | Services that can be booked                        |
-| `/{key}/services/{serviceId}/availability` | Open slots between two times                   |
-| `/{key}/services/{serviceId}/days`     | The next two weeks, day by day                     |
-| `/{key}/services/{serviceId}/staff`    | Who does the service, by name                      |
-| `/{key}/posts`, `/{key}/posts/{slug}`  | The website's published posts                      |
-| `/{key}/plans`                         | Membership plans on sale                           |
+| Path                                        | What                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| `/{key}/products`, `/{key}/products/{slug}` | Products, with prices, photos and options                              |
+| `/{key}/stock`                              | Which products are sold out, and how many are left when only a few are |
+| `/{key}/services`                           | Services that can be booked                                            |
+| `/{key}/services/{serviceId}/availability`  | Open slots between two times                                           |
+| `/{key}/services/{serviceId}/days`          | The next two weeks, day by day                                         |
+| `/{key}/services/{serviceId}/staff`         | Who does the service, by name                                          |
+| `/{key}/posts`, `/{key}/posts/{slug}`       | The website's published posts                                          |
+| `/{key}/plans`                              | Membership plans on sale                                               |
 
 Every field is in the [storefront reference](/api/storefront-reference).
 
@@ -59,6 +59,37 @@ kept, so a slot that goes stops being offered at once.
 
 Most items carry a `hostedUrl`: the page for it on the business's Saroh
 website. Link to it when you'd rather Saroh took the booking or the order.
+
+### Without a Saroh website
+
+Everything here works even when the business hasn't published a Saroh
+website, or has none at all: services, slots, staff, plans, products,
+stock and posts. Your own website can sell and take bookings on its own.
+Each `hostedUrl` is `null` until a Saroh website is published and shown.
+
+Without a published website, posts lists the website's live posts, and is
+empty when the business has no website at all.
+
+**Which location the shop sells from.** Products, stock and orders come
+from the location the business's website sells from (Website › Settings ›
+Shop). When none is set, or the business has no website, they come from
+its main location: the oldest location that is open. With no open
+location, products and orders answer `404`. There's no way to pick a
+different location through the API yet.
+
+### Use my own website
+
+A business that has its own website and the storefront API on can turn on
+**Use my own website** in Website › Settings. Without the storefront API the
+setting isn't offered, and the API refuses to turn it on. While it's on:
+
+- The Saroh website isn't shown anywhere: not at its Saroh address, not
+  at the business's own domain. Those addresses answer `404`.
+- Every read here keeps working, and bookings and orders from your website
+  are taken as usual. Each `hostedUrl` is `null`, because there's no Saroh
+  page to link to.
+- The business can still edit and publish its Saroh website. Turning the
+  setting off shows it again.
 
 ### It never writes
 

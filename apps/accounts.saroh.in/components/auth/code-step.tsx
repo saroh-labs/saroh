@@ -3,6 +3,7 @@
 import { VERIFICATION_OTP_LENGTH } from "@saroh/auth/constants";
 import { Button } from "@saroh/ui/button";
 import { cn } from "@saroh/ui/lib/utils";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CodeChallenge } from "@/components/auth/code-challenge";
@@ -94,7 +95,14 @@ export function CodeStep({
      * Another way to get the code, offered once the resend wait is over:
      * the same to everyone, so it says nothing about the number.
      */
-    fallback?: { line: string; action: string; onSelect: () => void };
+    fallback?: {
+        line: string;
+        /** The other way to get the code, when there is one. */
+        action?: string;
+        onSelect?: () => void;
+        /** Below it: other ways on (DEC-198 option 2: email, sign-up). */
+        more?: ReactNode;
+    };
 }) {
     const field = useRef<HTMLInputElement>(null);
     const [code, setCode] = useState("");
@@ -298,15 +306,18 @@ export function CodeStep({
                     <p className="text-muted-foreground text-[12.5px]">
                         {fallback.line}
                     </p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={fallback.onSelect}
-                        disabled={sending || checking}
-                        className="coarse:h-11 mt-2 h-10 w-full rounded-[9px] text-[13.5px] font-semibold"
-                    >
-                        {fallback.action}
-                    </Button>
+                    {fallback.action ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={fallback.onSelect}
+                            disabled={sending || checking}
+                            className="coarse:h-11 mt-2 h-10 w-full rounded-[9px] text-[13.5px] font-semibold"
+                        >
+                            {fallback.action}
+                        </Button>
+                    ) : null}
+                    {fallback.more}
                 </div>
             ) : null}
             {spent ? (

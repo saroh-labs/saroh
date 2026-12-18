@@ -53,6 +53,17 @@ export function isSerializationFailure(err: unknown): boolean {
 }
 
 /**
+ * True when Postgres killed the transaction as a deadlock's victim (40P01).
+ * Prisma gives it no code of its own: it is read from the error's words.
+ */
+export function isDeadlock(err: unknown): boolean {
+    if (typeof err !== "object" || err === null) return false;
+    const { meta, message } = err as MaybeDbError;
+    const text = `${JSON.stringify(meta ?? null)} ${typeof message === "string" ? message : ""}`;
+    return text.includes("40P01") || text.includes("deadlock detected");
+}
+
+/**
  * The Prisma error code, with a driver-adapter serialization failure read as
  * the `P2034` it means. `undefined` for anything that isn't a database error.
  */

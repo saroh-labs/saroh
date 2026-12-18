@@ -224,6 +224,109 @@ describe("the booking page (real database)", () => {
         expect(days.days.find((d) => d.date === off)).toMatchObject({
             open: true,
             starts: [],
+            // Full, never why (KTD-10).
+            whyNone: "full",
+        });
+    });
+
+    describe("why a day has nothing to book (plan 2026-12-07-001 U4, KTD-10)", () => {
+        const dayOf = (at: Date) => at.toISOString().slice(0, 10);
+
+        it("a day with times says nothing; a day the service isn't offered reads not-offered", async () => {
+            const days = await publicBookings.publicDays(
+                oneToOne,
+                nextMonday(0),
+            );
+            const monday = days.days.find(
+                (d) => d.date === dayOf(nextMonday(0)),
+            )!;
+            expect(monday.starts.length).toBeGreaterThan(0);
+            expect(monday.whyNone).toBeUndefined();
+            const tuesday = days.days.find(
+                (d) => d.date === dayOf(nextMonday(24)),
+            )!;
+            expect(tuesday).toMatchObject({
+                starts: [],
+                whyNone: "not-offered",
+            });
+        });
+
+        it("a day the business is closed reads closed", async () => {
+            const closure = await prisma.businessClosure.create({
+                data: {
+                    organizationId: owner.organizationId,
+                    startAt: nextMonday(0),
+                    endAt: nextMonday(24),
+                    allDay: true,
+                },
+            });
+            try {
+                const days = await publicBookings.publicDays(
+                    oneToOne,
+                    nextMonday(0),
+                );
+                expect(
+                    days.days.find((d) => d.date === dayOf(nextMonday(0))),
+                ).toMatchObject({
+                    closed: true,
+                    starts: [],
+                    whyNone: "closed",
+                });
+            } finally {
+                await prisma.businessClosure.delete({
+                    where: { id: closure.id },
+                });
+            }
+        });
+
+        it("a day past book-ahead reads beyond-book-ahead", async () => {
+            await prisma.bookingRules.create({
+                data: {
+                    organizationId: owner.organizationId,
+                    bookAheadDays: 3,
+                },
+            });
+            try {
+                const days = await publicBookings.publicDays(
+                    oneToOne,
+                    nextMonday(0),
+                );
+                expect(
+                    days.days.find((d) => d.date === dayOf(nextMonday(0, 2))),
+                ).toMatchObject({
+                    open: false,
+                    starts: [],
+                    whyNone: "beyond-book-ahead",
+                });
+            } finally {
+                await prisma.bookingRules.delete({
+                    where: { organizationId: owner.organizationId },
+                });
+            }
+        });
+
+        it("a class whose every session is taken reads full", async () => {
+            const at = nextMonday(7, 3);
+            const left = await publicBookings.publicDays(
+                hiit,
+                nextMonday(0, 3),
+            );
+            const before = left.days.find((d) => d.date === dayOf(at))!;
+            expect(before.whyNone).toBeUndefined();
+            for (const email of ["full-1@example.com", "full-2@example.com"]) {
+                await publicBookings.bookOnline(
+                    hiit,
+                    booker(email, "DESK", at),
+                    `ip-full-${email}`,
+                );
+            }
+            const days = await publicBookings.publicDays(
+                hiit,
+                nextMonday(0, 3),
+            );
+            expect(days.days.find((d) => d.date === dayOf(at))).toMatchObject({
+                whyNone: "full",
+            });
         });
     });
 

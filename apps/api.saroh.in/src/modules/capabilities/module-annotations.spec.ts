@@ -55,6 +55,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "sites/site-tracking.controller.ts": "WEBSITE",
     // A site's own icon (DEC-124).
     "sites/site-icon.controller.ts": "WEBSITE",
+    // A Google family for the font picker (DEC-295).
+    "sites/fonts/site-fonts.controller.ts": "WEBSITE",
     // A site's QR codes (Settings › Share).
     "sites/qr-codes.controller.ts": "WEBSITE",
     // Old page links that forward (KTD-3).
@@ -190,6 +192,9 @@ const NEVER: Record<string, string> = {
     // DEC-125: a person's own "Help improve Saroh" choice, kept on their
     // user row; it belongs to no module.
     "notifications/usage-sharing.controller.ts":
+        "the person's own choice, not a capability",
+    // DEC-290: which notices a person closed, kept on their user row.
+    "notifications/notices-closed.controller.ts":
         "the person's own choice, not a capability",
     "media/media.controller.ts": "shared by more than one module",
     "organizations/organizations.controller.ts": "tenancy, not a capability",

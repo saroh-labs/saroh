@@ -382,6 +382,55 @@ describe("EnquiryService.submit — validation (nothing created on failure)", ()
         });
     });
 
+    it("refuses a choice answered with anything but one of its options (U6)", async () => {
+        const service = new EnquiryService();
+        formFindUnique.mockResolvedValue({
+            ...FORM,
+            fields: [
+                ...FORM.fields,
+                {
+                    name: "about",
+                    label: "About",
+                    type: "choice",
+                    options: ["An order", " A group booking ", ""],
+                },
+            ],
+        });
+        const data = { email: "a@b.com", name: "Jane" };
+        await expect(
+            service.submit(
+                "form_1",
+                { ...data, about: "Free text" },
+                undefined,
+                "iphash",
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { field: "about", reason: "invalid_choice" } },
+        });
+        // A list is not an answer either, on an optional choice too.
+        await expect(
+            service.submit(
+                "form_1",
+                { ...data, about: ["An order", { x: 1 }] },
+                undefined,
+                "iphash",
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { field: "about", reason: "invalid_choice" } },
+        });
+        expect(transaction).not.toHaveBeenCalled();
+        // One of its options (trimmed) passes validation on to the write.
+        await service
+            .submit(
+                "form_1",
+                { ...data, about: "A group booking" },
+                undefined,
+                "iphash",
+            )
+            .catch(() => undefined);
+        expect(transaction).toHaveBeenCalled();
+    });
+
     it("400s when the email field is not a valid email", async () => {
         const service = new EnquiryService();
         formFindUnique.mockResolvedValue(FORM);
@@ -513,6 +562,42 @@ describe("EnquiryService.submit — rate limiting", () => {
         expect(status).toBe(429);
         // The 429 short-circuits before the transaction.
         expect(transaction).toHaveBeenCalledTimes(2);
+    });
+
+    it("429s past the day's limit for one form and address", async () => {
+        const service = new EnquiryService(
+            new FixedWindowRateLimiter(100, 60_000),
+            new FixedWindowRateLimiter(1, 24 * 60 * 60_000),
+        );
+        wireHappyPath();
+
+        await service.submit("form_1", validData, undefined, "same_ip");
+        await expect(
+            service.submit("form_1", validData, undefined, "same_ip"),
+        ).rejects.toMatchObject({ status: 429 });
+        await service.submit("form_1", validData, undefined, "other_ip");
+        expect(transaction).toHaveBeenCalledTimes(2);
+    });
+
+    it("past the form's day ceiling refuses a new address with its reason, and another form still takes one (L2-3)", async () => {
+        const service = new EnquiryService(
+            new FixedWindowRateLimiter(100, 60_000),
+            new FixedWindowRateLimiter(100, 24 * 60 * 60_000),
+            new FixedWindowRateLimiter(2, 24 * 60 * 60_000),
+        );
+        wireHappyPath();
+
+        await service.submit("form_1", validData, undefined, "ip_a");
+        await service.submit("form_1", validData, undefined, "ip_b");
+        await expect(
+            service.submit("form_1", validData, undefined, "ip_c"),
+        ).rejects.toMatchObject({
+            status: 429,
+            response: { details: { reason: "form_day_limit" } },
+        });
+        await expect(
+            service.submit("form_2", validData, undefined, "ip_c"),
+        ).resolves.toMatchObject({ leadId: "lead_1" });
     });
 
     it("does not rate-limit a different ipHash", async () => {

@@ -6,6 +6,7 @@ import {
     NotFoundException,
     Optional,
 } from "@nestjs/common";
+import { choiceOptions } from "@saroh/block-contract";
 import { Prisma, prisma } from "@saroh/database";
 
 import { enquirySubmittedEvent } from "../analytics/enquiry-event";
@@ -46,6 +47,13 @@ function isEmailShaped(value: string): boolean {
     return dot !== -1 && dot < domain.length - 1;
 }
 
+/**
+ * Enquiries one form takes in a day from every visitor address together
+ * (L2-3, DEC-302): the per-address limits don't stop a flood from many
+ * addresses. Past it the form says it is full for today.
+ */
+export const ENQUIRIES_PER_FORM_PER_DAY = 100;
+
 /** The default pipeline's stage names, in board order (0..4). */
 const DEFAULT_STAGES = [
     "New",
@@ -85,6 +93,20 @@ export class EnquiryService {
         @Optional()
         private readonly rateLimiter: WindowLimiter = new SharedRateLimiter(
             "enquiry-submissions",
+        ),
+        // Owner, 14 Dec: 5 a day per form and address, so one address can't
+        // fill a business's leads at 5 a minute all day.
+        @Optional()
+        private readonly dayLimiter: WindowLimiter = new SharedRateLimiter(
+            "enquiry-submissions-day",
+            5,
+            24 * 60 * 60_000,
+        ),
+        @Optional()
+        private readonly formDayLimiter: WindowLimiter = new SharedRateLimiter(
+            "enquiry-submissions-form-day",
+            ENQUIRIES_PER_FORM_PER_DAY,
+            24 * 60 * 60_000,
         ),
     ) {}
 
@@ -149,6 +171,28 @@ export class EnquiryService {
                     429,
                 );
             }
+            if (!(await this.dayLimiter.take(`${formId}:${ipHash}`))) {
+                throw new HttpException(
+                    {
+                        message:
+                            "Too many submissions today. Try again tomorrow.",
+                        details: { reason: "day_limit" },
+                    },
+                    429,
+                );
+            }
+        }
+        // Every address together, after the address's own limits so one
+        // address's refused tries don't spend the form's day.
+        if (!(await this.formDayLimiter.take(formId))) {
+            throw new HttpException(
+                {
+                    message:
+                        "This form has had a lot of messages today. Try again tomorrow.",
+                    details: { reason: "form_day_limit" },
+                },
+                429,
+            );
         }
 
         // 5. Atomic creation.
@@ -360,6 +404,27 @@ export class EnquiryService {
                 throw new BadRequestException({
                     message: `Field "${field.name}" is required`,
                     details: { field: field.name, reason: "required" },
+                });
+            }
+        }
+
+        for (const field of fields) {
+            const value = str(field.name);
+            // A choice answers with one of its options, never free text.
+            // A list or object answer reads as no answer to `str`, so it is
+            // refused here rather than stored as it came.
+            const raw = data[field.name];
+            const notText =
+                raw !== undefined && raw !== null && typeof raw === "object";
+            if (
+                field.type === "choice" &&
+                (notText ||
+                    (value !== undefined &&
+                        !choiceOptions(field).includes(value)))
+            ) {
+                throw new BadRequestException({
+                    message: `Field "${field.name}" must be one of its options`,
+                    details: { field: field.name, reason: "invalid_choice" },
                 });
             }
         }

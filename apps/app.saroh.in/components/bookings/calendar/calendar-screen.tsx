@@ -23,7 +23,7 @@ import type {
 } from "@/lib/services/diary";
 import { addDays } from "@/lib/services/diary";
 import type { Service } from "@/lib/services/service";
-import type { BookingRules, StaffView } from "@/lib/staff/types";
+import type { BookingRules, StaffView, TeamMate } from "@/lib/staff/types";
 
 import { NewBookingFromGap } from "@/components/bookings/free-time/new-booking-from-gap";
 import { OpenHoursDialog } from "@/components/bookings/free-time/open-hours-dialog";
@@ -80,6 +80,7 @@ export function CalendarScreen({
     timezone,
     calendar: given,
     staff,
+    team = [],
     services,
     rules,
     people,
@@ -112,6 +113,8 @@ export function CalendarScreen({
     calendar: BookingsCalendar | null;
     /** Null when the staff read failed: no hours, so no free times. */
     staff: StaffView[] | null;
+    /** Team members not on the diary yet, offered by Add someone. */
+    team?: TeamMate[];
     services: Service[];
     rules: BookingRules | null;
     /** What New booking may do about the customer and a pay link (E4). */
@@ -610,6 +613,7 @@ export function CalendarScreen({
                 <AddPersonDialog
                     open={addingPerson}
                     onOpenChange={setAddingPerson}
+                    team={team}
                     hoursHint="Change their hours in Hours and time off."
                 />
             ) : null}

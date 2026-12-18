@@ -10,14 +10,17 @@ import {
     asNewVisitor,
     bookUntilOurs,
     nameThenBook,
-    signInOnSheet,
+    signInOnDetails,
+    stepAction,
+    stepOf,
 } from "./site-codes";
 
 /**
  * The booking step in the address (site templates v2 U9, #1098): each step
  * is a history entry, so the browser's Back and Forward walk the steps with
  * no server render, a reload stays where it was, and a copied link opens
- * on its step for someone else. The page keeps its look (Classic).
+ * on its step for someone else. A site with no look books in board C's
+ * frame, one question a screen (the Classic switch, C3).
  *
  * Walking the steps books nothing, so it runs on Kavi Dental, whose
  * check-up two dentists take (a "who" step): read only, a film set. The
@@ -39,34 +42,63 @@ const NORTHWIND = siteFor("northwind");
 const CHECK_UP = "Check-up and clean";
 const WALKTHROUGH = "Warehouse walkthrough";
 
-const stepOf = (page: Page) => new URL(page.url()).searchParams.get("step");
-
 /** A free time on the chosen day: its radio, by "9:30 am" and its person. */
 const timeRadios = (page: Page) =>
     page.locator('[role="radiogroup"] button[role="radio"]', {
-        hasText: /^\d{1,2}:\d{2} [ap]m$/,
+        hasText: /^\d{1,2}:\d{2} [ap]m/,
     });
 
-/** A time chosen, folded to its row with Edit. */
-const timeRow = (page: Page, label: string) =>
-    page.getByRole("button", { name: `Edit the time, ${label}` });
+/** Who takes it, on its own step. */
+const whoGroup = (page: Page) =>
+    page.getByRole("radiogroup", { name: "Who would you like?" });
 
 /**
- * Service, then person, then time, on Kavi's check-up: each moves the step
- * in the address. Returns the time's label.
+ * What is chosen so far, as the frame shows it: a row with Change on a
+ * desk, a chip on a phone (and "Your booking" beside a desk's step).
  */
-async function serviceThenPersonThenTime(page: Page): Promise<string> {
+const chosen = (page: Page, text: string) =>
+    page.getByText(text, { exact: true }).filter({ visible: true }).first();
+
+/** Press the step's button until the step is `step`. */
+async function pressTo(page: Page, step: string) {
+    for (let left = 4; left > 0 && stepOf(page) !== step; left--) {
+        const before = stepOf(page);
+        await stepAction(page).click();
+        await expect.poll(() => stepOf(page)).not.toBe(before);
+    }
+    await expect.poll(() => stepOf(page)).toBe(step);
+}
+
+/**
+ * Service, then person, then time, on Kavi's check-up: each step's button
+ * moves the step in the address. Returns the person's name and the time's
+ * label.
+ */
+async function serviceThenPersonThenTime(
+    page: Page,
+): Promise<{ person: string; label: string }> {
     // `?step=what`: the flow itself, even where a site dresses a plain
     // `/book` with its own Book page.
     await page.goto(`${KAVI}/book?step=what`);
     await page.getByRole("radio", { name: new RegExp(CHECK_UP) }).click();
+    await stepAction(page).click();
     await expect(page).toHaveURL(/step=who/);
-    const withGroup = page.getByRole("radiogroup", { name: "With" });
-    await expect(withGroup).toBeVisible({ timeout: 15_000 });
-    const person = withGroup.getByRole("radio").nth(1);
-    await person.click();
-    await expect(page).toHaveURL(/step=when/);
+    await expect(whoGroup(page)).toBeVisible({ timeout: 15_000 });
+    // The first dentist by name, after "Anyone free".
+    const personRadio = whoGroup(page).getByRole("radio").nth(1);
+    await personRadio.click();
+    await expect(personRadio).toHaveAttribute("aria-checked", "true");
     await expect(page).toHaveURL(/staff=/);
+    // The name, after the initials drawn before it (`InitialsPlate`).
+    const person =
+        (await personRadio.innerText())
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .at(-1) ?? "";
+    expect(person.length).toBeGreaterThan(2);
+    await stepAction(page).click();
+    await expect(page).toHaveURL(/step=when/);
     await page
         .getByRole("radio", { name: /times? free/ })
         .first()
@@ -75,9 +107,13 @@ async function serviceThenPersonThenTime(page: Page): Promise<string> {
     await expect(time).toBeVisible({ timeout: 15_000 });
     const label = (await time.innerText()).trim();
     await time.click();
+    await expect(time).toHaveAttribute("aria-checked", "true");
+    await stepAction(page).click();
     await expect(page).toHaveURL(/step=details/);
-    await expect(timeRow(page, label)).toBeVisible();
-    return label;
+    await expect(
+        page.getByRole("heading", { name: "Your details" }),
+    ).toBeVisible();
+    return { person, label };
 }
 
 test.describe("the booking step in the address", () => {
@@ -93,67 +129,56 @@ test.describe("the booking step in the address", () => {
         page.on("request", (r) => {
             if (r.resourceType() === "document") documents.push(r.url());
         });
-        const label = await serviceThenPersonThenTime(page);
+        const { person, label } = await serviceThenPersonThenTime(page);
         expect(documents).toHaveLength(1);
 
         await page.goBack();
         await expect.poll(() => stepOf(page)).toBe("when");
-        await expect(
-            page.getByRole("button", {
-                name: `Edit what you're booking, ${CHECK_UP}`,
-            }),
-        ).toBeVisible();
-        // The person is still chosen; the time is not.
-        const withGroup = page.getByRole("radiogroup", { name: "With" });
-        await expect(page.locator('[data-chosen-row="the day"]')).toContainText(
-            "With ",
-        );
+        await expect(chosen(page, CHECK_UP)).toBeVisible();
+        // The time stays chosen on the step it was picked on.
         await expect(
             timeRadios(page).filter({ hasText: label }).first(),
-        ).toHaveAttribute("aria-checked", "false");
+        ).toHaveAttribute("aria-checked", "true");
         // Focus is on the step's own heading.
-        await expect(
-            page.getByRole("heading", { name: "When?" }),
-        ).toBeFocused();
+        await expect(page.locator(":focus")).toHaveAttribute(
+            "data-look-step",
+            "when",
+        );
 
         await page.goBack();
         await expect.poll(() => stepOf(page)).toBe("who");
         await expect(
-            withGroup.getByRole("radio", { name: "Anyone" }),
+            whoGroup(page).getByRole("radio", { name: new RegExp(person) }),
         ).toHaveAttribute("aria-checked", "true");
-        await expect(
-            page.getByRole("button", {
-                name: `Edit what you're booking, ${CHECK_UP}`,
-            }),
-        ).toBeVisible();
+        await expect(chosen(page, CHECK_UP)).toBeVisible();
 
         await page.goForward();
         await page.goForward();
         await expect.poll(() => stepOf(page)).toBe("details");
-        await expect(timeRow(page, label)).toBeVisible();
+        await expect(
+            page.getByRole("heading", { name: "Your details" }),
+        ).toBeVisible();
         expect(documents).toHaveLength(1);
     });
 
-    test("a reload on the time step keeps the choices", async ({ page }) => {
+    test("a reload on the details step keeps the choices", async ({ page }) => {
         test.setTimeout(90_000);
-        const label = await serviceThenPersonThenTime(page);
+        await serviceThenPersonThenTime(page);
         const address = page.url();
         await page.reload();
-        await expect(timeRow(page, label)).toBeVisible({ timeout: 15_000 });
         await expect(
-            page.getByRole("button", {
-                name: `Edit what you're booking, ${CHECK_UP}`,
-            }),
-        ).toBeVisible();
+            page.getByRole("heading", { name: "Your details" }),
+        ).toBeVisible({ timeout: 15_000 });
+        await expect(chosen(page, CHECK_UP)).toBeVisible();
         expect(page.url()).toBe(address);
     });
 
-    test("a copied link to the time step opens there for a new visitor", async ({
+    test("a copied link to the details step opens there for a new visitor", async ({
         page,
         browser,
     }) => {
         test.setTimeout(90_000);
-        const label = await serviceThenPersonThenTime(page);
+        await serviceThenPersonThenTime(page);
         const link = page.url();
         // Nothing private rides in it.
         expect(link).not.toMatch(/email|phone|note|token|code=/i);
@@ -162,11 +187,14 @@ test.describe("the booking step in the address", () => {
         const visitor = await other.newPage();
         await asNewVisitor(visitor);
         await visitor.goto(link);
-        await expect(timeRow(visitor, label)).toBeVisible({ timeout: 15_000 });
         await expect(
             visitor.getByRole("heading", { name: "Your details" }),
-        ).toBeVisible();
+        ).toBeVisible({ timeout: 15_000 });
+        await expect(chosen(visitor, CHECK_UP)).toBeVisible();
         expect(stepOf(visitor)).toBe("details");
+        expect(new URL(visitor.url()).searchParams.get("start")).toBe(
+            new URL(link).searchParams.get("start"),
+        );
         await other.close();
     });
 
@@ -181,18 +209,13 @@ test.describe("the booking step in the address", () => {
         const pulse = siteFor("pulse-fitness");
         await page.goto(`${pulse}/book?step=what`);
         const services = page.getByRole("radiogroup", {
-            name: "What would you like?",
+            name: "What would you like to book?",
         });
         const count = await services.getByRole("radio").count();
         let session: { serviceId: string; date: string; time: string } | null =
             null;
         for (let i = 0; i < count && !session; i += 1) {
-            // The one tried last has folded: Edit shows the list again.
-            if (i > 0) {
-                await page
-                    .getByRole("button", { name: /^Edit what you're booking/ })
-                    .click();
-            }
+            // Choosing stays on What: each pick reads that service's days.
             const read = page.waitForResponse((r) =>
                 /\/public\/sites\/[^/]+\/services\/[^/]+\/days/.test(r.url()),
             );
@@ -241,11 +264,12 @@ test.describe("the booking step in the address", () => {
         await expect(
             page.getByRole("heading", { name: "Your details" }),
         ).toBeVisible({ timeout: 15_000 });
-        // The details are drawn only once a session is chosen.
-        await expect(
-            page.getByRole("button", { name: /^Edit the class/ }),
-        ).toBeVisible();
+        // Details stands only on a chosen session: a missing one falls
+        // back to When.
         expect(stepOf(page)).toBe("details");
+        expect(new URL(page.url()).searchParams.get("start")).toBe(
+            session.time,
+        );
     });
 
     // @serial: two people of its own on Northwind's diary, which count toward
@@ -300,19 +324,21 @@ test.describe("the booking step in the address", () => {
                 }
                 const person = people[1];
 
-                await page.goto(`${NORTHWIND}/book?service=${service.id}`);
-                const withGroup = page.getByRole("radiogroup", {
-                    name: "With",
-                });
-                const chosenPerson = withGroup.getByRole("radio", {
-                    name: person,
+                await page.goto(
+                    `${NORTHWIND}/book?service=${service.id}&step=who`,
+                );
+                const chosenPerson = whoGroup(page).getByRole("radio", {
+                    name: new RegExp(person),
                     checked: true,
                 });
                 await pressUntil(
-                    withGroup.getByRole("radio", { name: person }),
+                    whoGroup(page).getByRole("radio", {
+                        name: new RegExp(person),
+                    }),
                     chosenPerson,
                 );
                 await expect(page).toHaveURL(/staff=/);
+                await pressTo(page, "when");
                 await page
                     .getByRole("button", { name: "Show later dates" })
                     .click();
@@ -324,9 +350,9 @@ test.describe("the booking step in the address", () => {
                     .click();
                 const time = timeRadios(page).first();
                 await expect(time).toBeVisible({ timeout: 15_000 });
-                const label = (await time.innerText()).trim();
                 await time.click();
-                await expect(page).toHaveURL(/step=details/);
+                await expect(time).toHaveAttribute("aria-checked", "true");
+                await pressTo(page, "details");
                 const address = new URL(page.url()).searchParams;
                 const startAt = new Date(
                     `${address.get("date")}T${address.get("start")}:00+05:30`,
@@ -334,7 +360,7 @@ test.describe("the booking step in the address", () => {
 
                 // The field shows the number without its country code.
                 const typedPhone = phone().replace("+91 ", "");
-                await page.getByLabel("Phone (optional)").fill(typedPhone);
+                await page.getByLabel("Phone Optional").fill(typedPhone);
                 await page
                     .getByLabel("Anything we should know?")
                     .fill("Side door, please");
@@ -351,33 +377,26 @@ test.describe("the booking step in the address", () => {
                         asked.push(r.url());
                     }
                 });
-                await page
-                    .getByRole("button", { name: "Continue to sign in" })
-                    .filter({ visible: true })
-                    .first()
-                    .click();
-                await signInOnSheet(page, email);
+                // The code, inside Your details.
+                await signInOnDetails(page, email);
 
-                await expect(page.getByLabel("Name")).toBeVisible({
+                // A new account: its name is asked now, on the same step.
+                await expect(page.getByLabel("Your name")).toBeVisible({
                     timeout: 15_000,
                 });
                 expect(stepOf(page)).toBe("details");
-                await expect(
-                    page.getByRole("heading", { name: "Your details" }),
-                ).toBeVisible();
-                // The weeks and the person are on the strip: Edit shows it,
-                // and the same day pressed closes it with the time kept.
+                // A step back shows the later weeks with the time kept, and
+                // the step's button comes back to details.
                 await page
-                    .getByRole("button", { name: /^Edit the day/ })
+                    .getByRole("button", { name: "Back a step" })
+                    .filter({ visible: true })
+                    .first()
                     .click();
+                await expect.poll(() => stepOf(page)).toBe("when");
                 await expect(later).toBeVisible();
-                await expect(chosenPerson).toBeVisible();
-                await page
-                    .getByRole("radiogroup", { name: "Day" })
-                    .getByRole("radio", { checked: true })
-                    .click();
-                await expect(timeRow(page, label)).toBeVisible();
-                await expect(page.getByLabel("Phone (optional)")).toHaveValue(
+                await expect(time).toHaveAttribute("aria-checked", "true");
+                await pressTo(page, "details");
+                await expect(page.getByLabel("Phone Optional")).toHaveValue(
                     typedPhone,
                 );
                 await expect(
@@ -432,7 +451,7 @@ test.describe("the booking step in the address", () => {
         },
     );
 
-    test("the header's Sign in stays on the booking: its sheet before a time, and after one everything typed is kept and nothing booked", async ({
+    test("the header's Sign in stays on the booking: its sheet before Your details, there the code in the step, everything typed kept and nothing booked", async ({
         page,
     }, testInfo) => {
         test.skip(
@@ -447,15 +466,16 @@ test.describe("the booking step in the address", () => {
         await page
             .getByRole("radio", { name: new RegExp(WALKTHROUGH) })
             .click();
+        await pressTo(page, "when");
         await page
             .getByRole("radio", { name: /times? free/ })
             .first()
             .click();
         const time = timeRadios(page).last();
         await expect(time).toBeVisible({ timeout: 15_000 });
-        const label = (await time.innerText()).trim();
 
-        // No time yet: the sheet takes a sign-in here, and Escape leaves all.
+        // Before Your details: the header's own sheet, on the step, and
+        // Escape leaves all as it was (DEC-206).
         const stepBefore = page.url();
         await headerSignIn.click();
         await expect(
@@ -466,9 +486,11 @@ test.describe("the booking step in the address", () => {
         expect(page.url()).toBe(stepBefore);
 
         await time.click();
-        await expect(page).toHaveURL(/step=details/);
+        await pressTo(page, "details");
+        const start = new URL(page.url()).searchParams.get("start");
+        expect(start).toBeTruthy();
         const typedPhone = phone().replace("+91 ", "");
-        await page.getByLabel("Phone (optional)").fill(typedPhone);
+        await page.getByLabel("Phone Optional").fill(typedPhone);
         await page
             .getByLabel("Anything we should know?")
             .fill("Side door, please");
@@ -477,17 +499,18 @@ test.describe("the booking step in the address", () => {
         page.on("request", (r) => {
             if (r.resourceType() === "document") documents.push(r.url());
         });
+        // On Your details: the header's Sign in goes to the code there.
         await headerSignIn.click();
-        await signInOnSheet(page, `header-${stamp(testInfo)}@example.in`);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByLabel("Email", { exact: true })).toBeFocused();
+        await signInOnDetails(page, `header-${stamp(testInfo)}@example.in`);
 
         // The redraw has come: the header says they're in.
         await expect(headerSignIn).toHaveCount(0, { timeout: 15_000 });
         expect(new URL(page.url()).pathname).toBe("/book");
         expect(stepOf(page)).toBe("details");
-        await expect(timeRow(page, label)).toBeVisible();
-        await expect(page.getByLabel("Phone (optional)")).toHaveValue(
-            typedPhone,
-        );
+        expect(new URL(page.url()).searchParams.get("start")).toBe(start);
+        await expect(page.getByLabel("Phone Optional")).toHaveValue(typedPhone);
         await expect(page.getByLabel("Anything we should know?")).toHaveValue(
             "Side door, please",
         );
@@ -504,11 +527,15 @@ test.describe("the booking step in the address", () => {
         test.setTimeout(150_000);
         const phone = testInfo.project.name.startsWith("phone");
         const email = `steps-${stamp(testInfo)}@example.in`;
+        const paying = page.locator("[data-look-paying]").filter({
+            visible: true,
+        });
 
-        await page.goto(`${NORTHWIND}/book`);
+        await page.goto(`${NORTHWIND}/book?step=what`);
         await page
             .getByRole("radio", { name: new RegExp(WALKTHROUGH) })
             .click();
+        await pressTo(page, "when");
         const openDays = page.getByRole("radio", { name: /times? free/ });
         await expect(openDays.first()).toBeVisible({ timeout: 15_000 });
         const count = await openDays.count();
@@ -520,26 +547,22 @@ test.describe("the booking step in the address", () => {
         const time = timeRadios(page).last();
         await expect(time).toBeVisible({ timeout: 15_000 });
         await time.click();
-        await expect(page).toHaveURL(/step=details/);
-        await expect(
-            page.getByRole("radio", { name: /^Pay ₹\S+ now Online/ }),
-        ).toHaveAttribute("aria-checked", "true");
+        await pressTo(page, "details");
+
+        // The code inside Your details, with the name: nothing asked later.
+        await signInOnDetails(page, email, "Asha Rao");
+        await pressTo(page, "pay");
+        const payNow = page.getByRole("radio", { name: /^Pay ₹\S+ now/ });
+        await expect(payNow).toHaveAttribute("aria-checked", "true");
+        await expect(stepAction(page)).toHaveText(/^Pay ₹\S+ and book$/);
 
         const intent = page.waitForRequest((r) =>
             r.url().includes("/payment-intent"),
         );
-        await page
-            .getByRole("button", { name: "Continue to sign in" })
-            .first()
-            .click();
-        await signInOnSheet(page, email);
-        await nameThenBook(page, "Asha Rao");
+        await stepAction(page).click();
         // The last free time is a guess another test can take first: on a
         // refusal, the next free time is booked instead.
-        await bookUntilOurs(
-            page,
-            page.getByRole("heading", { name: /to confirm your place$/ }),
-        );
+        await bookUntilOurs(page, paying);
         const payToken =
             new URL((await intent).url()).pathname.split("/")[3] ?? "";
         expect(payToken).toBeTruthy();
@@ -566,9 +589,7 @@ test.describe("the booking step in the address", () => {
 
         await page.goForward();
         await expect.poll(() => stepOf(page)).toBe("pay");
-        await expect(
-            page.getByRole("heading", { name: /to confirm your place$/ }),
-        ).toBeVisible();
+        await expect(paying.first()).toBeVisible();
         expect(await holdState()).toBe("HELD");
 
         // Nothing was paid for real: let the hold go.

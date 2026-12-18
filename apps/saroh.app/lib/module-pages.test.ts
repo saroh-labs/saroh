@@ -8,6 +8,7 @@ import {
     moduleOff,
     modulePageStatesOf,
     moduleRoute,
+    noHomeRedirect,
     NOT_FOR_SEARCH,
     pricesPageHref,
     routeHasNothing,
@@ -164,5 +165,19 @@ describe("a module route with nothing to show (kept out of search)", () => {
         expect(NOT_FOR_SEARCH).toEqual({
             robots: { index: false, follow: true },
         });
+    });
+});
+
+describe("/ on a site with no home page (DEC-175, 10 Dec)", () => {
+    it("forwards to the Book page while there is no home page", () => {
+        expect(noHomeRedirect([BOOK])).toBe("/book");
+    });
+
+    it("shows the home page once there is one", () => {
+        expect(noHomeRedirect([{ ...HOME, isHome: true }, BOOK])).toBeNull();
+    });
+
+    it("forwards nowhere without a Book page", () => {
+        expect(noHomeRedirect([ABOUT])).toBeNull();
     });
 });

@@ -63,7 +63,7 @@ import type { NextBills } from "./next-bill";
 import { nextBillOf } from "./next-bill";
 import { limitPaymentStarts, paymentStartLimiter } from "./payment-starts";
 import { CheckoutRefused, plainRefusal } from "./token-checkout-rules";
-import { afterBillCaptured, queueCommission } from "./token-confirm";
+import { afterBillCapturedOrRaise, queueCommission } from "./token-confirm";
 import { enqueueTokenSettleInTx } from "./token-job-queue";
 import { lockSubInTx, openBillsInTx } from "./token-moves";
 import {
@@ -460,7 +460,7 @@ export class BillPayService {
             applied.outcome === "APPLIED" ||
             applied.outcome === "ALREADY_APPLIED"
         ) {
-            await afterBillCaptured(bill.id, now);
+            await afterBillCapturedOrRaise(bill.id, now);
             return { status: "PAID" };
         }
         return {
