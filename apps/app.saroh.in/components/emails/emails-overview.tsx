@@ -38,7 +38,7 @@ export function EmailsOverviewScreen() {
     const connected = list.data?.provider.connected ?? false;
     const on = list.data ? emailsOn(list.data) : null;
     const line = overview.data
-        ? reportsLine(connected, overview.data.reports)
+        ? reportsLine(connected, overview.data.reports, overview.data.counts)
         : null;
 
     return (

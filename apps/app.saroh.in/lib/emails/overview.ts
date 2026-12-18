@@ -19,14 +19,19 @@ export function emailsOn(list: Pick<EmailList, "groups">): {
 export function reportsLine(
     connected: boolean,
     reports: EmailOverview["reports"],
+    counts?: EmailOverview["counts"],
 ): string | null {
     if (!connected) return null;
     if (!reports) {
         return "Your email service doesn't report back to Saroh, so sends show as Sent. Resend can tell Saroh when an email is delivered or bounces.";
     }
-    return reports.on
-        ? null
-        : "Add Resend's webhook in Email service to see which emails were delivered and which bounced.";
+    if (!reports.on) {
+        return "Add Resend's webhook in Email service to see which emails were delivered and which bounced.";
+    }
+    // Reports are set up, emails went, and not one report came back.
+    return counts && counts.sent > 0 && counts.delivered + counts.bounced === 0
+        ? "No delivery reports have come from Resend yet. If emails went after you added the webhook, check its address and events in Resend, under Webhooks."
+        : null;
 }
 
 /**

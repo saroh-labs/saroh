@@ -46,6 +46,22 @@ describe("Emails › Overview", () => {
         );
         expect(reportsLine(true, { url: "https://x", on: true })).toBeNull();
     });
+
+    it("says when reports are set up but none came back", () => {
+        const counts = (sent: number, delivered: number) => ({
+            sent,
+            delivered,
+            bounced: 0,
+            failed: 0,
+            notSent: 0,
+        });
+        const on = { url: "https://x", on: true };
+        expect(reportsLine(true, on, counts(3, 0))).toMatch(
+            /No delivery reports have come/,
+        );
+        expect(reportsLine(true, on, counts(3, 2))).toBeNull();
+        expect(reportsLine(true, on, counts(0, 0))).toBeNull();
+    });
 });
 
 describe("Emails › Overview's first-run steps", () => {
