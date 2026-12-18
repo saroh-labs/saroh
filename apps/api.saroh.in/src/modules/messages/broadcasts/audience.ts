@@ -88,3 +88,37 @@ export async function resolveAudience(
     }
     return out;
 }
+
+/**
+ * Whether a broadcast's queued message may still leave, read again just
+ * before the send (a broadcast can take days to go out): the broadcast not
+ * cancelled, and its person still saying yes to WhatsApp and not having
+ * stopped offers since the list was made. Null: send it.
+ */
+export async function broadcastSendRefusal(
+    organizationId: string,
+    messageId: string,
+): Promise<SkipReason | "cancelled" | null> {
+    const r = await prisma.broadcastRecipient.findFirst({
+        where: { organizationId, messageId },
+        select: {
+            broadcast: { select: { status: true } },
+            contact: {
+                select: {
+                    consents: {
+                        where: {
+                            channel: { in: ["WHATSAPP", "WHATSAPP_MARKETING"] },
+                        },
+                        select: { channel: true, status: true },
+                    },
+                },
+            },
+        },
+    });
+    if (!r || r.broadcast.status === "CANCELLED") return "cancelled";
+    const said = (ch: string) =>
+        r.contact.consents.find((x) => x.channel === ch)?.status;
+    if (said("WHATSAPP") !== "GRANTED") return "no_consent";
+    if (said("WHATSAPP_MARKETING") === "REVOKED") return "stopped";
+    return null;
+}

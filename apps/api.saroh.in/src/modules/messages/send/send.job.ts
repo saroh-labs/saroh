@@ -4,6 +4,7 @@ import { prisma, runInOrgContext } from "@saroh/database";
 
 import { emitWebhook } from "../../outbound-webhooks/emitter";
 import { isMetaError } from "../../social/meta/social-meta.port";
+import { broadcastSendRefusal } from "../broadcasts/audience";
 import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
 import { CloudApiMarketingSender } from "../cloud-api-marketing-sender";
 import type { MarketingSender } from "../marketing-sender.port";
@@ -78,6 +79,18 @@ export class MessagesSendHandler {
                 },
             });
             if (m?.direction !== "OUT" || m.status !== "QUEUED") return;
+            if (m.source === "BROADCAST") {
+                // A stop or a cancel since the list was made wins (DEC-306).
+                const refused = await broadcastSendRefusal(organizationId, id);
+                if (refused) {
+                    await this.fail(organizationId, id, null);
+                    await prisma.broadcastRecipient.updateMany({
+                        where: { organizationId, messageId: id },
+                        data: { skipReason: refused },
+                    });
+                    return;
+                }
+            }
             const channel = await connectedWhatsApp(organizationId);
             if (
                 !channel?.externalId ||

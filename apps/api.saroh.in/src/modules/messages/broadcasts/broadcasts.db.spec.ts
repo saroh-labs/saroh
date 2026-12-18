@@ -296,6 +296,32 @@ describe("broadcasts", () => {
         expect(view.stats).toMatchObject({ sent: 2, skipped: 3, failed: 0 });
     });
 
+    it("doesn't send to someone who stopped offers after the list was made", async () => {
+        const b = await business();
+        const people = await crowd(b);
+        const d = await draft(b);
+        await as(b, () => service.send(b.ctx, d.id, {}));
+        await runFanOut(b, d.id, new Date());
+        const org = b.ctx.organizationId;
+        // Omar presses Stop on offers while his message waits.
+        await prisma.consent.updateMany({
+            where: { contactId: people.omar, channel: "WHATSAPP_MARKETING" },
+            data: { status: "REVOKED" },
+        });
+        for (const j of await jobs(org, MESSAGES_SEND_TYPE)) {
+            await send.handle(j);
+        }
+        expect(graph.sends.map((s) => s.template?.to)).toEqual([
+            "919876500001",
+        ]);
+        const omar = await prisma.broadcastRecipient.findFirstOrThrow({
+            where: { broadcastId: d.id, contactId: people.omar },
+            include: { message: true },
+        });
+        expect(omar.skipReason).toBe("stopped");
+        expect(omar.message?.status).toBe("FAILED");
+    });
+
     it("paces a coexistence number at 20 a second and stops at the day's limit", async () => {
         const b = await business({ coexistence: true, tier: "TIER_2" });
         for (const name of ["A", "B", "C"]) {
