@@ -413,7 +413,7 @@ export class CustomerEmailsService {
      */
     async overview(ctx: OrganizationContext) {
         authorize(ctx, "message:read");
-        const [{ listed }, sent, providerRow] = await Promise.all([
+        const [{ listed }, sent, providerRow, look] = await Promise.all([
             this.listed(ctx),
             readOverview(ctx.organizationId),
             prisma.communicationProvider.findUnique({
@@ -423,6 +423,10 @@ export class CustomerEmailsService {
                         channel: "EMAIL",
                     },
                 },
+            }),
+            prisma.emailLook.findUnique({
+                where: { organizationId: ctx.organizationId },
+                select: { published: true },
             }),
         ]);
         const rowOf = (template: string) =>
@@ -444,6 +448,8 @@ export class CustomerEmailsService {
                 providerRow && sendable(providerRow) ? providerRow : null,
                 ctx,
             ),
+            /** The business has published a Look of its own (the first-run steps). */
+            lookPublished: look?.published != null,
         };
     }
 

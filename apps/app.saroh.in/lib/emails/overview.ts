@@ -1,3 +1,5 @@
+import type { ChecklistRow } from "@/lib/setup-checklist";
+
 import { allRows } from "./list";
 import type { EmailList, EmailOverview } from "./queries";
 
@@ -25,4 +27,43 @@ export function reportsLine(
     return reports.on
         ? null
         : "Add Resend's webhook in Email service to see which emails were delivered and which bounced.";
+}
+
+/**
+ * "Get your emails ready" on the Overview: the steps a new business takes
+ * before its emails reach customers, each with the one place it's done.
+ * Delivery reports are a step only with Resend, the service that sends
+ * them; the Look is done once one of the business's own is published.
+ */
+export function firstRunSteps(
+    list: Pick<EmailList, "provider">,
+    overview: Pick<EmailOverview, "reports" | "lookPublished">,
+): ChecklistRow[] {
+    const service = "/emails/sender#email-service";
+    const rows: ChecklistRow[] = [
+        {
+            key: "service",
+            label: "Connect your email service",
+            done: list.provider.connected,
+            why: "Until one is connected, your customers get no emails from you. Saroh still sends their sign-in codes.",
+            action: { label: "Connect", href: service },
+        },
+        {
+            key: "look",
+            label: "Choose how your emails look",
+            done: overview.lookPublished === true,
+            why: "Your logo, colours, font and footer, on every email.",
+            action: { label: "Open Look", href: "/emails/look" },
+        },
+    ];
+    if (overview.reports) {
+        rows.push({
+            key: "reports",
+            label: "Turn on delivery reports",
+            done: overview.reports.on,
+            why: "Add Resend's webhook to see which emails were delivered and which bounced.",
+            action: { label: "Set up", href: service },
+        });
+    }
+    return rows;
 }

@@ -9,18 +9,21 @@ import { StatCard } from "@saroh/ui/stat-card";
 import { useId } from "react";
 
 import { ViewerDate } from "@/components/shared/dates/viewer-date";
-import { emailsOn, reportsLine } from "@/lib/emails/overview";
+import { SetupChecklist } from "@/components/shared/setup-checklist/setup-checklist";
+import { emailsOn, firstRunSteps, reportsLine } from "@/lib/emails/overview";
 import { sendWords } from "@/lib/emails/send-words";
 import {
     useEmailList,
     useEmailOverview,
     useEmailSender,
 } from "@/lib/emails/use-emails";
+import { useOrgId } from "@/lib/query/org";
 
 import { EmailServiceCard } from "./email-service-card";
 
 /**
- * Emails › Overview (DEC-303, the area's first section): whether emails go
+ * Emails › Overview (DEC-303, the area's first section): the first run's
+ * steps (`firstRunSteps`) while any is left, whether emails go
  * out (the service and its address), the last 30 days in counts, the
  * latest bounces and failures, each opening its email, and how many
  * emails are on.
@@ -30,6 +33,7 @@ export function EmailsOverviewScreen() {
     const sender = useEmailSender();
     const overview = useEmailOverview();
     const problemsId = useId();
+    const orgId = useOrgId();
 
     const connected = list.data?.provider.connected ?? false;
     const on = list.data ? emailsOn(list.data) : null;
@@ -39,6 +43,17 @@ export function EmailsOverviewScreen() {
 
     return (
         <div className="flex min-w-0 max-w-3xl flex-col gap-5">
+            {/* The first run's steps, for who can take them; once all are
+                done, one quiet line, kept. */}
+            {list.data?.canChange && overview.data ? (
+                <SetupChecklist
+                    name="emails"
+                    title="Get your emails ready"
+                    doneTitle="Your emails are ready."
+                    rows={firstRunSteps(list.data, overview.data)}
+                    foldKey={`emails:${orgId}`}
+                />
+            ) : null}
             <EmailServiceCard fromAddress={sender.data?.fromAddress ?? null} />
 
             <section className="flex flex-col gap-2">

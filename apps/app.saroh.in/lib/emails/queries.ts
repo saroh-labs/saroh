@@ -153,6 +153,8 @@ export interface EmailOverview {
     problems: (EmailSend & { email: { key: string; label: string } | null })[];
     /** Null: no Resend connection, so no delivery reports. */
     reports: EmailReports | null;
+    /** Whether the business has published a Look of its own; absent from an older API. */
+    lookPublished?: boolean;
 }
 
 /** Every Emails read of a business: what a save there reads again. */
