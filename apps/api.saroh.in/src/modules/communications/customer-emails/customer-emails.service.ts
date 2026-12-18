@@ -50,6 +50,7 @@ import {
     lastSentByTemplate,
     readOverview,
     readSends,
+    readStops,
     templatesOf,
 } from "./sends";
 
@@ -404,6 +405,20 @@ export class CustomerEmailsService {
         authorize(ctx, "message:read");
         const row = await this.visibleRow(ctx, key);
         return readSends(ctx.organizationId, row, cursor);
+    }
+
+    /**
+     * Who stopped one switchable email (DEC-305), read-only: the customer's
+     * stop wins. Addresses are customers' contact details, so without
+     * `contact:read` only the count on the email's own page shows (`stops`
+     * null). An always-on email has none to list.
+     */
+    async stops(ctx: OrganizationContext, key: string) {
+        authorize(ctx, "message:read");
+        const row = await this.visibleRow(ctx, key);
+        if (!row.switch || !allows(ctx, "contact:read"))
+            return { stops: null, more: 0 };
+        return readStops(ctx.organizationId, row.switch);
     }
 
     /**

@@ -9,7 +9,12 @@ import { useId, useState } from "react";
 
 import { ViewerDate } from "@/components/shared/dates/viewer-date";
 import type { EmailSend } from "@/lib/emails/queries";
-import { noSendsNote, sendWords } from "@/lib/emails/send-words";
+import {
+    isStuck,
+    noSendsNote,
+    sendWords,
+    STUCK_REASON,
+} from "@/lib/emails/send-words";
 import { useEmailSends } from "@/lib/emails/use-emails";
 
 /**
@@ -127,7 +132,8 @@ function SendsPage({
 
 /** One send: who, when and which, then its state and why. */
 export function SendItem({ send }: { send: EmailSend }) {
-    const words = sendWords(send.status);
+    const words = sendWords(send.status, send.at);
+    const reason = isStuck(send.status, send.at) ? STUCK_REASON : send.reason;
     return (
         <li className="flex flex-col gap-1 px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -143,9 +149,9 @@ export function SendItem({ send }: { send: EmailSend }) {
                 {send.message ? `${send.message} · ` : null}
                 <ViewerDate iso={send.at} variant="recent" />
             </p>
-            {send.reason ? (
+            {reason ? (
                 <p data-ph-unmask="" className="text-xs text-muted-foreground">
-                    {send.reason}
+                    {reason}
                 </p>
             ) : null}
         </li>

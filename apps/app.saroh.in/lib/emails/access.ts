@@ -12,6 +12,8 @@ import type {
     EmailSender,
     EmailSends,
     EmailSendsAsk,
+    EmailStops,
+    EmailStopsAsk,
     TestAddress,
 } from "./queries";
 import {
@@ -20,6 +22,7 @@ import {
     emailOverviewRead,
     emailSenderRead,
     emailSendsRead,
+    emailStopsRead,
     emailTestAddressesRead,
 } from "./queries";
 import {
@@ -28,6 +31,7 @@ import {
     readEmailOverview,
     readEmailSender,
     readEmailSends,
+    readEmailStops,
     readTestAddresses,
 } from "./service";
 
@@ -75,4 +79,9 @@ export const emailSendsServer: ServerRead<EmailSendsAsk, EmailSends> = {
 export const emailOverviewServer: ServerRead<NoAsk, EmailOverview> = {
     read: emailOverviewRead,
     service: readEmailOverview,
+};
+
+export const emailStopsServer: ServerRead<EmailStopsAsk, EmailStops> = {
+    read: emailStopsRead,
+    service: ({ key }) => readEmailStops(key),
 };

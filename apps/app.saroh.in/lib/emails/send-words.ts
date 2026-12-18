@@ -29,8 +29,36 @@ const WORDS: Record<SendStatus, SendWords> = {
     CANCELLED: { label: "Not sent: a newer one went", variant: "neutral" },
 };
 
-/** The words for `status`; one this screen doesn't know reads as Sent. */
-export function sendWords(status: string): SendWords {
+/** How long a send may wait to go before it reads as stuck. */
+export const STUCK_AFTER_MS = 60 * 60 * 1000;
+
+/** What a stuck send says: it never left Saroh. */
+export const STUCK: SendWords = { label: "Not sent yet", variant: "warning" };
+export const STUCK_REASON =
+    "It has waited over an hour to go. Check your email service in Sending › Email service.";
+
+/** A send still waiting to go an hour after it was made. */
+export function isStuck(
+    status: string,
+    at: string | Date,
+    now: Date = new Date(),
+): boolean {
+    return (
+        status === "QUEUED" &&
+        now.getTime() - new Date(at).getTime() > STUCK_AFTER_MS
+    );
+}
+
+/**
+ * The words for `status`; one this screen doesn't know reads as Sent.
+ * With `at`, one waiting to go over an hour reads as not sent yet.
+ */
+export function sendWords(
+    status: string,
+    at?: string | Date,
+    now?: Date,
+): SendWords {
+    if (at !== undefined && isStuck(status, at, now)) return STUCK;
     return Object.prototype.hasOwnProperty.call(WORDS, status)
         ? WORDS[status as SendStatus]
         : WORDS.SENT;

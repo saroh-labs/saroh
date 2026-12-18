@@ -17,7 +17,6 @@ import { startingLook } from "@/lib/emails/look-form";
 import {
     lookOnlyWords,
     previewMessage,
-    stoppedLine,
     subjectWithLabels,
 } from "@/lib/emails/preview";
 import {
@@ -31,6 +30,7 @@ import { editorHref, ResetConfirm } from "./email-row-menu";
 import { ConnectEmailService } from "./emails-header";
 import { RecentSends } from "./recent-sends";
 import { SendTestDialog } from "./send-test-dialog";
+import { StoppedBy } from "./stopped-by";
 import { SubjectLine } from "./subject-line";
 import { useEmailSwitch } from "./use-email-switch";
 
@@ -168,9 +168,12 @@ export function EmailDetailScreen({
                     </span>
                 </Fact>
                 <Fact term="Goes when">{row.goesWhen}</Fact>
-                {stoppedLine(detail.data.stopped) ? (
+                {detail.data.stopped != null ? (
                     <Fact term="Stopped">
-                        {stoppedLine(detail.data.stopped)}
+                        <StoppedBy
+                            emailKey={row.key}
+                            count={detail.data.stopped}
+                        />
                     </Fact>
                 ) : null}
                 {subject ? (
