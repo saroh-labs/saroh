@@ -6,7 +6,7 @@ import { northwind } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { asOwner, onPhone, openNorthwindAs } from "../fixtures/roles";
 import { people } from "../fixtures/sessions";
-import { NORTHWIND_ORG } from "../playwright.config";
+import { NORTHWIND_ORG, urls } from "../playwright.config";
 
 /**
  * Someone who may read emails but not change them (`message:read`
@@ -61,6 +61,18 @@ test(
             });
 
             await openNorthwindAs(page, "northwindMember");
+            // Maya's session is shared with other specs: the app keeps her
+            // gate answers (modules, role) for 30s (lib/access/gate-memo.ts),
+            // so one from before the module and permission changes above
+            // would 404 the page. A new epoch is what her browser gets after
+            // a save; the page then reads them fresh.
+            await page.context().addCookies([
+                {
+                    name: "gate_epoch",
+                    value: `emails-view-only-${Date.now().toString(36)}`,
+                    url: urls.APP_URL,
+                },
+            ]);
             await page.goto("/emails");
             await expect(
                 page.getByRole("heading", { name: "Emails", level: 1 }),
