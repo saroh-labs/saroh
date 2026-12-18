@@ -22,7 +22,9 @@ import type { Organization } from "@/lib/organizations/service";
 import { activeOrganizationOnce } from "@/lib/organizations/service";
 import type { ServerRead } from "@/lib/query/route";
 
+import { modulesOrUnknown } from "@/lib/modules/guard";
 import { allowedQuery, listMay, readListQuery } from "./list";
+
 import { getCustomersPage } from "./list-service";
 import type {
     CustomerAsk,
@@ -112,7 +114,7 @@ export async function readCustomerView({
     customerId,
 }: CustomerAsk): Promise<CustomerView | null> {
     const may = await mayOnce();
-    const [detail, thread, suggestions, open] = await Promise.all([
+    const [detail, siteThread, suggestions, open, modules] = await Promise.all([
         readCustomerDetailOnce(customerId),
         // A failed read shows the tab with the failure said, never an
         // empty thread.
@@ -128,8 +130,25 @@ export async function readCustomerView({
         may("customer:remove")
             ? listDataRequests("open")
             : Promise.resolve(null),
+        modulesOrUnknown(),
     ]);
     if (!detail) return null;
+    // With Messages on, the tab shows their other channels even when the
+    // site thread is dark (account area off).
+    const messagesOn = !!modules?.some(
+        (m) => m.key === "MESSAGES" && m.readiness !== "DISABLED",
+    );
+    const thread: ThreadRead =
+        siteThread === null && messagesOn && may("message:read")
+            ? {
+                  messages: [],
+                  earlier: false,
+                  unread: 0,
+                  signsIn: false,
+                  canReply: false,
+                  channels: true,
+              }
+            : siteThread;
     return {
         detail,
         thread,

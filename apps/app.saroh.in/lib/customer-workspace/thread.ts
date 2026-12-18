@@ -35,6 +35,8 @@ export interface CustomerThread {
      * consent. Null or missing: it isn't emailed.
      */
     emailedTo?: string | null;
+    /** Messages (WhatsApp and the rest) is on: the tab shows even with no site thread. */
+    channels?: boolean;
 }
 
 /** The longest reply the API takes (`MESSAGE_MAX`). */
