@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/shared/layout/json-ld";
 import { home } from "@/content/home";
+import { HOME_STORY } from "@/content/story-headlines";
 import type { FaqItem } from "@/content/types";
 import { HOME_OG_ALT } from "@/lib/og-card";
 import { pageMetadata, pageTitle } from "@/lib/seo";
@@ -19,7 +20,7 @@ import {
  */
 export const HOME_METADATA: Metadata = pageMetadata({
     title: pageTitle(home.seoTitle),
-    socialTitle: home.titleLabel,
+    socialTitle: HOME_STORY.title,
     description: home.seoDescription,
     path: "/",
     image: { url: "/opengraph-image", alt: HOME_OG_ALT },
