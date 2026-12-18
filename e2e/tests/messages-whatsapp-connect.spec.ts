@@ -44,7 +44,7 @@ test("a connected WhatsApp number shows on Channels and its page, and disconnect
     ).toHaveAttribute("href", /business\.facebook\.com/);
     await expect(
         page.getByRole("link", {
-            name: "Add a payment method in WhatsApp Manager",
+            name: "Add a card in WhatsApp Manager",
         }),
     ).toBeVisible();
 

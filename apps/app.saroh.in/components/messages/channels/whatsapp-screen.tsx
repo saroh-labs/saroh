@@ -367,7 +367,8 @@ function Connected({
             <div className="flex min-w-0 flex-col gap-5">
                 <section className={CARD} aria-label="Your WhatsApp number">
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="min-w-0 flex-1">
+                        {/* A row of its own on a phone, so the number never wraps. */}
+                        <div className="min-w-0 flex-1 basis-full sm:basis-0">
                             <p
                                 data-ph-mask=""
                                 className="font-heading text-xl font-semibold"
@@ -419,7 +420,7 @@ function Connected({
                             <StatusBadge tone="ok">Done</StatusBadge>
                         </li>
                         <li className="flex flex-wrap items-start gap-3 pt-3">
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 basis-full sm:basis-0">
                                 <p className="font-medium">Payment on Meta</p>
                                 <p className="text-muted-foreground">
                                     Replies are free. Templates and broadcasts
@@ -427,13 +428,18 @@ function Connected({
                                     bills directly.
                                 </p>
                             </div>
-                            <Button asChild size="sm" variant="outline">
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 coarse:min-h-11"
+                            >
                                 <a
                                     href={manager}
                                     target="_blank"
                                     rel="noreferrer"
                                 >
-                                    Add a payment method in WhatsApp Manager
+                                    Add a card in WhatsApp Manager
                                 </a>
                             </Button>
                         </li>
