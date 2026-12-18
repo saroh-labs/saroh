@@ -212,8 +212,8 @@ export const CAPTURED: Record<
     "g-site-train": {
         src: "/shots/v2/g-site-train.webp",
         alt: "Ways to train on the site of Pulse Fitness (demo gym): its classes and memberships with their prices, read from Saroh",
-        width: 1536,
-        height: 956,
+        width: 2200,
+        height: 1042,
     },
     "g-site": {
         src: "/shots/v2/g-site.webp",
@@ -417,10 +417,10 @@ export const CAPTURED: Record<
     },
     "help-take-deposit-4": {
         src: "/shots/help/help-take-deposit-4.webp",
-        alt: "The booking page of Northwind Supply (demo store), at Paying: a deposit now and the rest at the visit, or the full price now",
-        width: 1462,
-        height: 560,
-        mark: { x: 0.0451, y: 0.2679, w: 0.9098, h: 0.3143 },
+        alt: "The booking page of Northwind Supply (demo store), at How would you like to pay?: a deposit now and the rest at the visit, or the full price now",
+        width: 1296,
+        height: 450,
+        mark: { x: 0.0154, y: 0.0444, w: 0.9691, h: 0.3929 },
     },
     "help-take-deposit-5": {
         src: "/shots/help/help-take-deposit-5.webp",

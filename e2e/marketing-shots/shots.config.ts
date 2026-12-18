@@ -547,7 +547,11 @@ const HELP_SHOTS_B: Shot[] = [
         viewport: { width: 1280, height: 1400 },
         // One way to pay is a plain line on Your details (audit 8 Dec).
         steps: [...PICK_A_TIME, { click: CONTINUE }],
-        clip: { selector: '[data-look-step="details"]', pad: 12 },
+        clip: {
+            selector: '[data-look-step="details"]',
+            until: "[data-booking-one-pay]",
+            pad: 12,
+        },
         mark: "[data-booking-one-pay]",
         alt: "Your details on the booking page of Kavi Dental (demo clinic), with the root canal paid at the desk, as no payment provider is connected",
         caption:
