@@ -27,6 +27,7 @@ import type { Organization } from "@/lib/organizations/service";
 import {
     activeOrganizationOnce,
     organizationsOnce,
+    organizationsUnreadOnce,
 } from "@/lib/organizations/service";
 import { tradeOf } from "@/lib/organizations/trade";
 import { startShellSeed } from "@/lib/shell/access";
@@ -75,6 +76,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     // sign-out) so the funnel stays uncluttered. A business page sends them
     // to setup (`SetupFirst`); the list holds only this edition's (B5).
     if (organizations.length === 0) {
+        // The list didn't load: the page says so; it isn't "no business".
+        if (await organizationsUnreadOnce()) return <>{children}</>;
         return (
             <div className="flex min-h-screen flex-col">
                 <AppHeader onboarding user={session.user} />
