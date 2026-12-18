@@ -32,6 +32,13 @@ describe("sendStatus and sendReason", () => {
         expect(
             sendReason("FAILED", "Email send failed: network error"),
         ).toMatch(/couldn't reach/);
+        expect(sendReason("SUPPRESSED", null, "STOPPED")).toMatch(
+            /stopped these emails/,
+        );
+        expect(sendReason("SUPPRESSED", null, "CONSENT_REVOKED")).toMatch(
+            /turned off emails/,
+        );
+        expect(sendReason("SUPPRESSED", null, null)).toBeNull();
         expect(sendReason("FAILED", "anything else")).toBe(
             "Your email service didn't take it.",
         );
