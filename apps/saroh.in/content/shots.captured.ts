@@ -424,10 +424,10 @@ export const CAPTURED: Record<
     },
     "help-take-deposit-5": {
         src: "/shots/help/help-take-deposit-5.webp",
-        alt: "The booking summary on the site of Kavi Dental (demo clinic), with the root canal paid at the desk, as no payment provider is connected",
-        width: 648,
-        height: 962,
-        mark: { x: 0.0864, y: 0.5026, w: 0.8273, h: 0.1184 },
+        alt: "Your details on the booking page of Kavi Dental (demo clinic), with the root canal paid at the desk, as no payment provider is connected",
+        width: 1280,
+        height: 1124,
+        mark: { x: 0.0094, y: 0.8888, w: 0.9813, h: 0.1005 },
     },
     "help-monthly-plan-1": {
         src: "/shots/help/help-monthly-plan-1.webp",
