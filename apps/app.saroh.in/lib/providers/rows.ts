@@ -423,7 +423,9 @@ export function buildProvidersView(input: ProviderRowsInput): ProvidersView {
                     continue;
                 view.available.push({
                     ...availablePayment(provider),
-                    lock: input.locks?.payments ?? null,
+                    lock:
+                        input.locks?.payments ??
+                        paymentAccountsLock(input, provider),
                 });
             }
         } else view.unread.push("payments");
@@ -543,12 +545,29 @@ function paymentEntry(
         // the plan's to allow, as the API asks it (UX-017).
         lock: live
             ? null
-            : input.locks
-              ? input.locks.paymentsAgain === undefined
-                  ? input.locks.payments
-                  : input.locks.paymentsAgain
-              : null,
+            : ((input.locks
+                  ? input.locks.paymentsAgain === undefined
+                      ? input.locks.payments
+                      : input.locks.paymentsAgain
+                  : null) ?? paymentAccountsLock(input, p.provider)),
     };
+}
+
+/**
+ * The plan's cap on payment accounts connected at once (DEC-091), for a
+ * provider not connected now: locked while the others fill it, as the
+ * API's connect refuses. One already connected is never locked.
+ */
+function paymentAccountsLock(
+    input: ProviderRowsInput,
+    provider: string,
+): ConnectLock | null {
+    const cap = input.locks?.paymentAccounts;
+    if (!cap || !input.payments) return null;
+    const others = input.payments.filter(
+        (p) => p.status === "CONNECTED" && p.provider !== provider,
+    ).length;
+    return others >= cap.limit ? cap.lock : null;
 }
 
 /** Sell › Locations on its Payments tab, where a location picks its provider. */

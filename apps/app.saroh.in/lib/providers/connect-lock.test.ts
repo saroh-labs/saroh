@@ -78,6 +78,7 @@ describe("connectLocksOf (DEC-091, UX-006)", () => {
             payments: null,
             messaging: null,
             paymentsAgain: null,
+            paymentAccounts: null,
         });
     });
 
@@ -103,6 +104,7 @@ describe("connectLocksOf (DEC-091, UX-006)", () => {
             payments: null,
             messaging: null,
             paymentsAgain: null,
+            paymentAccounts: null,
         });
     });
 });
@@ -224,6 +226,75 @@ describe("Providers rows with the plan's locks (UX-006)", () => {
         );
         const razorpay = view.connected.find((e) => e.name === "Razorpay");
         expect(razorpay?.lock ?? null).toBeNull();
+    });
+});
+
+describe("one payment account on a capped plan (DEC-091)", () => {
+    const capped = access({
+        plan: { id: "free", name: "Free" },
+        modules: [
+            row({ moduleId: "payments", limit: null, usage: null }),
+            row({ moduleId: "integrations", limit: null, usage: 0 }),
+            row({
+                moduleId: "payment-accounts",
+                limit: 1,
+                usage: null,
+                upgradeTo: up,
+            }),
+        ],
+    });
+    const provider = (name: "RAZORPAY" | "CASHFREE", status: string) => ({
+        id: name,
+        provider: name,
+        status,
+        publicKey: null,
+        updatedAt: "",
+    });
+    const view = (payments: ReturnType<typeof provider>[]) =>
+        buildProvidersView({
+            health: [
+                {
+                    key: "PAYMENTS",
+                    label: "Payments",
+                    status: "ACTIVE",
+                    message: "",
+                    actionHref: "/settings/integrations",
+                },
+            ],
+            payments,
+            messaging: [],
+            domains: [],
+            checkout: [],
+            locks: connectLocksOf(capped, ROOM),
+        });
+
+    it("with one connected, the other says the plan before any key form", () => {
+        const v = view([provider("RAZORPAY", "CONNECTED")]);
+        const cashfree = v.available.find((e) => e.name === "Cashfree");
+        expect(cashfree?.lock).toMatchObject({
+            comesWith: "Your plan connects one payment account",
+            cta: "See Grow",
+            full: true,
+        });
+        // The connected one, and the screen's payments as a whole, stay open.
+        const razorpay = v.connected.find((e) => e.name === "Razorpay");
+        expect(razorpay?.lock ?? null).toBeNull();
+        expect(v.paymentsLocked).toBe(false);
+    });
+
+    it("a disabled one is locked while another fills the plan, open when none does", () => {
+        const both = view([
+            provider("RAZORPAY", "CONNECTED"),
+            provider("CASHFREE", "DISABLED"),
+        ]);
+        expect(
+            both.connected.find((e) => e.name === "Cashfree")?.lock?.full,
+        ).toBe(true);
+        const none = view([provider("CASHFREE", "DISABLED")]);
+        expect(none.connected.find((e) => e.name === "Cashfree")?.lock).toBe(
+            null,
+        );
+        expect(none.available.every((e) => !e.lock)).toBe(true);
     });
 });
 

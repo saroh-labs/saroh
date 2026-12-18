@@ -82,6 +82,7 @@ export type MeteredLimitKey = (typeof METERED_LIMIT_KEYS)[number];
 export const ITEM_LIMIT_KEYS = [
     "variantsPerProduct",
     "googleAccountsPerPerson",
+    "paymentAccounts",
 ] as const;
 export type ItemLimitKey = (typeof ITEM_LIMIT_KEYS)[number];
 

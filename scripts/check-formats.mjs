@@ -44,6 +44,10 @@ const ALLOWED = new Map([
         "packages/marketing/src/pricing/calculator.ts",
         "the pricing calculator runs in the browser, where the catalogue package's formatMinor (and its zod) can't go; it writes money and counts as formatMinor does",
     ],
+    [
+        "packages/marketing/src/story/gym-story.tsx",
+        "the gym story's live totals and calculator run in the browser, and @saroh/marketing has no formatter of its own; it writes rupees in the edition's money locale (moneyLocaleOf), whole rupees only",
+    ],
 ]);
 
 const NATIVE = [
