@@ -1,7 +1,7 @@
 /**
  * The Messages area's map (DEC-306): Inbox on its own, then Send, Channels
- * and Settings. Instagram, Messenger and Threads replies join Channels with
- * their own release switches once they are built (W4).
+ * and Settings. WhatsApp only for now (owner, 18 Dec): Website chat shows
+ * only while its release switch is on ({@link visibleGroups}).
  */
 export type MessagesSectionId =
     | "inbox"
@@ -172,6 +172,16 @@ export const MESSAGES_GROUPS: {
 ];
 
 export const MESSAGES_SECTIONS = MESSAGES_GROUPS.flatMap((g) => g.sections);
+
+/** The groups to draw: Website chat left out unless it is released. */
+export function visibleGroups(webchat: boolean): typeof MESSAGES_GROUPS {
+    return webchat
+        ? MESSAGES_GROUPS
+        : MESSAGES_GROUPS.map((g) => ({
+              ...g,
+              sections: g.sections.filter((s) => s.id !== "chat"),
+          }));
+}
 
 /** Which section the address is; the longest matching address wins. */
 export function messagesSectionOf(pathname: string): MessagesSectionId {

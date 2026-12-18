@@ -13,8 +13,8 @@ import { useMessagesChannels } from "@/lib/messages/use-channels";
 
 /**
  * Messages › Channels (DEC-306, WA10): every way customers reach the
- * business, each with its state in one word and what to do. WhatsApp and
- * Website chat today; Instagram, Messenger and Threads join with W4.
+ * business, each with its state in one word and what to do. WhatsApp
+ * today; Website chat while its release switch is on (`webchat` not null).
  */
 export function ChannelsOverview() {
     const channels = useMessagesChannels();
@@ -76,23 +76,25 @@ export function ChannelsOverview() {
                     </Button>
                 }
             />
-            <ChannelRow
-                name="Website chat"
-                detail="A chat button on your website. Its messages land in the same inbox."
-                state={
-                    chat.on
-                        ? { tone: "ok", words: "On" }
-                        : { tone: "off", words: "Off" }
-                }
-                facts={[]}
-                action={
-                    <Button asChild size="sm" variant="outline">
-                        <IntentLink href="/messages/channels/chat">
-                            {chat.on ? "Settings" : "Turn on"}
-                        </IntentLink>
-                    </Button>
-                }
-            />
+            {chat ? (
+                <ChannelRow
+                    name="Website chat"
+                    detail="A chat button on your website. Its messages land in the same inbox."
+                    state={
+                        chat.on
+                            ? { tone: "ok", words: "On" }
+                            : { tone: "off", words: "Off" }
+                    }
+                    facts={[]}
+                    action={
+                        <Button asChild size="sm" variant="outline">
+                            <IntentLink href="/messages/channels/chat">
+                                {chat.on ? "Settings" : "Turn on"}
+                            </IntentLink>
+                        </Button>
+                    }
+                />
+            ) : null}
         </ul>
     );
 }

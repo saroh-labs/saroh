@@ -16,6 +16,7 @@ import type { InboxPage, InboxRow } from "@/lib/messages/inbox";
 import { LIST_POLL_MS, previewWords, rowKey } from "@/lib/messages/inbox";
 import type { InboxAsk } from "@/lib/messages/queries";
 import { inboxListRead } from "@/lib/messages/queries";
+import { useMessagesChannels } from "@/lib/messages/use-channels";
 import { useOrgId } from "@/lib/query/org";
 
 import { ConversationPane } from "./conversation-pane";
@@ -47,6 +48,7 @@ const ASK: Record<View, Pick<InboxAsk, "view" | "status">> = {
 export function InboxScreen() {
     const [view, setView] = useState<View>("open");
     const [channel, setChannel] = useState<Channel>("any");
+    const webchat = !!useMessagesChannels().data?.webchat;
     const ask: InboxAsk = {
         ...ASK[view],
         ...(channel === "any" ? {} : { channel }),
@@ -132,7 +134,14 @@ export function InboxScreen() {
                     options={[
                         { value: "any", label: "Every channel" },
                         { value: "WHATSAPP", label: "WhatsApp" },
-                        { value: "WEBCHAT", label: "Website chat" },
+                        ...(webchat
+                            ? [
+                                  {
+                                      value: "WEBCHAT" as const,
+                                      label: "Website chat",
+                                  },
+                              ]
+                            : []),
                         { value: "SITE", label: "Your website" },
                     ]}
                 />

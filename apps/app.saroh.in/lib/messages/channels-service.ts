@@ -31,6 +31,16 @@ export async function readMessagesChannels(): Promise<MessagesChannels | null> {
     return { ...channels, signup };
 }
 
+/**
+ * Whether Website chat is released for the business (`MESSAGES_WEBCHAT`):
+ * its settings read answers 404 while the switch is off.
+ */
+export async function readWebchatReleased(): Promise<boolean> {
+    const base = await orgBase();
+    if (!base) return false;
+    return (await getJson<WebchatSettings>(`${base}/inbox/webchat`)) !== null;
+}
+
 /** WA15: the number's health; `message:read`. */
 export async function readWhatsAppHealth(): Promise<WhatsAppHealth | null> {
     const base = await orgBase();

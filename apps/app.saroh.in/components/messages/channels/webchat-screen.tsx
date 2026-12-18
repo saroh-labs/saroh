@@ -33,7 +33,7 @@ import { useOrgId } from "@/lib/query/org";
  */
 export function WebchatScreen() {
     const channels = useMessagesChannels();
-    if (channels.data) {
+    if (channels.data?.webchat) {
         return (
             <WebchatForm
                 key={JSON.stringify(channels.data.webchat)}
@@ -43,7 +43,7 @@ export function WebchatScreen() {
             />
         );
     }
-    if (channels.isError) {
+    if (channels.isError || channels.data) {
         return (
             <FailedState
                 data-ph-unmask=""

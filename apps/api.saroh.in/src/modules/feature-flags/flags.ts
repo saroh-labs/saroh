@@ -263,6 +263,16 @@ export const FlagKey = {
      * `calendar-sync/calendar-watch.ts`.
      */
     GOOGLE_CALENDAR_PUSH: "GOOGLE_CALENDAR_PUSH",
+    /**
+     * Website chat inside Messages (DEC-306 U12, WA13): the chat button on
+     * a business's site and its settings. Hidden while Messages ships as
+     * WhatsApp only (owner, 18 Dec). Off: the settings read and save and
+     * every `public/sites/:siteId/chat` route answer 404, and the channels
+     * read leaves the row out (`webchat: null`), which hides it in the app.
+     * Readers: `messages/webchat/webchat.service.ts`,
+     * `messages/whatsapp/connect.service.ts`.
+     */
+    MESSAGES_WEBCHAT: "MESSAGES_WEBCHAT",
 } as const;
 
 export type FlagKey = (typeof FlagKey)[keyof typeof FlagKey];
@@ -565,5 +575,15 @@ export const FLAG_METADATA: Record<FlagKey, FlagMetadata> = {
         reviewBy: "2027-06-30",
         removeWhen:
             "Instant busy times have been on for every business with Google Calendar on every instance for a release with no need to switch them off.",
+    },
+    MESSAGES_WEBCHAT: {
+        shownAs: "Website chat",
+        group: "feature",
+        purpose:
+            "Lets a business with Messages put a chat button on its website, whose chats land in the Messages inbox. Turn it on only when the owner decides Messages shows more than WhatsApp; saroh.app's SITE_CHAT must be on too for the button to be drawn. Off, the chat settings are hidden, the site's chat routes answer not found, and chats already in the inbox stay.",
+        owner: "Owner",
+        reviewBy: "2027-06-30",
+        removeWhen:
+            "Website chat has been on for every business on every instance for a release with no need to switch it off.",
     },
 };

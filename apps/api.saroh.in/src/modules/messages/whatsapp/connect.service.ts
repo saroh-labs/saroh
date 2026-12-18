@@ -24,6 +24,7 @@ import { WA_GRAPH } from "../meta/wa-graph.port";
 import { channelTokenKey } from "../sealing";
 import { settingsOf } from "../webchat/webchat";
 import type { WebchatView } from "../webchat/webchat.service";
+import { webchatOn } from "../webchat/webchat.service";
 import type { ConnectWhatsAppDto, ManualWhatsAppDto } from "./dto";
 
 /** A connected WhatsApp number as the app shows it (WA1, WA10). */
@@ -46,7 +47,8 @@ export interface WhatsAppChannelView {
 export interface ChannelsView {
     whatsapp: WhatsAppChannelView | null;
     /** Website chat (WA13): on or off, and its words. */
-    webchat: WebchatView;
+    /** Null while Website chat's release switch is off: the row is hidden. */
+    webchat: WebchatView | null;
     /** `comms:manage`: may connect and disconnect. */
     canManage: boolean;
     /** How a number can be connected on this instance. */
@@ -93,7 +95,7 @@ export class WhatsAppConnectService {
 
     async channels(ctx: OrganizationContext): Promise<ChannelsView> {
         authorize(ctx, "message:read");
-        const [row, chat] = await Promise.all([
+        const [row, chat, chatReleased] = await Promise.all([
             prisma.messageChannel.findUnique({
                 where: {
                     organizationId_kind: {
@@ -111,13 +113,16 @@ export class WhatsAppConnectService {
                 },
                 select: { status: true, settings: true },
             }),
+            webchatOn(ctx.organizationId),
         ]);
         return {
             whatsapp: row && row.status !== "DISCONNECTED" ? view(row) : null,
-            webchat: {
-                on: chat?.status === "CONNECTED",
-                ...settingsOf(chat?.settings),
-            },
+            webchat: chatReleased
+                ? {
+                      on: chat?.status === "CONNECTED",
+                      ...settingsOf(chat?.settings),
+                  }
+                : null,
             canManage: allows(ctx, "comms:manage"),
             connect: {
                 signup: signupConfig() !== null,

@@ -31,7 +31,8 @@ export const GREETING_MAX = 300;
 
 export interface MessagesChannels {
     whatsapp: WhatsAppChannel | null;
-    webchat: WebchatSettings;
+    /** Null while Website chat's release switch (`MESSAGES_WEBCHAT`) is off: hidden. */
+    webchat: WebchatSettings | null;
     /** `comms:manage`: may connect and disconnect. */
     canManage: boolean;
     connect: { signup: boolean; manual: boolean };

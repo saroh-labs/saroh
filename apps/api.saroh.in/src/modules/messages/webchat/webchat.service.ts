@@ -13,6 +13,7 @@ import { isCustomerPhone } from "../../../common/customer-phone";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { moduleRolledOut } from "../../capabilities/module-registry";
 import { FeatureFlagService } from "../../feature-flags/feature-flags.service";
+import { FlagKey } from "../../feature-flags/flags";
 import { assertNotDemo } from "../../organizations/organization-lifecycle.gate";
 import { SITE_ONLINE_ORGANIZATION } from "../../organizations/organization-lifecycle.policy";
 import { authorize } from "../../organizations/organization-policy";
@@ -83,6 +84,11 @@ function notFound(): never {
 
 const flags = new FeatureFlagService();
 
+/** Website chat's release switch (`MESSAGES_WEBCHAT`): off, every route here is a 404. */
+export function webchatOn(organizationId: string): Promise<boolean> {
+    return flags.isEnabled(FlagKey.MESSAGES_WEBCHAT, organizationId);
+}
+
 /**
  * Website chat (WA13, DEC-306 U12). The merchant turns it on and words it
  * (`comms:manage`); visitors on the published site start a chat, write and
@@ -92,8 +98,9 @@ const flags = new FeatureFlagService();
  *   write runs in its RLS context and filters on it, never on anything the
  *   visitor sent. A token is bound to its site and conversation; the
  *   conversation must also be this business's website chat.
- * - **Only while on:** the site live and online, Messages on for the
- *   business, and the chat switched on. Otherwise a 404.
+ * - **Only while on:** Saroh's `MESSAGES_WEBCHAT` switch, the site live
+ *   and online, Messages on for the business, and the chat switched on.
+ *   Otherwise a 404 (the merchant's settings too, while the switch is off).
  * - **Abuse:** limited per visitor (the relayed address) and per chat; a
  *   demo business keeps nothing (DEC-188). Plain text only, stored as
  *   typed and drawn as text.
@@ -144,6 +151,7 @@ export class WebchatService {
 
     async view(ctx: OrganizationContext): Promise<WebchatView> {
         authorize(ctx, "message:read");
+        if (!(await webchatOn(ctx.organizationId))) notFound();
         const row = await prisma.messageChannel.findUnique({
             where: {
                 organizationId_kind: {
@@ -164,6 +172,7 @@ export class WebchatService {
         dto: SaveWebchatDto,
     ): Promise<WebchatView> {
         authorize(ctx, "comms:manage");
+        if (!(await webchatOn(ctx.organizationId))) notFound();
         const settings: WebchatSettings = {
             greeting: dto.greeting,
             askName: dto.askName,
@@ -415,7 +424,7 @@ export class WebchatService {
         if (!site) notFound();
         const organizationId = site.organizationId;
         return runInOrgContext(organizationId, async () => {
-            const [module, rolledOut, chat] = await Promise.all([
+            const [module, rolledOut, released, chat] = await Promise.all([
                 prisma.organizationModule.findFirst({
                     where: {
                         organizationId,
@@ -425,6 +434,7 @@ export class WebchatService {
                     select: { id: true },
                 }),
                 moduleRolledOut(flags, "MESSAGES", organizationId),
+                webchatOn(organizationId),
                 prisma.messageChannel.findFirst({
                     where: {
                         organizationId,
@@ -434,7 +444,7 @@ export class WebchatService {
                     select: { id: true, settings: true },
                 }),
             ]);
-            if (!module || !rolledOut || !chat) notFound();
+            if (!module || !rolledOut || !released || !chat) notFound();
             return prisma.$transaction((tx) =>
                 fn(
                     {

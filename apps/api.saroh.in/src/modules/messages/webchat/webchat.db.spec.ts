@@ -31,19 +31,27 @@ const graph = new FakeWaGraph();
 const inbox = new InboxService(graph);
 const chat = () => new WebchatService();
 
-async function rolloutOn(organizationId: string) {
+/** Messages' rollout and Website chat's own release switch, on for one business. */
+async function switchOn(
+    organizationId: string,
+    key: FlagKey,
+    enabled = true,
+): Promise<void> {
     await prisma.featureFlag.upsert({
-        where: { key: FlagKey.MODULE_MESSAGES },
-        create: { key: FlagKey.MODULE_MESSAGES, enabledByDefault: false },
+        where: { key },
+        create: { key, enabledByDefault: false },
         update: {},
     });
-    await prisma.featureFlagOverride.create({
-        data: {
-            flagKey: FlagKey.MODULE_MESSAGES,
-            organizationId,
-            enabled: true,
-        },
+    await prisma.featureFlagOverride.upsert({
+        where: { flagKey_organizationId: { flagKey: key, organizationId } },
+        create: { flagKey: key, organizationId, enabled },
+        update: { enabled },
     });
+}
+
+async function rolloutOn(organizationId: string) {
+    await switchOn(organizationId, FlagKey.MODULE_MESSAGES);
+    await switchOn(organizationId, FlagKey.MESSAGES_WEBCHAT);
 }
 
 /** A business with Messages on, a published site and, unless told, chat on. */
@@ -351,5 +359,17 @@ describe("website chat", () => {
             on: true,
             greeting: "Hi! How can we help?",
         });
+    });
+
+    it("is hidden everywhere while its release switch is off", async () => {
+        const b = await business();
+        await switchOn(b.orgId, FlagKey.MESSAGES_WEBCHAT, false);
+        expect(await status(chat().config(b.siteId, "v30"))).toBe(404);
+        expect(
+            await status(chat().start(b.siteId, { body: "Hi" }, "v30")),
+        ).toBe(404);
+        expect(await status(chat().view(b.ctx))).toBe(404);
+        const view = await new WhatsAppConnectService(graph).channels(b.ctx);
+        expect(view.webchat).toBeNull();
     });
 });

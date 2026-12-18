@@ -8,9 +8,9 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { PageContainer } from "@/components/shared/page/page-container";
+import { useMessagesChannels } from "@/lib/messages/use-channels";
 
-import type { MessagesSectionId } from "./sections";
-import { MESSAGES_GROUPS, messagesSectionOf } from "./sections";
+import { messagesSectionOf, visibleGroups } from "./sections";
 
 /** The rows' look: Emails' and Website's section list. */
 const ROW =
@@ -18,18 +18,6 @@ const ROW =
 const OFF =
     "font-medium text-muted-foreground hover:bg-muted hover:text-foreground active:bg-accent-active";
 const ON = "bg-muted font-semibold text-foreground";
-
-/** The phone's pills: one per group, landing on its first section. */
-const PILLS: { value: string; label: string; href: string }[] =
-    MESSAGES_GROUPS.map((g) => ({
-        value: g.sections[0].id,
-        label: g.label ?? g.sections[0].label,
-        href: g.sections[0].href,
-    }));
-
-const groupOf = (here: MessagesSectionId) =>
-    MESSAGES_GROUPS.find((g) => g.sections.some((s) => s.id === here)) ??
-    MESSAGES_GROUPS[0];
 
 /**
  * The Messages area's frame (DEC-306, built like Emails'): the header, the
@@ -40,7 +28,16 @@ const groupOf = (here: MessagesSectionId) =>
  */
 export function MessagesFrame({ children }: { children: ReactNode }) {
     const here = messagesSectionOf(usePathname());
-    const group = groupOf(here);
+    // Website chat only once the read says it is released (never flashes in).
+    const groups = visibleGroups(!!useMessagesChannels().data?.webchat);
+    const group =
+        groups.find((g) => g.sections.some((s) => s.id === here)) ?? groups[0];
+    // The phone's pills: one per group, landing on its first section.
+    const pills = groups.map((g) => ({
+        value: g.sections[0].id,
+        label: g.label ?? g.sections[0].label,
+        href: g.sections[0].href,
+    }));
 
     return (
         <PageContainer width="full">
@@ -55,7 +52,7 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
                         className="hidden min-w-0 min-[760px]:block"
                     >
                         <div className="sticky top-[77px] flex flex-col gap-4">
-                            {MESSAGES_GROUPS.map((g) => (
+                            {groups.map((g) => (
                                 <div
                                     key={g.label ?? "top"}
                                     className="flex flex-col gap-0.5"
@@ -94,7 +91,7 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
                             <SectionList<string>
                                 label="Messages sections"
                                 value={group.sections[0].id}
-                                items={PILLS}
+                                items={pills}
                             />
                             {group.sections.length > 1 ? (
                                 <SectionList<string>
