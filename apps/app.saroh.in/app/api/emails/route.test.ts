@@ -64,6 +64,7 @@ vi.mock("@/lib/emails/service", () => ({
         return Promise.resolve(SENDS);
     },
     readEmailOverview: () => Promise.resolve(OVERVIEW),
+    readEmailStops: () => Promise.resolve({ stops: [], more: 0 }),
     readEmailList: () => Promise.resolve(LIST),
     readEmailSender: () => Promise.resolve(SENDER),
     readTestAddresses: () => Promise.resolve(ADDRESSES),
@@ -79,6 +80,7 @@ import {
     emailOverviewServer,
     emailSenderServer,
     emailSendsServer,
+    emailStopsServer,
     emailTestAddressesServer,
 } from "@/lib/emails/access";
 import {
@@ -92,6 +94,7 @@ import { GET as overviewGET } from "./overview/route";
 import { GET, POST } from "./route";
 import { GET as senderGET } from "./sender/route";
 import { GET as sendsGET } from "./sends/route";
+import { GET as stopsGET } from "./stops/route";
 import { GET as addressesGET } from "./test-addresses/route";
 
 const as =
@@ -194,6 +197,16 @@ describe("/api/emails", () => {
             { key: "INVOICE", cursor: "cm123" },
         );
         expect(sendsAsked.at(-1)).toEqual(["INVOICE", "cm123"]);
+    });
+
+    it("answer who stopped an email", async () => {
+        await expectReadContract(
+            emailStopsServer,
+            stopsGET,
+            "org_a",
+            { key: "MEMBERSHIP" },
+            { key: "MEMBERSHIP" },
+        );
     });
 
     it("refuse a send cursor that isn't one", async () => {

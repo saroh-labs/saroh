@@ -324,3 +324,77 @@ export async function readOverview(
         }),
     };
 }
+
+/** How many stops one email's page lists; the rest are counted. */
+export const STOPS_SHOWN = 20;
+
+export interface StopRow {
+    /** The address that stopped; the contact's name too when it is one. */
+    address: string;
+    name: string | null;
+    contactId: string | null;
+    at: Date;
+}
+
+/**
+ * Who stopped one switchable email (DEC-305), newest first, the first
+ * {@link STOPS_SHOWN}; `more` counts the rest. Each address is named by the
+ * business's own contact with that email, when there is one. Read-only:
+ * only the customer's own Undo, on the stop page, puts it back.
+ */
+export async function readStops(
+    organizationId: string,
+    kind: string,
+): Promise<{ stops: StopRow[]; more: number }> {
+    const [rows, total] = await Promise.all([
+        prisma.emailStop.findMany({
+            where: { organizationId, kind },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: STOPS_SHOWN,
+            select: { address: true, createdAt: true },
+        }),
+        prisma.emailStop.count({ where: { organizationId, kind } }),
+    ]);
+    const contacts =
+        rows.length === 0
+            ? []
+            : await prisma.contact.findMany({
+                  where: {
+                      organizationId,
+                      email: {
+                          in: rows.map((r) => r.address),
+                          mode: "insensitive",
+                      },
+                  },
+                  orderBy: { createdAt: "asc" },
+                  select: {
+                      id: true,
+                      email: true,
+                      firstName: true,
+                      lastName: true,
+                  },
+              });
+    const byAddress = new Map<string, (typeof contacts)[number]>();
+    for (const c of contacts) {
+        const a = c.email.trim().toLowerCase();
+        if (!byAddress.has(a)) byAddress.set(a, c);
+    }
+    return {
+        stops: rows.map((r) => {
+            const c = byAddress.get(r.address);
+            const name = c
+                ? [c.firstName, c.lastName]
+                      .map((s) => s?.trim())
+                      .filter(Boolean)
+                      .join(" ") || null
+                : null;
+            return {
+                address: r.address,
+                name,
+                contactId: c?.id ?? null,
+                at: r.createdAt,
+            };
+        }),
+        more: Math.max(0, total - rows.length),
+    };
+}

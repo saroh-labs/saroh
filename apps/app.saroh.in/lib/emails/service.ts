@@ -11,6 +11,7 @@ import type {
     EmailOverview,
     EmailSender,
     EmailSends,
+    EmailStops,
     LookState,
     TestAddress,
 } from "./queries";
@@ -41,6 +42,9 @@ export const readEmailSends = (key: string, cursor?: string) =>
     );
 
 export const readEmailOverview = () => read<EmailOverview>("/overview");
+
+export const readEmailStops = (key: string) =>
+    read<EmailStops>(`/${encodeURIComponent(key)}/stops`);
 
 const SAVE_FAILED = "Couldn't save that. Try again.";
 

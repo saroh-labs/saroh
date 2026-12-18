@@ -19,6 +19,7 @@ import {
     emailOverviewRead,
     emailSenderRead,
     emailSendsRead,
+    emailStopsRead,
     emailsKeys,
 } from "./queries";
 
@@ -45,6 +46,14 @@ export function useEmailSends(key: string, cursor?: string) {
             ...(cursor ? { cursor } : {}),
         }),
     );
+}
+
+/** Who stopped one email; read only when someone has. */
+export function useEmailStops(key: string, enabled: boolean) {
+    return useQuery({
+        ...emailStopsRead.options(useOrgId(), { key }),
+        enabled,
+    });
 }
 
 export function useEmailOverview() {

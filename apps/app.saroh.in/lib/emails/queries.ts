@@ -225,3 +225,29 @@ export const emailOverviewRead = defineRead<EmailOverview>()({
 });
 
 export type EmailSendsAsk = Parameters<typeof emailSendsRead.options>[1];
+
+/** One customer who stopped an email (DEC-305): their name when they are a contact. */
+export interface EmailStop {
+    address: string;
+    name: string | null;
+    contactId: string | null;
+    at: string;
+}
+
+/**
+ * Who stopped one email, newest first; `more` counts the rest. `stops` is
+ * null for a reader without customers' details (`contact:read`): the
+ * page shows the count only.
+ */
+export interface EmailStops {
+    stops: EmailStop[] | null;
+    more: number;
+}
+
+export const emailStopsRead = defineRead<EmailStops>()({
+    key: (orgId, ask) => domainKey("emails", orgId, "stops", ask.key),
+    route: { path: "/api/emails/stops", params: { key: emailKey } },
+    tier: "live",
+});
+
+export type EmailStopsAsk = Parameters<typeof emailStopsRead.options>[1];

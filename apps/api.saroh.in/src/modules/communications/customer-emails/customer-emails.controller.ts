@@ -106,6 +106,12 @@ export class CustomerEmailsController {
         );
     }
 
+    /** Who stopped it, newest first (DEC-305); read-only. */
+    @Get(":key/stops")
+    stops(@OrgContext() ctx: OrganizationContext, @Param("key") key: string) {
+        return this.emails.stops(ctx, key);
+    }
+
     @Put(":key/messages/:message/draft")
     @RequireModule("EMAILS")
     saveDraft(
