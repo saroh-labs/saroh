@@ -447,6 +447,8 @@ describe("what each person sees of the inbox (F14)", () => {
                 // No lead:read or message:read (audit 2026-11-12 #3).
                 "enquiry.new",
                 "message.new",
+                // A chat nobody answered in time (WA16).
+                "message.waiting",
                 // Saroh Social's, to who reads posts.
                 "social.attention",
                 "social.failed",

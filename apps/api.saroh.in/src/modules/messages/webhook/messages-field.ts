@@ -3,6 +3,9 @@ import { prisma } from "@saroh/database";
 
 import { emitWebhook } from "../../outbound-webhooks/emitter";
 import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
+import { assignNewConversation } from "../routing/assign";
+import { queueAwayIfClosed } from "../routing/away";
+import { queueUnansweredCheck } from "../routing/unanswered-alert.job";
 import type { FieldChange } from "./field-change";
 import { forwardStatusOf, fromStatuses } from "./status-rank";
 
@@ -106,6 +109,7 @@ async function applyInbound(
         const row = await tx.conversation.findUniqueOrThrow({
             where: { id: conversation.id },
             select: {
+                status: true,
                 lastMessageAt: true,
                 lastInboundAt: true,
                 firstUnansweredAt: true,
@@ -122,6 +126,21 @@ async function applyInbound(
                 ...(profileName ? { profileName } : {}),
             },
         });
+        // Team routing (WA16, U10): who gets a new chat (a new conversation,
+        // or one back after Done), the alert if nobody answers, and the away
+        // message while closed.
+        if (conversation.created || row.status === "DONE") {
+            await assignNewConversation(
+                tx,
+                organizationId,
+                conversation.id,
+                conversation.contactId,
+            );
+        }
+        if (!row.firstUnansweredAt) {
+            await queueUnansweredCheck(tx, organizationId, conversation.id, at);
+        }
+        await queueAwayIfClosed(tx, organizationId, conversation.id, at);
     });
 }
 
@@ -129,6 +148,7 @@ async function applyInbound(
  * The person's conversation on this channel: by BSUID, else by wa_id (a
  * conversation started before Meta sent BSUIDs is moved onto it), else a
  * new one, linked to a customer only on an exact phone match (DEC-306).
+ * `created`: it was made here, so team routing may give it to someone.
  */
 export async function conversationInTx(
     tx: Prisma.TransactionClient,
@@ -145,12 +165,14 @@ export async function conversationInTx(
         Prisma.ConversationUncheckedCreateInput,
         "status" | "lastMessageAt"
     >,
-): Promise<{ id: string }> {
+): Promise<{ id: string; contactId: string | null; created: boolean }> {
     const keys = [p.bsuid, p.waId].filter(Boolean);
-    const found = await tx.conversation.findMany({
-        where: { channelId: p.channelId, externalUserId: { in: keys } },
-        select: { id: true, externalUserId: true },
-    });
+    const found = (
+        await tx.conversation.findMany({
+            where: { channelId: p.channelId, externalUserId: { in: keys } },
+            select: { id: true, externalUserId: true, contactId: true },
+        })
+    ).map((c) => ({ ...c, created: false }));
     const byBsuid = found.find((c) => p.bsuid && c.externalUserId === p.bsuid);
     if (byBsuid) return byBsuid;
     const byWaId = found.find((c) => p.waId && c.externalUserId === p.waId);
@@ -164,7 +186,7 @@ export async function conversationInTx(
         return byWaId;
     }
     // A race with another job making it: P2002 here throws and the job retries.
-    return tx.conversation.create({
+    const made = await tx.conversation.create({
         data: {
             organizationId: p.organizationId,
             channelId: p.channelId,
@@ -176,8 +198,9 @@ export async function conversationInTx(
                 : null,
             ...create,
         },
-        select: { id: true },
+        select: { id: true, contactId: true },
     });
+    return { ...made, created: true };
 }
 
 /** The one customer with exactly this E.164 phone; none or two links nothing. */

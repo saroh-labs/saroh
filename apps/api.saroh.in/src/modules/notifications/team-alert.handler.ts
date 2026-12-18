@@ -32,6 +32,7 @@ import { wordReview } from "./review-alerts";
 import { wordSocial } from "./social-alerts";
 import type { TeamAlertPayload, WordedAlert } from "./team-alerts";
 import { TEAM_ALERT_TYPE } from "./team-alerts";
+import { wordUnanswered } from "./unanswered-alerts";
 import { putOffUntilDue, wordUncollected } from "./uncollected-alert";
 import { wordWebhook } from "./webhook-alerts";
 import { WHATSAPP_ABOUT, wordWhatsApp } from "./whatsapp-alerts";
@@ -478,6 +479,8 @@ export async function wordAlert(
             return wordSocial(tx, organizationId, payload);
         case "whatsapp":
             return wordWhatsApp(tx, organizationId, payload, now);
+        case "unanswered":
+            return wordUnanswered(tx, organizationId, payload, now);
         case "review":
             return wordReview(tx, organizationId, payload);
         case "domain":
@@ -806,6 +809,10 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "webhook":
             return str("webhookEventId") ? (p as TeamAlertPayload) : null;
+        case "unanswered":
+            return str("conversationId") && str("since")
+                ? (p as TeamAlertPayload)
+                : null;
         case "whatsapp":
             return str("channelId") &&
                 str("value") &&

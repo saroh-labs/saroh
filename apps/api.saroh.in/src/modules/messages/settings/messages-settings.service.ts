@@ -9,6 +9,7 @@ import { prisma } from "@saroh/database";
 import { prismaErrorCode } from "../../../common/prisma-errors";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { allows, authorize } from "../../organizations/organization-policy";
+import { teamHolding } from "../../organizations/team-powers";
 import type {
     AssignMode,
     CreateQuickReplyDto,
@@ -32,6 +33,8 @@ export interface MessagesSettingsView {
     alertAfterMinutes: number | null;
     awayOn: boolean;
     awayMessage: string | null;
+    /** Everyone who may answer messages, and whether new chats come to them (WA16). */
+    people: { userId: string; name: string; inRotation: boolean }[];
     canChange: boolean;
 }
 
@@ -71,8 +74,8 @@ export function optInLink(address: string | null, text: string): string | null {
 /**
  * Messages › Settings (DEC-306, WA6, WA8, WA16): quick replies, how the
  * inbox runs, and the opt-in link. Reads need `message:read`; writes
- * `comms:manage`. Settings are only kept here: who gets a chat, alerts and
- * the away message are acted on by a later unit.
+ * `comms:manage`. Kept here; who gets a chat, the alerts and the away
+ * message are acted on in `../routing/` (U10).
  */
 @Injectable()
 export class MessagesSettingsService {
@@ -169,8 +172,33 @@ export class MessagesSettingsService {
             alertAfterMinutes: row ? row.alertAfterMinutes : 10,
             awayOn: row?.awayOn ?? false,
             awayMessage: row?.awayMessage ?? null,
+            people: await this.people(
+                ctx.organizationId,
+                row?.notInRotation ?? [],
+            ),
             canChange: allows(ctx, "comms:manage"),
         };
+    }
+
+    /** Who may answer messages, by name, in or out of turn. */
+    private async people(organizationId: string, notInRotation: string[]) {
+        const holders = await teamHolding(organizationId, "message:write");
+        const users = await prisma.user.findMany({
+            where: { id: { in: holders.map((h) => h.userId) } },
+            select: { id: true, name: true },
+        });
+        const out = new Set(notInRotation);
+        return holders
+            .map((h) => ({
+                userId: h.userId,
+                name:
+                    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- a blank name falls through
+                    users.find((u) => u.id === h.userId)?.name?.trim() ||
+                    h.email ||
+                    "A teammate",
+                inRotation: !out.has(h.userId),
+            }))
+            .sort((a, b) => a.name.localeCompare(b.name));
     }
 
     async saveSettings(
@@ -189,13 +217,24 @@ export class MessagesSettingsService {
             alertAfterMinutes: dto.alertAfterMinutes,
             awayOn: dto.awayOn,
             awayMessage,
+            ...(dto.notInRotation
+                ? { notInRotation: [...new Set(dto.notInRotation)] }
+                : {}),
         };
-        await prisma.messagesSettings.upsert({
+        const row = await prisma.messagesSettings.upsert({
             where: { organizationId: ctx.organizationId },
             create: { organizationId: ctx.organizationId, ...data },
             update: data,
+            select: { notInRotation: true },
         });
-        return { ...data, canChange: true };
+        return {
+            assignMode: data.assignMode,
+            alertAfterMinutes: data.alertAfterMinutes,
+            awayOn: data.awayOn,
+            awayMessage,
+            people: await this.people(ctx.organizationId, row.notInRotation),
+            canChange: true,
+        };
     }
 
     async optIn(ctx: OrganizationContext): Promise<OptInView> {

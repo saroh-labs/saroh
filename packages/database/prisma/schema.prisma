@@ -11730,6 +11730,11 @@ model MessagesSettings {
   alertAfterMinutes Int?               @default(10)
   awayOn            Boolean            @default(false)
   awayMessage       String?
+  // People who answer messages but get no new chats (WA16); everyone else
+  // with message:write is in turn.
+  notInRotation     String[]           @default([])
+  // Whose turn it was last: the next new chat goes to the one after.
+  lastAssignedUserId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

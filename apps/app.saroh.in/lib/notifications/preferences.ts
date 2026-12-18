@@ -101,7 +101,7 @@ export const ALERTS = [
     {
         key: "message",
         label: "Customer messages",
-        note: "When a customer writes to you from their account",
+        note: "When a customer writes to you, or a chat waits for a reply",
     },
     // Saroh Social: offered by the API once it is rolled out to the business.
     {

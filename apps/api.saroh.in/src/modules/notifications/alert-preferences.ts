@@ -201,7 +201,7 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // their bank. Nothing the team did themselves.
     member: ["member.cancelled", "member.paused", "member.autopay_off"],
     enquiry: ["enquiry.new"],
-    message: ["message.new"],
+    message: ["message.new", "message.waiting"],
     social: ["social.attention", "social.failed"],
     whatsapp: ["whatsapp.attention"],
 };

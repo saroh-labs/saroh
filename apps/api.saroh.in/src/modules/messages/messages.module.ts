@@ -38,6 +38,10 @@ import { InboxController } from "./inbox/inbox.controller";
 import { InboxService } from "./inbox/inbox.service";
 import { MARKETING_SENDER } from "./marketing-sender.port";
 import type { WaGraphPort } from "./meta/wa-graph.port";
+import {
+    UNANSWERED_ALERT_TYPE,
+    UnansweredAlertJob,
+} from "./routing/unanswered-alert.job";
 import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "./send/send.job";
 import { MessagesSettingsController } from "./settings/messages-settings.controller";
 import { MessagesSettingsService } from "./settings/messages-settings.service";
@@ -87,6 +91,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         MessagesSendHandler,
         BroadcastsService,
         BroadcastFanOutHandler,
+        UnansweredAlertJob,
         {
             provide: MARKETING_SENDER,
             useFactory: (graph: WaGraphPort) =>
@@ -106,6 +111,7 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         private readonly send: MessagesSendHandler,
         private readonly fanOut: BroadcastFanOutHandler,
         private readonly healthRefresh: HealthRefreshJob,
+        private readonly unanswered: UnansweredAlertJob,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -114,6 +120,7 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         this.registry.register(MESSAGES_SEND_TYPE, this.send.handle);
         this.registry.register(MESSAGES_BROADCAST_TYPE, this.fanOut.handle);
         this.registry.register(HEALTH_REFRESH_TYPE, this.healthRefresh.handle);
+        this.registry.register(UNANSWERED_ALERT_TYPE, this.unanswered.handle);
         if (env.NODE_ENV === "test") return;
         await this.retention.ensureScheduled();
         await this.healthRefresh.ensureScheduled();

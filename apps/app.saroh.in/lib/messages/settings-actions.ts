@@ -37,6 +37,7 @@ export async function saveMessagesSettings(
         alertAfterMinutes: number | null;
         awayOn: boolean;
         awayMessage: string | null;
+        notInRotation: string[];
     },
     orgId: string,
 ) {

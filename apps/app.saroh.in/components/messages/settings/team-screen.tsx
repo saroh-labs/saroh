@@ -3,6 +3,7 @@
 import { Button } from "@saroh/ui/button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Field } from "@saroh/ui/field";
+import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import type { Option } from "@saroh/ui/option-select";
 import { OptionSelect } from "@saroh/ui/option-select";
@@ -61,6 +62,8 @@ interface Draft {
     alert: string;
     awayOn: boolean;
     awayMessage: string;
+    /** User ids left out of new chats. */
+    notInRotation: string[];
 }
 
 const draftOf = (s: MessagesSettings): Draft => ({
@@ -68,6 +71,7 @@ const draftOf = (s: MessagesSettings): Draft => ({
     alert: s.alertAfterMinutes === null ? "off" : String(s.alertAfterMinutes),
     awayOn: s.awayOn,
     awayMessage: s.awayMessage ?? "",
+    notInRotation: s.people.filter((p) => !p.inRotation).map((p) => p.userId),
 });
 
 /**
@@ -138,6 +142,7 @@ function TeamForm({ settings }: { settings: MessagesSettings }) {
                         draft.alert === "off" ? null : Number(draft.alert),
                     awayOn: draft.awayOn,
                     awayMessage: awayMessage || null,
+                    notInRotation: draft.notInRotation,
                 },
                 orgId,
             ),
@@ -185,9 +190,60 @@ function TeamForm({ settings }: { settings: MessagesSettings }) {
                         />
                     )}
                 </Field>
+                {draft.assignMode !== "NONE" && settings.people.length > 0 ? (
+                    <fieldset className="flex flex-col gap-2">
+                        <legend
+                            data-ph-unmask=""
+                            className="mb-1 text-sm font-medium"
+                        >
+                            Who gets new chats
+                        </legend>
+                        <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+                            {settings.people.map((p) => {
+                                const on = !draft.notInRotation.includes(
+                                    p.userId,
+                                );
+                                const id = `rotation-${p.userId}`;
+                                return (
+                                    <li
+                                        key={p.userId}
+                                        className="flex min-h-11 items-center justify-between gap-3 px-3 py-2"
+                                    >
+                                        <Label
+                                            data-ph-mask=""
+                                            htmlFor={id}
+                                            className="min-w-0 truncate font-normal"
+                                        >
+                                            {p.name}
+                                        </Label>
+                                        <Switch
+                                            id={id}
+                                            checked={on}
+                                            disabled={!canChange || saving}
+                                            onCheckedChange={(next) =>
+                                                set({
+                                                    notInRotation: next
+                                                        ? draft.notInRotation.filter(
+                                                              (u) =>
+                                                                  u !==
+                                                                  p.userId,
+                                                          )
+                                                        : [
+                                                              ...draft.notInRotation,
+                                                              p.userId,
+                                                          ],
+                                                })
+                                            }
+                                        />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </fieldset>
+                ) : null}
                 <Field
                     label="If nobody answers in"
-                    hint="Tell the managers, and show it on Home."
+                    hint="Tell whoever has the chat, or everyone who reads messages when nobody does. Outside opening hours, when you open."
                 >
                     {(control) => (
                         <OptionSelect

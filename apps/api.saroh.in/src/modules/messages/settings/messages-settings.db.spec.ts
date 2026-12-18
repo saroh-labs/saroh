@@ -170,6 +170,7 @@ describe("team settings", () => {
             alertAfterMinutes: 10,
             awayOn: false,
             awayMessage: null,
+            people: [],
             canChange: true,
         });
 
@@ -193,8 +194,32 @@ describe("team settings", () => {
             alertAfterMinutes: null,
             awayOn: true,
             awayMessage: "We're closed now; we reply at 6 am.",
+            people: [],
             canChange: false,
         });
+
+        // Who is left out of new chats is kept, once each; left out of a
+        // save, it stays as it was (U10).
+        await service.saveSettings(as(a), {
+            assignMode: "ROTATION",
+            alertAfterMinutes: 10,
+            awayOn: false,
+            notInRotation: ["user_x", "user_x"],
+        });
+        await service.saveSettings(as(a), {
+            assignMode: "ROTATION",
+            alertAfterMinutes: 10,
+            awayOn: false,
+        });
+        expect(
+            (
+                await runInOrgContext(a, () =>
+                    prisma.messagesSettings.findUniqueOrThrow({
+                        where: { organizationId: a },
+                    }),
+                )
+            ).notInRotation,
+        ).toEqual(["user_x"]);
 
         await expect(
             service.saveSettings(as(a, "MEMBER"), {

@@ -64,6 +64,7 @@ export function putMessagesSettings(input: {
     alertAfterMinutes: number | null;
     awayOn: boolean;
     awayMessage: string | null;
+    notInRotation: string[];
 }): Promise<CrmResult<MessagesSettings>> {
     return mutate<MessagesSettings>(
         `${PATH}/settings`,

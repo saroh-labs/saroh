@@ -1,5 +1,7 @@
 import { Transform } from "class-transformer";
 import {
+    ArrayMaxSize,
+    IsArray,
     IsBoolean,
     IsIn,
     IsInt,
@@ -81,4 +83,12 @@ export class MessagesSettingsDto {
     @IsString()
     @MaxLength(1000)
     awayMessage?: string | null;
+
+    /** People who get no new chats (WA16); left out: unchanged. */
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(500)
+    @IsString({ each: true })
+    @MaxLength(64, { each: true })
+    notInRotation?: string[];
 }

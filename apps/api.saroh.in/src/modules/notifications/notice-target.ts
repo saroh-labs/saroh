@@ -105,6 +105,8 @@ export const NOTICE_KINDS = {
     "social.failed": "social",
     // Messages' WhatsApp health (WA15): its health page.
     "whatsapp.attention": "whatsapp",
+    // A chat nobody answered in the set minutes (WA16): the inbox.
+    "message.waiting": "inbox",
 } as const;
 
 export type NoticeType = keyof typeof NOTICE_KINDS;
@@ -131,6 +133,7 @@ interface TargetColumns {
     developers: Record<never, never>;
     social: Record<never, never>;
     whatsapp: Record<never, never>;
+    inbox: Record<never, never>;
 }
 
 /** What a notice of type `T` must point at. */
@@ -268,6 +271,7 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     developers: () => null,
     social: () => null,
     whatsapp: () => null,
+    inbox: () => null,
 };
 
 /**

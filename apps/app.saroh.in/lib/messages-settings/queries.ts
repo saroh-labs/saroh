@@ -29,6 +29,8 @@ export interface MessagesSettings {
     alertAfterMinutes: number | null;
     awayOn: boolean;
     awayMessage: string | null;
+    /** Everyone who may answer messages; new chats go round those in turn (WA16). */
+    people: { userId: string; name: string; inRotation: boolean }[];
     canChange: boolean;
 }
 
