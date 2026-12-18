@@ -136,7 +136,25 @@ export type Step =
      */
     | { fill: string; value: string }
     /** Scroll this scrolling area back to its top. */
-    | { scrollTop: string };
+    | { scrollTop: string }
+    /**
+     * Sign in on a booking page's Your details with this address: type it,
+     * then the code the API's fake transport leaves for it
+     * (`e2e/tests/site-codes.ts`). The one step that writes: the site
+     * customer it makes, on the run's own seeded stack, never a real one.
+     */
+    | { siteSignIn: string };
+
+/** On a booking page's When: the first open day, then its third time. */
+const PICK_A_TIME: Step[] = [
+    { click: '[role="radiogroup"][aria-label="Day"] button:not([disabled])' },
+    {
+        click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
+    },
+];
+
+/** A booking step's one button (Continue · ‹price›), where it shows. */
+const CONTINUE = 'button:visible:has-text("Continue")';
 
 /**
  * What part of the page is kept. Omitted: the viewport. `selector`: the box
@@ -250,7 +268,7 @@ const HELP_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_NEW,
-        viewport: { width: 1280, height: 880 },
+        viewport: { width: 1280, height: 1000 },
         steps: NEW_LOAF,
         clip: { selector: 'section[aria-labelledby="sec-basics"]', pad: 12 },
         mark: '[aria-labelledby="sec-basics"] :text-is("/products/") >> xpath=..',
@@ -263,7 +281,7 @@ const HELP_SHOTS: Shot[] = [
         business: "rye",
         role: "owner",
         route: RYE_SOURDOUGH,
-        viewport: { width: 1280, height: 3200 },
+        viewport: { width: 1280, height: 3400 },
         clip: { selector: 'section[aria-labelledby="sec-photos"]', pad: 12 },
         mark: '[aria-labelledby="sec-photos"] :text-is("Cover") >> nth=0',
         alt: "Photos and videos for the Sourdough loaf at Rye & Co. (demo bakery): two photos, the first marked Cover, each with what it shows",
@@ -500,22 +518,24 @@ const HELP_SHOTS_B: Shot[] = [
         role: "owner",
         route: "site:/book?service=seed_service_1",
         viewport: { width: 1280, height: 2000 },
+        // How to pay is the last step, after Your details (board C, #1594).
         steps: [
-            // Days come first now; times show once one is picked.
+            ...PICK_A_TIME,
+            { click: CONTINUE },
+            { siteSignIn: "asha.rao@example.com" },
+            { click: CONTINUE },
             {
-                click: '[role="radiogroup"][aria-label="Day"] button:not([disabled])',
+                waitFor:
+                    '[role="radiogroup"][aria-label="How would you like to pay?"]',
             },
-            {
-                click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
-            },
-            { waitFor: '[role="radiogroup"][aria-label="Paying"]' },
         ],
         clip: {
-            selector: 'div:has(> [role="radiogroup"][aria-label="Paying"])',
+            selector:
+                'div:has(> [role="radiogroup"][aria-label="How would you like to pay?"])',
             pad: 16,
         },
-        mark: '[role="radiogroup"][aria-label="Paying"] [role="radio"] >> nth=0',
-        alt: "The booking page of Northwind Supply (demo store), at Paying: a deposit now and the rest at the visit, or the full price now",
+        mark: '[role="radiogroup"][aria-label="How would you like to pay?"] [role="radio"] >> nth=0',
+        alt: "The booking page of Northwind Supply (demo store), at How would you like to pay?: a deposit now and the rest at the visit, or the full price now",
         caption:
             "Paying on Northwind Supply's booking page: the deposit, or the full price",
     },
@@ -524,10 +544,12 @@ const HELP_SHOTS_B: Shot[] = [
         business: "kavi",
         role: "owner",
         route: "site:/book?service=seed_sc_kavi_service_2",
-        viewport: { width: 1280, height: 900 },
-        clip: { selector: 'aside[aria-label="Your booking"]', pad: 12 },
-        mark: 'aside[aria-label="Your booking"] div:has(> span:text-is("Pay at the desk"))',
-        alt: "The booking summary on the site of Kavi Dental (demo clinic), with the root canal paid at the desk, as no payment provider is connected",
+        viewport: { width: 1280, height: 1400 },
+        // One way to pay is a plain line on Your details (audit 8 Dec).
+        steps: [...PICK_A_TIME, { click: CONTINUE }],
+        clip: { selector: '[data-look-step="details"]', pad: 12 },
+        mark: "[data-booking-one-pay]",
+        alt: "Your details on the booking page of Kavi Dental (demo clinic), with the root canal paid at the desk, as no payment provider is connected",
         caption:
             "Kavi Dental's booking page, with the deposit paid at the desk",
     },
@@ -548,7 +570,7 @@ const HELP_SHOTS_B: Shot[] = [
         business: "rye",
         role: "owner",
         route: "/billing/plans/seed_sc_rc_plan_1/edit",
-        viewport: { width: 1280, height: 880 },
+        viewport: { width: 1280, height: 1040 },
         clip: {
             selector: 'section:has(h2:text-is("Details"))',
             until: 'section:has(h2:text-is("Price and billing"))',
@@ -2498,7 +2520,7 @@ export const SHOTS: Shot[] = [
         business: "pulse",
         role: "owner",
         route: "site:/",
-        viewport: { width: 1100, height: 1500 },
+        viewport: { width: 1100, height: 1700 },
         clip: { selector: 'section:has(h2:text-is("Ways to train"))', pad: 0 },
         alt: "Ways to train on the site of Pulse Fitness (demo gym): its classes and memberships with their prices, read from Saroh",
         caption:
