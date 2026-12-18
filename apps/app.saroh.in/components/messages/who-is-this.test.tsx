@@ -156,3 +156,19 @@ describe("Who is this?", () => {
         expect(dialog()?.textContent).toContain("Give them a name.");
     });
 });
+
+describe("candidateWhy", () => {
+    it("calls a website visitor's number what they typed, never the same number", async () => {
+        const { candidateWhy } =
+            await import("@/lib/messages/conversation-link");
+        expect(
+            candidateWhy({
+                contactId: "c3",
+                name: "Meera",
+                email: null,
+                phone: "+91 90000 33344",
+                matchedOn: "typed",
+            }),
+        ).toBe("The number they typed · +91 90000 33344");
+    });
+});

@@ -24,8 +24,12 @@ export interface LinkCandidate {
     /** Never a reserved placeholder. */
     email: string | null;
     phone: string | null;
-    /** `phone`: the same number. `name`: only a suggestion, never linked on its own. */
-    matchedOn: "phone" | "name";
+    /**
+     * `phone`: the same WhatsApp number. `typed`: the number a website
+     * visitor typed, unverified. `name`: only a suggestion. Only `phone`
+     * is ever linked on its own (by the webhook).
+     */
+    matchedOn: "phone" | "typed" | "name";
 }
 
 export interface LinkSuggestions {
@@ -99,8 +103,11 @@ export class ConversationLinkService {
                   select: { id: true },
               })
             : [];
-        const ids = [
-            ...(byPhone ? [{ id: byPhone, matchedOn: "phone" as const }] : []),
+        // A website visitor's number is whatever they typed: never "the same number".
+        const numberIs: LinkCandidate["matchedOn"] =
+            c.channel.kind === "WEBCHAT" ? "typed" : "phone";
+        const ids: { id: string; matchedOn: LinkCandidate["matchedOn"] }[] = [
+            ...(byPhone ? [{ id: byPhone, matchedOn: numberIs }] : []),
             ...byName.map((r) => ({ id: r.id, matchedOn: "name" as const })),
         ];
         const people = await prisma.contact.findMany({
@@ -115,7 +122,12 @@ export class ConversationLinkService {
         });
         const byId = new Map(people.map((p) => [p.id, p]));
         return {
-            conversation: c,
+            conversation: {
+                id: c.id,
+                phone: c.phone,
+                profileName: c.profileName,
+                contactId: c.contactId,
+            },
             candidates: ids.flatMap(({ id, matchedOn }) => {
                 const p = byId.get(id);
                 if (!p) return [];
@@ -203,6 +215,7 @@ export class ConversationLinkService {
                 phone: true,
                 profileName: true,
                 contactId: true,
+                channel: { select: { kind: true } },
             },
         });
         if (!c) throw new NotFoundException("Conversation not found");

@@ -349,6 +349,57 @@ describe("POST /v1/messages", () => {
         expect(await sendJobs(b.orgId)).toHaveLength(1);
     });
 
+    it("refuses free text inside the window to someone who said no", async () => {
+        const b = await business({ consent: "REVOKED" });
+        const key = await secretKey(b);
+        await prisma.conversation.create({
+            data: {
+                organizationId: b.orgId,
+                channelId: b.channelId,
+                externalUserId: b.phone.slice(1),
+                phone: b.phone,
+                contactId: b.contactId,
+                lastInboundAt: new Date(Date.now() - 60 * 60 * 1000),
+            },
+        });
+        const res = await call(key, "POST", "/v1/messages", {
+            customerId: b.contactId,
+            text: "Your mat is at the desk",
+        });
+        expect(res.status).toBe(422);
+        expect(await sendJobs(b.orgId)).toEqual([]);
+    });
+
+    it("sends to the customer's own number, never a chat from another number linked to them", async () => {
+        const b = await business();
+        const key = await secretKey(b);
+        const other = phoneNo();
+        // "Who is this?" linked a chat from another number to Meera.
+        const elsewhere = await prisma.conversation.create({
+            data: {
+                organizationId: b.orgId,
+                channelId: b.channelId,
+                externalUserId: other.slice(1),
+                phone: other,
+                contactId: b.contactId,
+                lastInboundAt: new Date(Date.now() - 60 * 60 * 1000),
+            },
+        });
+        const text = await call(key, "POST", "/v1/messages", {
+            customerId: b.contactId,
+            text: "Your mat is at the desk",
+        });
+        expect(text.status).toBe(422);
+        const made = await call(key, "POST", "/v1/messages", reminder(b));
+        expect(made.status).toBe(201);
+        const row = await prisma.conversationMessage.findUniqueOrThrow({
+            where: { id: String(made.body.id) },
+            select: { conversation: { select: { id: true, phone: true } } },
+        });
+        expect(row.conversation.id).not.toBe(elsewhere.id);
+        expect(row.conversation.phone).toBe(b.phone);
+    });
+
     it("refuses a number that isn't E.164, and a body naming nobody", async () => {
         const b = await business();
         const key = await secretKey(b);

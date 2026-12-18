@@ -251,6 +251,28 @@ describe("a notice on WhatsApp", () => {
         expect(sent.externalId).toMatch(/^wamid\./);
     });
 
+    it("goes to the customer's own number, not a chat from another number linked to them", async () => {
+        const b = await business();
+        const elsewhere = await prisma.conversation.create({
+            data: {
+                organizationId: b.ctx.organizationId,
+                channelId: b.channel.id,
+                externalUserId: "15550109999",
+                phone: "+15550109999",
+                contactId: b.contactId,
+                lastMessageAt: new Date(),
+            },
+        });
+        const out = await leg(b);
+        expect(out).toHaveProperty("queued");
+        const [m] = await waMessages(b.ctx.organizationId);
+        const c = await prisma.conversation.findUniqueOrThrow({
+            where: { id: m.conversationId },
+        });
+        expect(c.id).not.toBe(elsewhere.id);
+        expect(c.phone).toBe("+919876500001");
+    });
+
     it("the same notice and contact again writes nothing (noticeKey)", async () => {
         const b = await business();
         await expect(leg(b, "same")).resolves.toHaveProperty("queued");

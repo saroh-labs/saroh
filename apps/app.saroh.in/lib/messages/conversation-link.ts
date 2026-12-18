@@ -8,7 +8,8 @@ export interface LinkCandidate {
     name: string | null;
     email: string | null;
     phone: string | null;
-    matchedOn: "phone" | "name";
+    /** `typed`: the number a website visitor typed, not checked by anyone. */
+    matchedOn: "phone" | "typed" | "name";
 }
 
 export interface LinkSuggestions {
@@ -31,7 +32,12 @@ export function chatName(c: LinkSuggestions["conversation"]): string {
 
 /** Why a candidate is offered, in words. */
 export function candidateWhy(c: LinkCandidate): string {
-    const how = c.matchedOn === "phone" ? "Same number" : "Similar name";
+    const how =
+        c.matchedOn === "phone"
+            ? "Same number"
+            : c.matchedOn === "typed"
+              ? "The number they typed"
+              : "Similar name";
     const what = c.phone ?? c.email;
     return what ? `${how} · ${what}` : how;
 }

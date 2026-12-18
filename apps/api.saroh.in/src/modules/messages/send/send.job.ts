@@ -24,6 +24,31 @@ export function metaCodeOf(detail: string): number | null {
 }
 
 /**
+ * Whether the chat's customer said no to WhatsApp, or to offers for a
+ * marketing template: checked again just before a message leaves, as a
+ * broadcast's is, so a Stop between writing and sending wins (DEC-306).
+ */
+async function stoppedSince(
+    contactId: string | null,
+    category: string | null,
+): Promise<boolean> {
+    if (!contactId) return false;
+    const rows = await prisma.consent.findMany({
+        where: {
+            contactId,
+            channel: { in: ["WHATSAPP", "WHATSAPP_MARKETING"] },
+            status: "REVOKED",
+        },
+        select: { channel: true },
+    });
+    return rows.some(
+        (r) =>
+            r.channel === "WHATSAPP" ||
+            (category === "MARKETING" && r.channel === "WHATSAPP_MARKETING"),
+    );
+}
+
+/**
  * `messages.send`: loads the QUEUED message (TEXT, or TEMPLATE with its
  * variables), sends it on the business's number with its opened token, and
  * records Meta's wamid as SENT. A refusal is FAILED with Meta's numeric
@@ -67,6 +92,7 @@ export class MessagesSendHandler {
                             channelId: true,
                             externalUserId: true,
                             phone: true,
+                            contactId: true,
                         },
                     },
                     template: {
@@ -74,6 +100,7 @@ export class MessagesSendHandler {
                             name: true,
                             language: true,
                             components: true,
+                            category: true,
                         },
                     },
                 },
@@ -90,6 +117,15 @@ export class MessagesSendHandler {
                     });
                     return;
                 }
+            } else if (
+                await stoppedSince(
+                    m.conversation.contactId,
+                    m.template?.category ?? null,
+                )
+            ) {
+                // They said no after it was written (a Stop): it never leaves.
+                await this.fail(organizationId, id, null);
+                return;
             }
             const channel = await connectedWhatsApp(organizationId);
             if (

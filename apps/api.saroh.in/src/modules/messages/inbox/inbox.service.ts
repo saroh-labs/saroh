@@ -294,6 +294,7 @@ export class InboxService {
                 details: { code: "WINDOW_CLOSED" },
             });
         }
+        await this.assertNotStopped(c.contactId, null);
         return this.queue(ctx, id, now, {
             kind: "TEXT",
             body: dto.body,
@@ -348,6 +349,8 @@ export class InboxService {
         }
         if (!windowClosesAt(c.lastInboundAt, now)) {
             await this.assertConsent(c.contactId, template.category);
+        } else {
+            await this.assertNotStopped(c.contactId, template.category);
         }
         return this.queue(ctx, id, now, {
             kind: "TEMPLATE",
@@ -524,6 +527,43 @@ export class InboxService {
             });
         }
         return c;
+    }
+
+    /**
+     * A no is honoured even inside the 24 hours (DEC-306): nothing goes to
+     * a customer who said no to WhatsApp, and no offer to one who said no
+     * to offers. Someone with no answer either way (an unknown number who
+     * wrote first) may still be answered.
+     */
+    private async assertNotStopped(
+        contactId: string | null,
+        category: string | null,
+    ): Promise<void> {
+        if (!contactId) return;
+        const consents = await prisma.consent.findMany({
+            where: {
+                contactId,
+                channel: { in: ["WHATSAPP", "WHATSAPP_MARKETING"] },
+                status: "REVOKED",
+            },
+            select: { channel: true },
+        });
+        if (consents.some((x) => x.channel === "WHATSAPP")) {
+            throw new ConflictException({
+                message:
+                    "They asked for no WhatsApp messages from you, so nothing can go to them here. If they change their mind, turn WhatsApp back on in their customer page.",
+                details: { code: "WHATSAPP_STOPPED" },
+            });
+        }
+        if (
+            category === "MARKETING" &&
+            consents.some((x) => x.channel === "WHATSAPP_MARKETING")
+        ) {
+            throw new ConflictException({
+                message: "They asked for no offers on WhatsApp.",
+                details: { code: "MARKETING_STOPPED" },
+            });
+        }
     }
 
     private async assertConsent(

@@ -153,8 +153,11 @@ export async function queueWhatsAppNotice(
 }
 
 /**
- * The contact's WhatsApp conversation on this number: the one linked to
- * them, else the one with their number, else a new one keyed by wa_id.
+ * The contact's WhatsApp conversation on this number: the one with their
+ * own number (linked to them if it was linked to nobody), else a new one
+ * keyed by wa_id. Never a chat merely linked to them: "Who is this?" may
+ * have linked a chat from another number, and a send goes to the chat's
+ * number, so it would reach someone else.
  */
 export async function conversationFor(
     tx: Tx,
@@ -171,11 +174,7 @@ export async function conversationFor(
         where: {
             organizationId: p.organizationId,
             channelId: p.channelId,
-            OR: [
-                { contactId: p.contactId },
-                { phone: p.phone },
-                { externalUserId: waId },
-            ],
+            OR: [{ phone: p.phone }, { externalUserId: waId }],
         },
         orderBy: [{ lastMessageAt: "desc" }],
         select: { id: true, contactId: true },
@@ -183,7 +182,10 @@ export async function conversationFor(
     if (found) {
         await tx.conversation.update({
             where: { id: found.id },
-            data: { lastMessageAt: p.now },
+            data: {
+                lastMessageAt: p.now,
+                ...(found.contactId ? {} : { contactId: p.contactId }),
+            },
         });
         return found.id;
     }

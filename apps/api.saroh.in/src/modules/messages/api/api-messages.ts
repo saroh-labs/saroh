@@ -65,20 +65,18 @@ export async function sendFromApi(
         if (!channel) throw notConnected();
 
         const person = await personOf(tx, organizationId, body);
+        // The chat with their own number only: a send goes to the chat's number.
         const conversation = await tx.conversation.findFirst({
             where: {
                 organizationId,
                 channelId: channel.id,
                 OR: [
-                    ...(person.contactId
-                        ? [{ contactId: person.contactId }]
-                        : []),
                     { phone: person.phone },
                     { externalUserId: person.phone.slice(1) },
                 ],
             },
             orderBy: [{ lastInboundAt: { sort: "desc", nulls: "last" } }],
-            select: { id: true, lastInboundAt: true },
+            select: { id: true, lastInboundAt: true, contactId: true },
         });
 
         if (body.text !== undefined) {
@@ -89,6 +87,12 @@ export async function sendFromApi(
             if (!conversation || !open) {
                 throw unprocessable(
                     "Free text can only go within 24 hours of the person's last message. Send an approved template instead.",
+                );
+            }
+            const who = person.contactId ?? conversation.contactId;
+            if (who && (await whatsAppStopped(tx, who))) {
+                throw unprocessable(
+                    "The customer has asked for no WhatsApp messages from the business.",
                 );
             }
             await tx.conversation.update({
@@ -210,6 +214,15 @@ async function templateFor(
         );
     }
     return { id: row.id, category: row.category, slots };
+}
+
+/** Whether the customer said no to WhatsApp (a Stop, or the team recorded it). */
+async function whatsAppStopped(tx: Tx, contactId: string): Promise<boolean> {
+    const row = await tx.consent.findUnique({
+        where: { contactId_channel: { contactId, channel: "WHATSAPP" } },
+        select: { status: true },
+    });
+    return row?.status === "REVOKED";
 }
 
 /** WhatsApp consent, and for an offer, no Stop on offers (DEC-306). */

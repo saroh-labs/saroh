@@ -103,6 +103,30 @@ describe("Who is this?", () => {
         expect(still.contactId).toBeNull();
     });
 
+    it("calls a website visitor's number what they typed, not the same number", async () => {
+        const ctx = await business();
+        const meera = await person(ctx, "Meera", "Sharma", "+91 90000 33344");
+        const site = await prisma.messageChannel.create({
+            data: {
+                organizationId: ctx.organizationId,
+                kind: "WEBCHAT",
+                name: "Website chat",
+            },
+        });
+        const c = await prisma.conversation.create({
+            data: {
+                organizationId: ctx.organizationId,
+                channelId: site.id,
+                externalUserId: `visitor_${next()}`,
+                phone: "+919000033344",
+            },
+        });
+        const s = await as(ctx, () => service.suggestions(ctx, c.id));
+        expect(s.candidates.map((x) => [x.contactId, x.matchedOn])).toEqual([
+            [meera, "typed"],
+        ]);
+    });
+
     it("links to a customer, and Undo unlinks", async () => {
         const ctx = await business();
         const rohan = await person(ctx, "Rohan", "Kapoor");

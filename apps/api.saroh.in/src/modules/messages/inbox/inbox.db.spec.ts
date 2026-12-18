@@ -299,6 +299,84 @@ describe("templates and consent", () => {
     });
 });
 
+describe("a no is honoured inside the 24 hours", () => {
+    it("refuses a reply and a template to someone who said no to WhatsApp", async () => {
+        const b = await business();
+        const who = await contact(b, "REVOKED");
+        const c = await conversation(b, { contactId: who.id });
+        const t = await template(b);
+        await expect(
+            inbox.sendText(b.ctx, c.id, { body: "Still there?" }),
+        ).rejects.toMatchObject({
+            status: 409,
+            response: { details: { code: "WHATSAPP_STOPPED" } },
+        });
+        await expect(
+            inbox.sendTemplate(b.ctx, c.id, {
+                templateId: t.id,
+                variables: { first_name: "Dev" },
+            }),
+        ).rejects.toMatchObject({
+            response: { details: { code: "WHATSAPP_STOPPED" } },
+        });
+        expect(
+            await prisma.conversationMessage.count({
+                where: { conversationId: c.id, direction: "OUT" },
+            }),
+        ).toBe(0);
+    });
+
+    it("refuses an offer inside the window to someone who said no to offers, not a reply", async () => {
+        const b = await business();
+        const who = await contact(b);
+        await prisma.consent.create({
+            data: {
+                organizationId: b.orgId,
+                contactId: who.id,
+                channel: "WHATSAPP_MARKETING",
+                status: "REVOKED",
+            },
+        });
+        const c = await conversation(b, { contactId: who.id });
+        const offer = await template(b, "APPROVED", "MARKETING");
+        await expect(
+            inbox.sendTemplate(b.ctx, c.id, {
+                templateId: offer.id,
+                variables: { first_name: "Dev" },
+            }),
+        ).rejects.toMatchObject({
+            response: { details: { code: "MARKETING_STOPPED" } },
+        });
+        await expect(
+            inbox.sendText(b.ctx, c.id, { body: "Your class is at 7." }),
+        ).resolves.toMatchObject({ status: "QUEUED" });
+    });
+
+    it("lets an unknown number who wrote first be answered", async () => {
+        const b = await business();
+        const c = await conversation(b);
+        await expect(
+            inbox.sendText(b.ctx, c.id, { body: "Hello!" }),
+        ).resolves.toMatchObject({ status: "QUEUED" });
+    });
+
+    it("never sends a message written before they said no", async () => {
+        const b = await business();
+        const who = await contact(b, "GRANTED");
+        const c = await conversation(b, { contactId: who.id });
+        const m = await inbox.sendText(b.ctx, c.id, { body: "See you!" });
+        await prisma.consent.update({
+            where: {
+                contactId_channel: { contactId: who.id, channel: "WHATSAPP" },
+            },
+            data: { status: "REVOKED" },
+        });
+        await sender.handle(await jobFor(m.id));
+        expect((await statusOfMessage(m.id)).status).toBe("FAILED");
+        expect(graph.sends).toHaveLength(0);
+    });
+});
+
 describe("the send job", () => {
     it("sends on the business's number and records the wamid as SENT", async () => {
         const b = await business();
