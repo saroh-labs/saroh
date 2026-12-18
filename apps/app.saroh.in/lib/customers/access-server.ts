@@ -13,6 +13,7 @@ import {
     getSuggestions,
     getThread,
 } from "@/lib/customer-workspace/service";
+import { CHANNELS_ONLY, showsChannels } from "@/lib/customer-workspace/thread";
 import type {
     CustomerConsents,
     TimelinePage,
@@ -133,21 +134,11 @@ export async function readCustomerView({
         modulesOrUnknown(),
     ]);
     if (!detail) return null;
-    // With Messages on, the tab shows their other channels even when the
-    // site thread is dark (account area off).
-    const messagesOn = !!modules?.some(
-        (m) => m.key === "MESSAGES" && m.readiness !== "DISABLED",
-    );
+    // With Messages or Emails on, the tab shows what was said and sent on
+    // every channel even when the site thread is dark (account area off).
     const thread: ThreadRead =
-        siteThread === null && messagesOn && may("message:read")
-            ? {
-                  messages: [],
-                  earlier: false,
-                  unread: 0,
-                  signsIn: false,
-                  canReply: false,
-                  channels: true,
-              }
+        siteThread === null && showsChannels(modules) && may("message:read")
+            ? CHANNELS_ONLY
             : siteThread;
     return {
         detail,

@@ -70,3 +70,33 @@ describe("the customer's Messages tab words (WA14)", () => {
         expect(consentSource(stop)).toMatch(/Only they can turn it back on/);
     });
 });
+
+describe("an email's outcome on the timeline", () => {
+    const now = new Date("2026-12-05T12:00:00Z");
+    const email = (status: string, at: string) =>
+        item({ channel: "EMAIL", direction: "OUT", status, at, body: null });
+
+    it("says delivered, bounced, failed and stopped", () => {
+        expect(
+            statusWords(email("DELIVERED", "2026-12-05T11:00:00Z"), now),
+        ).toBe("Delivered");
+        expect(statusWords(email("BOUNCED", "2026-12-05T11:00:00Z"), now)).toBe(
+            "Bounced",
+        );
+        expect(statusWords(email("FAILED", "2026-12-05T11:00:00Z"), now)).toBe(
+            "Didn't go",
+        );
+        expect(
+            statusWords(email("SUPPRESSED", "2026-12-05T11:00:00Z"), now),
+        ).toMatch(/^Not sent/);
+    });
+
+    it("reads one waiting over an hour as not sent yet, never sending", () => {
+        expect(statusWords(email("QUEUED", "2026-12-05T11:50:00Z"), now)).toBe(
+            "Sending",
+        );
+        expect(statusWords(email("QUEUED", "2026-12-05T10:00:00Z"), now)).toBe(
+            "Not sent yet",
+        );
+    });
+});

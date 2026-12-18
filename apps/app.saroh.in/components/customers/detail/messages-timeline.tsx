@@ -180,7 +180,7 @@ function Message({
 }) {
     const theirs = m.direction === "IN";
     const note = m.direction === "NOTE";
-    const status = statusWords(m);
+    const status = statusWords(m, now);
     const text = m.body ?? m.subject ?? m.template ?? "";
     return (
         <li
@@ -206,8 +206,8 @@ function Message({
                         ? ` · ${m.template}`
                         : ""}
                 </span>
-                {m.channel === "EMAIL" && m.subject ? (
-                    <b className="font-medium">{m.subject}</b>
+                {m.channel === "EMAIL" ? (
+                    <b className="font-medium">{m.subject ?? "An email"}</b>
                 ) : (
                     text
                 )}

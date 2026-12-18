@@ -93,15 +93,20 @@ export function MessagesTab({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <section>
                 <p className="mb-2.5 text-[12.5px] text-muted-foreground">
-                    Everything said with {firstName}, on every channel. The
-                    team&apos;s notes are never shown to them.
+                    Everything said with and sent to {firstName}, each with
+                    where it went. The team&apos;s notes are never shown to
+                    them.
                 </p>
                 <MessagesTimeline
                     contactId={contactId}
                     firstName={firstName}
                     timeZone={timeZone}
                     now={now}
-                    empty={emptyThreadText(thread.signsIn, firstName)}
+                    empty={emptyThreadText(
+                        thread.signsIn,
+                        firstName,
+                        thread.channels,
+                    )}
                 />
                 {thread.canReply ? (
                     <div className="mt-3.5 rounded-xl border border-border bg-card px-3.5 py-3">
@@ -160,7 +165,7 @@ export function MessagesTab({
                             </Button>
                         </div>
                     </div>
-                ) : (
+                ) : thread.channels ? null : (
                     <ReadOnlyNote className="mt-3.5">
                         Your role can read messages but not answer them.
                     </ReadOnlyNote>

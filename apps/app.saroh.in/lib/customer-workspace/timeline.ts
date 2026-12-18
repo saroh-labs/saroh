@@ -4,6 +4,8 @@
  * in them (`customers/:contactId/messages`, `customers/:contactId/consents`).
  */
 
+import { isStuck, STUCK } from "@/lib/emails/send-words";
+
 export const TIMELINE_CHANNELS = [
     "WHATSAPP",
     "INSTAGRAM",
@@ -96,11 +98,20 @@ const STATUS_WORDS: Record<string, string> = {
     SUPPRESSED: "Not sent: they stopped these",
     COMPLAINED: "Marked as spam",
     DELAYED: "Delayed",
+    CANCELLED: "Not sent: a newer one went",
 };
 
-/** What happened to something sent, in words; null when there's nothing to say. */
-export function statusWords(item: TimelineItem): string | null {
+/**
+ * What happened to something sent, in words; null when there's nothing to
+ * say. One still waiting to go an hour on reads as not sent yet, never as
+ * sending (Emails' rule, `isStuck`).
+ */
+export function statusWords(
+    item: TimelineItem,
+    now: Date = new Date(),
+): string | null {
     if (item.direction !== "OUT" || !item.status) return null;
+    if (isStuck(item.status, item.at, now)) return STUCK.label;
     return STATUS_WORDS[item.status] ?? null;
 }
 

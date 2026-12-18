@@ -185,6 +185,81 @@ describe("customer timeline", () => {
         expect(onlyEmail.items.map((i) => i.id)).toEqual([email.id]);
     });
 
+    it("with Messages off and Emails on, still lists every email sent and its outcome", async () => {
+        const ctx = await business();
+        await prisma.organizationModule.createMany({
+            data: [
+                {
+                    organizationId: ctx.organizationId,
+                    moduleKey: "MESSAGES",
+                    status: "DISABLED",
+                },
+                {
+                    organizationId: ctx.organizationId,
+                    moduleKey: "EMAILS",
+                    status: "ENABLED",
+                },
+            ],
+        });
+        const meera = await person(ctx);
+        const sent = await prisma.message.create({
+            data: {
+                organizationId: ctx.organizationId,
+                channel: "EMAIL",
+                contactId: meera,
+                toAddress: "meera@example.com",
+                subject: "Your booking is confirmed",
+                body: "<p>html</p>",
+                status: "SENT",
+                template: "BOOKING_CONFIRMED",
+                createdAt: at(20),
+            },
+        });
+        await prisma.delivery.create({
+            data: {
+                organizationId: ctx.organizationId,
+                messageId: sent.id,
+                provider: "RESEND",
+                status: "BOUNCED",
+            },
+        });
+        await prisma.message.create({
+            data: {
+                organizationId: ctx.organizationId,
+                channel: "EMAIL",
+                contactId: meera,
+                toAddress: "meera@example.com",
+                subject: "Your pack is running low",
+                body: "<p>html</p>",
+                status: "SUPPRESSED",
+                template: "PACK_LOW",
+                createdAt: at(21),
+            },
+        });
+        await prisma.message.create({
+            data: {
+                organizationId: ctx.organizationId,
+                channel: "EMAIL",
+                contactId: meera,
+                toAddress: "meera@example.com",
+                subject: "Invoice INV-0007",
+                body: "<p>html</p>",
+                status: "QUEUED",
+                template: "INVOICE_SENT",
+                createdAt: at(22),
+            },
+        });
+
+        const page = await as(ctx, () => service.timeline(ctx, meera));
+        expect(
+            page.items.map((i) => [i.channel, i.subject, i.status, i.body]),
+        ).toEqual([
+            ["EMAIL", "Invoice INV-0007", "QUEUED", null],
+            ["EMAIL", "Your pack is running low", "SUPPRESSED", null],
+            ["EMAIL", "Your booking is confirmed", "BOUNCED", null],
+        ]);
+    });
+
     it("pages by (time, id) without gaps or repeats", async () => {
         const ctx = await business();
         const meera = await person(ctx);
