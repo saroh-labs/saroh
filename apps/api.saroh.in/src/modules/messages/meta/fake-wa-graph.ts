@@ -6,6 +6,7 @@ import type {
     WaGraphPort,
     WaLibraryTemplate,
     WaNumber,
+    WaPricingPoint,
     WaTemplate,
     WaTemplateInput,
     WaTemplateSend,
@@ -65,6 +66,8 @@ export class FakeWaGraph implements WaGraphPort {
     readonly templates = new Map<string, WaTemplate[]>();
     readonly subscribed = new Set<string>();
     readonly registered = new Set<string>();
+    /** What `pricingAnalytics` answers; a test sets it. */
+    pricing: WaPricingPoint[] = [];
     private failures: { method: Method; error: SocialMetaError }[] = [];
     private seq = 0;
 
@@ -81,6 +84,7 @@ export class FakeWaGraph implements WaGraphPort {
         this.templates.clear();
         this.subscribed.clear();
         this.registered.clear();
+        this.pricing = [];
         this.failures = [];
     }
 
@@ -200,6 +204,19 @@ export class FakeWaGraph implements WaGraphPort {
             url: `https://fake.invalid/media/${mediaId}`,
             mimeType: "image/jpeg",
         };
+    }
+
+    async pricingAnalytics(): Promise<WaPricingPoint[]> {
+        this.check("pricingAnalytics");
+        return [...this.pricing];
+    }
+
+    /** Make the next call of a method fail with Meta's numeric code (detail "400:<code>"). */
+    failNextWithCode(method: Method, code: number): void {
+        this.failures.push({
+            method,
+            error: new SocialMetaError("unknown", `400:${code}`),
+        });
     }
 
     private wamid(): string {

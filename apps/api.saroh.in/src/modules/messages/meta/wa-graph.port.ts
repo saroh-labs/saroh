@@ -92,6 +92,22 @@ export interface WaTemplateSend extends WaRecipient {
     components?: unknown[];
 }
 
+/**
+ * One day's cost of one kind of message, as Meta's `pricing_analytics`
+ * reports it for the account, in its currency. The shape is read from
+ * Meta's reference, not yet checked against a live account.
+ */
+export interface WaPricingPoint {
+    /** Unix seconds the day starts. */
+    start: number;
+    /** MARKETING, UTILITY, AUTHENTICATION, SERVICE, … as Meta words it. */
+    category: string;
+    /** Messages Meta charged (or counted, for free ones). */
+    volume: number;
+    /** In the account's currency, as Meta gives it. */
+    cost: number;
+}
+
 export interface WaGraphPort {
     /** Embedded Signup's code for the business's own token. */
     exchangeCode(code: string): Promise<{ token: string }>;
@@ -133,6 +149,12 @@ export interface WaGraphPort {
     ): Promise<void>;
     /** Meta's library of ready-made utility templates, optionally searched. */
     listLibrary(token: string, search?: string): Promise<WaLibraryTemplate[]>;
+    /** What Meta charged the account between two Unix-second times, by kind and day. */
+    pricingAnalytics(
+        accountId: string,
+        token: string,
+        range: { start: number; end: number },
+    ): Promise<WaPricingPoint[]>;
     /** A short-lived address for a received file, fetched with the token. */
     mediaUrl(
         mediaId: string,

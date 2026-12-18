@@ -8,6 +8,7 @@ import type {
     WaGraphPort,
     WaLibraryTemplate,
     WaNumber,
+    WaPricingPoint,
     WaTemplate,
     WaTemplateInput,
     WaTemplateSend,
@@ -300,5 +301,42 @@ export class WaGraphClient implements WaGraphPort {
             url,
             mimeType: str(r.mime_type) ?? "application/octet-stream",
         };
+    }
+
+    /**
+     * `GET /{waba}?fields=pricing_analytics…`, daily by pricing category.
+     * Shape from Meta's reference (`data[].data_points[]` with `start`,
+     * `pricing_category`, `volume`, `cost`); unverified on a live account.
+     */
+    async pricingAnalytics(
+        accountId: string,
+        token: string,
+        range: { start: number; end: number },
+    ): Promise<WaPricingPoint[]> {
+        const field = `pricing_analytics.start(${Math.floor(range.start)}).end(${Math.floor(range.end)}).granularity(DAILY).dimensions(["PRICING_CATEGORY"])`;
+        const r = await metaCall<{
+            pricing_analytics?: { data?: { data_points?: unknown[] }[] };
+        }>(
+            this.fetchFn,
+            `${this.base}/${accountId}${query({ fields: field })}`,
+            {
+                token,
+            },
+        );
+        const points: WaPricingPoint[] = [];
+        for (const d of r.pricing_analytics?.data ?? []) {
+            for (const p of d.data_points ?? []) {
+                const o = (p ?? {}) as Record<string, unknown>;
+                const num = (v: unknown) =>
+                    typeof v === "number" && Number.isFinite(v) ? v : 0;
+                points.push({
+                    start: num(o.start),
+                    category: str(o.pricing_category) ?? "UNKNOWN",
+                    volume: num(o.volume),
+                    cost: num(o.cost),
+                });
+            }
+        }
+        return points;
     }
 }

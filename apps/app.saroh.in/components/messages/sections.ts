@@ -8,6 +8,7 @@ export type MessagesSectionId =
     | "broadcasts"
     | "templates"
     | "automatic"
+    | "costs"
     | "channels"
     | "whatsapp"
     | "chat"
@@ -74,6 +75,16 @@ export const MESSAGES_GROUPS: {
                     title: "No automatic messages yet",
                     description:
                         "Booking and order updates can also go on WhatsApp, to customers who said yes to it.",
+                },
+            },
+            {
+                id: "costs",
+                label: "Costs",
+                href: "/messages/costs",
+                empty: {
+                    title: "No costs yet",
+                    description:
+                        "What Meta charges for your WhatsApp messages shows here, as Meta reports it.",
                 },
             },
         ],

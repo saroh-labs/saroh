@@ -156,7 +156,7 @@ export async function queueWhatsAppNotice(
  * The contact's WhatsApp conversation on this number: the one linked to
  * them, else the one with their number, else a new one keyed by wa_id.
  */
-async function conversationFor(
+export async function conversationFor(
     tx: Tx,
     p: {
         organizationId: string;

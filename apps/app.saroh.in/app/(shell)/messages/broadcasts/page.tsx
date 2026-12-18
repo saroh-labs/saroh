@@ -1,8 +1,12 @@
-import { MessagesEmpty } from "@/components/messages/messages-empty";
+import { BroadcastsScreen } from "@/components/messages/broadcasts/broadcasts-screen";
 
-/** Messages › Broadcasts (DEC-306). Built in its own unit; empty until then. */
+/**
+ * Messages › Broadcasts (WA4, DEC-306). On React Query (DEC-259): the
+ * layout holds the gates and the frame; the list is
+ * `/api/messages/broadcasts`, read in the browser.
+ */
 export const metadata = { title: "Broadcasts" };
 
 export default function MessagesBroadcastsPage() {
-    return <MessagesEmpty section="broadcasts" />;
+    return <BroadcastsScreen />;
 }

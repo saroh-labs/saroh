@@ -1,6 +1,7 @@
 import type { ConversationMessageKind, Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
+import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
 import type { FieldChange } from "./field-change";
 import { forwardStatusOf, fromStatuses } from "./status-rank";
 
@@ -204,6 +205,15 @@ async function applyStatus(change: FieldChange, s: Obj): Promise<void> {
         },
         data: { status: next, errorCode, pricingCategory },
     });
+    if (count > 0 && errorCode === META_MARKETING_LIMIT) {
+        // Meta held back an offer to someone who had enough this week:
+        // a broadcast tries them once more tomorrow.
+        const m = await prisma.conversationMessage.findFirst({
+            where: { ...where, source: "BROADCAST" },
+            select: { id: true },
+        });
+        if (m) await deferForMetaLimit(change.organizationId, m.id);
+    }
     if (count > 0) return;
     const known = await prisma.conversationMessage.count({ where });
     if (known === 0) {

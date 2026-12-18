@@ -1,8 +1,12 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import type { Job } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
 import { isMetaError } from "../../social/meta/social-meta.port";
+import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
+import { CloudApiMarketingSender } from "../cloud-api-marketing-sender";
+import type { MarketingSender } from "../marketing-sender.port";
+import { MARKETING_SENDER } from "../marketing-sender.port";
 import type { WaGraphPort } from "../meta/wa-graph.port";
 import { WA_GRAPH } from "../meta/wa-graph.port";
 import { connectedWhatsApp } from "../templates/whatsapp-channel";
@@ -24,7 +28,14 @@ export { MESSAGES_SEND_TYPE } from "./queue";
 export class MessagesSendHandler {
     private readonly logger = new Logger(MessagesSendHandler.name);
 
-    constructor(@Inject(WA_GRAPH) private readonly graph: WaGraphPort) {}
+    private readonly marketing: MarketingSender;
+
+    constructor(
+        @Inject(WA_GRAPH) private readonly graph: WaGraphPort,
+        @Optional() @Inject(MARKETING_SENDER) marketing?: MarketingSender,
+    ) {
+        this.marketing = marketing ?? new CloudApiMarketingSender(graph);
+    }
 
     readonly handle = async (job: Job): Promise<void> => {
         const id = (job.payload as { conversationMessageId?: unknown } | null)
@@ -56,18 +67,27 @@ export class MessagesSendHandler {
             let messageId: string;
             try {
                 if (m.kind === "TEMPLATE" && m.template) {
-                    ({ messageId } = await this.graph.sendTemplate(
-                        channel.externalId,
-                        channel.token,
-                        {
-                            to,
-                            name: m.template.name,
-                            language: m.template.language,
-                            components: Array.isArray(m.variables)
-                                ? m.variables
-                                : [],
-                        },
-                    ));
+                    const send = {
+                        to,
+                        name: m.template.name,
+                        language: m.template.language,
+                        components: Array.isArray(m.variables)
+                            ? m.variables
+                            : [],
+                    };
+                    // A broadcast's offer goes through the marketing seam (WA18).
+                    ({ messageId } =
+                        m.source === "BROADCAST"
+                            ? await this.marketing.send(
+                                  channel.externalId,
+                                  channel.token,
+                                  send,
+                              )
+                            : await this.graph.sendTemplate(
+                                  channel.externalId,
+                                  channel.token,
+                                  send,
+                              ));
                 } else if (m.kind === "TEXT" && m.body) {
                     ({ messageId } = await this.graph.sendText(
                         channel.externalId,
@@ -78,6 +98,13 @@ export class MessagesSendHandler {
                     return this.fail(id, null);
                 }
             } catch (error) {
+                const code = isMetaError(error) ? codeOf(error.detail) : null;
+                // Meta's limit on offers to this person: try again tomorrow.
+                if (code === META_MARKETING_LIMIT && m.source === "BROADCAST") {
+                    await this.fail(id, code);
+                    await deferForMetaLimit(organizationId, id);
+                    return;
+                }
                 if (
                     isMetaError(error) &&
                     (error.kind === "retry" || error.kind === "limit")
@@ -87,10 +114,7 @@ export class MessagesSendHandler {
                 this.logger.warn(
                     `messages_send_failed: ${isMetaError(error) ? error.detail : "error"}`,
                 );
-                return this.fail(
-                    id,
-                    isMetaError(error) ? codeOf(error.detail) : null,
-                );
+                return this.fail(id, code);
             }
             await prisma.conversationMessage.updateMany({
                 where: { id, status: "QUEUED" },

@@ -20,8 +20,17 @@ import { CommunicationsModule } from "../communications/communications.module";
 import { OrganizationContextModule } from "../organizations/organization-context.module";
 import { AutomaticMessagesController } from "./automatic/automatic.controller";
 import { AutomaticMessagesService } from "./automatic/automatic.service";
+import { BroadcastsController } from "./broadcasts/broadcasts.controller";
+import { BroadcastsService } from "./broadcasts/broadcasts.service";
+import {
+    BroadcastFanOutHandler,
+    MESSAGES_BROADCAST_TYPE,
+} from "./broadcasts/fan-out.handler";
+import { CloudApiMarketingSender } from "./cloud-api-marketing-sender";
 import { ConversationLinkController } from "./inbox/conversation-link.controller";
 import { ConversationLinkService } from "./inbox/conversation-link.service";
+import { MARKETING_SENDER } from "./marketing-sender.port";
+import type { WaGraphPort } from "./meta/wa-graph.port";
 import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "./send/send.handler";
 import { MessagesSettingsController } from "./settings/messages-settings.controller";
 import { MessagesSettingsService } from "./settings/messages-settings.service";
@@ -53,6 +62,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         MessagesSettingsController,
         AutomaticMessagesController,
         ConversationLinkController,
+        BroadcastsController,
     ],
     providers: [
         waGraphProvider,
@@ -64,6 +74,14 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         InboxRetentionJob,
         AutomaticMessagesService,
         MessagesSendHandler,
+        BroadcastsService,
+        BroadcastFanOutHandler,
+        {
+            provide: MARKETING_SENDER,
+            useFactory: (graph: WaGraphPort) =>
+                new CloudApiMarketingSender(graph),
+            inject: [WA_GRAPH],
+        },
     ],
     exports: [WA_GRAPH],
 })
@@ -75,12 +93,14 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         private readonly apply: MessagesWebhookApplyHandler,
         private readonly retention: InboxRetentionJob,
         private readonly send: MessagesSendHandler,
+        private readonly fanOut: BroadcastFanOutHandler,
     ) {}
 
     async onModuleInit(): Promise<void> {
         this.registry.register(MESSAGES_WEBHOOK_TYPE, this.apply.handle);
         this.registry.register(INBOX_RETENTION_TYPE, this.retention.handle);
         this.registry.register(MESSAGES_SEND_TYPE, this.send.handle);
+        this.registry.register(MESSAGES_BROADCAST_TYPE, this.fanOut.handle);
         if (env.NODE_ENV === "test") return;
         await this.retention.ensureScheduled();
         this.chainCheck = setInterval(() => {

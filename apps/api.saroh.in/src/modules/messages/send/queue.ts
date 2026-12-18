@@ -15,7 +15,12 @@ export interface MessagesSendPayload {
 /** Queue one QUEUED message's send on the caller's transaction. */
 export async function queueSend(
     tx: Pick<Prisma.TransactionClient, "job">,
-    p: { organizationId: string; conversationMessageId: string },
+    p: {
+        organizationId: string;
+        conversationMessageId: string;
+        /** Not before: a broadcast paces its sends, a deferred one waits a day. */
+        runAt?: Date;
+    },
 ): Promise<void> {
     const payload: MessagesSendPayload = {
         conversationMessageId: p.conversationMessageId,
@@ -25,6 +30,7 @@ export async function queueSend(
             organizationId: p.organizationId,
             type: MESSAGES_SEND_TYPE,
             payload: payload as unknown as Prisma.InputJsonObject,
+            ...(p.runAt ? { runAt: p.runAt } : {}),
         },
         select: { id: true },
     });
