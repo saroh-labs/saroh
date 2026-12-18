@@ -50,7 +50,7 @@ export function firstRunSteps(
             key: "service",
             label: "Connect your email service",
             done: list.provider.connected,
-            why: "Until one is connected, your customers get no emails from you. Saroh still sends their sign-in codes.",
+            why: "Your own account with Resend or another service, on your domain. Your emails go through it.",
             action: { label: "Connect", href: service },
         },
         {
