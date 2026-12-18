@@ -38,7 +38,13 @@ Every new feature, screen or redesign goes through these steps in order. Steps 1
 
 ## 5. Design 3 to 4 variants, mobile first
 
-- Each variant is drawn from named references (noted on the board), in Saroh's components and tokens.
+- Each variant is drawn from named references, in Saroh's components and tokens.
+- Show the references, never only name them (owner, 18 Dec 2026). Each variant has a references board:
+    - the actual screens it draws from, as images: the Mobbin screen, or a screenshot of the library component's page;
+    - each image linked to its source;
+    - a numbered map saying which section of our design takes what from which reference (for example, "2 · Needs you list ← Jobber iOS: to-do list first");
+    - the matching number on the section in the design itself.
+- Reference images stay on the private canvas. They're never committed to the repo or used on a public page.
 - Phone first (390 wide), then desk (1440). Light first, dark for app screens.
 - Mark a variant's working controls interactive where it helps to click through.
 
