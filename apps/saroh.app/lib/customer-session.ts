@@ -147,14 +147,25 @@ export async function siteAccountsFetch(
  */
 export async function sitesFetch(
     path: string,
-    init: { method?: string; body?: unknown; session?: string } = {},
+    init: {
+        method?: string;
+        body?: unknown;
+        session?: string;
+        /** Website chat's visitor token (U12), in its own header. */
+        chatToken?: string;
+    } = {},
 ): Promise<SiteCall> {
     return relayedFetch(`/public/sites/${path}`, init);
 }
 
 async function relayedFetch(
     apiPath: string,
-    init: { method?: string; body?: unknown; session?: string },
+    init: {
+        method?: string;
+        body?: unknown;
+        session?: string;
+        chatToken?: string;
+    },
 ): Promise<SiteCall> {
     const requestHeaders = await headers();
     const host = servedHost(requestHeaders);
@@ -168,6 +179,7 @@ async function relayedFetch(
         [SITE_RELAY_HEADER]: relay,
     };
     if (init.session) sent[CUSTOMER_SESSION_HEADER] = init.session;
+    if (init.chatToken) sent["x-chat-token"] = init.chatToken;
     if (init.body !== undefined) sent["content-type"] = "application/json";
     try {
         const res = await fetch(`${API_URL}${apiPath}`, {

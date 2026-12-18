@@ -114,6 +114,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "messages/broadcasts/broadcasts.controller.ts": "MESSAGES",
     // "Who is this?" (WA17, DEC-306): link a chat to a customer.
     "messages/inbox/conversation-link.controller.ts": "MESSAGES",
+    // WA13 (U12): Website chat's settings.
+    "messages/webchat/webchat.controller.ts": "MESSAGES",
 };
 
 /**
@@ -374,6 +376,11 @@ const NEVER: Record<string, string> = {
     // a share picture, so it shows on every site; an ended offer is a 404.
     "share-posts/public-site-offer.controller.ts":
         "a published site's Offer card in a post — an ended or another business's offer is a 404",
+    // WA13 (U12): the chat button on a published site. Never gated: a
+    // visitor has no session; the service answers 404 unless Messages is on
+    // and the chat switched on.
+    "messages/webchat/public-webchat.controller.ts":
+        "a published site's chat button — Messages and the chat checked by the service",
     // U23: "Tell me when it's back" and its stop page on a published site.
     "stock/stock-watch.controller.ts":
         "a published site's back-in-stock sign-up and stop page — Commerce checked by the service",

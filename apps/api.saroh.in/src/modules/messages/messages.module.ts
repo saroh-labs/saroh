@@ -47,6 +47,9 @@ import { MessagesSettingsController } from "./settings/messages-settings.control
 import { MessagesSettingsService } from "./settings/messages-settings.service";
 import { TemplatesController } from "./templates/templates.controller";
 import { TemplatesService } from "./templates/templates.service";
+import { PublicWebchatController } from "./webchat/public-webchat.controller";
+import { WebchatController } from "./webchat/webchat.controller";
+import { WebchatService } from "./webchat/webchat.service";
 import { WhatsAppConnectController } from "./whatsapp/connect.controller";
 import { WhatsAppConnectService } from "./whatsapp/connect.service";
 
@@ -75,6 +78,8 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         AutomaticMessagesController,
         ConversationLinkController,
         BroadcastsController,
+        WebchatController,
+        PublicWebchatController,
     ],
     providers: [
         waGraphProvider,
@@ -91,6 +96,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         MessagesSendHandler,
         BroadcastsService,
         BroadcastFanOutHandler,
+        WebchatService,
         UnansweredAlertJob,
         {
             provide: MARKETING_SENDER,

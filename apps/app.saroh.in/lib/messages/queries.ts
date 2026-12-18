@@ -58,7 +58,7 @@ export const inboxListRead = defineRead<InboxPage>()({
         params: {
             view: z.enum(["all", "mine", "unassigned"]).optional(),
             status: z.enum(["OPEN", "DONE"]).optional(),
-            channel: z.enum(["WHATSAPP", "SITE"]).optional(),
+            channel: z.enum(["WHATSAPP", "WEBCHAT", "SITE"]).optional(),
         },
     },
     tier: "live",

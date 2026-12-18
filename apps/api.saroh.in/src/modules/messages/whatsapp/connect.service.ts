@@ -22,6 +22,8 @@ import { SocialMetaError } from "../../social/meta/social-meta.port";
 import type { WaGraphPort } from "../meta/wa-graph.port";
 import { WA_GRAPH } from "../meta/wa-graph.port";
 import { channelTokenKey } from "../sealing";
+import { settingsOf } from "../webchat/webchat";
+import type { WebchatView } from "../webchat/webchat.service";
 import type { ConnectWhatsAppDto, ManualWhatsAppDto } from "./dto";
 
 /** A connected WhatsApp number as the app shows it (WA1, WA10). */
@@ -43,6 +45,8 @@ export interface WhatsAppChannelView {
 
 export interface ChannelsView {
     whatsapp: WhatsAppChannelView | null;
+    /** Website chat (WA13): on or off, and its words. */
+    webchat: WebchatView;
     /** `comms:manage`: may connect and disconnect. */
     canManage: boolean;
     /** How a number can be connected on this instance. */
@@ -89,16 +93,31 @@ export class WhatsAppConnectService {
 
     async channels(ctx: OrganizationContext): Promise<ChannelsView> {
         authorize(ctx, "message:read");
-        const row = await prisma.messageChannel.findUnique({
-            where: {
-                organizationId_kind: {
-                    organizationId: ctx.organizationId,
-                    kind: "WHATSAPP",
+        const [row, chat] = await Promise.all([
+            prisma.messageChannel.findUnique({
+                where: {
+                    organizationId_kind: {
+                        organizationId: ctx.organizationId,
+                        kind: "WHATSAPP",
+                    },
                 },
-            },
-        });
+            }),
+            prisma.messageChannel.findUnique({
+                where: {
+                    organizationId_kind: {
+                        organizationId: ctx.organizationId,
+                        kind: "WEBCHAT",
+                    },
+                },
+                select: { status: true, settings: true },
+            }),
+        ]);
         return {
             whatsapp: row && row.status !== "DISCONNECTED" ? view(row) : null,
+            webchat: {
+                on: chat?.status === "CONNECTED",
+                ...settingsOf(chat?.settings),
+            },
             canManage: allows(ctx, "comms:manage"),
             connect: {
                 signup: signupConfig() !== null,

@@ -11449,6 +11449,8 @@ model MessageChannel {
   currency    String?
   // Quality, messaging limit, review and alerts as Meta last reported them.
   health      Json?
+  // A channel's own settings: website chat's greeting and what it asks.
+  settings    Json?
 
   // The business's own access token, sealed (crypto.ts, keys-reseal).
   tokenCiphertext String?
@@ -11492,6 +11494,8 @@ model Conversation {
   // E.164, when the channel gives one.
   phone          String?
   profileName    String?
+  // What a website chat visitor typed to be answered on; never verified.
+  email          String?
 
   // Single-column, like Message.contactId: a composite SET NULL would also
   // null "organizationId". RLS keeps it in the business.

@@ -18,8 +18,20 @@ export interface WhatsAppChannel {
     connectedAt: string;
 }
 
+/** Website chat's settings (WA13), as the API answers and saves them. */
+export interface WebchatSettings {
+    on: boolean;
+    greeting: string;
+    askName: boolean;
+    askContact: boolean;
+    offerWhatsApp: boolean;
+}
+
+export const GREETING_MAX = 300;
+
 export interface MessagesChannels {
     whatsapp: WhatsAppChannel | null;
+    webchat: WebchatSettings;
     /** `comms:manage`: may connect and disconnect. */
     canManage: boolean;
     connect: { signup: boolean; manual: boolean };

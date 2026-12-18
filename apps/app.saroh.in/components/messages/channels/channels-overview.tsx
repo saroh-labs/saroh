@@ -34,6 +34,7 @@ export function ChannelsOverview() {
     }
 
     const wa = channels.data.whatsapp;
+    const chat = channels.data.webchat;
     const quality = qualityWords(wa?.quality ?? null);
     const limit = limitWords(wa?.messagingLimit ?? null);
     return (
@@ -78,9 +79,19 @@ export function ChannelsOverview() {
             <ChannelRow
                 name="Website chat"
                 detail="A chat button on your website. Its messages land in the same inbox."
-                state={{ tone: "off", words: "Coming soon" }}
+                state={
+                    chat.on
+                        ? { tone: "ok", words: "On" }
+                        : { tone: "off", words: "Off" }
+                }
                 facts={[]}
-                action={null}
+                action={
+                    <Button asChild size="sm" variant="outline">
+                        <IntentLink href="/messages/channels/chat">
+                            {chat.on ? "Settings" : "Turn on"}
+                        </IntentLink>
+                    </Button>
+                }
             />
         </ul>
     );

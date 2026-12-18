@@ -93,8 +93,12 @@ export interface MessageView {
 
 export interface ConversationView {
     id: string;
+    /** WEBCHAT: no 24-hour window, no templates; replies go to the site. */
+    channel: "WHATSAPP" | "WEBCHAT";
     name: string;
     phone: string | null;
+    /** What a website visitor left to be answered on. */
+    email: string | null;
     contactId: string | null;
     status: "OPEN" | "DONE";
     assignee: Person | null;
@@ -238,18 +242,24 @@ export class InboxService {
         const names = await this.names(
             shown.map((m) => m.authorUserId).filter((u): u is string => !!u),
         );
+        const webchat = c.channel.kind === "WEBCHAT";
         return {
             id: c.id,
+            channel: webchat ? "WEBCHAT" : "WHATSAPP",
             name:
                 (contact && personName(contact)) ??
                 c.profileName ??
                 c.phone ??
-                "WhatsApp customer",
+                c.email ??
+                (webchat ? "Website visitor" : "WhatsApp customer"),
             phone: c.phone,
+            email: c.email,
             contactId: c.contactId,
             status: c.status,
             assignee,
-            windowClosesAt: windowClosesAt(c.lastInboundAt, now),
+            windowClosesAt: webchat
+                ? null
+                : windowClosesAt(c.lastInboundAt, now),
             consent:
                 consent?.status === "GRANTED" || consent?.status === "REVOKED"
                     ? consent.status
@@ -260,7 +270,11 @@ export class InboxService {
         };
     }
 
-    /** Free text, only while the customer's 24 hours are open. */
+    /**
+     * Free text, only while the customer's 24 hours are open. A website
+     * chat has no window and nothing to send through: the reply is SENT as
+     * written, and the visitor's widget reads it.
+     */
     async sendText(
         ctx: OrganizationContext,
         id: string,
@@ -268,6 +282,10 @@ export class InboxService {
         now: Date = new Date(),
     ): Promise<MessageView> {
         authorize(ctx, "message:write");
+        const chat = await this.own(ctx, id);
+        if (chat.channel.kind === "WEBCHAT") {
+            return this.reply(ctx, id, now, dto.body);
+        }
         const c = await this.sendable(ctx, id);
         if (!windowClosesAt(c.lastInboundAt, now)) {
             throw new ConflictException({
@@ -294,6 +312,12 @@ export class InboxService {
         now: Date = new Date(),
     ): Promise<MessageView> {
         authorize(ctx, "message:write");
+        if ((await this.own(ctx, id)).channel.kind !== "WHATSAPP") {
+            throw new ConflictException({
+                message: "Templates are for WhatsApp. Write a reply instead.",
+                details: { code: "NOT_WHATSAPP" },
+            });
+        }
         const c = await this.sendable(ctx, id);
         const template = await prisma.whatsAppTemplate.findFirst({
             where: {
@@ -410,7 +434,9 @@ export class InboxService {
         const fresh =
             c.lastInboundAt &&
             (!c.staffReadAt || c.lastInboundAt > c.staffReadAt);
-        if (fresh) await this.metaRead(ctx.organizationId, id, c.channelId);
+        if (fresh && c.channel.kind === "WHATSAPP") {
+            await this.metaRead(ctx.organizationId, id, c.channelId);
+        }
         return { unread: false };
     }
 
@@ -444,9 +470,46 @@ export class InboxService {
     private async own(ctx: OrganizationContext, id: string) {
         const c = await prisma.conversation.findFirst({
             where: { id, organizationId: ctx.organizationId },
+            include: { channel: { select: { kind: true } } },
         });
         if (!c) throw new NotFoundException("That conversation isn't here.");
         return c;
+    }
+
+    /** A website chat's reply: written SENT, no job, no window. */
+    private async reply(
+        ctx: OrganizationContext,
+        conversationId: string,
+        now: Date,
+        body: string,
+    ): Promise<MessageView> {
+        const organizationId = ctx.organizationId;
+        const m = await prisma.$transaction(async (tx) => {
+            const row = await tx.conversationMessage.create({
+                data: {
+                    organizationId,
+                    conversationId,
+                    direction: "OUT",
+                    kind: "TEXT",
+                    body,
+                    status: "SENT",
+                    source: "INBOX",
+                    authorUserId: ctx.userId,
+                    createdAt: now,
+                },
+                select: MESSAGE_SELECT,
+            });
+            await tx.conversation.update({
+                where: { id: conversationId },
+                data: {
+                    lastMessageAt: now,
+                    firstUnansweredAt: null,
+                    status: "OPEN",
+                },
+            });
+            return row;
+        });
+        return this.messageView(m, ctx.userId, await this.names([ctx.userId]));
     }
 
     /** Its conversation, on the business's connected number. */
@@ -645,9 +708,7 @@ export class InboxService {
         team: Person[],
         now: Date = new Date(),
     ): Promise<InboxRowView[]> {
-        const convIds = keys
-            .filter((k) => k.kind === "WHATSAPP")
-            .map((k) => k.id);
+        const convIds = keys.filter((k) => k.kind !== "SITE").map((k) => k.id);
         const threadIds = keys
             .filter((k) => k.kind === "SITE")
             .map((k) => k.id);
@@ -739,20 +800,22 @@ export class InboxService {
 
         return keys.flatMap((k): InboxRowView[] => {
             const who = k.contactId ? contact.get(k.contactId) : undefined;
-            if (k.kind === "WHATSAPP") {
+            if (k.kind !== "SITE") {
                 const c = conv.get(k.id);
                 if (!c) return [];
                 const last = out.get(c.id);
+                const webchat = k.kind === "WEBCHAT";
                 return [
                     {
-                        kind: "WHATSAPP",
+                        kind: k.kind,
                         id: c.id,
                         contactId: c.contactId,
                         name:
                             (who && personName(who)) ??
                             c.profileName ??
                             c.phone ??
-                            "WhatsApp customer",
+                            c.email ??
+                            (webchat ? "Website visitor" : "WhatsApp customer"),
                         phone: c.phone,
                         preview: last
                             ? {
@@ -775,7 +838,9 @@ export class InboxService {
                                       "A teammate",
                               }
                             : null,
-                        windowClosesAt: windowClosesAt(c.lastInboundAt, now),
+                        windowClosesAt: webchat
+                            ? null
+                            : windowClosesAt(c.lastInboundAt, now),
                     },
                 ];
             }

@@ -230,6 +230,11 @@ export const PERSONAL_FIELDS: Readonly<Record<string, PersonalField>> = {
         rule: "deleted",
         why: "Their conversations are deleted with their messages.",
     },
+    // A website chat visitor's address (U12).
+    "Conversation.email": {
+        rule: "deleted",
+        why: "Their conversations are deleted with their messages.",
+    },
     "ConversationMessage.body": {
         rule: "deleted",
         why: "Deleted with the conversation it is in.",

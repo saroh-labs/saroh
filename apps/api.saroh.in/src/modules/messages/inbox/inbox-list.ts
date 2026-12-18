@@ -4,8 +4,9 @@ import { Prisma } from "@saroh/database";
 import type { ConversationStatusWord, InboxChannel, InboxView } from "./dto";
 
 /**
- * The inbox list (DEC-306 §1): the business's WhatsApp conversations and
- * its customers' site-account threads in one `UNION ALL`, newest first,
+ * The inbox list (DEC-306 §1): the business's WhatsApp and website chat
+ * conversations and its customers' site-account threads in one `UNION
+ * ALL`, newest first,
  * keyset on `(lastMessageAt, id)` so a page never repeats or skips a row
  * while messages arrive. A site thread has no assignee or Done: it shows
  * under All and Not assigned while open, never under Mine or Done, and
@@ -37,7 +38,8 @@ export async function listKeys(
     ask: ListAsk,
 ): Promise<InboxKey[]> {
     const org = ask.organizationId;
-    const whatsapp = ask.channel === null || ask.channel === "WHATSAPP";
+    // Conversations: WhatsApp and website chat, by their channel's kind.
+    const whatsapp = ask.channel !== "SITE";
     const site =
         ask.siteThreads &&
         (ask.channel === null || ask.channel === "SITE") &&
@@ -46,10 +48,18 @@ export async function listKeys(
     if (!whatsapp && !site) return [];
 
     const conversations = Prisma.sql`
-        SELECT 'WHATSAPP' AS kind, c.id, c."contactId", c."lastMessageAt"
+        SELECT ch.kind::text AS kind, c.id, c."contactId", c."lastMessageAt"
         FROM "Conversation" c
+        JOIN "MessageChannel" ch
+            ON ch.id = c."channelId"
+            AND ch."organizationId" = c."organizationId"
         WHERE c."organizationId" = ${org}
             AND c.status::text = ${ask.status}
+            ${
+                ask.channel === null
+                    ? Prisma.sql`AND ch.kind::text IN ('WHATSAPP', 'WEBCHAT')`
+                    : Prisma.sql`AND ch.kind::text = ${ask.channel}`
+            }
             ${
                 ask.view === "mine"
                     ? Prisma.sql`AND c."assigneeUserId" = ${ask.userId}`

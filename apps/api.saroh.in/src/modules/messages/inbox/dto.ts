@@ -23,8 +23,11 @@ export const INBOX_VIEWS = ["all", "mine", "unassigned"] as const;
 export type InboxView = (typeof INBOX_VIEWS)[number];
 export const CONVERSATION_STATUSES = ["OPEN", "DONE"] as const;
 export type ConversationStatusWord = (typeof CONVERSATION_STATUSES)[number];
-/** SITE: a customer's thread from their account on the business's site. */
-export const INBOX_CHANNELS = ["WHATSAPP", "SITE"] as const;
+/**
+ * SITE: a customer's thread from their account on the business's site;
+ * WEBCHAT: a visitor's chat from the site's chat button (U12).
+ */
+export const INBOX_CHANNELS = ["WHATSAPP", "WEBCHAT", "SITE"] as const;
 export type InboxChannel = (typeof INBOX_CHANNELS)[number];
 
 /** `GET inbox/conversations`: every field arrives as text. */

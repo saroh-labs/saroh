@@ -1,7 +1,11 @@
 import type { CrmResult } from "@/lib/api/http";
 import { apiFetch, destroy, getJson, mutate, orgBase } from "@/lib/api/http";
 
-import type { MessagesChannels, WhatsAppChannel } from "./channels";
+import type {
+    MessagesChannels,
+    WebchatSettings,
+    WhatsAppChannel,
+} from "./channels";
 import type { WhatsAppHealth } from "./health";
 
 /**
@@ -72,4 +76,16 @@ export function postManualWhatsApp(
 
 export function deleteWhatsApp(): Promise<CrmResult<unknown>> {
     return destroy("/inbox/whatsapp", "Couldn't disconnect. Try again.");
+}
+
+/** Website chat (WA13): on or off and its words; `comms:manage`. */
+export function putWebchat(
+    input: WebchatSettings,
+): Promise<CrmResult<WebchatSettings>> {
+    return mutate<WebchatSettings>(
+        "/inbox/webchat",
+        "PUT",
+        input,
+        "Couldn't save the website chat. Try again.",
+    );
 }

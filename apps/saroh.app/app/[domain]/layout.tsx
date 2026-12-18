@@ -22,6 +22,7 @@ import {
     TestReleaseProvider,
 } from "@saroh/site-blocks";
 
+import { SiteChat } from "@/components/site-chat";
 import { SiteTrackers } from "@/components/site-trackers";
 import { SiteViewBeacon } from "@/components/site-view-beacon";
 import { TestReleaseBar } from "@/components/test-release-bar";
@@ -617,6 +618,11 @@ export default async function SiteLayout({
                     >
                         {children}
                     </SiteChromeFrame>
+                    {/* Website chat (WA13): live hosts only, never a test
+                release; draws nothing unless the business has it on. */}
+                    {siteId && test.mode !== "test" && !resolved.release ? (
+                        <SiteChat siteId={siteId} apiUrl={publicApiUrl()} />
+                    ) : null}
                     {accountAreaOn() ? (
                         <NameAsk
                             businessName={snapshot.site.name}

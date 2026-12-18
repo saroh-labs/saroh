@@ -6,7 +6,7 @@ import type { QuickReply } from "@/lib/messages-settings/queries";
  * reads are in `queries.ts`. Client-safe: no fetching here.
  */
 
-export type InboxKind = "WHATSAPP" | "SITE";
+export type InboxKind = "WHATSAPP" | "WEBCHAT" | "SITE";
 export type InboxView = "all" | "mine" | "unassigned";
 export type ConversationStatus = "OPEN" | "DONE";
 
@@ -55,8 +55,11 @@ export interface InboxMessage {
 
 export interface Conversation {
     id: string;
+    /** WEBCHAT: a website chat, with no reply window and no templates. */
+    channel: "WHATSAPP" | "WEBCHAT";
     name: string;
     phone: string | null;
+    email: string | null;
     contactId: string | null;
     status: ConversationStatus;
     assignee: Person | null;

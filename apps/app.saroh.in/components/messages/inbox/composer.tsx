@@ -34,11 +34,14 @@ const NOTE_MAX = 2000;
 export function Composer({
     conversation,
     windowOpen,
+    templates = true,
     firstName,
     onSent,
 }: {
     conversation: Conversation;
     windowOpen: boolean;
+    /** WhatsApp only: a website chat has none. */
+    templates?: boolean;
     firstName: string;
     onSent: () => Promise<void>;
 }) {
@@ -173,13 +176,15 @@ export function Composer({
                 </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setPicking(true)}
-                >
-                    {shut ? "Pick a template" : "Send a template"}
-                </Button>
+                {templates ? (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPicking(true)}
+                    >
+                        {shut ? "Pick a template" : "Send a template"}
+                    </Button>
+                ) : null}
                 <span className="flex-1" />
                 {shut ? null : (
                     <Button

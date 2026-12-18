@@ -2,6 +2,7 @@
 
 import { writeAsOrg } from "@/lib/api/assert-active-org";
 
+import type { WebchatSettings } from "./channels";
 import type {
     ConnectWhatsAppInput,
     ManualWhatsAppInput,
@@ -10,6 +11,7 @@ import {
     deleteWhatsApp,
     postConnectWhatsApp,
     postManualWhatsApp,
+    putWebchat,
 } from "./channels-service";
 
 import type { SendMessageInput, SetConsentInput } from "./service";
@@ -56,4 +58,9 @@ export async function connectWhatsAppManually(
 
 export async function disconnectWhatsApp(orgId: string) {
     return writeAsOrg(orgId, () => deleteWhatsApp());
+}
+
+/** Messages › Website chat (WA13, U12): on or off, and its words. */
+export async function saveWebchat(input: WebchatSettings, orgId: string) {
+    return writeAsOrg(orgId, () => putWebchat(input));
 }

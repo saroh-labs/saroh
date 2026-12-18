@@ -46,7 +46,7 @@ export function useInboxChanged(): () => Promise<void> {
 }
 
 /**
- * One WhatsApp conversation (WA2): who it is (and "Who is this?" for a
+ * One WhatsApp or website chat conversation (WA2, WA13): who it is (and "Who is this?" for a
  * number Saroh couldn't place, WA17), who has it and Done, the messages
  * with notes set apart, the reply window, and the composer. Opening it
  * marks it read, here and at WhatsApp.
@@ -115,6 +115,7 @@ function Chat({
     const zone = useBusinessZone();
     const [busy, setBusy] = useState(false);
     const now = new Date();
+    const webchat = c.channel === "WEBCHAT";
     const left = windowLeft(c.windowClosesAt, now);
     const firstName = c.name.split(/\s+/)[0] ?? c.name;
 
@@ -157,7 +158,13 @@ function Chat({
                         data-ph-mask=""
                         className="text-[12.5px] text-muted-foreground"
                     >
-                        WhatsApp{c.phone ? ` · ${c.phone}` : ""}
+                        {[
+                            webchat ? "Website chat" : "WhatsApp",
+                            c.phone,
+                            c.email,
+                        ]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </p>
                 </div>
                 {/* WA17 (U8): a number Saroh couldn't place is linked by the team. */}
@@ -205,7 +212,7 @@ function Chat({
             </header>
             <Messages c={c} zone={zone} firstName={firstName} />
             <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
-                {left ? (
+                {webchat ? null : left ? (
                     <p
                         data-ph-unmask=""
                         className="text-[12.5px] text-muted-foreground"
@@ -231,7 +238,8 @@ function Chat({
                 {c.canWrite ? (
                     <Composer
                         conversation={c}
-                        windowOpen={left !== null}
+                        windowOpen={webchat || left !== null}
+                        templates={!webchat}
                         firstName={firstName}
                         onSent={changed}
                     />

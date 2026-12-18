@@ -22,7 +22,13 @@ import { ConversationPane } from "./conversation-pane";
 import { SiteThreadPane } from "./site-thread-pane";
 
 type View = "open" | "mine" | "unassigned" | "done";
-type Channel = "any" | "WHATSAPP" | "SITE";
+type Channel = "any" | "WHATSAPP" | "WEBCHAT" | "SITE";
+
+const KIND_LABEL: Record<InboxRow["kind"], string> = {
+    WHATSAPP: "WhatsApp",
+    WEBCHAT: "Website chat",
+    SITE: "Your website",
+};
 
 const ASK: Record<View, Pick<InboxAsk, "view" | "status">> = {
     open: {},
@@ -122,6 +128,7 @@ export function InboxScreen() {
                     options={[
                         { value: "any", label: "Every channel" },
                         { value: "WHATSAPP", label: "WhatsApp" },
+                        { value: "WEBCHAT", label: "Website chat" },
                         { value: "SITE", label: "Your website" },
                     ]}
                 />
@@ -151,10 +158,10 @@ export function InboxScreen() {
                         contactId={row.contactId}
                         onBack={() => choose(null)}
                     />
-                ) : open?.startsWith("WHATSAPP:") ? (
+                ) : open && /^(WHATSAPP|WEBCHAT):/.test(open) ? (
                     <ConversationPane
                         key={open}
-                        id={open.slice("WHATSAPP:".length)}
+                        id={open.slice(open.indexOf(":") + 1)}
                         team={page.team}
                         unread={row?.unread ?? false}
                         onBack={() => choose(null)}
@@ -239,7 +246,7 @@ function Row({
                     {previewWords(row.preview)}
                 </span>
                 <span className="text-[11.5px] text-muted-foreground">
-                    {row.kind === "SITE" ? "Your website" : "WhatsApp"}
+                    {KIND_LABEL[row.kind]}
                     {row.assignee ? ` · ${row.assignee.name}` : ""}
                     {row.kind === "WHATSAPP" && !row.windowClosesAt
                         ? " · Window closed"
