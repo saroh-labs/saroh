@@ -4,6 +4,8 @@ jest.mock("../../env", () => ({
 }));
 
 import {
+    emailStopSecret,
+    emailStopSecrets,
     readStopToken,
     stopHeaders,
     stopKindOf,
@@ -43,6 +45,49 @@ describe("email stop tokens (DEC-305)", () => {
         expect(readStopToken(SECRET, "org_1.msg_1.BACK_IN_STOCK")).toBeNull();
         expect(readStopToken(SECRET, "")).toBeNull();
         expect(readStopToken(SECRET, `${token}.x`)).toBeNull();
+    });
+});
+
+describe("the stop key", () => {
+    const mocked = jest.requireMock<{
+        declaredNodeEnv: string;
+        env: Record<string, string | undefined>;
+    }>("../../env");
+    const AUTH = "a".repeat(40);
+    const STOP = "b".repeat(40);
+    afterEach(() => {
+        mocked.declaredNodeEnv = "test";
+        delete mocked.env.EMAIL_STOP_SECRET;
+        delete mocked.env.BETTER_AUTH_SECRET;
+    });
+
+    it("never uses the public dev key on a running server, development included", () => {
+        mocked.declaredNodeEnv = "development";
+        expect(emailStopSecrets()).toEqual([]);
+        expect(emailStopSecret()).toBeNull();
+        mocked.declaredNodeEnv = "production";
+        expect(emailStopSecrets()).toEqual([]);
+    });
+
+    it("without EMAIL_STOP_SECRET, signs with a key derived from the auth secret", () => {
+        mocked.declaredNodeEnv = "development";
+        mocked.env.BETTER_AUTH_SECRET = AUTH;
+        const key = emailStopSecret();
+        expect(key).toMatch(/^[0-9a-f]{64}$/);
+        expect(key).not.toBe(AUTH);
+        const token = stopToken(key ?? "", parts);
+        expect(readStopToken(key ?? "", token)).toEqual(parts);
+        expect(readStopToken(STOP, token)).toBeNull();
+    });
+
+    it("signs with EMAIL_STOP_SECRET once set, and still reads links made before it", () => {
+        mocked.env.BETTER_AUTH_SECRET = AUTH;
+        const before = stopToken(emailStopSecret() ?? "", parts);
+        mocked.env.EMAIL_STOP_SECRET = STOP;
+        expect(emailStopSecret()).toBe(STOP);
+        expect(
+            emailStopSecrets().some((k) => readStopToken(k, before) !== null),
+        ).toBe(true);
     });
 });
 
