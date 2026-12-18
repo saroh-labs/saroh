@@ -28,6 +28,8 @@ You can only pick an event whose records you may read. For example,
 | `order.status_changed` | An order's status changes                     |
 | `customer.created`     | A customer is added (not by a file import)    |
 | `enquiry.received`     | An enquiry comes in                           |
+| `message.received`     | A customer sends a WhatsApp message           |
+| `message.status_changed` | A message you sent is sent, delivered, read or fails |
 
 **Send a test** sends a `ping` event, so you can check your end. You can
 send five tests a minute to each address.

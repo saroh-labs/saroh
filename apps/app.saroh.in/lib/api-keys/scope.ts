@@ -7,7 +7,12 @@
  */
 
 export type ScopeArea =
-    "catalogue" | "bookings" | "orders" | "customers" | "enquiries";
+    | "catalogue"
+    | "bookings"
+    | "orders"
+    | "customers"
+    | "enquiries"
+    | "messages";
 
 export type ScopeLevel = "none" | "see" | "change";
 
@@ -17,6 +22,8 @@ export interface ScopeAreaRow {
     see: readonly string[];
     /** Empty where `/v1` has no writes (enquiries). */
     change: readonly string[];
+    /** Shown only while this module is on (DEC-057). */
+    module?: string;
 }
 
 export const SCOPE_AREAS: readonly ScopeAreaRow[] = [
@@ -51,6 +58,14 @@ export const SCOPE_AREAS: readonly ScopeAreaRow[] = [
         see: ["lead:read", "form:read"],
         change: [],
     },
+    {
+        area: "messages",
+        label: "Messages",
+        see: ["message:read"],
+        // Sends WhatsApp messages from the business's number (DEC-306).
+        change: ["message:write"],
+        module: "MESSAGES",
+    },
 ];
 
 export type ScopeLevels = Record<ScopeArea, ScopeLevel>;
@@ -65,9 +80,15 @@ export const NEW_KEY_LEVELS: ScopeLevels = {
     orders: "none",
     customers: "none",
     enquiries: "none",
+    messages: "none",
 };
 
-/** The actions to ask for: Change takes See with it; only what `may` allows. */
+/**
+ * The actions to ask for: Change takes See with it; only what `may` allows.
+ * A module's row the sheet hides (its module off) keeps the key's own
+ * level as it was, so editing a key never drops rights the form didn't
+ * show; the API still clamps them to the editor's powers.
+ */
 export function scopeOf(
     levels: ScopeLevels,
     may: (action: string) => boolean = () => true,
@@ -76,10 +97,11 @@ export function scopeOf(
     for (const row of SCOPE_AREAS) {
         const level = levels[row.area];
         if (level === "none") continue;
-        out.push(...row.see);
-        if (level === "change") out.push(...row.change);
+        const actions = [...row.see, ...(level === "change" ? row.change : [])];
+        const hidden = row.module !== undefined && !row.see.some(may);
+        out.push(...(hidden ? actions : actions.filter(may)));
     }
-    return out.filter(may);
+    return out;
 }
 
 /** A key's scope read back into levels: any change action is Change. */

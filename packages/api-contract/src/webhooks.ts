@@ -18,6 +18,9 @@ export const WEBHOOK_EVENTS = [
     "order.status_changed",
     "customer.created",
     "enquiry.received",
+    // DEC-306 U11: a customer's WhatsApp message, and how one sent went.
+    "message.received",
+    "message.status_changed",
 ] as const;
 export const webhookEvent = z.enum(WEBHOOK_EVENTS);
 export type WebhookEvent = z.infer<typeof webhookEvent>;

@@ -1,6 +1,7 @@
 import type { ConversationMessageKind, Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
+import { emitWebhook } from "../../outbound-webhooks/emitter";
 import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
 import type { FieldChange } from "./field-change";
 import { forwardStatusOf, fromStatuses } from "./status-rank";
@@ -79,7 +80,7 @@ async function applyInbound(
             profileName,
         });
         // ON CONFLICT DO NOTHING: a wamid already stored is a repeat.
-        const { count } = await tx.conversationMessage.createMany({
+        const created = await tx.conversationMessage.createManyAndReturn({
             data: {
                 organizationId,
                 conversationId: conversation.id,
@@ -92,8 +93,15 @@ async function applyInbound(
                 createdAt: at,
             },
             skipDuplicates: true,
+            select: { id: true },
         });
-        if (count === 0) return;
+        if (created.length === 0) return;
+        // Once: a repeat stored nothing above (U11).
+        await emitWebhook(tx, {
+            organizationId,
+            type: "message.received",
+            id: created[0].id,
+        });
         await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id = ${conversation.id} FOR UPDATE`;
         const row = await tx.conversation.findUniqueOrThrow({
             where: { id: conversation.id },
@@ -197,13 +205,26 @@ async function applyStatus(change: FieldChange, s: Obj): Promise<void> {
             ? Number(code)
             : undefined;
     const pricingCategory = text(obj(s.pricing).category) || undefined;
-    const { count } = await prisma.conversationMessage.updateMany({
-        where: {
-            ...where,
-            direction: "OUT",
-            status: { in: fromStatuses(next) },
-        },
-        data: { status: next, errorCode, pricingCategory },
+    // The move and its webhook on one transaction: only a status that moved
+    // forward is told, so a repeat or a late one tells nobody (U11).
+    const count = await prisma.$transaction(async (tx) => {
+        const moved = await tx.conversationMessage.updateManyAndReturn({
+            where: {
+                ...where,
+                direction: "OUT",
+                status: { in: fromStatuses(next) },
+            },
+            data: { status: next, errorCode, pricingCategory },
+            select: { id: true },
+        });
+        for (const m of moved) {
+            await emitWebhook(tx, {
+                organizationId: change.organizationId,
+                type: "message.status_changed",
+                id: m.id,
+            });
+        }
+        return moved.length;
     });
     if (count > 0 && errorCode === META_MARKETING_LIMIT) {
         // Meta held back an offer to someone who had enough this week:

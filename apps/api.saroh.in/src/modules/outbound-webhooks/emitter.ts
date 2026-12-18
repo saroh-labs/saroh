@@ -33,6 +33,8 @@ export const EVENT_CAPABILITY: Record<WebhookEvent, OrgAction> = {
     "order.status_changed": "order:read",
     "customer.created": "contact:read",
     "enquiry.received": "lead:read",
+    "message.received": "message:read",
+    "message.status_changed": "message:read",
 };
 
 type EmitTx = Pick<
@@ -43,7 +45,7 @@ type EmitTx = Pick<
 export interface EmittedEvent {
     organizationId: string | null;
     type: WebhookEvent;
-    /** The booking, order, customer (contact) or enquiry (lead). */
+    /** The booking, order, customer (contact), enquiry (lead) or message. */
     id: string;
 }
 

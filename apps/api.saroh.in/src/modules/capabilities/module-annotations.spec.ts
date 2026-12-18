@@ -145,6 +145,8 @@ const METHOD_LEVEL: Record<string, string> = {
     "public-api/catalogue.v1.controller.ts": "COMMERCE",
     "public-api/bookings.v1.controller.ts": "APPOINTMENTS",
     "public-api/orders.v1.controller.ts": "COMMERCE",
+    // DEC-306 U11: sending is gated; reading a message back is history.
+    "public-api/messages.v1.controller.ts": "MESSAGES",
 };
 
 /**

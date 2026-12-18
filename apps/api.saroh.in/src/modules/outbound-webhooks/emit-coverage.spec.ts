@@ -81,6 +81,10 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
         "enquiry/enquiry.service.ts",
         "leads/leads.service.ts",
     ],
+    // A customer's WhatsApp message, stored once from Meta's webhook.
+    "message.received": ["messages/webhook/messages-field.ts"],
+    // A status Meta reports that moves a sent message forward.
+    "message.status_changed": ["messages/webhook/messages-field.ts"],
 };
 
 /** Files that make an event's record and never emit, with why. */
@@ -100,6 +104,9 @@ const MAKES: Record<WebhookEvent, RegExp> = {
     "customer.created":
         /[cC]ontact\.(create|createMany|upsert)\(|linkPayingCustomer\(/,
     "enquiry.received": /\blead\.(create|createMany)\(/,
+    "message.received":
+        /conversationMessage\.(create|createMany|createManyAndReturn)\(\{[^;]*direction: "IN"/s,
+    "message.status_changed": /status: \{ in: fromStatuses\(/,
 };
 
 const emits = (text: string, event: WebhookEvent) =>
@@ -108,7 +115,7 @@ const emits = (text: string, event: WebhookEvent) =>
     ).test(text);
 
 describe("outbound webhooks: the emit inventory", () => {
-    it("lists all 7 v1 events", () => {
+    it("lists all 9 v1 events", () => {
         expect(Object.keys(INVENTORY).sort()).toEqual(
             [...WEBHOOK_EVENTS].sort(),
         );
