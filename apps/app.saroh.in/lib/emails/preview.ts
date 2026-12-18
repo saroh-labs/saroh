@@ -3,15 +3,14 @@ import { renderEmail } from "@saroh/email-blocks";
 
 import type { EmailDetail, EmailMessage } from "./queries";
 
-/** Said under an email whose words can't change yet. */
-export const LOOK_ONLY =
-    "Its words can be changed soon. Its look follows your Look.";
+/** Said under an email whose words are Saroh's: its look is the business's. */
+export const LOOK_ONLY = "Its look follows your Look.";
 
 /** Said for the sign-in code while Saroh sends it (owner, 16 Dec). */
 export const SIGN_IN_BY_SAROH =
     "Sent by Saroh with Saroh's words until you connect your email service.";
 
-/** What a look-only message says: why its words can't change. */
+/** What a look-only message says under it. */
 export const lookOnlyWords = (messageKey: string): string =>
     messageKey === "SIGN_IN_CODE" ? SIGN_IN_BY_SAROH : LOOK_ONLY;
 
