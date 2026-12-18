@@ -9,8 +9,8 @@ import { useState } from "react";
 import { day } from "@/lib/day";
 
 export interface DeviceSession {
+    /** The session's id; its token never leaves the API (LA-5). */
     id: string;
-    token: string;
     createdAt: string | Date;
     userAgent?: string | null;
 }
@@ -47,9 +47,9 @@ export function describeDevice(userAgent?: string | null): string {
 /** "2 signed in · this Chrome on macOS", for the row. */
 export function devicesLine(
     sessions: readonly DeviceSession[],
-    currentToken: string | undefined,
+    currentId: string | undefined,
 ): string {
-    const here = sessions.find((s) => s.token === currentToken);
+    const here = sessions.find((s) => s.id === currentId);
     const n = `${sessions.length} signed in`;
     return here ? `${n} · this ${describeDevice(here.userAgent)}` : n;
 }
@@ -64,7 +64,7 @@ export function DevicesSheet({
     open,
     sessions,
     failed,
-    currentToken,
+    currentId,
     onClose,
     onSignOut,
     onSignOutOthers,
@@ -73,16 +73,16 @@ export function DevicesSheet({
     open: boolean;
     sessions: readonly DeviceSession[] | null;
     failed: boolean;
-    currentToken: string | undefined;
+    currentId: string | undefined;
     onClose: () => void;
     /** Signs one device out; its refusal, or null. */
-    onSignOut: (token: string) => Promise<string | null>;
+    onSignOut: (id: string) => Promise<string | null>;
     onSignOutOthers: () => Promise<string | null>;
     onRetry: () => void;
 }) {
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const others = (sessions ?? []).filter((s) => s.token !== currentToken);
+    const others = (sessions ?? []).filter((s) => s.id !== currentId);
 
     async function run(
         key: string,
@@ -120,7 +120,7 @@ export function DevicesSheet({
             ) : null}
             <ul className="divide-border grid divide-y rounded-lg border">
                 {(sessions ?? []).map((s) => {
-                    const here = s.token === currentToken;
+                    const here = s.id === currentId;
                     return (
                         <li
                             key={s.id}
@@ -144,13 +144,13 @@ export function DevicesSheet({
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    busy={busy === s.token}
+                                    busy={busy === s.id}
                                     busyLabel="Signing out…"
                                     disabled={busy !== null}
                                     onClick={() =>
                                         void run(
-                                            s.token,
-                                            () => onSignOut(s.token),
+                                            s.id,
+                                            () => onSignOut(s.id),
                                             "Signed that device out.",
                                         )
                                     }

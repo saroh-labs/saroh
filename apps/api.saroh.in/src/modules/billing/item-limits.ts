@@ -14,6 +14,7 @@
  * | Limit key            | Capped inside | Counts                      |
  * | -------------------- | ------------- | --------------------------- |
  * | `variantsPerProduct` | a product     | the product's variants, all |
+ * | `paymentAccounts`    | the business  | payment providers connected |
  *
  * Nothing is ever taken away. A thing already past its cap (made before
  * the cap, or after a move to a lower plan) stays as it is and can be

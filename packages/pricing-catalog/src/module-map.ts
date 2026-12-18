@@ -61,7 +61,7 @@ export interface ModuleMapEntry {
 export type MissingReads = "locked" | "open" | "neither";
 
 /** What a per-item cap is counted inside: one product, or one person. */
-export type LimitWithin = "product" | "person";
+export type LimitWithin = "product" | "person" | "payments";
 
 export const MODULE_MAP: Readonly<Record<string, ModuleMapEntry>> = {
     website: {
@@ -223,6 +223,20 @@ export const MODULE_MAP: Readonly<Record<string, ModuleMapEntry>> = {
         legacyEntitlementKey: null,
         missingReads: "locked",
         within: "person",
+    },
+    /**
+     * Payment accounts a business may have connected at once (DEC-091):
+     * Razorpay and Cashfree are the only category where a business could
+     * hold two (messaging is one per channel by design). A cap on the
+     * business's own payments, never metered; nothing connected is ever
+     * taken away. A version without the row caps nothing.
+     */
+    "payment-accounts": {
+        registry: null,
+        limitKey: "paymentAccounts",
+        legacyEntitlementKey: null,
+        missingReads: "open",
+        within: "payments",
     },
     /**
      * A merchant's own trackers on their website (DEC-108): a switch, under

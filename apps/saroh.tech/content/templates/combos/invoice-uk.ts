@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceUk: Combo = {
     document: "invoice",
     country: "uk",
-    reviewed: false,
+    reviewed: true,
     lede: "An invoice in pounds with a VAT line, a VAT number and the fields GOV.UK lists. Leave the VAT parts out if you aren't registered.",
     example: { heading: "VAT invoice", number: "INV-0301" },
     tips: [

@@ -255,7 +255,9 @@ describe("Home and the waitlist", () => {
         render(await HomePage());
         const homeH1 = screen.getAllByRole("heading", { level: 1 });
         expect(homeH1).toHaveLength(1);
-        expect(homeH1[0].textContent).toBe(home.titleLabel);
+        // The story landing's h1 names the trade its demo is showing.
+        const homeTitle = homeH1[0].textContent;
+        expect(homeTitle).toMatch(/^Run your .+ from one link\.$/);
         cleanup();
 
         const { default: WaitlistPage } =
@@ -264,7 +266,7 @@ describe("Home and the waitlist", () => {
         const waitlistH1 = screen.getAllByRole("heading", { level: 1 });
         expect(waitlistH1).toHaveLength(1);
         expect(waitlistH1[0].textContent).toBe(WAITLIST_PAGE.h1);
-        expect(waitlistH1[0].textContent).not.toBe(home.titleLabel);
+        expect(waitlistH1[0].textContent).not.toBe(homeTitle);
         // The acronym line is still drawn, as the design has it.
         expect(
             screen.getByText(

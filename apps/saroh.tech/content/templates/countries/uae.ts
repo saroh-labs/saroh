@@ -11,7 +11,7 @@ const REGULATION = {
 const CHECKED = "2026-11-02";
 
 export const uae: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in dirhams, with the words Tax Invoice, a TRN and a 5% VAT line where they belong. Check the source links on this page before you rely on them.",
     paper: "a4",
     dateLocale: "en-GB",

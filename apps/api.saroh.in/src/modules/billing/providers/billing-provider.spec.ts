@@ -96,7 +96,9 @@ describe("RazorpayBillingProvider.verifyWebhook", () => {
         });
         expect(event).toEqual({
             type: "subscription.halted",
-            providerEventId: "subscription.halted:sub_x:unknown",
+            providerEventId: expect.stringMatching(
+                /^subscription\.halted:sub_x:[0-9a-f]{32}$/,
+            ),
             providerSubscriptionId: "sub_x",
             status: "PAST_DUE",
             phase: "halted",
@@ -116,11 +118,11 @@ describe("RazorpayBillingProvider.verifyWebhook", () => {
                 id ? { "x-razorpay-event-id": id } : {},
             ).providerEventId;
 
-        // Razorpay's delivery id when it sends one; the same id twice is
-        // still one event.
-        expect(charged(1, "evt_A")).toBe("evt_A");
-        expect(charged(2, "evt_A")).toBe("evt_A");
-        // Without it, the event's own time tells two charges apart.
+        // The signed body is the key, never the unsigned header (L7-2): a
+        // delivery resent with a new header id is still one event, and two
+        // charges are two whatever header they carry.
+        expect(charged(1, "evt_A")).toBe(charged(1, "evt_forged"));
+        expect(charged(1, "evt_A")).not.toBe(charged(2, "evt_A"));
         expect(charged(1_790_000_000)).not.toBe(charged(1_792_600_000));
     });
 });
@@ -980,7 +982,10 @@ describe("RazorpayBillingProvider plans, checkout and cancel (U15)", () => {
                 { "x-razorpay-event-id": "evt_o1" },
             ),
         ).toMatchObject({
-            providerEventId: "evt_o1",
+            providerEventId: expect.stringMatching(
+                /^order\.paid:order_1:[0-9a-f]{32}$/,
+            ),
+            legacyEventId: "evt_o1",
             providerSubscriptionId: "order_1",
             status: "ACTIVE",
             phase: "charged",

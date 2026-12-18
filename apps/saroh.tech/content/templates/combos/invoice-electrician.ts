@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceElectrician: Combo = {
     document: "invoice",
     trade: "electrician",
-    reviewed: false,
+    reviewed: true,
     lede: "Bill electrical work the way it was done: points fitted, cable run, hours on site and the testing, with the test report's number printed beside the total.",
     example: {
         number: "INV-0412",

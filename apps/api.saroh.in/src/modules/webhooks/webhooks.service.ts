@@ -236,6 +236,25 @@ export class WebhooksService {
 
         const event = provider.parseEvent({ payload, headers });
 
+        // shortcut: a retry of a delivery stored under its old key (the
+        // header, before L7-2) is still a duplicate; drop a day after deploy,
+        // when Razorpay's retries of those have run out.
+        if (
+            event.legacyEventId &&
+            (await prisma.webhookEvent.findUnique({
+                where: {
+                    organizationId_provider_providerEventId: {
+                        organizationId,
+                        provider: name,
+                        providerEventId: event.legacyEventId,
+                    },
+                },
+                select: { id: true },
+            }))
+        ) {
+            return { status: "duplicate", changed: false };
+        }
+
         // Store, answer, then apply. The inbox row and its retry job commit
         // together: a duplicate `(organizationId, provider, providerEventId)`
         // → P2002 → 200 no-op, per business (PAY-05). Only a row that could

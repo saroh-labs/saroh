@@ -7906,3 +7906,33 @@ duplicate customer, sign-in help's email-in-use check and the `ask` CLI.
 **Rule**: never match a value someone typed with `mode: "insensitive"` when the
 match grants something; normalise both sides (emails are stored lower-cased)
 and compare exactly, or escape `\ % _`.
+
+## 2026-12-17: A pnpm override doesn't move an auto-installed peer
+
+**Symptom**: the pre-push audit kept failing on a critical vite advisory
+(GHSA-p4f5-76q4-ffq7) after `"vite@>=7.0.0 <7.3.8": "7.3.8"` was added to
+`pnpm.overrides`; the lockfile still held `vite@7.3.6`.
+**Cause**: vitest 4 takes vite as a peer, and `auto-install-peers` had already
+picked 7.3.6. pnpm 9 rewrote the peer range in the lockfile but kept the
+installed peer.
+**Fix**: keep the override and add the patched version to the root
+`devDependencies` (`pnpm add -Dw vite@7.3.8`), so the peer resolves to it.
+**Rule**: after an override, check the lockfile (`grep -c "<pkg>@<old>"
+pnpm-lock.yaml`) and `pnpm audit --audit-level critical` before pushing; for
+a peer, pin it at the root too.
+
+## 2026-12-17: axe read an entrance fade as low contrast (CI on #1605)
+
+**Symptom**: `marketing.spec.ts` "/ loads clean and passes axe" failed on desk and
+phone with `color-contrast` on `.mk-st-d4`, the story hero's last line.
+**Cause**: the line fades in (`mk-st-in`, the longest delay); axe ran on `load`
+while it was still part-transparent. Its colour at rest passes.
+**Fix**: the axe test emulates `prefers-reduced-motion: reduce`, which the
+story's motion already honours, so contrast is read at rest.
+**Rule**: check contrast at rest; an animated page is checked with reduced
+motion, never by waiting a guessed time.
+**Then**: at rest, axe found the scroll chapters' dimmed titles
+(`text-neutral-400`, about 2.5:1) under the 3:1 that large text needs; dimmed
+text is `neutral-500` or darker. The same CI round's
+`admin-team-list.db.spec.ts` failed because a random cuid contained "90000";
+a "not in the output" check matches the whole planted value.

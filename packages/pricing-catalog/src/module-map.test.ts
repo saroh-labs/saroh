@@ -89,7 +89,11 @@ describe("module map (KTD-8)", () => {
         // Every other limit but Google accounts (a cap on each person,
         // DEC-233) is a count across the business.
         for (const [id, e] of Object.entries(MODULE_MAP)) {
-            if (id !== "variants" && id !== "google-accounts") {
+            if (
+                id !== "variants" &&
+                id !== "google-accounts" &&
+                id !== "payment-accounts"
+            ) {
                 expect(e.within).toBeUndefined();
             }
         }
@@ -97,6 +101,15 @@ describe("module map (KTD-8)", () => {
         expect(MODULE_MAP["google-accounts"].limitKey).toBe(
             "googleAccountsPerPerson",
         );
+        // Payment accounts connected at once (DEC-091): capped within the
+        // business's payments, never metered; missing caps nothing.
+        expect(MODULE_MAP["payment-accounts"]).toEqual({
+            registry: null,
+            limitKey: "paymentAccounts",
+            legacyEntitlementKey: null,
+            within: "payments",
+            missingReads: "open",
+        });
         expect(limitWithin("products")).toBeNull();
         expect(limitWithin("toString")).toBeNull();
     });

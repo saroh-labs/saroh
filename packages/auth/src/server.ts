@@ -22,6 +22,7 @@ import { getTrustedOrigins, isTrustedOrigin } from "./origins";
 import { phoneSignIn } from "./phone-sign-in";
 import type { OnAuthServerError } from "./server-errors";
 import { serverErrorHook } from "./server-errors";
+import { sessionListWithoutTokens } from "./session-list";
 
 // Re-export so existing consumers (api) keep importing it from @saroh/auth.
 export { getTrustedOrigins, isTrustedOrigin } from "./origins";
@@ -1051,6 +1052,8 @@ export function authOptions(opts: CreateAuthOptions = {}): BetterAuthOptions {
             // Sign-in by a verified phone: a server-only endpoint the API
             // calls after its own check (`phone-sign-in.ts`).
             phoneSignIn(),
+            // Devices listed without their tokens, signed out by id (LA-5).
+            sessionListWithoutTokens(),
             emailOTP({
                 // Replace the built-in verification LINK with a code. The link
                 // flow could not work here: it is sent by the api, so its

@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceUs: Combo = {
     document: "invoice",
     country: "us",
-    reviewed: false,
+    reviewed: true,
     lede: "A US invoice in dollars on Letter paper, with your EIN and a sales tax line you set for your state. The example uses the Texas state rate.",
     example: {
         number: "INV-0302",

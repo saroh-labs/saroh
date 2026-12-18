@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceContractor: Combo = {
     document: "invoice",
     trade: "contractor",
-    reviewed: false,
+    reviewed: true,
     lede: "Bill one stage of a building job: crew days, materials, subcontractors, skips and signed-off changes, with what's been paid so far taken off the total.",
     example: {
         number: "INV-0302",

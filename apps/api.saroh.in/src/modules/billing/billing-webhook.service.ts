@@ -226,6 +226,24 @@ export class BillingWebhookService {
 
         const event = provider.parseWebhook(payload, headers);
 
+        // shortcut: a retry of a delivery stored under its old key (the
+        // header, before L7-2) is still a duplicate; drop a day after deploy,
+        // when Razorpay's retries of those have run out.
+        if (
+            event.legacyEventId &&
+            (await prisma.billingWebhookEvent.findUnique({
+                where: {
+                    provider_providerEventId: {
+                        provider: name,
+                        providerEventId: event.legacyEventId,
+                    },
+                },
+                select: { id: true },
+            }))
+        ) {
+            return { status: "duplicate", changed: false };
+        }
+
         let tokenBranch = false;
         const outcome = await prisma
             .$transaction(async (tx): Promise<Outcome> => {

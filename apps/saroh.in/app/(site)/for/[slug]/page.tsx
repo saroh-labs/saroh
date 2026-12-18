@@ -9,9 +9,14 @@ import { SITE_FONTS } from "@/components/feature-pages/reach/site-fonts";
 import { CtaClickArea } from "@/components/shared/buttons/cta-click-area";
 import { JsonLd } from "@/components/shared/layout/json-ld";
 import { TradePage } from "@/components/solution/trade-page";
+import {
+    hasTradeStory,
+    TradeStoryPage,
+} from "@/components/story/trade-story-page";
 import { featureHref, featureList, features } from "@/content/features";
 import { FREE_PLAN_LINE } from "@/content/home";
 import { tradeDay } from "@/content/solutions-days";
+import { TRADE_WORDS } from "@/content/solutions-trade";
 import { galleryTemplate, templateHref } from "@/content/templates";
 import type { FeatureSlug } from "@/content/types";
 import { env } from "@/env";
@@ -34,7 +39,9 @@ import { breadcrumbLd } from "@/lib/structured-data";
  * `/for/<trade>` (DEC-193): one page per file in `@saroh/search-pages`,
  * drawn in the redesign's trade-page layout (`TradePage`, DEC-221) with
  * every word of its MDX. Where `content/solutions-days.ts` writes the
- * trade's day, the day is told hour by hour. Production builds the live
+ * trade's day, the day is told hour by hour. Gyms, salons, clinics and shops
+ * are drawn as story pages instead (`TradeStoryPage`, owner 13 Dec 2026),
+ * with the same title, description, questions and structured data. Production builds the live
  * pages only; a preview builds them all, a page not live with a Draft label
  * and `noindex` (`lib/search-pages.ts`). Any other slug is a 404. (The admin
  * preview still draws the package's own `<SearchPage>`.)
@@ -104,6 +111,33 @@ export default async function ForPage({ params }: Props) {
     const free = catalog ? freePlanLine(catalog) : null;
 
     const start = cta({ src: `for-${slug}` });
+    if (hasTradeStory(slug))
+        return (
+            <>
+                <JsonLd
+                    data={[
+                        breadcrumbLd([FOR_HUB, { name: p.name, path: p.path }]),
+                        questionsLd(p.questions),
+                    ]}
+                />
+                <CtaClickArea src={`for-${slug}`} mode={start.mode}>
+                    {isPublished(p.path) ? null : (
+                        <p className="m-0 mx-auto mt-4 w-fit rounded-full bg-brand-50 px-3 py-1 text-[13px] font-semibold text-brand-700">
+                            {TRADE_WORDS.draft}
+                        </p>
+                    )}
+                    <TradeStoryPage
+                        slug={slug}
+                        src={`for-${slug}`}
+                        catalog={catalog}
+                        questions={p.questions.map((q) => ({
+                            q: q.question,
+                            a: q.answer,
+                        }))}
+                    />
+                </CtaClickArea>
+            </>
+        );
     const off = featuresOff(env);
     const shown = new Set(featureList.map((f) => f.slug));
     const tpl = off.includes("templates")

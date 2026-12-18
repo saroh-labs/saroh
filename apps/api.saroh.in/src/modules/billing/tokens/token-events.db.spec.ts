@@ -183,14 +183,50 @@ describe("payments on Saroh bills (billing map U9)", () => {
                 now: RENEWAL,
             }),
         ).toEqual({ status: "duplicate", changed: false });
+        // The same signed body under a new header id is a replay (L7-2).
+        expect(
+            await send(w, "payment.captured", payload, {
+                eventId: `evt_replay_${bill.id}`,
+                now: RENEWAL,
+            }),
+        ).toEqual({ status: "duplicate", changed: false });
         expect(
             await prisma.sarohInvoice.count({ where: { billId: bill.id } }),
         ).toBe(1);
+        // Keyed on the signed body, not the header id (L7-2).
         expect(
             await prisma.billingWebhookEvent.count({
-                where: { providerEventId: eventId },
+                where: {
+                    providerEventId: {
+                        startsWith: `payment.captured:pay_${bill.id}:`,
+                    },
+                },
             }),
         ).toBe(1);
+    });
+
+    it("a retry of a delivery stored under its old header key is a duplicate (L7-2)", async () => {
+        const { bill, charge } = await orderedRenewal();
+        const eventId = `evt_legacy_${bill.id}`;
+        await prisma.billingWebhookEvent.create({
+            data: {
+                provider: "RAZORPAY",
+                providerEventId: eventId,
+                type: "payment.captured",
+                payload: {},
+            },
+        });
+        expect(
+            await send(
+                w,
+                "payment.captured",
+                paymentPayload(captured(charge, bill)),
+                { eventId, now: RENEWAL },
+            ),
+        ).toEqual({ status: "duplicate", changed: false });
+        expect(
+            await prisma.sarohInvoice.count({ where: { billId: bill.id } }),
+        ).toBe(0);
     });
 
     it("payment.captured then order.paid for one order: one invoice", async () => {
@@ -232,7 +268,11 @@ describe("payments on Saroh bills (billing map U9)", () => {
             "saroh_bill_order_mismatch",
         );
         const inbox = await prisma.billingWebhookEvent.findFirstOrThrow({
-            where: { providerEventId: eventId },
+            where: {
+                providerEventId: {
+                    startsWith: `payment.captured:pay_${bill.id}:`,
+                },
+            },
         });
         expect(inbox.processedAt).toBeNull();
         expect(inbox.organizationId).toBe(b.organizationId);
@@ -991,7 +1031,11 @@ describe("the token branch under a held lock (billing map U9)", () => {
         }
         expect(
             await prisma.billingWebhookEvent.count({
-                where: { providerEventId: eventId },
+                where: {
+                    providerEventId: {
+                        startsWith: `payment.captured:pay_${bill.id}:`,
+                    },
+                },
             }),
         ).toBe(0);
     });

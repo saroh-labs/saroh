@@ -191,7 +191,10 @@ a note saying so.
   state twice, and another business can never claim an event id first. Saroh's
   own billing inbox (`BillingWebhookEvent`) has no business in its URL and
   stays `(provider, providerEventId)`. Reconciliation follows a state machine that rejects illegal
-  transitions.
+  transitions. `providerEventId` comes only from what the signature covers:
+  Razorpay signs the body alone, so its key is the event, entity and a
+  digest of the body, never the `x-razorpay-event-id` header, which a
+  replayer could change (L7-2).
   A merchant delivery is stored, answered 200 and then applied: its row
   commits with a `webhook.process` retry job, the request tries once, an
   unexpected error is left to the job's retries (about 16 hours, its own

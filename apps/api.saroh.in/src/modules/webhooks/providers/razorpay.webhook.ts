@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import {
     isRazorpayMandateEvent,
@@ -78,27 +78,36 @@ export class RazorpayWebhookProvider implements WebhookProvider {
         const refund = body.payload?.refund?.entity;
         const raw = (payload ?? {}) as Record<string, unknown>;
 
+        // Keyed on the signed body, never on `x-razorpay-event-id`: the
+        // signature does not cover headers, so a captured delivery resent
+        // with a new header id would pass as a new event (L7-2). A retry of
+        // the same delivery is the same body, so the same key.
+        const legacyEventId = headerValue(headers, "x-razorpay-event-id");
+
         // Autopay (D19): a token's state, a link that lapsed, or a charge's
         // pre-debit notice. A token moves more than once (paused, then
-        // confirmed again), so its fallback key carries the event's time.
+        // confirmed again); the body's digest tells those apart.
         if (isRazorpayMandateEvent(eventType)) {
-            const at = typeof raw.created_at === "number" ? raw.created_at : "";
             return {
-                providerEventId:
-                    headerValue(headers, "x-razorpay-event-id") ??
-                    `${eventType}:${razorpayMandateEntityId(raw) ?? "unknown"}:${at}`,
+                providerEventId: razorpayDeliveryId(
+                    eventType,
+                    razorpayMandateEntityId(raw),
+                    payload,
+                ),
+                legacyEventId,
                 eventType,
                 ...razorpayMandateFields(eventType, raw),
             };
         }
 
-        // Prefer Razorpay's per-delivery event id header; fall back to a stable
-        // id derived from the entity so the inbox stays idempotent either way.
-        const providerEventId =
-            headerValue(headers, "x-razorpay-event-id") ??
-            `${eventType}:${refund?.id ?? payment?.id ?? "unknown"}`;
+        const providerEventId = razorpayDeliveryId(
+            eventType,
+            refund?.id ?? payment?.id,
+            payload,
+        );
 
         return {
+            legacyEventId,
             // An authorisation's payment (or its paid link) names the token
             // it made, which the token's own events never tie to a set-up.
             mandateLink: razorpayMandateLink(raw),
@@ -168,4 +177,21 @@ function safeEqualHex(a: string, b: string): boolean {
     } catch {
         return false;
     }
+}
+
+/**
+ * A Razorpay delivery's inbox key: its type and entity, for a reader, and a
+ * digest of the signed body, so two different deliveries never share one.
+ * Used by Saroh's own billing webhook too.
+ */
+export function razorpayDeliveryId(
+    eventType: string,
+    entityId: string | undefined,
+    payload: unknown,
+): string {
+    const digest = createHash("sha256")
+        .update(JSON.stringify(payload ?? null))
+        .digest("hex")
+        .slice(0, 32);
+    return `${eventType}:${entityId ?? "unknown"}:${digest}`;
 }

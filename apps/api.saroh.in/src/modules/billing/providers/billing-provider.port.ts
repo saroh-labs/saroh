@@ -459,6 +459,12 @@ export interface ParsedBillingEvent {
     type: string;
     /** Stable per-event idempotency id — the inbox `(provider, providerEventId)`. */
     providerEventId: string;
+    /**
+     * The id a delivery was keyed on before L7-2 (Razorpay's unsigned
+     * `x-razorpay-event-id` header). Only read to skip a retry of a
+     * delivery stored under it; never a key itself.
+     */
+    legacyEventId?: string;
     /** The provider's subscription id this event concerns (matches `Subscription`). */
     providerSubscriptionId?: string;
     /** The normalized target status, or `"IGNORED"` for a non-state event. */

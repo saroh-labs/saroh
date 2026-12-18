@@ -28,6 +28,7 @@ import {
     assertPlanTakesOnlinePayment,
     planTakesOnlinePayment,
 } from "../billing/online-payments-plan";
+import { holdXactLock } from "../billing/xact-lock";
 import { FeatureFlagService } from "../feature-flags/feature-flags.service";
 import { assertBusinessDetails } from "../invoices/business-details";
 import { creditNoteForRefund } from "../invoices/order-invoicing";
@@ -67,6 +68,10 @@ import {
     refundsOfAttemptInTx,
 } from "./mismatch-refund";
 import { businessPayLinkProvider, payLinkProvider } from "./pay-link-provider";
+import {
+    assertPaymentAccountRoom,
+    paymentAccountsCap,
+} from "./payment-accounts";
 import {
     assertKeysAccepted,
     credentialsUnreadable,
@@ -676,6 +681,17 @@ export class PaymentsService {
             await planMeter.assertIncluded(ctx.organizationId, "integrations");
         }
 
+        // One payment account at a time where the plan caps them (DEC-091),
+        // said before the business details and the provider call; counted
+        // again on the write's transaction below.
+        const accountsCap = await paymentAccountsCap(ctx.organizationId);
+        await assertPaymentAccountRoom(
+            prisma,
+            accountsCap,
+            ctx.organizationId,
+            provider,
+        );
+
         // Taking money online starts here, and every payment it takes is
         // invoiced: the business details before the keys are kept (DEC-068).
         await assertBusinessDetails(prisma, ctx.organizationId);
@@ -697,62 +713,82 @@ export class PaymentsService {
             }),
         );
 
+        const save = async (tx: Prisma.TransactionClient) => {
+            if (accountsCap) {
+                // Two connects at once can't both take the last place.
+                await holdXactLock(
+                    tx,
+                    `plan-meter:${ctx.organizationId}:paymentAccounts`,
+                );
+                await assertPaymentAccountRoom(
+                    tx,
+                    accountsCap,
+                    ctx.organizationId,
+                    provider,
+                );
+            }
+            const before = await tx.merchantPaymentProvider.findUnique({
+                where: {
+                    organizationId_provider: {
+                        organizationId: ctx.organizationId,
+                        provider,
+                    },
+                },
+                select: { attentionAt: true },
+            });
+            const saved = await tx.merchantPaymentProvider.upsert({
+                where: {
+                    organizationId_provider: {
+                        organizationId: ctx.organizationId,
+                        provider,
+                    },
+                },
+                create: {
+                    organizationId: ctx.organizationId,
+                    provider,
+                    status: "CONNECTED",
+                    publicKey,
+                    ...checkoutStyle,
+                    encryptedCredentials: sealed.ciphertext,
+                    credentialsIv: sealed.iv,
+                    credentialsAuthTag: sealed.authTag,
+                },
+                update: {
+                    status: "CONNECTED",
+                    publicKey,
+                    ...checkoutStyle,
+                    encryptedCredentials: sealed.ciphertext,
+                    credentialsIv: sealed.iv,
+                    credentialsAuthTag: sealed.authTag,
+                    // Keys that just passed the check need no attention.
+                    ...NO_ATTENTION,
+                },
+            });
+            // They end a refusal the team was told of (#555); whoever
+            // entered them sees it here, so isn't emailed.
+            if (before?.attentionAt) {
+                await queueProviderBack(
+                    tx,
+                    saved,
+                    "PAYMENTS",
+                    new Date(),
+                    ctx.userId,
+                );
+            }
+            return saved;
+        };
+
         // The plan's integrations cap (U13): a new connection is checked;
-        // changing the keys of a connected one adds nothing.
+        // changing the keys of a connected one adds nothing. With no
+        // integrations row the meter writes on the bare client, so the
+        // accounts cap takes its own transaction for its lock.
         const row = await planMeter.withRoom(
             ctx.organizationId,
             "integrations",
-            async (tx) => {
-                const before = await tx.merchantPaymentProvider.findUnique({
-                    where: {
-                        organizationId_provider: {
-                            organizationId: ctx.organizationId,
-                            provider,
-                        },
-                    },
-                    select: { attentionAt: true },
-                });
-                const saved = await tx.merchantPaymentProvider.upsert({
-                    where: {
-                        organizationId_provider: {
-                            organizationId: ctx.organizationId,
-                            provider,
-                        },
-                    },
-                    create: {
-                        organizationId: ctx.organizationId,
-                        provider,
-                        status: "CONNECTED",
-                        publicKey,
-                        ...checkoutStyle,
-                        encryptedCredentials: sealed.ciphertext,
-                        credentialsIv: sealed.iv,
-                        credentialsAuthTag: sealed.authTag,
-                    },
-                    update: {
-                        status: "CONNECTED",
-                        publicKey,
-                        ...checkoutStyle,
-                        encryptedCredentials: sealed.ciphertext,
-                        credentialsIv: sealed.iv,
-                        credentialsAuthTag: sealed.authTag,
-                        // Keys that just passed the check need no attention.
-                        ...NO_ATTENTION,
-                    },
-                });
-                // They end a refusal the team was told of (#555); whoever
-                // entered them sees it here, so isn't emailed.
-                if (before?.attentionAt) {
-                    await queueProviderBack(
-                        tx,
-                        saved,
-                        "PAYMENTS",
-                        new Date(),
-                        ctx.userId,
-                    );
-                }
-                return saved;
-            },
+            (db) =>
+                accountsCap && db === prisma
+                    ? prisma.$transaction((tx) => save(tx))
+                    : save(db),
             {
                 addingIn: async (tx) =>
                     everyPlan ||

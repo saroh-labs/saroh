@@ -368,6 +368,20 @@ const input: CatalogInput = {
             },
         },
         {
+            // One payment account at a time on Free (DEC-091): hidden from
+            // the pricing table, as Google accounts are.
+            id: "payment-accounts",
+            name: "Payment accounts",
+            group: "money",
+            pricing: "hidden",
+            what: "How many payment accounts the business can have connected at once.",
+            cells: {
+                free: C("1", "", 1),
+                grow: C("Included"),
+                pro: C("Included"),
+            },
+        },
+        {
             // A cap on each person, not the business (DEC-233). Hidden from
             // the pricing table; the published catalogue sets each plan's.
             id: "google-accounts",

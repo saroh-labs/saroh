@@ -1118,7 +1118,9 @@ describe.each([undefined, "quiet"] as const)(
                     "That time has gone. Here's what's left.",
                 ),
             ).toBeVisible();
-            expect(here().get("step")).toBe("when");
+            // The address follows in the flow's effect, a tick after the
+            // notice is drawn: waited for, as every step change here is.
+            await waitFor(() => expect(here().get("step")).toBe("when"));
             expect(
                 screen.getByRole("radio", { name: /8:00 am/ }),
             ).toHaveAttribute("aria-checked", "false");

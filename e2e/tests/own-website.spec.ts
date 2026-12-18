@@ -78,11 +78,16 @@ test("the owner turns Use my own website on and off, and the site follows", asyn
     await served().toBe(404);
 
     // Off again: served again, and the status no longer says it isn't.
+    // On phone the "on" toast and the fixed bottom nav sit over the row, so
+    // wait the toast out and open the sheet from the keyboard.
+    await expect(page.getByText("This site is off.")).toBeHidden({
+        timeout: 15_000,
+    });
     await page
         .getByRole("button", {
             name: "Change whether you use your own website",
         })
-        .click();
+        .press("Enter");
     await sheet.getByRole("switch", { name: "Use my own website" }).click();
     await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
