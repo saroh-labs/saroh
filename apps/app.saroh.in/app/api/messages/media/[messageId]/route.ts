@@ -35,7 +35,9 @@ export async function GET(
             "cache-control": "no-store",
             "x-content-type-options": "nosniff",
             // A customer's file opened inline (a PDF) runs nothing on app.saroh.in.
-            "content-security-policy": "default-src 'none'; sandbox",
+            "content-security-policy": ["default-src 'none'", "sandbox"].join(
+                "; ",
+            ),
         },
     });
 }
