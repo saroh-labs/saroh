@@ -391,6 +391,8 @@ export class WaGraphClient implements WaGraphPort {
         try {
             res = await this.fetchFn(url, {
                 headers: { Authorization: `Bearer ${token}` },
+                // A redirect would carry the token past the host check above.
+                redirect: "error",
                 signal: AbortSignal.timeout(60_000),
             });
         } catch (error) {

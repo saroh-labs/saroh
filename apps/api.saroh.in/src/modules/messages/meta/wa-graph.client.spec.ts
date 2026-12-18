@@ -120,6 +120,15 @@ describe("WaGraphClient (DEC-306)", () => {
         expect(f.calls).toHaveLength(0);
     });
 
+    it("never follows a redirect off Meta's file host with the token", async () => {
+        const f = fakeFetch({ body: "file" });
+        await new WaGraphClient(null, BASE, f.fn).fetchMedia(
+            "https://lookaside.fbsbx.com/whatsapp/x",
+            "tok",
+        );
+        expect(f.calls[0].init.redirect).toBe("error");
+    });
+
     it("refuses the code exchange with a 503 while Embedded Signup isn't set up", async () => {
         await expect(
             new WaGraphClient(null, BASE).exchangeCode("c"),
