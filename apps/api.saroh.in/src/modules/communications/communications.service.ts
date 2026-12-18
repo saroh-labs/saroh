@@ -15,6 +15,7 @@ import type {
     Prisma,
 } from "@saroh/database";
 import { prisma } from "@saroh/database";
+import { isEmail } from "class-validator";
 
 import type { ProviderAttention } from "../../common/providers/provider-attention";
 import {
@@ -313,6 +314,15 @@ export class CommunicationsService {
             throw new BadRequestException(
                 `Unsupported provider "${input.provider}" for channel "${channel}"`,
             );
+        }
+
+        // An email service with no address to send from refuses every send.
+        if (channel === "EMAIL" && !isEmail(input.fromAddress ?? "")) {
+            throw new BadRequestException({
+                message:
+                    "Add the address your emails go from, on the domain your email service has verified, like hello@yourbusiness.com.",
+                field: "fromAddress",
+            });
         }
 
         const credentials = this.normalizeCredentials(input.credentials);

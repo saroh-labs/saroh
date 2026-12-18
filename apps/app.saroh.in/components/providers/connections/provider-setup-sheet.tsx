@@ -84,6 +84,9 @@ const CHANNELS: Record<
             hint?: string;
         }[];
         fromLabel: string;
+        /** No send goes without it (an email address). */
+        fromRequired?: boolean;
+        fromHint?: string;
         /** What the provider asks of the business before it can send. */
         setup?: string;
     }
@@ -99,6 +102,10 @@ const CHANNELS: Record<
         // could read "connected" and never send (review 04 H1).
         fields: [{ key: "apiKey", label: "API key", secret: true }],
         fromLabel: "Send from",
+        fromRequired: true,
+        fromHint:
+            "An address on that domain, like hello@yourbusiness.com. Customers see your emails come from it.",
+        setup: "Your own account with the email service. Add your domain there and put the DNS records it shows you where your domain is managed. Once it says the domain is verified, make an API key and paste it here.",
     },
     WHATSAPP: {
         label: "WhatsApp",
@@ -907,9 +914,10 @@ function MessagingForm({
         setTried(false);
     }
 
-    const missing = spec.fields.some(
-        (f) => !f.optional && !(values[f.key] ?? "").trim(),
-    );
+    const fromMissing = !!spec.fromRequired && !fromAddress.trim();
+    const missing =
+        fromMissing ||
+        spec.fields.some((f) => !f.optional && !(values[f.key] ?? "").trim());
 
     async function submit() {
         setTried(true);
@@ -1028,8 +1036,12 @@ function MessagingForm({
                     label={spec.fromLabel}
                     value={fromAddress}
                     onChange={setFromAddress}
-                    optional
-                    hint="What recipients see it come from. Not a secret."
+                    invalid={tried && fromMissing}
+                    optional={!spec.fromRequired}
+                    hint={
+                        spec.fromHint ??
+                        "What recipients see it come from. Not a secret."
+                    }
                 />
             </FormSheetBody>
             <FormSheetFoot
@@ -1046,7 +1058,9 @@ function MessagingForm({
                             role="alert"
                             className="text-[12.5px] font-medium text-destructive-subtle-foreground"
                         >
-                            Fill in every key to connect.
+                            {fromMissing
+                                ? `Fill in every key and ${spec.fromLabel} to connect.`
+                                : "Fill in every key to connect."}
                         </p>
                     ) : null
                 }

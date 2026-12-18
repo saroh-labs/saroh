@@ -22,7 +22,7 @@ import {
 import { commsProviderName } from "@/lib/providers/rows";
 
 export const NO_SERVICE_NOTE =
-    "These emails reach your customers once you connect an email service. Saroh still sends their sign-in codes";
+    "These emails reach your customers once you connect an email service. Saroh still sends their sign-in codes.";
 
 /** Connect, opening the email service sheet in place (read-first, no redirect). */
 export function ConnectEmailService() {

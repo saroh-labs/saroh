@@ -183,6 +183,25 @@ describe("CommunicationsService.connectProvider", () => {
         expect(providerUpsert).not.toHaveBeenCalled();
     });
 
+    it("refuses an email service with no address to send from: 400 under it, nothing stored", async () => {
+        const service = new CommunicationsService();
+        for (const fromAddress of [undefined, "", "not-an-address"]) {
+            const err = await service
+                .connectProvider(ctx(), {
+                    channel: "EMAIL",
+                    provider: "RESEND",
+                    ...(fromAddress === undefined ? {} : { fromAddress }),
+                    credentials: { apiKey: SECRET },
+                })
+                .catch((e: unknown) => e);
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                field: "fromAddress",
+            });
+        }
+        expect(providerUpsert).not.toHaveBeenCalled();
+    });
+
     it("refuses a relay address, which would skip the key check (04 S12)", async () => {
         const service = new CommunicationsService();
         await expect(

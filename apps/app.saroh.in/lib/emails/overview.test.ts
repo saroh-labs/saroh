@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { EmailRow } from "./queries";
 
-import { emailsOn, reportsLine } from "./overview";
+import { emailsOn, firstRunSteps, reportsLine } from "./overview";
 
 const row = (over: Partial<EmailRow>): EmailRow => ({
     key: "k",
@@ -45,5 +45,47 @@ describe("Emails › Overview", () => {
             /Add Resend's webhook/,
         );
         expect(reportsLine(true, { url: "https://x", on: true })).toBeNull();
+    });
+
+    it("says when reports are set up but none came back", () => {
+        const counts = (sent: number, delivered: number) => ({
+            sent,
+            delivered,
+            bounced: 0,
+            failed: 0,
+            notSent: 0,
+        });
+        const on = { url: "https://x", on: true };
+        expect(reportsLine(true, on, counts(3, 0))).toMatch(
+            /No delivery reports have come/,
+        );
+        expect(reportsLine(true, on, counts(3, 2))).toBeNull();
+        expect(reportsLine(true, on, counts(0, 0))).toBeNull();
+    });
+});
+
+describe("Emails › Overview's first-run steps", () => {
+    const off = { provider: { connected: false, key: null } };
+    const resend = { provider: { connected: true, key: "RESEND" } };
+
+    it("starts with the email service and the Look, nothing done", () => {
+        const rows = firstRunSteps(off, { reports: null });
+        expect(rows.map((r) => [r.key, r.done])).toEqual([
+            ["service", false],
+            ["look", false],
+        ]);
+        expect(rows[0]?.action?.href).toBe("/emails/sender#email-service");
+    });
+
+    it("adds delivery reports with Resend, done once they come", () => {
+        const rows = firstRunSteps(resend, {
+            reports: { url: "https://api.example.com/r", on: true },
+            lookPublished: true,
+        });
+        expect(rows.map((r) => [r.key, r.done])).toEqual([
+            ["service", true],
+            ["look", true],
+            ["reports", true],
+        ]);
     });
 });

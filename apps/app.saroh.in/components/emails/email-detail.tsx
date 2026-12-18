@@ -5,13 +5,14 @@ import { FailedState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { OptionSelect } from "@saroh/ui/option-select";
+import { Switch } from "@saroh/ui/switch";
 import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
-import { allRows } from "@/lib/emails/list";
+import { allRows, mayFlip } from "@/lib/emails/list";
 import { startingLook } from "@/lib/emails/look-form";
 import {
     lookOnlyWords,
@@ -31,6 +32,7 @@ import { ConnectEmailService } from "./emails-header";
 import { RecentSends } from "./recent-sends";
 import { SendTestDialog } from "./send-test-dialog";
 import { SubjectLine } from "./subject-line";
+import { useEmailSwitch } from "./use-email-switch";
 
 /**
  * One email (EMV-E Detail, phone first; the desk's ⋯ holds the same):
@@ -51,6 +53,7 @@ export function EmailDetailScreen({
     const [confirming, setConfirming] = useState(false);
     const [chosen, setChosen] = useState<string | null>(null);
     const [testing, setTesting] = useState(false);
+    const switches = useEmailSwitch();
 
     const failed = list.isError || detail.isError;
     if (failed && !(list.data && detail.data)) {
@@ -90,7 +93,12 @@ export function EmailDetailScreen({
     );
     const subject = subjectWithLabels(message);
     const canChange = list.data.canChange;
-    const sends = row.switch ? (row.switch.on ? "On" : "Off") : "Always on";
+    const sends = row.switch
+        ? switches.shownOn(row)
+            ? "On"
+            : "Off"
+        : // Why it has no switch (DEC-305): the customer asked for it.
+          "Always on · your customers need these";
     const ownWords = message.published !== null || message.draft !== null;
 
     return (
@@ -139,9 +147,25 @@ export function EmailDetailScreen({
             ) : null}
             <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
                 <Fact term="Sends">
-                    {row.sentBy === "saroh"
-                        ? `${sends} · sent by Saroh`
-                        : sends}
+                    {/* Switched here too, as in the list: no trip back to it. */}
+                    <span className="flex items-center justify-between gap-3">
+                        {row.sentBy === "saroh"
+                            ? `${sends} · sent by Saroh`
+                            : sends}
+                        {row.switch && canChange ? (
+                            <Switch
+                                aria-label={`${row.label} on`}
+                                checked={switches.shownOn(row)}
+                                disabled={
+                                    !mayFlip(row, canChange) ||
+                                    switches.saving(row)
+                                }
+                                onCheckedChange={(on) =>
+                                    void switches.flip(row, on)
+                                }
+                            />
+                        ) : null}
+                    </span>
                 </Fact>
                 <Fact term="Goes when">{row.goesWhen}</Fact>
                 {stoppedLine(detail.data.stopped) ? (

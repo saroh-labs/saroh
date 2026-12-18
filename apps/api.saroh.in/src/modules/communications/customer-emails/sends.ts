@@ -1,5 +1,7 @@
 import { prisma } from "@saroh/database";
 
+import { STOPPED } from "../email-stop";
+
 import type { EmailRowDef, MessageKey } from "./kinds";
 
 /**
@@ -85,7 +87,15 @@ export function sendStatus(
 export function sendReason(
     status: SendStatus,
     error: string | null,
+    suppressReason?: string | null,
 ): string | null {
+    if (status === "SUPPRESSED") {
+        if (suppressReason === STOPPED)
+            return "They stopped these emails with the link in an earlier one.";
+        if (suppressReason === "CONSENT_REVOKED")
+            return "They turned off emails from you.";
+        return null;
+    }
     if (status === "BOUNCED") {
         return error === "bounced:transient"
             ? "Their mailbox didn't take it this time (full or busy)."
@@ -158,6 +168,7 @@ export async function readSends(
             toAddress: true,
             template: true,
             status: true,
+            suppressReason: true,
             deliveries: LATEST_DELIVERY,
         },
     });
@@ -176,7 +187,11 @@ export async function readSends(
                 to: m.toAddress,
                 message: labelOf.get(m.template ?? "") ?? row.label,
                 status,
-                reason: sendReason(status, latest?.error ?? null),
+                reason: sendReason(
+                    status,
+                    latest?.error ?? null,
+                    m.suppressReason,
+                ),
             };
         }),
         next: found.length > PAGE ? (page[page.length - 1]?.id ?? null) : null,
