@@ -29,8 +29,9 @@
  * `NEXT_PUBLIC_EDITION=GLOBAL`; saroh.in's images and manifest aren't touched.
  * Then `pnpm --filter tech shots:sizes --force`.
  *
- * Read-only: it only navigates, sets page-local UI state and types into
- * forms it never submits. It never saves.
+ * Read-only but for one step: it navigates, sets page-local UI state and
+ * types into forms it never submits. `siteSignIn` signs a made-up customer
+ * in on a booking page (the stack's fake code transport); nothing is booked.
  * The seed moves with the calendar, so re-seed before a run for "today" to
  * look like today.
  */
@@ -44,6 +45,7 @@ import { chromium } from "@playwright/test";
 
 import { CAPTURED } from "../../apps/saroh.in/content/shots.captured";
 import { urls } from "../playwright.config";
+import { lastCode } from "../tests/site-codes";
 import type { Business, Role, Shot } from "./shots.config";
 import { BUSINESSES, ROLES, SHOTS } from "./shots.config";
 import { GLOBAL_SHOTS, morningZone } from "./shots.global";
@@ -324,6 +326,25 @@ async function capture(
             await page.locator(step.click).first().click();
         } else if ("fill" in step) {
             await page.locator(step.fill).first().fill(step.value);
+        } else if ("siteSignIn" in step) {
+            const before = lastCode(step.siteSignIn);
+            const name = page.getByLabel("Your name").filter({ visible: true });
+            if (await name.count()) await name.first().fill("Asha Rao");
+            const email = page.getByLabel("Email", { exact: true });
+            await email.fill(step.siteSignIn);
+            await email.press("Tab");
+            let code: string | null = null;
+            for (let i = 0; i < 30 && (!code || code === before); i++) {
+                await page.waitForTimeout(500);
+                code = lastCode(step.siteSignIn);
+            }
+            if (!code || code === before)
+                throw new Error(`${shot.key}: no sign-in code came`);
+            await page.getByLabel("Code", { exact: true }).fill(code);
+            await page
+                .getByText(/^Booking as /)
+                .filter({ visible: true })
+                .waitFor();
         } else if ("scrollTop" in step) {
             await page
                 .locator(step.scrollTop)

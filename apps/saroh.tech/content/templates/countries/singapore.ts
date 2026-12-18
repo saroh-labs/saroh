@@ -11,7 +11,7 @@ const RESPONSIBILITIES = {
 const CHECKED = "2026-11-02";
 
 export const singapore: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in Singapore dollars, with the words Tax Invoice and a 9% GST line for registered businesses. Check the source links on this page before you rely on them.",
     paper: "a4",
     dateLocale: "en-GB",

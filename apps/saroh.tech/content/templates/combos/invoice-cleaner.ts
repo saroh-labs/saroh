@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceCleaner: Combo = {
     document: "invoice",
     trade: "cleaner",
-    reviewed: false,
+    reviewed: true,
     lede: "Set up for cleaning work: weekly visits, one-off deep cleans, ovens and windows, supplies, all with the property address at the top. Fill it online, or download the file.",
     example: { number: "INV-0102" },
     tips: [

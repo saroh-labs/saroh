@@ -11,7 +11,7 @@ const RECORDS = {
 const CHECKED = "2026-11-02";
 
 export const us: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in US dollars, on Letter paper, with a sales tax line you set by state. Check the source links on this page before you rely on them.",
     paper: "letter",
     dateLocale: "en-US",

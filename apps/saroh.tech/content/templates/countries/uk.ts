@@ -11,7 +11,7 @@ const INVOICES = {
 const CHECKED = "2026-11-02";
 
 export const uk: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in pounds, with the VAT line set up and the fields GOV.UK lists. Check the source links on this page before you rely on them.",
     paper: "a4",
     dateLocale: "en-GB",
