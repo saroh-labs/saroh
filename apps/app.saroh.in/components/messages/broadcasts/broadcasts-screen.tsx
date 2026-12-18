@@ -66,7 +66,10 @@ export function BroadcastsScreen() {
 
 function BroadcastsList({ view }: { view: BroadcastsView }) {
     const [filter, setFilter] = useState<Filter>("sent");
-    if (!view.channel) return <ConnectWhatsAppFirst />;
+    if (!view.channel)
+        return (
+            <ConnectWhatsAppFirst description="Broadcasts go from your WhatsApp number. Connect it, get a template approved, then send it to the customers who said yes." />
+        );
     const count = (f: Filter) =>
         view.broadcasts.filter((b) => inFilter(b, f)).length;
     const shown = view.broadcasts.filter((b) => inFilter(b, filter));

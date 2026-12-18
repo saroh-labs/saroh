@@ -116,6 +116,8 @@ function Chat({
     const [busy, setBusy] = useState(false);
     const now = new Date();
     const webchat = c.channel === "WEBCHAT";
+    // A no is honoured inside the 24 hours too (the API refuses any send).
+    const stopped = c.consent === "REVOKED";
     const left = windowLeft(c.windowClosesAt, now);
     const firstName = c.name.split(/\s+/)[0] ?? c.name;
 
@@ -212,7 +214,17 @@ function Chat({
             </header>
             <Messages c={c} zone={zone} firstName={firstName} />
             <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
-                {webchat ? null : left ? (
+                {webchat ? null : stopped ? (
+                    <Notice tone="neutral">
+                        <span data-ph-unmask="">
+                            <b className="font-semibold">{firstName}</b> asked
+                            for no WhatsApp messages from you, so nothing can go
+                            to them here. Notes for your team still work. If
+                            they change their mind, turn WhatsApp back on in
+                            their customer page.
+                        </span>
+                    </Notice>
+                ) : left ? (
                     <p
                         data-ph-unmask=""
                         className="text-[12.5px] text-muted-foreground"
@@ -238,8 +250,8 @@ function Chat({
                 {c.canWrite ? (
                     <Composer
                         conversation={c}
-                        windowOpen={webchat || left !== null}
-                        templates={!webchat}
+                        windowOpen={webchat || (left !== null && !stopped)}
+                        templates={!webchat && !stopped}
                         firstName={firstName}
                         onSent={changed}
                     />

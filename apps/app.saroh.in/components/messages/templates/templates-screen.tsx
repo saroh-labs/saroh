@@ -73,13 +73,17 @@ export function TemplatesScreen() {
 }
 
 /** No WhatsApp number yet: the one way on. */
-export function ConnectWhatsAppFirst() {
+export function ConnectWhatsAppFirst({
+    description = "Templates belong to your WhatsApp number. Connect it, then make templates here or bring in the ones you have.",
+}: {
+    description?: string;
+}) {
     return (
         <EmptyState
             data-ph-unmask=""
             size="panel"
             title="Connect WhatsApp first"
-            description="Templates belong to your WhatsApp number. Connect it, then make templates here or bring in the ones you have."
+            description={description}
             action={
                 <Button asChild>
                     <IntentLink href="/messages/channels/whatsapp">

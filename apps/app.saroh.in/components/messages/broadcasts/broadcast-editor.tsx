@@ -77,7 +77,10 @@ function tomorrowAtTen(): { day: Date; time: string } {
 export function BroadcastEditor({ draft }: { draft?: BroadcastDetail }) {
     const list = useBroadcasts();
     if (list.data) {
-        if (!list.data.channel) return <ConnectWhatsAppFirst />;
+        if (!list.data.channel)
+            return (
+                <ConnectWhatsAppFirst description="Broadcasts go from your WhatsApp number. Connect it, get a template approved, then send it to the customers who said yes." />
+            );
         return <Editor view={list.data} draft={draft} />;
     }
     if (list.isError) {

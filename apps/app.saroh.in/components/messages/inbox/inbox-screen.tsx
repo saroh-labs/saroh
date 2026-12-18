@@ -9,7 +9,6 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
-import { MessagesEmpty } from "@/components/messages/messages-empty";
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { formatRelative } from "@/lib/format/datetime";
 import type { InboxPage, InboxRow } from "@/lib/messages/inbox";
@@ -20,6 +19,7 @@ import { useMessagesChannels } from "@/lib/messages/use-channels";
 import { useOrgId } from "@/lib/query/org";
 
 import { ConversationPane } from "./conversation-pane";
+import { GettingStarted } from "./getting-started";
 import { SiteThreadPane } from "./site-thread-pane";
 
 type View = "open" | "mine" | "unassigned" | "done";
@@ -99,7 +99,9 @@ export function InboxScreen() {
     const page = list.data;
     const firstVisit =
         view === "open" && channel === "any" && page.rows.length === 0;
-    if (firstVisit && !page.connected) return <MessagesEmpty section="inbox" />;
+    // No number yet: the way from connecting to a first message.
+    if (firstVisit && !page.connected)
+        return <GettingStarted connected={false} />;
     const row = page.rows.find((r) => rowKey(r) === open) ?? null;
     // Only a chat that opens hides the list on a phone; a stale ?chat= keeps it.
     const opened =
@@ -162,7 +164,10 @@ export function InboxScreen() {
             </section>
             <section
                 aria-label="Conversation"
-                className={cn("min-w-0", opened ? null : "max-[1099px]:hidden")}
+                className={cn(
+                    "min-w-0",
+                    opened || firstVisit ? null : "max-[1099px]:hidden",
+                )}
             >
                 {row?.kind === "SITE" && row.contactId ? (
                     <SiteThreadPane
@@ -179,6 +184,9 @@ export function InboxScreen() {
                         unread={row?.unread ?? false}
                         onBack={() => choose(null)}
                     />
+                ) : firstVisit ? (
+                    // Connected, nothing open yet: the next steps, not a blank pane.
+                    <GettingStarted connected />
                 ) : (
                     <EmptyState
                         data-ph-unmask=""
