@@ -11746,6 +11746,8 @@ model WhatsAppNotice {
   templateId String
   template   WhatsAppTemplate @relation(fields: [templateId, organizationId], references: [id, organizationId], onDelete: Cascade)
   enabled    Boolean          @default(true)
+  // What fills each of the template's blanks: "body.1" -> "first_name".
+  variables  Json             @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

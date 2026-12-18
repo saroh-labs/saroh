@@ -16,9 +16,13 @@ import {
 } from "./webhook/inbox-retention.job";
 
 import { CapabilitiesModule } from "../capabilities/capabilities.module";
+import { CommunicationsModule } from "../communications/communications.module";
 import { OrganizationContextModule } from "../organizations/organization-context.module";
+import { AutomaticMessagesController } from "./automatic/automatic.controller";
+import { AutomaticMessagesService } from "./automatic/automatic.service";
 import { ConversationLinkController } from "./inbox/conversation-link.controller";
 import { ConversationLinkService } from "./inbox/conversation-link.service";
+import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "./send/send.handler";
 import { MessagesSettingsController } from "./settings/messages-settings.controller";
 import { MessagesSettingsService } from "./settings/messages-settings.service";
 import { TemplatesController } from "./templates/templates.controller";
@@ -36,11 +40,18 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
  * arrive with their units.
  */
 @Module({
-    imports: [JobsModule, OrganizationContextModule, CapabilitiesModule],
+    imports: [
+        JobsModule,
+        OrganizationContextModule,
+        CapabilitiesModule,
+        // Emails' rows, for Automatic messages (U7).
+        CommunicationsModule,
+    ],
     controllers: [
         TemplatesController,
         WhatsAppConnectController,
         MessagesSettingsController,
+        AutomaticMessagesController,
         ConversationLinkController,
     ],
     providers: [
@@ -51,6 +62,8 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         ConversationLinkService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
+        AutomaticMessagesService,
+        MessagesSendHandler,
     ],
     exports: [WA_GRAPH],
 })
@@ -61,11 +74,13 @@ export class MessagesModule implements OnModuleInit, OnModuleDestroy {
         private readonly registry: JobHandlerRegistry,
         private readonly apply: MessagesWebhookApplyHandler,
         private readonly retention: InboxRetentionJob,
+        private readonly send: MessagesSendHandler,
     ) {}
 
     async onModuleInit(): Promise<void> {
         this.registry.register(MESSAGES_WEBHOOK_TYPE, this.apply.handle);
         this.registry.register(INBOX_RETENTION_TYPE, this.retention.handle);
+        this.registry.register(MESSAGES_SEND_TYPE, this.send.handle);
         if (env.NODE_ENV === "test") return;
         await this.retention.ensureScheduled();
         this.chainCheck = setInterval(() => {

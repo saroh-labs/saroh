@@ -84,6 +84,7 @@ export const RQ_ROUTES: readonly string[] = [
     "/emails/[key]",
     "/messages/channels",
     "/messages/channels/whatsapp",
+    "/messages/automatic",
     "/messages/settings/opt-in",
     "/messages/settings/quick-replies",
     "/messages/settings/team",

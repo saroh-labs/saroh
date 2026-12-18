@@ -8,6 +8,7 @@ import { emailRoute } from "../communications/email-route";
 import { noticeOn } from "../communications/notice-settings";
 import { isNoticeTemplate } from "../communications/transactional";
 import { resolveContact } from "../customer-workspace/resolve-contact";
+import { queueWhatsAppNotice } from "../messages/automatic/whatsapp-notice";
 import type { CustomerNotifyPayload } from "./customer-notify-queue";
 import { CUSTOMER_NOTIFY_TYPE } from "./customer-notify-queue";
 import { noticeLink } from "./notice-link";
@@ -78,7 +79,10 @@ const NOTHING: NoticeOutcome = {
  *     so the path's "connect an email provider" 409 can never roll this
  *     transaction back.
  *
- * Nothing goes by SMS or WhatsApp: there is no verified phone this round.
+ *  5. WhatsApp too, when the business turned it on for this kind in
+ *     Automatic messages (`messages/automatic/whatsapp-notice.ts`): an
+ *     approved template, the contact's phone and their WhatsApp consent.
+ *     The email above is untouched by it.
  */
 @Injectable()
 export class CustomerNotifyService {
@@ -226,6 +230,27 @@ export class CustomerNotifyService {
             );
             messageId = queued.id;
         }
+
+        // WhatsApp beside the email (WA5, U7): only where the business
+        // turned it on for this kind and the customer said yes to it.
+        await queueWhatsAppNotice(tx, {
+            organizationId,
+            kind: payload.kind,
+            eventKey: payload.eventKey,
+            contactId: contact.id,
+            names: definition.names(subject.vars),
+            sentence: definition.sentence(subject.vars),
+            vars: subject.vars,
+            link: () =>
+                noticeLink(tx, organizationId, {
+                    kind: payload.kind,
+                    contactId: contact.id,
+                    orderId: subject.orderId,
+                    bookingId: subject.bookingId,
+                    serviceId: subject.serviceId,
+                }),
+            now,
+        });
 
         await tx.customerNotice.update({
             where: {
