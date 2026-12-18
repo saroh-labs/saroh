@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceAustralia: Combo = {
     document: "invoice",
     country: "australia",
-    reviewed: false,
+    reviewed: true,
     lede: "An Australian tax invoice in dollars with your ABN and a GST line. If you aren't registered for GST, change the heading to Invoice and take the GST line out.",
     example: { heading: "Tax invoice", number: "INV-0304" },
     tips: [

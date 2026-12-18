@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoicePhotographer: Combo = {
     document: "invoice",
     trade: "photographer",
-    reviewed: false,
+    reviewed: true,
     lede: "Built for shoots: hours of coverage, edited images, extras, travel and the booking deposit you already took. Fill it online, or download the file.",
     example: {
         due: "2026-03-28",

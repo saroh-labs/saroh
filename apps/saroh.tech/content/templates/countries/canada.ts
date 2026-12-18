@@ -15,7 +15,7 @@ const CALCULATOR = {
 const CHECKED = "2026-11-02";
 
 export const canada: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in Canadian dollars, with the GST or HST line set by province and a place for your registration number. Check the source links on this page before you rely on them.",
     paper: "letter",
     dateLocale: "en-GB",

@@ -16,7 +16,7 @@ const REGISTER = {
 const CHECKED = "2026-11-04";
 
 export const australia: CountryData = {
-    reviewed: false,
+    reviewed: true,
     lede: "Invoices and quotes in Australian dollars, with your ABN and a GST line ready. Check the source links on this page before you rely on them.",
     paper: "a4",
     dateLocale: "en-GB",

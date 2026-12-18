@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoicePersonalTrainer: Combo = {
     document: "invoice",
     trade: "personal-trainer",
-    reviewed: false,
+    reviewed: true,
     lede: "Bill the sessions you ran, the programme you wrote and the month of online coaching, each on its own line. Fill it online, or download the file.",
     example: { number: "INV-0001", issued: "2026-03-28", due: "2026-04-11" },
     tips: [
