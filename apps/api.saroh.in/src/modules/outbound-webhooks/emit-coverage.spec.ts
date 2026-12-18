@@ -71,6 +71,7 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
         "customer-workspace/ensure-contact.ts",
         "enquiry/enquiry.service.ts",
         "leads/leads.service.ts",
+        "messages/inbox/conversation-link.service.ts",
         "orders/walk-in-customer.ts",
         "public-api/storefront.service.ts",
         "site-accounts/account-linking.service.ts",
