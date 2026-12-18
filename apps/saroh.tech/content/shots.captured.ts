@@ -93,7 +93,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/t-invoice.webp",
         alt: "An invoice made from an order at Thistlewick Bakery (demo bakery), in dollars, paid in full by card",
         width: 1424,
-        height: 966,
+        height: 888,
     },
     "r-money": {
         src: "/shots/v2/r-money.webp",
@@ -140,8 +140,8 @@ export const CAPTURED: Record<
     "l-book": {
         src: "/shots/v2/l-book.webp",
         alt: "The booking page of Larkspur & Vane (demo salon): services with prices in pounds",
-        width: 2184,
-        height: 966,
+        width: 2880,
+        height: 2024,
     },
     "l-team": {
         src: "/shots/v2/l-team.webp",
@@ -183,7 +183,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/g-home.webp",
         alt: "Home at Ironvale Fitness (demo gym): today's sessions and overdue invoices",
         width: 2316,
-        height: 938,
+        height: 806,
     },
     "g-bookings": {
         src: "/shots/v2/g-bookings.webp",
@@ -224,8 +224,8 @@ export const CAPTURED: Record<
     "g-site-train": {
         src: "/shots/v2/g-site-train.webp",
         alt: "Classes and coaching on the site of Ironvale Fitness (demo gym): its sessions and classes with their prices, read from Saroh",
-        width: 1536,
-        height: 1516,
+        width: 2200,
+        height: 1750,
     },
     "g-site": {
         src: "/shots/v2/g-site.webp",
@@ -297,7 +297,7 @@ export const CAPTURED: Record<
         src: "/shots/v2/d-home.webp",
         alt: "Home at Wrenfield Dental (demo clinic): today's patients, overdue invoices and a patient's note from the booking page",
         width: 2316,
-        height: 1424,
+        height: 1556,
     },
     "d-order": {
         src: "/shots/v2/d-order.webp",
@@ -314,8 +314,8 @@ export const CAPTURED: Record<
     "d-book": {
         src: "/shots/v2/d-book.webp",
         alt: "The booking page of Wrenfield Dental (demo clinic), with check-ups, a root canal over three visits and a video consultation",
-        width: 2184,
-        height: 966,
+        width: 2880,
+        height: 2194,
     },
     "d-billing": {
         src: "/shots/v2/d-billing.webp",

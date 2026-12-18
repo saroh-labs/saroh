@@ -131,6 +131,8 @@ const RULES: Rule[] = [
             `${MK}/nav/marketing-footer.tsx`,
         ],
         allow: {
+            "components/story/story-page.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
             "packages/marketing/src/home/fold.tsx":
                 "the landing's phone folds (DEC-221): CroppedCard's fold with no screen to crop; the questions themselves are FaqItems",
             "packages/marketing/src/how-it-works/how-it-works-page.tsx":
@@ -241,14 +243,30 @@ const RULES: Rule[] = [
         name: "a page title is PageTitle, its size a token (V6, A7)",
         pattern: /text-\[clamp\(/,
         home: [`${MK}/sections/page-title.tsx`],
-        allow: {},
+        allow: {
+            "packages/marketing/src/story/gym-story.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "packages/marketing/src/story/story-body.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "packages/marketing/src/story/story-hero.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "packages/marketing/src/story/parts.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "components/story/story-page.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+            "components/story/claim-name.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+        },
         files: SITE,
     },
     {
         name: "a reading column is Container width (V7, A23)",
         pattern: /max-w-\[(?:720|760|768|860|900)px\]/,
         home: [`${MK}/layout/container.tsx`],
-        allow: {},
+        allow: {
+            "packages/marketing/src/story/parts.tsx":
+                "the story boards' own sizes and folds (owner 12 and 13 Dec 2026): the build matches the boards",
+        },
         files: SITE,
     },
     {

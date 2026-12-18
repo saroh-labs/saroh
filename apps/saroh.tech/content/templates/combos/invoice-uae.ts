@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceUae: Combo = {
     document: "invoice",
     country: "uae",
-    reviewed: false,
+    reviewed: true,
     lede: "A UAE tax invoice in dirhams with the words Tax Invoice at the top, your TRN and a 5% VAT line, following Article 59 of the Executive Regulation.",
     example: {
         heading: "Tax Invoice",

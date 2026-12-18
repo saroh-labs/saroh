@@ -47,13 +47,19 @@ export interface ConnectLocks {
      * only that row's room is asked (UX-017). Absent: as `payments`.
      */
     paymentsAgain?: ConnectLock | null;
+    /**
+     * The plan's cap on payment accounts connected at once (DEC-091: Free
+     * connects one) and what a provider row says once it is reached; the
+     * rows count the connected ones (`buildProvidersView`). Absent: no cap.
+     */
+    paymentAccounts?: { limit: number; lock: ConnectLock } | null;
 }
 
 const NONE: ConnectLocks = { payments: null, messaging: null };
 
 function lockFor(
     access: BillingAccessView,
-    moduleId: "payments" | "integrations",
+    moduleId: "payments" | "integrations" | "payment-accounts",
 ): ConnectLock {
     const row = accessRow(access, moduleId);
     const up = row?.upgradeTo ?? null;
@@ -104,7 +110,24 @@ export function connectLocksOf(
     const payments = !takesOnlinePayment(access)
         ? lockFor(access, "payments")
         : again;
-    return { payments, messaging, paymentsAgain: again };
+    const accounts = accessRow(access, "payment-accounts");
+    const paymentAccounts =
+        access.source === "catalogue" &&
+        access.enforced &&
+        accounts?.state === "on" &&
+        accounts.limit !== null
+            ? {
+                  limit: accounts.limit,
+                  lock: {
+                      ...lockFor(access, "payment-accounts"),
+                      comesWith:
+                          accounts.limit === 1
+                              ? "Your plan connects one payment account"
+                              : `Your plan connects ${accounts.limit} payment accounts`,
+                  },
+              }
+            : null;
+    return { payments, messaging, paymentsAgain: again, paymentAccounts };
 }
 
 /**

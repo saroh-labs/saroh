@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceSingapore: Combo = {
     document: "invoice",
     country: "singapore",
-    reviewed: false,
+    reviewed: true,
     lede: "A Singapore tax invoice in dollars with the words Tax Invoice, your GST registration number and a 9% GST line. If you aren't registered, take those parts out.",
     example: { heading: "Tax Invoice", number: "INV-0306" },
     tips: [

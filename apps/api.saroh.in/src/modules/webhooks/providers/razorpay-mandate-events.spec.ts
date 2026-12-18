@@ -73,7 +73,10 @@ describe("token events → the mandate's state", () => {
             "evt_1",
         );
         expect(event).toEqual({
-            providerEventId: "evt_1",
+            providerEventId: expect.stringMatching(
+                new RegExp(`^token\\.confirmed:${RZP.tokenId}:[0-9a-f]{32}$`),
+            ),
+            legacyEventId: "evt_1",
             eventType: "token.confirmed",
             outcome: "MANDATE",
             mandate: {
@@ -127,7 +130,9 @@ describe("token events → the mandate's state", () => {
             delivery("token.paused", { token: token("paused") }, 200),
         );
         expect(first.providerEventId).not.toBe(again.providerEventId);
-        expect(first.providerEventId).toBe(`token.paused:${RZP.tokenId}:100`);
+        expect(first.providerEventId).toMatch(
+            new RegExp(`^token\\.paused:${RZP.tokenId}:[0-9a-f]{32}$`),
+        );
     });
 });
 
@@ -228,8 +233,8 @@ describe("pre-debit notices", () => {
                 providerIntentId: RZP.chargeOrderId,
                 preDebitStatus: expected,
             });
-            expect(event.providerEventId).toBe(
-                `${eventType}:${RZP.notificationId}:1790000200`,
+            expect(event.providerEventId).toMatch(
+                new RegExp(`^${eventType}:${RZP.notificationId}:[0-9a-f]{32}$`),
             );
         },
     );

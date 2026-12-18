@@ -3,7 +3,7 @@ import type { Combo } from "../types";
 export const invoiceCanada: Combo = {
     document: "invoice",
     country: "canada",
-    reviewed: false,
+    reviewed: true,
     lede: "A Canadian invoice in dollars with your GST/HST number and a tax line set for the province. The example uses Ontario's 13% HST.",
     example: { number: "INV-0303" },
     tips: [

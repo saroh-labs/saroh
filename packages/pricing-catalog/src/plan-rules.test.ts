@@ -54,4 +54,17 @@ describe("plan rules in the sample catalogue", () => {
             expect(at("free", row).state).not.toBe("on");
         }
     });
+
+    it("Free connects one payment account at a time; paid plans have no cap (DEC-091)", () => {
+        expect(at("free", "payment-accounts")).toMatchObject({
+            state: "on",
+            limit: 1,
+        });
+        for (const plan of ["grow", "pro"]) {
+            expect(at(plan, "payment-accounts")).toMatchObject({
+                state: "on",
+                limit: null,
+            });
+        }
+    });
 });

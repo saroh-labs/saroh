@@ -1106,6 +1106,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 - Consequences: the published catalogue needs a new version with the row on for paid plans before plan rules are switched on anywhere. Settings and the Saroh-email notices on Free offer an upgrade rather than "Connect your email". The sample catalogue (`seed.ts`) follows with no caps.
 - Amended 2026-10-07 (owner): DEC-086 is reversed, so Free has no Saroh booking-email allowance to rely on. A Free business's customers get no emails; they see their updates in their account.
 - Amended 2026-12-11 (owner: "lets include online payments, email and payment accounts", "Ask AI, API keys and webhooks should be on paid plans"): **Free connects its own email and payment accounts and takes payments online.** The catalogue's `integrations` and `payments` rows are on for Free; Free's existing order and booking allowances are what bound it. Ask AI, API keys and webhooks stay on paid plans, and so do memberships that renew. No code changes: both rows are read from the published catalogue, so this takes effect when a version with them on is published (Admin › Plans), per edition. Google Calendar rides `integrations`, so Free gets it too. DEC-092's "Comes with a paid plan" aside no longer shows once the `payments` row is on for Free. The sample catalogue (`seed.ts`) has both on for Free since 15 Dec, and the tests that leaned on a locked Free moved with it.
+- Amended 2026-12-17 (owner, 16-17 Dec): **Free connects one provider per category**: one payment account, one email, one SMS, one WhatsApp. Messaging is one per channel by design (`CommunicationProvider` is unique per channel); payments are capped by the catalogue's hidden `payment-accounts` row (a cap within the business's payments, never metered). Connecting a second payment provider on Free is refused with `PLAN_LIMIT_REACHED`; re-entering the keys of a connected one never is, and nothing already connected is taken away. Paid plans are unchanged.
 
 ## DEC-092 Taking payment online is not a setup step on a plan without it
 
@@ -3817,18 +3818,6 @@ yearly offer price
     - **The footer shows the site's main action** (owner, 10 Dec): whatever the header's is, Book, Order or Contact us, with its link and the merchant's words for it (`chrome.words.action`), as an outline in the `columns` footer. The merchant can turn it off with one switch beside the footer layouts (`chrome.footerAction: false`; absent is shown), free on every plan (KTD-6b). `band`, `line` and `address` draw none: their boards have no place for it.
 - Rules: to be written in the plan for this work.
 
-## DEC-298 A payment provider is connected one step at a time
-
-**Status: Accepted — 2026-12-11** · owner (9 Dec 2026: design the stepped sheet, #36; 11 Dec 2026: "go with your recommendations and build it", and show the address and secrets in full with a Show button)
-
-- Context: the connect sheet held the keys, the webhook form and the signing secret in one column, with a provider picker and the connected list above them. A wrong key was only refused after every field was filled, and the address and a generated secret were clipped in one-line boxes.
-- Decision: **each provider's row opens a sheet for that provider alone, a step at a time: the keys, where it sends payment updates, its signing secret where it has one, and for Stripe where customers pay.** Razorpay is three steps, Cashfree two, Stripe four. Continue on the keys asks the provider whether it accepts them (`POST payment-providers/check`, which stores nothing), so a wrong key is said on its own step. Nothing is saved until the last step, and closing a sheet with something typed asks first (the frame's own rule).
-- With it: the address shows in full on as many lines as it needs, with Copy address under it. Every secret field has Show and Hide, and a generated secret shows in full. A new connection ends on "is connected", and the page reads it when the sheet closes.
-- Changing a connected provider's keys is one step: its webhook and secret stay (DEC-063). Keys of the other mode (test or live) open all the steps, because the saved secret is not carried across modes.
-- Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
-- Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
-- Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
-
 ## DEC-297 An invoice is numbered when the business sends it, not when a customer presses Pay
 
 **Status: Accepted — 2026-12-13** · owner (13 Dec 2026: "The invoice is numbered once the merchant sends it to the customer, whether it is paid or not. Payment is checked after it is received: once the payment is done, we issue the receipt / update the invoice status to paid. Drafts are invoices not yet sent or finalised.") · builds on ADR-007, ADR-008, DEC-023
@@ -3841,6 +3830,18 @@ yearly offer price
     - **A draft is the business's draft**: listed on Invoices, issued or sent like any other. Cancelling the booking voids it.
     - The booking page's pay-now hold is unchanged: its draft is already numbered only when paid.
 - Rules: `apps/api.saroh.in/src/modules/bookings/booking-pay-link.ts` (`bookingPayLinkInTx` `draft`, `retirePayLinkInTx`), `bookings/booking-hold.ts` (`confirmHoldInTx` `billed`, `issueBookingDraftInTx`), `invoices/invoice-state.ts` (`NOT_A_BOOKING_HOLD`), `payments/public-invoices.service.ts` (`customerDraft`), `docs/patterns/backend-billing-and-classes.md` → Paying for a booking online.
+
+## DEC-298 A payment provider is connected one step at a time
+
+**Status: Accepted — 2026-12-11** · owner (9 Dec 2026: design the stepped sheet, #36; 11 Dec 2026: "go with your recommendations and build it", and show the address and secrets in full with a Show button)
+
+- Context: the connect sheet held the keys, the webhook form and the signing secret in one column, with a provider picker and the connected list above them. A wrong key was only refused after every field was filled, and the address and a generated secret were clipped in one-line boxes.
+- Decision: **each provider's row opens a sheet for that provider alone, a step at a time: the keys, where it sends payment updates, its signing secret where it has one, and for Stripe where customers pay.** Razorpay is three steps, Cashfree two, Stripe four. Continue on the keys asks the provider whether it accepts them (`POST payment-providers/check`, which stores nothing), so a wrong key is said on its own step. Nothing is saved until the last step, and closing a sheet with something typed asks first (the frame's own rule).
+- With it: the address shows in full on as many lines as it needs, with Copy address under it. Every secret field has Show and Hide, and a generated secret shows in full. A new connection ends on "is connected", and the page reads it when the sheet closes.
+- Changing a connected provider's keys is one step: its webhook and secret stay (DEC-063). Keys of the other mode (test or live) open all the steps, because the saved secret is not carried across modes.
+- Not built: Saroh adding the webhook at the provider itself, and a location picker on the last screen. With one provider connected every location already uses it; with more, the screen links to Locations.
+- Unchanged: Disconnect and the webhook's own sheet stay on the provider's row; email and WhatsApp keep their one-column sheet.
+- Rules: `apps/app.saroh.in/components/providers/connections/provider-setup-sheet.tsx` (`PaymentsForm`), `payment-webhook-steps.tsx` (`SecretInput`, `WebhookAddressStep`), `apps/api.saroh.in/src/modules/payments/payments.service.ts` (`checkProviderKeys`).
 
 ## DEC-299 Team emails about enquiries and customer messages go in open hours; the rest come in one summary before the day starts
 
