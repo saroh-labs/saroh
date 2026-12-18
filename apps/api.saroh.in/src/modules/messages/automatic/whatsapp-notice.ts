@@ -2,7 +2,7 @@ import { Logger } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 
 import type { NoticeTemplate } from "../../communications/transactional";
-import { queueSend } from "../send/queue";
+import { queueSend } from "../send/send.job";
 import type { DetailKey } from "./notice-details";
 import {
     noticeDetails,

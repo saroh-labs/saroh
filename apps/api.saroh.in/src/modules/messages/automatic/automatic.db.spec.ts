@@ -18,7 +18,7 @@ import {
 } from "../../site-accounts/customer-notify.handler";
 import { FakeWaGraph } from "../meta/fake-wa-graph";
 import { channelTokenKey } from "../sealing";
-import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.handler";
+import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.job";
 import { AutomaticMessagesService } from "./automatic.service";
 import { queueWhatsAppNotice } from "./whatsapp-notice";
 

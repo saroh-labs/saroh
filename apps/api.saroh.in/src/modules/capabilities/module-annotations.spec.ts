@@ -106,6 +106,8 @@ const CLASS_LEVEL: Record<string, string> = {
     "messages/whatsapp/connect.controller.ts": "MESSAGES",
     // Messages › Settings (DEC-306): quick replies, team settings, opt-in.
     "messages/settings/messages-settings.controller.ts": "MESSAGES",
+    // Messages › Inbox (DEC-306, U5): conversations, replies, notes, files.
+    "messages/inbox/inbox.controller.ts": "MESSAGES",
     // Messages › Automatic messages (DEC-306, U7).
     "messages/automatic/automatic.controller.ts": "MESSAGES",
     // Messages › Broadcasts and Costs (DEC-306, U6).

@@ -5,7 +5,7 @@ import { encryptWithKey } from "../../../common/crypto";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { FakeWaGraph } from "../meta/fake-wa-graph";
 import { channelTokenKey } from "../sealing";
-import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.handler";
+import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.job";
 import { applyMessages } from "../webhook/messages-field";
 import { BroadcastsService } from "./broadcasts.service";
 import { META_LIMIT, RETRIED_TOMORROW } from "./defer";

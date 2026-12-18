@@ -84,7 +84,11 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
     // A customer's WhatsApp message, stored once from Meta's webhook.
     "message.received": ["messages/webhook/messages-field.ts"],
     // A status Meta reports that moves a sent message forward.
-    "message.status_changed": ["messages/webhook/messages-field.ts"],
+    "message.status_changed": [
+        "messages/webhook/messages-field.ts",
+        // Sent or refused at send (U5).
+        "messages/send/send.job.ts",
+    ],
 };
 
 /** Files that make an event's record and never emit, with why. */

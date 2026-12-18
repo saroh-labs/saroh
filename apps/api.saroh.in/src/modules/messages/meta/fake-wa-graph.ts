@@ -94,6 +94,7 @@ export class FakeWaGraph implements WaGraphPort {
         this.templates.clear();
         this.subscribed.clear();
         this.registered.clear();
+        this.reads.length = 0;
         this.pricing = [];
         this.health = FAKE_HEALTH();
         this.failures = [];
@@ -215,6 +216,27 @@ export class FakeWaGraph implements WaGraphPort {
             url: `https://fake.invalid/media/${mediaId}`,
             mimeType: "image/jpeg",
         };
+    }
+
+    readonly reads: string[] = [];
+
+    async fetchMedia(
+        _url: string,
+    ): Promise<{ body: ReadableStream<Uint8Array>; mimeType: string }> {
+        this.check("fetchMedia");
+        return {
+            body: new Blob([new Uint8Array([0xff, 0xd8, 0xff])]).stream(),
+            mimeType: "image/jpeg",
+        };
+    }
+
+    async markRead(
+        _phoneNumberId: string,
+        _token: string,
+        messageId: string,
+    ): Promise<void> {
+        this.check("markRead");
+        this.reads.push(messageId);
     }
 
     async readHealth(): Promise<WaHealth> {

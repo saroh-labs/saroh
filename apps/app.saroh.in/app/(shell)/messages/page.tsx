@@ -1,8 +1,8 @@
-import { MessagesEmpty } from "@/components/messages/messages-empty";
+import { InboxScreen } from "@/components/messages/inbox/inbox-screen";
 
-/** Messages › Inbox (DEC-306). Built in its own unit; empty until then. */
+/** Messages › Inbox (WA2, DEC-306): the shared inbox. */
 export const metadata = { title: "Messages" };
 
 export default function MessagesInboxPage() {
-    return <MessagesEmpty section="inbox" />;
+    return <InboxScreen />;
 }

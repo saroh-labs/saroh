@@ -34,9 +34,11 @@ import {
 import { WhatsAppHealthService } from "./health/health.service";
 import { ConversationLinkController } from "./inbox/conversation-link.controller";
 import { ConversationLinkService } from "./inbox/conversation-link.service";
+import { InboxController } from "./inbox/inbox.controller";
+import { InboxService } from "./inbox/inbox.service";
 import { MARKETING_SENDER } from "./marketing-sender.port";
 import type { WaGraphPort } from "./meta/wa-graph.port";
-import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "./send/send.handler";
+import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "./send/send.job";
 import { MessagesSettingsController } from "./settings/messages-settings.controller";
 import { MessagesSettingsService } from "./settings/messages-settings.service";
 import { TemplatesController } from "./templates/templates.controller";
@@ -65,6 +67,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         TemplatesController,
         WhatsAppConnectController,
         MessagesSettingsController,
+        InboxController,
         AutomaticMessagesController,
         ConversationLinkController,
         BroadcastsController,
@@ -77,6 +80,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         ConversationLinkService,
         MessagesWebhookApplyHandler,
         InboxRetentionJob,
+        InboxService,
         HealthRefreshJob,
         WhatsAppHealthService,
         AutomaticMessagesService,

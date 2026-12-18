@@ -27,19 +27,20 @@ const PILLS: { value: string; label: string; href: string }[] =
         href: g.sections[0].href,
     }));
 
-const pillOf = (here: MessagesSectionId): string =>
-    (
-        MESSAGES_GROUPS.find((g) => g.sections.some((s) => s.id === here)) ??
-        MESSAGES_GROUPS[0]
-    ).sections[0].id;
+const groupOf = (here: MessagesSectionId) =>
+    MESSAGES_GROUPS.find((g) => g.sections.some((s) => s.id === here)) ??
+    MESSAGES_GROUPS[0];
 
 /**
  * The Messages area's frame (DEC-306, built like Emails'): the header, the
  * desk's 220px section list and the content; on a phone the groups are one
- * row of pills (Inbox · Send · Channels · Settings) under the header.
+ * row of pills (Inbox · Send · Channels · Settings) under the header, and
+ * a group with several pages (Send, Channels, Settings) a second row
+ * naming them, the open one marked, so every page is one tap away.
  */
 export function MessagesFrame({ children }: { children: ReactNode }) {
     const here = messagesSectionOf(usePathname());
+    const group = groupOf(here);
 
     return (
         <PageContainer width="full">
@@ -89,12 +90,24 @@ export function MessagesFrame({ children }: { children: ReactNode }) {
                         </div>
                     </nav>
                     <div className="flex min-w-0 flex-col gap-5">
-                        <div className="min-[760px]:hidden">
+                        <div className="flex flex-col gap-2 min-[760px]:hidden">
                             <SectionList<string>
                                 label="Messages sections"
-                                value={pillOf(here)}
+                                value={group.sections[0].id}
                                 items={PILLS}
                             />
+                            {group.sections.length > 1 ? (
+                                <SectionList<string>
+                                    label={`${group.label ?? "Messages"} pages`}
+                                    idPrefix="messages-page"
+                                    value={here}
+                                    items={group.sections.map((s) => ({
+                                        value: s.id,
+                                        label: s.label,
+                                        href: s.href,
+                                    }))}
+                                />
+                            ) : null}
                         </div>
                         {children}
                     </div>

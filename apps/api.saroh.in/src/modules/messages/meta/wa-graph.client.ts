@@ -3,6 +3,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 import type { FetchFn } from "../../social/meta/graph-http";
 import { metaCall, query } from "../../social/meta/graph-http";
 import { GRAPH_VERSION } from "../../social/meta/meta-clients";
+import { SocialMetaError } from "../../social/meta/social-meta.port";
 import type {
     WaAccount,
     WaGraphPort,
@@ -377,5 +378,64 @@ export class WaGraphClient implements WaGraphPort {
             }
         }
         return points;
+    }
+
+    async fetchMedia(
+        url: string,
+        token: string,
+    ): Promise<{ body: ReadableStream<Uint8Array>; mimeType: string }> {
+        // The address is Meta's answer; the token goes only to Meta's own hosts.
+        if (!metaMediaHost(url))
+            throw new Error("Meta's file address isn't Meta's");
+        let res: Response;
+        try {
+            res = await this.fetchFn(url, {
+                headers: { Authorization: `Bearer ${token}` },
+                signal: AbortSignal.timeout(60_000),
+            });
+        } catch (error) {
+            throw new SocialMetaError(
+                "retry",
+                error instanceof Error ? error.name : "network",
+            );
+        }
+        if (!res.ok || !res.body) {
+            throw new SocialMetaError("media", `${res.status}:-`);
+        }
+        return {
+            body: res.body,
+            mimeType:
+                res.headers.get("content-type") ?? "application/octet-stream",
+        };
+    }
+
+    async markRead(
+        phoneNumberId: string,
+        token: string,
+        messageId: string,
+    ): Promise<void> {
+        await metaCall(this.fetchFn, `${this.base}/${phoneNumberId}/messages`, {
+            token,
+            form: {
+                messaging_product: "whatsapp",
+                status: "read",
+                message_id: messageId,
+            },
+        });
+    }
+}
+
+/** An https address on one of Meta's file hosts (lookaside.fbsbx.com and the like). */
+export function metaMediaHost(url: string): boolean {
+    try {
+        const u = new URL(url);
+        return (
+            u.protocol === "https:" &&
+            /(^|\.)(fbsbx\.com|facebook\.com|whatsapp\.net|fbcdn\.net)$/.test(
+                u.hostname,
+            )
+        );
+    } catch {
+        return false;
     }
 }

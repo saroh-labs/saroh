@@ -2,7 +2,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 
 import { SocialMetaError } from "../../social/meta/social-meta.port";
 import { FIELD_HANDLERS } from "../webhook/fields";
-import { WaGraphClient } from "./wa-graph.client";
+import { metaMediaHost, WaGraphClient } from "./wa-graph.client";
 
 /** A fetch that answers each call with the next body, and keeps what was asked. */
 function fakeFetch(...answers: { status?: number; body: unknown }[]) {
@@ -88,6 +88,36 @@ describe("WaGraphClient (DEC-306)", () => {
             quality: "GREEN",
             rejectedReason: null,
         });
+    });
+
+    it("marks a message read with WhatsApp's read status", async () => {
+        const f = fakeFetch({ body: { success: true } });
+        await new WaGraphClient(null, BASE, f.fn).markRead(
+            "pn1",
+            "tok",
+            "wamid.9",
+        );
+        const form = new URLSearchParams(String(f.calls[0].init.body));
+        expect(f.calls[0].url).toBe(`${BASE}/pn1/messages`);
+        expect(form.get("status")).toBe("read");
+        expect(form.get("message_id")).toBe("wamid.9");
+    });
+
+    it("sends the token for a file only to Meta's own https hosts", async () => {
+        expect(metaMediaHost("https://lookaside.fbsbx.com/whatsapp/x")).toBe(
+            true,
+        );
+        expect(metaMediaHost("http://lookaside.fbsbx.com/x")).toBe(false);
+        expect(metaMediaHost("https://evil.example.com/fbsbx.com")).toBe(false);
+        expect(metaMediaHost("https://fbsbx.com.example.com/")).toBe(false);
+        const f = fakeFetch();
+        await expect(
+            new WaGraphClient(null, BASE, f.fn).fetchMedia(
+                "https://example.com/x",
+                "tok",
+            ),
+        ).rejects.toThrow();
+        expect(f.calls).toHaveLength(0);
     });
 
     it("refuses the code exchange with a 503 while Embedded Signup isn't set up", async () => {

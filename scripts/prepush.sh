@@ -479,6 +479,8 @@ e2e_stack() {
     # only; the key is a throwaway for this stack's test channels.
     export MESSAGES_FAKE=1
     export MESSAGES_MANUAL_CONNECT=1
+    # The inbox spec signs a WhatsApp webhook with this, as CI. Test only.
+    export META_APP_SECRET=e2e-meta-app-secret-not-real # gitleaks:allow (test value, this stack only)
     export MESSAGING_ENC_KEY=33445566778899aabbccddeeff00112233445566778899aabbccddeeff001122 # gitleaks:allow (test key, this stack only)
     # Google Calendar on an in-memory Google (the google-calendar spec), as
     # CI: consent comes straight back and nothing calls Google. Test only.

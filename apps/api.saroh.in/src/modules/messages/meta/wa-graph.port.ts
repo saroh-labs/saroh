@@ -184,4 +184,15 @@ export interface WaGraphPort {
         mediaId: string,
         token: string,
     ): Promise<{ url: string; mimeType: string }>;
+    /** The file at a {@link mediaUrl} address, as a stream; never stored. */
+    fetchMedia(
+        url: string,
+        token: string,
+    ): Promise<{ body: ReadableStream<Uint8Array>; mimeType: string }>;
+    /** Tell the customer their message was read (blue ticks). */
+    markRead(
+        phoneNumberId: string,
+        token: string,
+        messageId: string,
+    ): Promise<void>;
 }
