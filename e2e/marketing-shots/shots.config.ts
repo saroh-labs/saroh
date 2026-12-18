@@ -145,11 +145,11 @@ export type Step =
      */
     | { siteSignIn: string };
 
-/** On a booking page's When: the first open day, then its third time. */
+/** On a booking page's When: the first open day, then its first time (late in the day the first day may have only one). */
 const PICK_A_TIME: Step[] = [
     { click: '[role="radiogroup"][aria-label="Day"] button:not([disabled])' },
     {
-        click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=2',
+        click: 'button[role="radio"]:text-matches("\\\\d{1,2}:\\\\d\\\\d [ap]m") >> nth=0',
     },
 ];
 
