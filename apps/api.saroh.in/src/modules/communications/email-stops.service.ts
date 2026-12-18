@@ -10,7 +10,7 @@ import { prisma, runInOrgContext } from "@saroh/database";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import { parseSiteStyle, siteStyleVariables } from "../sites/site-style";
-import { emailStopSecret, readStopToken, stopAddress } from "./email-stop";
+import { emailStopSecrets, readStopToken, stopAddress } from "./email-stop";
 import type { NoticeKind } from "./notice-settings";
 
 /** What a customer calls each switchable kind: "Stop ‹these› from ‹business›?" */
@@ -142,9 +142,12 @@ export class EmailStopsService {
         kind: NoticeKind;
         address: string;
     }> {
-        const secret = emailStopSecret();
-        if (!secret) throw new ServiceUnavailableException();
-        const parts = readStopToken(secret, token);
+        const secrets = emailStopSecrets();
+        if (secrets.length === 0) throw new ServiceUnavailableException();
+        const parts =
+            secrets
+                .map((secret) => readStopToken(secret, token))
+                .find((p) => p !== null) ?? null;
         if (!parts) throw new NotFoundException();
         if (!(await this.limiter.take(parts.messageId))) {
             throw new HttpException("Too many tries. Wait a few minutes.", 429);

@@ -2,8 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type { Prisma } from "@saroh/database";
 
-import { env } from "../../env";
-import { devFallbackAllowed } from "../site-accounts/site-secrets";
+import { declaredNodeEnv, env } from "../../env";
 import { rendererBase } from "../sites/site-origin";
 import { EMAIL_GROUPS } from "./customer-emails/kinds";
 import type { NoticeKind } from "./notice-settings";
@@ -28,11 +27,32 @@ const DEV_STOP_SECRET =
     "saroh-dev-insecure-email-stop-secret-not-for-production";
 const ID = /^[a-zA-Z0-9_-]{1,64}$/;
 
-/** The key; null where none is set and no dev fallback may stand in. */
+/**
+ * Every key a stop link may be signed with, the signing one first:
+ * `EMAIL_STOP_SECRET`, then one derived from `BETTER_AUTH_SECRET` (private on
+ * every server, so a link can't be forged where the first isn't set, and
+ * links made before it was set keep working). The public dev key stands in
+ * only under tests, never on a running server, development mode included.
+ */
+export function emailStopSecrets(): string[] {
+    const keys: string[] = [];
+    if (env.EMAIL_STOP_SECRET) keys.push(env.EMAIL_STOP_SECRET);
+    if (env.BETTER_AUTH_SECRET) {
+        keys.push(
+            createHmac("sha256", env.BETTER_AUTH_SECRET)
+                .update("saroh:email-stop-key:v1")
+                .digest("hex"),
+        );
+    }
+    if (keys.length === 0 && declaredNodeEnv === "test") {
+        keys.push(DEV_STOP_SECRET);
+    }
+    return keys;
+}
+
+/** The key new links are signed with; null when there is none. */
 export function emailStopSecret(): string | null {
-    return (
-        env.EMAIL_STOP_SECRET ?? (devFallbackAllowed() ? DEV_STOP_SECRET : null)
-    );
+    return emailStopSecrets()[0] ?? null;
 }
 
 /**
