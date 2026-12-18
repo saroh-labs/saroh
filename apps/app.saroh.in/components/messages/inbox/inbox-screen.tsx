@@ -99,6 +99,10 @@ export function InboxScreen() {
         view === "open" && channel === "any" && page.rows.length === 0;
     if (firstVisit && !page.connected) return <MessagesEmpty section="inbox" />;
     const row = page.rows.find((r) => rowKey(r) === open) ?? null;
+    // Only a chat that opens hides the list on a phone; a stale ?chat= keeps it.
+    const opened =
+        (row?.kind === "SITE" && !!row.contactId) ||
+        (!!open && /^(WHATSAPP|WEBCHAT):/.test(open));
 
     return (
         <div className="grid min-w-0 gap-4 min-[1100px]:grid-cols-[320px_minmax(0,1fr)]">
@@ -106,7 +110,7 @@ export function InboxScreen() {
                 aria-label="Conversations"
                 className={cn(
                     "flex min-w-0 flex-col gap-3",
-                    open ? "max-[1099px]:hidden" : null,
+                    opened ? "max-[1099px]:hidden" : null,
                 )}
             >
                 <ChipGroup<View>
@@ -149,7 +153,7 @@ export function InboxScreen() {
             </section>
             <section
                 aria-label="Conversation"
-                className={cn("min-w-0", open ? null : "max-[1099px]:hidden")}
+                className={cn("min-w-0", opened ? null : "max-[1099px]:hidden")}
             >
                 {row?.kind === "SITE" && row.contactId ? (
                     <SiteThreadPane
@@ -158,7 +162,7 @@ export function InboxScreen() {
                         contactId={row.contactId}
                         onBack={() => choose(null)}
                     />
-                ) : open && /^(WHATSAPP|WEBCHAT):/.test(open) ? (
+                ) : opened && open ? (
                     <ConversationPane
                         key={open}
                         id={open.slice(open.indexOf(":") + 1)}
