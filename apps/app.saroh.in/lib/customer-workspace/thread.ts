@@ -56,6 +56,19 @@ export function showsChannels(
     );
 }
 
+/**
+ * The Messages tab's read: with Messages or Emails on (`channels`), the tab
+ * shows every channel whether the site thread is dark (null) or empty for a
+ * customer who never signed in. A failed read stays failed.
+ */
+export function threadWithChannels(
+    site: CustomerThread | "failed" | null,
+    channels: boolean,
+): CustomerThread | "failed" | null {
+    if (!channels || site === "failed") return site;
+    return site === null ? CHANNELS_ONLY : { ...site, channels: true };
+}
+
 /** The tab with no site thread: the timeline only, nothing to reply to here. */
 export const CHANNELS_ONLY: CustomerThread = {
     messages: [],

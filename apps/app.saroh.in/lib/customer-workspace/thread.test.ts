@@ -7,6 +7,7 @@ import {
     messageFrom,
     replyNote,
     showsChannels,
+    threadWithChannels,
 } from "./thread";
 import { showsThread } from "./view";
 
@@ -154,5 +155,29 @@ describe("whether the Messages tab shows with no site thread", () => {
         expect(emptyThreadText(false, "Meera", true)).toBe(
             "Nothing said with or sent to Meera yet.",
         );
+    });
+});
+
+describe("the Messages tab's read with Messages or Emails on", () => {
+    const empty = {
+        messages: [],
+        earlier: false,
+        unread: 0,
+        signsIn: false,
+        canReply: false,
+    };
+
+    it("shows every channel with the site thread dark or empty", () => {
+        expect(threadWithChannels(null, true)).toEqual(CHANNELS_ONLY);
+        expect(threadWithChannels(empty, true)).toEqual({
+            ...empty,
+            channels: true,
+        });
+    });
+
+    it("keeps the site thread as it is with both off, and a failure failed", () => {
+        expect(threadWithChannels(null, false)).toBeNull();
+        expect(threadWithChannels(empty, false)).toBe(empty);
+        expect(threadWithChannels("failed", true)).toBe("failed");
     });
 });

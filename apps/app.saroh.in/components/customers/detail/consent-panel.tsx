@@ -20,6 +20,7 @@ import {
     useCustomerSave,
 } from "@/lib/customers/use-customers";
 import { formatDate } from "@/lib/format/datetime";
+import { capitalise } from "@/lib/insights/compare-words";
 
 /**
  * "How <name> hears from you" (WA14): WhatsApp's booking and payment
@@ -103,8 +104,8 @@ export function ConsentPanel({
                                             key={s.kind}
                                             className="flex justify-between gap-2 py-1 text-[12.5px]"
                                         >
-                                            <span className="text-foreground first-letter:uppercase">
-                                                {s.emails}
+                                            <span className="text-foreground">
+                                                {capitalise(s.emails)}
                                             </span>
                                             <span className="whitespace-nowrap text-muted-foreground">
                                                 Stopped · {date(s.at)}
