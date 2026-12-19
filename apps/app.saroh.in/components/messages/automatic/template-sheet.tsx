@@ -24,13 +24,12 @@ import { useAutomaticSaved } from "@/lib/messages-automatic/use-automatic";
 import { saveAutomatic } from "@/lib/messages/automatic-actions";
 import { useOrgId } from "@/lib/query/org";
 import {
-    draftFromRow,
+    draftFromComponents,
     humanName,
     languageLabel,
     previewOfComponents,
     previewOfDraft,
 } from "@/lib/whatsapp-templates/form";
-import type { TemplateRow } from "@/lib/whatsapp-templates/queries";
 
 /** "body.1" → "1": the blank as the template writes it. */
 const blankName = (slot: string) => slot.slice(slot.indexOf(".") + 1);
@@ -84,9 +83,7 @@ export function TemplateSheet({
     }
     const words = template
         ? previewOfDraft({
-              ...draftFromRow({
-                  components: template.components,
-              } as TemplateRow),
+              ...draftFromComponents(template.components),
               examples,
           })
         : null;

@@ -253,18 +253,18 @@ export function previewOfDraft(d: TemplateDraft): PreviewWords {
     };
 }
 
+/** A draft from a template's components alone (pickers have no name to label). */
+export const draftFromComponents = (components: TemplateComponent[]) =>
+    draftFromRow({
+        name: "",
+        category: "UTILITY",
+        language: "",
+        components,
+    } as unknown as TemplateRow);
+
 export const previewOfComponents = (
     components: TemplateComponent[],
-): PreviewWords =>
-    // A name, category and language only feed the draft's label, never the preview.
-    previewOfDraft(
-        draftFromRow({
-            name: "",
-            category: "UTILITY",
-            language: "",
-            components,
-        } as unknown as TemplateRow),
-    );
+): PreviewWords => previewOfDraft(draftFromComponents(components));
 
 export type Tone = "success" | "warning" | "error" | "info" | "neutral";
 

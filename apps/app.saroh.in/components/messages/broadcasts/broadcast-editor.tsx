@@ -51,12 +51,11 @@ import {
 import { useOrgId } from "@/lib/query/org";
 import {
     categoryWords,
-    draftFromRow,
+    draftFromComponents,
     humanName,
     languageLabel,
     previewOfDraft,
 } from "@/lib/whatsapp-templates/form";
-import type { TemplateRow } from "@/lib/whatsapp-templates/queries";
 
 /** "body.1" → "1": the blank as the template writes it. */
 const blankName = (slot: string) => slot.slice(slot.indexOf(".") + 1);
@@ -139,9 +138,7 @@ function Editor({
 
     const words = useMemo(() => {
         if (!template) return null;
-        const d = draftFromRow({
-            components: template.components,
-        } as TemplateRow);
+        const d = draftFromComponents(template.components);
         for (const s of template.slots) {
             const v = blanks[s];
             d.examples[blankName(s)] =
