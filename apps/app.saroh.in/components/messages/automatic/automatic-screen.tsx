@@ -5,6 +5,7 @@ import { Button } from "@saroh/ui/button";
 import { EmptyState, FailedState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
+import { cn } from "@saroh/ui/lib/utils";
 import { Switch } from "@saroh/ui/switch";
 import { showError } from "@saroh/ui/toast";
 import { useState } from "react";
@@ -160,7 +161,7 @@ function AutomaticBody({ view }: { view: AutomaticView }) {
                             <li
                                 key={row.key}
                                 data-automatic-row={row.key}
-                                className="flex min-h-12 items-center gap-3 px-4 py-3 min-[760px]:grid min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]"
+                                className="flex min-h-12 flex-wrap items-center gap-3 px-4 py-3 min-[760px]:grid min-[760px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]"
                             >
                                 <div className="min-w-0 flex-1">
                                     <p className="font-semibold">{row.label}</p>
@@ -188,7 +189,14 @@ function AutomaticBody({ view }: { view: AutomaticView }) {
                                         WhatsApp
                                     </span>
                                 </span>
-                                <span className="hidden min-w-0 min-[760px]:block">
+                                {/* On a phone, the chosen template and Change
+                                    under the row, once WhatsApp is on. */}
+                                <span
+                                    className={cn(
+                                        "min-w-0 basis-full min-[760px]:block min-[760px]:basis-auto",
+                                        !row.whatsapp?.enabled && "hidden",
+                                    )}
+                                >
                                     <TemplateCell
                                         row={row}
                                         canChange={

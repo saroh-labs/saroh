@@ -114,7 +114,11 @@ export function TemplateSheet({
         if (!res) return;
         if (!res.ok) return showError(res.error);
         await saved();
-        showSuccess(`${row.label} will also go on WhatsApp.`);
+        showSuccess(
+            row.whatsapp?.enabled
+                ? `${row.label} now uses ${humanName(template.name)}.`
+                : `${row.label} will also go on WhatsApp.`,
+        );
         onClose();
     }
 
@@ -126,7 +130,7 @@ export function TemplateSheet({
             description="Choose the WhatsApp template it goes as. Your customer's details fill its blanks."
             pending={saving}
             dirty={chosen !== null}
-            saveLabel="Turn on WhatsApp"
+            saveLabel={row.whatsapp?.enabled ? "Save" : "Turn on WhatsApp"}
             onClose={onClose}
             onSubmit={save}
         >
