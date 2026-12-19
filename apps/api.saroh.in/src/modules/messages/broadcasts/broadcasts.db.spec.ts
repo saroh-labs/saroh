@@ -3,6 +3,10 @@ import { prisma, runInOrgContext } from "@saroh/database";
 
 import { encryptWithKey } from "../../../common/crypto";
 import type { OrganizationContext } from "../../../common/types/organization-context";
+import { tellTeam } from "../../notifications/team-alert.handler";
+import type { TeamAlertPayload } from "../../notifications/team-alerts";
+import { TEAM_ALERT_TYPE } from "../../notifications/team-alerts";
+import { WhatsAppHealthService } from "../health/health.service";
 import { FakeWaGraph } from "../meta/fake-wa-graph";
 import { channelTokenKey } from "../sealing";
 import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.job";
@@ -350,6 +354,49 @@ describe("broadcasts", () => {
             where: { id: d.id },
         });
         expect(bc.status).toBe("SENDING");
+
+        // The team hears once that sends are held: queued per run, told once.
+        await runFanOut(b, d.id, now);
+        const held = (await jobs(org, TEAM_ALERT_TYPE)).filter(
+            (j) => (j.payload as { about?: string }).about === "limit-reached",
+        );
+        expect(held.length).toBeGreaterThan(0);
+        const told = [];
+        for (const j of held) {
+            told.push(
+                await as(b, () =>
+                    prisma.$transaction((tx) =>
+                        tellTeam(tx, org, j.payload as TeamAlertPayload),
+                    ),
+                ),
+            );
+        }
+        expect(told.filter((t) => t.told)).toHaveLength(1);
+        const view = await as(b, () => new WhatsAppHealthService().view(b.ctx));
+        expect(view.issues).toEqual([
+            { kind: "limit-reached", limit: "TIER_2" },
+        ]);
+    });
+
+    it("holds a broadcast while quality is Low, and looks again in an hour", async () => {
+        const b = await business();
+        await prisma.messageChannel.update({
+            where: { id: b.channel.id },
+            data: { health: { messagingLimit: "TIER_1K", quality: "RED" } },
+        });
+        await person(b, {
+            name: "Asha",
+            phone: "+919876500001",
+            whatsapp: "GRANTED",
+        });
+        const d = await draft(b);
+        await as(b, () => service.send(b.ctx, d.id, {}));
+        const org = b.ctx.organizationId;
+        const now = new Date();
+        await runFanOut(b, d.id, now);
+        expect(await jobs(org, MESSAGES_SEND_TYPE)).toHaveLength(0);
+        const runs = await jobs(org, MESSAGES_BROADCAST_TYPE);
+        expect(runs.at(-1)!.runAt.getTime()).toBe(now.getTime() + 3_600_000);
     });
 
     it("Meta's 131049 tries the person again tomorrow, once", async () => {

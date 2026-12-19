@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { enqueueTeamAlert } from "../../notifications/team-alerts";
 import { templateSlots } from "../automatic/notice-details";
 import { conversationFor } from "../automatic/whatsapp-notice";
 import { queueSend } from "../send/queue";
@@ -18,7 +19,8 @@ import { fillFor } from "./fill";
  * reason. Every run then writes up to a batch of QUEUED messages, each
  * with its `messages.send` job, on one transaction per person, paced so
  * sends leave at the number's speed (20 a second for a coexistence
- * number), and never past the number's daily limit of new people. What is
+ * number), and never past the number's daily limit of new people (the
+ * team told once a day while held) nor while its quality is Low. What is
  * left goes in the next run; the last run marks the broadcast DONE.
  * Once-only: one recipient row per broadcast and contact, one message per
  * row.
@@ -132,14 +134,18 @@ export class BroadcastFanOutHandler {
             return;
         }
 
-        const perDay = dailyLimitOf(
-            (b.channel.health as { messagingLimit?: unknown } | null)
-                ?.messagingLimit,
-        );
-        const room =
-            perDay === null
-                ? BATCH
-                : Math.min(BATCH, perDay - (await startedToday(org, now)));
+        const health = (b.channel.health ?? {}) as {
+            messagingLimit?: unknown;
+            quality?: unknown;
+        };
+        const perDay = dailyLimitOf(health.messagingLimit);
+        // Low quality holds offers until it rises (the quality alert says so).
+        const lowQuality = health.quality === "RED";
+        const room = lowQuality
+            ? 0
+            : perDay === null
+              ? BATCH
+              : Math.min(BATCH, perDay - (await startedToday(org, now)));
         const pending = await prisma.broadcastRecipient.findMany({
             where: {
                 organizationId: org,
@@ -223,19 +229,30 @@ export class BroadcastFanOutHandler {
             return;
         }
         // More to go: after this batch has left, or when the day's room opens.
+        const limitReached = perDay !== null && room <= 0 && !lowQuality;
         const next =
             pending.length === 0
                 ? new Date(now.getTime() + LIMIT_RECHECK_MS)
                 : new Date(
                       now.getTime() + Math.ceil((i * 1000) / perSecond) + 1000,
                   );
-        await prisma.$transaction((tx) =>
-            queueBroadcastRun(tx, {
+        await prisma.$transaction(async (tx) => {
+            await queueBroadcastRun(tx, {
                 organizationId: org,
                 broadcastId: id,
                 runAt: next,
-            }),
-        );
+            });
+            // Held by the day's limit: the team is told once a day (claimed by key).
+            if (limitReached) {
+                await enqueueTeamAlert(tx, org, {
+                    event: "whatsapp",
+                    about: "limit-reached",
+                    channelId: b.channelId,
+                    value: id,
+                    since: now.toISOString().slice(0, 10),
+                });
+            }
+        });
     }
 }
 

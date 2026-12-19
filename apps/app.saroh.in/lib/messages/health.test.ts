@@ -31,6 +31,9 @@ describe("WhatsApp health words (WA15)", () => {
                 null,
             ).body,
         ).toContain("Invalid format");
+        expect(
+            issueWords({ kind: "limit-reached", limit: "TIER_1K" }, null).body,
+        ).toContain("1,000 new people a day");
     });
 
     it("counts whole days since the Business app was opened", () => {

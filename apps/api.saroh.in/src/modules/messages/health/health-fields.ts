@@ -128,7 +128,8 @@ export async function accountAlerts(change: FieldChange): Promise<void> {
 
 /**
  * `message_template_status_update` (U3's handler), and a team alert the
- * first time a template is paused. A replay finds it paused already.
+ * first time a template is paused or not approved. A replay finds it so
+ * already.
  */
 export async function templateStatusWithAlert(
     change: FieldChange,
@@ -157,17 +158,27 @@ export async function templateStatusWithAlert(
               })
             : null;
     await templateStatusUpdate(change);
-    if (!before || before.status === "PAUSED") return;
+    if (!before) return;
     const after = await prisma.whatsAppTemplate.findUnique({
         where: { id: before.id },
-        select: { status: true, pausedUntil: true },
+        select: { status: true, pausedUntil: true, updatedAt: true },
     });
-    if (after?.status !== "PAUSED") return;
-    await enqueueTeamAlert(prisma, change.organizationId, {
-        event: "whatsapp",
-        about: "template-paused",
-        channelId: change.channelId,
-        value: before.id,
-        since: (after.pausedUntil ?? new Date()).toISOString(),
-    });
+    if (!after || after.status === before.status) return;
+    if (after.status === "PAUSED") {
+        await enqueueTeamAlert(prisma, change.organizationId, {
+            event: "whatsapp",
+            about: "template-paused",
+            channelId: change.channelId,
+            value: before.id,
+            since: (after.pausedUntil ?? new Date()).toISOString(),
+        });
+    } else if (after.status === "REJECTED") {
+        await enqueueTeamAlert(prisma, change.organizationId, {
+            event: "whatsapp",
+            about: "template-rejected",
+            channelId: change.channelId,
+            value: before.id,
+            since: after.updatedAt.toISOString(),
+        });
+    }
 }

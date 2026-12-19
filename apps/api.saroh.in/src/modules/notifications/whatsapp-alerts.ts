@@ -22,7 +22,15 @@ type WhatsAppAlert = Extract<TeamAlertPayload, { event: "whatsapp" }>;
 
 export const WHATSAPP_ABOUT: ReadonlySet<string> = new Set<
     WhatsAppAlert["about"]
->(["template-paused", "quality", "limit", "payment", "inactive"]);
+>([
+    "template-paused",
+    "template-rejected",
+    "quality",
+    "limit",
+    "limit-reached",
+    "payment",
+    "inactive",
+]);
 
 const PATH = "/messages/channels/whatsapp/health";
 
@@ -52,6 +60,8 @@ export async function wordWhatsApp(
     const h = healthOf(channel.health);
     let words: { heading: string; body: string } | null = null;
     let bell: { title: string; body: string } | null = null;
+    let path = PATH;
+    let cta = "Open WhatsApp";
     switch (p.about) {
         case "template-paused": {
             const t = await tx.whatsAppTemplate.findFirst({
@@ -67,6 +77,38 @@ export async function wordWhatsApp(
                 title: `WhatsApp paused your template "${t.name}"`,
                 body: words.body,
             };
+            break;
+        }
+        case "template-rejected": {
+            const t = await tx.whatsAppTemplate.findFirst({
+                where: { id: p.value, organizationId, status: "REJECTED" },
+                select: { name: true },
+            });
+            if (!t) return null;
+            words = {
+                heading: "WhatsApp didn't approve a template",
+                body: "Messages that use it can't go on WhatsApp yet. Edit the words and send it for approval again.",
+            };
+            bell = {
+                title: `Your template "${t.name}" wasn't approved`,
+                body: words.body,
+            };
+            path = `/messages/templates/${encodeURIComponent(p.value)}`;
+            cta = "Edit template";
+            break;
+        }
+        case "limit-reached": {
+            const b = await tx.broadcast.findFirst({
+                where: { id: p.value, organizationId, status: "SENDING" },
+                select: { id: true },
+            });
+            if (!b) return null;
+            words = {
+                heading: "Your broadcast is waiting for WhatsApp's daily limit",
+                body: `WhatsApp lets you start chats with ${h.messagingLimit ? limitWords(h.messagingLimit) : "a set number of new people a day"}. The rest of your broadcast goes on its own as room opens. Replies still go.`,
+            };
+            path = "/messages/broadcasts";
+            cta = "See broadcasts";
             break;
         }
         case "quality":
@@ -114,8 +156,8 @@ export async function wordWhatsApp(
         title: bell?.title ?? words.heading,
         body: bell?.body ?? words.body,
         mail: words,
-        path: PATH,
-        cta: "Open WhatsApp",
+        path,
+        cta,
         skipUserId: null,
     };
 }

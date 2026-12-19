@@ -219,6 +219,73 @@ describe("health webhooks", () => {
             }),
         ]);
     });
+
+    it("a rejected template tells the team once, and a replay tells nobody", async () => {
+        const b = await business();
+        const t = await prisma.whatsAppTemplate.create({
+            data: {
+                organizationId: b.orgId,
+                channelId: b.channelId,
+                metaId: uniq("meta"),
+                name: "new_batch",
+                language: "en",
+                category: "MARKETING",
+                status: "PENDING",
+                components: [{ type: "BODY", text: "Hi" }],
+            },
+        });
+        const value = {
+            event: "REJECTED",
+            reason: "INVALID_FORMAT",
+            message_template_id: t.metaId,
+            message_template_name: t.name,
+            message_template_language: t.language,
+        };
+        await apply(b, "message_template_status_update", value);
+        await apply(b, "message_template_status_update", value);
+        const sent = await alerts(b);
+        expect(sent).toEqual([
+            expect.objectContaining({
+                about: "template-rejected",
+                value: t.id,
+            }),
+        ]);
+        const told = await runInOrgContext(b.orgId, () =>
+            prisma.$transaction((tx) => tellTeam(tx, b.orgId, sent[0])),
+        );
+        expect(told.told).toBe(true);
+        const notice = await prisma.notification.findFirstOrThrow({
+            where: { organizationId: b.orgId, type: "whatsapp.attention" },
+        });
+        expect(notice.title).toBe(`Your template "new_batch" wasn't approved`);
+    });
+
+    it("a template approved before the alert went tells nobody", async () => {
+        const b = await business();
+        const t = await prisma.whatsAppTemplate.create({
+            data: {
+                organizationId: b.orgId,
+                channelId: b.channelId,
+                name: "new_batch",
+                language: "en",
+                category: "MARKETING",
+                status: "APPROVED",
+                components: [{ type: "BODY", text: "Hi" }],
+            },
+        });
+        const out = await runInOrgContext(b.orgId, () =>
+            prisma.$transaction((tx) =>
+                tellTeam(tx, b.orgId, {
+                    event: "whatsapp",
+                    about: "template-rejected",
+                    channelId: b.channelId,
+                    value: t.id,
+                    since: new Date().toISOString(),
+                }),
+            ),
+        );
+        expect(out.told).toBe(false);
+    });
 });
 
 describe("coexistence", () => {

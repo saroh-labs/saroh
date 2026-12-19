@@ -97,11 +97,13 @@ export const TEAM_ALERT_TYPE = "team.alert";
  *   (`about` "post", keyed to the post and the run). Told once each, on
  *   the Saroh Social row.
  * - `whatsapp`: the business's WhatsApp lost something Meta can take away
- *   (WA15, DEC-306, `whatsapp-alerts.ts`): a template paused, quality down,
- *   the daily limit changed, no payment method at Meta, the Business app
- *   not opened for 14 days. `value` is what it became (the template's id
- *   for a pause), `since` when Saroh saw it; told once each, and only
- *   while it still stands, on the WhatsApp row.
+ *   (WA15, DEC-306, `whatsapp-alerts.ts`): a template paused or not
+ *   approved, quality down, the daily limit changed or reached (a
+ *   broadcast held), no payment method at Meta, the Business app not
+ *   opened for 14 days. `value` is what it became (the template's id for a
+ *   template, the broadcast's id for a held one), `since` when Saroh saw it
+ *   (the day, for a held broadcast); told once each, and only while it
+ *   still stands, on the WhatsApp row.
  * - `unanswered`: a customer's chat in Messages nobody on the team answered
  *   in the business's alert minutes (WA16, `unanswered-alerts.ts`), queued
  *   by `messages.unanswered-alert` in opening hours. `since` is the first
@@ -200,7 +202,13 @@ export type TeamAlertPayload =
     | {
           event: "whatsapp";
           about:
-              "template-paused" | "quality" | "limit" | "payment" | "inactive";
+              | "template-paused"
+              | "template-rejected"
+              | "quality"
+              | "limit"
+              | "limit-reached"
+              | "payment"
+              | "inactive";
           channelId: string;
           value: string;
           since: string;

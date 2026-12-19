@@ -4,11 +4,14 @@
  * (the API's order): what stopped, what still works, one action.
  */
 
+import { limitWords } from "./channels";
+
 export type HealthIssue =
     | { kind: "disconnected" }
     | { kind: "inactive"; since: string }
     | { kind: "payment" }
     | { kind: "quality"; quality: string }
+    | { kind: "limit-reached"; limit: string }
     | {
           kind: "template-paused";
           templateId: string;
@@ -90,6 +93,15 @@ export function issueWords(
             return {
                 title: "Quality dropped to Low",
                 body: "Too many people blocked or reported you this week. Broadcasts pause until it rises. Replies still go.",
+                action: {
+                    label: "See broadcasts",
+                    href: "/messages/broadcasts",
+                },
+            };
+        case "limit-reached":
+            return {
+                title: "Your broadcast is waiting for today's limit",
+                body: `WhatsApp lets you start chats with ${limitWords(issue.limit) ?? "a set number of new people a day"}. The rest of your broadcast goes on its own as room opens. Replies still go.`,
                 action: {
                     label: "See broadcasts",
                     href: "/messages/broadcasts",

@@ -3,6 +3,7 @@ import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { allows, authorize } from "../../organizations/organization-policy";
+import { dailyLimitOf, startedToday } from "../broadcasts/cost";
 import { appIdle, healthOf } from "./health";
 
 /** What needs the business, the most urgent first (WA15). */
@@ -11,6 +12,8 @@ export type HealthIssue =
     | { kind: "inactive"; since: string }
     | { kind: "payment" }
     | { kind: "quality"; quality: string }
+    /** A broadcast is waiting: the day's limit of new people is used up. */
+    | { kind: "limit-reached"; limit: string }
     | {
           kind: "template-paused";
           templateId: string;
@@ -101,6 +104,24 @@ export class WhatsAppHealthService {
         if (h.payment === "MISSING") issues.push({ kind: "payment" });
         if (h.quality === "RED") {
             issues.push({ kind: "quality", quality: h.quality });
+        }
+        const perDay = dailyLimitOf(h.messagingLimit);
+        if (perDay !== null && h.quality !== "RED") {
+            const waiting = await prisma.broadcast.count({
+                where: {
+                    organizationId: ctx.organizationId,
+                    status: "SENDING",
+                },
+            });
+            if (
+                waiting > 0 &&
+                (await startedToday(ctx.organizationId, new Date())) >= perDay
+            ) {
+                issues.push({
+                    kind: "limit-reached",
+                    limit: h.messagingLimit ?? "TIER_250",
+                });
+            }
         }
         const paused = templates.find((t) => t.status === "PAUSED");
         if (paused) {
