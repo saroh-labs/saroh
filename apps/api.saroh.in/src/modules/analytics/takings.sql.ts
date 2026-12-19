@@ -6,7 +6,7 @@ import {
 } from "../customer-workspace/spent.sql";
 import { moneyInPaymentSql } from "../invoices/money-in";
 import { ts } from "../orders/order-list-filters";
-import { INVOICES_PLACE, ONLINE_PLACE } from "./takings";
+import { INVOICES_ONLINE_PLACE, INVOICES_PLACE, ONLINE_PLACE } from "./takings";
 
 /**
  * Insights' takings as SQL (`takings.ts` has the rule in words). Pure:
@@ -32,7 +32,7 @@ function ledgerPaymentsSql(
     to: Date,
 ): Prisma.Sql {
     return Prisma.sql`
-        SELECT p."receivedAt" AS at, p.currency,
+        SELECT p."receivedAt" AS at, p.currency, p.method,
             GREATEST(
                 p."amountCents" - GREATEST(
                     ROUND(${invoiceCreditedSql(organizationId)} * 100)
@@ -61,12 +61,30 @@ function ledgerPaymentsSql(
 /** When an order's money was taken: when it was paid, else when placed. */
 const ORDER_PAID_AT = Prisma.sql`COALESCE(o."paidAt", o."createdAt")`;
 
+/** How the sales read tells its places apart. */
+export interface SalesPlaces {
+    /**
+     * Home's money card (DEC-306): an invoice payment that came through the
+     * pay link (`method` ONLINE) is `invoices:online`, not `invoices`.
+     * Insights never asks, so its places are as they were.
+     */
+    invoicesOnline?: boolean;
+}
+
 /**
  * Every sale paid in `[from, to)` (bound as the UTC wall-clock, `ts`):
  * `at`, `place`, `currency`, `amount` (net, major units), `orders` (1 for
  * an order), one row per paid order and per invoice payment.
  */
-function salesSql(organizationId: string, from: Date, to: Date): Prisma.Sql {
+function salesSql(
+    organizationId: string,
+    from: Date,
+    to: Date,
+    places: SalesPlaces = {},
+): Prisma.Sql {
+    const invoicePlace = places.invoicesOnline
+        ? Prisma.sql`CASE WHEN x.method = 'ONLINE' THEN ${INVOICES_ONLINE_PLACE}::text ELSE ${INVOICES_PLACE}::text END`
+        : Prisma.sql`${INVOICES_PLACE}::text`;
     return Prisma.sql`
         SELECT ${ORDER_PAID_AT} AS at,
             CASE WHEN o."placedOnline" THEN ${ONLINE_PLACE}::text
@@ -80,7 +98,7 @@ function salesSql(organizationId: string, from: Date, to: Date): Prisma.Sql {
           AND ${ORDER_PAID_AT} >= ${ts(from)}
           AND ${ORDER_PAID_AT} < ${ts(to)}
         UNION ALL
-        SELECT x.at, ${INVOICES_PLACE}::text AS place, x.currency, x.amount,
+        SELECT x.at, ${invoicePlace} AS place, x.currency, x.amount,
             0 AS orders
         FROM (${ledgerPaymentsSql(organizationId, from, to)}) x
         WHERE x.at >= ${ts(from)}
@@ -99,6 +117,7 @@ export function takingsByDaySql(
     zone: string,
     from: Date,
     to: Date,
+    places: SalesPlaces = {},
 ): Prisma.Sql {
     return Prisma.sql`
         SELECT to_char((s.at AT TIME ZONE 'UTC') AT TIME ZONE ${zone}::text, 'YYYY-MM-DD') AS day,
@@ -106,7 +125,7 @@ export function takingsByDaySql(
             SUM(s.amount) AS amount,
             SUM(s.orders)::int AS orders,
             COUNT(*)::int AS payments
-        FROM (${salesSql(organizationId, from, to)}) s
+        FROM (${salesSql(organizationId, from, to, places)}) s
         GROUP BY 1, 2, 3`;
 }
 
@@ -137,12 +156,17 @@ export function firstSaleSql(organizationId: string, zone: string): Prisma.Sql {
  * `[from, to)` and the one before it `[beforeFrom, from)`. The median, not
  * the mean: one big order does not make "usually" untrue. `window` is
  * PERIOD or BEFORE; `amount` in major units; `orders` how many.
+ *
+ * `everyPayment` (Home's usual bill, DEC-306): every sale counts, a
+ * payment on a bill as well as a paid order, so a salon paid on its
+ * bookings' bills has a usual bill too. `orders` then counts payments.
  */
 export function usualOrderSql(
     organizationId: string,
     beforeFrom: Date,
     from: Date,
     to: Date,
+    opts: { everyPayment?: boolean } = {},
 ): Prisma.Sql {
     return Prisma.sql`
         SELECT CASE WHEN s.at >= ${ts(from)} THEN 'PERIOD' ELSE 'BEFORE' END AS window,
@@ -150,6 +174,6 @@ export function usualOrderSql(
             percentile_disc(0.5) WITHIN GROUP (ORDER BY s.amount) AS amount,
             COUNT(*)::int AS orders
         FROM (${salesSql(organizationId, beforeFrom, to)}) s
-        WHERE s.orders = 1
+        WHERE ${opts.everyPayment ? Prisma.sql`TRUE` : Prisma.sql`s.orders = 1`}
         GROUP BY 1, 2`;
 }

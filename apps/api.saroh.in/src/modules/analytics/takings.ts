@@ -97,6 +97,12 @@ export type PlaceKind = "LOCATION" | "ONLINE" | "INVOICES";
 export const ONLINE_PLACE = "online";
 /** Invoices that are not an order's own. */
 export const INVOICES_PLACE = "invoices";
+/**
+ * Of them, a payment that came through the pay link: only when the read
+ * asks (`SalesPlaces.invoicesOnline`, Home's money card). `placeKind`
+ * never sees it: Insights doesn't ask.
+ */
+export const INVOICES_ONLINE_PLACE = "invoices:online";
 
 /** A location's place key. */
 export function locationPlace(storeId: string): string {

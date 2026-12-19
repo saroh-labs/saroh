@@ -17,6 +17,7 @@ import type { StockCheck } from "../stock/stock-checks.service";
 import { StockChecksService } from "../stock/stock-checks.service";
 import { businessTracksStock } from "../stock/tracking";
 import { businessDetailsGap } from "./home-business-details";
+import { CARD_SOURCES, readHomeCards } from "./home-cards";
 import { readHomeCheques } from "./home-cheques";
 import { overdueFollowUpCount, overdueFollowUps } from "./home-crm-sources";
 import { noEmailProvider } from "./home-email-setup";
@@ -58,6 +59,7 @@ import {
     unansweredMessages,
     viewerOf,
 } from "./home-people-sources";
+import { rankNeeds, readPhones } from "./home-ranked";
 import { failedOrderRefunds } from "./home-refunds-failed";
 import { readReviews } from "./home-reviewer";
 import type { HomeSchedule } from "./home-schedule";
@@ -793,6 +795,18 @@ export class HomeService {
                       null,
                   )
                 : skip(null);
+        // DEC-306's cards: Money in this week, and How it's going's 4
+        // weeks, bookings this week and came back, each its own part.
+        const cards = full
+            ? readHomeCards(this.db, guard, {
+                  input,
+                  available,
+                  now,
+                  zone,
+                  week,
+                  staff: !!staffView,
+              })
+            : skip([null, null, null, null] as const);
         const [
             overdue,
             open,
@@ -817,6 +831,7 @@ export class HomeService {
         ] = await reads;
         const [awaiting, low, moneyIn, going] = await todayFirst;
         const cheques = await chequesRead;
+        const [moneyWeek, fourWeeks, bookingsWeek, cameBack] = await cards;
         const unavailable = slots.flat();
 
         if (overdue.count > 0) {
@@ -971,6 +986,30 @@ export class HomeService {
                 );
             }
         }
+        // Needs you ranked across kinds (DEC-306), beside the groups: the
+        // same rows, and the advice, with the customer's phone for Call
+        // only for someone who reads contacts.
+        const needsRanked = rankNeeds(
+            [
+                ...actions,
+                ...(awaiting ? [awaiting] : []),
+                ...(low ? [low] : []),
+            ],
+            { now, zone },
+            { money },
+        );
+        if (holds(input, "contact:read") && needsRanked.length > 0) {
+            const phones = await this.attempt(
+                CARD_SOURCES.PHONES,
+                () => readPhones(this.db, input.organizationId, needsRanked),
+                new Map<string, string>(),
+                unavailable,
+            );
+            for (const row of needsRanked) {
+                const phone = phones.get(row.id);
+                if (phone) row.phone = phone;
+            }
+        }
         const openRead =
             available.has("COMMERCE") &&
             (holds(input, "order:read") || holds(input, "order:stage")) &&
@@ -1006,7 +1045,19 @@ export class HomeService {
                 : thisWeek,
             tiles,
             ...grouped,
-            going,
+            going: going
+                ? {
+                      ...going,
+                      ...(fourWeeks ? { fourWeeks } : {}),
+                      ...(bookingsWeek ? { bookingsWeek } : {}),
+                      ...(cameBack ? { cameBack } : {}),
+                  }
+                : going,
+            // Only for someone the card is read for; null when it failed.
+            ...(!staffView && available.has("PAYMENTS") && money
+                ? { money: moneyWeek }
+                : {}),
+            needsRanked,
         };
         return { rail: { actions, unavailable }, model };
     }

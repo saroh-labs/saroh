@@ -3,6 +3,11 @@ import { cache } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { apiFetch, orgBase } from "@/lib/api/http";
 
+import type {
+    HomeGoingMore,
+    HomeMoneyWeek,
+    HomeRankedNeed,
+} from "./cards-model";
 import type { HomeNeed, HomeSeverity, HomeWeekChange } from "./need-model";
 import type {
     HomeChequesWaiting,
@@ -269,8 +274,27 @@ export interface HomeModel {
     /** The sum of every group's `count`. */
     needGroupsTotal: number;
     /** How it's going (DEC-171); null when none of it may be read or it failed. */
-    going: HomeGoing | null;
+    going: (HomeGoing & HomeGoingMore) | null;
+    /**
+     * Money in this week (DEC-306): only with `payment:read`, on the
+     * business's Home; null when its read failed, absent otherwise.
+     */
+    money?: HomeMoneyWeek | null;
+    /** Needs you ranked across kinds (DEC-306); absent from an older API. */
+    needsRanked?: HomeRankedNeed[];
 }
+
+export type {
+    HomeGoingBookingsWeek,
+    HomeGoingCameBack,
+    HomeGoingFourWeeks,
+    HomeGoingMore,
+    HomeMoneyCount,
+    HomeMoneyWeek,
+    HomeMoneyWeekCurrency,
+    HomeNeedWhen,
+    HomeRankedNeed,
+} from "./cards-model";
 
 export type {
     HomeChequesWaiting,

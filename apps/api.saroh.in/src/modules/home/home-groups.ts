@@ -111,7 +111,7 @@ export interface GroupMoney {
 }
 
 /** A need with its amounts taken off, for a viewer without `payment:read`. */
-function withoutMoney(need: HomeNeed): HomeNeed {
+export function withoutMoney(need: HomeNeed): HomeNeed {
     const kept: HomeNeed = {
         ...need,
         amountMinor: null,

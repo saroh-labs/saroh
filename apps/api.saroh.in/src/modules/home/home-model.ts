@@ -5,6 +5,13 @@ import { daysLate } from "../invoices/overdue-bills";
 import type { OrgAction } from "../organizations/organization-actions";
 import { can } from "../organizations/organization-policy";
 import type {
+    HomeGoingBookingsWeek,
+    HomeGoingCameBack,
+    HomeGoingFourWeeks,
+    HomeMoneyWeek,
+    HomeRankedNeed,
+} from "./home-cards-model";
+import type {
     HomeInline,
     HomeNeed,
     HomeRowLink,
@@ -18,6 +25,17 @@ import type {
     HomeNeedGroup,
     HomeTiles,
 } from "./home-today-first-model";
+
+export type {
+    HomeGoingBookingsWeek,
+    HomeGoingCameBack,
+    HomeGoingFourWeeks,
+    HomeMoneyCount,
+    HomeMoneyWeek,
+    HomeMoneyWeekCurrency,
+    HomeNeedWhen,
+    HomeRankedNeed,
+} from "./home-cards-model";
 
 export type {
     HomeChequesWaiting,
@@ -454,7 +472,34 @@ export interface HomeModel {
      * when the viewer reads none of it, or when its read failed (then
      * `unavailable` names "How it's going").
      */
-    going?: HomeGoing | null;
+    going?: (HomeGoing & HomeGoingMore) | null;
+    /**
+     * Money in this week (DEC-306): only with `payment:read`, on the
+     * business's Home. Null when its read failed (`unavailable` names
+     * "Money in this week"); absent for anyone else.
+     */
+    money?: HomeMoneyWeek | null;
+    /**
+     * Needs you ranked across kinds (DEC-306): the rows of `needGroups`
+     * and the advice, late money first, then people waiting, then stock
+     * and the rest, each with its kind and when it is for. Beside
+     * `needGroups` and `needs`, which stay.
+     */
+    needsRanked?: HomeRankedNeed[];
+}
+
+/**
+ * How it's going's DEC-306 additions, each for whoever holds its read and
+ * absent (never zero) otherwise; a failed one is named in `unavailable`
+ * and the rest of How it's going still comes.
+ */
+export interface HomeGoingMore {
+    /** The last 28 days' takings against the 28 before (`payment:read`). */
+    fourWeeks?: HomeGoingFourWeeks;
+    /** Bookings this week against last week's same days (`booking:read`). */
+    bookingsWeek?: HomeGoingBookingsWeek;
+    /** Customers who came back (Insights on, `analytics:read`). */
+    cameBack?: HomeGoingCameBack;
 }
 
 /**

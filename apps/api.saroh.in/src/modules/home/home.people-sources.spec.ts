@@ -435,6 +435,8 @@ function home(
         ...notesDb({ soon: opts.notes ?? [] }),
         order: empty(),
         booking: empty(),
+        // DEC-306: the ranked rows' phones, for Call.
+        contact: empty(),
         site: empty(),
         paymentIntent: empty(),
         // B9's failed refunds: none.
