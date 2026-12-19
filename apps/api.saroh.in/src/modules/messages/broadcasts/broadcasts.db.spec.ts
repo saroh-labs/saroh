@@ -629,6 +629,17 @@ describe("broadcasts", () => {
         ).rejects.toThrow("Try again in an hour");
         expect(graph.sends).toHaveLength(2);
 
+        // While WhatsApp rates the number Low, tests wait like broadcasts.
+        service.testLimiter = new FixedWindowRateLimiter(5, 3_600_000);
+        await prisma.messageChannel.updateMany({
+            where: { organizationId: org, kind: "WHATSAPP" },
+            data: { health: { quality: "RED" } },
+        });
+        await expect(
+            as(b, () => service.sendTest(b.ctx, d.id)),
+        ).rejects.toThrow("rated your number Low");
+        expect(graph.sends).toHaveLength(2);
+
         // A member who can't manage broadcasts can't send one.
         await expect(
             as(b, () => service.sendTest({ ...b.ctx, role: "MEMBER" }, d.id)),

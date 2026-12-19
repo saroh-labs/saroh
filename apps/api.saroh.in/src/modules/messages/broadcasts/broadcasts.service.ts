@@ -380,6 +380,18 @@ export class BroadcastsService {
                 details: { code: "WHATSAPP_NOT_CONNECTED" },
             });
         }
+        // Low quality holds broadcasts (fan-out.handler.ts); tests wait with them.
+        const held = await prisma.messageChannel.findFirst({
+            where: { id: channel.id, organizationId: org },
+            select: { health: true },
+        });
+        if ((held?.health as { quality?: unknown } | null)?.quality === "RED") {
+            throw new ConflictException({
+                message:
+                    "WhatsApp rated your number Low. Tests wait until it rises.",
+                details: { code: "WHATSAPP_QUALITY_LOW" },
+            });
+        }
         if (!(await this.limiter().take(`${org}:${ctx.userId}`))) {
             throw new HttpException(
                 "You sent a few tests already. Try again in an hour.",
