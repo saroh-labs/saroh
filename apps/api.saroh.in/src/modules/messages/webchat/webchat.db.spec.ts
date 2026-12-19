@@ -209,6 +209,32 @@ describe("website chat", () => {
         expect(since.map((m) => m.body)).toEqual(["Yes, 7 am and 7 pm."]);
     });
 
+    it("tells message.received for each visitor message (U11)", async () => {
+        const b = await business();
+        await prisma.webhookEndpoint.create({
+            data: {
+                organizationId: b.orgId,
+                createdByUserId: b.ctx.userId,
+                url: "https://hooks.example.com/saroh",
+                events: ["message.received"],
+                secretCiphertext: "x",
+                secretIv: "x",
+                secretAuthTag: "x",
+            },
+        });
+        const svc = chat();
+        const started = await svc.start(
+            b.siteId,
+            { body: "Hello", name: "Meera", contact: "meera@example.com" },
+            "v-hook",
+        );
+        await svc.send(b.siteId, started.token, "Still there?", "v-hook");
+        const told = await prisma.webhookDelivery.findMany({
+            where: { organizationId: b.orgId, event: "message.received" },
+        });
+        expect(told).toHaveLength(2);
+    });
+
     it("refuses a forged token, another site's, and another business's conversation", async () => {
         const a = await business();
         const b = await business();

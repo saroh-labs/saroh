@@ -407,6 +407,8 @@ describe("the site's checkout options and quote (G13)", () => {
             pickup: { address: "12 Hill Road, Bandra", hours: null },
             // No "Free delivery over" set at this location.
             freeDeliveryOver: null,
+            // No WhatsApp number: the checkout offers no opt-in box (U4).
+            whatsappConnected: false,
         });
     });
 

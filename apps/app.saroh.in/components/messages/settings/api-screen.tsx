@@ -2,6 +2,7 @@
 
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
+import { EmptyState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { ExternalLink } from "lucide-react";
 
@@ -150,9 +151,11 @@ function ListeningAddresses() {
     );
     if (listening.length === 0) {
         return (
-            <p data-ph-unmask="" className="text-[13px] text-muted-foreground">
-                No address hears about messages yet.
-            </p>
+            <EmptyState
+                data-ph-unmask=""
+                size="inline"
+                title="No address hears about messages yet"
+            />
         );
     }
     return (

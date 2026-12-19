@@ -82,7 +82,11 @@ const INVENTORY: Record<WebhookEvent, string[]> = {
         "leads/leads.service.ts",
     ],
     // A customer's WhatsApp message, stored once from Meta's webhook.
-    "message.received": ["messages/webhook/messages-field.ts"],
+    "message.received": [
+        "messages/webhook/messages-field.ts",
+        // A visitor's website chat message (U12).
+        "messages/webchat/webchat.service.ts",
+    ],
     // A status Meta reports that moves a sent message forward.
     "message.status_changed": [
         "messages/webhook/messages-field.ts",

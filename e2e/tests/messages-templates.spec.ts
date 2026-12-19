@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { rollOut, turnOn } from "../fixtures/global";
+import { rollOutFlags, turnOn } from "../fixtures/global";
 import { makeBusiness } from "../fixtures/own-business";
 
 /**
@@ -14,12 +14,12 @@ import { makeBusiness } from "../fixtures/own-business";
  */
 
 async function messagesBusiness(
-    browser: Parameters<typeof rollOut>[0],
+    browser: Parameters<typeof rollOutFlags>[0],
     page: Page,
-    testInfo: Parameters<typeof rollOut>[3],
+    testInfo: Parameters<typeof rollOutFlags>[2],
 ) {
     const b = await makeBusiness(page, testInfo, "wa-tpl");
-    await rollOut(browser, page, b, testInfo, ["MODULE_MESSAGES"]);
+    await rollOutFlags(browser, b, testInfo, ["MODULE_MESSAGES"]);
     await turnOn(page, b, "MESSAGES");
     await page.goto(`/open/${b.id}`);
     return b;

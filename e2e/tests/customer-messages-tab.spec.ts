@@ -1,6 +1,7 @@
 // @covers app:/customers api:customer-workspace
 import { expect, test } from "@playwright/test";
 
+import { rollOutFlags, turnOn } from "../fixtures/global";
 import { makeBusiness } from "../fixtures/own-business";
 import { urls } from "../playwright.config";
 
@@ -12,19 +13,17 @@ import { urls } from "../playwright.config";
  * stops are the API's `customer-messages.db.spec.ts`.
  *
  * Owns its business and customer, so it runs beside every other spec.
- * The tab shows with the account area (`SITE_ACCOUNT_AREA=on`).
+ * A new customer's tab shows once Messages (or Emails) is on.
  */
 test.describe("Customer › Messages (WA14)", () => {
-    test.skip(
-        process.env.SITE_ACCOUNT_AREA !== "on",
-        "SITE_ACCOUNT_AREA is off on this stack",
-    );
-
     test("shows every channel's messages and how they hear from you", async ({
+        browser,
         page,
     }, testInfo) => {
         test.setTimeout(120_000);
         const b = await makeBusiness(page, testInfo, "wa14");
+        await rollOutFlags(browser, b, testInfo, ["MODULE_MESSAGES"]);
+        await turnOn(page, b, "MESSAGES");
         const headers = { "x-organization-id": b.id, origin: urls.APP_URL };
         const added = await page.request.post(
             `${urls.API_URL}/organizations/${b.id}/customers`,

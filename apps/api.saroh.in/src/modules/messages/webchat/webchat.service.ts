@@ -17,6 +17,7 @@ import { FlagKey } from "../../feature-flags/flags";
 import { assertNotDemo } from "../../organizations/organization-lifecycle.gate";
 import { SITE_ONLINE_ORGANIZATION } from "../../organizations/organization-lifecycle.policy";
 import { authorize } from "../../organizations/organization-policy";
+import { emitWebhook } from "../../outbound-webhooks/emitter";
 import type { WindowLimiter } from "../../rate-limits/shared-window";
 import { SharedRateLimiter } from "../../rate-limits/shared-window";
 import { siteCodeSecret } from "../../site-accounts/site-secrets";
@@ -276,7 +277,7 @@ export class WebchatService {
                 conversation.id,
                 now,
             );
-            await tx.conversationMessage.create({
+            const first = await tx.conversationMessage.create({
                 data: {
                     organizationId: chat.organizationId,
                     conversationId: conversation.id,
@@ -286,6 +287,12 @@ export class WebchatService {
                     status: "RECEIVED",
                     createdAt: now,
                 },
+                select: { id: true },
+            });
+            await emitWebhook(tx, {
+                organizationId: chat.organizationId,
+                type: "message.received",
+                id: first.id,
             });
             return {
                 token: signVisitorToken(
@@ -314,7 +321,7 @@ export class WebchatService {
         return this.inChat(siteId, async (chat, tx) => {
             await assertNotDemo(chat.organizationId);
             const c = await this.own(tx, chat, id);
-            await tx.conversationMessage.create({
+            const message = await tx.conversationMessage.create({
                 data: {
                     organizationId: chat.organizationId,
                     conversationId: c.id,
@@ -324,6 +331,12 @@ export class WebchatService {
                     status: "RECEIVED",
                     createdAt: now,
                 },
+                select: { id: true },
+            });
+            await emitWebhook(tx, {
+                organizationId: chat.organizationId,
+                type: "message.received",
+                id: message.id,
             });
             await tx.conversation.update({
                 where: { id: c.id },

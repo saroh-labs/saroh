@@ -1,7 +1,7 @@
 // @covers app:/messages/channels app:/messages/channels/whatsapp api:messages api:capabilities api:admin api:feature-flags
 import { expect, test } from "@playwright/test";
 
-import { rollOut, turnOn } from "../fixtures/global";
+import { rollOutFlags, turnOn } from "../fixtures/global";
 import { makeBusiness } from "../fixtures/own-business";
 import { business } from "../fixtures/own-data";
 
@@ -20,7 +20,7 @@ test("a connected WhatsApp number shows on Channels and its page, and disconnect
 }, testInfo) => {
     test.setTimeout(120_000);
     const b = await makeBusiness(page, testInfo, "wa-con");
-    await rollOut(browser, page, b, testInfo, [
+    await rollOutFlags(browser, b, testInfo, [
         "MODULE_PAYMENTS",
         "MODULE_MESSAGES",
     ]);

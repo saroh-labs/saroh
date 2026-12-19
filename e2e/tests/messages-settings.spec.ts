@@ -2,7 +2,7 @@
 import type { Browser, Page, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { rollOut, turnOn } from "../fixtures/global";
+import { rollOutFlags, turnOn } from "../fixtures/global";
 import type { OwnBusiness } from "../fixtures/own-business";
 import { makeBusiness } from "../fixtures/own-business";
 import { business } from "../fixtures/own-data";
@@ -21,7 +21,7 @@ async function messagesBusiness(
     prefix: string,
 ): Promise<OwnBusiness> {
     const b = await makeBusiness(page, testInfo, prefix);
-    await rollOut(browser, page, b, testInfo, ["MODULE_MESSAGES"]);
+    await rollOutFlags(browser, b, testInfo, ["MODULE_MESSAGES"]);
     await turnOn(page, b, "MESSAGES");
     await page.goto(`/open/${b.id}`);
     return b;

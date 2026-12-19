@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import { rollOut, turnOn } from "../fixtures/global";
+import { rollOutFlags, turnOn } from "../fixtures/global";
 import type { OwnBusiness } from "../fixtures/own-business";
 import { makeBusiness } from "../fixtures/own-business";
 import { business } from "../fixtures/own-data";
@@ -25,12 +25,12 @@ import { urls } from "../playwright.config";
 const META_APP_SECRET = "e2e-meta-app-secret-not-real";
 
 async function connected(
-    browser: Parameters<typeof rollOut>[0],
+    browser: Parameters<typeof rollOutFlags>[0],
     page: Page,
     testInfo: TestInfo,
 ): Promise<{ b: OwnBusiness; phoneNumberId: string }> {
     const b = await makeBusiness(page, testInfo, "wa-inbox");
-    await rollOut(browser, page, b, testInfo, ["MODULE_MESSAGES"]);
+    await rollOutFlags(browser, b, testInfo, ["MODULE_MESSAGES"]);
     await turnOn(page, b, "MESSAGES");
     const phoneNumberId = `${Date.now()}${testInfo.workerIndex}`;
     await business(page.request, b.id).post("/inbox/whatsapp/manual", {
@@ -173,7 +173,7 @@ test("on a phone, Messages' sub-pages show which one is open", async ({
         "the desk lists every page beside the content",
     );
     const b = await makeBusiness(page, testInfo, "wa-nav");
-    await rollOut(browser, page, b, testInfo, ["MODULE_MESSAGES"]);
+    await rollOutFlags(browser, b, testInfo, ["MODULE_MESSAGES"]);
     await turnOn(page, b, "MESSAGES");
     await page.goto(`/open/${b.id}`);
     await page.goto("/messages/templates");
