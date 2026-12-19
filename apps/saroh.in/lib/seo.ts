@@ -1,6 +1,5 @@
+import { HOME_STORY } from "@/content/story-headlines";
 import type { Metadata } from "next";
-
-import { home } from "@/content/home";
 
 /**
  * The one host search engines and share cards see (plan U26): saroh.in
@@ -15,7 +14,7 @@ export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
 
 /** The root card's alt (`app/opengraph-image.tsx`), which Home names itself. */
-export const HOME_OG_ALT = `Saroh: ${home.titleLabel}`;
+export const HOME_OG_ALT = `Saroh: ${HOME_STORY.title}`;
 
 /**
  * A page's `<title>`: what the page is, then the brand, with " · " between.
