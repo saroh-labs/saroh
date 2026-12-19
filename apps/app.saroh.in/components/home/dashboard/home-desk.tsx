@@ -86,20 +86,22 @@ export function HomeDesk({
         <div className="grid gap-[22px]">
             <TodayTiles tiles={tiles} />
 
-            <MoneyRow
-                money={home.money}
-                owed={home.going?.owed ?? null}
-                remindAll={
-                    owedHere && bills ? (
-                        <OwedRemindAll group={bills} actions={actions} />
-                    ) : null
-                }
-                footnote={
-                    owedHere && (home.going?.owed?.overdue ?? 0) > 0
-                        ? "The late ones are at the top of Needs you below."
-                        : null
-                }
-            />
+            {side ? null : (
+                <MoneyRow
+                    money={home.money}
+                    owed={home.going?.owed ?? null}
+                    remindAll={
+                        owedHere && bills ? (
+                            <OwedRemindAll group={bills} actions={actions} />
+                        ) : null
+                    }
+                    footnote={
+                        owedHere && (home.going?.owed?.overdue ?? 0) > 0
+                            ? "The late ones are at the top of Needs you."
+                            : null
+                    }
+                />
+            )}
 
             <div
                 className={
@@ -111,6 +113,26 @@ export function HomeDesk({
                 {/* `min-w-0` on both columns: a grid item refuses to shrink
                     below its content otherwise (#178, §18). */}
                 <div className="grid min-w-0 content-start gap-[18px]">
+                    {side ? (
+                        <MoneyRow
+                            only="main"
+                            money={home.money}
+                            owed={home.going?.owed ?? null}
+                            remindAll={
+                                owedHere && bills ? (
+                                    <OwedRemindAll
+                                        group={bills}
+                                        actions={actions}
+                                    />
+                                ) : null
+                            }
+                            footnote={
+                                owedHere && (home.going?.owed?.overdue ?? 0) > 0
+                                    ? "The late ones are at the top of Needs you."
+                                    : null
+                            }
+                        />
+                    ) : null}
                     {ranked ? (
                         <RankedNeeds
                             rows={ranked}
@@ -175,6 +197,24 @@ export function HomeDesk({
                 </div>
                 {side ? (
                     <div className="grid min-w-0 content-start gap-[22px]">
+                        <MoneyRow
+                            only="side"
+                            money={home.money}
+                            owed={home.going?.owed ?? null}
+                            remindAll={
+                                owedHere && bills ? (
+                                    <OwedRemindAll
+                                        group={bills}
+                                        actions={actions}
+                                    />
+                                ) : null
+                            }
+                            footnote={
+                                owedHere && (home.going?.owed?.overdue ?? 0) > 0
+                                    ? "The late ones are at the top of Needs you."
+                                    : null
+                            }
+                        />
                         {home.today ? (
                             <Today
                                 today={home.today}

@@ -27,15 +27,34 @@ export function MoneyRow({
     owed,
     remindAll = null,
     footnote = null,
+    only,
 }: {
     money: HomeMoneyWeek | null | undefined;
     owed: HomeGoingOwed | null;
     remindAll?: ReactNode;
     footnote?: string | null;
+    /** Draw one column only, so each stacks in the desk's own columns and a
+     *  short Money card leaves no gap above Needs you. */
+    only?: "main" | "side";
 }) {
     const paid = !!money && money.currencies.length > 0;
     const side = owed !== null || paid;
     if (money === undefined && !owed) return null;
+    const sideCards = side ? (
+        <div className="grid min-w-0 content-start gap-[22px]">
+            {owed ? (
+                <OwedCard
+                    owed={owed}
+                    remindAll={remindAll}
+                    footnote={footnote}
+                />
+            ) : null}
+            {paid ? <PaidCard money={money} /> : null}
+        </div>
+    ) : null;
+    if (only === "main")
+        return money !== undefined ? <MoneyWeekCard money={money} /> : null;
+    if (only === "side") return sideCards;
     return (
         <div
             data-home-row="money"

@@ -432,15 +432,15 @@ describe("Home B + C (DEC-306)", () => {
         );
         expect(at("Owed to you")).toBeGreaterThan(at("Money in this week"));
         expect(html).toContain("How you were paid this week");
+        // Each column stacks on its own: Needs you under Money, Owed to you
+        // heading the side column, so a short Money card leaves no gap.
         expect(at('data-ranked-needs="desk"')).toBeGreaterThan(
-            at("Owed to you"),
+            at("Money in this week"),
         );
         // The ranked list replaces the groups; their code stays for an older API.
         expect(html).not.toContain("data-need-group=");
         expect(html).toContain("Show 1 more · not urgent");
-        expect(html).toContain(
-            "The late ones are at the top of Needs you below.",
-        );
+        expect(html).toContain("The late ones are at the top of Needs you.");
     });
 
     it("falls back to the groups without a ranked list", () => {
