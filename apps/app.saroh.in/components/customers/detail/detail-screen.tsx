@@ -305,6 +305,7 @@ export function CustomerDetailScreen({
                         timeZone={d.timezone}
                         now={now}
                         canSeeConsents={canSeeConsents}
+                        onAddPhone={canWrite ? more.edit : undefined}
                     />
                 ) : (
                     <Failed what="Messages" />

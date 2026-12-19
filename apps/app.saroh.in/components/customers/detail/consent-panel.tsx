@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@saroh/ui/button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
@@ -27,18 +28,22 @@ import { capitalise } from "@/lib/insights/compare-words";
  * messages and its offers, email offers, and the kinds of email they
  * stopped from a link (DEC-305). The team may record a yes or a no; a stop
  * the customer made themselves only they can undo, so its switch is off
- * and says why.
+ * and says why. With no phone number there is nothing to message: one line
+ * says so, with Edit details to add it for whoever may edit them.
  */
 export function ConsentPanel({
     contactId,
     firstName,
     timeZone,
     now,
+    onAddPhone,
 }: {
     contactId: string;
     firstName: string;
     timeZone: string;
     now: Date;
+    /** Opens Edit details (`contact:write`); absent, the line has no action. */
+    onAddPhone?: () => void;
 }) {
     const read = useCustomerConsents({ customerId: contactId });
     const date = (iso: string) => formatDate(iso, timeZone, { now });
@@ -64,22 +69,41 @@ export function ConsentPanel({
                         >
                             WhatsApp{c.phone ? ` · ${c.phone}` : ""}
                         </h3>
-                        <ConsentRow
-                            contactId={contactId}
-                            channel="WHATSAPP"
-                            label="Booking and payment messages"
-                            consent={c.channels.WHATSAPP}
-                            canChange={c.canChange}
-                            date={date}
-                        />
-                        <ConsentRow
-                            contactId={contactId}
-                            channel="WHATSAPP_MARKETING"
-                            label="Offers and news"
-                            consent={c.channels.WHATSAPP_MARKETING}
-                            canChange={c.canChange}
-                            date={date}
-                        />
+                        {c.phone ? (
+                            <>
+                                <ConsentRow
+                                    contactId={contactId}
+                                    channel="WHATSAPP"
+                                    label="Booking and payment messages"
+                                    consent={c.channels.WHATSAPP}
+                                    canChange={c.canChange}
+                                    date={date}
+                                />
+                                <ConsentRow
+                                    contactId={contactId}
+                                    channel="WHATSAPP_MARKETING"
+                                    label="Offers and news"
+                                    consent={c.channels.WHATSAPP_MARKETING}
+                                    canChange={c.canChange}
+                                    date={date}
+                                />
+                            </>
+                        ) : (
+                            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                                Add a phone number to message them on WhatsApp.
+                                {onAddPhone ? (
+                                    <Button
+                                        variant="link"
+                                        size="inline"
+                                        type="button"
+                                        onClick={onAddPhone}
+                                        className="ml-1.5"
+                                    >
+                                        Add phone number
+                                    </Button>
+                                ) : null}
+                            </p>
+                        )}
                     </section>
                     <section className="border-t border-border pt-3">
                         <h3

@@ -1,0 +1,60 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import type { CustomerConsents } from "@/lib/customer-workspace/timeline";
+import { ConsentPanel } from "./consent-panel";
+
+let consents: CustomerConsents;
+
+vi.mock("@/lib/customers/use-customers", () => ({
+    useCustomerConsents: () => ({ data: consents }),
+    useCustomerSave: () => ({ orgId: "org-1", saved: vi.fn() }),
+}));
+vi.mock("@/lib/customer-workspace/actions", () => ({
+    setCustomerConsentAction: vi.fn(),
+}));
+
+const base: CustomerConsents = {
+    phone: "+91 98765 00001",
+    email: "asha@example.com",
+    channels: { WHATSAPP: null, WHATSAPP_MARKETING: null, EMAIL: null },
+    emailStops: [],
+    canChange: true,
+};
+
+const draw = (onAddPhone?: () => void) =>
+    renderToStaticMarkup(
+        <ConsentPanel
+            contactId="c1"
+            firstName="Asha"
+            timeZone="Asia/Kolkata"
+            now={new Date("2026-12-19T10:00:00Z")}
+            onAddPhone={onAddPhone}
+        />,
+    );
+
+describe("How <name> hears from you (WA14)", () => {
+    it("shows the WhatsApp switches when they have a phone", () => {
+        consents = base;
+        const html = draw();
+        expect(html).toContain("Booking and payment messages");
+        expect(html).not.toContain("Add a phone number");
+    });
+
+    it("with no phone, one line and Add phone number instead of the switches", () => {
+        consents = { ...base, phone: null };
+        const html = draw(vi.fn());
+        expect(html).not.toContain("Booking and payment messages");
+        expect(html).toContain(
+            "Add a phone number to message them on WhatsApp.",
+        );
+        expect(html).toContain("Add phone number</button>");
+        // Email offers stay.
+        expect(html).toContain("Email");
+    });
+
+    it("no action for a role that can't edit them", () => {
+        consents = { ...base, phone: null };
+        expect(draw()).not.toContain("Add phone number</button>");
+    });
+});

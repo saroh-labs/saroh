@@ -45,6 +45,7 @@ export function MessagesTab({
     timeZone,
     now,
     canSeeConsents = false,
+    onAddPhone,
 }: {
     contactId: string;
     thread: CustomerThread;
@@ -53,6 +54,8 @@ export function MessagesTab({
     now: Date;
     /** `consent:read`: "How <name> hears from you" beside the messages. */
     canSeeConsents?: boolean;
+    /** Edit details, for a customer with no phone (`contact:write`). */
+    onAddPhone?: () => void;
 }) {
     const { orgId, saved } = useCustomerSave();
     const id = useId();
@@ -177,6 +180,7 @@ export function MessagesTab({
                     firstName={firstName}
                     timeZone={timeZone}
                     now={now}
+                    onAddPhone={onAddPhone}
                 />
             ) : null}
         </div>
