@@ -5,6 +5,7 @@ import { Button } from "@saroh/ui/button";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import { TextLink } from "@saroh/ui/text-link";
+import type { ReactNode } from "react";
 import { useRef } from "react";
 
 import { arrivalProps } from "@/components/shared/live-refresh/arrival-props";
@@ -102,18 +103,24 @@ export function NeedGroupBody({
  * through and the line under it says what happened, with Undo while there
  * is one ("Marked sent 2:14 pm · Undo", `HAInlineD`).
  */
-function GroupRow({
+export function GroupRow({
     need,
     actions,
     done,
     arrived,
     onTouch,
+    lead = null,
+    extra = null,
 }: {
     need: HomeNeed;
     actions: InlineActions;
     done: DoneRow | null;
     arrived: boolean;
     onTouch: () => void;
+    /** Before the title: the ranked list's kind tag (DEC-306). */
+    lead?: ReactNode;
+    /** After the row's own actions: the ranked list's Call (DEC-306). */
+    extra?: ReactNode;
 }) {
     const line = needLine(need);
     const firstRef = useRef<HTMLButtonElement>(null);
@@ -137,6 +144,7 @@ function GroupRow({
                 arrival.className,
             )}
         >
+            {lead}
             <IntentLink
                 href={need.href}
                 className="grid min-w-0 flex-[1_1_220px] content-center gap-0.5 rounded text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 coarse:min-h-11"
@@ -196,6 +204,7 @@ function GroupRow({
                             quiet
                         />
                     ) : null}
+                    {!confirming ? extra : null}
                 </span>
             )}
             {openFirst ? (

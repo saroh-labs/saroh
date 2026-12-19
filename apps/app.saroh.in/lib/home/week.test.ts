@@ -4,6 +4,8 @@ import type { HomeGoing } from "./service";
 import {
     goingCards,
     goingIntro,
+    goingMoreCards,
+    goingMoreLine,
     MONTH_HREF,
     owedLine,
     showsGoing,
@@ -180,3 +182,92 @@ describe("showsGoing", () => {
         expect(MONTH_HREF).toBe("/analytics?period=4w");
     });
 });
+
+describe("How it's going's DEC-306 additions", () => {
+    const more = {
+        fourWeeks: {
+            from: "2026-11-21",
+            to: "2026-12-18",
+            beforeFrom: "2026-10-24",
+            beforeTo: "2026-11-20",
+            sales: [
+                {
+                    currency: "INR",
+                    amountMinor: 19_240_000,
+                    beforeMinor: 17_130_000,
+                    change: { kind: "UP" as const, percent: 12 },
+                    href: "/billing/invoices",
+                },
+            ],
+        },
+        bookingsWeek: {
+            from: "2026-12-14",
+            to: "2026-12-18",
+            count: 46,
+            lastWeek: 41,
+            online: 11,
+            onlineLastWeek: 9,
+            href: "/bookings",
+        },
+        cameBack: {
+            total: 92,
+            cameBack: 64,
+            firstTime: 28,
+            before: { total: 80, cameBack: 51 },
+        },
+    };
+
+    it("adds 4 weeks, bookings this week, booked online and came back", () => {
+        expect(
+            goingMoreCards(more).map((c) => [c.label, c.value, c.sub]),
+        ).toEqual([
+            [
+                "4 weeks in",
+                "₹1,92,400",
+                "Up ₹21,100 (12%) on the 4 weeks before",
+            ],
+            ["Bookings this week", "46", "Up 5 on last week"],
+            ["Booked online", "24%", "11 of 46 bookings, 9 by now last week"],
+            ["Came back", "64 of 92", "70%, up from 64% before"],
+        ]);
+        expect(goingMoreLine(more)).toBe(
+            "₹1,92,400 in 4 weeks, up 12% · 46 bookings this week · 64 of 92 came back",
+        );
+    });
+
+    it("draws nothing it wasn't sent, and says a failed one", () => {
+        expect(goingMoreCards({})).toEqual([]);
+        expect(goingMoreLine({})).toBeNull();
+        const failed = goingMoreCards({}, [
+            "The last 4 weeks",
+            "Bookings this week",
+            "Customers who came back",
+        ]);
+        expect(failed.map((c) => [c.label, c.value, c.sub])).toEqual([
+            ["4 weeks in", "Not available", "Couldn't load this one"],
+            ["Bookings this week", "Not available", "Couldn't load this one"],
+            ["Came back", "Not available", "Couldn't load this one"],
+        ]);
+    });
+
+    it("keeps DEC-171's cards first", () => {
+        expect(
+            goingCards({ ...GOING_FOR_MORE, ...more }).map((c) => c.key),
+        ).toEqual([
+            "bookings",
+            "fourWeeks:INR",
+            "bookingsWeek",
+            "bookedOnline",
+            "cameBack",
+        ]);
+    });
+});
+
+const GOING_FOR_MORE = {
+    zone: "Asia/Kolkata",
+    from: "2026-12-12",
+    to: "2026-12-18",
+    beforeFrom: "2026-12-05",
+    beforeTo: "2026-12-11",
+    bookings: { count: 22, before: 18, href: "/bookings" },
+};
