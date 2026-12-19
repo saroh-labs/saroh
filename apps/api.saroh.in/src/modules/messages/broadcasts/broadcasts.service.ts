@@ -1,6 +1,8 @@
 import {
     BadRequestException,
     ConflictException,
+    HttpException,
+    HttpStatus,
     Inject,
     Injectable,
     Logger,
@@ -10,10 +12,14 @@ import type { Broadcast, Prisma, WhatsAppTemplate } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
+import { phoneFresh } from "../../account-phone/phone-freshness";
 import { allows, authorize } from "../../organizations/organization-policy";
+import type { WindowLimiter } from "../../rate-limits/shared-window";
+import { SharedRateLimiter } from "../../rate-limits/shared-window";
 import { slotKey, templateSlots } from "../automatic/notice-details";
 import type { WaGraphPort } from "../meta/wa-graph.port";
 import { WA_GRAPH } from "../meta/wa-graph.port";
+import { templateSend } from "../send/template-params";
 import { connectedWhatsApp } from "../templates/whatsapp-channel";
 import type { AudienceKind } from "./audience";
 import { AUDIENCE_KINDS, AUDIENCE_LABELS, resolveAudience } from "./audience";
@@ -26,12 +32,15 @@ import type {
 } from "./dto";
 import { queueBroadcastRun } from "./fan-out.handler";
 import type { BlankValue } from "./fill";
-import { cleanBlanks, missingBlank } from "./fill";
+import { cleanBlanks, fillFor, missingBlank } from "./fill";
 
 /** The categories a broadcast may use: offers, or news as an update. */
 const BROADCAST_CATEGORIES = ["MARKETING", "UTILITY"];
 /** How far ahead a broadcast may be set. */
 const MAX_AHEAD_MS = 60 * 86_400_000;
+/** "Send me a test": a few an hour for one person in one business. */
+const TESTS_PER_HOUR = 5;
+const HOUR_MS = 3_600_000;
 
 export interface BroadcastTemplate {
     id: string;
@@ -50,6 +59,8 @@ export interface BroadcastStats {
     failed: number;
     queued: number;
     skipped: number;
+    /** Reached them, then they said no to WhatsApp or tapped Stop on offers. */
+    stopped: number;
 }
 
 export interface BroadcastRow {
@@ -103,6 +114,7 @@ const EMPTY_STATS: BroadcastStats = {
     failed: 0,
     queued: 0,
     skipped: 0,
+    stopped: 0,
 };
 
 /**
@@ -317,6 +329,94 @@ export class BroadcastsService {
         });
         this.logger.log(`broadcast_scheduled: org=${org} id=${id}`);
         return this.get(ctx, id);
+    }
+
+    /**
+     * "Send me a test": the broadcast's template, its blanks filled as for
+     * the member, to the signed-in member's own phone, verified and fresh
+     * (DEC-198), and nobody else's. Straight to Meta: no recipient, no
+     * message, so it never counts as a broadcast send. Rate limited.
+     */
+    async sendTest(
+        ctx: OrganizationContext,
+        id: string,
+    ): Promise<{ to: string }> {
+        authorize(ctx, "comms:manage");
+        const org = ctx.organizationId;
+        const b = await this.find(org, id);
+        const user = await prisma.user.findUnique({
+            where: { id: ctx.userId },
+            select: { name: true, phoneE164: true, phoneVerifiedAt: true },
+        });
+        if (
+            !user?.phoneE164 ||
+            !user.phoneVerifiedAt ||
+            !(await phoneFresh(ctx.userId, user.phoneVerifiedAt))
+        ) {
+            throw new BadRequestException({
+                message:
+                    "Add and verify your phone number in your account first.",
+                details: { code: "NO_VERIFIED_PHONE" },
+            });
+        }
+        const { template, variables } = await this.checked(org, {
+            name: b.name,
+            templateId: b.templateId,
+            audience: (b.audience as { kind: AudienceKind }).kind,
+            variables: b.variables as Record<string, unknown>,
+        });
+        const slots = templateSlots(template.components) ?? [];
+        const missing = missingBlank(slots, variables);
+        if (missing) {
+            throw new BadRequestException({
+                message: "Fill in every blank of the message first.",
+                details: { field: missing },
+            });
+        }
+        const channel = await connectedWhatsApp(org);
+        if (!channel?.externalId) {
+            throw new ConflictException({
+                message: "Connect your WhatsApp number first.",
+                details: { code: "WHATSAPP_NOT_CONNECTED" },
+            });
+        }
+        if (!(await this.limiter().take(`${org}:${ctx.userId}`))) {
+            throw new HttpException(
+                "You sent a few tests already. Try again in an hour.",
+                HttpStatus.TOO_MANY_REQUESTS,
+            );
+        }
+        // An empty name fills the blank as fillFor does for a nameless customer.
+        const firstName = /\S+/.exec(user.name ?? "")?.[0] ?? null;
+        try {
+            await this.graph.sendTemplate(channel.externalId, channel.token, {
+                to: user.phoneE164.replace(/^\+/, ""),
+                name: template.name,
+                language: template.language,
+                components: templateSend(
+                    template.components,
+                    fillFor(slots, variables, firstName),
+                ),
+            });
+        } catch {
+            this.logger.warn(`broadcast_test_failed: org=${org} id=${id}`);
+            throw new BadRequestException(
+                "WhatsApp didn't send the test. Try again in a minute.",
+            );
+        }
+        return { to: user.phoneE164 };
+    }
+
+    /** Replaced in specs. */
+    testLimiter: WindowLimiter | null = null;
+
+    private limiter(): WindowLimiter {
+        this.testLimiter ??= new SharedRateLimiter(
+            "broadcast-tests",
+            TESTS_PER_HOUR,
+            HOUR_MS,
+        );
+        return this.testLimiter;
     }
 
     /**
@@ -607,7 +707,14 @@ async function statsOf(
                 WHERE i."conversationId" = m."conversationId"
                   AND i."organizationId" = r."organizationId"
                   AND i.direction = 'IN'
-                  AND i."createdAt" > m."createdAt"))::int AS replied
+                  AND i."createdAt" > m."createdAt"))::int AS replied,
+            count(*) FILTER (WHERE m.status IN ('SENT','DELIVERED','READ') AND EXISTS (
+                SELECT 1 FROM "Consent" c
+                WHERE c."contactId" = r."contactId"
+                  AND c."organizationId" = r."organizationId"
+                  AND c.channel IN ('WHATSAPP','WHATSAPP_MARKETING')
+                  AND c.status = 'REVOKED'
+                  AND c."updatedAt" > m."createdAt"))::int AS stopped
         FROM "BroadcastRecipient" r
         LEFT JOIN "ConversationMessage" m ON m.id = r."messageId"
         WHERE r."organizationId" = ${org} AND r."broadcastId" = ANY(${ids})

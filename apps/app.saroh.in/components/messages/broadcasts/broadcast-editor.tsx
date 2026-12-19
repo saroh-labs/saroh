@@ -43,7 +43,11 @@ import {
     useEstimate,
 } from "@/lib/messages-broadcasts/use-broadcasts";
 import { dateTime, money } from "@/lib/messages-broadcasts/words";
-import { saveBroadcast, sendBroadcast } from "@/lib/messages/broadcast-actions";
+import {
+    saveBroadcast,
+    sendBroadcast,
+    sendBroadcastTest,
+} from "@/lib/messages/broadcast-actions";
 import { useOrgId } from "@/lib/query/org";
 import {
     categoryWords,
@@ -127,7 +131,7 @@ function Editor({
     );
     const [when, setWhen] = useState<When>("now");
     const [later, setLater] = useState(tomorrowAtTen);
-    const [busy, setBusy] = useState<"save" | "send" | null>(null);
+    const [busy, setBusy] = useState<"save" | "send" | "test" | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const template = view.templates.find((t) => t.id === templateId);
@@ -154,26 +158,57 @@ function Editor({
         return d.toISOString();
     };
 
-    async function save(andSend: boolean) {
-        if (!templateId) return setError("Choose a template.");
-        if (andSend && template) {
+    /** The draft as saved; null (and the error shown) when it isn't ready. */
+    function ready(full: boolean) {
+        if (!templateId) {
+            setError("Choose a template.");
+            return null;
+        }
+        if (full && template) {
             const empty = template.slots.find((s) => {
                 const v = blanks[s];
                 return !v || ("text" in v && !v.text.trim());
             });
             if (empty) {
-                return setError(
-                    `Fill in {{${blankName(empty)}}} of the message.`,
-                );
+                setError(`Fill in {{${blankName(empty)}}} of the message.`);
+                return null;
             }
         }
         setError(null);
-        const input = {
+        return {
             name: name.trim(),
             templateId,
             audience,
             variables: blanks,
         };
+    }
+
+    /** Saves the draft, then sends it to the member's own WhatsApp only. */
+    async function test() {
+        const input = ready(true);
+        if (!input) return;
+        const busyTest = (b: boolean) => setBusy(b ? "test" : null);
+        const saved = await runAction(
+            () => saveBroadcast(draft?.id ?? null, input, orgId),
+            { setBusy: busyTest },
+        );
+        if (!saved) return;
+        if (!saved.ok) return showError(saved.error);
+        const sent = await runAction(
+            () => sendBroadcastTest(saved.data.id, orgId),
+            { setBusy: busyTest },
+        );
+        await changed();
+        // A new draft now has its page: later saves change it, not add one.
+        if (!draft) router.replace(`/messages/broadcasts/${saved.data.id}`);
+        if (!sent) return;
+        if (!sent.ok) return showError(sent.error);
+        showSuccess("Test sent to your WhatsApp. It isn't counted.");
+    }
+
+    async function save(andSend: boolean) {
+        const input = ready(andSend);
+        if (!input) return;
         const saved = await runAction(
             () => saveBroadcast(draft?.id ?? null, input, orgId),
             { setBusy: (b) => setBusy(b ? (andSend ? "send" : "save") : null) },
@@ -421,6 +456,16 @@ function Editor({
                 ) : null}
                 {view.canChange ? (
                     <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            busy={busy === "test"}
+                            busyLabel="Sending test…"
+                            disabled={busy !== null || !template}
+                            onClick={() => void test()}
+                        >
+                            Send me a test
+                        </Button>
                         <Button
                             type="button"
                             variant="outline"

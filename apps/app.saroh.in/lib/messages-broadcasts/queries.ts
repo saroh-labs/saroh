@@ -26,6 +26,8 @@ export interface BroadcastStats {
     failed: number;
     queued: number;
     skipped: number;
+    /** Reached them, then they said no or tapped Stop on offers. */
+    stopped: number;
 }
 
 export interface BroadcastRow {

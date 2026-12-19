@@ -6,6 +6,7 @@ import type { OrganizationContext } from "../../../common/types/organization-con
 import { tellTeam } from "../../notifications/team-alert.handler";
 import type { TeamAlertPayload } from "../../notifications/team-alerts";
 import { TEAM_ALERT_TYPE } from "../../notifications/team-alerts";
+import { FixedWindowRateLimiter } from "../../rate-limits/fixed-window";
 import { WhatsAppHealthService } from "../health/health.service";
 import { FakeWaGraph } from "../meta/fake-wa-graph";
 import { channelTokenKey } from "../sealing";
@@ -555,5 +556,82 @@ describe("broadcasts", () => {
         graph.failNext("pricingAnalytics");
         const none = await as(b, () => service.costs(b.ctx));
         expect(none).toMatchObject({ available: false, lines: [] });
+    });
+
+    it("counts who stopped offers after it reached them", async () => {
+        const b = await business();
+        const c = await crowd(b);
+        const d = await draft(b);
+        await as(b, () => service.send(b.ctx, d.id, {}));
+        await runFanOut(b, d.id, new Date());
+        const org = b.ctx.organizationId;
+        for (const j of await jobs(org, MESSAGES_SEND_TYPE)) {
+            await send.handle(j);
+        }
+        // Omar taps Stop on the offer afterwards; Ravi had stopped before.
+        await prisma.consent.update({
+            where: {
+                contactId_channel: {
+                    contactId: c.omar,
+                    channel: "WHATSAPP_MARKETING",
+                },
+            },
+            data: {
+                status: "REVOKED",
+                source: "whatsapp_user_preferences",
+                updatedAt: new Date(Date.now() + 60_000),
+            },
+        });
+        const got = await as(b, () => service.get(b.ctx, d.id));
+        expect(got.stats.stopped).toBe(1);
+    });
+
+    it("Send me a test goes to the member's own verified phone only, and counts nowhere", async () => {
+        const b = await business();
+        await crowd(b);
+        const d = await draft(b);
+        const org = b.ctx.organizationId;
+        // No verified phone yet: refused, nothing sent.
+        await expect(
+            as(b, () => service.sendTest(b.ctx, d.id)),
+        ).rejects.toThrow("verify your phone");
+        await prisma.user.update({
+            where: { id: b.ctx.userId },
+            data: {
+                name: "Priya Shah",
+                phoneE164: `+9198${String(process.pid).padStart(8, "0").slice(-8)}`,
+                phoneVerifiedAt: new Date(),
+            },
+        });
+        graph.sends.length = 0;
+        service.testLimiter = new FixedWindowRateLimiter(2, 3_600_000);
+        const out = await as(b, () => service.sendTest(b.ctx, d.id));
+        expect(out.to).toMatch(/^\+9198/);
+        expect(graph.sends).toHaveLength(1);
+        expect(graph.sends[0].template?.to).toBe(out.to.slice(1));
+        expect(JSON.stringify(graph.sends[0].template?.components)).toContain(
+            "Priya",
+        );
+        // Not a broadcast send: no recipient, no message, still a draft.
+        expect(
+            await prisma.broadcastRecipient.count({
+                where: { organizationId: org, broadcastId: d.id },
+            }),
+        ).toBe(0);
+        const got = await as(b, () => service.get(b.ctx, d.id));
+        expect(got.status).toBe("DRAFT");
+        expect(got.stats.sent).toBe(0);
+
+        // Limited: the third in the hour is refused.
+        await as(b, () => service.sendTest(b.ctx, d.id));
+        await expect(
+            as(b, () => service.sendTest(b.ctx, d.id)),
+        ).rejects.toThrow("Try again in an hour");
+        expect(graph.sends).toHaveLength(2);
+
+        // A member who can't manage broadcasts can't send one.
+        await expect(
+            as(b, () => service.sendTest({ ...b.ctx, role: "MEMBER" }, d.id)),
+        ).rejects.toThrow();
     });
 });

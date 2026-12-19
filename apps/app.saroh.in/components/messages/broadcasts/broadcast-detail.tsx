@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { runAction } from "@/lib/api/run-action";
+import { formatNumber } from "@/lib/format/money";
 import type { BroadcastDetail as Detail } from "@/lib/messages-broadcasts/queries";
 import {
     useBroadcast,
@@ -185,6 +186,9 @@ function Results({ b }: { b: Detail }) {
             ) : null}
 
             <p data-ph-unmask="" className="text-sm text-muted-foreground">
+                {s.stopped > 0
+                    ? `${formatNumber(s.stopped)} ${s.stopped === 1 ? "person" : "people"} said STOP after this one. `
+                    : null}
                 People who said STOP won&apos;t get offers again. They still get
                 booking and payment updates.
             </p>

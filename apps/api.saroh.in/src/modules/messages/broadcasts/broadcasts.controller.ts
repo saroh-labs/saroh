@@ -88,6 +88,13 @@ export class BroadcastsController {
         return this.service.send(ctx, id.slice(0, 40), dto);
     }
 
+    /** "Send me a test": to the member's own verified phone only. */
+    @Post("broadcasts/:id/test")
+    @HttpCode(200)
+    sendTest(@OrgContext() ctx: OrganizationContext, @Param("id") id: string) {
+        return this.service.sendTest(ctx, id.slice(0, 40));
+    }
+
     @Post("broadcasts/:id/cancel")
     @HttpCode(200)
     cancel(@OrgContext() ctx: OrganizationContext, @Param("id") id: string) {

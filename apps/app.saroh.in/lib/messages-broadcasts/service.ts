@@ -60,6 +60,14 @@ export const sendBroadcastApi = (id: string, at: string | null) =>
         "Couldn't send that. Try again.",
     );
 
+export const sendBroadcastTestApi = (id: string) =>
+    mutate<{ to: string }>(
+        `${PATH}/${encodeURIComponent(id)}/test`,
+        "POST",
+        {},
+        "Couldn't send the test. Try again.",
+    );
+
 export const cancelBroadcastApi = (id: string) =>
     mutate<BroadcastDetail>(
         `${PATH}/${encodeURIComponent(id)}/cancel`,

@@ -7,6 +7,7 @@ import {
     createBroadcastApi,
     deleteBroadcastApi,
     sendBroadcastApi,
+    sendBroadcastTestApi,
     updateBroadcastApi,
 } from "@/lib/messages-broadcasts/service";
 
@@ -32,6 +33,11 @@ export async function sendBroadcast(
     orgId: string,
 ) {
     return writeAsOrg(orgId, () => sendBroadcastApi(id, at));
+}
+
+/** "Send me a test": to the member's own verified phone; never counted. */
+export async function sendBroadcastTest(id: string, orgId: string) {
+    return writeAsOrg(orgId, () => sendBroadcastTestApi(id));
 }
 
 export async function cancelBroadcast(id: string, orgId: string) {
