@@ -255,7 +255,16 @@ export function previewOfDraft(d: TemplateDraft): PreviewWords {
 
 export const previewOfComponents = (
     components: TemplateComponent[],
-): PreviewWords => previewOfDraft(draftFromRow({ components } as TemplateRow));
+): PreviewWords =>
+    // A name, category and language only feed the draft's label, never the preview.
+    previewOfDraft(
+        draftFromRow({
+            name: "",
+            category: "UTILITY",
+            language: "",
+            components,
+        } as unknown as TemplateRow),
+    );
 
 export type Tone = "success" | "warning" | "error" | "info" | "neutral";
 

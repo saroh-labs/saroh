@@ -6,6 +6,7 @@ import {
     addableButtons,
     draftFromRow,
     draftProblems,
+    previewOfComponents,
     previewOfDraft,
     statusWords,
     toInput,
@@ -136,5 +137,11 @@ describe("template builder", () => {
     it("says Meta's decisions in words", () => {
         expect(statusWords("PENDING").label).toBe("In review");
         expect(statusWords("PAUSED").tone).toBe("warning");
+    });
+
+    it("previews a template's components alone, without its name", () => {
+        expect(
+            previewOfComponents([{ type: "BODY", text: "Hi {{1}}" }]).body,
+        ).toBe("Hi [1]");
     });
 });
