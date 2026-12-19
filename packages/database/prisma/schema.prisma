@@ -580,7 +580,11 @@ model Organization {
   // Which automatic customer notices it has turned off or on, where that
   // differs from the default in code (DEC-174, U1 #1132).
   customerNoticeSettings        CustomerNoticeSetting[]
+  emailTemplates                EmailTemplate[]
+  emailLook                     EmailLook?
+  emailStops                    EmailStop[]
   overdueReminderTiming         OverdueReminderTiming?
+  customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
   stockWatches                  StockWatch[]
   // Saroh-sent verification codes and the prepaid balance that pays for them (DEC-191, #1235).
@@ -6933,6 +6937,9 @@ model Message {
   invoiceId String?
   invoice   Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   template  String?
+  // Why a SUPPRESSED message wasn't sent: STOPPED (the customer stopped
+  // this kind, DEC-305) or CONSENT_REVOKED. Null on any other.
+  suppressReason String?
 
   // The review invitation this message carried (REVIEW_INVITATION, D11).
   // Its deliveries say whether the invitation went: only one the provider
@@ -6945,6 +6952,8 @@ model Message {
   @@index([contactId])
   @@index([invoiceId, createdAt])
   @@index([reviewInvitationId, createdAt])
+  // An email's recent sends and when it last went (Emails › Recent sends).
+  @@index([organizationId, template, createdAt])
 }
 
 // Delivery — one provider send attempt for a Message, with its final state.
@@ -6958,7 +6967,7 @@ model Delivery {
 
   provider          String
   providerMessageId String?
-  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a SAROH one (DEC-086) also STOPPED | UNKNOWN
+  status            String  @default("QUEUED") // QUEUED | SENT | DELIVERED | FAILED | BOUNCED | CANCELLED (a review invitation resent before it went); a business's Resend reports also DELAYED | COMPLAINED (email-events.ts); a SAROH one (DEC-086) also STOPPED | UNKNOWN
   error             String?
   attempts          Int     @default(0)
 
@@ -6970,6 +6979,8 @@ model Delivery {
   // A business's deliveries by route and time: the monthly count of the
   // emails Saroh sends for it (DEC-086, `COUNTED_SAROH_DELIVERIES`).
   @@index([organizationId, provider, createdAt])
+  // A provider's delivery report finds its send (email-events.ts).
+  @@index([organizationId, providerMessageId])
   // Every business's Saroh sends in the last day: the platform's ceiling.
   @@index([createdAt], map: "Delivery_saroh_createdAt_idx", where: raw("provider = 'SAROH'"))
 }
@@ -9055,6 +9066,65 @@ model CustomerNotice {
 // kinds and their defaults are code (`communications/notice-settings.ts`);
 // a row is kept only while the business's choice differs from the default,
 // as NotificationPreference does, so a switch put back removes it.
+// One customer email a business changed (ADR-012, DEC-303): its draft and
+// what goes out, as an @saroh/email-blocks document. No row: Saroh's default
+// words. Sends read `published` only; publishing changes the next sends.
+model EmailTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // An email kind: INVOICE_SENT, BOOKING_CONFIRMED, ... (api customer-emails/kinds.ts).
+  kind        String
+  draft       Json
+  // Null: never published, Saroh's words still go.
+  published   Json?
+  // Bumped on every draft save; a save naming an older one is a conflict.
+  revision    Int       @default(0)
+  publishedAt DateTime?
+  // Who changed it last. Informational, no FK: the email outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, kind])
+}
+
+// How every customer email of a business looks (ADR-012): an EmailLook from
+// @saroh/email-blocks, draft and published. No row: the website's look.
+model EmailLook {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  draft           Json
+  published       Json?
+  revision        Int       @default(0)
+  publishedAt     DateTime?
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A customer stopped one kind of switchable email from this business
+// (DEC-305, RFC 8058): its "Stop these emails" link or one-click header.
+// `address` is lower-cased; `kind` a NoticeKind. Undo deletes the row.
+model EmailStop {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  address String
+  kind    String
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, address, kind])
+  @@index([organizationId, kind])
+}
+
 model CustomerNoticeSetting {
   id             String       @id @default(cuid())
   organizationId String
@@ -9091,6 +9161,27 @@ model OverdueReminderTiming {
   // Hours of the day: from 0..23, until 1..24 and after from.
   fromHour  Int
   untilHour Int
+
+  // Who made the choice. Informational, no FK: the choice outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Who a business's customer emails say they are from (ADR-012, DEC-303):
+// the display name before its email service's address, and where replies
+// go. One row per business, only once it chooses; null fields fall back to
+// code defaults (`communications/email-sender.ts`: the business's name and
+// its contact email). Kept apart from the provider row so it can be set
+// before a service is connected and survives changing the service.
+model CustomerEmailSender {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  fromName String? // cleaned display name, at most 40 characters
+  replyTo  String? // an email address
 
   // Who made the choice. Informational, no FK: the choice outlives them.
   updatedByUserId String?

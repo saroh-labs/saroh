@@ -34,6 +34,8 @@ export const FlagKey = {
     MODULE_COMMUNICATIONS: "MODULE_COMMUNICATIONS",
     MODULE_AUTOMATIONS: "MODULE_AUTOMATIONS",
     MODULE_INSIGHTS: "MODULE_INSIGHTS",
+    /** Branded customer emails (DEC-303, ADR-012). */
+    MODULE_EMAILS: "MODULE_EMAILS",
 
     /**
      * The public shop on merchant sites (round-2 G11): `/shop`, the product
@@ -344,6 +346,7 @@ export const FLAG_METADATA: Record<FlagKey, FlagMetadata> = {
     MODULE_COMMUNICATIONS: MODULE_ROLLOUT("Communications"),
     MODULE_AUTOMATIONS: MODULE_ROLLOUT("Automations"),
     MODULE_INSIGHTS: MODULE_ROLLOUT("Insights"),
+    MODULE_EMAILS: MODULE_ROLLOUT("Emails"),
     SITE_SHOP: {
         shownAs: "Shop on your website",
         group: "feature",

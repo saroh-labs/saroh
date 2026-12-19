@@ -737,6 +737,12 @@ export class InvoiceSendService {
                     organizationId,
                     {
                         template,
+                        // A renewal Saroh sent by itself, or an overdue
+                        // reminder: switchable, so the customer can stop it
+                        // (DEC-305). One sent by hand is always on.
+                        stopKind:
+                            claim?.switchKind ??
+                            (!ctx && !reminder ? "RENEWAL_INVOICE" : null),
                         vars: {
                             business: org?.name ?? "",
                             firstName: firstName(row),

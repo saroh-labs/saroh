@@ -18,6 +18,9 @@ jest.mock("@saroh/database", () => ({
         delivery: { findUnique: jest.fn(), update: jest.fn() },
         message: { findUnique: jest.fn(), update: jest.fn() },
         communicationProvider: { findUnique: jest.fn() },
+        customerEmailSender: { findUnique: jest.fn().mockResolvedValue(null) },
+        organization: { findUnique: jest.fn().mockResolvedValue(null) },
+        businessProfile: { findUnique: jest.fn().mockResolvedValue(null) },
     },
 }));
 

@@ -38,6 +38,7 @@
     "@saroh/api-contract": "workspace:*",
     "@saroh/auth": "workspace:*",
     "@saroh/block-contract": "workspace:*",
+    "@saroh/email-blocks": "workspace:*",
     "@saroh/database": "workspace:*",
     "@saroh/edition": "workspace:*",
     "@saroh/error-tracking": "workspace:*",

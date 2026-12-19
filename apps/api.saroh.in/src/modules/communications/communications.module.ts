@@ -10,6 +10,11 @@ import { JobsModule } from "../jobs/jobs.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { CommunicationsController } from "./communications.controller";
 import { CommunicationsService } from "./communications.service";
+import { CustomerEmailsController } from "./customer-emails/customer-emails.controller";
+import { CustomerEmailsService } from "./customer-emails/customer-emails.service";
+import { EmailEventsController } from "./email-events.controller";
+import { EmailStopsController } from "./email-stops.controller";
+import { EmailStopsService } from "./email-stops.service";
 import { MESSAGE_SEND_TYPE, MessageSendHandler } from "./message-send.handler";
 import { NoticeSettingsService } from "./notice-settings.service";
 import { commsProviderFactoryProvider } from "./providers/provider.factory";
@@ -40,11 +45,23 @@ import { commsProviderFactoryProvider } from "./providers/provider.factory";
         // The invoice PDF the send job attaches to an invoice email (DEC-083).
         InvoicePdfModule,
     ],
-    controllers: [CommunicationsController],
+    // CommunicationsController first: its `customer-emails/sender` must win
+    // over Emails' `customer-emails/:key`.
+    controllers: [
+        CommunicationsController,
+        CustomerEmailsController,
+        // A customer's stop for a switchable email, no session (DEC-305).
+        EmailStopsController,
+        // A business's Resend delivery reports (public, signed).
+        EmailEventsController,
+    ],
     providers: [
         CommunicationsService,
         // The business's switches for its automatic notices (DEC-174, U1).
         NoticeSettingsService,
+        // Emails: each email's words, the Look, test sends (ADR-012, U7).
+        CustomerEmailsService,
+        EmailStopsService,
         MessageSendHandler,
         commsProviderFactoryProvider,
         OrganizationGuard,

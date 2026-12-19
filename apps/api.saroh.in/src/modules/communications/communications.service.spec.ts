@@ -30,6 +30,7 @@ jest.mock("@saroh/database", () => {
         },
         delivery: { create: jest.fn() },
         job: { create: jest.fn() },
+        emailStop: { findUnique: jest.fn() },
         customerNotice: { findFirst: jest.fn() },
         contact: { findUnique: jest.fn() },
         lead: { findUnique: jest.fn() },
@@ -59,7 +60,7 @@ import { prisma } from "@saroh/database";
 import type { CredentialCheck } from "../../common/providers/provider-attention";
 import { LIST_LIMIT } from "../../common/store-list-query";
 import type { OrganizationContext } from "../../common/types/organization-context";
-import { decryptSecret } from "../payments/crypto";
+import { decryptSecret, encryptSecret } from "../payments/crypto";
 import { CommunicationsService } from "./communications.service";
 import { renderReviewInvitation } from "./transactional";
 
@@ -179,6 +180,25 @@ describe("CommunicationsService.connectProvider", () => {
                 credentials: {},
             }),
         ).rejects.toBeInstanceOf(BadRequestException);
+        expect(providerUpsert).not.toHaveBeenCalled();
+    });
+
+    it("refuses an email service with no address to send from: 400 under it, nothing stored", async () => {
+        const service = new CommunicationsService();
+        for (const fromAddress of [undefined, "", "not-an-address"]) {
+            const err = await service
+                .connectProvider(ctx(), {
+                    channel: "EMAIL",
+                    provider: "RESEND",
+                    ...(fromAddress === undefined ? {} : { fromAddress }),
+                    credentials: { apiKey: SECRET },
+                })
+                .catch((e: unknown) => e);
+            expect(err).toBeInstanceOf(BadRequestException);
+            expect((err as BadRequestException).getResponse()).toMatchObject({
+                field: "fromAddress",
+            });
+        }
         expect(providerUpsert).not.toHaveBeenCalled();
     });
 
@@ -887,9 +907,63 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
             input(link),
         );
         expect(res.status).toBe("SUPPRESSED");
+        expect(messageCreate.mock.calls[0][0].data.suppressReason).toBe(
+            "CONSENT_REVOKED",
+        );
         expect(link).not.toHaveBeenCalled();
         expect(deliveryCreate).not.toHaveBeenCalled();
         expect(jobCreate).not.toHaveBeenCalled();
+    });
+
+    it("a customer who stopped renewal invoices gets none: SUPPRESSED, STOPPED (DEC-305)", async () => {
+        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        stopFind.mockResolvedValue({ id: "stop_1" });
+        const link = jest.fn();
+        const res = await new CommunicationsService().queueTransactional(
+            tx,
+            "org_1",
+            { ...input(link), stopKind: "RENEWAL_INVOICE" },
+        );
+        expect(res.status).toBe("SUPPRESSED");
+        expect(messageCreate.mock.calls[0][0].data).toMatchObject({
+            status: "SUPPRESSED",
+            suppressReason: "STOPPED",
+        });
+        expect(stopFind).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    organizationId_address_kind: {
+                        organizationId: "org_1",
+                        address: "asha@example.com",
+                        kind: "RENEWAL_INVOICE",
+                    },
+                },
+            }),
+        );
+        expect(link).not.toHaveBeenCalled();
+        expect(jobCreate).not.toHaveBeenCalled();
+    });
+
+    it("a switchable send not stopped goes with its kind in the job; an always-on one asks nothing", async () => {
+        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        stopFind.mockResolvedValue(null);
+        await new CommunicationsService().queueTransactional(tx, "org_1", {
+            ...input(),
+            stopKind: "OVERDUE_REMINDERS",
+        });
+        expect(jobCreate.mock.calls[0][0].data.payload).toMatchObject({
+            stop: "OVERDUE_REMINDERS",
+        });
+        jest.clearAllMocks();
+        await new CommunicationsService().queueTransactional(
+            tx,
+            "org_1",
+            input(),
+        );
+        expect(stopFind).not.toHaveBeenCalled();
+        expect(jobCreate.mock.calls[0][0].data.payload).not.toHaveProperty(
+            "stop",
+        );
     });
 
     it("needs no marketing opt-in: a GRANTED or absent consent both send", async () => {
@@ -1087,5 +1161,73 @@ describe("CommunicationsService.queueTransactional — review invitation", () =>
             ),
         ).rejects.toThrow("There's no email address to send this to.");
         expect(messageCreate).not.toHaveBeenCalled();
+    });
+});
+
+describe("CommunicationsService.setEmailWebhookSecret (Resend delivery reports)", () => {
+    const WHSEC = `whsec_${Buffer.from("a-test-signing-key-of-some-length").toString("base64")}`;
+    beforeEach(() => jest.clearAllMocks());
+
+    function resendRow(credentials: Record<string, string>) {
+        const sealed = encryptSecret(JSON.stringify(credentials));
+        return {
+            id: "cp_1",
+            organizationId: "org_1",
+            channel: "EMAIL",
+            provider: "RESEND",
+            status: "CONNECTED",
+            fromAddress: "hello@example.com",
+            attentionReason: null,
+            attentionAt: null,
+            encryptedCredentials: sealed.ciphertext,
+            credentialsIv: sealed.iv,
+            credentialsAuthTag: sealed.authTag,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        };
+    }
+
+    it("seals the secret beside the keys, keeping the keys, and never echoes it", async () => {
+        providerFindUnique.mockResolvedValue(resendRow({ apiKey: SECRET }));
+        providerUpdate.mockImplementation(
+            ({ data }: { data: Record<string, string> }) =>
+                Promise.resolve({ ...resendRow({}), ...data }),
+        );
+        const out = await new CommunicationsService().setEmailWebhookSecret(
+            ctx(),
+            WHSEC,
+        );
+        const data = providerUpdate.mock.calls[0][0].data;
+        const opened = JSON.parse(
+            decryptSecret({
+                ciphertext: data.encryptedCredentials,
+                iv: data.credentialsIv,
+                authTag: data.credentialsAuthTag,
+            }),
+        );
+        expect(opened).toEqual({ apiKey: SECRET, webhookSecret: WHSEC });
+        expect(JSON.stringify(out)).not.toContain(WHSEC);
+        expect(out.reports?.on).toBe(true);
+    });
+
+    it("refuses what isn't a signing secret, and a business without Resend", async () => {
+        const service = new CommunicationsService();
+        await expect(
+            service.setEmailWebhookSecret(ctx(), "re_not_a_secret"),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        providerFindUnique.mockResolvedValue(null);
+        await expect(
+            service.setEmailWebhookSecret(ctx(), WHSEC),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(providerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("needs comms:manage", async () => {
+        await expect(
+            new CommunicationsService().setEmailWebhookSecret(
+                ctx({ role: "MEMBER", actions: new Set() }),
+                WHSEC,
+            ),
+        ).rejects.toBeInstanceOf(ForbiddenException);
     });
 });

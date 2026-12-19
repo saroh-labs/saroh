@@ -82,6 +82,11 @@ export interface ConnectedCommsProvider {
     status: string;
     fromAddress: string | null;
     attention?: ProviderAttention | null;
+    /**
+     * A Resend email connection's delivery reports: the URL to paste into
+     * Resend and whether its signing secret is saved. Null otherwise.
+     */
+    reports?: { url: string | null; on: boolean } | null;
     updatedAt: string;
 }
 
@@ -196,6 +201,18 @@ export function connectCommsProvider(
         "POST",
         input,
         "Couldn't connect the messaging provider.",
+    );
+}
+
+/** Resend's webhook signing secret, alone; the keys stay. */
+export function setEmailWebhookSecret(
+    webhookSecret: string,
+): Promise<CrmResult<ConnectedCommsProvider>> {
+    return mutate<ConnectedCommsProvider>(
+        "/comms-providers/EMAIL/webhook-secret",
+        "PUT",
+        { webhookSecret },
+        "Couldn't save the webhook signing secret.",
     );
 }
 

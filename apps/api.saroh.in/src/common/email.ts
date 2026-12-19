@@ -6,6 +6,7 @@ import {
     hostsFor,
     urlOf,
 } from "@saroh/edition";
+import { SAROH_LOOK, renderEmail } from "@saroh/email-blocks";
 import type { SendMailOptions, Transporter } from "nodemailer";
 import nodemailer from "nodemailer";
 
@@ -102,6 +103,11 @@ export type MailStream = "identity" | "site-codes";
 export type OutgoingMail = Omit<SendMailOptions, "from"> & {
     /** The display name, on the site-codes stream ("‹Business› via Saroh"). */
     fromName?: string;
+    /**
+     * Already in a frame (a business's email tried by its team, U7): not
+     * put in Saroh's.
+     */
+    framed?: boolean;
 };
 
 function senderOf(
@@ -179,7 +185,9 @@ export async function send(
         });
         if (!guarded.kept) return "skipped";
     }
-    const { fromName, ...rest } = guarded.mail;
+    const { fromName, framed, ...unframed } = guarded.mail;
+    const rest =
+        stream === "identity" && !framed ? inSarohFrame(unframed) : unframed;
     try {
         await via.sendMail({
             ...rest,
@@ -198,6 +206,31 @@ export async function send(
         await via.sendMail({ ...rest, from: fallback });
     }
     return "sent";
+}
+
+/**
+ * Saroh's own mail in Saroh's frame (ADR-012): the mark, ink buttons, one
+ * footer. The body HTML is Saroh's own and already escaped; a plain-text part
+ * is added when the mail has none. Never used on a business's customer mail.
+ */
+function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
+    if (typeof mail.html !== "string") return mail;
+    const out = renderEmail({
+        look: SAROH_LOOK,
+        brand: { kind: "saroh", name: "Saroh" },
+        doc: {
+            subject: [
+                {
+                    text:
+                        typeof mail.subject === "string"
+                            ? mail.subject
+                            : "Saroh",
+                },
+            ],
+            blocks: [{ type: "trusted", id: "body", html: mail.html }],
+        },
+    });
+    return { ...mail, html: out.html, text: mail.text ?? out.text };
 }
 
 /**
@@ -892,6 +925,31 @@ export function sendSelfTestEmail(
         html: bodyHtml,
     });
     return Promise.resolve();
+}
+
+/**
+ * A business's edited email tried by its team (U7, DEC-011): to the signed-in
+ * person's own verified address only, from Saroh's identity sender, its
+ * subject marked "[Test] ". Already in the business's frame. Awaited, so the
+ * person hears when it fails; with no transport it is only logged.
+ */
+export async function sendCustomerEmailTest(
+    to: string,
+    mail: { subject: string; html: string; text: string },
+    edition: Edition,
+): Promise<void> {
+    const subject = `[Test] ${mail.subject}`;
+    if (!transporter) {
+        console.info(`[Customer email test] (no SMTP): ${subject}`);
+        return;
+    }
+    await send(edition, {
+        to,
+        subject,
+        html: mail.html,
+        text: mail.text,
+        framed: true,
+    });
 }
 
 export function sendStoreInvitationEmail(

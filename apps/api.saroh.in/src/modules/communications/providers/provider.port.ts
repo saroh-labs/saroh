@@ -85,11 +85,27 @@ export interface CommsAttachment {
 export interface CommsSendInput {
     to: string;
     from?: string;
+    /**
+     * Email only: the display name before `from` (ADR-012). The adapter
+     * quotes it into the header; it is already cleaned of anything that
+     * could break one (`email-sender.ts`).
+     */
+    fromName?: string;
+    /** Email only: where replies go, a valid address. */
+    replyTo?: string;
     subject?: string;
     body: string;
+    /** Email only: the plain-text part beside the HTML body. */
+    text?: string;
     credentials: CommsCredentials;
     /** Files to send with it; absent or empty, the message alone. */
     attachments?: CommsAttachment[];
+    /**
+     * Email only: extra headers (`List-Unsubscribe`, DEC-305). Only an
+     * adapter whose provider takes them ({@link CommsProvider.takesHeaders})
+     * is given any.
+     */
+    headers?: Record<string, string>;
 }
 
 /** The keys to check on connect, and the address they will send from. */
@@ -120,6 +136,8 @@ export interface CommsProvider {
      * goes as it is, never failed for a file it can't carry.
      */
     takesAttachments?(provider: string): boolean;
+    /** Whether `provider` takes extra headers on a send; absent, never. */
+    takesHeaders?(provider: string): boolean;
     /**
      * Check a business's keys with one cheap authenticated read before they
      * are stored (UX-012), and, where the provider can say, that the

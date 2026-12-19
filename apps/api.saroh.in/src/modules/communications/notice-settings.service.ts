@@ -69,6 +69,8 @@ export interface NoticeSettingsView {
      * so once (DEC-011).
      */
     emailConnected: boolean;
+    /** The connected email service's provider key (RESEND), when it sends. */
+    emailProvider: string | null;
 }
 
 /** One switch flipped. */
@@ -112,13 +114,15 @@ export class NoticeSettingsService {
     ) {}
 
     async read(ctx: OrganizationContext): Promise<NoticeSettingsView> {
-        const [{ offers, emailConnected }, stored, timing] = await Promise.all([
-            this.listed(ctx),
-            this.stored(ctx.organizationId),
-            overdueTiming(prisma, ctx.organizationId),
-        ]);
+        const [{ offers, emailConnected, emailProvider }, stored, timing] =
+            await Promise.all([
+                this.listed(ctx),
+                this.stored(ctx.organizationId),
+                overdueTiming(prisma, ctx.organizationId),
+            ]);
         return {
             emailConnected,
+            emailProvider,
             notices: offers.map(({ kind, offer }) => {
                 const reason = offer.offered ? null : offer.why;
                 const timed = kind === "OVERDUE_REMINDERS";
@@ -315,17 +319,20 @@ export class NoticeSettingsService {
             const offer = noticeOffer(kind, has);
             return offer ? [{ kind, offer, ...offer }] : [];
         });
-        return { offers, emailConnected: has.emailConnected };
+        return {
+            offers,
+            emailConnected: has.emailConnected,
+            emailProvider: has.emailConnected
+                ? (provider?.provider ?? null)
+                : null,
+        };
     }
 
     /**
      * On for the business and rolled out to it. Whether this person may
      * use the module is not asked: the switches are the business's.
      */
-    private async moduleOn(
-        ctx: OrganizationContext,
-        key: ModuleKey,
-    ): Promise<boolean> {
+    async moduleOn(ctx: OrganizationContext, key: ModuleKey): Promise<boolean> {
         const a = await this.availability.evaluate({
             organizationId: ctx.organizationId,
             moduleKey: key,

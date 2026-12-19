@@ -182,6 +182,7 @@ export const GIVES: Readonly<Record<string, string>> = {
     COMMUNICATIONS:
         "Email and WhatsApp to your customers and leads. Nothing is sent until you connect a provider.",
     INSIGHTS: "Figures across whatever else is turned on.",
+    EMAILS: "The words and look of the emails your customers get, in one place.",
     COURSES: "A run of dated sessions with seats and a price.",
     CLASS_PACKS: "A number of visits bought up front and used over time.",
 };
@@ -491,6 +492,7 @@ const FIRST_SCREEN: Readonly<Record<string, string>> = {
     // memberships (UX-047).
     PAYMENTS: "/billing",
     INSIGHTS: "/analytics",
+    EMAILS: "/emails",
     COURSES: "/courses",
     CLASS_PACKS: "/class-packs",
 };

@@ -15,6 +15,7 @@ import {
     Layers,
     LayoutGrid,
     Link2,
+    Mail,
     MapPin,
     Megaphone,
     Package,
@@ -148,7 +149,10 @@ export type NavAction =
     | "billing:read"
     // Grow › Social (Create post, #1378): seeing and sharing posts. Owner and
     // Admin by default, grantable to Members (the Social group in Roles).
-    | "social:read";
+    | "social:read"
+    // Online › Emails (DEC-303): the business's customer emails. Owner and
+    // Admin by default; changing one asks `comms:manage` on the page.
+    | "message:read";
 
 /**
  * Role → what it may reach here.
@@ -198,6 +202,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     ADMIN: [
         "org:read",
@@ -237,6 +242,7 @@ const REACHABLE: Record<NavRole, readonly NavAction[]> = {
         "pipeline:read",
         "billing:read",
         "social:read",
+        "message:read",
     ],
     MEMBER: [
         "org:read",
@@ -633,6 +639,14 @@ export const NAV_GROUPS: NavGroup[] = [
                 icon: Megaphone,
                 moduleKey: "WEBSITE",
                 action: "social:read",
+            },
+            // Emails (DEC-303): the words and look of customer emails.
+            {
+                href: "/emails",
+                label: "Emails",
+                icon: Mail,
+                moduleKey: "EMAILS",
+                action: "message:read",
             },
         ],
     },

@@ -111,6 +111,9 @@ const METHOD_LEVEL: Record<string, string> = {
     // DEC-070: invoicing needs no module; only the pay link is Payments'.
     "invoices/invoices.controller.ts": "PAYMENTS",
     "communications/communications.controller.ts": "COMMUNICATIONS",
+    // Emails (DEC-303): what is sent stays readable with the module off;
+    // every edit, publish and test send is gated.
+    "communications/customer-emails/customer-emails.controller.ts": "EMAILS",
     // #117: history reads stay open when the module is off; every write and
     // operational route is gated. `history-reads.gate.spec.ts` pins which.
     "orders/orders.controller.ts": "COMMERCE",
@@ -381,6 +384,10 @@ const NEVER: Record<string, string> = {
     "account-phone/account-phone.controller.ts":
         "signing in to Saroh and a person's own phone, before or across any business",
     "webhooks/webhooks.controller.ts": "provider webhook inbox",
+    // A business's own Resend reports bounces and complaints whatever its
+    // modules; a customer's stop link (DEC-305) works with Emails off too.
+    "communications/email-events.controller.ts": "provider webhook inbox",
+    "communications/email-stops.controller.ts": "a customer's email opt-out",
     "messaging/msg91-webhook.controller.ts":
         "Saroh's own MSG91 delivery reports, across businesses",
     "messaging/meta-webhook.controller.ts":

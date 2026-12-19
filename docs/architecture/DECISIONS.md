@@ -3899,3 +3899,30 @@ yearly offer price
 - **"Already booked" per account (C1-2).** `GET /public/site-accounts/bookings/mine` is limited per signed-in account as well as per visitor address, `OWN_STARTS_PER_MINUTE` = 30 a minute each, so changing the relayed address doesn't lift it.
 - **The sign-in wait (F3-4).** accounts.saroh.in keeps the server's `X-Retry-After` as it is (no 10-minute clamp). Past an hour the code step shows "Try again tomorrow" in place of the countdown, with Resend shut.
 - Rules: `apps/api.saroh.in/src/common/mailbox-key.ts`, `common/auth/code-mail-limits.ts`, `modules/site-accounts/email-change.service.ts`, `modules/enquiry/enquiry.service.ts`, `modules/site-accounts/account-bookings.controller.ts`; `apps/accounts.saroh.in/lib/sign-in-code.ts` (`waitFromServer`, `resendLabel`); `packages/site-blocks/src/blocks/enquiry.tsx`.
+
+## DEC-303 Emails is its own module: branded customer emails, a list like Website's pages, and an editor like the website editor
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026, after the "Branded emails" designs) · [ADR-012](adr/ADR-012-branded-customer-emails.md)
+
+- Context: customer emails are inline HTML with only the business's name; nobody can change their words; business sends have no display name or reply-to.
+- Decision: one email frame for every email (a business's brand on its customers' emails, Saroh's on Saroh's). **Emails** is a module (`EMAILS`, no dependency). When on, it sits under Online in the menu and opens an area built like the Website area: the email list grouped by what the customer is doing, with each email's switch (or "Always on"), wording and last change; a Look page shared by every email; From and replies. Each email opens in an editor built like the website editor: blocks on the left with locked blocks (invoice details, pay buttons), the email in the middle, Content and Style on the right, details as chips, Send test (to the signed-in person only) and Publish (next sends only).
+- While the module is off: no menu item, emails use the frame with the business's logo and colour, and the "Emails to your customers" switches stay in Settings › Integrations. When it's on, the switches move to Emails and Integrations keeps only the email service.
+- No email service connected: everything can be edited; nothing reaches customers until one is connected, said once at the top.
+- Sign-in codes: Saroh sends them until the business connects its own service ("Sent by Saroh", words fixed); after that they go through the business's service with its words, and Saroh's email sends a code whose send failed.
+- Reading needs `message:read`; changing needs `comms:manage`.
+- Not chosen: giving the existing `COMMUNICATIONS` module the menu item (it needs Leads and mixes WhatsApp); a settings section; a form-only editor.
+
+## DEC-304 Email marketing is a separate Saroh tool, planned later
+
+**Status: Accepted — 2026-12-16** · owner (16 Dec 2026)
+
+- Decision: campaigns, lists, segments and a free drag-and-drop email editor are a separate Saroh tool, planned and designed on their own (its own canvas), not part of the Emails module (DEC-303).
+- Build our own. Notifuse is a reference for ideas only: from v40 it is BSL 1.1 (a paid key for more than three workspaces and for white-label). MIT email-builder libraries may be used where they fit.
+
+## DEC-305 Switchable customer emails can be stopped; every business email says why it came
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026)
+
+- Decision: every email a business sends its customers carries one quiet footer line saying why it came ("You're getting this because you booked with Prana Yoga Studio."), worded per message kind beside the kinds (`customer-emails/reasons.ts`); the app's previews draw the same line.
+- Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
+- The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.

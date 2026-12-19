@@ -13,6 +13,7 @@ export const MODULE_KEYS = [
     "COMMUNICATIONS",
     "AUTOMATIONS",
     "INSIGHTS",
+    "EMAILS",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];

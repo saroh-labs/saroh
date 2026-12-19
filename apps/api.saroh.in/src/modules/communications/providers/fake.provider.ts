@@ -32,6 +32,11 @@ export class FakeCommsProvider implements CommsProvider {
         return this.attaching;
     }
 
+    /** Extra headers (DEC-305) go where attachments do: Resend. */
+    takesHeaders(): boolean {
+        return this.attaching;
+    }
+
     send(input: CommsSendInput): Promise<CommsSendResult> {
         this.calls.push(input);
         if (this.failWith) {

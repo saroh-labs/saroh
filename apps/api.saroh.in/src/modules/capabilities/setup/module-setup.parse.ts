@@ -35,6 +35,7 @@ export interface ModuleSetups {
     PAYMENTS: EmptySetupDto;
     COMMUNICATIONS: EmptySetupDto;
     INSIGHTS: EmptySetupDto;
+    EMAILS: EmptySetupDto;
     CLASS_PACKS: EmptySetupDto;
     COURSES: EmptySetupDto;
     AUTOMATIONS: EmptySetupDto;
@@ -52,6 +53,7 @@ const SETUP_CLASS: {
     PAYMENTS: EmptySetupDto,
     COMMUNICATIONS: EmptySetupDto,
     INSIGHTS: EmptySetupDto,
+    EMAILS: EmptySetupDto,
     CLASS_PACKS: EmptySetupDto,
     COURSES: EmptySetupDto,
     AUTOMATIONS: EmptySetupDto,

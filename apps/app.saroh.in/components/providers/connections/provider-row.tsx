@@ -89,6 +89,7 @@ export function ProviderRowView({
     messaging,
     webhooks,
     anchorId,
+    emailsOn = false,
 }: {
     entry: ProviderEntry;
     /** An id to jump to this row by (the email prompt's Connect). */
@@ -97,6 +98,8 @@ export function ProviderRowView({
     messaging: ConnectedCommsProvider[];
     /** Each payment provider's webhook, for setup; `null` when unread. */
     webhooks: PaymentWebhookSetup[] | null;
+    /** Emails is on: a connected email service says where its emails are set. */
+    emailsOn?: boolean;
 }) {
     const save = useSettingsSave();
     const [open, setOpen] = useState(false);
@@ -205,6 +208,19 @@ export function ProviderRowView({
                                         .
                                     </>
                                 ) : null}
+                            </p>
+                        ) : null}
+                        {emailsOn &&
+                        !available &&
+                        entry.setup.kind === "messaging" &&
+                        entry.setup.channel === "EMAIL" ? (
+                            <p className="text-pretty text-[12px] leading-[1.45] text-muted-foreground">
+                                Which emails go, and how they look:{" "}
+                                <Button asChild variant="link" size="inline">
+                                    <IntentLink href="/emails">
+                                        Emails
+                                    </IntentLink>
+                                </Button>
                             </p>
                         ) : null}
                         {entry.update ? (

@@ -139,6 +139,11 @@ const envSchema = z.object({
     // The key the destination email and the code are HMAC'd under, so a
     // database read reveals neither who asked nor the code.
     SITE_ACCOUNTS_CODE_SECRET: z.string().min(32).optional(),
+    // Signs the "Stop these emails" links in a business's switchable
+    // emails (DEC-305, `communications/email-stop.ts`). Dev and test fall
+    // back to a fixed public value; unset elsewhere, those emails go with
+    // no stop link and no List-Unsubscribe header (logged). Never logged.
+    EMAIL_STOP_SECRET: z.string().min(32).optional(),
     // The secret a public page view's visitor hash is derived from, by a
     // salt that changes every day (U15 privacy review): the hash is
     // sha256(HMAC(secret, the UTC day) : site : address), so a visitor can't

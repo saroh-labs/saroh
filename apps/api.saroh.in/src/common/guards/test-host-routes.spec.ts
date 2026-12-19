@@ -45,6 +45,8 @@ const EXEMPT = [
     "POST public/payments/return",
     "POST public/webhooks/:provider/:organizationId",
     "POST public/webhooks/msg91",
+    // A business's own Resend: delivery reports, signed.
+    "POST public/webhooks/email/resend/:organizationId",
     "POST public/webhooks/meta",
     // Saroh Social: Meta's deauthorize and data deletion, per login.
     "POST public/webhooks/meta/deauthorize/:kind",
@@ -53,6 +55,10 @@ const EXEMPT = [
 
 /** Refused from a test host with 409 TEST_RELEASE. */
 const REFUSED = [
+    // A customer stopping, or restarting, one kind of a business's email
+    // (DEC-305): a test release sends no email, so it has no stop link.
+    "DELETE public/email-stops/:token",
+    "POST public/email-stops/:token",
     // Signing in and out (KTD-9: sign-in is off on a test host).
     "DELETE public/site-accounts/session",
     "DELETE public/site-accounts/sessions",
