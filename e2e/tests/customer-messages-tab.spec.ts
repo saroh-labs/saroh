@@ -32,6 +32,9 @@ test.describe("Customer › Messages (WA14)", () => {
                 data: {
                     firstName: "Meera",
                     lastName: "Sharma",
+                    // With a number the panel shows the WhatsApp switches;
+                    // without one it says to add one (consent-panel.test.tsx).
+                    phone: "+91 98765 43210",
                     email: `meera-${testInfo.project.name}-${Date.now()}@example.com`,
                 },
             },
