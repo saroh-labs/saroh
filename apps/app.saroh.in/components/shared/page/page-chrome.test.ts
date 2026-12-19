@@ -35,6 +35,23 @@ const rel = (file: string) => path.relative(SHELL, file) || ".";
  * above them, so the page file names no width. Each says where it is drawn.
  */
 const DRAWN_ELSEWHERE: Record<string, string> = {
+    // `MessagesFrame` draws the Messages pages' `PageContainer`, full width.
+    messages: "full",
+    "messages/automatic": "full",
+    "messages/broadcasts": "full",
+    "messages/broadcasts/[id]": "full",
+    "messages/channels": "full",
+    "messages/channels/chat": "full",
+    "messages/channels/whatsapp": "full",
+    "messages/channels/whatsapp/health": "full",
+    "messages/costs": "full",
+    "messages/settings/api": "full",
+    "messages/settings/opt-in": "full",
+    "messages/settings/quick-replies": "full",
+    "messages/settings/team": "full",
+    "messages/templates": "full",
+    "messages/templates/[id]": "full",
+    "messages/templates/new": "full",
     // `EmailsFrame` draws the Emails pages' `PageContainer`, full width.
     emails: "full",
     "emails/[key]": "full",

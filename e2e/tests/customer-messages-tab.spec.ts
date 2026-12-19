@@ -40,6 +40,15 @@ test.describe("Customer › Messages (WA14)", () => {
         const { contactId } = (await added.json()) as { contactId: string };
 
         await page.goto(`/open/${b.id}`);
+        // The app keeps a business's modules for 30 s (gate-memo.ts); a new
+        // epoch reads them fresh, with Messages now on.
+        await page.context().addCookies([
+            {
+                name: "gate_epoch",
+                value: `wa14-${Date.now().toString(36)}`,
+                url: urls.APP_URL,
+            },
+        ]);
         await page.goto(`/customers/${contactId}?tab=msg`);
 
         const panel = page.getByRole("complementary", {
