@@ -7936,3 +7936,24 @@ motion, never by waiting a guessed time.
 text is `neutral-500` or darker. The same CI round's
 `admin-team-list.db.spec.ts` failed because a random cuid contained "90000";
 a "not in the output" check matches the whole planted value.
+
+## 2026-12-19: Two failures that only showed with a real database or a busy API
+
+**Symptom 1**: `product-milestones.spec.ts`, a unit spec, crashed its Jest
+worker locally on every run ("require a file after the Jest environment has
+been torn down", from `pg`); CI passed.
+**Cause**: the code it tests gained a Prisma facts read, the spec never mocked
+`@saroh/database`, so with `DATABASE_URL` in the local `.env` it connected for
+real and errored after teardown. On CI the read failed at once, and the
+spec's counts silently relied on that.
+**Fix**: the spec mocks `@saroh/database` with reads that fail at once, as CI's do.
+**Rule**: a unit spec whose code touches `prisma` mocks `@saroh/database`;
+a spec that passes only because the database is missing is a broken spec.
+
+**Symptom 2**: under a burst of page loads, the merchant app sent people to
+`/onboarding` or "not yours" mid-task.
+**Cause**: `organizationsOnce()` turned a failed `GET /organizations` (a 429,
+the API down) into `[]`, and the shell and Home read `[]` as "no business".
+**Fix**: `organizationsUnreadOnce()`: only a list that loaded empty sends to
+setup; Home shows its retry boundary for an unread one.
+**Rule**: a failed read is never an empty one where emptiness redirects.
