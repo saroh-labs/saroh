@@ -89,7 +89,7 @@ export function ranked(
 }
 
 export const ROWS: HomeRankedNeed[] = [
-    ranked("b1", { phone: "+91 98765 43210" }),
+    ranked("b1", { phone: "+44 20 7946 0000" }),
     ranked("e1", { kind: "ENQUIRIES", tone: "due" }),
     ranked("a1", { kind: "AWAITING_PAYMENT", when: "week" }),
     ranked("b2", { when: "week", things: 3 }),
@@ -99,7 +99,7 @@ export const ROWS: HomeRankedNeed[] = [
 
 /** The week's read, Friday 18 Dec, in rupees. */
 export const MONEY: HomeMoneyWeek = {
-    zone: "Asia/Kolkata",
+    zone: "Europe/London",
     startDate: "2026-12-14",
     lastStartDate: "2026-12-07",
     today: "2026-12-18",
