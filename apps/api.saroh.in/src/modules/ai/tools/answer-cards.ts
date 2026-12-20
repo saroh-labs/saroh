@@ -67,6 +67,42 @@ export interface ProductFacts {
     stock: number | null;
 }
 
+/**
+ * Every read that may draw a card ({@link answerCard}'s cases): in the AI
+ * apps these point at Saroh's card bundle (DEC-308). A test keeps it in
+ * step with the cases.
+ */
+export const CARD_TOOLS: ReadonlySet<string> = new Set([
+    "find_free_slots",
+    "get_whats_selling",
+    "list_products",
+    "get_product",
+    "list_unpaid_bills",
+    "list_orders",
+    "list_bookings",
+    "find_lapsed_customers",
+    "list_customers",
+    "summarise_orders",
+    "summarise_invoices",
+    "summarise_stock",
+    "summarise_bookings",
+    "get_class_fill",
+    "list_waitlist",
+    "list_class_packs",
+    "get_business_summary",
+    "get_needs_attention",
+    "get_booking",
+    "get_order",
+    "get_customer",
+    "get_hours",
+    "list_services",
+    "list_staff",
+    "list_enquiries",
+    "get_enquiry",
+    "get_site",
+    "get_page",
+]);
+
 /** The tools that draw products; their ids are read for {@link ProductFacts}. */
 export const PRODUCT_CARD_TOOLS = new Set([
     "get_whats_selling",

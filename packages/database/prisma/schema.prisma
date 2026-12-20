@@ -11210,8 +11210,11 @@ model AskAiDraft {
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // Its owner: the only person who may confirm or undo it.
   userId         String
-  conversationId String
-  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // Ask AI's conversation; null for an AI app's draft (DEC-308), which
+  // names the MCP connection it came through instead.
+  conversationId String?
+  conversation   AiConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  connectionId   String?
   turnId         String
 
   // The write tool it saves through ("update_product").
@@ -11243,6 +11246,7 @@ model AskAiDraft {
 
   @@index([organizationId, userId, createdAt])
   @@index([conversationId])
+  @@index([organizationId, connectionId, createdAt])
 }
 
 // ============================================================================

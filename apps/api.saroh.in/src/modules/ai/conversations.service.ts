@@ -233,6 +233,9 @@ export class ConversationsService {
         );
         const by = new Map<string, DoneDraft[]>();
         for (const d of drafts) {
+            // Read by conversation, so always one; an AI app's has none.
+            const conversationId = d.conversationId;
+            if (!conversationId) continue;
             let stage: string | undefined;
             if (d.tool.startsWith("update_order")) {
                 try {
@@ -246,7 +249,7 @@ export class ConversationsService {
                         },
                         {
                             organizationId: org,
-                            conversationId: d.conversationId,
+                            conversationId,
                             rowId: d.id,
                         },
                     );
@@ -256,13 +259,13 @@ export class ConversationsService {
                     stage = undefined;
                 }
             }
-            const list = by.get(d.conversationId) ?? [];
+            const list = by.get(conversationId) ?? [];
             list.push({
                 tool: d.tool,
                 count: d.targetId ? d.targetId.split(",").length : 1,
                 stage,
             });
-            by.set(d.conversationId, list);
+            by.set(conversationId, list);
         }
         const out = new Map<string, string>();
         for (const [id, list] of by) {
