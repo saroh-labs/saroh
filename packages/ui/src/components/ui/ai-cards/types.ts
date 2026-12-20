@@ -93,7 +93,8 @@ export interface AiDraftData {
         | "reminder"
         | "invitation"
         | "membership"
-        | "time_off";
+        | "time_off"
+        | "website";
     action: "create" | "edit";
     status:
         | "drafted"

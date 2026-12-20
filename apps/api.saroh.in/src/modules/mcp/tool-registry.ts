@@ -113,7 +113,13 @@ export interface DraftPreview {
 }
 
 export interface ToolDraft<I> {
-    kind: "booking" | "reminder" | "invitation" | "membership" | "time_off";
+    kind:
+        | "booking"
+        | "reminder"
+        | "invitation"
+        | "membership"
+        | "time_off"
+        | "website";
     /** Reads what Confirm would do, as the person; a throw is a refusal. */
     preview(input: I, call: McpCall): Promise<DraftPreview>;
     /** Said beside Confirm: "The customer is told." */

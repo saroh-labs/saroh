@@ -11,6 +11,7 @@ import {
     AnswerCard,
     DraftConfirmCard,
     PlanCard,
+    recordHref,
 } from "./index";
 
 /**
@@ -305,6 +306,36 @@ describe("a write is a confirm card (DEC-308)", () => {
             within(card).getByRole("button", { name: "Move booking" }),
         );
         expect(onConfirm).toHaveBeenCalledWith({});
+    });
+
+    it("a website change from an AI app: Apply to the draft, opened in the editor", () => {
+        const onConfirm = vi.fn();
+        render(
+            <DraftConfirmCard
+                card={draft({
+                    tool: "update_page",
+                    kind: "website",
+                    targetId: "page:s1:p1",
+                    targetName: "Rye · Home",
+                    fields: [
+                        {
+                            field: "title",
+                            label: "Title",
+                            old: "Home",
+                            new: "Welcome",
+                        },
+                    ],
+                })}
+                onConfirm={onConfirm}
+            />,
+        );
+        const card = screen.getByRole("group", {
+            name: "Website change · Rye · Home, not applied yet",
+        });
+        fireEvent.click(within(card).getByRole("button", { name: "Apply" }));
+        expect(onConfirm).toHaveBeenCalledWith({});
+        expect(recordHref("website", "page:s1:p1")).toBe("/sites/s1?page=p1");
+        expect(recordHref("website", "site:s1")).toBe("/sites/s1");
     });
 
     it("needs input: Confirm waits for the missing field", () => {

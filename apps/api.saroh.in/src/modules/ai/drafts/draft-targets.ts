@@ -33,6 +33,8 @@ export interface TargetState {
     restore?: Record<string, unknown>;
     /** The money fields' currency, for their labels. */
     currency?: string | null;
+    /** A field's own label, where it isn't one of the shared ones. */
+    labels?: Record<string, string>;
 }
 
 export interface ReadContext {
@@ -93,6 +95,11 @@ export interface DraftSpec {
      */
     notYoursWords?: string;
     undoNote?: string;
+    /**
+     * A rehearsed change the card can't show field by field: the tool's
+     * own words for it, shown as one more row (a website restore).
+     */
+    changesOf?: (data: Record<string, unknown>) => unknown;
 }
 
 const LABELS: Record<string, string> = {
@@ -125,6 +132,7 @@ const LABELS: Record<string, string> = {
     button_label: "Button label",
     photo: "Photo",
     alt: "Alt text",
+    changes: "What changes",
 };
 
 export function labelOf(field: string, currency?: string | null): string {

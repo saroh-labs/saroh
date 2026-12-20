@@ -41,6 +41,9 @@ const STATUS_WORDS: Record<string, string> = {
     cancelled: "Cancelled",
 };
 
+const NOT_YOURS_TO_INVITE =
+    "Inviting people to the team is for the Owner or an Admin. Nothing was changed.";
+
 const nameOr = (name: string | null | undefined, or: string) =>
     name?.trim() ? name.trim() : or;
 
@@ -400,15 +403,21 @@ export function actionTools(d: ActionTools): McpTool[] {
             contract: inviteTeamMemberTool,
             capability: "member:invite",
             hints: REACHES_OUT,
-            // The team invite is Ask AI's only, never an AI app's (Emails board, 20 Dec).
-            askAiOnly: true,
+            // From Ask AI and from Claude or ChatGPT alike (DEC-308, amended 20 Dec).
             draft: {
                 kind: "invitation",
                 note: "They get an email to join, as a Member.",
                 doneWords: "Invited.",
-                notYoursWords:
-                    "Inviting people to the team is for the Owner or an Admin. Nothing was changed.",
+                notYoursWords: NOT_YOURS_TO_INVITE,
                 async preview({ email }, { ctx }) {
+                    // Owners and admins only, on the draft and again on Confirm,
+                    // whatever a custom role was granted (Emails board, 20 Dec).
+                    if (ctx.role !== "OWNER" && ctx.role !== "ADMIN") {
+                        throw new ToolError(
+                            NOT_YOURS_TO_INVITE,
+                            "Tell the person an Owner or Admin can invite them.",
+                        );
+                    }
                     const there = await prisma.membership.findFirst({
                         where: {
                             organizationId: ctx.organizationId,
