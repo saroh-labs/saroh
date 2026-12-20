@@ -20,7 +20,6 @@ import {
 } from "../../bookings/bookings.service";
 import type { ReminderPreviewRow } from "../../invoices/invoice-reminders.service";
 import { InvoiceRemindersService } from "../../invoices/invoice-reminders.service";
-import type { BulkRemindersDto } from "../../invoices/invoice-share.dto";
 import { payLinkUrlFor } from "../../invoices/pay-link-url";
 import { OrganizationMembersService } from "../../organizations/organization-members.service";
 import { BookingsV1Controller } from "../../public-api/bookings.v1.controller";
@@ -43,7 +42,7 @@ const STATUS_WORDS: Record<string, string> = {
 };
 
 const nameOr = (name: string | null | undefined, or: string) =>
-    name?.trim() || or;
+    name?.trim() ? name.trim() : or;
 
 /**
  * The board actions (DEC-308): remind about a payment, cancel a booking,
@@ -86,7 +85,7 @@ export function actionTools(d: ActionTools): McpTool[] {
                 async preview({ invoice_ids }, { ctx }) {
                     const { invoices } = await d.reminders.preview(ctx, {
                         invoiceIds: invoice_ids,
-                    } as BulkRemindersDto);
+                    });
                     if (!invoices.some((r) => r.way === "EMAIL")) {
                         throw new ToolError(
                             "None of these can be reminded by email now: each was reminded lately, isn't owed, or has no email.",
@@ -119,7 +118,7 @@ export function actionTools(d: ActionTools): McpTool[] {
             async run({ invoice_ids }, { ctx }: McpCall) {
                 const { invoices } = await d.reminders.send(ctx, {
                     invoiceIds: invoice_ids,
-                } as BulkRemindersDto);
+                });
                 const sent = invoices.filter(
                     (r) => r.outcome === "EMAILED",
                 ).length;

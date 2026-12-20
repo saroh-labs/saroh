@@ -54,13 +54,14 @@ export async function wordAiChange(
             select: { timezone: true },
         }),
     ]);
-    const zone = profile?.timezone || "UTC";
+    // A cleared zone is stored as "", which is no zone.
+    const zone = [profile?.timezone].find(Boolean) ?? "UTC";
     const day =
         DateTime.fromJSDate(row.createdAt, { zone }).toISODate() ??
         row.createdAt.toISOString().slice(0, 10);
     const app = cleanBusinessName(row.clientName, "An AI app");
     const who = cleanBusinessName(person?.name ?? "", "Someone");
-    const did = p.did?.trim() || "Made a change";
+    const did = p.did?.trim() ? p.did.trim() : "Made a change";
     return {
         event: "ai",
         // One a day per connection: the day's first change is the one told.

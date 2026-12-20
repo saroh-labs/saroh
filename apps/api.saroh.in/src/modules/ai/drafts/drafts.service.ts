@@ -354,7 +354,7 @@ export class DraftsService {
         }
         const input = { ...kept.input, ...fill.values };
         if (tool.draft)
-            return this.confirmPreview(row, kept, tool, asker, input);
+            return this.confirmPreview(row, kept, tool, spec, asker, input);
 
         // Re-validated against the business as it is now.
         const targetId = spec.targetOf?.(input);
@@ -1044,15 +1044,13 @@ export class DraftsService {
         row: AskAiDraft,
         kept: DraftBody,
         tool: McpTool,
+        spec: DraftSpec,
         asker: McpCall,
         input: Record<string, unknown>,
     ): Promise<AskAiDraftResult> {
         const seen = await this.preview(asker, tool, input);
         if (!seen.ok) {
-            const refusal = refusalOf(
-                seen.error,
-                specOf(tool) as DraftSpec,
-            ) ?? {
+            const refusal = refusalOf(seen.error, spec) ?? {
                 reason: "other" as const,
                 words: wordsOf(seen.error, tool),
                 existingId: null,
@@ -1125,7 +1123,7 @@ export class DraftsService {
         );
         const tool = row && this.registry.get(row.tool);
         const spec = tool && specOf(tool);
-        if (!row || !spec || !tool) {
+        if (!row || !tool || !spec) {
             throw new NotFoundException("That draft isn't here");
         }
         const kept = openDraftBody<DraftBody>(
@@ -1268,12 +1266,12 @@ export function specOf(tool: McpTool): DraftSpec | undefined {
 const CHANGED =
     "It has changed since this was drafted, so nothing was saved. Draft it again to see it as it is now.";
 
-type DraftRowRef = {
+interface DraftRowRef {
     id: string;
     organizationId: string;
     conversationId: string | null;
     connectionId?: string | null;
-};
+}
 
 /** What a draft's seal is bound to: its conversation, or an AI app's connection. */
 function bindingOf(row: DraftRowRef) {

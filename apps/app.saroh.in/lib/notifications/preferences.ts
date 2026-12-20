@@ -212,7 +212,8 @@ export function alertGrid(read: AlertPreferencesRead): AlertGrid {
                     alert.key !== "member" &&
                     alert.key !== "enquiry" &&
                     alert.key !== "message" &&
-                    alert.key !== "social",
+                    alert.key !== "social" &&
+                    alert.key !== "ai",
             ).map((alert) => ({
                 key: alert.key,
                 label: alert.label,

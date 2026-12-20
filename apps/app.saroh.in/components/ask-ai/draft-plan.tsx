@@ -9,7 +9,10 @@ import type { PlanItem } from "@saroh/ui/ai-cards";
 import { draftSummary, draftWords, PlanCard } from "@saroh/ui/ai-cards";
 import { Button } from "@saroh/ui/button";
 import {
+    BadgeCheck,
+    BellRing,
     CalendarDays,
+    CalendarOff,
     Clock,
     Image as ImageIcon,
     Package,
@@ -18,6 +21,7 @@ import {
     Sparkles,
     Type,
     User,
+    UserPlus,
 } from "lucide-react";
 import type * as React from "react";
 import { useState } from "react";
@@ -48,6 +52,10 @@ const ICON: Record<AskAiDraftKind, React.ReactNode> = {
     blog_post: <PenLine />,
     section: <Type />,
     image: <ImageIcon />,
+    reminder: <BellRing />,
+    invitation: <UserPlus />,
+    membership: <BadgeCheck />,
+    time_off: <CalendarOff />,
 };
 
 interface Row {
