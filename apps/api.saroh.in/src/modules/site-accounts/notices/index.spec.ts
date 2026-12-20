@@ -113,6 +113,32 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             byCustomer: true,
         },
     },
+    BOOKING_REQUEST_DECLINED: {
+        kind: "BOOKING_REQUEST_DECLINED",
+        booking: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            service: "Facial",
+            staff: null,
+            startAt: AT,
+            fromStartAt: null,
+            timeZone: "Asia/Kolkata",
+            byCustomer: false,
+        },
+    },
+    BOOKING_REQUEST_EXPIRED: {
+        kind: "BOOKING_REQUEST_EXPIRED",
+        booking: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            service: "Facial",
+            staff: null,
+            startAt: AT,
+            fromStartAt: null,
+            timeZone: "Asia/Kolkata",
+            byCustomer: false,
+        },
+    },
     ENQUIRY_RECEIVED: {
         kind: "ENQUIRY_RECEIVED",
         enquiry: {

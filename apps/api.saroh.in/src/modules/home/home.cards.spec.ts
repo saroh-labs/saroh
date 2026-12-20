@@ -9,7 +9,7 @@ import type { TakingsDayRow } from "../analytics/takings";
 import { bookingsWeekWindows } from "./home-going-more";
 import type { HomeAction } from "./home-model";
 import { foldMoneyWeek } from "./home-money-week";
-import { rankNeeds, whenOf } from "./home-ranked";
+import { openOrderWhen, rankNeeds, whenOf } from "./home-ranked";
 
 const row = (
     day: string,
@@ -153,6 +153,25 @@ describe("Home needs ranked across kinds (DEC-306)", () => {
         );
         expect(whenOf(null, "bad", NOW, ZONE)).toBe("today");
         expect(whenOf(null, "info", NOW, ZONE)).toBe("later");
+    });
+
+    it("an open order is today only when placed or due today; older by when it was placed", () => {
+        // Placed this morning, Mumbai.
+        expect(
+            openOrderWhen("2026-12-19T02:00:00.000Z", undefined, NOW, ZONE),
+        ).toBe("today");
+        // Placed Wednesday, due today.
+        expect(
+            openOrderWhen("2026-12-16T05:00:00.000Z", "Due today", NOW, ZONE),
+        ).toBe("today");
+        // Placed Wednesday, late: this week's.
+        expect(
+            openOrderWhen("2026-12-16T05:00:00.000Z", "Late 3 days", NOW, ZONE),
+        ).toBe("week");
+        // Placed last week: later.
+        expect(
+            openOrderWhen("2026-12-10T05:00:00.000Z", "Late 9 days", NOW, ZONE),
+        ).toBe("later");
     });
 
     const ev = (id: string, at: string | null, extra = {}) => ({

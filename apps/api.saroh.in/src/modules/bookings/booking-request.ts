@@ -176,8 +176,28 @@ function lastEvent(tx: Tx, bookingId: string, types: string[]) {
             createdAt: true,
             fromStartAt: true,
             toStartAt: true,
+            data: true,
         },
     });
+}
+
+/** The `data` on a Rescheduled line written by Undo (security review L2). */
+export const MOVE_UNDO_DATA = { undo: true } as const;
+
+function isUndoLine(data: unknown): boolean {
+    return (
+        !!data &&
+        typeof data === "object" &&
+        (data as { undo?: unknown }).undo === true
+    );
+}
+
+/** The move Undo reverses: its line, and the time it came from. */
+export interface MoveBack {
+    eventId: string;
+    from: Date;
+    /** Where the booking was when the target was read. */
+    at: Date;
 }
 
 function tooLate(): ConflictException {
@@ -239,19 +259,23 @@ export async function undoOutcome(
 
 /**
  * Where Undo moves a booking back to: the time its newest move came from,
- * when that move was today and nothing has moved it since. The move
- * itself is the booking's own (`moveFoundBooking`), so the time is checked
- * as any move's and the customer is told it moved back.
+ * when that move was today, nothing has moved it since, and that move was
+ * not itself an undo (L2: an undo can't be undone, so one real move gives
+ * the customer one "moved back" notice at most). The move itself is the
+ * booking's own (`moveFoundBooking`), so the time is checked as any move's
+ * and the customer is told it moved back; inside its lock the target is
+ * read again (`assertMoveBackInTx`, L4).
  */
 export async function moveBackTarget(
     booking: Booking,
     clock: { now: Date; zone: string },
-): Promise<Date> {
+): Promise<MoveBack> {
     const last = await lastEvent(prisma, booking.id, [
         BookingEventType.Rescheduled,
     ]);
     if (
         !last?.fromStartAt ||
+        isUndoLine(last.data) ||
         last.toStartAt?.getTime() !== booking.startAt.getTime()
     ) {
         throw nothing();
@@ -259,11 +283,43 @@ export async function moveBackTarget(
     if (!onBusinessDay(last.createdAt, clock.now, clock.zone)) {
         throw tooLate();
     }
-    return last.fromStartAt;
+    return { eventId: last.id, from: last.fromStartAt, at: booking.startAt };
+}
+
+/**
+ * Inside the move's transaction, under the booking's lock: the move Undo
+ * read is still the newest and the booking still where it was (L4), so two
+ * presses, or an undo racing a move, move it back once.
+ */
+export async function assertMoveBackInTx(
+    tx: Tx,
+    bookingId: string,
+    back: MoveBack,
+): Promise<void> {
+    await lockBookingInTx(tx, bookingId);
+    const [booking, last] = await Promise.all([
+        tx.booking.findUnique({
+            where: { id: bookingId },
+            select: { startAt: true },
+        }),
+        lastEvent(tx, bookingId, [BookingEventType.Rescheduled]),
+    ]);
+    if (
+        booking?.startAt.getTime() !== back.at.getTime() ||
+        last?.id !== back.eventId
+    ) {
+        throw nothing();
+    }
 }
 
 /** Any refusal of the move back, said plainly as a 409. */
 export function moveBackRefused(err: unknown): unknown {
+    const reason = (
+        err instanceof ConflictException
+            ? (err.getResponse() as { details?: { reason?: string } })
+            : {}
+    ).details?.reason;
+    if (reason === "nothing" || reason === "too-late") return err;
     if (
         err instanceof ConflictException ||
         err instanceof BadRequestException

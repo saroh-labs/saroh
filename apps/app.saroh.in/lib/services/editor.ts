@@ -90,6 +90,8 @@ export interface ServiceDraft {
     // save as they are flipped, outside the draft.
     showOnBookingPage: boolean;
     bookableByTeam: boolean;
+    /** "I approve each booking" (DEC-307): sent with a new service only. */
+    approveEachBooking: boolean;
     // More details
     timezone: string;
     bufferBefore: string;
@@ -200,6 +202,7 @@ export function draftOf(
             staffIds: [...staffIds],
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             timezone,
             bufferBefore: "0",
             gstRate: "",
@@ -227,6 +230,7 @@ export function draftOf(
         staffIds: [...staffIds].sort(),
         showOnBookingPage: service.showOnBookingPage,
         bookableByTeam: service.bookableByTeam,
+        approveEachBooking: service.approveEachBooking ?? false,
         timezone: service.timezone,
         bufferBefore: String(service.bufferBeforeMinutes),
         gstRate: rateOption(service.gstRate),
@@ -463,6 +467,7 @@ export function serviceInput(
             : {}),
         showOnBookingPage: draft.showOnBookingPage,
         bookableByTeam: draft.bookableByTeam,
+        approveEachBooking: draft.approveEachBooking,
         depositMode: draft.deposit,
         visits: draftVisits(draft),
     };
@@ -480,6 +485,8 @@ export function serviceUpdate(
     const {
         showOnBookingPage: _page,
         bookableByTeam: _team,
+        // Saved as it is flipped on a saved service (`approve-switch.tsx`).
+        approveEachBooking: _approve,
         ...rest
     } = serviceInput(draft, currency);
     return rest;
@@ -521,7 +528,10 @@ const SECTIONS: [string, (keyof ServiceDraft)[]][] = [
         ],
     ],
     ["Who does it", ["staffIds"]],
-    ["Who can book it", ["showOnBookingPage", "bookableByTeam"]],
+    [
+        "Who can book it",
+        ["showOnBookingPage", "bookableByTeam", "approveEachBooking"],
+    ],
 ];
 
 function same(a: ServiceDraft, b: ServiceDraft, key: keyof ServiceDraft) {

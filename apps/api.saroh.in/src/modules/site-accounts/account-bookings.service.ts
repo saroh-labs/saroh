@@ -97,7 +97,8 @@ export class AccountBookingsService {
                 prisma.booking.findMany({
                     where: {
                         ...own,
-                        status: "CONFIRMED",
+                        // A request still waiting shows as "Requested" (DEC-308).
+                        status: { in: ["CONFIRMED", "REQUESTED"] },
                         endAt: { gt: now },
                     },
                     orderBy: [{ startAt: "asc" }, { id: "asc" }],

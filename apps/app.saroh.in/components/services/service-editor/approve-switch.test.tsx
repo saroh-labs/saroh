@@ -86,4 +86,22 @@ describe("I approve each booking", () => {
         expect(host.querySelector('[role="alert"]')?.textContent).toBe(said);
         expect(toggle()?.getAttribute("aria-checked")).toBe("false");
     });
+
+    it("on a new service it is the form's, saved with the service", async () => {
+        const onChange = vi.fn();
+        act(() =>
+            root.render(
+                <ApproveSwitch
+                    approves={false}
+                    disabled={false}
+                    onChange={onChange}
+                />,
+            ),
+        );
+        act(() => toggle()?.click());
+        await settle();
+        expect(onChange).toHaveBeenCalledWith(true);
+        expect(updateService).not.toHaveBeenCalled();
+        expect(toggle()?.getAttribute("aria-checked")).toBe("true");
+    });
 });

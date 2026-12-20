@@ -148,6 +148,8 @@ function noticeSample(
         case "BOOKING_CANCELLED":
         case "BOOKING_LAPSED":
         case "BOOKING_REQUESTED":
+        case "BOOKING_REQUEST_DECLINED":
+        case "BOOKING_REQUEST_EXPIRED":
             return { kind, booking };
         case "BOOKING_MOVED":
             return {

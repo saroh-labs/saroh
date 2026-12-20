@@ -50,6 +50,9 @@ export const NOTICES = {
     BOOKING_MOVED: bookingNotice,
     // A request waiting for the team (DEC-307).
     BOOKING_REQUESTED: bookingNotice,
+    // Turned down, or not confirmed in time (DEC-308).
+    BOOKING_REQUEST_DECLINED: bookingNotice,
+    BOOKING_REQUEST_EXPIRED: bookingNotice,
     // Courses and classes (U17, #1148).
     COURSE_CANCELLED: courseNotice,
     COURSE_ENROLLED: courseNotice,

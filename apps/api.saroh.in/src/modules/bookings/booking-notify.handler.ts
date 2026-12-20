@@ -54,6 +54,11 @@ export interface BookingNotifyPayload {
      * the customer hears "‹Business› cancelled this class".
      */
     classCancelled?: boolean;
+    /**
+     * A cancel of a request (DEC-308): the team turned it down, or nobody
+     * confirmed it before its time. Told as that, never as "cancelled".
+     */
+    request?: "declined" | "expired";
     /** How many times a reassign's notice has waited for its new Meet link (DEC-233). */
     meetWaits?: number;
 }
@@ -143,13 +148,19 @@ type BookingNoticeKind = Extract<
     | "BOOKING_CANCELLED"
     | "BOOKING_LAPSED"
     | "BOOKING_REQUESTED"
+    | "BOOKING_REQUEST_DECLINED"
+    | "BOOKING_REQUEST_EXPIRED"
 >;
 
 /** What a booking event is, as a customer notice. */
 export function noticeKind(
     eventType: string | null,
     reason: BookingNotifyPayload["reason"],
+    request?: BookingNotifyPayload["request"],
 ): BookingNoticeKind {
+    // A request that ended unbooked (DEC-308): turned down, or too late.
+    if (request === "declined") return "BOOKING_REQUEST_DECLINED";
+    if (request === "expired") return "BOOKING_REQUEST_EXPIRED";
     // An unpaid hold whose time ran out (#1137): "has lapsed", not
     // "cancelled".
     if (eventType === BookingEventType.Lapsed) return "BOOKING_LAPSED";
@@ -212,7 +223,12 @@ export async function tellAboutBooking(
             toStaffId: true,
         },
     });
-    const kind = noticeKind(event?.type ?? null, payload.reason);
+    const kind = noticeKind(
+        event?.type ?? null,
+        payload.reason,
+        payload.request,
+    );
+
     const key = event?.id ?? `job:${input.jobId}`;
     // Confirmed or turned down before this ran: that is told instead, so
     // nobody hears of the request (DEC-307).
@@ -247,7 +263,14 @@ export async function tellAboutBooking(
     // The person it is with, in their own alerts (#1138). Not for a lapse
     // (#1137): a hold that ran out was never booked with them. Not for a
     // request (DEC-307): its confirm tells them once it is booked.
-    if (kind !== "BOOKING_LAPSED" && kind !== "BOOKING_REQUESTED") {
+    // Nor for a request that ended unbooked (DEC-308): it was never with
+    // anyone, and its end was the team's doing or nobody's.
+    if (
+        kind !== "BOOKING_LAPSED" &&
+        kind !== "BOOKING_REQUESTED" &&
+        kind !== "BOOKING_REQUEST_DECLINED" &&
+        kind !== "BOOKING_REQUEST_EXPIRED"
+    ) {
         await queueStaffAlertsInTx(tx, organizationId, {
             bookingId: booking.id,
             bookingStaffId: booking.staffId,
@@ -260,7 +283,12 @@ export async function tellAboutBooking(
     // booking they made is the team's "New booking" (F14), as a move or a
     // cancel always was. A lapse (#1137) carries no actor either, but
     // nobody chose it: the team is not told "‹customer› cancelled".
-    if (event?.actorUserId === null && kind !== "BOOKING_LAPSED") {
+    if (
+        event?.actorUserId === null &&
+        kind !== "BOOKING_LAPSED" &&
+        kind !== "BOOKING_REQUEST_DECLINED" &&
+        kind !== "BOOKING_REQUEST_EXPIRED"
+    ) {
         await tellTeam(tx, organizationId, {
             key,
             kind,

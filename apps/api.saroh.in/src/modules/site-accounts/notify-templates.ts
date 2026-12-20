@@ -32,7 +32,12 @@ export type { WaitlistNoticeVars } from "./notices/waitlist";
  * side; the design's "‹Business› has been told"): a title and a body.
  */
 export function teamNotice(
-    kind: Exclude<BookingNoticeKind, "BOOKING_LAPSED">,
+    kind: Exclude<
+        BookingNoticeKind,
+        | "BOOKING_LAPSED"
+        | "BOOKING_REQUEST_DECLINED"
+        | "BOOKING_REQUEST_EXPIRED"
+    >,
     who: string,
     b: Pick<
         BookingNoticeVars,

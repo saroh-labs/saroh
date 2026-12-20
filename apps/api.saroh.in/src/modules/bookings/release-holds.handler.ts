@@ -1,11 +1,12 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import type { Job } from "@saroh/database";
-import { Prisma, prisma } from "@saroh/database";
+import { Prisma, prisma, runInOrgContext } from "@saroh/database";
 
 import { discardStalePackDrafts } from "../class-packs/pack-checkout";
 import { PaymentsService } from "../payments/payments.service";
 import { discardStalePlanJoins } from "../subscriptions/plan-join";
 import { PaymentLookupService } from "../webhooks/payment-lookup.service";
+import { cancelFoundBooking, sendCancelRefund } from "./booking-cancel";
 import { RELEASE_HOLDS_TYPE, releaseHoldInTx } from "./booking-hold";
 import { deleteOldEntries, expireLapsedOffers } from "./waitlist-offer";
 
@@ -34,7 +35,9 @@ export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
  * (A11, `class-packs/pack-checkout.ts`) and the online plan joins nobody
  * paid (G20, `subscriptions/plan-join.ts`), ends waitlist offers nobody
  * answered in time — offering each place to the next in line — and deletes
- * places in line closed 30 days ago (A12, `waitlist-offer.ts`).
+ * places in line closed 30 days ago (A12, `waitlist-offer.ts`), and turns
+ * down the booking requests nobody confirmed before their time (DEC-308,
+ * {@link expireRequests}).
  *
  * Reads never wait for this — a hold past its time already holds nothing
  * (`holdsPlace`) — so the sweep only writes down what is already true, and a
@@ -69,6 +72,7 @@ export class ReleaseHoldsHandler {
                 `Hold release run failed before it finished: ${String(error)}`,
             );
         }
+        await this.expireRequests(new Date());
         await this.discardPackDrafts(new Date());
         await this.discardPlanJoins(new Date());
         await this.tidyWaitlist(new Date());
@@ -79,6 +83,65 @@ export class ReleaseHoldsHandler {
             );
         }
     };
+
+    /**
+     * Booking requests (DEC-307) nobody confirmed by their start (DEC-308):
+     * each is turned down as the team's Turn down does, nobody's hand on
+     * it, in its own business and transaction (`cancelFoundBooking` with
+     * `expired`, which re-reads it under its locks and leaves alone one
+     * confirmed or moved since). Any credit goes back, a first visit's
+     * order is cancelled, and the customer is told it wasn't confirmed in
+     * time. Never throws; a failing one is logged and tried next run.
+     */
+    async expireRequests(now: Date): Promise<number> {
+        let ended = 0;
+        try {
+            const due = await prisma.booking.findMany({
+                where: { status: "REQUESTED", startAt: { lte: now } },
+                orderBy: [{ startAt: "asc" }, { id: "asc" }],
+                take: RELEASE_BATCH,
+            });
+            for (const found of due) {
+                try {
+                    // In its own business, as the team's cancel runs.
+                    const out = await runInOrgContext(
+                        found.organizationId,
+                        () =>
+                            cancelFoundBooking(
+                                found,
+                                {
+                                    organizationId: found.organizationId,
+                                    userId: null,
+                                    mayRefundByHand: false,
+                                },
+                                now,
+                                { expired: true },
+                                (refundId) =>
+                                    sendCancelRefund(
+                                        this.intents,
+                                        this.logger,
+                                        found.organizationId,
+                                        refundId,
+                                    ),
+                            ),
+                    );
+                    if (out.status === "CANCELLED") ended += 1;
+                } catch (error) {
+                    this.logger.error(
+                        `Could not end request ${found.id}: ${String(error)}`,
+                    );
+                }
+            }
+        } catch (error) {
+            this.logger.error(
+                `Could not read the requests past their time: ${String(error)}`,
+            );
+        }
+        if (ended > 0) {
+            this.logger.log(`Ended ${ended} requests nobody confirmed in time`);
+        }
+        return ended;
+    }
 
     /**
      * The same tidy-up for packs bought online (A11): drafts nobody paid

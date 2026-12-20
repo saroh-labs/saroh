@@ -111,6 +111,7 @@ describe("draftOf", () => {
             staffIds: ["st_a", "st_b"],
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             timezone: "Asia/Kolkata",
             bufferBefore: "5",
             gstRate: "18",
@@ -365,6 +366,7 @@ describe("serviceInput", () => {
             meetingLink: "MANUAL",
             showOnBookingPage: true,
             bookableByTeam: true,
+            approveEachBooking: false,
             depositMode: "PERCENT_50",
             visits: 3,
         });
@@ -399,6 +401,7 @@ describe("serviceInput", () => {
         expect(update).not.toHaveProperty("status");
         expect(update).not.toHaveProperty("showOnBookingPage");
         expect(update).not.toHaveProperty("bookableByTeam");
+        expect(update).not.toHaveProperty("approveEachBooking");
         expect(update.name).toBe("Personal training");
     });
 

@@ -219,6 +219,8 @@ export interface BookingEvent {
         outcome?: string;
         classCancelled?: boolean;
         reason?: string;
+        /** A request's cancel (DEC-308): turned down, or not confirmed in time. */
+        request?: "declined" | "expired";
     } | null;
     createdAt: string;
 }
@@ -311,6 +313,8 @@ export interface CreateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** "I approve each booking" (DEC-307); refused with a deposit. */
+    approveEachBooking?: boolean;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */

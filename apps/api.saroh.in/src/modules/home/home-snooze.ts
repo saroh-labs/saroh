@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import {
+    BadRequestException,
+    ForbiddenException,
+    HttpException,
+    HttpStatus,
+} from "@nestjs/common";
 import { prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
@@ -29,6 +34,24 @@ export const LATE_MONEY_STAYS = "Money that's late can't be snoozed.";
 
 export function isLateMoney(needId: string): boolean {
     return LATE_MONEY_CODES.has(needId.split(":")[0] ?? "");
+}
+
+/**
+ * The most Home rows one person adds a day, snoozes or done today alike
+ * (security review L1): far past a real day's work, short of a script's.
+ */
+export const HOME_DAILY_CAP = 500;
+
+export function tooManyToday(): HttpException {
+    return new HttpException(
+        "That's a lot for one day. Try again tomorrow.",
+        HttpStatus.TOO_MANY_REQUESTS,
+    );
+}
+
+/** The start of the business's day of `now`. */
+export function startOfDay(now: Date, zone: string): Date {
+    return DateTime.fromJSDate(now, { zone }).startOf("day").toJSDate();
 }
 
 /** Tomorrow at the morning hour, in the business's zone. */
@@ -79,6 +102,22 @@ export async function snoozeNeed(
     }
     const until = snoozeUntil(clock.now, clock.zone);
     const key = { organizationId: ctx.organizationId, userId, needId };
+    const today = await prisma.homeSnooze.count({
+        where: {
+            organizationId: ctx.organizationId,
+            userId,
+            createdAt: { gte: startOfDay(clock.now, clock.zone) },
+        },
+    });
+    if (
+        today >= HOME_DAILY_CAP &&
+        !(await prisma.homeSnooze.findUnique({
+            where: { organizationId_userId_needId: key },
+            select: { id: true },
+        }))
+    ) {
+        throw tooManyToday();
+    }
     await prisma.homeSnooze.upsert({
         where: { organizationId_userId_needId: key },
         create: { ...key, until },
@@ -109,6 +148,7 @@ export async function snoozedNeeds(
     const rows = await db.homeSnooze.findMany({
         where: { organizationId, userId, until: { gt: now } },
         select: { needId: true },
+        take: HOME_DAILY_CAP,
     });
     return new Set(rows.map((r) => r.needId));
 }

@@ -7957,3 +7957,19 @@ the API down) into `[]`, and the shell and Home read `[]` as "no business".
 **Fix**: `organizationsUnreadOnce()`: only a list that loaded empty sends to
 setup; Home shows its retry boundary for an unread one.
 **Rule**: a failed read is never an empty one where emptiness redirects.
+
+## 2026-12-20: Home's own rows had no ceiling, and Undo could undo itself
+
+**Symptom** (security review of the Home batches): a signed-in person could
+write unbounded HomeDone / HomeSnooze rows with made-up row ids; `POST
+/home/done` echoed the whole upserted row; Undo on a Move moved it back and
+forth, one customer notice per press.
+**Cause**: the row id's code was any upper-case word; the upsert had no
+`select`; the undo's own Rescheduled line looked like any other move, and its
+target was read before the booking's lock.
+**Fix**: the code must start with a module's key (`home/dto.ts` `NEED_ID`),
+500 new rows a person a day, a `take` on the snoozed read and a `select` on
+the upsert; the undo's line carries `{ undo: true }` and is refused as a
+target, and the target is read again under the lock (`assertMoveBackInTx`).
+**Rule**: every per-person write a person can repeat has a daily ceiling; a
+returned upsert has a `select`; an undo is never itself undoable.

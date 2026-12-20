@@ -10,6 +10,7 @@
 import {
     BadRequestException,
     ForbiddenException,
+    HttpException,
     NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "@saroh/database";
@@ -19,7 +20,12 @@ import { readBookingRequests } from "./home-booking-requests";
 import { readDoneToday, recordDone, removeDone } from "./home-done";
 import type { HomeInput } from "./home-model";
 import { draftPriceReply } from "./home-send-prices";
-import { snoozedNeeds, snoozeNeed, unsnoozeNeed } from "./home-snooze";
+import {
+    HOME_DAILY_CAP,
+    snoozedNeeds,
+    snoozeNeed,
+    unsnoozeNeed,
+} from "./home-snooze";
 
 const tag = `${process.pid}-${Date.now()}`;
 const ZONE = "Asia/Kolkata";
@@ -242,6 +248,75 @@ describe("done today", () => {
         expect(await readDoneToday(prisma, orgId, ownerId, clock)).toHaveLength(
             0,
         );
+    });
+});
+
+describe("a day's cap (security review L1)", () => {
+    it("refuses a new snooze or done row past the cap, keeps an existing one", async () => {
+        const many = Array.from({ length: HOME_DAILY_CAP }, (_, i) => ({
+            organizationId: orgId,
+            userId: memberId,
+            needId: `CRM_UNANSWERED_MESSAGES:cap-${i}`,
+        }));
+        await prisma.homeSnooze.createMany({
+            data: many.map((r) => ({
+                ...r,
+                until: new Date(Date.now() + HOUR),
+            })),
+        });
+        const member = ctx(memberId, { role: "ADMIN" });
+        const status = (e: unknown) => (e as HttpException).getStatus();
+        await expect(
+            snoozeNeed(member, "CRM_UNANSWERED_MESSAGES:one-more", clock).catch(
+                status,
+            ),
+        ).resolves.toBe(429);
+        // The same row again is not a new one.
+        await expect(
+            snoozeNeed(member, many[0]!.needId, clock),
+        ).resolves.toMatchObject({ needId: many[0]!.needId });
+
+        const day = new Date().toLocaleDateString("en-CA", { timeZone: ZONE });
+        await prisma.homeDone.createMany({
+            data: many.map((r) => ({
+                ...r,
+                action: "REPLY",
+                recordId: "c",
+                label: "Replied",
+                day,
+            })),
+        });
+        await expect(
+            recordDone(
+                member,
+                {
+                    action: "REPLY",
+                    needId: "CRM_UNANSWERED_MESSAGES:one-more",
+                    recordId: "c",
+                    label: "Replied",
+                },
+                clock,
+            ).catch(status),
+        ).resolves.toBe(429);
+        await prisma.homeSnooze.deleteMany({ where: { userId: memberId } });
+        await prisma.homeDone.deleteMany({ where: { userId: memberId } });
+    });
+
+    it("answers a done row with its own fields only (L3)", async () => {
+        const out = await recordDone(
+            ctx(ownerId),
+            {
+                action: "REPLY",
+                needId: "CRM_UNANSWERED_MESSAGES:l3",
+                recordId: "c",
+                label: "Replied",
+            },
+            clock,
+        );
+        expect(Object.keys(out).sort()).toEqual(
+            ["action", "doneAt", "id", "label", "needId", "recordId"].sort(),
+        );
+        await removeDone(ctx(ownerId), out.id);
     });
 });
 
