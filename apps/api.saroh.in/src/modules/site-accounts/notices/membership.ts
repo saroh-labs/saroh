@@ -356,14 +356,14 @@ function membershipSubject(m: MembershipNoticeVars): string {
             return `Welcome to ${m.plan} at ${m.business}`;
         case "PAUSED":
         case "PAUSED_OPEN":
-            return `Your membership at ${m.business} is paused`;
+            return `Your ${m.plan} at ${m.business} is paused`;
         case "RESUMED":
-            return `Your membership at ${m.business} has started again`;
+            return `Your ${m.plan} at ${m.business} has started again`;
         case "CANCELLED_NOW":
         case "CANCELS_AT_END":
-            return `Your membership at ${m.business} is cancelled`;
+            return `Your ${m.plan} at ${m.business} is cancelled`;
         case "KEPT":
-            return `Your membership at ${m.business} carries on`;
+            return `Your ${m.plan} at ${m.business} won't end after all`;
         case "PLAN_CHANGE_BOOKED":
             return `Your membership at ${m.business} is changing plan`;
         case "PLAN_CHANGE_CALLED_OFF":

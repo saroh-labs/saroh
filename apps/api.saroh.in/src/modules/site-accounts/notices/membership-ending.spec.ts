@@ -32,7 +32,7 @@ describe("the words", () => {
             "Your membership ends on Thu 29 Oct 2026. Nothing more will be charged. To keep it, let us know before then.",
         );
         expect(renderNotice(notice()).subject).toBe(
-            "Your membership at Rye & Co ends on Thu 29 Oct 2026",
+            "Your Monthly yoga at Rye & Co ends on Thu 29 Oct 2026",
         );
     });
 

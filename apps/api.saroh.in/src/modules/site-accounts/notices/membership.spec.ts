@@ -125,7 +125,7 @@ describe("membership notice words", () => {
             kind: "MEMBERSHIP_PAUSED",
             membership: vars("PAUSED", { business: "Rye <&> Co." }),
         });
-        expect(email.subject).toBe("Your membership at Rye <&> Co. is paused");
+        expect(email.subject).toBe("Your Monthly at Rye <&> Co. is paused");
         expect(email.body).toContain("Hi Asha,");
         expect(email.body).toContain("Rye &lt;&amp;&gt; Co.");
         expect(email.body).not.toContain("<&>");

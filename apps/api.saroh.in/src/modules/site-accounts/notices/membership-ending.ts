@@ -102,7 +102,7 @@ export const membershipEndingNotice = defineNotice<MembershipEndingNotice>({
     },
     sentence: ({ ending }) => membershipEndingSentence(ending),
     subject: ({ ending }) =>
-        `Your membership at ${ending.business} ends on ${endsOn(ending)}`,
+        `Your ${ending.plan} at ${ending.business} ends on ${endsOn(ending)}`,
     names: ({ ending }) => ({
         business: ending.business,
         firstName: ending.firstName,

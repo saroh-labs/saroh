@@ -131,6 +131,7 @@ const ORDER_SUBJECT = [
     t(" from "),
     d("business"),
 ];
+const PLAN_AT = [t("Your "), d("plan"), t(" at "), d("business")];
 const MEMBERSHIP_AT = [t("Your membership at "), d("business")];
 const PLAN_FACTS = [{ label: "Plan", detail: "plan" }];
 const PACK_FACTS = [
@@ -387,16 +388,14 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         chips: PLAN_FACTS,
     },
     MEMBERSHIP_PAUSED: {
-        heading: [t("Your membership is paused")],
-        subject: [...MEMBERSHIP_AT, t(" is paused")],
-        preview: [d("plan"), t(" at "), d("business")],
+        heading: [t("Your "), d("plan"), t(" is paused")],
+        subject: [...PLAN_AT, t(" is paused")],
         sentence: [t("Your membership is paused"), d("pauseRest")],
         chips: PLAN_FACTS,
     },
     MEMBERSHIP_RESUMED: {
-        heading: [t("Your membership has started again")],
-        subject: [...MEMBERSHIP_AT, t(" has started again")],
-        preview: [d("plan"), t(" at "), d("business")],
+        heading: [t("Your "), d("plan"), t(" has started again")],
+        subject: [...PLAN_AT, t(" has started again")],
         sentence: [
             t(
                 "Your membership has started again, and your classes are back. It renews next on ",
@@ -412,23 +411,20 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         sentence: [d("planSentence")],
     },
     MEMBERSHIP_CANCELLED: {
-        heading: [t("Your membership is cancelled")],
-        subject: [...MEMBERSHIP_AT, t(" is cancelled")],
-        preview: [d("plan"), t(" at "), d("business")],
-        sentence: [t("Your membership is cancelled"), d("cancelRest")],
+        heading: [t("Your "), d("plan"), t(" is cancelled")],
+        subject: [...PLAN_AT, t(" is cancelled")],
+        sentence: [t("Your membership "), d("cancelRest")],
         chips: PLAN_FACTS,
     },
     MEMBERSHIP_KEPT: {
-        heading: [t("Your membership won't end after all")],
-        subject: [...MEMBERSHIP_AT, t(" carries on")],
-        preview: [d("plan"), t(" at "), d("business")],
+        heading: [t("Your "), d("plan"), t(" won't end after all")],
+        subject: [...PLAN_AT, t(" won't end after all")],
         sentence: [t("Your membership won't end after all."), d("renewsLine")],
         chips: PLAN_FACTS,
     },
     MEMBERSHIP_ENDING: {
-        heading: [t("Your membership ends soon")],
-        subject: [...MEMBERSHIP_AT, t(" ends on "), d("endsOn")],
-        preview: [d("plan"), t(" at "), d("business")],
+        heading: [t("Your "), d("plan"), t(" ends soon")],
+        subject: [...PLAN_AT, t(" ends on "), d("endsOn")],
         sentence: [
             t("Your membership ends on "),
             d("endsOn"),
@@ -833,8 +829,8 @@ function membershipWords(
         renewsLine: m.on ? ` ${renews}` : "",
         cancelRest:
             m.variant === "CANCELLED_NOW"
-                ? " and ended today. Nothing more will be charged."
-                : `. You keep your classes until ${on(m)}, and nothing more will be charged.`,
+                ? "was cancelled today, and nothing more will be charged."
+                : `is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`,
         planChange:
             m.variant === "PLAN_CHANGE_BOOKED"
                 ? "is changing plan"
