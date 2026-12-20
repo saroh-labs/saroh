@@ -152,7 +152,7 @@ const PURCHASE = {
     credits: 10,
     price: decimal("4500"),
     currency: "INR",
-    expiresAt: new Date("2026-12-20T00:00:00Z"),
+    expiresAt: new Date("2099-12-31T00:00:00Z"),
     createdAt: new Date("2026-09-22T00:00:00Z"),
     pack: { id: "pack_1", name: "10-class pack" },
     contact: {
@@ -646,7 +646,7 @@ describe("using a pack on a booking already made", () => {
             id: "pp_2",
             contactId: "c_2",
             credits: 10,
-            expiresAt: new Date("2026-12-20T00:00:00Z"),
+            expiresAt: new Date("2099-12-31T00:00:00Z"),
             pack: { name: "10-class pack", services: [{ serviceId: "svc_1" }] },
         });
         await expect(

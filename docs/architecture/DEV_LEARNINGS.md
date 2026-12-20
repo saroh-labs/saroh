@@ -7971,3 +7971,13 @@ and no browser spec had an approved template in a picker.
 **Rule**: never cast a partial object to a row type to reuse a function; add
 the narrow helper. A screen's browser check uses data in every state it
 lists (here: an approved template), not only the empty one.
+
+## 2026-12-20: A fixture's "future" date arrived (CI on #1613)
+
+**Symptom**: three class-pack unit tests failed on 20 Dec with the pack
+`EXPIRED`, on every branch, with no code change.
+**Cause**: the fixture's purchase expired on a fixed `2026-12-20`; the service
+compares it with today's clock.
+**Fix**: the fixture expires in 2099.
+**Rule**: a date the code compares with now is relative to now or far ahead
+in a fixture, never a near fixed date.
