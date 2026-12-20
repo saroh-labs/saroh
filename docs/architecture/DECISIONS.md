@@ -3951,3 +3951,13 @@ yearly offer price
 - **Undo until midnight** for Came / No-show and Move, from the toast or the done-today list. Messages keep the 10-second stop: a sent message can't be unsent.
 - **Amended 20 Dec (owner).** A request tells the customer at once, through the same path and channel rules as the other booking notices (always on, like a confirmation): "We've got your request for ‹service› on ‹date, time›. ‹Business› will confirm it soon." The team gets it as the usual new-booking alert, same recipients, same switch and same role rules: "‹Customer› asked for ‹service› on ‹date, time›. Confirm or turn it down on Home.", opening Home. "Confirmed" goes once, on Confirm; a request confirmed or turned down before its notice goes says nothing of the request. **Confirm is held 10 seconds** before it is written, with Undo only during the hold; once written there is no undo (the API refuses `CONFIRM` with a 400): cancel the booking instead.
 - Access is unchanged: every action keeps its existing role check, and the API re-checks on undo.
+
+## DEC-308 Ask AI and the AI apps act through Saroh's own cards; Home's request follow-ups
+
+**Status: Accepted — 2026-12-20** · owner, after DEC-306/307 and the 18 Dec AI cards pick (style A).
+
+- **One set of cards, style A.** Ask AI in the app and the AI apps (Claude, ChatGPT, through MCP Apps) show the same Saroh-built cards, from typed results the API returns, never from model text (DEC-220). No paid component kits: the cards are built from `@saroh/ui`.
+- **Every write is a confirm card.** A write asked for in chat (book, move, cancel, remind, add a member…) is shown as a card first; nothing is saved until the person presses Confirm. The API re-checks the person's role on Confirm. A client that can't show cards gets the same confirm step in text.
+- **"Add members" is two actions:** invite someone to the team (owners and admins only) and add a customer to a membership plan.
+- **The emails these actions send** sit in the Emails list like every other customer email: booking request received, turned down and turned down because no one answered in time, plus the "an AI app made a change" notice to owners.
+- **Requests expire.** A request nobody confirms is turned down when its time arrives, and the customer is told. Turning down a course request cancels its order. The customer's account shows a request as "Requested".
