@@ -82,7 +82,16 @@ test.describe("Home A at a desk", () => {
             expect(t.x, "Today is beside Needs you").toBeGreaterThan(
                 n.x + n.width - 1,
             );
-            expect(Math.abs(t.y - n.y)).toBeLessThan(40);
+            // Side by side, not merely to the right: each column stacks on
+            // its own under DEC-306's money cards, so their tops differ
+            // by the cards' heights, but the two share rows of the page.
+            expect(t.y, "Today starts above Needs you's foot").toBeLessThan(
+                n.y + n.height,
+            );
+            expect(
+                t.y + t.height,
+                "Today ends below Needs you's top",
+            ).toBeGreaterThan(n.y);
         }
 
         // Each group opens its rows in place, and closes again.
@@ -114,7 +123,18 @@ test.describe("Home A at a desk", () => {
         await expect(how).toContainText(
             /The last 7 days, .+ compared with the 7 days before/,
         );
-        await expect(how).not.toContainText(/last week|this week/i);
+        // DEC-171's rows; DEC-306's own (4 weeks, bookings this week,
+        // booked online, came back) compare calendar weeks by design.
+        const dec171 = how.locator(
+            "[data-going]:not([data-going^='fourWeeks']):not([data-going='bookingsWeek']):not([data-going='bookedOnline']):not([data-going='cameBack'])",
+        );
+        await expect(dec171.first()).toBeVisible();
+        for (const t of await dec171.allTextContents()) {
+            expect(t).not.toMatch(/last week|this week/i);
+        }
+        await expect(how.locator("p").first()).not.toContainText(
+            /last week|this week/i,
+        );
         const month = how.getByRole("link", { name: "See how the month went" });
         await expect(month).toHaveAttribute("href", "/analytics?period=4w");
         await month.click();

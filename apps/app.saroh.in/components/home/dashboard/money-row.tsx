@@ -3,8 +3,7 @@
 import { Button } from "@saroh/ui/button";
 import type { ReactNode } from "react";
 
-import { count } from "@/lib/format/plural";
-import { REMIND_ALL_KEY } from "@/lib/home/remind-all";
+import { REMIND_ALL_KEY, remindLine } from "@/lib/home/remind-all";
 import type {
     HomeGoingOwed,
     HomeMoneyWeek,
@@ -97,14 +96,19 @@ export function OwedRemindAll({
         REMIND_ALL_KEY in actions.done ? actions.done[REMIND_ALL_KEY] : null;
     const remind = row?.remind;
     if (!row || !remind) return remindAllOf(group, actions);
+    // The bills group's own words: who they go to, who was skipped and
+    // why, and "Sending" while held (`HARemindUndoD`).
+    const line = remindLine({ title: "", sub: null, tag: null }, remind);
     return (
         <span
             data-remind-all-state={remind.phase}
+            role="status"
             className="inline-flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
         >
-            {remind.phase === "held"
-                ? `Reminders going to ${count(remind.people, "person", "people")}`
-                : `${count(remind.sent ?? 0, "reminder")} sent today`}
+            {line.tag ? (
+                <span className="font-semibold">{line.tag.label}</span>
+            ) : null}
+            {line.sub}
             {row.undo ? (
                 <Button
                     type="button"

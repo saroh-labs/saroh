@@ -116,6 +116,20 @@ describe("RankedNeeds", () => {
         expect(ids()).toHaveLength(5);
     });
 
+    it("with one kind and so no chips, still shows its group's buttons at a desk", () => {
+        const bills = ROWS.filter((r) => r.kind === "BILLS");
+        draw({
+            rows: bills,
+            remindAll: () => <button type="button">Remind all</button>,
+        });
+        expect(chip("ALL")).toBeNull();
+        const bar = host.querySelector("[data-kind-actions='BILLS']");
+        expect(bar?.textContent).toContain("Remind all");
+        expect(bar?.textContent).toContain("See bills");
+        draw({ rows: bills, layout: "phone" });
+        expect(host.querySelector("[data-kind-actions]")).toBeNull();
+    });
+
     it("offers Call only where the API sent a phone", () => {
         draw();
         const calls = host.querySelectorAll<HTMLAnchorElement>("[data-call]");

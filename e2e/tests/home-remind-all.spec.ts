@@ -87,7 +87,16 @@ async function ownOverdueBill(page: Page): Promise<string> {
     const made = await nw.post<{ id: string }>("/invoices", {
         contactId: contact.id,
         currency: "INR",
-        lines: [{ description: "Shelving", quantity: 1, unitPrice: "1800" }],
+        // A rate chosen (Exempt, 0%): a GST-registered Northwind refuses
+        // to issue a line with none (GST_RATE_MISSING); 0 adds no tax.
+        lines: [
+            {
+                description: "Shelving",
+                quantity: 1,
+                unitPrice: "1800",
+                gstRate: "0",
+            },
+        ],
     });
     await issueOverdue(page.request, made.id);
     return made.id;
@@ -101,7 +110,23 @@ async function billsHost(page: Page): Promise<Locator | null> {
     const needs = needsYou(page);
     await expect(needs).toBeVisible();
     const group = needs.locator('[data-need-group="BILLS"]');
-    return (await group.count()) > 0 ? group : null;
+    if ((await group.count()) > 0) return group;
+    // The ranked list (DEC-306): Remind all sits on Owed to you when that
+    // card is drawn, else with See bills once the Bills chip is chosen.
+    const owed = page
+        .locator('[data-home-card="owed"]')
+        .filter({ visible: true });
+    if (
+        (await owed
+            .getByRole("button", { name: "Remind all", exact: true })
+            .count()) > 0
+    ) {
+        return owed;
+    }
+    const kind = needs.locator('[data-kind-actions="BILLS"]');
+    const chip = needs.locator('[data-kind="BILLS"]');
+    if ((await chip.count()) > 0) await pressUntil(chip, kind);
+    return (await kind.count()) > 0 ? kind : null;
 }
 
 test.describe("Remind all on the unpaid bills (U8)", () => {
@@ -119,13 +144,20 @@ test.describe("Remind all on the unpaid bills (U8)", () => {
             const before = await whoWouldGetOne(page);
 
             if (!onPhone(page)) {
-                // Before See bills, as the board draws it.
                 const labels = await host
                     .locator("a, button")
                     .allTextContents();
-                expect(labels.indexOf("Remind all")).toBeLessThan(
-                    labels.indexOf("See bills"),
-                );
+                if (labels.includes("See bills")) {
+                    // Before See bills, as the board draws it.
+                    expect(labels.indexOf("Remind all")).toBeLessThan(
+                        labels.indexOf("See bills"),
+                    );
+                } else {
+                    // On Owed to you (DEC-306): its figure opens the bills.
+                    await expect(
+                        host.locator('a[href^="/billing/invoices"]').first(),
+                    ).toBeVisible();
+                }
             }
 
             const sheet = page.getByRole("dialog", { name: "Remind all" });

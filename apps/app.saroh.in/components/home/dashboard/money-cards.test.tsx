@@ -2,9 +2,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { INR, MONEY, OWED } from "@/lib/home/cards.fixture";
+import { REMIND_ALL_KEY } from "@/lib/home/remind-all";
+import type { HomeNeedGroup } from "@/lib/home/service";
+
+import type { InlineActions } from "@/components/home/needs-you/use-inline-actions";
 
 import { MoneyWeekCard, OwedCard, PaidCard } from "./money-cards";
-import { MoneyRow } from "./money-row";
+import { MoneyRow, OwedRemindAll } from "./money-row";
 
 /**
  * The money cards DEC-306 adds (boards Home desk, phone and states): what
@@ -135,5 +139,35 @@ describe("the money row", () => {
         expect(
             renderToStaticMarkup(<MoneyRow money={undefined} owed={null} />),
         ).toBe("");
+    });
+});
+
+describe("Remind all on Owed to you", () => {
+    const bills = { kind: "BILLS" } as HomeNeedGroup;
+    const held = (skipped: number) =>
+        ({
+            done: {
+                [REMIND_ALL_KEY]: {
+                    text: "",
+                    undo: () => undefined,
+                    remind: {
+                        phase: "held",
+                        people: 2,
+                        skipped,
+                        reasons: skipped > 0 ? ["RECENT"] : [],
+                    },
+                },
+            },
+        }) as unknown as InlineActions;
+
+    it("says what the bills group said while held: Sending, who, who was skipped, Undo", () => {
+        const t = text(
+            renderToStaticMarkup(
+                <OwedRemindAll group={bills} actions={held(1)} />,
+            ),
+        );
+        expect(t).toContain("Sending");
+        expect(t).toContain("Reminders going to 2 people · 1 skipped:");
+        expect(t).toContain("Undo");
     });
 });

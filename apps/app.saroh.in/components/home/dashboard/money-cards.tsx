@@ -137,7 +137,8 @@ function MoneyWeekBody({
                     href={money.href}
                     className={cn(
                         FIGURE,
-                        "justify-self-start rounded text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        // A thumb's height on touch (44px), as every Home control.
+                        "inline-flex items-center justify-self-start rounded text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 coarse:min-h-11",
                     )}
                 >
                     {formatMoney(c.soFar.amountMinor, c.currency)}
@@ -357,7 +358,8 @@ export function OwedCard({
                     href={owed.href}
                     className={cn(
                         FIGURE,
-                        "justify-self-start rounded text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                        // A thumb's height on touch (44px), as every Home control.
+                        "inline-flex items-center justify-self-start rounded text-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 coarse:min-h-11",
                     )}
                 >
                     {card.value}

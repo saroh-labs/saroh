@@ -99,14 +99,18 @@ export function RankedNeeds({
         partial,
     );
     const onItsWay = onItsWayLabel(inProgress);
+    const desk = layout === "desk";
+    // With one kind there are no chips to choose it by: at a desk its own
+    // buttons (Open orders, Remind all, See bills) show as if chosen.
+    const only = desk && chips.length === 2 ? chips[1].kind : null;
+    const actionsKind = chosen === "ALL" ? only : chosen;
     const group =
-        chosen === "ALL"
+        actionsKind === null || actionsKind === "ALL"
             ? null
-            : (groups?.find((g) => g.kind === chosen) ?? null);
+            : (groups?.find((g) => g.kind === actionsKind) ?? null);
     const showsCheques =
         chosen === "ALL" || chosen === "BILLS" || chosen === "PAYMENTS";
     const any = rows.length > 0 || cheques !== null;
-    const desk = layout === "desk";
 
     const drawRow = (need: HomeRankedNeed) => (
         <GroupRow
