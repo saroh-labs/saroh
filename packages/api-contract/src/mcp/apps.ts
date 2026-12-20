@@ -41,6 +41,11 @@ export type McpCard = z.infer<typeof mcpCard>;
 export const mcpCardPayload = z.object({
     card: mcpCard,
     appBase: z.url({ protocol: /^https$/ }),
+    /**
+     * The only origins a card's picture may come from: Saroh's media, as
+     * the bundle's CSP lists them. Any other picture isn't drawn.
+     */
+    imageOrigins: z.array(z.string()),
 });
 export type McpCardPayload = z.infer<typeof mcpCardPayload>;
 

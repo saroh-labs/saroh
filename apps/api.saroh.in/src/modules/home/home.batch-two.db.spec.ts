@@ -302,6 +302,76 @@ describe("a day's cap (security review L1)", () => {
         await prisma.homeDone.deleteMany({ where: { userId: memberId } });
     });
 
+    it("holds under a race, and Undo never frees room", async () => {
+        const member = ctx(memberId, { role: "ADMIN" });
+        const day = new Date().toLocaleDateString("en-CA", { timeZone: ZONE });
+        // One place left under the cap.
+        await prisma.homeDone.createMany({
+            data: Array.from({ length: HOME_DAILY_CAP - 1 }, (_, i) => ({
+                organizationId: orgId,
+                userId: memberId,
+                needId: `CRM_UNANSWERED_MESSAGES:race-${i}`,
+                action: "REPLY",
+                recordId: "c",
+                label: "Replied",
+                day,
+            })),
+        });
+        const reply = (needId: string) =>
+            recordDone(
+                member,
+                { action: "REPLY", needId, recordId: "c", label: "Replied" },
+                clock,
+            ).then(
+                () => "ok",
+                (e: unknown) => (e as HttpException).getStatus(),
+            );
+        const both = await Promise.all([
+            reply("CRM_UNANSWERED_MESSAGES:race-a"),
+            reply("CRM_UNANSWERED_MESSAGES:race-b"),
+        ]);
+        expect(both.sort()).toEqual([429, "ok"]);
+        // Undo takes it off the list but keeps it counted.
+        const listed = await readDoneToday(prisma, orgId, memberId, clock);
+        const taken =
+            listed.find((d) => d.needId.endsWith("race-a")) ??
+            listed.find((d) => d.needId.endsWith("race-b"));
+        await removeDone(member, taken?.id ?? "");
+        expect(
+            (await readDoneToday(prisma, orgId, memberId, clock)).some(
+                (d) => d.id === taken?.id,
+            ),
+        ).toBe(false);
+        expect(await reply("CRM_UNANSWERED_MESSAGES:race-c")).toBe(429);
+        // Done again, the same row comes back: not a new one.
+        expect(await reply(taken?.needId ?? "")).toBe("ok");
+
+        // Snooze: woken (Undo) still counts.
+        await prisma.homeSnooze.createMany({
+            data: Array.from({ length: HOME_DAILY_CAP - 1 }, (_, i) => ({
+                organizationId: orgId,
+                userId: memberId,
+                needId: `CRM_UNANSWERED_MESSAGES:nap-${i}`,
+                until: new Date(Date.now() + HOUR),
+            })),
+        });
+        const nap = (needId: string) =>
+            snoozeNeed(member, needId, clock).then(
+                () => "ok",
+                (e: unknown) => (e as HttpException).getStatus(),
+            );
+        const naps = await Promise.all([
+            nap("CRM_UNANSWERED_MESSAGES:nap-a"),
+            nap("CRM_UNANSWERED_MESSAGES:nap-b"),
+        ]);
+        expect(naps.sort()).toEqual([429, "ok"]);
+        await unsnoozeNeed(member, "CRM_UNANSWERED_MESSAGES:nap-a");
+        await unsnoozeNeed(member, "CRM_UNANSWERED_MESSAGES:nap-b");
+        expect(await nap("CRM_UNANSWERED_MESSAGES:nap-c")).toBe(429);
+        await prisma.homeSnooze.deleteMany({ where: { userId: memberId } });
+        await prisma.homeDone.deleteMany({ where: { userId: memberId } });
+    });
+
     it("answers a done row with its own fields only (L3)", async () => {
         const out = await recordDone(
             ctx(ownerId),

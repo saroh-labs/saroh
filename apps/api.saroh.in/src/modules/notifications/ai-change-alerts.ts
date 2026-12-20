@@ -54,18 +54,17 @@ export async function wordAiChange(
             select: { timezone: true },
         }),
     ]);
-    // A cleared zone is stored as "", which is no zone.
-    const zone = [profile?.timezone].find(Boolean) ?? "UTC";
-    const day =
-        DateTime.fromJSDate(row.createdAt, { zone }).toISODate() ??
-        row.createdAt.toISOString().slice(0, 10);
     const app = cleanBusinessName(row.clientName, "An AI app");
     const who = cleanBusinessName(person?.name ?? "", "Someone");
     const did = p.did?.trim() ? p.did.trim() : "Made a change";
     return {
         event: "ai",
         // One a day per connection: the day's first change is the one told.
-        eventKey: `team:ai:${row.connectionId ?? row.id}:${day}`,
+        eventKey: aiChangeKey(
+            row.connectionId ?? row.id,
+            row.createdAt,
+            profile?.timezone,
+        ),
         notificationId: null,
         ...noticeOf(AI_CHANGE_NOTIFICATION_TYPE, {}),
         title: `${app} made a change`,
@@ -79,6 +78,24 @@ export async function wordAiChange(
         cta: "See it in Saroh",
         ownersAnd: row.userId,
     };
+}
+
+/**
+ * The claim a connection's day of changes is told under: one a day, the
+ * business's day. Read before a change's alert is queued, so a day
+ * already told queues nothing.
+ */
+export function aiChangeKey(
+    connectionId: string,
+    at: Date,
+    timezone: string | null | undefined,
+): string {
+    // A cleared zone is stored as "", which is no zone.
+    const zone = [timezone].find(Boolean) ?? "UTC";
+    const day =
+        DateTime.fromJSDate(at, { zone }).toISODate() ??
+        at.toISOString().slice(0, 10);
+    return `team:ai:${connectionId}:${day}`;
 }
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

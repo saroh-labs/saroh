@@ -1889,11 +1889,16 @@ export class BookingsService {
      * needs `invoice:write` as well as `booking:write`. Another business's
      * booking is a 404; a cancelled, unpriced or already paid one a 409.
      */
-    async payLink(
+    /**
+     * Every check {@link payLink} makes before it writes, writing nothing:
+     * who may, the booking, a provider that opens a checkout, the plan and
+     * the business's details. Ask AI's card refuses early with it, in the
+     * words Confirm would give.
+     */
+    async payLinkReady(
         ctx: OrganizationContext,
         bookingId: string,
-        now: Date = new Date(),
-    ): Promise<{ token: string }> {
+    ): Promise<void> {
         requireBookingPower(ctx, "booking:write");
         requireBookingPower(
             ctx,
@@ -1921,6 +1926,14 @@ export class BookingsService {
         // The link issues the booking's invoice: the business details
         // first (DEC-068).
         await assertBusinessDetails(prisma, ctx.organizationId);
+    }
+
+    async payLink(
+        ctx: OrganizationContext,
+        bookingId: string,
+        now: Date = new Date(),
+    ): Promise<{ token: string }> {
+        await this.payLinkReady(ctx, bookingId);
         const { token } = await prisma.$transaction((tx) =>
             bookingPayLinkInTx(tx, {
                 organizationId: ctx.organizationId,

@@ -29,6 +29,8 @@ type Card =
 export interface Payload {
     card: Card;
     appBase: string;
+    /** Saroh's media origins: the only ones a picture is drawn from. */
+    imageOrigins?: readonly string[];
 }
 
 /** A result's card, or null: only Saroh's own shape, from `_meta`. */
@@ -49,6 +51,24 @@ export function payloadOf(
         return null;
     }
     return p as Payload;
+}
+
+/**
+ * A picture's URL when it is https on one of Saroh's media origins (the
+ * ones the bundle's CSP lists); anything else isn't drawn.
+ */
+export function imageUrl(
+    origins: readonly string[] | undefined,
+    url: string,
+): string | null {
+    try {
+        const u = new URL(url);
+        return u.protocol === "https:" && (origins ?? []).includes(u.origin)
+            ? u.href
+            : null;
+    } catch {
+        return null;
+    }
 }
 
 /** An app route on Saroh's own origin; anything else isn't a link. */
@@ -143,7 +163,9 @@ export function CardsApp({
         <AnswerCard
             card={card}
             link={Link}
-            imageSrc={(url) => url}
+            imageSrc={(url) =>
+                url ? imageUrl(payload.imageOrigins, url) : null
+            }
             onBook={(_serviceId, startsAt) => {
                 const slots = card.kind === "slots" ? card.data : null;
                 const day = slots?.days.find((d) => d.startsAt === startsAt);

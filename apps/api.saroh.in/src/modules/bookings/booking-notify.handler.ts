@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
+import { sameText } from "../../common/same-text";
 import { meetLinkPending } from "../calendar-sync/calendar-target";
 import { noticeOf } from "../notifications/notice-target";
 import { enqueueTeamAlert } from "../notifications/team-alerts";
@@ -202,6 +203,7 @@ export async function tellAboutBooking(
             timezone: true,
             staffId: true,
             bookerName: true,
+            bookerEmail: true,
             service: { select: { name: true } },
             contact: { select: { firstName: true, lastName: true } },
         },
@@ -242,7 +244,16 @@ export async function tellAboutBooking(
     // sends gives the time it has then.
     const awaitingPayment =
         payload.held === true || booking.status === "PENDING";
-    if (!(kind === "BOOKING_MOVED" && awaitingPayment)) {
+    if (
+        !(kind === "BOOKING_MOVED" && awaitingPayment) &&
+        !(await requestEndToldToday(
+            tx,
+            organizationId,
+            kind,
+            booking,
+            input.now,
+        ))
+    ) {
         await notices.notify(
             tx,
             organizationId,
@@ -303,6 +314,52 @@ export async function tellAboutBooking(
             timeZone: booking.timezone,
         });
     }
+}
+
+/**
+ * A request turned down or run out (DEC-308) whose booker this business
+ * already told of another ended request in the last day: not told again,
+ * so a stranger's address typed into many requests gets one such email a
+ * day from the business at most (D2).
+ */
+export async function requestEndToldToday(
+    tx: Tx,
+    organizationId: string,
+    kind: string,
+    booking: { id: string; bookerEmail: string | null },
+    now: Date,
+): Promise<boolean> {
+    if (
+        (kind !== "BOOKING_REQUEST_DECLINED" &&
+            kind !== "BOOKING_REQUEST_EXPIRED") ||
+        !booking.bookerEmail
+    ) {
+        return false;
+    }
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const theirs = await tx.booking.findMany({
+        where: {
+            organizationId,
+            id: { not: booking.id },
+            bookerEmail: sameText(booking.bookerEmail),
+            cancelledAt: { gte: since },
+        },
+        select: { id: true },
+        take: 50,
+    });
+    if (!theirs.length) return false;
+    const told = await tx.customerNotice.findFirst({
+        where: {
+            organizationId,
+            bookingId: { in: theirs.map((b) => b.id) },
+            kind: {
+                in: ["BOOKING_REQUEST_DECLINED", "BOOKING_REQUEST_EXPIRED"],
+            },
+            createdAt: { gte: since },
+        },
+        select: { id: true },
+    });
+    return told !== null;
 }
 
 /** "Asha Rao", the booker's name, or "A customer". */

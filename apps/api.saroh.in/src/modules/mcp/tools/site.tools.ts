@@ -678,6 +678,8 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
             doneWords: "Started making your website. It's ready in a minute.",
             async preview(input, { ctx }) {
                 const { fallback } = await templateFor(ctx, input.template_id);
+                // The caps the job's write enforces, said on the card.
+                await d.sites.assertRoomForSite(ctx);
                 const template = fallback
                     ? fallback.name
                     : (templateCatalogue().find(
@@ -705,6 +707,9 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         },
         async run(input, { ctx }: McpCall) {
             const { fallback } = await templateFor(ctx, input.template_id);
+            // Before queueing too; the job's write checks again on its
+            // own transaction (`createFromTemplate`).
+            await d.sites.assertRoomForSite(ctx);
             const payload: SiteFromTemplatePayload = {
                 actor: {
                     userId: ctx.userId,

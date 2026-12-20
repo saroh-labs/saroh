@@ -11188,7 +11188,10 @@ model AiPersonSetting {
 }
 
 /// Where an Ask AI draft is (U5). DRAFTED until the person confirms it;
-/// REFUSED when Saroh wouldn't save it (the card says why).
+/// SAVING once one Confirm took it and its write is running; CONFIRMED
+/// when the write went through, FAILED when it threw (`canRetry` says
+/// whether nothing was written); REFUSED when Saroh wouldn't save it (the
+/// card says why).
 enum AskAiDraftStatus {
   DRAFTED
   CONFIRMED
@@ -11197,6 +11200,8 @@ enum AskAiDraftStatus {
   REFUSED
   // A blog post opened in the editor unsaved (owner, 14 Nov): saved there, not here.
   HANDED_OFF
+  SAVING
+  FAILED
 }
 
 // A change Ask AI drafted for the person to confirm (DEC-220, plan
@@ -11222,6 +11227,8 @@ model AskAiDraft {
   status  AskAiDraftStatus @default(DRAFTED)
   // Why it was refused: plan-limit, duplicate, missing, changed or other.
   refusal String?
+  // FAILED only: nothing was written, so Confirm may take it again.
+  canRetry Boolean @default(false)
 
   // The record an edit touches (null for a create until it is confirmed,
   // then what it made), and its updatedAt when drafted, then after the save.
@@ -11445,6 +11452,9 @@ model HomeDone {
   day      String
 
   doneAt DateTime @default(now())
+  // Undone (Undo until midnight): off the list, still counted in the
+  // day's cap, so undoing never frees room.
+  undoneAt DateTime?
 
   @@unique([organizationId, userId, needId, action, day])
   @@index([organizationId, userId, day])

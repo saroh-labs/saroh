@@ -910,12 +910,27 @@ describe("MCP website tools (U11)", () => {
         });
         expect(textOf(done)).toContain(result.result.site_id);
 
-        // A second one is refused by the same rule the app has, and get_job
-        // says why.
+        // A second one is refused by the same rule the app has, before
+        // anything is queued.
         const again = await call(as, "create_site_from_template", {
             name: "Third site",
         });
-        const jobTwo = data<{ job_id: string }>(again).job_id;
+        expect(again.isError).toBe(true);
+        expect(textOf(again)).toContain("already has its website");
+        // And the job holds the rule itself: one queued anyway is refused
+        // by its own write, and get_job says why.
+        const { id: jobTwo } = await prisma.job.create({
+            data: {
+                type: SITE_FROM_TEMPLATE_JOB,
+                organizationId: as.ctx.organizationId,
+                payload: {
+                    ...(job.payload as Record<string, unknown>),
+                    request: { name: "Third site" },
+                },
+                maxAttempts: 1,
+            },
+            select: { id: true },
+        });
         const row = await prisma.job.findUniqueOrThrow({
             where: { id: jobTwo },
         });
@@ -1011,7 +1026,12 @@ describe("MCP website tools (U11)", () => {
     });
 
     it("while templates aren't chosen yet, says so and starts from the kind's default whatever is asked (DEC-216)", async () => {
-        const { org, as } = await connect();
+        const { org, as, siteId } = await connect();
+        // One website per business here: make room for the new one.
+        await prisma.site.update({
+            where: { id: siteId },
+            data: { deletedAt: new Date() },
+        });
         await templateChoice(org.id, false);
 
         const listed = await call(as, "list_templates", {});
@@ -1054,7 +1074,12 @@ describe("MCP website tools (U11)", () => {
     });
 
     it("with templates on, starts from the template asked for, and refuses a hidden one (DEC-295)", async () => {
-        const { org, as } = await connect();
+        const { org, as, siteId } = await connect();
+        // One website per business here: make room for the new one.
+        await prisma.site.update({
+            where: { id: siteId },
+            data: { deletedAt: new Date() },
+        });
         await templateChoice(org.id, true);
         const bakery = await call(as, "create_site_from_template", {
             name: "Rye Bakery",

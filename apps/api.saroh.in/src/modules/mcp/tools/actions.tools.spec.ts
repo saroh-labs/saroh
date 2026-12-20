@@ -26,7 +26,7 @@ import type { OrganizationContext } from "../../../common/types/organization-con
 import type { McpCall, McpTool } from "../tool-registry";
 import { knowsDoneVerb } from "../tool-registry";
 import type { ActionTools } from "./actions.tools";
-import { actionTools } from "./actions.tools";
+import { actionTools, remindersOutcome } from "./actions.tools";
 
 const future = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString();
 const bookingView = (over: Record<string, unknown> = {}) => ({
@@ -46,6 +46,7 @@ const deps = {
         cancelBooking: jest.fn(),
         recordOutcome: jest.fn(),
         payLink: jest.fn(),
+        payLinkReady: jest.fn(),
     },
     reminders: { preview: jest.fn(), send: jest.fn() },
     staff: { addTimeOff: jest.fn() },
@@ -92,6 +93,20 @@ describe("the board actions", () => {
         }
         // The team invite reaches the AI apps too (DEC-308, amended 20 Dec).
         expect(tools.filter((t) => t.askAiOnly)).toEqual([]);
+    });
+
+    it("a write whose result carries a count, a link or a send's status words its card from it (M1/M2)", () => {
+        for (const t of tools) {
+            const shape = t.contract.output.shape as Record<
+                string,
+                { def?: { type?: string } }
+            >;
+            const tells = Object.entries(shape).some(
+                ([key, v]) => v.def?.type === "number" || /url|email/.test(key),
+            );
+            if (tells)
+                expect([t.name, !!t.draft?.outcome]).toEqual([t.name, true]);
+        }
     });
 
     it("reminders: one row a bill, how each goes; none that can go is refused", async () => {
@@ -179,6 +194,10 @@ describe("the board actions", () => {
 
     it("pay link: made only on run, and handed back to share", async () => {
         await preview("make_pay_link", { booking_id: "bk1" });
+        expect(deps.bookings.payLinkReady).toHaveBeenCalledWith(
+            call.ctx,
+            "bk1",
+        );
         expect(deps.bookings.payLink).not.toHaveBeenCalled();
         deps.bookings.payLink.mockResolvedValue({ token: "t" });
         const done = await tool("make_pay_link").run(
@@ -189,6 +208,71 @@ describe("the board actions", () => {
             booking_id: "bk1",
             pay_url: "https://pay.example.com/l/abc",
         });
+        // The card keeps the link to copy and share (M2).
+        expect(
+            tool("make_pay_link").draft?.outcome?.(done.data, call).values,
+        ).toEqual([
+            {
+                label: "Pay link",
+                value: "https://pay.example.com/l/abc",
+                kind: "link",
+            },
+        ]);
+    });
+
+    it("pay link: no provider is refused on the card, in Confirm's words", async () => {
+        deps.bookings.payLinkReady.mockRejectedValue(
+            new Error("Connect a payment provider to take payment online."),
+        );
+        await expect(
+            preview("make_pay_link", { booking_id: "bk1" }),
+        ).rejects.toThrow(/Connect a payment provider/);
+    });
+
+    it("reminders: the card says what Send did, never 'Sent' for nothing (M1)", () => {
+        expect(remindersOutcome({ sent: 3, not_sent: 2, waiting: 2 })).toEqual({
+            words: "Sent 3 reminders by email. 2 were reminded lately, so they wait.",
+            sent: 3,
+            skipped: 2,
+        });
+        expect(
+            remindersOutcome({ sent: 0, not_sent: 2, waiting: 1 }).words,
+        ).toBe(
+            "Sent 0 reminders by email. 1 was reminded lately, so it waits. 1 couldn't be reminded by email: see it in Invoices.",
+        );
+    });
+
+    it("reminders: a Global business is never told about WhatsApp", async () => {
+        deps.reminders.preview.mockResolvedValue({
+            invoices: [
+                { invoiceId: "i1", way: "EMAIL", email: "a@example.com" },
+                { invoiceId: "i2", way: "WHATSAPP", phone: "+15555550100" },
+            ],
+            message: null,
+        });
+        const global = {
+            ...call,
+            ctx: { ...call.ctx, edition: "GLOBAL" },
+        } as McpCall;
+        const seen = await tool("send_payment_reminders").draft?.preview(
+            { invoice_ids: ["i1", "i2"] },
+            global,
+        );
+        expect(JSON.stringify(seen)).not.toMatch(/whatsapp/i);
+        const india = await preview("send_payment_reminders", {
+            invoice_ids: ["i1", "i2"],
+        });
+        expect(india?.fields[1].new).toMatch(/WhatsApp/);
+        deps.reminders.send.mockResolvedValue({
+            invoices: [
+                { invoiceId: "i2", way: "WHATSAPP", outcome: "NOT_SENT" },
+            ],
+        });
+        const sent = await tool("send_payment_reminders").run(
+            { invoice_ids: ["i2"] },
+            global,
+        );
+        expect(sent.text).not.toMatch(/whatsapp/i);
     });
 
     it("time off: someone on the team, the days in order", async () => {
@@ -224,7 +308,8 @@ describe("the board actions", () => {
             "priya@example.com",
             "Member",
         ]);
-        await tool("invite_team_member").run(
+        deps.members.invite.mockResolvedValue({ emailed: false });
+        const done = await tool("invite_team_member").run(
             { email: "priya@example.com" },
             call,
         );
@@ -232,6 +317,11 @@ describe("the board actions", () => {
             email: "priya@example.com",
             role: "MEMBER",
         });
+        // Whether the email went is said, not assumed.
+        expect(done.data).toEqual({ done: "invited", email: "not_sent" });
+        expect(
+            tool("invite_team_member").draft?.outcome?.(done.data, call).words,
+        ).toMatch(/didn't go/);
         db.membership.findFirst.mockResolvedValue({ id: "m1" });
         await expect(
             preview("invite_team_member", { email: "priya@example.com" }),
@@ -248,6 +338,19 @@ describe("the board actions", () => {
                     { ...call, ctx: { ...call.ctx, role } } as McpCall,
                 ),
             ).rejects.toThrow(/for the Owner or an Admin/);
+        },
+    );
+
+    it.each(["MEMBER", "REVIEWER"])(
+        "invite: Confirm by someone now a %s runs nothing",
+        async (role) => {
+            await expect(
+                tool("invite_team_member").run({ email: "priya@example.com" }, {
+                    ...call,
+                    ctx: { ...call.ctx, role },
+                } as McpCall),
+            ).rejects.toThrow(/for the Owner or an Admin/);
+            expect(deps.members.invite).not.toHaveBeenCalled();
         },
     );
 

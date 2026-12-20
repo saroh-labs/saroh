@@ -262,6 +262,13 @@ async function draftRename(siteId: string, name = "Rye & Co") {
 }
 
 describe("an AI app's write is a draft (DEC-308)", () => {
+    it("Confirm is marked destructive, so hosts ask, and idempotent: a second runs nothing", () => {
+        expect(registry.get("confirm_change")?.hints).toMatchObject({
+            destructiveHint: true,
+            idempotentHint: true,
+        });
+    });
+
     it("lists the write on Saroh's card, without an output schema, and confirm_change for the card only", async () => {
         const { org } = await business();
         const owner = await person(org.id, "OWNER");
@@ -329,7 +336,7 @@ describe("an AI app's write is a draft (DEC-308)", () => {
                 draft_id: draftId,
             });
             expect(again.structuredContent).toMatchObject({
-                outcome: "refused",
+                outcome: "done",
             });
             expect(textOf(again)).toContain("already saved");
             expect(run).toHaveBeenCalledTimes(1);
@@ -456,5 +463,17 @@ describe("an AI app's write is a draft (DEC-308)", () => {
             where: { organizationId: org.id, type: "ai.change" },
         });
         expect(bell).toHaveLength(1);
+
+        // The day told (claimed), a later change queues no alert at all.
+        const { draftId } = await draftRename(site.id, "Three");
+        await callTool("confirm_change", { draft_id: draftId });
+        const after = await prisma.job.findMany({
+            where: { organizationId: org.id, type: "team.alert" },
+        });
+        expect(
+            after.filter(
+                (j) => (j.payload as { event?: string }).event === "ai",
+            ),
+        ).toHaveLength(2);
     });
 });

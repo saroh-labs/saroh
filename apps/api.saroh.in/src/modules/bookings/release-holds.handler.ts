@@ -28,6 +28,22 @@ export const RELEASE_BATCH = 200;
 export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
 
 /**
+ * A request whose ending failed waits this long before it is tried again,
+ * doubled each time it fails, up to {@link END_RETRY_MAX_MS}: a row that
+ * keeps failing never fills the batch ahead of fresh ones.
+ */
+export const END_RETRY_MS = RELEASE_EVERY_MS;
+export const END_RETRY_MAX_MS = 6 * 60 * 60 * 1000;
+
+/** When a failed request may be tried again, after `count` failures. */
+export function endRetryAt(failedAt: number, count: number): number {
+    return (
+        failedAt +
+        Math.min(END_RETRY_MS * 2 ** Math.max(0, count - 1), END_RETRY_MAX_MS)
+    );
+}
+
+/**
  * Releases pay-now holds nobody paid for (U19): each PENDING booking whose
  * hold ran out lapses — recorded as LAPSED, its booker told (#1137) — and
  * its draft invoice is voided (`releaseHoldInTx`).
@@ -49,6 +65,13 @@ export const UNANSWERED_HOLD_GRACE_MS = 60 * 60 * 1000;
 @Injectable()
 export class ReleaseHoldsHandler {
     private readonly logger = new Logger(ReleaseHoldsHandler.name);
+
+    /**
+     * Requests whose ending failed, by id: how often and when last. Kept in
+     * this process (shortcut: another replica starts afresh, which only
+     * means one more try there).
+     */
+    private endFailures = new Map<string, { count: number; at: number }>();
 
     /**
      * @param payments asks the provider about a hold's payment before the
@@ -91,13 +114,28 @@ export class ReleaseHoldsHandler {
      * `expired`, which re-reads it under its locks and leaves alone one
      * confirmed or moved since). Any credit goes back, a first visit's
      * order is cancelled, and the customer is told it wasn't confirmed in
-     * time. Never throws; a failing one is logged and tried next run.
+     * time. Never throws; a failing one is logged and left out until its
+     * retry time ({@link endRetryAt}), so it never holds up the rest.
      */
     async expireRequests(now: Date): Promise<number> {
         let ended = 0;
+        const at = now.getTime();
+        // A day on, forgotten: tried with the fresh ones again.
+        this.endFailures = new Map(
+            [...this.endFailures].filter(
+                ([, f]) => at - f.at <= 24 * 60 * 60 * 1000,
+            ),
+        );
+        const waiting = [...this.endFailures]
+            .filter(([, f]) => at < endRetryAt(f.at, f.count))
+            .map(([id]) => id);
         try {
             const due = await prisma.booking.findMany({
-                where: { status: "REQUESTED", startAt: { lte: now } },
+                where: {
+                    status: "REQUESTED",
+                    startAt: { lte: now },
+                    ...(waiting.length ? { id: { notIn: waiting } } : {}),
+                },
                 orderBy: [{ startAt: "asc" }, { id: "asc" }],
                 take: RELEASE_BATCH,
             });
@@ -127,6 +165,11 @@ export class ReleaseHoldsHandler {
                     );
                     if (out.status === "CANCELLED") ended += 1;
                 } catch (error) {
+                    const before = this.endFailures.get(found.id);
+                    this.endFailures.set(found.id, {
+                        count: (before?.count ?? 0) + 1,
+                        at,
+                    });
                     this.logger.error(
                         `Could not end request ${found.id}: ${String(error)}`,
                     );

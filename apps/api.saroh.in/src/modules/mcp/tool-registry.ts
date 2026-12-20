@@ -126,8 +126,23 @@ export interface ToolDraft<I> {
     note?: string;
     /** Said after Confirm, in place of "Done." */
     doneWords?: string;
+    /**
+     * What the write did, from its own result (`data`): the words the card
+     * and the text say after Confirm in place of `doneWords`, its counts,
+     * and values the person needs (a link to share). Never fixed words for
+     * something that may not have happened (DEV_LEARNINGS, 21 Dec).
+     */
+    outcome?(data: Record<string, unknown>, call: McpCall): DraftOutcomeParts;
     /** Said to someone whose role can't do it, in place of a card. */
     notYoursWords?: string;
+}
+
+/** What a draft's write did, as {@link ToolDraft.outcome} words it. */
+export interface DraftOutcomeParts {
+    words: string;
+    sent?: number;
+    skipped?: number;
+    values?: { label: string; value: string; kind: "link" | "text" }[];
 }
 
 /**
@@ -818,10 +833,16 @@ export function toolError(
         error instanceof Error ? error.stack : undefined,
     );
     return say(
-        "Saroh couldn't finish this just now.",
+        UNFINISHED,
         "Try again in a minute; if it keeps failing, the person can do it in the Saroh app.",
     );
 }
+
+/**
+ * What {@link toolError} says for a throw that wasn't a refusal: the
+ * write may have got part way, so a draft's Confirm isn't offered again.
+ */
+export const UNFINISHED = "Saroh couldn't finish this just now.";
 
 /** The readable sentence in a Nest exception, whatever shape its body has. */
 export function messageOf(error: HttpException): string {

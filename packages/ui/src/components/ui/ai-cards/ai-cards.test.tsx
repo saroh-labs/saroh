@@ -401,6 +401,134 @@ describe("a write is a confirm card (DEC-308)", () => {
         ).toBeNull();
     });
 
+    const outcome = (
+        over: Partial<NonNullable<AiDraftData["outcome"]>> = {},
+    ) => ({
+        words: "Done.",
+        sent: null,
+        skipped: null,
+        values: [],
+        canRetry: false,
+        ...over,
+    });
+
+    it("saving: a spinner, and nothing can be pressed", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({ status: "saving" })}
+                onConfirm={vi.fn()}
+            />,
+        );
+        const card = screen.getByRole("group", {
+            name: "Change booking · Rahul's cleaning, saving",
+        });
+        expect(within(card).getByText("Saving…")).toBeTruthy();
+        for (const b of within(card).getAllByRole<HTMLButtonElement>(
+            "button",
+        )) {
+            expect(b.disabled).toBe(true);
+        }
+    });
+
+    it("done: the write's own words and the values it gave back (M1, M2)", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({
+                    tool: "make_pay_link",
+                    action: "create",
+                    status: "confirmed",
+                    outcome: outcome({
+                        words: "The pay link is ready. Copy it and share it with them; Saroh sent nothing.",
+                        values: [
+                            {
+                                label: "Pay link",
+                                value: "https://pay.example.com/l/abc",
+                                kind: "link",
+                            },
+                        ],
+                    }),
+                })}
+                onConfirm={vi.fn()}
+            />,
+        );
+        expect(screen.getByText(/The pay link is ready/)).toBeTruthy();
+        expect(screen.getByText("https://pay.example.com/l/abc")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
+    });
+
+    it("done: never 'Sent' when nothing went", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({
+                    tool: "send_payment_reminders",
+                    kind: "reminder",
+                    action: "create",
+                    status: "confirmed",
+                    outcome: outcome({
+                        words: "Sent 0 reminders by email. 2 were reminded lately, so they wait.",
+                        sent: 0,
+                        skipped: 2,
+                    }),
+                })}
+                onConfirm={vi.fn()}
+            />,
+        );
+        const done = screen.getByRole("status");
+        expect(done.textContent).toContain("Sent 0 reminders");
+        expect(done.textContent).not.toMatch(/^Sent\./);
+    });
+
+    it("failed: why, and Try again only when nothing was written", () => {
+        const onConfirm = vi.fn();
+        const { rerender } = render(
+            <DraftConfirmCard
+                card={draft({
+                    status: "failed",
+                    outcome: outcome({
+                        words: "That time is taken. Nothing was saved, so you can confirm it again once that's fixed.",
+                        canRetry: true,
+                    }),
+                })}
+                onConfirm={onConfirm}
+            />,
+        );
+        expect(screen.getByRole("alert").textContent).toContain(
+            "That time is taken",
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+        expect(onConfirm).toHaveBeenCalled();
+        rerender(
+            <DraftConfirmCard
+                card={draft({
+                    draftId: "d2",
+                    status: "failed",
+                    outcome: outcome({
+                        words: "Saroh can't tell whether any of it went through.",
+                    }),
+                })}
+                onConfirm={onConfirm}
+            />,
+        );
+        expect(screen.getByText("Didn't save")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+        expect(
+            screen.queryByRole("button", { name: "Move booking" }),
+        ).toBeNull();
+    });
+
+    it("expired: no longer open, nothing to confirm", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({ status: "expired" })}
+                onConfirm={vi.fn()}
+            />,
+        );
+        expect(screen.getByText("No longer open")).toBeTruthy();
+        expect(
+            screen.queryByRole("button", { name: "Move booking" }),
+        ).toBeNull();
+    });
+
     it("Cancel leaves it unsaved, said in words", () => {
         render(<DraftConfirmCard card={draft()} onConfirm={vi.fn()} />);
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
