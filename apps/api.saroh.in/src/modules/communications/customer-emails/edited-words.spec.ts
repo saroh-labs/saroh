@@ -29,6 +29,15 @@ const details = invoiceDetails("INVOICE_SENT", {
 });
 
 describe("editedWords", () => {
+    it("sends Saroh's words when a stored email lost its locked link", async () => {
+        const doc = defaultDocument("INVOICE_SENT");
+        doc.blocks = doc.blocks.filter((b) => b.type !== "button");
+        const db = fakeDb({ id: "et_2", published: doc });
+        expect(
+            await editedWords(db, "org_1", "INVOICE_SENT", details),
+        ).toBeNull();
+    });
+
     it("renders the published document's blocks, unframed, with the link slot", async () => {
         const doc = defaultDocument("INVOICE_SENT");
         doc.subject = [{ text: "Your bill from " }, { detail: "business" }];

@@ -67,7 +67,11 @@ function httpsOrNull(u: string | undefined): string | null {
 }
 
 function detailValue(input: RenderInput, key: string): string {
-    return input.details?.[key] ?? "";
+    // Own keys only: "constructor" or "toString" read through the prototype.
+    const details = input.details;
+    if (!details || !Object.prototype.hasOwnProperty.call(details, key))
+        return "";
+    return details[key] ?? "";
 }
 
 function runsText(runs: readonly Run[], input: RenderInput): string {

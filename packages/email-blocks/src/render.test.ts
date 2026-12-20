@@ -203,6 +203,16 @@ describe("renderEmail", () => {
         expect(out.html).not.toContain("cid:");
     });
 
+    it("a detail named like a built-in renders as nothing, never throws", () => {
+        const out = renderEmail({
+            look,
+            brand,
+            doc: { subject: [{ detail: "constructor" }], blocks: [] },
+            details: {},
+        });
+        expect(out.subject).toBe("");
+    });
+
     it("missing details render as nothing", () => {
         const out = renderEmail({ look, brand, doc: invoice, details: {} });
         expect(out.subject).toBe("Invoice  from");

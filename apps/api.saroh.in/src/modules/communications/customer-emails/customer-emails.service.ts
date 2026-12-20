@@ -786,6 +786,19 @@ export class CustomerEmailsService {
         }
         const problem = lockedProblem(message, doc);
         if (problem) throw new BadRequestException(problem);
+        // Only the details this email offers: any other key is nothing it
+        // could ever fill.
+        const offered = new Set(
+            detailsWithSamples(message, "INR").map((d) => d.key),
+        );
+        const unknown = [
+            ...JSON.stringify(doc).matchAll(/"detail":"([^"]+)"/g),
+        ].find((m) => !offered.has(m[1]));
+        if (unknown) {
+            throw new BadRequestException(
+                "This email uses a detail it doesn't have. Remove it and add one from the list.",
+            );
+        }
         return doc;
     }
 

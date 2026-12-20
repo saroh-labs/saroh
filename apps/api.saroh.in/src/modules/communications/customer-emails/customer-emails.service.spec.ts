@@ -395,6 +395,26 @@ describe("drafts", () => {
         expect(db.emailTemplate.create).not.toHaveBeenCalled();
     });
 
+    it("400s a detail the email doesn't offer, a built-in name among them", async () => {
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "INVOICE_SENT", {
+                doc: {
+                    ...doc,
+                    blocks: [
+                        ...doc.blocks,
+                        {
+                            type: "text",
+                            id: "odd",
+                            paragraphs: [[{ detail: "constructor" }]],
+                        },
+                    ],
+                },
+                revision: 0,
+            }),
+        ).rejects.toThrow("This email uses a detail it doesn't have.");
+        expect(db.emailTemplate.create).not.toHaveBeenCalled();
+    });
+
     it("saves any message's words, keeps a locked link, and refuses one that isn't the row's", async () => {
         db.emailTemplate.create.mockReset();
         await expect(

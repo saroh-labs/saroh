@@ -13,6 +13,7 @@ import { randomBytes } from "node:crypto";
 
 import { appBase } from "../../common/app-url";
 import { sendOrganizationInvitationEmail } from "../../common/email";
+import { oneLine } from "../../common/email-welcome";
 import { sameText } from "../../common/same-text";
 import type {
     OrganizationContext,
@@ -472,16 +473,19 @@ export class OrganizationMembersService {
         ]);
 
         // The EM2 board's details: who invited, as what, until when.
+        // Business-typed text in Saroh's own email: one short line each.
+        const short = (v: string) => oneLine(v).slice(0, 60);
         await sendOrganizationInvitationEmail(
             dto.email,
             `${appBase(organization?.edition)}/join/${token}`,
-            organization?.name ?? "a business on Saroh",
+            short(organization?.name ?? "a business on Saroh"),
             organization?.edition ?? "INDIA",
             {
-                invitedBy: inviter?.name?.trim() ? inviter.name.trim() : null,
-                role:
+                invitedBy: inviter?.name?.trim() ? short(inviter.name) : null,
+                role: short(
                     roleRow?.label ??
-                    (isBuiltInRole(role) ? BUILT_IN_LABEL[role] : role),
+                        (isBuiltInRole(role) ? BUILT_IN_LABEL[role] : role),
+                ),
                 until: dayWords(
                     expiresAt,
                     zoneOf(profile?.timezone, organization?.edition),
