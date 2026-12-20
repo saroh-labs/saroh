@@ -14,6 +14,7 @@ import {
     CalendarDays,
     CalendarOff,
     Clock,
+    Globe,
     Image as ImageIcon,
     Package,
     PenLine,
@@ -56,6 +57,7 @@ const ICON: Record<AskAiDraftKind, React.ReactNode> = {
     invitation: <UserPlus />,
     membership: <BadgeCheck />,
     time_off: <CalendarOff />,
+    website: <Globe />,
 };
 
 interface Row {
