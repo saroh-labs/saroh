@@ -317,4 +317,52 @@ describe("Undo until midnight (DEC-307)", () => {
             bookings.undoBooking(owner, booking.id, "MOVE"),
         ).rejects.toThrow(/taken since/);
     });
+
+    it("an undo of a move can't itself be undone: one notice per real move (L2)", async () => {
+        const from = monday(9, 3);
+        const to = monday(10, 3);
+        const { booking } = await publicBookings.bookOnline(
+            massage,
+            asking(from),
+            "ip-a",
+        );
+        await bookings.rescheduleBooking(owner, booking.id, {
+            startAt: to.toISOString(),
+        });
+        await bookings.undoBooking(owner, booking.id, "MOVE");
+        await expect(
+            bookings.undoBooking(owner, booking.id, "MOVE"),
+        ).rejects.toThrow(/nothing here to undo/);
+        const told = await notices(booking.id);
+        expect(
+            told.map((j) => (j.payload as { reason: string }).reason),
+        ).toEqual(["booked", "rescheduled", "rescheduled"]);
+    });
+
+    it("two undo presses at once move it back once (L4)", async () => {
+        const from = monday(12, 3);
+        const to = monday(13, 3);
+        const { booking } = await publicBookings.bookOnline(
+            massage,
+            asking(from),
+            "ip-a",
+        );
+        await bookings.rescheduleBooking(owner, booking.id, {
+            startAt: to.toISOString(),
+        });
+        const results = await Promise.allSettled([
+            bookings.undoBooking(owner, booking.id, "MOVE"),
+            bookings.undoBooking(owner, booking.id, "MOVE"),
+        ]);
+        expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+        const after = await prisma.booking.findUniqueOrThrow({
+            where: { id: booking.id },
+        });
+        expect(after.startAt.toISOString()).toBe(from.toISOString());
+        expect(await events(booking.id)).toEqual([
+            "BOOKED",
+            "RESCHEDULED",
+            "RESCHEDULED",
+        ]);
+    });
 });

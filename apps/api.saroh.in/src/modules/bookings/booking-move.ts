@@ -14,6 +14,8 @@ import {
     refuseUnreassignable,
     tellStaffInTx,
 } from "./booking-reassign";
+import type { MoveBack } from "./booking-request";
+import { assertMoveBackInTx, MOVE_UNDO_DATA } from "./booking-request";
 import {
     loadStaffing,
     refuseIfClosed,
@@ -82,6 +84,11 @@ export interface MoveOptions {
      * by the caller, who has checked the caller may.
      */
     reassign?: { staffId: string; name: string };
+    /**
+     * Undo until midnight moving it back (DEC-307): re-checked under the
+     * booking's lock, and its line marked so it can't itself be undone.
+     */
+    undoOf?: MoveBack;
 }
 
 /** What a move says when it lost every try to concurrent writes (#33). */
@@ -208,6 +215,13 @@ export async function moveFoundBooking(
                             refuseClosedTreatment(order);
                         }
                     }
+                    if (options.undoOf) {
+                        await assertMoveBackInTx(
+                            tx,
+                            booking.id,
+                            options.undoOf,
+                        );
+                    }
                     if (!person.perPerson) {
                         const count = await tx.booking.count({
                             where: {
@@ -326,6 +340,7 @@ export async function moveFoundBooking(
                                       toStaffId: reassign.staffId,
                                   }
                                 : {}),
+                            ...(options.undoOf ? { data: MOVE_UNDO_DATA } : {}),
                         },
                         select: { id: true },
                     });

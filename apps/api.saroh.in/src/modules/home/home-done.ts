@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { OrgAction } from "../organizations/organization-policy";
 import { allows } from "../organizations/organization-policy";
-import { homeWorker } from "./home-snooze";
+import { HOME_DAILY_CAP, homeWorker, tooManyToday } from "./home-snooze";
 
 /*
  * Done today (DEC-307): "N of M done today", and the list under it. Each
@@ -57,6 +57,15 @@ export interface HomeDoneToday {
     items: HomeDoneItem[];
 }
 
+const DONE_SELECT = {
+    id: true,
+    action: true,
+    needId: true,
+    recordId: true,
+    label: true,
+    doneAt: true,
+} as const;
+
 /** The business's date of `now`, as stored on each row. */
 export function businessDay(now: Date, zone: string): string {
     return DateTime.fromJSDate(now, { zone }).toISODate() ?? "";
@@ -97,10 +106,21 @@ export async function recordDone(
         action: input.action,
         day,
     };
+    const where = { organizationId_userId_needId_action_day: key };
+    const today = await prisma.homeDone.count({
+        where: { organizationId: ctx.organizationId, userId, day },
+    });
+    if (
+        today >= HOME_DAILY_CAP &&
+        !(await prisma.homeDone.findUnique({ where, select: { id: true } }))
+    ) {
+        throw tooManyToday();
+    }
     const row = await prisma.homeDone.upsert({
-        where: { organizationId_userId_needId_action_day: key },
+        where,
         create: { ...key, recordId: input.recordId, label: input.label },
         update: {},
+        select: DONE_SELECT,
     });
     return itemOf(row);
 }
@@ -132,14 +152,7 @@ export async function readDoneToday(
         },
         orderBy: [{ doneAt: "desc" }, { id: "desc" }],
         take: DONE_LIST_LIMIT,
-        select: {
-            id: true,
-            action: true,
-            needId: true,
-            recordId: true,
-            label: true,
-            doneAt: true,
-        },
+        select: DONE_SELECT,
     });
     return rows.map(itemOf);
 }

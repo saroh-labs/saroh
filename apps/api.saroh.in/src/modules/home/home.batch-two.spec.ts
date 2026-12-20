@@ -1,3 +1,4 @@
+import { NEED_ID } from "./dto";
 import type { HomeRankedNeed } from "./home-cards-model";
 import { businessDay } from "./home-done";
 import { priceReplyText } from "./home-send-prices";
@@ -33,6 +34,15 @@ describe("Home's second batch, pure (DEC-307)", () => {
             ["PAYMENTS_OVERDUE_INVOICES:a", false],
             ["CRM_UNANSWERED_MESSAGES:b", true],
         ]);
+    });
+
+    it("takes a row id only from a known source's code (L1)", () => {
+        expect(NEED_ID.test("CRM_UNANSWERED_MESSAGES:abc")).toBe(true);
+        expect(NEED_ID.test("SOCIAL_NEEDS_YOU:p1")).toBe(true);
+        expect(NEED_ID.test("WEBSITE_SETUP:WEBSITE_SETUP")).toBe(true);
+        expect(NEED_ID.test("SECTEST:probe")).toBe(false);
+        expect(NEED_ID.test("CRM:abc")).toBe(false);
+        expect(NEED_ID.test("CRM_X:has space")).toBe(false);
     });
 
     it("keeps the business's day, not UTC's", () => {

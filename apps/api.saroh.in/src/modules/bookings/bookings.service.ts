@@ -1275,9 +1275,9 @@ export class BookingsService {
         return moveFoundBooking(
             booking,
             service,
-            back,
+            back.from,
             { organizationId: ctx.organizationId, userId: ctx.userId },
-            { audience: "team" },
+            { audience: "team", undoOf: back },
         ).catch((err: unknown) => {
             throw moveBackRefused(err);
         });
