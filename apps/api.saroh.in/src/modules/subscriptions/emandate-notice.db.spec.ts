@@ -124,7 +124,7 @@ describe("an eMandate charge is announced by Saroh (DEC-180)", () => {
             subject: `₹1,200 will be taken from your bank account on ${day}`,
         });
         expect(message.body).toContain(
-            `₹1,200 will be taken from your bank account on ${day} for Monthly yoga`,
+            `On ${day}, your autopay will take ₹1,200 from your bank account to renew Monthly yoga`,
         );
         expect(message.body).toContain("ask Pulse &amp; Co. before then.");
         expect(h.email.calls.at(-1)?.to).toBe(message.toAddress);
