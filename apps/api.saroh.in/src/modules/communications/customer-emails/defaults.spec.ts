@@ -202,7 +202,9 @@ describe("the autopay and review defaults", () => {
             autopayCancelledDetails({ ...autopay, invoiceSent: true }),
         );
         expect(sent.subject).toBe("Autopay for Monthly membership is off");
-        expect(sent.html).toContain("emails you an invoice with a link to pay");
+        expect(sent.html).toContain(
+            "will email you an invoice with a link to pay",
+        );
         const told = render(
             "AUTOPAY_CANCELLED",
             autopayCancelledDetails({ ...autopay, invoiceSent: false }),

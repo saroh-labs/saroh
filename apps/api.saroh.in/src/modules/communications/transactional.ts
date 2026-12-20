@@ -322,7 +322,7 @@ export function renderAutopayCancelled(
         `<p>${greeting}</p>`,
         `<p>${business} has turned off autopay for ${plan}. Nothing more will be taken automatically.</p>`,
         vars.invoiceSent
-            ? `<p>Your plan carries on. From your next renewal, ${business} emails you an invoice with a link to pay.</p>`
+            ? `<p>Your plan carries on. From your next renewal, ${business} will email you an invoice with a link to pay.</p>`
             : `<p>Your plan carries on. From your next renewal, ${business} will tell you how to pay.</p>`,
         `<p>${business}</p>`,
     ].join("\n");
@@ -351,7 +351,7 @@ export function renderReviewInvitation(
     const store = escapeHtml(vars.store);
     const body = [
         `<p>How was your order?</p>`,
-        `<p>${store} would like to hear what you thought of what you bought. It takes a minute, and you can review each item. The link works for ${vars.days} days.</p>`,
+        `<p>${store} would love to know what you thought of your order. It only takes a minute, and you can review each item. The link works for ${vars.days} days.</p>`,
         `<p>Leave a review here:<br><a href="${SECRET_LINK_SLOT}">${SECRET_LINK_SLOT}</a></p>`,
         `<p>${store}</p>`,
     ].join("\n");

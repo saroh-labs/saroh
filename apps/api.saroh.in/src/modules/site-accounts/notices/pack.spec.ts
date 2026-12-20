@@ -53,21 +53,21 @@ describe("pack notice words", () => {
 
     it("expiring says how many and when, in the business's zone", () => {
         expect(packSentence("PACK_EXPIRING", vars({ left: 3 }))).toBe(
-            "Your 3 classes in your 10-class pack expire on 1 Jan 2027. Book before then to use them.",
+            "Your 10-class pack expires on 1 Jan 2027. You have 3 classes left, so book before then.",
         );
         expect(packSentence("PACK_EXPIRING", vars({ left: 1 }))).toBe(
-            "Your 1 class in your 10-class pack expires on 1 Jan 2027. Book before then to use it.",
+            "Your 10-class pack expires on 1 Jan 2027. You have 1 class left, so book before then.",
         );
         expect(
             packNotice.subject({ kind: "PACK_EXPIRING", pack: vars() }),
-        ).toBe("Your classes at Rye Studio expire on 1 Jan 2027");
+        ).toBe("Your 10-class pack at Rye Studio expires on 1 Jan 2027");
         // Another zone, another day.
         expect(
             packSentence(
                 "PACK_EXPIRING",
                 vars({ left: 2, timeZone: "America/New_York" }),
             ),
-        ).toContain("expire on 31 Dec 2026");
+        ).toContain("expires on 31 Dec 2026");
     });
 
     it("the email greets them, escapes what was typed and signs as the business", () => {

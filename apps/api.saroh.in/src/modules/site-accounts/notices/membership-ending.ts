@@ -49,7 +49,7 @@ export function endsOn(m: MembershipEndingVars): string {
 
 /** The sentence: the thread's message and the email's lead. Plain text. */
 export function membershipEndingSentence(m: MembershipEndingVars): string {
-    return `Your ${m.plan} membership ends on ${endsOn(m)}. Nothing more will be charged. To keep it, let us know before then.`;
+    return `Your membership ends on ${endsOn(m)}. Nothing more will be charged. To keep it, let us know before then.`;
 }
 
 export const membershipEndingNotice = defineNotice<MembershipEndingNotice>({

@@ -67,9 +67,6 @@ const LABELS: Record<string, string> = {
     pack: "Pack",
     credits: "Credits left",
     useBy: "Use by",
-    units: "Classes or sessions",
-    expireVerb: "Expires or expire",
-    itOrThem: "It or them",
     number: "Order number",
     payment: "How it's paid",
     next: "What happens next",
@@ -108,7 +105,11 @@ interface NoticeWords {
     subject: Run[];
     preview?: Run[];
     sentence: Run[];
-    facts?: { label: string; detail: string }[];
+    /**
+     * Its facts, offered as chips in the editor. Not drawn as a table: on a
+     * notice every row repeated the sentence above it (owner, 20 Dec).
+     */
+    chips?: { label: string; detail: string }[];
     /** Its one link, as a button, with any words above it. */
     button?: { label: string; line?: Run[]; secret?: true };
     /** It never knows the customer's name: "Hello," as today. */
@@ -151,11 +152,11 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("when"),
             t(" is booked."),
         ],
-        facts: BOOKING_FACTS,
+        chips: BOOKING_FACTS,
         button: BOOKING_BUTTON,
     },
     BOOKING_MOVED: {
-        heading: [t("Your booking moved")],
+        heading: [t("Your booking has moved")],
         subject: [
             t("Your booking with "),
             d("business"),
@@ -164,26 +165,26 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         ],
         preview: [d("service"), t(" is now on "), d("when"), t(".")],
         sentence: [d("moveSentence")],
-        facts: BOOKING_FACTS,
+        chips: BOOKING_FACTS,
         button: BOOKING_BUTTON,
     },
     BOOKING_CANCELLED: {
         heading: [t("Your booking is cancelled")],
         subject: [d("cancelSubject")],
         sentence: [d("cancelSentence"), d("money")],
-        facts: BOOKING_FACTS,
+        chips: BOOKING_FACTS,
     },
     BOOKING_LAPSED: {
-        heading: [t("Your hold has lapsed")],
-        subject: [t("Your hold with "), d("business"), t(" has lapsed")],
+        heading: [t("Your booking was released")],
+        subject: [t("Your booking with "), d("business"), t(" was released")],
         sentence: [
-            t("Your hold on "),
+            t("We released your "),
             d("service"),
-            t(", "),
+            t(" on "),
             d("when"),
-            t(" has lapsed because it wasn't paid."),
+            t(" because it wasn't paid in time."),
         ],
-        facts: BOOKING_FACTS,
+        chips: BOOKING_FACTS,
         button: { label: "Book again" },
     },
     WAITLIST_OFFER: {
@@ -199,7 +200,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("heldUntil"),
             t("."),
         ],
-        facts: [
+        chips: [
             { label: "Class", detail: "service" },
             { label: "When", detail: "when" },
             { label: "Held until", detail: "heldUntil" },
@@ -211,15 +212,15 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         subject: [d("business"), t(" cancelled "), d("service")],
         sentence: [
             d("business"),
-            t(" cancelled "),
+            t(" has cancelled "),
             d("service"),
             t(" on "),
             d("when"),
-            t(", the class you were waiting for."),
+            t("."),
             d("reason"),
-            t(" You're no longer on its waitlist."),
+            t(" You were on the waitlist, so there's nothing you need to do."),
         ],
-        facts: [
+        chips: [
             { label: "Class", detail: "service" },
             { label: "When", detail: "when" },
         ],
@@ -235,7 +236,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         sentence: [
             t("You're enrolled in "),
             d("course"),
-            t(": "),
+            t(", with "),
             d("span"),
             t("."),
             d("online"),
@@ -258,10 +259,10 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("sessionsLeft"),
             d("money"),
         ],
-        facts: [{ label: "Course", detail: "course" }],
+        chips: [{ label: "Course", detail: "course" }],
     },
     PACK_LOW: {
-        heading: [t("One credit left")],
+        heading: [t("Your pack is nearly used up")],
         subject: [t("You have "), d("credits"), t(" left at "), d("business")],
         sentence: [
             t("You have "),
@@ -272,35 +273,31 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("useBy"),
             t("."),
         ],
-        facts: PACK_FACTS,
+        chips: PACK_FACTS,
     },
     PACK_EXPIRING: {
-        heading: [t("Your credits expire soon")],
+        heading: [t("Your pack expires soon")],
         subject: [
             t("Your "),
-            d("units"),
+            d("pack"),
             t(" at "),
             d("business"),
-            t(" expire on "),
+            t(" expires on "),
             d("useBy"),
         ],
         sentence: [
             t("Your "),
-            d("credits"),
-            t(" in your "),
             d("pack"),
-            t(" "),
-            d("expireVerb"),
-            t(" on "),
+            t(" expires on "),
             d("useBy"),
-            t(". Book before then to use "),
-            d("itOrThem"),
-            t("."),
+            t(". You have "),
+            d("credits"),
+            t(" left, so book before then."),
         ],
-        facts: PACK_FACTS,
+        chips: PACK_FACTS,
     },
     ORDER_PLACED: {
-        heading: [t("We have your order")],
+        heading: [t("Thanks for your order")],
         subject: ORDER_SUBJECT,
         preview: [t("Order "), d("number"), d("payment")],
         sentence: [
@@ -309,7 +306,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("payment"),
             d("next"),
         ],
-        facts: ORDER_FACTS,
+        chips: ORDER_FACTS,
         button: { label: "See your order" },
     },
     ORDER_READY: {
@@ -322,7 +319,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("readyHow"),
             t("."),
         ],
-        facts: ORDER_FACTS,
+        chips: ORDER_FACTS,
     },
     ORDER_HANDED_OVER: {
         heading: [t("Your order is on its way")],
@@ -335,14 +332,14 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             t("."),
             d("tracking"),
         ],
-        facts: ORDER_FACTS,
-        button: { label: "Track it" },
+        chips: ORDER_FACTS,
+        button: { label: "Track your order" },
     },
     ORDER_DELIVERED: {
         heading: [t("Your order was delivered")],
         subject: [...ORDER_SUBJECT, t(" has been delivered")],
         sentence: [t("Your order "), d("number"), t(" has been delivered.")],
-        facts: ORDER_FACTS,
+        chips: ORDER_FACTS,
     },
     ORDER_SENT: {
         heading: [t("Your order has been sent")],
@@ -356,7 +353,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("business"),
             t(" can help."),
         ],
-        facts: ORDER_FACTS,
+        chips: ORDER_FACTS,
     },
     ORDER_TRACKING: {
         heading: [t("Track your order")],
@@ -373,11 +370,11 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             t(" now."),
             d("tracking"),
         ],
-        facts: ORDER_FACTS,
+        chips: ORDER_FACTS,
         button: { label: "Track your parcel" },
     },
     MEMBERSHIP_JOINED: {
-        heading: [t("Welcome")],
+        heading: [t("Welcome to "), d("plan")],
         subject: [t("Welcome to "), d("plan"), t(" at "), d("business")],
         sentence: [
             t("You've joined "),
@@ -387,77 +384,63 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("startLine"),
             d("classesLine"),
         ],
-        facts: PLAN_FACTS,
+        chips: PLAN_FACTS,
     },
     MEMBERSHIP_PAUSED: {
         heading: [t("Your membership is paused")],
         subject: [...MEMBERSHIP_AT, t(" is paused")],
-        sentence: [
-            t("Your "),
-            d("plan"),
-            t(" membership is paused"),
-            d("pauseRest"),
-        ],
-        facts: PLAN_FACTS,
+        preview: [d("plan"), t(" at "), d("business")],
+        sentence: [t("Your membership is paused"), d("pauseRest")],
+        chips: PLAN_FACTS,
     },
     MEMBERSHIP_RESUMED: {
-        heading: [t("Your membership started again")],
+        heading: [t("Your membership has started again")],
         subject: [...MEMBERSHIP_AT, t(" has started again")],
+        preview: [d("plan"), t(" at "), d("business")],
         sentence: [
-            t("Your "),
-            d("plan"),
             t(
-                " membership has started again, and your classes are back. It renews next on ",
+                "Your membership has started again, and your classes are back. It renews next on ",
             ),
             d("renewsOn"),
             t("."),
         ],
-        facts: [...PLAN_FACTS, { label: "Renews on", detail: "renewsOn" }],
+        chips: [...PLAN_FACTS, { label: "Renews on", detail: "renewsOn" }],
     },
     MEMBERSHIP_PLAN_CHANGED: {
-        heading: [t("Your membership plan")],
+        heading: [t("About your membership plan")],
         subject: [...MEMBERSHIP_AT, t(" "), d("planChange")],
         sentence: [d("planSentence")],
     },
     MEMBERSHIP_CANCELLED: {
         heading: [t("Your membership is cancelled")],
         subject: [...MEMBERSHIP_AT, t(" is cancelled")],
-        sentence: [
-            t("Your "),
-            d("plan"),
-            t(" membership is cancelled"),
-            d("cancelRest"),
-        ],
-        facts: PLAN_FACTS,
+        preview: [d("plan"), t(" at "), d("business")],
+        sentence: [t("Your membership is cancelled"), d("cancelRest")],
+        chips: PLAN_FACTS,
     },
     MEMBERSHIP_KEPT: {
-        heading: [t("Your membership carries on")],
+        heading: [t("Your membership won't end after all")],
         subject: [...MEMBERSHIP_AT, t(" carries on")],
-        sentence: [
-            t("Your "),
-            d("plan"),
-            t(" membership carries on: it's no longer set to end."),
-            d("renewsLine"),
-        ],
-        facts: PLAN_FACTS,
+        preview: [d("plan"), t(" at "), d("business")],
+        sentence: [t("Your membership won't end after all."), d("renewsLine")],
+        chips: PLAN_FACTS,
     },
     MEMBERSHIP_ENDING: {
         heading: [t("Your membership ends soon")],
         subject: [...MEMBERSHIP_AT, t(" ends on "), d("endsOn")],
+        preview: [d("plan"), t(" at "), d("business")],
         sentence: [
-            t("Your "),
-            d("plan"),
-            t(" membership ends on "),
+            t("Your membership ends on "),
             d("endsOn"),
             t(
                 ". Nothing more will be charged. To keep it, let us know before then.",
             ),
         ],
-        facts: [...PLAN_FACTS, { label: "Ends on", detail: "endsOn" }],
-        button: { label: "To keep it, send us a message" },
+        chips: [...PLAN_FACTS, { label: "Ends on", detail: "endsOn" }],
+        button: { label: "Send us a message" },
     },
     AUTOPAY_FAILED: {
-        heading: [t("Autopay didn't go through")],
+        heading: [t("Your autopay payment didn't go through")],
         subject: [t("We couldn't take your payment for "), d("plan")],
         sentence: [
             t("We couldn't take "),
@@ -466,7 +449,7 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("plan"),
             t(" by autopay."),
         ],
-        facts: [
+        chips: [
             { label: "Plan", detail: "plan" },
             { label: "Amount", detail: "amount" },
         ],
@@ -481,18 +464,17 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("day"),
         ],
         sentence: [
-            d("amount"),
-            t(" will be taken from your bank account on "),
+            t("On "),
             d("day"),
-            t(" for "),
+            t(", your autopay will take "),
+            d("amount"),
+            t(" from your bank account to renew "),
             d("plan"),
-            t(
-                ": your membership's renewal, by the autopay you set up. If anything about it looks wrong, ask ",
-            ),
+            t(". If anything looks wrong, ask "),
             d("business"),
             t(" before then."),
         ],
-        facts: [
+        chips: [
             { label: "Plan", detail: "plan" },
             { label: "Amount", detail: "amount" },
             { label: "On", detail: "day" },
@@ -506,16 +488,16 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("about"),
             t(" is on its way back to how you paid"),
             d("how"),
-            t(". It usually takes 5–7 working days."),
+            t(". It usually takes 5 to 7 working days."),
         ],
-        facts: [{ label: "Amount", detail: "amount" }],
+        chips: [{ label: "Amount", detail: "amount" }],
     },
     THREAD_REPLY: {
         heading: [t("You have a reply")],
         subject: [d("business"), t(" replied to your message")],
         sentence: [d("business"), t(" replied to your message.")],
         quote: true,
-        button: { label: "Read it and reply in your Messages" },
+        button: { label: "Read and reply" },
     },
     ENQUIRY_RECEIVED: {
         heading: [t("We got your message")],
@@ -528,18 +510,18 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         quote: true,
     },
     BACK_IN_STOCK: {
-        heading: [t("It's back")],
+        heading: [t("It's back in stock")],
         subject: [d("product"), t(" is back at "), d("business")],
         sentence: [
             d("product"),
             t(" is back at "),
             d("business"),
             t(
-                ". You asked us to tell you, and this is the last email you'll get about it.",
+                ". You asked us to let you know, so this is the only email you'll get about it.",
             ),
         ],
-        facts: [{ label: "Product", detail: "product" }],
-        button: { label: "See it" },
+        chips: [{ label: "Product", detail: "product" }],
+        button: { label: "See it in the shop" },
         noName: true,
     },
     BACK_IN_STOCK_WAITING: {
@@ -550,9 +532,9 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             d("business"),
             t(" to tell you when "),
             d("product"),
-            t(" is back. We'll email you once when it is, and that's all."),
+            t(" is back. We'll email you once, when it's back."),
         ],
-        facts: [{ label: "Product", detail: "product" }],
+        chips: [{ label: "Product", detail: "product" }],
         button: {
             label: "Stop waiting",
             line: [t("Changed your mind?")],
@@ -576,9 +558,6 @@ export function noticeDocument(kind: NoticeTemplate): EmailDocument {
             ],
         },
     ];
-    if (w.facts) {
-        blocks.push({ type: "facts", id: "facts", rows: w.facts });
-    }
     if (w.list) {
         blocks.push({
             type: "text",
@@ -620,13 +599,14 @@ export function noticeDetailLabels(
     kind: NoticeTemplate,
 ): { key: string; label: string }[] {
     const keys = [
-        ...new Set(
-            [
+        ...new Set([
+            ...[
                 ...JSON.stringify(noticeDocument(kind)).matchAll(
                     /"detail":"(\w+)"/g,
                 ),
             ].map((m) => m[1]),
-        ),
+            ...(NOTICE_WORDS[kind].chips ?? []).map((c) => c.detail),
+        ]),
     ];
     return keys.map((key) => ({ key, label: LABELS[key] ?? key }));
 }
@@ -799,9 +779,6 @@ function caseWords(vars: NoticeVars): Record<string, string> {
                 pack: p.pack,
                 credits: count(p.left, p.unit),
                 useBy: packDay(p),
-                units: p.unit === "class" ? "classes" : "sessions",
-                expireVerb: p.left === 1 ? "expires" : "expire",
-                itOrThem: p.left === 1 ? "it" : "them",
             };
         }
         case "BACK_IN_STOCK":
@@ -850,13 +827,13 @@ function membershipWords(
         classesLine: classesWords(m),
         pauseRest:
             m.variant === "PAUSED"
-                ? ` until ${on(m)}. No charges until ${on(m)}; your classes are on hold. It starts again on its own.`
-                : ". No charges while it's paused; your classes are on hold until it starts again.",
+                ? ` until ${on(m)}. You won't be charged, and your classes are on hold until then. It starts again on its own.`
+                : ". You won't be charged, and your classes are on hold until it starts again.",
         renewsOn: on(m),
         renewsLine: m.on ? ` ${renews}` : "",
         cancelRest:
             m.variant === "CANCELLED_NOW"
-                ? " and has ended today. Nothing more will be charged."
+                ? " and ended today. Nothing more will be charged."
                 : `. You keep your classes until ${on(m)}, and nothing more will be charged.`,
         planChange:
             m.variant === "PLAN_CHANGE_BOOKED"

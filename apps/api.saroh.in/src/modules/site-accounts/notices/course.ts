@@ -120,29 +120,30 @@ export function courseMoneyWords(
 export function courseSentence(kind: CourseNoticeKind, c: CourseNoticeVars) {
     if (kind === "COURSE_ENROLLED") {
         const online = c.online ? " Every session is online." : "";
-        return `You're enrolled in ${c.course}: ${courseSpan(c)}.${online}`;
+        return `You're enrolled in ${c.course}, with ${courseSpan(c)}.${online}`;
     }
     const money = courseMoneyWords(c.money, c.business);
     return `Your place in ${c.course} is cancelled.${sessionsLeftWords(c)}${money ? ` ${money}` : ""}`;
 }
 
-/** "3 sessions, from ‹first› to ‹last›": an enrolment's sessions in short. */
+/** "3 sessions from ‹first› to ‹last›": an enrolment's sessions in short. */
 export function courseSpan(c: CourseNoticeVars): string {
     const n = c.sessions.length;
     const when = c.sessions.map((at) => noticeWhen(at, c.timeZone));
     return when.length === 0
         ? plural(n, "session", "sessions")
         : when.length === 1
-          ? `1 session, on ${when.join("")}`
-          : `${plural(n, "session", "sessions")}, from ${when.slice(0, 1).join("")} to ${when.slice(-1).join("")}`;
+          ? `1 session on ${when.join("")}`
+          : `${plural(n, "session", "sessions")} from ${when.slice(0, 1).join("")} to ${when.slice(-1).join("")}`;
 }
 
-/** " Its 2 sessions still to come are cancelled.", or nothing. */
+/** " The 2 sessions still to come won't go ahead.", or nothing. */
 export function sessionsLeftWords(c: CourseNoticeVars): string {
     const n = c.sessions.length;
-    return n > 0
-        ? ` Its ${plural(n, "session", "sessions")} still to come ${n === 1 ? "is" : "are"} cancelled.`
-        : "";
+    if (n === 0) return "";
+    return n === 1
+        ? " The session still to come won't go ahead."
+        : ` The ${n} sessions still to come won't go ahead.`;
 }
 
 export const courseNotice = defineNotice<CourseNotice>({

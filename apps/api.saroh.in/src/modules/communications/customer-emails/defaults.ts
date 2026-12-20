@@ -157,7 +157,7 @@ const MESSAGE_DETAILS: Record<WorkedMessage, readonly EmailDetail[]> = {
         {
             key: "nextLine",
             label: "How the next renewal is paid",
-            sample: "Your plan carries on. From your next renewal, Prana Yoga Studio emails you an invoice with a link to pay.",
+            sample: "Your plan carries on. From your next renewal, Prana Yoga Studio will email you an invoice with a link to pay.",
         },
     ],
     REVIEW_INVITATION: [
@@ -437,7 +437,7 @@ const WORKED: Record<WorkedMessage, EmailDocument> = {
                     [
                         d("business"),
                         t(
-                            " would like to hear what you thought of what you bought. It takes a minute, and you can review each item. The link works for ",
+                            " would love to know what you thought of your order. It only takes a minute, and you can review each item. The link works for ",
                         ),
                         d("days"),
                         t(" days."),
@@ -630,7 +630,7 @@ export function autopayCancelledDetails(
         business: vars.business,
         plan: vars.plan,
         nextLine: vars.invoiceSent
-            ? `Your plan carries on. From your next renewal, ${vars.business} emails you an invoice with a link to pay.`
+            ? `Your plan carries on. From your next renewal, ${vars.business} will email you an invoice with a link to pay.`
             : `Your plan carries on. From your next renewal, ${vars.business} will tell you how to pay.`,
     };
 }

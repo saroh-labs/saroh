@@ -673,7 +673,7 @@ describe("telling the customer their autopay was cancelled (D14)", () => {
         );
         // Renewal invoices are sent by themselves (U10): it says so.
         expect(note?.body).toContain(
-            "From your next renewal, Pulse Fitness emails you an invoice with a link to pay.",
+            "From your next renewal, Pulse Fitness will email you an invoice with a link to pay.",
         );
         expect(
             await prisma.job.count({
