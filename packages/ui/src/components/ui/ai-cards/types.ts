@@ -98,7 +98,9 @@ export interface AiDraftData {
     action: "create" | "edit";
     status:
         | "drafted"
+        | "saving"
         | "confirmed"
+        | "failed"
         | "undone"
         | "expired"
         | "refused"
@@ -125,6 +127,22 @@ export interface AiDraftData {
         words: string;
         why: string;
     }[];
+    /** Confirmed or failed: what the write did, stored with the draft. */
+    outcome?: AiDraftOutcome | null;
+}
+
+/** What a draft's write did (`askAiDraftOutcome`): its words, counts and values. */
+export interface AiDraftOutcome {
+    words: string;
+    sent: number | null;
+    skipped: number | null;
+    values: readonly {
+        label: string;
+        value: string;
+        kind: "link" | "text";
+    }[];
+    /** Failed with nothing written: Confirm may be tried again. */
+    canRetry: boolean;
 }
 
 /**

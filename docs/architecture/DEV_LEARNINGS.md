@@ -7973,3 +7973,26 @@ the upsert; the undo's line carries `{ undo: true }` and is refused as a
 target, and the target is read again under the lock (`assertMoveBackInTx`).
 **Rule**: every per-person write a person can repeat has a daily ceiling; a
 returned upsert has a `select`; an undo is never itself undoable.
+
+## 2026-12-21: A confirm card said "Sent." when nothing went, and lost the pay link
+
+**Symptom** (security review of the AI apps' confirm step, M1/M2): after
+Confirm, the payment-reminder card read "Sent." even when every customer had
+been reminded that day and nothing went; Confirm on a pay link said "The pay
+link is ready to share." and showed no link, while the old one had already
+stopped working.
+**Cause**: a draft went DRAFTED → CONFIRMED and the write's own result was
+dropped. The card drew fixed `doneWords` written for the happy case, and the
+values the write handed back (`pay_url`, counts, whether the invite's email
+left) were never stored with the draft. A run that threw was filed as
+REFUSED, so a reload couldn't tell "Saroh said no" from "it broke part way".
+**Fix**: draft states are stored (`ai/drafts/drafts.service.ts`): waiting →
+saving (taken in one conditional update) → done | failed (`canRetry` only when
+nothing was written), plus expired and refused. The write's outcome (its
+words, counts and values) is sealed with the draft through
+`ToolDraft.outcome`; a second Confirm answers it and runs nothing; a reload of
+Ask AI draws each card from it (`storedDraftCards`), and the AI apps' text
+says the same.
+**Rule**: a card's words after a write come from that write's result, never
+from fixed words. `actions.tools.spec.ts` fails a board action whose result
+carries a count, a link or a send's status without an `outcome`.

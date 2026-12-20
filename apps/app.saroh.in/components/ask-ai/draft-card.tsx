@@ -3,9 +3,14 @@
 import type { AskAiDraftCard, AskAiDraftResult } from "@saroh/api-contract";
 import {
     ConfirmCard,
+    DraftFailedNotice,
+    DraftSaving,
+    draftState,
     draftSummary,
     NOTHING_SAVED,
+    outcomeFacts,
     ReceiptCard,
+    receiptTitle,
 } from "@saroh/ui/ai-cards";
 import { Button } from "@saroh/ui/button";
 import { CheckRow } from "@saroh/ui/check-row";
@@ -242,8 +247,9 @@ export function DraftCard({
         const openKind = result?.open?.kind ?? card.kind;
         return (
             <ReceiptCard
-                title={`${words.done} · ${card.targetName}`}
-                details={post ? null : draftSummary(card)}
+                title={receiptTitle(card, words.done)}
+                details={post || card.outcome ? null : draftSummary(card)}
+                facts={outcomeFacts(card)}
                 actions={
                     <>
                         {openId && card.kind !== "section" ? (
@@ -320,7 +326,13 @@ export function DraftCard({
     }
 
     const refused = card.status === "refused" ? card.refusal : null;
-    const open = card.status === "drafted";
+    // Saving: this Confirm's write, or another's, is running (stored, so a
+    // reload shows it too). Failed: why, and Try again only when nothing
+    // was written.
+    const saving = busy || card.status === "saving";
+    const failed = card.status === "failed";
+    const retry = failed && !!card.outcome?.canRetry;
+    const open = card.status === "drafted" || retry;
     const missingDone = card.missing.every(
         ({ field }) => (typed[field] ?? "").trim() !== "",
     );
@@ -329,19 +341,25 @@ export function DraftCard({
     return (
         <ConfirmCard
             title={words.tag}
-            state={card.status === "expired" ? "No longer open" : words.state}
+            state={draftState(card, words.state, saving)}
             tone={
-                refused
+                refused || failed
                     ? "error"
                     : card.status === "expired"
                       ? "neutral"
                       : "draft"
             }
-            label={`${words.tag}, ${words.state.toLowerCase()}`}
-            note={open ? card.note : null}
-            footnote={open ? NOTHING_SAVED : null}
+            label={`${words.tag}, ${draftState(card, words.state, saving).toLowerCase()}`}
+            note={card.status === "drafted" && !saving ? card.note : null}
+            footnote={
+                card.status === "drafted" && !saving ? NOTHING_SAVED : null
+            }
             notice={
                 <>
+                    {saving ? <DraftSaving /> : null}
+                    {failed && !saving ? (
+                        <DraftFailedNotice card={card} />
+                    ) : null}
                     {open && card.missing.length ? (
                         <Notice
                             tone="neutral"
@@ -373,24 +391,24 @@ export function DraftCard({
                 </>
             }
             actions={
-                open || refused ? (
+                open || refused || saving ? (
                     <>
-                        {open ? (
+                        {open || saving ? (
                             <>
                                 <Button
                                     type="button"
                                     className={big}
                                     onClick={confirm}
                                     disabled={
-                                        busy ||
+                                        saving ||
                                         !missingDone ||
                                         (card.checks ?? []).some(
                                             (c) => !sure.has(c.id),
                                         )
                                     }
-                                    aria-busy={busy}
+                                    aria-busy={saving}
                                 >
-                                    {words.confirm}
+                                    {retry ? "Try again" : words.confirm}
                                 </Button>
                                 {words.editor ? (
                                     <Button
@@ -420,6 +438,7 @@ export function DraftCard({
                             variant="link"
                             size="inline"
                             className="ml-1 min-h-11 px-1.5 text-[13px] text-foreground underline decoration-border-strong underline-offset-[3px] min-[760px]:min-h-0"
+                            disabled={saving}
                             onClick={() => setCancelled(true)}
                         >
                             {card.kind === "section" || card.kind === "image"

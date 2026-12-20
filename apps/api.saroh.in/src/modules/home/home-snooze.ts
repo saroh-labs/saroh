@@ -87,6 +87,17 @@ export function homeWorker(ctx: OrganizationContext): string {
     return ctx.userId;
 }
 
+/** The lock one person's Home writes of a kind take for a business day. */
+export async function lockHomeDay(
+    tx: Pick<typeof prisma, "$executeRaw">,
+    kind: "done" | "snooze",
+    organizationId: string,
+    userId: string,
+    day: string,
+): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`home-${kind}:${organizationId}:${userId}:${day}`}))`;
+}
+
 /** Snooze a row; pressed twice, the same snooze. */
 export async function snoozeNeed(
     ctx: OrganizationContext,
@@ -102,27 +113,39 @@ export async function snoozeNeed(
     }
     const until = snoozeUntil(clock.now, clock.zone);
     const key = { organizationId: ctx.organizationId, userId, needId };
-    const today = await prisma.homeSnooze.count({
-        where: {
-            organizationId: ctx.organizationId,
+    const dayStart = startOfDay(clock.now, clock.zone);
+    await prisma.$transaction(async (tx) => {
+        // One count-and-write at a time for this person's day.
+        await lockHomeDay(
+            tx,
+            "snooze",
+            ctx.organizationId,
             userId,
-            createdAt: { gte: startOfDay(clock.now, clock.zone) },
-        },
-    });
-    if (
-        today >= HOME_DAILY_CAP &&
-        !(await prisma.homeSnooze.findUnique({
+            dayStart.toISOString(),
+        );
+        const there = await tx.homeSnooze.findUnique({
             where: { organizationId_userId_needId: key },
             select: { id: true },
-        }))
-    ) {
-        throw tooManyToday();
-    }
-    await prisma.homeSnooze.upsert({
-        where: { organizationId_userId_needId: key },
-        create: { ...key, until },
-        update: { until },
-        select: { id: true },
+        });
+        // Rows made today count, woken ones too (Undo keeps the row).
+        if (
+            !there &&
+            (await tx.homeSnooze.count({
+                where: {
+                    organizationId: ctx.organizationId,
+                    userId,
+                    createdAt: { gte: dayStart },
+                },
+            })) >= HOME_DAILY_CAP
+        ) {
+            throw tooManyToday();
+        }
+        await tx.homeSnooze.upsert({
+            where: { organizationId_userId_needId: key },
+            create: { ...key, until },
+            update: { until },
+            select: { id: true },
+        });
     });
     return { needId, until: until.toISOString() };
 }
@@ -133,8 +156,10 @@ export async function unsnoozeNeed(
     needId: string,
 ): Promise<void> {
     const userId = homeWorker(ctx);
-    await prisma.homeSnooze.deleteMany({
+    // Woken, not deleted: the row still counts toward the day's cap.
+    await prisma.homeSnooze.updateMany({
         where: { organizationId: ctx.organizationId, userId, needId },
+        data: { until: new Date() },
     });
 }
 

@@ -42,6 +42,7 @@ const tag = `${process.pid}x${Date.now() % 100000}`;
 let seq = 0;
 const uniq = (label: string) => `${label}-${tag}-${++seq}`;
 
+const queue = { enqueue: jest.fn() };
 const sites = new SitesService({
     check: jest.fn().mockResolvedValue(true),
     can: jest.fn().mockResolvedValue(true),
@@ -55,7 +56,7 @@ registry.register(
         previews: new SitePreviewLinksService(sites),
         media: new MediaService(mediaStorages(createMemoryStorage({}), null)),
         restorePoints: new RestorePointService(),
-        queue: { enqueue: jest.fn() },
+        queue,
     }),
     ...actionTools({
         members: new OrganizationMembersService(new AuditService()),
@@ -221,8 +222,10 @@ describe("a team invite from an AI app (DEC-308, amended 20 Dec)", () => {
                 { email, role: "MEMBER", status: "PENDING" },
             ]);
             const again = await confirm(as, draftIdOf(drafted));
+            // The stored answer again, run nothing.
             expect(again.structuredContent).toMatchObject({
-                outcome: "refused",
+                outcome: "done",
+                words: expect.stringMatching(/^This was already saved\./),
             });
             expect(sendOrganizationInvitationEmail).toHaveBeenCalledTimes(1);
             // It counts as an AI app's change for the owners' daily notice.
@@ -296,6 +299,22 @@ describe("a team invite from an AI app (DEC-308, amended 20 Dec)", () => {
 });
 
 describe("a website change from an AI app (DEC-308, amended 20 Dec)", () => {
+    it("a new website past the business's websites is refused on the card, nothing queued", async () => {
+        const { org } = await business();
+        const as = await connect(org.id, "OWNER");
+        const answer = await call(as, "create_site_from_template", {
+            name: "A second site",
+        });
+        expect(answer.isError).toBe(true);
+        expect(textOf(answer)).toContain("already has its website");
+        expect(
+            await prisma.askAiDraft.count({
+                where: { organizationId: org.id },
+            }),
+        ).toBe(0);
+        expect(queue.enqueue).not.toHaveBeenCalled();
+    });
+
     it.each<Role>(["OWNER", "ADMIN"])(
         "%s: a section's words wait for Confirm, then go to the draft once",
         async (role) => {
@@ -319,8 +338,10 @@ describe("a website change from an AI app (DEC-308, amended 20 Dec)", () => {
                 "Fresh bread daily",
             );
             const again = await confirm(as, draftIdOf(drafted));
+            // The stored answer again, run nothing.
             expect(again.structuredContent).toMatchObject({
-                outcome: "refused",
+                outcome: "done",
+                words: expect.stringMatching(/^This was already saved\./),
             });
         },
     );

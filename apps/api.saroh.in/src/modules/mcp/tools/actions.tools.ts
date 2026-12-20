@@ -11,6 +11,8 @@ import {
     sendPaymentRemindersTool,
 } from "@saroh/api-contract";
 import { prisma } from "@saroh/database";
+import type { Edition } from "@saroh/edition";
+import { editionProfile } from "@saroh/edition";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { moneyWords } from "../../../common/words-format";
@@ -85,6 +87,7 @@ export function actionTools(d: ActionTools): McpTool[] {
                 doneWords: "Sent.",
                 notYoursWords:
                     "Reminding customers about bills is for the Owner or an Admin. Nothing was changed.",
+                outcome: (data) => remindersOutcome(data),
                 async preview({ invoice_ids }, { ctx }) {
                     const { invoices } = await d.reminders.preview(ctx, {
                         invoiceIds: invoice_ids,
@@ -113,7 +116,7 @@ export function actionTools(d: ActionTools): McpTool[] {
                                 .filter(Boolean)
                                 .join(" · "),
                             old: null,
-                            new: wayWords(r),
+                            new: wayWords(r, ctx.edition),
                         })),
                     };
                 },
@@ -125,9 +128,15 @@ export function actionTools(d: ActionTools): McpTool[] {
                 const sent = invoices.filter(
                     (r) => r.outcome === "EMAILED",
                 ).length;
+                const waiting = invoices.filter(
+                    (r) => r.outcome === "NOT_SENT" && r.way === "WAIT",
+                ).length;
+                const phoneOnly = editionProfile(ctx.edition).whatsappWords
+                    ? "WhatsApp only"
+                    : "phone only";
                 return {
-                    text: `Sent ${sent} reminder${sent === 1 ? "" : "s"} by email; ${invoices.length - sent} not sent (reminded lately, not owed, no email, or WhatsApp only).`,
-                    data: { sent, not_sent: invoices.length - sent },
+                    text: `Sent ${sent} reminder${sent === 1 ? "" : "s"} by email; ${invoices.length - sent} not sent (reminded lately, not owed, no email, or ${phoneOnly}).`,
+                    data: { sent, not_sent: invoices.length - sent, waiting },
                     activity: {
                         target: "invoices",
                         summary: `Sent ${sent} payment reminder${sent === 1 ? "" : "s"}.`,
@@ -276,8 +285,25 @@ export function actionTools(d: ActionTools): McpTool[] {
                 kind: "booking",
                 note: "Saroh makes the link for you to share; it sends nothing itself. Any earlier link stops working.",
                 doneWords: "The pay link is ready to share.",
+                outcome: (data) => ({
+                    words: "The pay link is ready. Copy it and share it with them; Saroh sent nothing.",
+                    values:
+                        typeof data.pay_url === "string"
+                            ? [
+                                  {
+                                      label: "Pay link",
+                                      value: data.pay_url,
+                                      kind: "link" as const,
+                                  },
+                              ]
+                            : [],
+                }),
                 async preview({ booking_id }, { ctx }) {
                     const b = await booking(ctx, booking_id);
+                    // Refused here in the words Confirm would give: no
+                    // provider that opens a checkout, a plan without online
+                    // payment, or the business's details missing.
+                    await d.bookings.payLinkReady(ctx, booking_id);
                     return {
                         name: b.name,
                         targetId: booking_id,
@@ -325,6 +351,14 @@ export function actionTools(d: ActionTools): McpTool[] {
                 kind: "time_off",
                 note: "Nobody can book them then. Bookings already made stay until you move them.",
                 doneWords: "Added.",
+                outcome: (data) => {
+                    const n = Number(data.bookings_in_the_way ?? 0);
+                    return {
+                        words: n
+                            ? `Added. ${n} booking${n === 1 ? " is" : "s are"} already in that time: move or cancel ${n === 1 ? "it" : "them"} in Bookings.`
+                            : "Added. No bookings were in that time.",
+                    };
+                },
                 async preview(
                     { staff_id, from_date, to_date, reason },
                     { ctx },
@@ -409,15 +443,32 @@ export function actionTools(d: ActionTools): McpTool[] {
                 note: "They get an email to join, as a Member.",
                 doneWords: "Invited.",
                 notYoursWords: NOT_YOURS_TO_INVITE,
+                outcome: (data) =>
+                    data.email === "sent"
+                        ? {
+                              words: "Invited. The email to join is on its way to them.",
+                              values: [
+                                  {
+                                      label: "Email",
+                                      value: "Sent",
+                                      kind: "text" as const,
+                                  },
+                              ],
+                          }
+                        : {
+                              words: "Invited, but the email to join didn't go. Send it again from Team in the Saroh app.",
+                              values: [
+                                  {
+                                      label: "Email",
+                                      value: "Not sent",
+                                      kind: "text" as const,
+                                  },
+                              ],
+                          },
                 async preview({ email }, { ctx }) {
                     // Owners and admins only, on the draft and again on Confirm,
                     // whatever a custom role was granted (Emails board, 20 Dec).
-                    if (ctx.role !== "OWNER" && ctx.role !== "ADMIN") {
-                        throw new ToolError(
-                            NOT_YOURS_TO_INVITE,
-                            "Tell the person an Owner or Admin can invite them.",
-                        );
-                    }
+                    ownerOrAdmin(ctx);
                     const there = await prisma.membership.findFirst({
                         where: {
                             organizationId: ctx.organizationId,
@@ -452,10 +503,21 @@ export function actionTools(d: ActionTools): McpTool[] {
                 },
             },
             async run({ email }, { ctx }: McpCall) {
-                await d.members.invite(ctx, { email, role: "MEMBER" });
+                // Again here: Confirm runs on the role the person has now.
+                ownerOrAdmin(ctx);
+                const invited = await d.members.invite(ctx, {
+                    email,
+                    role: "MEMBER",
+                });
+                const sent = invited.emailed;
                 return {
-                    text: "Invited them to the team as a Member.",
-                    data: { done: "invited" },
+                    text: sent
+                        ? "Invited them to the team as a Member; the email to join has gone."
+                        : "Invited them to the team as a Member, but the email to join didn't go: the person can send it again from Team in the Saroh app.",
+                    data: {
+                        done: "invited",
+                        email: sent ? ("sent" as const) : ("not_sent" as const),
+                    },
                     activity: {
                         target: "team",
                         summary: "Invited someone to the team.",
@@ -533,13 +595,52 @@ export function actionTools(d: ActionTools): McpTool[] {
     ];
 }
 
-/** How one bill's reminder would go, in the card's words. */
-function wayWords(r: ReminderPreviewRow): string {
+/** Owners and admins only, whatever a custom role was granted; else a refusal. */
+function ownerOrAdmin(ctx: OrganizationContext): void {
+    if (ctx.role !== "OWNER" && ctx.role !== "ADMIN") {
+        throw new ToolError(
+            NOT_YOURS_TO_INVITE,
+            "Tell the person an Owner or Admin can invite them.",
+        );
+    }
+}
+
+/** What Send did, in the card's words: never "Sent" when nothing went. */
+export function remindersOutcome(data: Record<string, unknown>) {
+    const sent = Number(data.sent ?? 0);
+    const notSent = Number(data.not_sent ?? 0);
+    const waiting = Math.min(Number(data.waiting ?? 0), notSent);
+    const other = notSent - waiting;
+    const parts = [
+        `Sent ${sent} reminder${sent === 1 ? "" : "s"} by email.`,
+        waiting
+            ? `${waiting} ${waiting === 1 ? "was" : "were"} reminded lately, so ${waiting === 1 ? "it waits" : "they wait"}.`
+            : "",
+        other
+            ? `${other} couldn't be reminded by email: see ${other === 1 ? "it" : "them"} in Invoices.`
+            : "",
+    ];
+    return {
+        words: parts.filter(Boolean).join(" "),
+        sent,
+        skipped: notSent,
+    };
+}
+
+/**
+ * How one bill's reminder would go, in the card's words. Saroh sends
+ * nothing on WhatsApp: a phone-only customer is reminded by the business,
+ * from the bill. Global businesses aren't told about WhatsApp (Global is
+ * email only, owner 7 Nov), though the way still comes back for them.
+ */
+function wayWords(r: ReminderPreviewRow, edition?: Edition): string {
     switch (r.way) {
         case "EMAIL":
             return r.email ? `Email to ${r.email}` : "Email";
         case "WHATSAPP":
-            return "Not sent: no email, send it on WhatsApp from Saroh";
+            return editionProfile(edition).whatsappWords
+                ? "Not sent: no email, send it on WhatsApp from Saroh"
+                : "Not sent: no email, remind them yourself from the bill in Saroh";
         case "WAIT":
             return `Not sent: ${r.lastWords ?? "reminded today"}`;
         default:

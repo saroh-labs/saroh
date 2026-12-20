@@ -112,19 +112,19 @@ export class AppDrafts implements McpAppsPort, OnModuleInit {
             this.html = undefined;
             throw error;
         });
-        return {
-            html: await this.html,
-            imageOrigins: [
-                ...new Set(mediaBases().map((b) => new URL(b).origin)),
-            ],
-        };
+        return { html: await this.html, imageOrigins: imageOrigins() };
     }
 
     private async payload(
         call: McpCall,
         card: McpCard,
     ): Promise<McpCardPayload> {
-        return { card, appBase: await appBaseOf(call.ctx.organizationId) };
+        return {
+            card,
+            appBase: await appBaseOf(call.ctx.organizationId),
+            // The card draws a picture only from these, as the CSP allows.
+            imageOrigins: imageOrigins(),
+        };
     }
 
     private async meta(call: McpCall, card: McpCard) {
@@ -139,9 +139,12 @@ export class AppDrafts implements McpAppsPort, OnModuleInit {
                 "Use this when the person has confirmed, in their own words, a change Saroh drafted (a write tool's result gave its draft_id). Saroh's card calls it itself where it shows; otherwise call it only after they replied confirm, never on your own. Saves the change once; confirming again changes nothing. Not for drafting: call the write tool for that.",
             contract: confirmChangeTool,
             capability: null,
+            // Destructive so hosts ask before it runs: a confirmed change
+            // can send, cancel or charge. Idempotent: a second Confirm
+            // answers the stored outcome and runs nothing.
             hints: {
                 readOnlyHint: false,
-                destructiveHint: false,
+                destructiveHint: true,
                 idempotentHint: true,
                 openWorldHint: true,
             },
@@ -169,6 +172,11 @@ export class AppDrafts implements McpAppsPort, OnModuleInit {
     }
 }
 
+/** Saroh's media origins: the only ones a card's picture may come from. */
+const imageOrigins = () => [
+    ...new Set(mediaBases().map((b) => new URL(b).origin)),
+];
+
 /** A card value for the model, quoted: text as written, a list joined. */
 const quoted = (v: unknown): string =>
     JSON.stringify(
@@ -185,6 +193,9 @@ const quoted = (v: unknown): string =>
 export function draftText(card: AskAiDraftCard): string {
     if (card.refusal || card.status === "refused") {
         return `Saroh won't make this change: ${card.refusal?.words ?? "it can't be made now."} Nothing was saved. Tell the person.`;
+    }
+    if (card.status === "expired") {
+        return "This draft ran out at the end of the business's day; nothing was saved. Draft it again if the person still wants it.";
     }
     const rows = card.fields.map((f) =>
         f.old === null || f.old === undefined || f.old === ""
@@ -209,8 +220,20 @@ export function draftText(card: AskAiDraftCard): string {
 
 /** What Confirm answered, for the model. */
 export function resultText(result: AskAiDraftResult): string {
-    if (result.outcome === "refused") {
-        return `Not saved: ${result.words} Tell the person.`;
+    const values = (result.card.outcome?.values ?? [])
+        .map((v) => `${v.label}: ${v.value}`)
+        .join("; ");
+    const said = values ? `${result.words} ${values}.` : result.words;
+    switch (result.outcome) {
+        case "refused":
+            return `Not saved: ${result.words} Tell the person.`;
+        case "saving":
+            return `Not finished yet: ${result.words} Don't confirm again; call ${MCP_CONFIRM_TOOL} with the same draft_id in a little while to read how it went.`;
+        case "failed":
+            return result.card.outcome?.canRetry
+                ? `Not saved: ${result.words} Tell the person; once they say so, ${MCP_CONFIRM_TOOL} may be called again with the same draft_id.`
+                : `Failed: ${result.words} Tell the person. Don't confirm it again.`;
+        default:
+            return `Done. ${said} Tell the person in one line, with the values as given.`;
     }
-    return `Saved. ${result.words} Tell the person in one line.`;
 }

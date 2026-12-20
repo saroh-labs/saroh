@@ -22,11 +22,13 @@ import {
     BadRequestException,
     ConflictException,
     ForbiddenException,
+    HttpException,
     NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
+import { requestEndToldToday } from "./booking-notify.handler";
 import { BookingsService } from "./bookings.service";
 import { PublicBookingsService } from "./public-bookings.service";
 import { FixedWindowRateLimiter } from "./rate-limiter";
@@ -288,6 +290,106 @@ describe("booking requests (DEC-307)", () => {
             (await prisma.booking.findUniqueOrThrow({ where: { id: kept.id } }))
                 .status,
         ).toBe("CONFIRMED");
+    });
+
+    it("one mailbox gets only so many bookings a day, however its address is written (D2)", async () => {
+        const capped = new PublicBookingsService(
+            new FixedWindowRateLimiter(1_000),
+            undefined,
+            undefined,
+            new FixedWindowRateLimiter(2, 24 * HOUR),
+        );
+        const as = (email: string, hour: number) => ({
+            ...asking(monday(hour, 3)),
+            bookerEmail: email,
+        });
+        await capped.bookOnline(
+            facial,
+            as(`meera.k-${tag}@gmail.com`, 9),
+            "ip-b",
+        );
+        await capped.bookOnline(
+            facial,
+            as(`meerak-${tag}+x@gmail.com`, 10),
+            "ip-c",
+        );
+        const third = capped
+            .bookOnline(facial, as(`MeeraK-${tag}@gmail.com`, 11), "ip-d")
+            .catch((e: HttpException) => [e.getStatus(), e.message]);
+        // Said as the page's other limits say it.
+        await expect(third).resolves.toEqual([
+            429,
+            "Too many booking attempts. Please slow down and try again shortly",
+        ]);
+        // Someone else's mailbox is untouched.
+        await expect(
+            capped.bookOnline(
+                facial,
+                as(`ravi-${tag}@example.com`, 12),
+                "ip-d",
+            ),
+        ).resolves.toBeDefined();
+    });
+
+    it("a booker already told today of an ended request isn't told again (D2)", async () => {
+        const email = `told-${tag}@example.com`;
+        const first = (
+            await publicBookings.bookOnline(
+                facial,
+                { ...asking(monday(9, 4)), bookerEmail: email },
+                "ip-e",
+            )
+        ).booking;
+        const second = (
+            await publicBookings.bookOnline(
+                facial,
+                { ...asking(monday(10, 4)), bookerEmail: email.toUpperCase() },
+                "ip-e",
+            )
+        ).booking;
+        const stranger = (
+            await publicBookings.bookOnline(
+                facial,
+                asking(monday(11, 4)),
+                "ip-e",
+            )
+        ).booking;
+        for (const b of [first, second, stranger]) {
+            await bookings.cancelBooking(owner, b.id, undefined, {
+                ifUnpaid: true,
+            });
+        }
+        const now = new Date();
+        const asked = (b: { id: string; bookerEmail: string | null }) =>
+            requestEndToldToday(
+                prisma,
+                owner.organizationId,
+                "BOOKING_REQUEST_DECLINED",
+                b,
+                now,
+            );
+        // Nobody told yet.
+        expect(await asked(second)).toBe(false);
+        await prisma.customerNotice.create({
+            data: {
+                organizationId: owner.organizationId,
+                eventKey: `spec:${first.id}`,
+                kind: "BOOKING_REQUEST_DECLINED",
+                bookingId: first.id,
+            },
+        });
+        expect(await asked(second)).toBe(true);
+        expect(await asked(stranger)).toBe(false);
+        // Not a request's end: always told.
+        expect(
+            await requestEndToldToday(
+                prisma,
+                owner.organizationId,
+                "BOOKING_CANCELLED",
+                second,
+                now,
+            ),
+        ).toBe(false);
     });
 
     it("turning down a treatment's first visit cancels the order it made (DEC-308)", async () => {

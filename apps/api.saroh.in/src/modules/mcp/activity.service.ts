@@ -7,6 +7,7 @@ import {
     AuditOutcome,
     AuditService,
 } from "../audit/audit.service";
+import { aiChangeKey } from "../notifications/ai-change-alerts";
 import { enqueueTeamAlert } from "../notifications/team-alerts";
 import type { McpConnection } from "./mcp-auth.guard";
 
@@ -64,6 +65,28 @@ export class McpActivityService {
 
     constructor(private readonly audit: AuditService) {}
 
+    /** Whether this connection's change today was told already (its claim). */
+    private async toldToday(
+        organizationId: string,
+        connectionId: string,
+        at: Date,
+    ): Promise<boolean> {
+        const profile = await prisma.businessProfile.findUnique({
+            where: { organizationId },
+            select: { timezone: true },
+        });
+        const claimed = await prisma.customerNotice.findUnique({
+            where: {
+                organizationId_eventKey: {
+                    organizationId,
+                    eventKey: aiChangeKey(connectionId, at, profile?.timezone),
+                },
+            },
+            select: { id: true },
+        });
+        return claimed !== null;
+    }
+
     async record({ ctx, connection }: McpCall, entry: ActivityEntry) {
         try {
             const row = await prisma.mcpActivity.create({
@@ -77,10 +100,19 @@ export class McpActivityService {
                     target: entry.target ?? null,
                     summary: entry.summary.slice(0, 500),
                 },
-                select: { id: true },
+                select: { id: true, createdAt: true },
             });
-            // "An AI app made a change" (DEC-308): an app's, never Ask AI's.
-            if (connection.kind !== "app") {
+            // "An AI app made a change" (DEC-308): an app's, never Ask AI's,
+            // and only while the day isn't told yet: once claimed, every
+            // later change that day would only queue a job that does nothing.
+            if (
+                connection.kind !== "app" &&
+                !(await this.toldToday(
+                    ctx.organizationId,
+                    connection.id,
+                    row.createdAt,
+                ))
+            ) {
                 await enqueueTeamAlert(prisma, ctx.organizationId, {
                     event: "ai",
                     activityId: row.id,

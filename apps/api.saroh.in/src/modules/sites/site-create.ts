@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     InternalServerErrorException,
     NotFoundException,
 } from "@nestjs/common";
@@ -28,6 +29,7 @@ import { prismaErrorCode } from "../../common/prisma-errors";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { EntitlementService } from "../billing/entitlement.service";
 import { planMeter } from "../billing/metering.service";
+import { PLAN_LIMIT_REACHED } from "../billing/plan-limit-errors";
 import {
     LEGACY_WEBSITES_PER_BUSINESS,
     MAX_WEBSITES_PER_BUSINESS,
@@ -229,17 +231,16 @@ export function slugify(input: string): string {
 }
 
 /**
- * Authorize `site:create`, enforce the caps, resolve the template (the one
- * asked for, else the latest of the kind's), load the org's name, business
- * profile, modules and services and instantiate the contract-validated pages.
+ * The caps on the business's live sites (soft-deleted excluded), read
+ * without writing: what a new site's write refuses on, said before it
+ * (an AI app's card). `metered` also asks the plan's `sites` row, which
+ * the write itself counts on its transaction (`writeSiteFromTemplate`).
  */
-export async function planSiteFromTemplate(
+export async function assertSiteCaps(
     ctx: OrganizationContext,
-    dto: SiteRequest,
     entitlements: Pick<EntitlementService, "check">,
-): Promise<SitePlan> {
-    authorize(ctx, "site:create");
-
+    { metered = false }: { metered?: boolean } = {},
+): Promise<void> {
     // Caps on the org's live sites (soft-deleted excluded). The product's
     // comes first, whatever the plan says: upgrading would not help, so it
     // is a 409 in plain words, not "upgrade to add more". Then the plan's:
@@ -264,6 +265,31 @@ export async function planSiteFromTemplate(
         }
         await entitlements.check(ctx.organizationId, "sites", siteCount);
     }
+    if (
+        metered &&
+        (await planMeter.enforcedRow(ctx.organizationId, "sites")) &&
+        !(await planMeter.hasRoom(ctx.organizationId, "sites"))
+    ) {
+        throw new ForbiddenException({
+            message:
+                "This business has as many websites as its plan allows, so nothing was made.",
+            details: { code: PLAN_LIMIT_REACHED },
+        });
+    }
+}
+
+/**
+ * Authorize `site:create`, enforce the caps, resolve the template (the one
+ * asked for, else the latest of the kind's), load the org's name, business
+ * profile, modules and services and instantiate the contract-validated pages.
+ */
+export async function planSiteFromTemplate(
+    ctx: OrganizationContext,
+    dto: SiteRequest,
+    entitlements: Pick<EntitlementService, "check">,
+): Promise<SitePlan> {
+    authorize(ctx, "site:create");
+    await assertSiteCaps(ctx, entitlements);
 
     // The kind picks a default only; an explicit choice always wins.
     const templateId =

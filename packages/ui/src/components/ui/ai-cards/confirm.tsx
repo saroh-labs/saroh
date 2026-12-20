@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { cn } from "../../../lib/utils";
 import { Button } from "../button";
+import { CopyButton } from "../copy-button";
 import { Input } from "../input";
 import {
     AiActions,
@@ -15,6 +16,7 @@ import {
     AiFootnote,
     AiMuted,
     AiPill,
+    AiStatusLine,
     AiTick,
     linkClass,
     PlainLink,
@@ -131,6 +133,51 @@ export function draftFacts(card: AiDraftData, skip?: ReadonlySet<string>) {
         });
 }
 
+/**
+ * A confirmed draft's receipt line: what its write said it did ("Sent 0
+ * reminders by email. 2 were reminded lately…"), never fixed words for
+ * what may not have happened; a draft from before outcomes were kept
+ * falls back to the action's word.
+ */
+export function receiptTitle(card: AiDraftData, done: string): string {
+    return card.outcome?.words ?? `${done} · ${card.targetName}`;
+}
+
+/** The values a write gave back, as receipt rows: a link to copy, a status. */
+export function outcomeFacts(card: AiDraftData) {
+    return (card.outcome?.values ?? []).map((v) => ({
+        label: v.label,
+        value:
+            v.kind === "link" && v.value.startsWith("https://") ? (
+                <span className="flex flex-col items-start gap-1.5">
+                    <span className="select-all font-mono text-xs [overflow-wrap:anywhere]">
+                        {v.value}
+                    </span>
+                    <CopyButton value={v.value} />
+                </span>
+            ) : (
+                v.value
+            ),
+    }));
+}
+
+/** Saving: the write is running (this Confirm's, or another's). */
+export function DraftSaving() {
+    return <AiStatusLine steps={[{ words: "Saving…", done: false }]} />;
+}
+
+/** Why a confirmed draft's write failed, and whether it can go again. */
+export function DraftFailedNotice({ card }: { card: AiDraftData }) {
+    return (
+        <p
+            role="alert"
+            className="m-0 rounded-lg bg-destructive-subtle px-3 py-2 text-[13px] text-destructive-subtle-foreground"
+        >
+            {card.outcome?.words ?? "This didn't save."}
+        </p>
+    );
+}
+
 /** A draft's new values in one line, for a receipt or a plan row. */
 export function draftSummary(card: AiDraftData): string {
     return card.fields
@@ -196,8 +243,9 @@ export function DraftConfirmCard({
               now().getTime() < Date.parse(card.expiresAt);
         return (
             <ReceiptCard
-                title={`${words.done} · ${card.targetName}`}
-                details={draftSummary(card)}
+                title={receiptTitle(card, words.done)}
+                details={card.outcome ? null : draftSummary(card)}
+                facts={outcomeFacts(card)}
                 actions={
                     <>
                         {canUndo && onUndo ? (
@@ -227,19 +275,28 @@ export function DraftConfirmCard({
             />
         );
     }
-    const open = card.status === "drafted";
+    const saving = busy || card.status === "saving";
+    const failed = card.status === "failed";
+    const retry = failed && !!card.outcome?.canRetry;
+    const open = card.status === "drafted" || retry;
     const refused = card.status === "refused" ? card.refusal : null;
     const missing = new Set(card.missing.map((m) => m.field));
     const ready = card.missing.every((m) => (typed[m.field] ?? "").trim());
     return (
         <ConfirmCard
             title={`${words.tag} · ${card.targetName}`}
-            state={card.status === "expired" ? "No longer open" : words.state}
-            tone={refused ? "error" : "draft"}
-            note={open ? card.note : null}
-            footnote={open ? NOTHING_SAVED : null}
+            state={draftState(card, words.state, saving)}
+            tone={refused || failed ? "error" : "draft"}
+            note={card.status === "drafted" && !saving ? card.note : null}
+            footnote={
+                card.status === "drafted" && !saving ? NOTHING_SAVED : null
+            }
             notice={
-                refused ? (
+                saving ? (
+                    <DraftSaving />
+                ) : failed ? (
+                    <DraftFailedNotice card={card} />
+                ) : refused ? (
                     <p
                         role="alert"
                         className="m-0 rounded-lg bg-warning-subtle px-3 py-2 text-[13px] text-warning-subtle-foreground"
@@ -249,25 +306,26 @@ export function DraftConfirmCard({
                 ) : null
             }
             actions={
-                open || refused ? (
+                open || refused || saving ? (
                     <>
-                        {open ? (
+                        {open || saving ? (
                             <Button
                                 type="button"
                                 size="sm"
                                 onClick={() => onConfirm(typed)}
                                 disabled={
-                                    busy || !ready || !!card.checks?.length
+                                    saving || !ready || !!card.checks?.length
                                 }
-                                aria-busy={busy}
+                                aria-busy={saving}
                             >
-                                {words.confirm}
+                                {retry ? "Try again" : words.confirm}
                             </Button>
                         ) : null}
                         <Button
                             type="button"
                             variant="ghost"
                             size="sm"
+                            disabled={saving}
                             onClick={() => {
                                 setCancelled(true);
                                 onCancel?.();
@@ -309,6 +367,23 @@ export function DraftConfirmCard({
             ) : null}
         </ConfirmCard>
     );
+}
+
+/** A draft card's state in words, said beside its title. */
+export function draftState(
+    card: AiDraftData,
+    waiting: string,
+    saving = false,
+): string {
+    if (saving || card.status === "saving") return "Saving";
+    switch (card.status) {
+        case "expired":
+            return "No longer open";
+        case "failed":
+            return "Didn't save";
+        default:
+            return waiting;
+    }
 }
 
 /** One row of a plan (AI-Plan board). */

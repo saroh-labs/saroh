@@ -6,7 +6,12 @@ import type {
     AskAiDraftResult,
 } from "@saroh/api-contract";
 import type { PlanItem } from "@saroh/ui/ai-cards";
-import { draftSummary, draftWords, PlanCard } from "@saroh/ui/ai-cards";
+import {
+    draftSummary,
+    draftWords,
+    PlanCard,
+    receiptTitle,
+} from "@saroh/ui/ai-cards";
 import { Button } from "@saroh/ui/button";
 import {
     BadgeCheck,
@@ -79,11 +84,12 @@ const ready = (r: Row) =>
     r.card.kind !== "image";
 
 function statusOf(r: Row): PlanItem["status"] {
-    if (r.running) return "running";
+    if (r.running || r.card.status === "saving") return "running";
     const outcome = r.result?.outcome;
     if (outcome === "done" || outcome === "added") return "done";
     if (!r.result && r.card.status === "confirmed") return "done";
     if (outcome === "refused" || r.card.status === "refused") return "failed";
+    if (outcome === "failed" || r.card.status === "failed") return "failed";
     if (r.card.status === "expired") return "failed";
     return ready(r) ? "ready" : "needs";
 }
@@ -178,12 +184,13 @@ export function DraftPlan({
                 icon: ICON[r.card.kind],
                 title:
                     status === "done"
-                        ? `${words.done} · ${r.card.targetName}`
+                        ? receiptTitle(r.card, words.done)
                         : `${words.tag} · ${r.card.targetName}`,
                 detail:
                     status === "running"
                         ? "Saving…"
-                        : r.card.kind === "blog_post"
+                        : r.card.kind === "blog_post" ||
+                            (status === "done" && r.card.outcome)
                           ? null
                           : draftSummary(r.card),
                 status,

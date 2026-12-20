@@ -8,7 +8,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 
 import type { Payload } from "./app";
-import { appUrl, CardsApp, payloadOf } from "./app";
+import { appUrl, CardsApp, imageUrl, payloadOf } from "./app";
 import type { Host } from "./bridge";
 import { connect } from "./bridge";
 
@@ -70,6 +70,19 @@ describe("payloadOf", () => {
         expect(bad("http://app.saroh.in")).toBeNull();
         expect(bad("https://app.saroh.in/x")).toBeNull();
         expect(bad("javascript:alert(1)")).toBeNull();
+    });
+
+    it("draws a picture only from Saroh's media origins, over https", () => {
+        const media = ["https://media.saroh.in"];
+        expect(imageUrl(media, "https://media.saroh.in/p/1.webp")).toBe(
+            "https://media.saroh.in/p/1.webp",
+        );
+        expect(imageUrl(media, "http://media.saroh.in/p/1.webp")).toBeNull();
+        expect(imageUrl(media, "https://evil.example.com/p.webp")).toBeNull();
+        expect(imageUrl(media, "javascript:alert(1)")).toBeNull();
+        expect(
+            imageUrl(undefined, "https://media.saroh.in/p/1.webp"),
+        ).toBeNull();
     });
 
     it("links only to the app's own routes", () => {

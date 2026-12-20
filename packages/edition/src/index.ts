@@ -49,6 +49,12 @@ export interface EditionProfile {
     /** Whether people can sign in to Saroh with a phone (each code costs money). */
     phoneSignIn: boolean;
     /**
+     * Whether Saroh names WhatsApp to the business as a way to reach a
+     * customer (a reminder to share on it). Global is email only (owner,
+     * 7 Nov 2026), so its words never say WhatsApp.
+     */
+    whatsappWords: boolean;
+    /**
      * Whether the sign-in pages offer Google. Off for Global from 2 Dec
      * 2026, back on 4 Dec once saroh.tech was added to the Google client
      * (DEC-286); the keys are one pair for both editions, so the edition
@@ -118,6 +124,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         sarohBilling: true,
         sarohPlanMoney: { currency: "INR", tax: "gst" },
         phoneSignIn: true,
+        whatsappWords: true,
         googleSignIn: true,
         ownMediaBucket: false,
         struckPrice: "mrp",
@@ -147,6 +154,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
         sarohBilling: false,
         sarohPlanMoney: { currency: "USD", tax: "none" },
         phoneSignIn: false,
+        whatsappWords: false,
         googleSignIn: true,
         ownMediaBucket: true,
         struckPrice: "original-price",

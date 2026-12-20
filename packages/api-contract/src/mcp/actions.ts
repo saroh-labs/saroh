@@ -13,8 +13,6 @@ const ymd = z
     .regex(/^\d{4}-\d{2}-\d{2}$/, "a date as YYYY-MM-DD")
     .describe("A day as YYYY-MM-DD, in the business's time zone.");
 
-const done = z.object({ done: z.string() });
-
 /** Remind about unpaid bills (Top 1): the email ones go; the rest are said. */
 export const sendPaymentRemindersTool = {
     input: z
@@ -31,6 +29,8 @@ export const sendPaymentRemindersTool = {
     output: z.object({
         sent: z.number(),
         not_sent: z.number(),
+        /** Of not_sent: reminded lately, so they wait (one a day). */
+        waiting: z.number(),
     }),
 };
 
@@ -81,7 +81,11 @@ export const inviteTeamMemberTool = {
             email: z.email().max(254),
         })
         .strict(),
-    output: done,
+    output: z.object({
+        done: z.string(),
+        /** Whether the invitation's email left: sent, or not_sent (send it again from Team). */
+        email: z.enum(["sent", "not_sent"]),
+    }),
 };
 
 /** Add a customer to a membership plan (Add members, DEC-308). */

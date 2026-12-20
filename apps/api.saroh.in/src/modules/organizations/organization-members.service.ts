@@ -449,7 +449,9 @@ export class OrganizationMembersService {
             select: { name: true, edition: true },
         });
 
-        await sendOrganizationInvitationEmail(
+        // Whether its email left: the invitation stands either way, and
+        // Team's Send again sends it.
+        const emailed = await sendOrganizationInvitationEmail(
             dto.email,
             `${appBase(organization?.edition)}/join/${token}`,
             organization?.name ?? "a business on Saroh",
@@ -478,6 +480,7 @@ export class OrganizationMembersService {
             ...invitation,
             role: toRole(invitation.role),
             roleKey: invitation.role,
+            emailed,
         };
     }
 

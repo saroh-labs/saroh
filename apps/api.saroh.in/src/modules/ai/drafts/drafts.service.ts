@@ -12,11 +12,12 @@ import type {
     AskAiDraftCard,
     AskAiDraftContent,
     AskAiDraftField,
+    AskAiDraftOutcome,
     AskAiDraftRefusal,
     AskAiDraftResult,
     AskAiHandOff,
 } from "@saroh/api-contract";
-import type { AskAiDraft, AskAiDraftStatus } from "@saroh/database";
+import type { AskAiDraft, AskAiDraftStatus, Prisma } from "@saroh/database";
 import { outsideOrgContext, prisma, runInOrgContext } from "@saroh/database";
 import { DateTime } from "luxon";
 
@@ -28,13 +29,20 @@ import {
 import { BookingsService } from "../../bookings/bookings.service";
 import { businessTimezone } from "../../bookings/staff-availability";
 import { McpActivityService } from "../../mcp/activity.service";
-import type { DraftPreview, McpCall, McpTool } from "../../mcp/tool-registry";
+import type {
+    DraftOutcomeParts,
+    DraftPreview,
+    McpCall,
+    McpCallResult,
+    McpTool,
+} from "../../mcp/tool-registry";
 import {
     McpToolRegistry,
     messageOf,
     parseInProcess,
     ToolError,
     toolError,
+    UNFINISHED,
 } from "../../mcp/tool-registry";
 import { markdownToHtml } from "../../mcp/tools/blog.tools";
 import { siteIdOf } from "../../mcp/tools/site.tools";
@@ -44,7 +52,7 @@ import { assertWorkspaceWrite } from "../../organizations/organization-lifecycle
 import { sanitizeRichHtml } from "../../sites/sanitize";
 import type { AskAiRefusal } from "../access/ask-ai-access";
 import { AskAiAccess } from "../access/ask-ai-access";
-import { openDraftBody, sealDraftBody } from "../history/sealing";
+import { sealDraftBody } from "../history/sealing";
 import {
     AiSettingNotConfiguredError,
     AiSettingsService,
@@ -56,6 +64,8 @@ import { DRAFT_SPECS, labelOf } from "./draft-targets";
 import type { Fact } from "./fact-checks";
 import { basedOnFor, checksFor, givenFacts, unconfirmed } from "./fact-checks";
 import { SITE_DRAFT_SPECS } from "./site-draft-targets";
+import type { DraftRowRef } from "./stored-cards";
+import { bindingOf, openRow, STATUS } from "./stored-cards";
 
 /** A create's request_id while it is only drafted (rolled back, so never kept). */
 const DRAFTING = "ask-ai-draft";
@@ -73,19 +83,33 @@ interface DraftBody {
     eventId?: string;
     /** After Confirm of several orders' steps: each order's step, by order. */
     eventIds?: Record<string, string>;
+    /** Confirmed or failed: what Confirm answered, answered again to a second one. */
+    result?: AskAiDraftResult;
 }
+
+/**
+ * A draft's life (DEC-308 draft states), stored on its row:
+ * DRAFTED (waiting) → SAVING (one Confirm took it, in one conditional
+ * update) → CONFIRMED (done) | FAILED (the write threw; `canRetry` when
+ * nothing was written). Also EXPIRED (past its day), REFUSED (role,
+ * scope, changed since, a limit), UNDONE and HANDED_OFF. Only a waiting
+ * draft, or a failed one with nothing written, can be taken.
+ */
+const TAKEABLE: Prisma.AskAiDraftWhereInput = {
+    OR: [{ status: "DRAFTED" }, { status: "FAILED", canRetry: true }],
+};
+
+const takeable = (row: Pick<AskAiDraft, "status" | "canRetry">) =>
+    row.status === "DRAFTED" || (row.status === "FAILED" && row.canRetry);
+
+/**
+ * A SAVING draft older than this lost its run (the process stopped): it
+ * is failed, not retried, as Saroh can't tell whether its write went.
+ */
+export const SAVING_LOST_MS = 10 * 60 * 1000;
 
 const asBusiness = <T>(organizationId: string, fn: () => Promise<T>) =>
     outsideOrgContext(() => runInOrgContext(organizationId, fn));
-
-const STATUS: Record<AskAiDraftStatus, AskAiDraftCard["status"]> = {
-    DRAFTED: "drafted",
-    CONFIRMED: "confirmed",
-    UNDONE: "undone",
-    EXPIRED: "expired",
-    REFUSED: "refused",
-    HANDED_OFF: "handed_off",
-};
 
 /** Why a draft can't be acted on, in the card's words; null when it can. */
 function entryWords(refusal: AskAiRefusal): string {
@@ -327,20 +351,20 @@ export class DraftsService {
         gateOf: (tool: McpTool) => Promise<McpCall | string>,
     ): Promise<AskAiDraftResult> {
         const org = row.organizationId;
-        if (row.status !== "DRAFTED") {
-            return refusedResult(kept.card, row.status, alreadyWords(row));
-        }
+        if (!takeable(row)) return this.answered(row, kept);
         if (Date.now() >= row.expiresAt.getTime()) {
-            await this.move(row, "DRAFTED", { status: "EXPIRED" });
+            await this.move(row, TAKEABLE, { status: "EXPIRED" });
             return refusedResult(
                 kept.card,
                 "EXPIRED",
                 "This draft was for an earlier day, so nothing was saved. Ask again to draft it fresh.",
             );
         }
+        // The person's role, the app's scope or Ask AI's switch said no:
+        // refused, and stored so a reload shows why.
         const gate = await gateOf(tool);
         if (typeof gate === "string") {
-            return refusedResult(kept.card, row.status, gate);
+            return this.refuse(row, kept, "other", gate);
         }
         const asker = gate;
         const fill = filled(tool, kept.card, body);
@@ -423,34 +447,13 @@ export class DraftsService {
         }
 
         // One Confirm wins; a second, or one racing it, finds it taken.
-        const confirmedAt = new Date();
-        if (
-            !(await this.move(row, "DRAFTED", {
-                status: "CONFIRMED",
-                confirmedAt,
-            }))
-        ) {
-            const now = await this.reload(row);
-            return refusedResult(kept.card, now.status, alreadyWords(now));
-        }
+        if (!(await this.take(row)))
+            return this.answered(await this.reload(row));
         const create = !spec.targetOf;
         const save = create ? { ...input, request_id: savedAs(row.id) } : input;
         const result = await this.registry.callInProcess(tool, save, asker);
-        if ("isError" in result) {
-            const words = plainWords(textOf(result).output);
-            await this.move(row, "CONFIRMED", {
-                status: "REFUSED",
-                refusal: "other",
-            });
-            return refusedResult(
-                {
-                    ...kept.card,
-                    refusal: { reason: "other", words, existingId: null },
-                },
-                "REFUSED",
-                words,
-            );
-        }
+        // A create saves under the draft's request id: tried again, never twice.
+        if ("isError" in result) return this.fail(row, kept, result, create);
         const data =
             "structuredContent" in result ? result.structuredContent : {};
         const madeId = create ? spec.madeOf?.(data) : targetId;
@@ -465,46 +468,50 @@ export class DraftsService {
             row.tool === "update_orders_status" && madeId
                 ? await this.lastSteps(org, madeId.split(","))
                 : undefined;
+        const targetName = applied?.name ?? kept.card.targetName;
+        const words = create
+            ? [
+                  `${row.tool === "create_booking" ? "Booked" : "Added"} ${targetName}.`,
+                  spec.addedNote,
+              ]
+                  .filter(Boolean)
+                  .join(" ")
+            : (spec.doneWords ?? "Done.");
         const card: AskAiDraftCard = {
             ...kept.card,
             status: "confirmed",
             targetId: madeId ?? null,
-            targetName: applied?.name ?? kept.card.targetName,
+            targetName,
+            outcome: outcomeOf({ words }),
         };
-        await asBusiness(org, () =>
-            prisma.askAiDraft.update({
-                where: { id: row.id },
-                data: {
-                    targetId: madeId ?? null,
-                    targetUpdatedAt: applied?.updatedAt
-                        ? new Date(applied.updatedAt)
-                        : null,
-                    ...sealed(row, {
-                        ...kept,
-                        input: save,
-                        card,
-                        applied,
-                        ...(eventId ? { eventId } : {}),
-                        ...(eventIds ? { eventIds } : {}),
-                    }),
+        return this.finish(
+            row,
+            {
+                ...kept,
+                input: save,
+                card,
+                applied,
+                ...(eventId ? { eventId } : {}),
+                ...(eventIds ? { eventIds } : {}),
+                result: {
+                    outcome: create ? "added" : "done",
+                    card,
+                    words,
+                    // A create has no Undo, but a booking, which can be called off (AF 4).
+                    canUndo: !!spec.undo,
+                    open:
+                        create && madeId
+                            ? { kind: spec.kind, id: madeId }
+                            : null,
                 },
-            }),
+            },
+            {
+                targetId: madeId ?? null,
+                targetUpdatedAt: applied?.updatedAt
+                    ? new Date(applied.updatedAt)
+                    : null,
+            },
         );
-        return {
-            outcome: create ? "added" : "done",
-            card,
-            words: create
-                ? [
-                      `${row.tool === "create_booking" ? "Booked" : "Added"} ${card.targetName}.`,
-                      spec.addedNote,
-                  ]
-                      .filter(Boolean)
-                      .join(" ")
-                : (spec.doneWords ?? "Done."),
-            // A create has no Undo, but a booking, which can be called off (AF 4).
-            canUndo: !!spec.undo,
-            open: create && madeId ? { kind: spec.kind, id: madeId } : null,
-        };
     }
 
     /** Undo a confirmed edit through its inverse, while untouched and on the same day. */
@@ -666,6 +673,7 @@ export class DraftsService {
     ): Promise<AskAiDraftResult> {
         const { row, kept, tool } = await this.find(ctx, draftId);
         const org = ctx.organizationId;
+        if (row.status === "SAVING") return this.answered(row, kept);
         if (
             row.status === "CONFIRMED" ||
             row.status === "UNDONE" ||
@@ -1068,45 +1076,163 @@ export class DraftsService {
         ) {
             return this.refuse(row, kept, "changed", CHANGED);
         }
-        if (
-            !(await this.move(row, "DRAFTED", {
-                status: "CONFIRMED",
-                confirmedAt: new Date(),
-            }))
-        ) {
-            const now = await this.reload(row);
-            return refusedResult(kept.card, now.status, alreadyWords(now));
-        }
+        if (!(await this.take(row)))
+            return this.answered(await this.reload(row));
         const result = await this.registry.callInProcess(tool, input, asker);
-        if ("isError" in result) {
-            const words = plainWords(textOf(result).output);
-            await this.move(row, "CONFIRMED", {
-                status: "REFUSED",
-                refusal: "other",
-            });
-            return refusedResult(
-                {
-                    ...kept.card,
-                    refusal: { reason: "other", words, existingId: null },
-                },
-                "REFUSED",
-                words,
-            );
-        }
-        const card: AskAiDraftCard = { ...kept.card, status: "confirmed" };
+        if ("isError" in result) return this.fail(row, kept, result, false);
+        const data =
+            "structuredContent" in result ? result.structuredContent : {};
+        const outcome = outcomeOf(
+            tool.draft?.outcome?.(data, asker) ?? {
+                words: tool.draft?.doneWords ?? "Done.",
+            },
+        );
+        const card: AskAiDraftCard = {
+            ...kept.card,
+            status: "confirmed",
+            outcome,
+        };
+        return this.finish(row, {
+            ...kept,
+            input,
+            card,
+            result: {
+                outcome: "done",
+                card,
+                words: outcome.words,
+                canUndo: false,
+                open: null,
+            },
+        });
+    }
+
+    /** Takes a waiting (or failed, nothing written) draft for one Confirm. */
+    private take(row: AskAiDraft): Promise<boolean> {
+        return this.move(row, TAKEABLE, {
+            status: "SAVING",
+            confirmedAt: new Date(),
+            canRetry: false,
+        });
+    }
+
+    /** The write went through: CONFIRMED, with what it did, in one update. */
+    private async finish(
+        row: AskAiDraft,
+        body: DraftBody & { result: AskAiDraftResult },
+        extra: { targetId?: string | null; targetUpdatedAt?: Date | null } = {},
+    ): Promise<AskAiDraftResult> {
         await asBusiness(row.organizationId, () =>
-            prisma.askAiDraft.update({
-                where: { id: row.id },
-                data: sealed(row, { ...kept, input, card }),
+            prisma.askAiDraft.updateMany({
+                where: { id: row.id, status: "SAVING" },
+                data: { status: "CONFIRMED", ...extra, ...sealed(row, body) },
             }),
         );
-        return {
-            outcome: "done",
+        return body.result;
+    }
+
+    /**
+     * The write threw: FAILED, with its plain words. Confirm may take it
+     * again only when nothing was written: the tool refused (it checks
+     * before it writes), or a create that saves once under its request id.
+     */
+    private async fail(
+        row: AskAiDraft,
+        kept: DraftBody,
+        result: McpCallResult,
+        once: boolean,
+    ): Promise<AskAiDraftResult> {
+        const said = textOf(result).output;
+        const unfinished = said.startsWith(UNFINISHED);
+        const canRetry = once || !unfinished;
+        const words = unfinished
+            ? canRetry
+                ? `${UNFINISHED} Nothing was saved twice: you can confirm it again.`
+                : `${UNFINISHED} Saroh can't tell whether any of it went through, so check in the Saroh app before you try again.`
+            : `${plainWords(said)} Nothing was saved, so you can confirm it again once that's fixed.`;
+        const card: AskAiDraftCard = {
+            ...kept.card,
+            status: "failed",
+            outcome: outcomeOf({ words }, canRetry),
+        };
+        const answer: AskAiDraftResult = {
+            outcome: "failed",
             card,
-            words: tool.draft?.doneWords ?? "Done.",
+            words,
             canUndo: false,
             open: null,
         };
+        await asBusiness(row.organizationId, () =>
+            prisma.askAiDraft.updateMany({
+                where: { id: row.id, status: "SAVING" },
+                data: {
+                    status: "FAILED",
+                    canRetry,
+                    refusal: "other",
+                    ...sealed(row, { ...kept, card, result: answer }),
+                },
+            }),
+        );
+        return answer;
+    }
+
+    /**
+     * What a draft that can't be taken answers: a confirmed or failed
+     * one, what its Confirm answered (never run again); one saving now,
+     * that it is (or, lost past {@link SAVING_LOST_MS}, failed); any other,
+     * why not.
+     */
+    private async answered(
+        row: AskAiDraft,
+        known?: DraftBody,
+    ): Promise<AskAiDraftResult> {
+        const kept = known ?? openRow<DraftBody>(row);
+        if (row.status === "SAVING") {
+            const since = row.confirmedAt?.getTime() ?? 0;
+            if (Date.now() - since < SAVING_LOST_MS) {
+                return {
+                    outcome: "saving",
+                    card: { ...kept.card, status: "saving" },
+                    words: "Saroh is saving this now.",
+                    canUndo: false,
+                    open: null,
+                };
+            }
+            const words =
+                "Saroh lost track of this while saving it and can't tell whether it went through. Check in the Saroh app before you do it again.";
+            const card: AskAiDraftCard = {
+                ...kept.card,
+                status: "failed",
+                outcome: outcomeOf({ words }, false),
+            };
+            const answer: AskAiDraftResult = {
+                outcome: "failed",
+                card,
+                words,
+                canUndo: false,
+                open: null,
+            };
+            await asBusiness(row.organizationId, () =>
+                prisma.askAiDraft.updateMany({
+                    where: { id: row.id, status: "SAVING" },
+                    data: {
+                        status: "FAILED",
+                        canRetry: false,
+                        refusal: "other",
+                        ...sealed(row, { ...kept, card, result: answer }),
+                    },
+                }),
+            );
+            return answer;
+        }
+        // Asked again: the stored answer, said to be one already given.
+        if (kept.result && row.status === "CONFIRMED") {
+            return {
+                ...kept.result,
+                words: `This was already saved. ${kept.result.words}`,
+            };
+        }
+        if (kept.result && row.status === "FAILED") return kept.result;
+        return refusedResult(kept.card, row.status, alreadyWords(row));
     }
 
     /** The asker's own draft in the business they have open; any other is a 404. */
@@ -1131,14 +1257,7 @@ export class DraftsService {
         if (!row || !tool || !spec) {
             throw new NotFoundException("That draft isn't here");
         }
-        const kept = openDraftBody<DraftBody>(
-            {
-                ciphertext: row.bodyCiphertext,
-                iv: row.bodyIv,
-                authTag: row.bodyAuthTag,
-            },
-            bindingOf(row),
-        );
+        const kept = openRow<DraftBody>(row);
         return { row, kept, spec, tool };
     }
 
@@ -1151,12 +1270,16 @@ export class DraftsService {
     /** Moves a draft on only from `from`: true when this call moved it. */
     private async move(
         row: AskAiDraft,
-        from: AskAiDraftStatus,
+        from: AskAiDraftStatus | Prisma.AskAiDraftWhereInput,
         data: {
             status: AskAiDraftStatus;
             refusal?: string;
             confirmedAt?: Date;
             undoneAt?: Date | null;
+            canRetry?: boolean;
+            bodyCiphertext?: string;
+            bodyIv?: string;
+            bodyAuthTag?: string;
         },
     ): Promise<boolean> {
         const done = await asBusiness(row.organizationId, () =>
@@ -1164,7 +1287,7 @@ export class DraftsService {
                 where: {
                     id: row.id,
                     organizationId: row.organizationId,
-                    status: from,
+                    ...(typeof from === "string" ? { status: from } : from),
                 },
                 data,
             }),
@@ -1172,7 +1295,10 @@ export class DraftsService {
         return done.count === 1;
     }
 
-    /** Refuses a drafted draft for good (Draft again can try once more). */
+    /**
+     * Refuses a waiting draft for good (Draft again can try once more), its
+     * words kept on the card so a reload says why.
+     */
     private async refuse(
         row: AskAiDraft,
         kept: DraftBody,
@@ -1180,13 +1306,17 @@ export class DraftsService {
         words: string,
         existingId: string | null = null,
     ): Promise<AskAiDraftResult> {
-        await this.move(row, "DRAFTED", { status: "REFUSED", refusal: reason });
-        return refusedResult(
-            { ...kept.card, refusal: { reason, words, existingId } },
-            "REFUSED",
-            words,
-            reason,
-        );
+        const card: AskAiDraftCard = {
+            ...kept.card,
+            status: "refused",
+            refusal: { reason, words, existingId },
+        };
+        await this.move(row, TAKEABLE, {
+            status: "REFUSED",
+            refusal: reason,
+            ...sealed(row, { ...kept, card }),
+        });
+        return refusedResult(card, "REFUSED", words, reason);
     }
 
     /** Each order's last kitchen step, for an Undo of several (AF 8). */
@@ -1272,19 +1402,17 @@ export function specOf(tool: McpTool): DraftSpec | undefined {
 const CHANGED =
     "It has changed since this was drafted, so nothing was saved. Draft it again to see it as it is now.";
 
-interface DraftRowRef {
-    id: string;
-    organizationId: string;
-    conversationId: string | null;
-    connectionId?: string | null;
-}
-
-/** What a draft's seal is bound to: its conversation, or an AI app's connection. */
-function bindingOf(row: DraftRowRef) {
+/** A write's outcome as the card keeps it. */
+function outcomeOf(
+    parts: DraftOutcomeParts,
+    canRetry = false,
+): AskAiDraftOutcome {
     return {
-        organizationId: row.organizationId,
-        conversationId: row.conversationId ?? `mcp:${row.connectionId ?? ""}`,
-        rowId: row.id,
+        words: parts.words,
+        sent: parts.sent ?? null,
+        skipped: parts.skipped ?? null,
+        values: parts.values ?? [],
+        canRetry,
     };
 }
 
@@ -1451,6 +1579,10 @@ function alreadyWords(row: AskAiDraft): string {
     switch (row.status) {
         case "CONFIRMED":
             return "This was already saved.";
+        case "SAVING":
+            return "Saroh is saving this now.";
+        case "FAILED":
+            return "This didn't save. Draft it again to try it fresh.";
         case "UNDONE":
             return "This was saved and then undone.";
         case "EXPIRED":

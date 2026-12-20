@@ -6,7 +6,12 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import type { OrgAction } from "../organizations/organization-policy";
 import { allows } from "../organizations/organization-policy";
 import type { HomeRankedNeed } from "./home-cards-model";
-import { HOME_DAILY_CAP, homeWorker, tooManyToday } from "./home-snooze";
+import {
+    HOME_DAILY_CAP,
+    homeWorker,
+    lockHomeDay,
+    tooManyToday,
+} from "./home-snooze";
 
 /*
  * Done today (DEC-307): "N of M done today", and the list under it. Each
@@ -120,32 +125,52 @@ export async function recordDone(
         day,
     };
     const where = { organizationId_userId_needId_action_day: key };
-    const today = await prisma.homeDone.count({
-        where: { organizationId: ctx.organizationId, userId, day },
-    });
-    if (
-        today >= HOME_DAILY_CAP &&
-        !(await prisma.homeDone.findUnique({ where, select: { id: true } }))
-    ) {
-        throw tooManyToday();
-    }
-    const row = await prisma.homeDone.upsert({
-        where,
-        create: { ...key, recordId: input.recordId, label: input.label },
-        update: {},
-        select: DONE_SELECT,
+    const row = await prisma.$transaction(async (tx) => {
+        // One count-and-write at a time for this person's day: two at
+        // once can't both take the last place under the cap.
+        await lockHomeDay(tx, "done", ctx.organizationId, userId, day);
+        const there = await tx.homeDone.findUnique({
+            where,
+            select: { id: true },
+        });
+        // Every row the day wrote counts, undone ones too: Undo never
+        // frees room.
+        if (
+            !there &&
+            (await tx.homeDone.count({
+                where: { organizationId: ctx.organizationId, userId, day },
+            })) >= HOME_DAILY_CAP
+        ) {
+            throw tooManyToday();
+        }
+        // Done again after an Undo the same day: the same row, back on.
+        return tx.homeDone.upsert({
+            where,
+            create: { ...key, recordId: input.recordId, label: input.label },
+            update: { undoneAt: null },
+            select: DONE_SELECT,
+        });
     });
     return itemOf(row);
 }
 
-/** Take one of your own off again (it was undone). Another's is a 404. */
+/**
+ * Take one of your own off again (it was undone). Another's is a 404. The
+ * row stays, marked, so it still counts toward the day's cap.
+ */
 export async function removeDone(
     ctx: OrganizationContext,
     id: string,
 ): Promise<void> {
     const userId = homeWorker(ctx);
-    const { count } = await prisma.homeDone.deleteMany({
-        where: { id, organizationId: ctx.organizationId, userId },
+    const { count } = await prisma.homeDone.updateMany({
+        where: {
+            id,
+            organizationId: ctx.organizationId,
+            userId,
+            undoneAt: null,
+        },
+        data: { undoneAt: new Date() },
     });
     if (count === 0) throw new NotFoundException("Not found");
 }
@@ -162,6 +187,7 @@ export async function readDoneToday(
             organizationId,
             userId,
             day: businessDay(clock.now, clock.zone),
+            undoneAt: null,
         },
         orderBy: [{ doneAt: "desc" }, { id: "desc" }],
         take: DONE_LIST_LIMIT,

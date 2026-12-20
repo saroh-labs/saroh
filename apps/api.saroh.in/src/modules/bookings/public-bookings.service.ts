@@ -10,6 +10,7 @@ import {
 import type { Booking, Service } from "@saroh/database";
 import { Prisma, prisma } from "@saroh/database";
 
+import { mailboxKey } from "../../common/mailbox-key";
 import { prismaErrorCode } from "../../common/prisma-errors";
 import { ActivationEvents } from "../analytics/activation-events";
 import { notTakingOrders } from "../billing/paused-errors";
@@ -147,6 +148,19 @@ export interface PublicHold {
  */
 const RACE_REREAD_MS = [20, 80, 200] as const;
 
+/**
+ * Public bookings one mailbox may be sent in a day, across businesses: a
+ * guard against filling a stranger's inbox, not a plan limit.
+ */
+export const BOOKINGS_PER_MAILBOX_A_DAY = 20;
+
+/** Every booking-page limit's refusal, in the same words. */
+const tooManyBookings = () =>
+    new HttpException(
+        "Too many booking attempts. Please slow down and try again shortly",
+        429,
+    );
+
 @Injectable()
 export class PublicBookingsService {
     /**
@@ -163,6 +177,13 @@ export class PublicBookingsService {
         @Optional() private readonly activation?: ActivationEvents,
         // Closes a let-go hold's open intent at its provider (DEC-208).
         @Optional() private readonly payments?: PaymentsService,
+        // Bookings one booker's mailbox gets a day (D2); tests pass their own.
+        @Optional()
+        private readonly mailboxLimiter: WindowLimiter = new SharedRateLimiter(
+            "booking-mailbox",
+            BOOKINGS_PER_MAILBOX_A_DAY,
+            24 * 60 * 60 * 1000,
+        ),
     ) {}
 
     /**
@@ -635,12 +656,7 @@ export class PublicBookingsService {
             const allowed = await this.rateLimiter.take(
                 `${serviceId}:${ipHash}`,
             );
-            if (!allowed) {
-                throw new HttpException(
-                    "Too many booking attempts. Please slow down and try again shortly",
-                    429,
-                );
-            }
+            if (!allowed) throw tooManyBookings();
         }
 
         // 4. Idempotency pre-check — replay an existing booking unchanged, but
@@ -648,6 +664,18 @@ export class PublicBookingsService {
         //    else's booking (or its meeting link).
         const existing = await bookingByKey(serviceId, input);
         if (existing) return this.replay(existing, input, place, now);
+
+        // Per recipient, after the replay (a retry sends nothing new): each
+        // booking emails its booker, and a request may email them twice
+        // (asked, then turned down or run out), so one mailbox, however
+        // its address is written, takes only so many a day from anyone.
+        // Said as every other limit here is.
+        if (
+            input.bookerEmail &&
+            !(await this.mailboxLimiter.take(mailboxKey(input.bookerEmail)))
+        ) {
+            throw tooManyBookings();
+        }
 
         // The same person, the same session (A9): said before anything is
         // held. The reservation checks it again under its lock.

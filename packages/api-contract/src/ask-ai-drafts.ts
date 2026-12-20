@@ -54,7 +54,35 @@ export const askAiDraftField = z.object({
 });
 export type AskAiDraftField = z.infer<typeof askAiDraftField>;
 
-/** The card: every field that will change, old → new. A field not here is never saved. */
+/**
+ * What a draft's write did, kept with it and drawn from it (DEC-308
+ * draft states): the write's own words ("Sent 3. 2 were reminded
+ * lately."), its counts, and the values the person needs (a pay link to
+ * share, whether the invitation's email went). For a failed one, why,
+ * and whether Confirm may try again (only when nothing was written).
+ */
+export const askAiDraftOutcome = z.object({
+    words: z.string(),
+    sent: z.number().int().nullable(),
+    skipped: z.number().int().nullable(),
+    values: z.array(
+        z.object({
+            label: z.string(),
+            value: z.string(),
+            /** link: an https URL to open, copy or share. */
+            kind: z.enum(["link", "text"]),
+        }),
+    ),
+    canRetry: z.boolean(),
+});
+export type AskAiDraftOutcome = z.infer<typeof askAiDraftOutcome>;
+
+/**
+ * The card: every field that will change, old → new. A field not here is
+ * never saved. Its `status` is the draft's stored state: drafted (waiting
+ * for Confirm), saving (one Confirm took it; the write is running),
+ * confirmed (done), failed, expired, refused, undone, handed_off.
+ */
 export const askAiDraftCard = z.object({
     draftId: z.string(),
     tool: z.string(),
@@ -63,7 +91,9 @@ export const askAiDraftCard = z.object({
     /** handed_off: a blog post opened in the editor unsaved (owner, 14 Nov). */
     status: z.enum([
         "drafted",
+        "saving",
         "confirmed",
+        "failed",
         "undone",
         "expired",
         "refused",
@@ -104,6 +134,8 @@ export const askAiDraftCard = z.object({
         .optional(),
     /** What the suggestion is based on: "This section's words now". */
     basedOn: z.string().nullable().optional(),
+    /** Confirmed or failed: what the write did (absent on older drafts). */
+    outcome: askAiDraftOutcome.nullable().optional(),
 });
 export type AskAiDraftCard = z.infer<typeof askAiDraftCard>;
 
@@ -120,11 +152,21 @@ export type AskAiConfirmBody = z.infer<typeof askAiConfirmBody>;
 
 /**
  * What Confirm, Undo and Draft again answer: done (an edit, with Undo),
- * added (a create, with what to open), undone, drafted (a new card), or
- * refused (the card says why).
+ * added (a create, with what to open), undone, drafted (a new card),
+ * refused (the card says why), saving (another Confirm is running it) or
+ * failed (the write threw; the card's outcome says why and whether to try
+ * again). A second Confirm answers the stored outcome; it never runs again.
  */
 export const askAiDraftResult = z.object({
-    outcome: z.enum(["done", "added", "undone", "drafted", "refused"]),
+    outcome: z.enum([
+        "done",
+        "added",
+        "undone",
+        "drafted",
+        "refused",
+        "saving",
+        "failed",
+    ]),
     card: askAiDraftCard,
     /** One or two sentences for the person. */
     words: z.string(),

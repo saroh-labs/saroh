@@ -52,7 +52,11 @@ describe("MCP Apps cards (DEC-308)", () => {
             },
         ]) {
             expect(
-                mcpCardPayload.safeParse({ card, appBase: app }).success,
+                mcpCardPayload.safeParse({
+                    card,
+                    appBase: app,
+                    imageOrigins: ["https://media.saroh.in"],
+                }).success,
             ).toBe(true);
         }
         const card = { kind: "draft", data: draft };
