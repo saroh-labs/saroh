@@ -26,20 +26,26 @@ export function esc(s: string): string {
         .replace(/'/g, "&#39;");
 }
 
-/** A paragraph's words: plain text, or `{ b }` for a bold, darker run. */
-export type Words = readonly (string | { b: string })[];
+const text = esc;
+
+/** A paragraph's words: plain text, `{ b }` for a bold, darker run, `{ a, href }` for a link. */
+export type Words = readonly (
+    string | { b: string } | { a: string; href: string }
+)[];
 
 const runs = (words: Words) =>
     words
         .map((w) =>
             typeof w === "string"
-                ? esc(w)
-                : `<b style="color:${INK};font-weight:600">${esc(w.b)}</b>`,
+                ? text(w)
+                : "b" in w
+                  ? `<b style="color:${INK};font-weight:600">${text(w.b)}</b>`
+                  : `<a href="${esc(w.href)}" style="color:${INK};text-decoration:underline">${text(w.a)}</a>`,
         )
         .join("");
 
-export function heading(text: string): string {
-    return `<h1 style="margin:0 0 16px;font:600 24px/1.3 ${HEAD_FONT};letter-spacing:-.01em;color:${INK}">${esc(text)}</h1>`;
+export function heading(words: string): string {
+    return `<h1 style="margin:0 0 16px;font:600 24px/1.3 ${HEAD_FONT};letter-spacing:-.01em;color:${INK}">${text(words)}</h1>`;
 }
 
 export function para(...words: Words): string {

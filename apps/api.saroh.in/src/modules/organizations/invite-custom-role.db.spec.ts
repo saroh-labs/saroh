@@ -70,6 +70,9 @@ async function gate(run: () => unknown): Promise<"allowed" | "refused"> {
     return "allowed";
 }
 
+/** What each invite email called the role, in order (the EM2 details). */
+const invitedAs: string[] = [];
+
 /** Invite `email` at `role` as the owner, then accept it as that person. */
 async function inviteAndAccept(
     email: string,
@@ -79,6 +82,7 @@ async function inviteAndAccept(
     const send = sendOrganizationInvitationEmail as jest.Mock;
     send.mockClear();
     await members.invite(owner, { email, role } as never);
+    invitedAs.push((send.mock.calls[0][4] as { role: string }).role);
     const link = send.mock.calls[0][1] as string;
     const token = link.split("/join/")[1]!;
 
@@ -131,6 +135,10 @@ describe("a role the business made, through invite and accept (UX-004)", () => {
             `ux004-member-${tag}@example.com`,
             "MEMBER",
         );
+    });
+
+    it("names the role in the invite email by its label, a built-in by its own name", () => {
+        expect(invitedAs).toEqual(["Front desk", "Member"]);
     });
 
     it("stores the role's key on the membership, and Roles counts them", async () => {
