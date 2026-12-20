@@ -30,6 +30,8 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { BookingsService } from "./bookings.service";
 import { PublicBookingsService } from "./public-bookings.service";
 import { FixedWindowRateLimiter } from "./rate-limiter";
+import { ReleaseHoldsHandler } from "./release-holds.handler";
+import { startTreatmentInTx } from "./visits";
 
 const tag = `${process.pid}-${Date.now()}`;
 const publicBookings = new PublicBookingsService(
@@ -230,6 +232,112 @@ describe("booking requests (DEC-307)", () => {
         expect(
             told.map((j) => (j.payload as { reason: string }).reason),
         ).toEqual(["requested", "cancelled"]);
+        // Told as turned down, never as a cancel (DEC-308).
+        expect(told[1]!.payload).toMatchObject({ request: "declined" });
+    });
+
+    it("turns down a request nobody confirmed once its time comes, and tells the customer (DEC-308)", async () => {
+        const at = monday(17);
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(at),
+            "ip-a",
+        );
+        const kept = (
+            await publicBookings.bookOnline(facial, asking(monday(18)), "ip-a")
+        ).booking;
+        await bookings.confirmBooking(owner, kept.id);
+        const sweep = new ReleaseHoldsHandler();
+        // Not yet its time: left as it is.
+        await sweep.expireRequests(new Date(at.getTime() - 60_000));
+        expect(
+            (
+                await prisma.booking.findUniqueOrThrow({
+                    where: { id: booking.id },
+                })
+            ).status,
+        ).toBe("REQUESTED");
+
+        const after = new Date(monday(18).getTime() + 60_000);
+        await sweep.expireRequests(after);
+        // Twice is once.
+        await sweep.expireRequests(after);
+        const ended = await prisma.booking.findUniqueOrThrow({
+            where: { id: booking.id },
+        });
+        expect(ended.status).toBe("CANCELLED");
+        expect(ended.cancelledLate).toBe(false);
+        const lines = await prisma.bookingEvent.findMany({
+            where: { bookingId: booking.id, type: "CANCELLED" },
+        });
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatchObject({
+            actorUserId: null,
+            data: { request: "expired" },
+        });
+        const told = await notices(booking.id);
+        expect(told.map((j) => j.payload)).toEqual([
+            expect.objectContaining({ reason: "requested" }),
+            expect.objectContaining({
+                reason: "cancelled",
+                request: "expired",
+            }),
+        ]);
+        // A confirmed booking is never touched.
+        expect(
+            (await prisma.booking.findUniqueOrThrow({ where: { id: kept.id } }))
+                .status,
+        ).toBe("CONFIRMED");
+    });
+
+    it("turning down a treatment's first visit cancels the order it made (DEC-308)", async () => {
+        const store = await prisma.store.create({
+            data: {
+                organizationId: owner.organizationId,
+                name: "Glow shop",
+                slug: `requests-store-${tag}`,
+            },
+        });
+        const course = await prisma.service.create({
+            data: {
+                organizationId: owner.organizationId,
+                name: "Peel course",
+                durationMinutes: 60,
+                priceCents: 300_000,
+                currency: "INR",
+                timezone: "UTC",
+                visits: 3,
+                approveEachBooking: true,
+            },
+        });
+        const at = monday(10, 4);
+        const asked = await prisma.booking.create({
+            data: {
+                organizationId: owner.organizationId,
+                serviceId: course.id,
+                startAt: at,
+                endAt: new Date(at.getTime() + HOUR),
+                timezone: "UTC",
+                status: "REQUESTED",
+                bookerName: "Asha Rao",
+                bookerEmail: `peel-${tag}@example.com`,
+                snapshot: {},
+            },
+        });
+        const { orderId } = await prisma.$transaction((tx) =>
+            startTreatmentInTx(tx, {
+                service: course,
+                booking: asked,
+                storeId: store.id,
+            }),
+        );
+        await bookings.cancelBooking(owner, asked.id, undefined, {
+            ifUnpaid: true,
+        });
+        const order = await prisma.order.findUniqueOrThrow({
+            where: { id: orderId },
+        });
+        expect(order.status).toBe("CANCELLED");
     });
 
     it("refuses confirm on a booking that isn't a request", async () => {

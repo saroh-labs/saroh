@@ -219,6 +219,8 @@ export interface BookingEvent {
         outcome?: string;
         classCancelled?: boolean;
         reason?: string;
+        /** A request's cancel (DEC-308): turned down, or not confirmed in time. */
+        request?: "declined" | "expired";
     } | null;
     createdAt: string;
 }

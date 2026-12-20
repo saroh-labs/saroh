@@ -459,6 +459,16 @@ describe("noticeKind", () => {
         expect(noticeKind("BOOKED", "booked")).toBe("BOOKING_CONFIRMED");
         expect(noticeKind("CONFIRMED", "confirmed")).toBe("BOOKING_CONFIRMED");
     });
+
+    it("reads a request's cancel as turned down, or as not confirmed in time (DEC-308)", () => {
+        expect(noticeKind("CANCELLED", "cancelled", "declined")).toBe(
+            "BOOKING_REQUEST_DECLINED",
+        );
+        expect(noticeKind("CANCELLED", "cancelled", "expired")).toBe(
+            "BOOKING_REQUEST_EXPIRED",
+        );
+        expect(noticeKind("CANCELLED", "cancelled")).toBe("BOOKING_CANCELLED");
+    });
 });
 
 describe("the booking.notify job", () => {

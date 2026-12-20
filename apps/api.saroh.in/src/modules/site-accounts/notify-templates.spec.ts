@@ -585,3 +585,35 @@ describe("a booking request (DEC-307)", () => {
         expect(mail.body).not.toContain("href=");
     });
 });
+
+describe("a booking request turned down or not confirmed in time (DEC-308)", () => {
+    const vars = (
+        kind: "BOOKING_REQUEST_DECLINED" | "BOOKING_REQUEST_EXPIRED",
+    ): NoticeVars => ({
+        kind,
+        booking: {
+            ...booking(),
+            link: "https://kavi.saroh.app/book?service=s1",
+        },
+    });
+
+    it("says sorry, that it is off, and that they can book another time", () => {
+        expect(noticeSentence(vars("BOOKING_REQUEST_DECLINED"))).toBe(
+            "Sorry, Kavi Dental couldn't take your request for Check-up on Tue 6 Oct at 11:00 am. You can book another time.",
+        );
+        expect(noticeSentence(vars("BOOKING_REQUEST_EXPIRED"))).toBe(
+            "Sorry, Kavi Dental couldn't confirm your request for Check-up on Tue 6 Oct at 11:00 am in time, so it has been cancelled. You can book another time.",
+        );
+    });
+
+    it("emails it with a way to book again", () => {
+        const mail = renderNotice(vars("BOOKING_REQUEST_EXPIRED"));
+        expect(mail.subject).toBe(
+            "Your request with Kavi Dental wasn't confirmed in time",
+        );
+        expect(mail.body).toContain("https://kavi.saroh.app/book?service=s1");
+        expect(renderNotice(vars("BOOKING_REQUEST_DECLINED")).subject).toBe(
+            "Kavi Dental couldn't take your request",
+        );
+    });
+});
