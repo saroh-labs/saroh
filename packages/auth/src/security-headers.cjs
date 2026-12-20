@@ -120,6 +120,13 @@ const SOURCES = {
             "https://www.googletagmanager.com",
         ],
     },
+    // Facebook's JS SDK for WhatsApp Embedded Signup (DEC-306): the SDK,
+    // its login popup's messages and its own frames on facebook.com.
+    facebookLogin: {
+        script: ["https://connect.facebook.net"],
+        connect: ["https://connect.facebook.net", "https://*.facebook.com"],
+        frame: ["https://*.facebook.com"],
+    },
     // The Meta Pixel (after consent; ADS_TRACKING.md).
     meta: {
         script: ["https://connect.facebook.net"],
@@ -163,8 +170,9 @@ function contentSecurityPolicy({
     const own = Array.from(
         new Set(origins.map(originOf).filter((o) => o !== null)),
     );
-    const from = (/** @type {"script" | "connect" | "img" | "frame" | "style"} */ kind) =>
-        ["cloudflare", ...uses].flatMap((name) => SOURCES[name]?.[kind] ?? []);
+    const from = (
+        /** @type {"script" | "connect" | "img" | "frame" | "style"} */ kind,
+    ) => ["cloudflare", ...uses].flatMap((name) => SOURCES[name]?.[kind] ?? []);
     const list = (/** @type {string[]} */ ...sources) =>
         Array.from(new Set(sources)).join(" ");
 

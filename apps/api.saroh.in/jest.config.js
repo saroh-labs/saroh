@@ -541,6 +541,8 @@ module.exports = {
         // Messaging add-ons (#1235): the messaging provider adapter and its fake,
         // with a stubbed fetch. No DB.
         "<rootDir>/src/modules/messaging/**/*.spec.ts",
+        // Messages (DEC-306): a business's own WhatsApp.
+        "<rootDir>/src/modules/messages/**/*.spec.ts",
         // Phone sign-in's options (DEC-196): mocked services, no database.
         "<rootDir>/src/modules/account-phone/**/*.spec.ts",
         // The AI layer (DEC-220): the provider adapter with the SDK's mock

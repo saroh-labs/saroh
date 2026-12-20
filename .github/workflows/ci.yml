@@ -882,6 +882,17 @@ jobs:
       # callback, built from this; unset, Connect answers 503.
       API_PUBLIC_URL: http://localhost:3333
       SOCIAL_ENC_KEY: 0011223344556677889900aabbccddeeff0011223344556677889900aabbccdd # gitleaks:allow (test key, this stack only)
+      # Messages on an in-memory WhatsApp (the messages specs): connecting
+      # by pasted details comes straight back with a made-up number,
+      # nothing calls Meta. Test only, as above. Its key is a throwaway
+      # that seals only this stack's test channels.
+      MESSAGES_FAKE: "1"
+      MESSAGES_MANUAL_CONNECT: "1"
+      # The inbox spec signs a WhatsApp webhook with this throwaway app
+      # secret to seed a customer's message. Without META_APP_ID nothing
+      # else of Meta's turns on. Test only, this stack only.
+      META_APP_SECRET: e2e-meta-app-secret-not-real # gitleaks:allow (test value, this stack only)
+      MESSAGING_ENC_KEY: 33445566778899aabbccddeeff00112233445566778899aabbccddeeff001122 # gitleaks:allow (test key, this stack only)
       # Google Calendar on an in-memory Google (the google-calendar spec):
       # consent comes straight back, events and Meet links are made up,
       # nothing calls Google. Test only, as above. Its key is a throwaway

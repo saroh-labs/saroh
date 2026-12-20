@@ -107,7 +107,13 @@ async function* walk(dir) {
         const full = join(dir, entry.name);
         if (entry.isDirectory()) {
             if (
-                ["node_modules", ".next", ".open-next", "dist", ".turbo"].includes(entry.name)
+                [
+                    "node_modules",
+                    ".next",
+                    ".open-next",
+                    "dist",
+                    ".turbo",
+                ].includes(entry.name)
             )
                 continue;
             yield* walk(full);
@@ -161,6 +167,9 @@ const SITE_LAYER_ALLOWED = new Set([
     // in the business's palette, drawing no block.
     "apps/saroh.app/app/stop/[token]/page.tsx",
     "apps/saroh.app/components/email-stop-form.tsx",
+    // Website chat's button and panel (WA13, DEC-306 U12): a Saroh surface on
+    // every live page, in the business's palette, drawing no block.
+    "apps/saroh.app/components/site-chat.tsx",
     // The invoice pay page a customer reaches from a pay link (ADR-007, U13).
     // Same category as the review page: a Saroh surface in the business's
     // palette, drawing no block. Its Pay and payment states are the

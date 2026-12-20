@@ -14,7 +14,8 @@ module.exports = {
         process.env.NEXT_PUBLIC_API_URL,
         process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
     ],
-    uses: ["razorpay", "uploads", "unsplash"],
+    // facebookLogin: Embedded Signup in Messages > WhatsApp (DEC-306).
+    uses: ["razorpay", "uploads", "unsplash", "facebookLogin"],
     posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     dev: process.env.NODE_ENV === "development",
 };

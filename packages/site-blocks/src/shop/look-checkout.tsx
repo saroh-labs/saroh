@@ -35,6 +35,7 @@ import { taxWordOf, useSiteBusiness } from "../site-business";
 import { SoldByLine } from "../sold-by";
 import { useTestRelease } from "../test-release/context";
 import { TestReleaseStopSheet } from "../test-release/test-release-stop";
+import { WhatsappOptIn } from "../whatsapp-opt-in";
 import type {
     CheckoutQuote,
     CheckoutStarted,
@@ -357,6 +358,7 @@ export function LookCheckout({
     openCheckout = openProviderCheckout,
     shopHref = "/shop",
     reach = null,
+    whatsapp = false,
 }: {
     look?: LookId;
     site: string;
@@ -374,6 +376,8 @@ export function LookCheckout({
     shopHref?: string;
     /** The business's phone and WhatsApp, offered when paying fails. */
     reach?: BusinessReach | null;
+    /** The business has WhatsApp connected: offer "Send me updates on WhatsApp". */
+    whatsapp?: boolean;
 }) {
     const ids = useId();
     const shape = shopStyles(look);
@@ -400,6 +404,8 @@ export function LookCheckout({
     // The GSTIN stays in this page's memory only, like the note.
     const [gstin, setGstin] = useState("");
     const [gstOpen, setGstOpen] = useState(false);
+    // "Send me updates on WhatsApp" (DEC-306): unticked until they tick it.
+    const [whatsappOptIn, setWhatsappOptIn] = useState(false);
     // "Have a code?" in the order (D63): the bag's field, the bag's rules.
     const [codeOpen, setCodeOpen] = useState(false);
     const [codeInput, setCodeInput] = useState<string | null>(null);
@@ -731,6 +737,7 @@ export function LookCheckout({
                 : {}),
             ...(way === "PICKUP" && phone ? { phone } : {}),
             ...(gst ? { gstin: gst } : {}),
+            ...(whatsapp && whatsappOptIn ? { whatsappOptIn: true } : {}),
             ...(pay.type === "ON_HANDOVER" ? { payment: pay.type } : {}),
             ...(draft.note.trim() ? { notes: draft.note.trim() } : {}),
             ...(applied ? { discountCode: applied } : {}),
@@ -1579,6 +1586,13 @@ export function LookCheckout({
                                     )}
                                 />
                             </label>
+                            {whatsapp ? (
+                                <WhatsappOptIn
+                                    id={`${ids}-whatsapp`}
+                                    checked={whatsappOptIn}
+                                    onChange={setWhatsappOptIn}
+                                />
+                            ) : null}
                         </div>
                     </section>
 

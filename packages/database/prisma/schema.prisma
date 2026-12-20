@@ -598,6 +598,17 @@ model Organization {
   classWaitlistEntries          ClassWaitlistEntry[]
   // Customers' "Ask to remove my data" requests (DEC-172, #1106).
   customerDataRequests          CustomerDataRequest[]
+  // Messages (DEC-306): the business's own WhatsApp and other channels.
+  messageChannels               MessageChannel[]
+  conversations                 Conversation[]
+  conversationMessages          ConversationMessage[]
+  whatsAppTemplates             WhatsAppTemplate[]
+  broadcasts                    Broadcast[]
+  broadcastRecipients           BroadcastRecipient[]
+  quickReplies                  QuickReply[]
+  messagesSettings              MessagesSettings?
+  whatsAppNotices               WhatsAppNotice[]
+  messagingWebhookInbox         MessagingWebhookInbox[]
   // Bulk kitchen moves held on the server, then committed (round-2 B6).
   orderStageBatches             OrderStageBatch[]
   // Each person's alert choices here (round-2 F14).
@@ -5621,6 +5632,10 @@ model Contact {
 
   // Needs attention: one shared list of what the team must know (DEC-040, C1).
   attention ContactAttention[]
+
+  // Their conversations and broadcast places in Messages (DEC-306).
+  conversations       Conversation[]
+  broadcastRecipients BroadcastRecipient[]
 
   // A merge's tombstone (DEC-042, C9). The merged-away contact is never
   // deleted: it keeps its id, holds only ids (a reserved placeholder email,
@@ -11388,4 +11403,403 @@ model GoogleCalendarBusy {
   @@index([organizationId])
   @@index([connectionId])
   @@index([staffId, startAt])
+}
+
+// ── Messages (DEC-306): a business's own WhatsApp, and later Instagram,
+// Messenger, Threads replies and website chat, in one shared inbox. Saroh's
+// own sender (MessagingMessage, MessagingContactWindow above) is separate and
+// untouched. The table is MessageChannel, not MessagingChannel: that name is
+// already the enum Saroh's own codes are sent on, and a Postgres table makes
+// a type of its own name.
+
+enum MessageChannelKind {
+  WHATSAPP
+  INSTAGRAM
+  MESSENGER
+  THREADS
+  WEBCHAT
+}
+
+enum MessageChannelStatus {
+  CONNECTED
+  DISCONNECTED
+  ATTENTION
+}
+
+// One connected account a business talks to its customers through: one per
+// kind. Disconnecting keeps the row (and every conversation) as history.
+model MessageChannel {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  kind        MessageChannelKind
+  // WhatsApp's phone_number_id, the Instagram account, the Page, the Threads
+  // profile; null for website chat. What a webhook is routed by.
+  externalId  String?
+  // The WhatsApp Business Account: account and template webhooks name it.
+  accountId   String?
+  name        String?
+  // The number or handle as people see it.
+  address     String?
+  status      MessageChannelStatus @default(CONNECTED)
+  // The number is also in the WhatsApp Business app (coexistence).
+  coexistence Boolean              @default(false)
+  // What Meta bills the account in (ISO 4217).
+  currency    String?
+  // Quality, messaging limit, review and alerts as Meta last reported them.
+  health      Json?
+  // A channel's own settings: website chat's greeting and what it asks.
+  settings    Json?
+
+  // The business's own access token, sealed (crypto.ts, keys-reseal).
+  tokenCiphertext String?
+  tokenIv         String?
+  tokenAuthTag    String?
+
+  connectedByUserId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  conversations Conversation[]
+  templates     WhatsAppTemplate[]
+  broadcasts    Broadcast[]
+  webhookInbox  MessagingWebhookInbox[]
+
+  @@unique([organizationId, kind])
+  @@unique([kind, externalId])
+  // The target of (channelId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+  @@index([accountId])
+}
+
+enum ConversationStatus {
+  OPEN
+  DONE
+}
+
+// One person on one channel. Linked to a customer only on an exact phone or
+// verified email (DEC-306); otherwise "Who is this?".
+model Conversation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // Meta's business-scoped user id when it sends one, else wa_id, IGSID,
+  // PSID or the website visitor's id.
+  externalUserId String
+  // E.164, when the channel gives one.
+  phone          String?
+  profileName    String?
+  // What a website chat visitor typed to be answered on; never verified.
+  email          String?
+
+  // Single-column, like Message.contactId: a composite SET NULL would also
+  // null "organizationId". RLS keeps it in the business.
+  contactId String?
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  assigneeUserId    String?
+  status            ConversationStatus @default(OPEN)
+  lastMessageAt     DateTime           @default(now())
+  // The customer's last message: the 24-hour reply window runs from it.
+  lastInboundAt     DateTime?
+  staffReadAt       DateTime?
+  // The oldest customer message nobody has answered, for team alerts.
+  firstUnansweredAt DateTime?
+
+  messages ConversationMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([channelId, externalUserId])
+  // The target of (conversationId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+  @@index([organizationId, status, lastMessageAt])
+  @@index([organizationId, contactId])
+}
+
+enum ConversationMessageDirection {
+  IN
+  OUT
+  // A team note: never sent.
+  NOTE
+}
+
+enum ConversationMessageKind {
+  TEXT
+  TEMPLATE
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  STICKER
+  LOCATION
+  INTERACTIVE
+  REACTION
+  SYSTEM
+  UNSUPPORTED
+}
+
+// Forward only: a late webhook never moves it back.
+enum ConversationMessageStatus {
+  RECEIVED
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum ConversationMessageSource {
+  INBOX
+  NOTICE
+  BROADCAST
+  API
+  APP_ECHO
+  HISTORY
+  AWAY
+}
+
+model ConversationMessage {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  direction ConversationMessageDirection
+  kind      ConversationMessageKind
+  // Plain text, never rendered as HTML.
+  body      String?
+  // Meta's media id and type; the file is fetched through the API, never stored.
+  media     Json?
+
+  templateId String?
+  template   WhatsAppTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  variables  Json?
+
+  // Meta's message id (wamid).
+  externalId      String?
+  status          ConversationMessageStatus
+  // Meta's numeric error code only, never its words.
+  errorCode       Int?
+  pricingCategory String?
+  source          ConversationMessageSource @default(INBOX)
+  authorUserId    String?
+  // An automatic notice's key, so it is sent once.
+  noticeKey       String?
+
+  broadcastRecipient BroadcastRecipient?
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, externalId])
+  @@unique([organizationId, noticeKey])
+  @@index([conversationId, createdAt])
+}
+
+// A WhatsApp message template as Meta holds it. `category`, `status` and
+// `quality` are Meta's words (APPROVED, PAUSED, …), kept as Meta sends them.
+model WhatsAppTemplate {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  metaId         String?
+  name           String
+  language       String
+  category       String
+  status         String
+  quality        String?
+  rejectedReason String?
+  components     Json
+  // The Meta library template it was made from.
+  libraryName    String?
+  pausedUntil    DateTime?
+  // What it was before Meta moved it (template_category_update): a utility
+  // template Meta now counts as marketing says so.
+  previousCategory String?
+
+  messages   ConversationMessage[]
+  broadcasts Broadcast[]
+  notices    WhatsAppNotice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([channelId, name, language])
+  // The target of (templateId, organizationId) foreign keys.
+  @@unique([id, organizationId])
+}
+
+enum BroadcastStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  DONE
+  CANCELLED
+}
+
+// One template sent to many customers who said yes to WhatsApp.
+model Broadcast {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // NoAction, not Restrict: a template a broadcast used can't be deleted on
+  // its own, but deleting the business, which takes both, still works.
+  templateId String
+  template   WhatsAppTemplate @relation(fields: [templateId, organizationId], references: [id, organizationId], onDelete: NoAction)
+
+  name            String
+  variables       Json
+  audience        Json
+  scheduledAt     DateTime?
+  status          BroadcastStatus @default(DRAFT)
+  estimate        Json?
+  createdByUserId String
+
+  recipients BroadcastRecipient[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, organizationId])
+  @@index([organizationId, createdAt])
+}
+
+// One customer in a broadcast; results are read from its message's status.
+model BroadcastRecipient {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  broadcastId String
+  broadcast   Broadcast @relation(fields: [broadcastId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  contactId String
+  contact   Contact @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  messageId  String?              @unique
+  message    ConversationMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  // Why it wasn't sent (no consent, stopped offers, Meta's limit, …).
+  skipReason String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([broadcastId, contactId])
+  @@index([organizationId, contactId])
+}
+
+// A saved answer the team types with "/shortcut".
+model QuickReply {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  shortcut String
+  body     String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, shortcut])
+}
+
+enum MessagesAssignMode {
+  NONE
+  ROTATION
+  STICKY
+}
+
+// How a business's inbox runs: who gets a new conversation, when the team is
+// told about one nobody answered, and the away message.
+model MessagesSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  assignMode        MessagesAssignMode @default(NONE)
+  alertAfterMinutes Int?               @default(10)
+  awayOn            Boolean            @default(false)
+  awayMessage       String?
+  // People who answer messages but get no new chats (WA16); everyone else
+  // with message:write is in turn.
+  notInRotation     String[]           @default([])
+  // Whose turn it was last: the next new chat goes to the one after.
+  lastAssignedUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// An automatic customer email's row (Emails' row key) also sent on WhatsApp
+// with an approved template.
+model WhatsAppNotice {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  rowKey     String
+  templateId String
+  template   WhatsAppTemplate @relation(fields: [templateId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  enabled    Boolean          @default(true)
+  // What fills each of the template's blanks: "body.1" -> "first_name".
+  variables  Json             @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([organizationId, rowKey])
+}
+
+// A business's webhook change from Meta, stored before the 200 and applied by
+// a job. Swept after seven days.
+model MessagingWebhookInbox {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  channelId String
+  channel   MessageChannel @relation(fields: [channelId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  // "whatsapp_business_account", "instagram", "page", "threads".
+  source  String
+  // The change's field: "messages", "message_template_status_update", …
+  field   String
+  payload Json
+  // PENDING | DONE | FAILED
+  status  String  @default("PENDING")
+  error   String?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+// Meta's per-message rate, platform-wide (no business), imported from Meta's
+// rate card by a CLI. No rates live in the repository.
+model WhatsAppRate {
+  id            String   @id @default(cuid())
+  currency      String
+  market        String
+  category      String
+  rateMicros    BigInt
+  effectiveFrom DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([currency, market, category, effectiveFrom])
 }

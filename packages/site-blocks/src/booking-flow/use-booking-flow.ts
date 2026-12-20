@@ -128,10 +128,13 @@ export function useBookingFlow(
     // A time only one way can have (DEC-087) settles Where.
     const onlyWhere = asks ? (chosenStart?.only ?? null) : null;
     const whereNow: BookingWhere = onlyWhere ?? s.where;
-    const extras: Record<string, string> = {
+    const extras: Record<string, string | boolean> = {
         ...(asks ? { locationType: whereNow } : {}),
         ...(s.note.trim() ? { intakeNote: s.note.trim() } : {}),
         ...(s.phoneNo.trim() ? { bookerPhone: s.phoneNo.trim() } : {}),
+        ...(page.whatsappConnected && s.whatsappOptIn
+            ? { whatsappOptIn: true }
+            : {}),
         ...(source ? { source } : {}),
     };
     // A name is asked for only once signed in, and only while the account

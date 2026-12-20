@@ -1,7 +1,7 @@
 import type { ApiResult } from "@/lib/api/failure";
 import { toFailure } from "@/lib/api/failure";
 import type { CrmResult } from "@/lib/api/http";
-import { apiFetch, destroy, mutate, orgBase } from "@/lib/api/http";
+import { apiFetch, destroy, getJson, mutate, orgBase } from "@/lib/api/http";
 
 import type {
     AttentionEntry,
@@ -11,6 +11,11 @@ import type {
 import type { MergeBody, MergePreview, MergeResult } from "./merge";
 import type { UnlinkPreview } from "./site-account";
 import type { CustomerThread, ThreadMessage } from "./thread";
+import type {
+    ConsentChannel,
+    CustomerConsents,
+    TimelinePage,
+} from "./timeline";
 
 /**
  * Unified customer workspace data access (#120). Server-only. The workspace
@@ -411,5 +416,49 @@ export function replyToThread(
         "POST",
         { text },
         "Couldn't send your reply. Nothing was sent.",
+    );
+}
+
+const customerPath = (contactId: string) =>
+    `/customers/${encodeURIComponent(contactId)}`;
+
+/** A page of their messages on every channel (WA14); null: no such customer. */
+export async function getCustomerMessages(
+    contactId: string,
+    ask: { before?: string; channel?: string } = {},
+): Promise<TimelinePage | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    const q = new URLSearchParams();
+    if (ask.before) q.set("before", ask.before);
+    if (ask.channel) q.set("channel", ask.channel);
+    const query = q.size ? `?${q}` : "";
+    return getJson<TimelinePage>(
+        `${base}${customerPath(contactId)}/messages${query}`,
+    );
+}
+
+/** How they hear from you (WA14); null: no such customer. */
+export async function getCustomerConsents(
+    contactId: string,
+): Promise<CustomerConsents | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    return getJson<CustomerConsents>(
+        `${base}${customerPath(contactId)}/consents`,
+    );
+}
+
+/** The team records a yes or a no; the customer's own stop stays (409). */
+export function putCustomerConsent(
+    contactId: string,
+    channel: ConsentChannel,
+    status: "GRANTED" | "REVOKED",
+): Promise<CrmResult<CustomerConsents>> {
+    return mutate<CustomerConsents>(
+        `${customerPath(contactId)}/consents`,
+        "PUT",
+        { channel, status },
+        "Couldn't save that. Try again.",
     );
 }

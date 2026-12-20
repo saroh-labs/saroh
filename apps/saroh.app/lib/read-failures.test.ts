@@ -254,6 +254,8 @@ describe("a new reader of the public API", () => {
     /** Each answers something the route refuses by itself, or isn't kept. */
     const NOT_ON_A_KEPT_PAGE: Record<string, string> = {
         "lib/catalogue.ts": "lookups with reason: the routes refuse",
+        "components/site-chat.tsx":
+            "the visitor's browser asks, after the page is drawn: never kept",
         "lib/customer-session.ts": "one customer's: never kept",
         "lib/images/resize.ts": "a photo's route: no page is drawn from it",
         "lib/qr-resolve.ts": "a short link: /q is never kept",

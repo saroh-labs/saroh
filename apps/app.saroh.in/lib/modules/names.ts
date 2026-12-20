@@ -17,6 +17,7 @@ const NAME: Readonly<Partial<Record<string, string>>> = {
     CLASS_PACKS: "Class packs",
     AUTOMATIONS: "Automations",
     EMAILS: "Emails",
+    MESSAGES: "Messages",
 };
 
 /** A module's name; the API's label, then the key, for one not listed. */

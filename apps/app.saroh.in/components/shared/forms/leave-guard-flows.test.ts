@@ -37,6 +37,7 @@ const FLOWS: [flow: string, file: string][] = [
     ["stock count", "components/commerce/stock/stock-screen.tsx"],
     ["email look", "components/emails/look/look-screen.tsx"],
     ["email sender", "components/emails/sender-screen.tsx"],
+    ["WhatsApp template", "components/messages/templates/template-builder.tsx"],
 ];
 
 /** A guard made in a hook is drawn by the screens that call it. */

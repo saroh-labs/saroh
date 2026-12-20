@@ -100,6 +100,22 @@ const CLASS_LEVEL: Record<string, string> = {
     // U23: who waits for a product to be back, for the workspace.
     "stock/stock-watches.controller.ts": "COMMERCE",
     "imports/imports.controller.ts": "COMMERCE",
+    // Messages › Templates (WA3, DEC-306): reads and writes, all on MESSAGES.
+    "messages/templates/templates.controller.ts": "MESSAGES",
+    // DEC-306 U2: Channels and connecting WhatsApp.
+    "messages/whatsapp/connect.controller.ts": "MESSAGES",
+    // Messages › Settings (DEC-306): quick replies, team settings, opt-in.
+    "messages/settings/messages-settings.controller.ts": "MESSAGES",
+    // Messages › Inbox (DEC-306, U5): conversations, replies, notes, files.
+    "messages/inbox/inbox.controller.ts": "MESSAGES",
+    // Messages › Automatic messages (DEC-306, U7).
+    "messages/automatic/automatic.controller.ts": "MESSAGES",
+    // Messages › Broadcasts and Costs (DEC-306, U6).
+    "messages/broadcasts/broadcasts.controller.ts": "MESSAGES",
+    // "Who is this?" (WA17, DEC-306): link a chat to a customer.
+    "messages/inbox/conversation-link.controller.ts": "MESSAGES",
+    // WA13 (U12): Website chat's settings.
+    "messages/webchat/webchat.controller.ts": "MESSAGES",
 };
 
 /**
@@ -133,6 +149,8 @@ const METHOD_LEVEL: Record<string, string> = {
     "public-api/catalogue.v1.controller.ts": "COMMERCE",
     "public-api/bookings.v1.controller.ts": "APPOINTMENTS",
     "public-api/orders.v1.controller.ts": "COMMERCE",
+    // DEC-306 U11: sending is gated; reading a message back is history.
+    "public-api/messages.v1.controller.ts": "MESSAGES",
 };
 
 /**
@@ -177,6 +195,9 @@ const NEVER: Record<string, string> = {
     // customer removal, which is no module's.
     "customer-workspace/data-requests.controller.ts":
         "a customer's data removal request: the law's, whichever modules are on",
+    // WA14: a customer's messages on every channel and their consents.
+    "customer-workspace/customer-messages.controller.ts":
+        "a customer's message history and consents, whichever modules are on",
     "contacts/contact-search.controller.ts":
         "the customer picker in New booking and New order (B13) works whichever of CRM, Appointments and Commerce is on",
     // #1047: a person's own Google connection. The service asks the
@@ -355,6 +376,11 @@ const NEVER: Record<string, string> = {
     // a share picture, so it shows on every site; an ended offer is a 404.
     "share-posts/public-site-offer.controller.ts":
         "a published site's Offer card in a post — an ended or another business's offer is a 404",
+    // WA13 (U12): the chat button on a published site. Never gated: a
+    // visitor has no session; the service answers 404 unless Messages is on
+    // and the chat switched on.
+    "messages/webchat/public-webchat.controller.ts":
+        "a published site's chat button — Messages and the chat checked by the service",
     // U23: "Tell me when it's back" and its stop page on a published site.
     "stock/stock-watch.controller.ts":
         "a published site's back-in-stock sign-up and stop page — Commerce checked by the service",

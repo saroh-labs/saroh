@@ -38,6 +38,10 @@ export const ALERT_EVENTS = [
     "message",
     // Saroh Social: a channel to reconnect, a post that didn't go out.
     "social",
+    // Messages (WA15, DEC-306): WhatsApp paused a template, lowered the
+    // number's quality or limit, wants a payment method, or the Business
+    // app wasn't opened for 14 days.
+    "whatsapp",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
 
@@ -81,7 +85,9 @@ export function defaultOn(event: AlertEvent, channel: AlertChannel): boolean {
             event === "enquiry" ||
             event === "message" ||
             // Posts are waiting on someone: told once, by email too.
-            event === "social"
+            event === "social" ||
+            // Templates and broadcasts stop until someone acts.
+            event === "whatsapp"
         );
     }
     return false;
@@ -111,6 +117,8 @@ export const ALERT_READS: Record<AlertEvent, readonly OrgAction[]> = {
     enquiry: ["lead:read"],
     message: ["message:read"],
     social: ["social:read"],
+    // Who can fix it: templates, the number and Meta's billing.
+    whatsapp: ["comms:manage"],
 };
 
 /**
@@ -135,6 +143,7 @@ export const ALERT_MODULE: Record<AlertEvent, string | null> = {
     // Not a registry module: the row follows MODULE_SOCIAL
     // (`notification-preferences.service.ts`).
     social: null,
+    whatsapp: "MESSAGES",
 };
 
 /** The inbox notice types each row covers. */
@@ -192,8 +201,9 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // their bank. Nothing the team did themselves.
     member: ["member.cancelled", "member.paused", "member.autopay_off"],
     enquiry: ["enquiry.new"],
-    message: ["message.new"],
+    message: ["message.new", "message.waiting"],
     social: ["social.attention", "social.failed"],
+    whatsapp: ["whatsapp.attention"],
 };
 
 /**

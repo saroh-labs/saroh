@@ -18,6 +18,7 @@ import {
     Mail,
     MapPin,
     Megaphone,
+    MessagesSquare,
     Package,
     Plug,
     QrCode,
@@ -501,6 +502,15 @@ export const NAV_GROUPS: NavGroup[] = [
                 label: "Bookings",
                 icon: CalendarClock,
                 moduleKey: "APPOINTMENTS",
+            },
+            // Messages (DEC-306): the shared inbox for the business's own
+            // WhatsApp and other channels. Owner and Admin by default.
+            {
+                href: "/messages",
+                label: "Messages",
+                icon: MessagesSquare,
+                moduleKey: "MESSAGES",
+                action: "message:read",
             },
         ],
     },

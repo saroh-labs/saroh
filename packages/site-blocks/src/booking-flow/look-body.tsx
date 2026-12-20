@@ -179,6 +179,14 @@ export function LookStepBody({
                         onSignedIn={(who) => void act.signedInHere(who)}
                         phone={s.phoneNo}
                         onPhone={s.setPhoneNo}
+                        whatsapp={
+                            page.whatsappConnected
+                                ? {
+                                      on: s.whatsappOptIn,
+                                      onChange: s.setWhatsappOptIn,
+                                  }
+                                : null
+                        }
                         where={{
                             asksWhere: flow.asks,
                             where: flow.whereNow,

@@ -165,7 +165,7 @@ export function showsThread(
 ): thread is CustomerThread | "failed" {
     if (thread === null) return false;
     if (thread === "failed") return true;
-    return thread.signsIn || thread.messages.length > 0;
+    return thread.signsIn || thread.messages.length > 0 || !!thread.channels;
 }
 
 /** `?tab=` — one of this customer's tabs, else Overview. */

@@ -7957,3 +7957,27 @@ the API down) into `[]`, and the shell and Home read `[]` as "no business".
 **Fix**: `organizationsUnreadOnce()`: only a list that loaded empty sends to
 setup; Home shows its retry boundary for an unread one.
 **Rule**: a failed read is never an empty one where emptiness redirects.
+
+## 2026-12-19: Every Messages picker broke once a template was approved
+
+**Symptom**: Automatic messages and New broadcast fell to "Couldn't load your
+messages" as soon as the business had one approved WhatsApp template. Seen in
+the browser check of the WhatsApp follow-ups, not by any spec.
+**Cause**: three pickers built a draft from a template's components alone
+(`{ components } as TemplateRow`); `draftFromRow` labels it with
+`humanName(row.name)`, which read `undefined`. The cast hid it from the types,
+and no browser spec had an approved template in a picker.
+**Fix**: one helper, `draftFromComponents`, used by all three; a unit test.
+**Rule**: never cast a partial object to a row type to reuse a function; add
+the narrow helper. A screen's browser check uses data in every state it
+lists (here: an approved template), not only the empty one.
+
+## 2026-12-20: A fixture's "future" date arrived (CI on #1613)
+
+**Symptom**: three class-pack unit tests failed on 20 Dec with the pack
+`EXPIRED`, on every branch, with no code change.
+**Cause**: the fixture's purchase expired on a fixed `2026-12-20`; the service
+compares it with today's clock.
+**Fix**: the fixture expires in 2099.
+**Rule**: a date the code compares with now is relative to now or far ahead
+in a fixture, never a near fixed date.

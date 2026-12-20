@@ -153,6 +153,7 @@ describe("keptAddresses", () => {
         expect(keptAddresses(asha, ashaToo, none, fields)).toEqual({
             EMAIL: { survivor: false, other: true },
             WHATSAPP: { survivor: true, other: false },
+            WHATSAPP_MARKETING: { survivor: true, other: false },
         });
     });
 

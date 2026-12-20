@@ -26,7 +26,8 @@ export type RegistryModuleKey =
     | "COMMUNICATIONS"
     | "AUTOMATIONS"
     | "INSIGHTS"
-    | "EMAILS";
+    | "EMAILS"
+    | "MESSAGES";
 
 export interface ModuleMapEntry {
     /** The registry module whose rollout gate applies first; null when none. */

@@ -15,8 +15,16 @@ import { invoicesKeys } from "@/lib/invoices/queries";
 import { ordersKeys } from "@/lib/orders/queries";
 import { useOrgId } from "@/lib/query/org";
 
-import type { CustomerAsk, CustomerRequestsAsk, CustomersAsk } from "./queries";
+import type {
+    CustomerAsk,
+    CustomerConsentsAsk,
+    CustomerMessagesAsk,
+    CustomerRequestsAsk,
+    CustomersAsk,
+} from "./queries";
 import {
+    customerConsentsRead,
+    customerMessagesRead,
     customerRead,
     customerRequestsRead,
     customersKeys,
@@ -89,4 +97,17 @@ export function useCustomerSave(): CustomerSave {
         () => ({ orgId, saved: () => customersSaved(qc, orgId) }),
         [qc, orgId],
     );
+}
+
+/** A page of one customer's messages on every channel (WA14). */
+export function useCustomerMessages(ask: CustomerMessagesAsk) {
+    return useQuery(customerMessagesRead.options(useOrgId(), ask));
+}
+
+/** How one customer hears from you (WA14); `enabled` false reads nothing. */
+export function useCustomerConsents(ask: CustomerConsentsAsk, enabled = true) {
+    return useQuery({
+        ...customerConsentsRead.options(useOrgId(), ask),
+        enabled,
+    });
 }

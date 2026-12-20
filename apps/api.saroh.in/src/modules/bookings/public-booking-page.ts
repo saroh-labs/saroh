@@ -6,6 +6,7 @@ import { planMeter } from "../billing/metering.service";
 import type { GstOnPrice, PriceTerms } from "../invoices/gst-price";
 import { NO_GST_TERMS } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
+import { whatsappConnected } from "../messages/opt-in-consent";
 import { siteTakingBookings } from "../orders/checkout-paused";
 import { SITE_ONLINE_ORGANIZATION } from "../organizations/organization-lifecycle.policy";
 import { APPOINTMENTS_OPEN, appointmentsOpen } from "./appointments-open";
@@ -180,6 +181,12 @@ export interface PublicDays {
 /** What a site's booking page opens with (U19). No internal fields. */
 export interface PublicBookingPage {
     businessName: string;
+    /**
+     * The business has WhatsApp connected (DEC-306): the page offers "Send
+     * me updates on WhatsApp". Only on the site's own read, not the
+     * storefront API's.
+     */
+    whatsappConnected?: boolean;
     /** False when the business has Appointments switched off. */
     open: boolean;
     /**
@@ -568,7 +575,11 @@ export async function publicBookingPage(
         },
     });
     if (!site) throw new NotFoundException("Site not found");
-    return bookingPageFor(site.organizationId, siteId, site.organization);
+    const [page, whatsapp] = await Promise.all([
+        bookingPageFor(site.organizationId, siteId, site.organization),
+        whatsappConnected(site.organizationId),
+    ]);
+    return { ...page, whatsappConnected: whatsapp };
 }
 
 /**

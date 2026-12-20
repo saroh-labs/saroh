@@ -270,6 +270,16 @@ describe("the tabs, by business kind", () => {
             tabsFor(gym(), "failed").find((t) => t.key === "msg")?.count,
         ).toBeNull();
         expect(tabsFor(gym(), null).map((t) => t.key)).not.toContain("msg");
+        const noSite = {
+            ...thread,
+            messages: [],
+            unread: 0,
+            signsIn: false,
+        };
+        expect(tabsFor(gym(), noSite).map((t) => t.key)).not.toContain("msg");
+        expect(
+            tabsFor(gym(), { ...noSite, channels: true }).map((t) => t.key),
+        ).toContain("msg");
         expect(tabFromQuery("msg", tabs)).toBe("msg");
     });
 

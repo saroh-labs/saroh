@@ -157,6 +157,9 @@ const DISPLAY: Partial<Record<string, { note: string }>> = {
     EMAILS: {
         note: "Change the words and look of the emails your customers get. Adds Emails to the menu.",
     },
+    MESSAGES: {
+        note: "Talk to your customers on WhatsApp from one shared inbox. Adds Messages to the menu.",
+    },
 };
 
 function labelOf(modules: ModuleView[], key: string): string {

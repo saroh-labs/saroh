@@ -68,7 +68,11 @@ export function lastSentLine(
     return `Last sent ${when}`;
 }
 
-function EndpointStatus({ endpoint }: { endpoint: WebhookEndpointView }) {
+export function EndpointStatus({
+    endpoint,
+}: {
+    endpoint: WebhookEndpointView;
+}) {
     const state = endpointState(endpoint);
     if (state === "working")
         return (

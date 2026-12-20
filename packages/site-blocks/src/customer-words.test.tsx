@@ -247,9 +247,12 @@ describe("booking in a look (DEC-172, U10)", () => {
 
     it("promises no WhatsApp, no reminder and no enrolment it can't keep", () => {
         // In what a customer reads: a string, or a JSX text line. The
-        // business's own chat link (`reach.whatsapp`) is not a promise.
+        // business's own chat link (`reach.whatsapp`) is not a promise, nor
+        // is an import: the WhatsApp opt-in box is its own component, drawn
+        // only while the business has WhatsApp connected (DEC-306).
         const said = (text: string) =>
-            /["'`][^"'`]*(whatsapp|remind|\benrol)/i.test(text) ||
+            (!text.startsWith("import ") &&
+                /["'`][^"'`]*(whatsapp|remind|\benrol)/i.test(text)) ||
             (/^[A-Z][^=:;(){}]*$/.test(text) &&
                 /whatsapp|remind|\benrol/i.test(text));
         const found = looks.filter(({ text }) => said(text));
