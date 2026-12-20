@@ -82,9 +82,11 @@ Every new feature, screen or redesign goes through these steps in order. Steps 1
 - Copy every selected variant into the Final designs page: phone, desk and dark side by side, with its states.
 - Record the decision (date, which variant, why) on the Overview board and in DECISIONS.md.
 
-## 9. Marketing pages (new features only)
+## 9. Marketing pages (new and improved features)
 
 - On the same canvas, design the feature's marketing pages for saroh.in and saroh.tech: a feature page, its /for/ lines, Help and docs entry points.
+- An improved feature gets this step too (owner, 20 Dec 2026). When the work changes what a merchant can do or see, redesign the landing pages that sell it (the feature page and the /for/ page of each trade it serves, for example /for/gyms), even where a page already exists. Show the improved screens directly, so a visitor sees the app doing their job and is asked to start using it.
+- Every landing page is built from fresh in-app screens of the improved feature, never the old shots.
 - Content matches across both editions; edition-specific only where it truly differs (₹/GST vs $/tax, Razorpay vs Stripe, India-only features).
 - Pages wait behind their release switch and go live with the app, from the admin console's publish controls.
 - Growth-focused copy in Saroh's calm voice:
