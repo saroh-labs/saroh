@@ -18,6 +18,7 @@ import type {
     OrganizationContext,
     OrgRole,
 } from "../../common/types/organization-context";
+import { dayWords } from "../../common/words-format";
 import { workspaceAction } from "../analytics/product-milestones";
 import { keyContextCache } from "../api-keys/key-context.cache";
 import {
@@ -32,6 +33,7 @@ import { overLimit } from "../billing/over-limit.service";
 import { invitationPaused } from "../billing/paused-errors";
 import { countedOnDiary } from "../billing/seats";
 import { enqueueTeamAlert } from "../notifications/team-alerts";
+import { zoneOf } from "./business-zone";
 import { isCalendarOnly } from "./calendar-only-role";
 import { CAPABILITY_BY_ACTION } from "./capability-catalogue";
 import type { DiaryPerson } from "./diary-invite";
@@ -63,6 +65,7 @@ import {
     REVIEWER_EXTRA_ACTIONS,
     withinReach,
 } from "./organization-policy";
+import { BUILT_IN_LABEL } from "./organization-roles.service";
 
 /** A week. Long enough to survive a holiday, short enough to expire. */
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -444,16 +447,47 @@ export class OrganizationMembersService {
             },
         );
 
-        const organization = await prisma.organization.findUnique({
-            where: { id: ctx.organizationId },
-            select: { name: true, edition: true },
-        });
+        const [organization, profile, roleRow, inviter] = await Promise.all([
+            prisma.organization.findUnique({
+                where: { id: ctx.organizationId },
+                select: { name: true, edition: true },
+            }),
+            prisma.businessProfile.findUnique({
+                where: { organizationId: ctx.organizationId },
+                select: { timezone: true },
+            }),
+            prisma.organizationRole.findUnique({
+                where: {
+                    organizationId_key: {
+                        organizationId: ctx.organizationId,
+                        key: role,
+                    },
+                },
+                select: { label: true },
+            }),
+            prisma.user.findUnique({
+                where: { id: ctx.userId },
+                select: { name: true },
+            }),
+        ]);
 
+        // The EM2 board's details: who invited, as what, until when.
         await sendOrganizationInvitationEmail(
             dto.email,
             `${appBase(organization?.edition)}/join/${token}`,
             organization?.name ?? "a business on Saroh",
             organization?.edition ?? "INDIA",
+            {
+                invitedBy: inviter?.name?.trim() ? inviter.name.trim() : null,
+                role:
+                    roleRow?.label ??
+                    (isBuiltInRole(role) ? BUILT_IN_LABEL[role] : role),
+                until: dayWords(
+                    expiresAt,
+                    zoneOf(profile?.timezone, organization?.edition),
+                    { year: true },
+                ),
+            },
         );
 
         await this.audit.record({

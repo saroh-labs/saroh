@@ -170,14 +170,37 @@ describe("renderEmail", () => {
     it("never puts Saroh's mark on a business email, and always on Saroh's", () => {
         expect(
             renderEmail({ look, brand, doc: invoice, details }).html,
-        ).not.toContain("saroh<span");
+        ).not.toContain('alt="Saroh"');
         const saroh = renderEmail({
             look: SAROH_LOOK,
-            brand: { kind: "saroh", name: "Saroh" },
+            brand: {
+                kind: "saroh",
+                name: "Saroh",
+                logoUrl: "cid:saroh-logo",
+                links: [{ label: "Help", url: "https://www.saroh.in/help" }],
+            },
+            doc: invoice,
+            details,
+            reason: "You're getting this because you asked.",
+        });
+        expect(saroh.html).toContain('<img src="cid:saroh-logo" alt="Saroh"');
+        expect(saroh.html).toContain(
+            'Saroh · <a href="https://www.saroh.in/help"',
+        );
+        expect(saroh.html).toContain(
+            "You&#39;re getting this because you asked.",
+        );
+        expect(saroh.html).not.toContain("Team Saroh");
+    });
+
+    it("draws a business's cid: logo as nothing: inline logos are Saroh's alone", () => {
+        const out = renderEmail({
+            look,
+            brand: { ...brand, logoUrl: "cid:saroh-logo" },
             doc: invoice,
             details,
         });
-        expect(saroh.html).toContain("saroh<span");
+        expect(out.html).not.toContain("cid:");
     });
 
     it("missing details render as nothing", () => {
