@@ -251,7 +251,7 @@ function inSarohFrame<M extends Omit<OutgoingMail, "fromName" | "reason">>(
                 { label: "Help", url: `${site}/help` },
                 {
                     label: "Privacy",
-                    url: `${site}${edition === "GLOBAL" ? "/legal/privacy" : "/privacy"}`,
+                    url: `${site}${editionProfile(edition).privacyPath}`,
                 },
             ],
         },

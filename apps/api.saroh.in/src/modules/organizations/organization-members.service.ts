@@ -478,7 +478,7 @@ export class OrganizationMembersService {
             organization?.name ?? "a business on Saroh",
             organization?.edition ?? "INDIA",
             {
-                invitedBy: inviter?.name?.trim() || null,
+                invitedBy: inviter?.name?.trim() ? inviter.name.trim() : null,
                 role:
                     roleRow?.label ??
                     (isBuiltInRole(role) ? BUILT_IN_LABEL[role] : role),

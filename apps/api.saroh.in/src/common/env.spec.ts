@@ -161,6 +161,23 @@ describe("the API's environment", () => {
         expect(missing({ ...DEPLOYED, MESSAGES_MANUAL_CONNECT: "1" })).toEqual([
             "MESSAGES_MANUAL_CONNECT",
         ]);
+        expect(
+            missing({
+                ...DEPLOYED,
+                SITE_DEPLOY_ENVIRONMENT: "production",
+                MESSAGES_MANUAL_CONNECT: "1",
+            }),
+        ).toEqual(["MESSAGES_MANUAL_CONNECT"]);
+    });
+
+    it("lets the development instance take WhatsApp's pasted-token connect", () => {
+        expect(
+            missing({
+                ...DEPLOYED,
+                SITE_DEPLOY_ENVIRONMENT: "development",
+                MESSAGES_MANUAL_CONNECT: "1",
+            }),
+        ).toEqual([]);
     });
 
     it("refuses the Ask AI fake in production", () => {
