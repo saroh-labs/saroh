@@ -26,6 +26,8 @@ export const askAiDraftKind = z.enum([
     "invitation",
     "membership",
     "time_off",
+    // A website change from an AI app (DEC-308, amended 20 Dec).
+    "website",
 ]);
 export type AskAiDraftKind = z.infer<typeof askAiDraftKind>;
 

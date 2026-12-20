@@ -628,6 +628,39 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         },
     });
 
+    /**
+     * The template a new site starts from: refused when it isn't offered;
+     * while templates aren't open yet (DEC-216, DEC-135) the kind's
+     * default, whatever was asked, as the workspace does.
+     */
+    async function templateFor(
+        ctx: OrganizationContext,
+        templateId: string | undefined,
+    ) {
+        const choice = await templateChoiceOn(ctx.organizationId);
+        const fallback = choice
+            ? null
+            : kindTemplate(await organizationKind(prisma, ctx.organizationId));
+        // Hidden for new sites (DEC-295): refused whatever the switch.
+        if (templateId && !isOfferedForNewSites(templateId)) {
+            throw new ToolError(
+                TEMPLATE_NOT_OFFERED,
+                "Call list_templates and use one of its template_id values.",
+            );
+        }
+        if (
+            choice &&
+            templateId &&
+            !templateCatalogue().some((t) => t.id === templateId)
+        ) {
+            throw new ToolError(
+                `There is no template ${templateId}.`,
+                "Call list_templates and use one of its template_id values.",
+            );
+        }
+        return { fallback };
+    }
+
     const createSite = defineTool({
         name: "create_site_from_template",
         title: "Make a website from a template",
@@ -637,32 +670,41 @@ export function siteTools(d: SiteToolDeps): McpTool[] {
         capability: "site:create",
         module: "WEBSITE",
         hints: WRITE,
+        // An AI app's new website is a card first (DEC-308, amended 20 Dec):
+        // read here, nothing queued until Confirm.
+        draft: {
+            kind: "website",
+            note: "Saroh makes it as a draft; nothing is published.",
+            doneWords: "Started making your website. It's ready in a minute.",
+            async preview(input, { ctx }) {
+                const { fallback } = await templateFor(ctx, input.template_id);
+                const template = fallback
+                    ? fallback.name
+                    : (templateCatalogue().find(
+                          (t) => t.id === input.template_id,
+                      )?.name ??
+                      input.template_id ??
+                      "Your business's usual one");
+                const row = (field: string, label: string, value: unknown) =>
+                    value ? [{ field, label, old: null, new: value }] : [];
+                return {
+                    name: input.name,
+                    action: "create",
+                    fields: [
+                        ...row("name", "Name", input.name),
+                        ...row("template", "Template", template),
+                        ...row(
+                            "colourway",
+                            "Colours",
+                            fallback ? null : input.colourway_id,
+                        ),
+                        ...row("subdomain", "Web address", input.subdomain),
+                    ],
+                };
+            },
+        },
         async run(input, { ctx }: McpCall) {
-            // Templates not open yet (DEC-216, DEC-135): the kind's default,
-            // whatever was asked, as the workspace does.
-            const choice = await templateChoiceOn(ctx.organizationId);
-            const fallback = choice
-                ? null
-                : kindTemplate(
-                      await organizationKind(prisma, ctx.organizationId),
-                  );
-            // Hidden for new sites (DEC-295): refused whatever the switch.
-            if (input.template_id && !isOfferedForNewSites(input.template_id)) {
-                throw new ToolError(
-                    TEMPLATE_NOT_OFFERED,
-                    "Call list_templates and use one of its template_id values.",
-                );
-            }
-            if (
-                choice &&
-                input.template_id &&
-                !templateCatalogue().some((t) => t.id === input.template_id)
-            ) {
-                throw new ToolError(
-                    `There is no template ${input.template_id}.`,
-                    "Call list_templates and use one of its template_id values.",
-                );
-            }
+            const { fallback } = await templateFor(ctx, input.template_id);
             const payload: SiteFromTemplatePayload = {
                 actor: {
                     userId: ctx.userId,

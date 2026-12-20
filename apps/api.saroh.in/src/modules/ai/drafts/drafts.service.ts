@@ -55,6 +55,7 @@ import type { DraftSpec, ReadContext, TargetState } from "./draft-targets";
 import { DRAFT_SPECS, labelOf } from "./draft-targets";
 import type { Fact } from "./fact-checks";
 import { basedOnFor, checksFor, givenFacts, unconfirmed } from "./fact-checks";
+import { SITE_DRAFT_SPECS } from "./site-draft-targets";
 
 /** A create's request_id while it is only drafted (rolled back, so never kept). */
 const DRAFTING = "ask-ai-draft";
@@ -836,9 +837,13 @@ export class DraftsService {
         const draftInput = spec.targetOf
             ? input
             : { ...input, request_id: DRAFTING };
-        return this.registry.dryRun(tool, draftInput, asker, (result) => {
+        return this.registry.dryRun(tool, draftInput, asker, async (result) => {
             const id = targetId ?? spec.madeOf?.(result.data);
-            return id ? spec.read(reader, id) : Promise.resolve(null);
+            const state = id ? await spec.read(reader, id) : null;
+            const said = spec.changesOf?.(result.data);
+            return state && said
+                ? { ...state, fields: { ...state.fields, changes: said } }
+                : state;
         });
     }
 
@@ -1252,7 +1257,8 @@ export type DraftTurn = Omit<AiTurnRef, "conversationId"> & {
  * write read by `preview` (`McpTool.draft`), the tool's.
  */
 export function specOf(tool: McpTool): DraftSpec | undefined {
-    const own = DRAFT_SPECS[tool.name] as DraftSpec | undefined;
+    const own = (DRAFT_SPECS[tool.name] ?? SITE_DRAFT_SPECS[tool.name]) as
+        DraftSpec | undefined;
     if (own || !tool.draft) return own;
     return {
         kind: tool.draft.kind,
@@ -1313,22 +1319,32 @@ export function fieldsOf(
     before: TargetState | null,
     after: TargetState,
 ): AskAiDraftField[] {
-    return Object.entries(after.fields).flatMap(([field, value]) => {
-        const old = before ? (before.fields[field] ?? null) : null;
-        const same = before
-            ? JSON.stringify(old) === JSON.stringify(value ?? null)
-            : isEmpty(value);
-        return same
-            ? []
-            : [
-                  {
-                      field,
-                      label: labelOf(field, after.currency),
-                      old,
-                      new: value ?? null,
-                  },
-              ];
-    });
+    // A field only the record before has (a section taken off) is shown going.
+    const gone = Object.keys(before?.fields ?? {})
+        .filter((k) => !(k in after.fields))
+        .map((k) => [k, null] as const);
+    const label = (field: string) =>
+        after.labels?.[field] ??
+        before?.labels?.[field] ??
+        labelOf(field, after.currency);
+    return [...Object.entries(after.fields), ...gone].flatMap(
+        ([field, value]) => {
+            const old = before ? (before.fields[field] ?? null) : null;
+            const same = before
+                ? JSON.stringify(old) === JSON.stringify(value ?? null)
+                : isEmpty(value);
+            return same
+                ? []
+                : [
+                      {
+                          field,
+                          label: label(field),
+                          old,
+                          new: value ?? null,
+                      },
+                  ];
+        },
+    );
 }
 
 /** What the model gave for a create it left fields out of, as the card shows it. */

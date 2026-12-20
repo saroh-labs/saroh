@@ -20,6 +20,7 @@ const NOUN: Record<AiDraftData["kind"], string> = {
     invitation: "invitation",
     membership: "membership",
     time_off: "time off",
+    website: "website",
 };
 
 /**
@@ -163,6 +164,24 @@ export function draftWords(card: AiDraftData): DraftWords {
             done: "Saved · goes live when you publish",
         };
     }
+    // A website change from an AI app (amended 20 Dec): Apply to the draft.
+    if (card.kind === "website") {
+        const create = card.action === "create";
+        return {
+            noun,
+            tag: create ? "New website" : "Website change",
+            confirm: create ? "Make website" : "Apply",
+            state:
+                card.status === "refused" ? "Not applied" : "Not applied yet",
+            cancelled: "Not applied",
+            open: "Open in the editor",
+            editor: null,
+            handedOff: null,
+            done: create
+                ? "Started · ready in a minute"
+                : "Saved · goes live when you publish",
+        };
+    }
     // A photo placed (owner, 22 Nov): Now and New with thumbnails, Apply.
     if (card.kind === "image") {
         return {
@@ -272,6 +291,14 @@ export function recordHref(kind: AiDraftData["kind"], id: string): string {
             return `/subscriptions/${at}`;
         case "time_off":
             return "/bookings/availability";
+        case "website": {
+            // `site:<siteId>` or `page:<siteId>:<pageId>`: the site editor.
+            const [place = "", site = "", page = ""] = id.split(":");
+            const at = `/sites/${encodeURIComponent(site)}`;
+            return place === "page"
+                ? `${at}?page=${encodeURIComponent(page)}`
+                : at;
+        }
         case "image": {
             // `section:<site>:<page>:<key>`, `product:<id>` or `post:<site>:<post>`.
             const [place = "", a = "", b = ""] = id.split(":");

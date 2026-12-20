@@ -27,9 +27,6 @@ import { CARD_TOOLS } from "../tools/answer-cards";
 import { cardFor, mediaBases } from "../tools/tool-bridge";
 import { DraftsService, specOf } from "./drafts.service";
 
-/** Kinds whose drafts land on the website's own draft, published with its own review. */
-const SITE_KINDS = new Set(["blog_post", "section", "image"]);
-
 /**
  * The AI apps' cards and confirm step (DEC-308), lent to the MCP server
  * (`McpToolRegistry.useApps`):
@@ -46,8 +43,10 @@ const SITE_KINDS = new Set(["blog_post", "section", "image"]);
  *   second Confirm answers that it was already saved.
  * - A read that draws a card in Ask AI draws the same one here.
  *
- * Website edits are left as they were: they change only the website's
- * draft, which goes live through its own publish review (DEC-215).
+ * Website edits wait for Confirm too (amended 20 Dec): Confirm writes
+ * them to the website's draft, which still goes live only through its
+ * publish review (DEC-215). An image upload stores the file as asked;
+ * placing it on a page or product is the draft.
  */
 @Injectable()
 export class AppDrafts implements McpAppsPort, OnModuleInit {
@@ -65,8 +64,7 @@ export class AppDrafts implements McpAppsPort, OnModuleInit {
 
     drafts(tool: McpTool): boolean {
         if (tool.hints.readOnlyHint || tool.delegates) return false;
-        const spec = specOf(tool);
-        return !!spec && !SITE_KINDS.has(spec.kind);
+        return !!specOf(tool);
     }
 
     draws(tool: McpTool): boolean {
