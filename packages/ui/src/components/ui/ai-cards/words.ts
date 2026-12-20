@@ -26,15 +26,17 @@ const NOUN: Record<AiDraftData["kind"], string> = {
  * The board actions (DEC-308): each tool's own words, Confirm's label from
  * its card ("Send 3 reminders", "Mark came").
  */
-const ACTION_WORDS: Record<
-    string,
-    (card: AiDraftData) => {
-        tag: string;
-        confirm: string;
-        not: string;
-        open: string;
-        done: string;
-    }
+const ACTION_WORDS: Partial<
+    Record<
+        string,
+        (card: AiDraftData) => {
+            tag: string;
+            confirm: string;
+            not: string;
+            open: string;
+            done: string;
+        }
+    >
 > = {
     send_payment_reminders: (card) => {
         const n = card.fields.length;
