@@ -30,7 +30,7 @@ describe("cancel money words (U13)", () => {
                 currency: "INR",
             }),
         ).toBe(
-            "₹700 is being refunded to how you paid; Hill Road Bakery will return the other ₹500.",
+            "₹700 is being refunded to how you paid. Hill Road Bakery will return the other ₹500.",
         );
         expect(
             words({
@@ -41,7 +41,7 @@ describe("cancel money words (U13)", () => {
             }),
         ).toBe("As the cancel was within 24 hours, the ₹500 is kept.");
         expect(words({ state: "PACK_BACK", left: 4 })).toBe(
-            "Your class credit is back: 4 left.",
+            "Your class credit is back, so you have 4 left.",
         );
         expect(words({ state: "NOTHING_TAKEN" })).toBe("No payment was taken.");
     });
@@ -78,7 +78,7 @@ describe("cancel money words (U13)", () => {
 
     it("a class the business cancelled keeps U17's pack words", () => {
         expect(words({ state: "PACK_BACK", left: 1 }, true)).toBe(
-            "The class is back in your pack: 1 class left.",
+            "The class is back in your pack, so you have 1 class left.",
         );
     });
 

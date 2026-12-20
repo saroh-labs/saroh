@@ -118,7 +118,7 @@ export const refundSentNotice = defineNotice<RefundSentNotice>({
         const amount = moneyWordsMinor(r.amountCents, r.currency);
         const about = r.about ? ` for ${r.about}` : "";
         const how = r.method ? ` (${r.method})` : "";
-        return `${amount}${about} is on its way back to how you paid${how}. It usually takes 5–7 working days.`;
+        return `${amount}${about} is on its way back to how you paid${how}. It usually takes 5 to 7 working days.`;
     },
     subject: ({ refund }) => `Your refund from ${refund.business}`,
     names: ({ refund }) => ({

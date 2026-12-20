@@ -283,7 +283,7 @@ export function cancelMoneyWords(
         case "REFUND_FAILED":
             return `The refund of ${said(money.amountMinor, money.currency)} didn't go through. Ask ${business} about it.`;
         case "PARTLY_REFUNDED":
-            return `${said(money.amountMinor, money.currency)} is being refunded to how you paid; ${business} will return the other ${said(money.restMinor, money.currency)}.`;
+            return `${said(money.amountMinor, money.currency)} is being refunded to how you paid. ${business} will return the other ${said(money.restMinor, money.currency)}.`;
         case "BY_HAND":
             return `${business} will return the ${said(money.amountMinor, money.currency)} you paid.`;
         case "NOT_REFUNDED":
@@ -294,8 +294,8 @@ export function cancelMoneyWords(
                 : `As it was cancelled late, the ${said(money.amountMinor, money.currency)} is kept.`;
         case "PACK_BACK":
             return options.classCancelled
-                ? `The class is back in your pack: ${money.left} ${money.left === 1 ? "class" : "classes"} left.`
-                : `Your class credit is back: ${money.left} left.`;
+                ? `The class is back in your pack, so you have ${money.left} ${money.left === 1 ? "class" : "classes"} left.`
+                : `Your class credit is back, so you have ${money.left} left.`;
         case "PACK_USED":
             return money.window
                 ? `As the cancel was within ${money.window}, the class from your pack is used.`

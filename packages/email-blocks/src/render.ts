@@ -67,7 +67,11 @@ function httpsOrNull(u: string | undefined): string | null {
 }
 
 function detailValue(input: RenderInput, key: string): string {
-    return input.details?.[key] ?? "";
+    // Own keys only: "constructor" or "toString" read through the prototype.
+    const details = input.details;
+    if (!details || !Object.prototype.hasOwnProperty.call(details, key))
+        return "";
+    return details[key] ?? "";
 }
 
 function runsText(runs: readonly Run[], input: RenderInput): string {
@@ -83,7 +87,12 @@ function runsHtml(
 ): string {
     return runs
         .map((r) => {
-            if ("detail" in r) return escapeHtml(detailValue(input, r.detail));
+            // A detail's own lines (a quoted message, a list) stay lines.
+            if ("detail" in r)
+                return escapeHtml(detailValue(input, r.detail)).replace(
+                    /\n/g,
+                    "<br>",
+                );
             let h = escapeHtml(r.text).replace(/\n/g, "<br>");
             if (r.bold) h = `<strong>${h}</strong>`;
             if (r.italic) h = `<em>${h}</em>`;
@@ -102,7 +111,16 @@ interface Ctx {
     radius: number;
 }
 
+/** A button whose link detail is empty (no link in this case): drawn as nothing. */
+function linkless(
+    b: Extract<EmailBlock, { type: "button" }>,
+    input: RenderInput,
+): boolean {
+    return "detail" in b.href && detailValue(input, b.href.detail) === "";
+}
+
 function button(b: Extract<EmailBlock, { type: "button" }>, c: Ctx): string {
+    if (linkless(b, c.input)) return "";
     const { colour, buttons } = c.input.look;
     const href = safeUrl(
         "detail" in b.href ? detailValue(c.input, b.href.detail) : b.href.url,
@@ -210,6 +228,8 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
         case "code":
             return `<p style="margin:0 0 20px;padding:16px;background:#F7F6F3;border-radius:10px;text-align:center;font:700 30px/1.2 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.3em;color:${INK}">${escapeHtml(detailValue(c.input, b.detail))}</p>`;
         case "note":
+            if (b.paragraphs.every((p) => emptyParagraph(p, c.input)))
+                return "";
             return (
                 `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>` +
                 `<td style="background:${tint(c.input.look.colour, 0.92)};border-radius:10px;padding:16px 16px 0">${paragraphsHtml(b.paragraphs, c, 15)}</td></tr></table>`
@@ -266,6 +286,7 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .filter((t) => t.trim() !== "")
                 .join("\n\n");
         case "button": {
+            if (linkless(b, input)) return "";
             const href =
                 "detail" in b.href
                     ? detailValue(input, b.href.detail)
@@ -324,14 +345,18 @@ function header(c: Ctx): string {
     const { brand, look } = c.input;
     const name = escapeHtml(brand.name);
     const size = look.logoSize;
-    const logo = safeUrl(brand.logoUrl);
+    // Only an https logo is drawn; any other (http, a slot) falls back to the
+    // initial tile, which then needs the name beside it.
+    const logo = safeUrl(brand.logoUrl)?.startsWith("https://")
+        ? safeUrl(brand.logoUrl)
+        : null;
     if (brand.kind === "saroh") {
         // The EM boards' mark + wordmark, 90.5 x 28, sent inline by the API.
         return brand.logoUrl && /^cid:[\w.-]+$/.test(brand.logoUrl)
             ? `<img src="${escapeHtml(brand.logoUrl)}" alt="Saroh" width="91" height="28" style="display:block;width:91px;height:28px;border:0">`
             : `<span style="font:600 20px/28px ${c.font};color:${INK}">Saroh</span>`;
     }
-    const mark = logo?.startsWith("https://")
+    const mark = logo
         ? `<img src="${escapeHtml(logo)}" alt="${name}" height="${size}" style="display:block;height:${size}px;width:auto;border:0">`
         : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="${size}" height="${size}" align="center" style="background:${look.colour};border-radius:${Math.round(size / 4)}px;font:700 ${Math.round(size * 0.45)}px/${size}px ${c.font};color:${textOn(look.colour)}">${escapeHtml(brand.name.trim().charAt(0).toUpperCase())}</td></tr></table>`;
     return (

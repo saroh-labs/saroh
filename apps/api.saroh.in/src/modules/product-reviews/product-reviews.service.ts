@@ -16,6 +16,7 @@ import {
 } from "../audit/audit.service";
 import { planMeter } from "../billing/metering.service";
 import { CommunicationsService } from "../communications/communications.service";
+import { reviewDetails } from "../communications/customer-emails/defaults";
 import { CANCELLED_DELIVERY } from "../communications/message-send.handler";
 import { renderReviewInvitation } from "../communications/transactional";
 import { contactEmailForDisplay } from "../contacts/contact-email";
@@ -471,6 +472,7 @@ export class ProductReviewsService {
         }
 
         const { token, tokenHash } = mintReviewToken();
+        const invitation = { store: order.store.name, days: REVIEW_LINK_DAYS };
         const outcome = await prisma
             .$transaction(async (tx) => {
                 const queued = await this.comms.queueTransactional(
@@ -478,10 +480,8 @@ export class ProductReviewsService {
                     ctx.organizationId,
                     {
                         template: "REVIEW_INVITATION",
-                        rendered: renderReviewInvitation({
-                            store: order.store.name,
-                            days: REVIEW_LINK_DAYS,
-                        }),
+                        rendered: renderReviewInvitation(invitation),
+                        details: reviewDetails(invitation),
                         recipient: { kind: "ORDER_CUSTOMER", orderId },
                         // The review link is a secret link, like a pay
                         // link: sealed into the send job, never stored.

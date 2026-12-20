@@ -3940,3 +3940,12 @@ yearly offer price
 - The channel table is `MessageChannel`: `MessagingChannel` is already the enum Saroh's own sends use. Channel tokens are sealed on the `MESSAGING_ENC_KEY` ring.
 - No plan limit: Meta bills the business for its messages, and Saroh adds nothing.
 - Not chosen: a menu item per channel; auto-creating customers from unknown numbers; building on the old `CommunicationProvider` WhatsApp row, which stays for the manual developer path.
+
+## DEC-309 Every customer email can be edited, and Saroh's own emails take the boards' look
+
+**Status: Accepted — 2026-12-20** · owner (20 Dec 2026) · amends DEC-303
+
+- Decision: every email a business sends its customers can be edited in Emails, not only the invoice family. Each one starts from Saroh's words as blocks (`customer-emails/defaults.ts`, `notice-defaults.ts`). A sentence that changes by case (who moved a booking, a refund's wording) is one detail the business can keep, move or delete but not reword inside, so an edited email still says the right thing in every case. A link is its words plus a button. A secret link (pay, stop, set up autopay, review) is a locked button that can't be removed or pointed elsewhere. Unpublished, today's words go out unchanged.
+- The site sign-in code keeps its rule: Saroh's fixed words while Saroh sends it, the business's own once its email service does.
+- Saroh's own emails (codes, invites, billing, notices) are drawn from the Branded emails boards EM1 to EM4: the mark sent inline, the code box, ink buttons, a details table where the board has one, and a footer saying why it came, Saroh · Help · Privacy, and "Saroh by Virashi Softwares LLP" with its registered office.
+- Not chosen: keeping most emails look-only until each kind was designed one by one.

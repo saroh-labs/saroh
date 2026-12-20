@@ -97,7 +97,7 @@ function isPackKind(kind: string): kind is PackNoticeKind {
     return (PACK_NOTICE_KINDS as readonly string[]).includes(kind);
 }
 
-function count(n: number, unit: PackNoticeVars["unit"]): string {
+export function count(n: number, unit: PackNoticeVars["unit"]): string {
     return `${n} ${n === 1 ? unit : unit === "class" ? "classes" : "sessions"}`;
 }
 
@@ -111,8 +111,7 @@ export function packSentence(kind: PackNoticeKind, p: PackNoticeVars): string {
     if (kind === "PACK_LOW") {
         return `You have ${count(p.left, p.unit)} left in your ${p.pack}. Use it by ${packDay(p)}.`;
     }
-    const verb = p.left === 1 ? "expires" : "expire";
-    return `Your ${count(p.left, p.unit)} in your ${p.pack} ${verb} on ${packDay(p)}. Book before then to use ${p.left === 1 ? "it" : "them"}.`;
+    return `Your ${p.pack} expires on ${packDay(p)}. You have ${count(p.left, p.unit)} left, so book before then.`;
 }
 
 export const packNotice = defineNotice<PackNotice>({
@@ -123,7 +122,7 @@ export const packNotice = defineNotice<PackNotice>({
     subject: ({ kind, pack: p }) =>
         kind === "PACK_LOW"
             ? `You have ${count(p.left, p.unit)} left at ${p.business}`
-            : `Your ${p.unit === "class" ? "classes" : "sessions"} at ${p.business} expire on ${packDay(p)}`,
+            : `Your ${p.pack} at ${p.business} expires on ${packDay(p)}`,
     names: ({ pack }) => ({
         business: pack.business,
         firstName: pack.firstName,

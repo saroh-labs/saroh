@@ -49,31 +49,31 @@ describe("membership notice words", () => {
 
     it("a pause says no charges until its date and the classes are on hold", () => {
         expect(membershipSentence(vars("PAUSED"))).toContain(
-            "No charges until 1 Nov 2026; your classes are on hold.",
+            "You won't be charged, and your classes are on hold until then.",
         );
         expect(membershipSentence(vars("PAUSED_OPEN", { on: null }))).toBe(
-            "Your Monthly membership is paused. No charges while it's paused; your classes are on hold until it starts again.",
+            "Your membership is paused. You won't be charged, and your classes are on hold until it starts again.",
         );
     });
 
     it("a cancel at the period end says they keep their classes until the day", () => {
         expect(membershipSentence(vars("CANCELS_AT_END"))).toBe(
-            "Your Monthly membership is cancelled. You keep your classes until 1 Nov 2026, and nothing more will be charged.",
+            "Your membership is cancelled. You keep your classes until 1 Nov 2026, and nothing more will be charged.",
         );
         expect(membershipSentence(vars("CANCELLED_NOW", { on: null }))).toBe(
-            "Your Monthly membership is cancelled and has ended today. Nothing more will be charged.",
+            "Your membership was cancelled today, and nothing more will be charged.",
         );
     });
 
     it("a resume and a cancel taken back give the next renewal", () => {
         expect(membershipSentence(vars("RESUMED"))).toBe(
-            "Your Monthly membership has started again, and your classes are back. It renews next on 1 Nov 2026.",
+            "Your membership has started again, and your classes are back. It renews next on 1 Nov 2026.",
         );
         expect(membershipSentence(vars("KEPT"))).toContain(
             "It renews next on 1 Nov 2026.",
         );
         expect(membershipSentence(vars("KEPT", { on: null }))).toBe(
-            "Your Monthly membership carries on: it's no longer set to end.",
+            "Your membership won't end after all.",
         );
     });
 
@@ -125,7 +125,7 @@ describe("membership notice words", () => {
             kind: "MEMBERSHIP_PAUSED",
             membership: vars("PAUSED", { business: "Rye <&> Co." }),
         });
-        expect(email.subject).toBe("Your membership at Rye <&> Co. is paused");
+        expect(email.subject).toBe("Your Monthly at Rye <&> Co. is paused");
         expect(email.body).toContain("Hi Asha,");
         expect(email.body).toContain("Rye &lt;&amp;&gt; Co.");
         expect(email.body).not.toContain("<&>");

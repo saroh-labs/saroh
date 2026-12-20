@@ -96,7 +96,7 @@ export const bookingNotice = defineNotice<BookingNotice>({
                     ? `${b.business} cancelled your class`
                     : `Your booking with ${b.business} is cancelled`;
             case "BOOKING_LAPSED":
-                return `Your hold with ${b.business} has lapsed`;
+                return `Your booking with ${b.business} was released`;
         }
     },
     names: ({ booking }) => ({
@@ -143,9 +143,9 @@ function bookingSentence(kind: BookingNoticeKind, b: BookingNoticeVars) {
             if (b.classCancelled) {
                 // The business's reason first, in its own words (DEC-178).
                 if (b.classReason) {
-                    return `${b.business} cancelled this class: ${withStop(b.classReason)} Your place in ${b.service} on ${when} is cancelled.${money}`;
+                    return `${b.business} has cancelled ${b.service} on ${when}, so your place in it is cancelled. Their reason: ${withStop(b.classReason)}${money}`;
                 }
-                return `${b.business} cancelled this class: ${b.service} on ${when}. Your place in it is cancelled.${money}`;
+                return `${b.business} has cancelled ${b.service} on ${when}, so your place in it is cancelled.${money}`;
             }
             return b.byCustomer
                 ? `You cancelled your ${b.service} on ${when}.${money}`
@@ -154,7 +154,7 @@ function bookingSentence(kind: BookingNoticeKind, b: BookingNoticeVars) {
         case "BOOKING_LAPSED":
             // An unpaid hold whose time ran out (#1137); the email adds
             // "Book again:" and the booking page.
-            return `Your hold on ${b.service}, ${when} has lapsed because it wasn't paid.`;
+            return `We released your ${b.service} on ${when} because it wasn't paid in time.`;
     }
 }
 

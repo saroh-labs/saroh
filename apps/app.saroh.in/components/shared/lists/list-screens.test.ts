@@ -333,6 +333,10 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
                 /aria-current=\{[^}]*\}\s*className=\{chipClass\(/.test(code) ||
                 (listScreen(code) &&
                     /<(?:Chip|ChipGroup)\b|chipClass\(/.test(code)),
+            {
+                "components/emails/emails-frame.tsx":
+                    "the Emails area's section pills on a phone (EMV-E phone board): links to its pages, not a filter",
+            },
         );
     });
 

@@ -3,10 +3,12 @@
 import type { EmailLook } from "@saroh/email-blocks";
 import { RADIUS, readableOnWhite, textOn, tint } from "@saroh/email-blocks";
 import { CheckRow } from "@saroh/ui/check-row";
-import { ChoiceGroup, RadioCards } from "@saroh/ui/choice-group";
+import { ChoiceGroup } from "@saroh/ui/choice-group";
 import { Field } from "@saroh/ui/field";
 import { Input } from "@saroh/ui/input";
+import { Label } from "@saroh/ui/label";
 import { cn } from "@saroh/ui/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@saroh/ui/radio-group";
 import { Segmented } from "@saroh/ui/segmented";
 import { Check, TriangleAlert } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
@@ -141,11 +143,12 @@ export function LookFields({
             </LookCard>
 
             <LookCard title="Colour">
-                <RadioCards<"website" | "pick">
-                    label="Colour"
+                {/* EMM4: two plain radios, not cards. */}
+                <RadioGroup
+                    aria-label="Colour"
                     value={same ? "website" : "pick"}
                     disabled={disabled}
-                    onChange={(v) =>
+                    onValueChange={(v) =>
                         set({
                             colour:
                                 v === "website"
@@ -155,11 +158,23 @@ export function LookFields({
                                       ) ?? EMAIL_SWATCHES[0]),
                         })
                     }
-                    options={[
-                        { value: "website", label: "Same as my website" },
-                        { value: "pick", label: "Pick a colour for emails" },
-                    ]}
-                />
+                    className="gap-1"
+                >
+                    {(
+                        [
+                            ["website", "Same as my website"],
+                            ["pick", "Pick a colour for emails"],
+                        ] as const
+                    ).map(([value, label]) => (
+                        <Label
+                            key={value}
+                            className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm font-normal coarse:min-h-11"
+                        >
+                            <RadioGroupItem value={value} />
+                            {label}
+                        </Label>
+                    ))}
+                </RadioGroup>
                 <ChoiceGroup<string>
                     label="Email colour"
                     disabled={disabled}
@@ -182,7 +197,7 @@ export function LookFields({
                             "size-9 rounded-md border-[3px] border-card ring-[1.5px] coarse:size-11",
                             on
                                 ? "ring-foreground"
-                                : "ring-border hover:ring-border-strong",
+                                : "ring-transparent hover:ring-border-strong",
                         )
                     }
                 />

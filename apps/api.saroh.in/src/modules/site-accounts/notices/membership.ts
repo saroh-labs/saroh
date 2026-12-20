@@ -307,11 +307,11 @@ export function priceWords(m: MembershipNoticeVars): string | null {
     return every ? `${money} ${every}` : money;
 }
 
-function on(m: MembershipNoticeVars): string {
+export function on(m: MembershipNoticeVars): string {
     return m.on ? dayWords(m.on, m.timeZone, { year: true }) : "";
 }
 
-function classesWords(m: MembershipNoticeVars): string {
+export function classesWords(m: MembershipNoticeVars): string {
     if (m.classes === null) return "";
     const per = m.interval === "WEEK" ? "a week" : "a month";
     return ` It includes ${m.classes} ${m.classes === 1 ? "class" : "classes"} ${per}.`;
@@ -327,19 +327,19 @@ export function membershipSentence(m: MembershipNoticeVars): string {
         case "STARTS_LATER":
             return `You've joined ${m.plan}${at}. It starts on ${on(m)}, and nothing is charged before then.${classesWords(m)}`;
         case "PAUSED":
-            return `Your ${m.plan} membership is paused until ${on(m)}. No charges until ${on(m)}; your classes are on hold. It starts again on its own.`;
+            return `Your membership is paused until ${on(m)}. You won't be charged, and your classes are on hold until then. It starts again on its own.`;
         case "PAUSED_OPEN":
-            return `Your ${m.plan} membership is paused. No charges while it's paused; your classes are on hold until it starts again.`;
+            return "Your membership is paused. You won't be charged, and your classes are on hold until it starts again.";
         case "RESUMED":
-            return `Your ${m.plan} membership has started again, and your classes are back. It renews next on ${on(m)}.`;
+            return `Your membership has started again, and your classes are back. It renews next on ${on(m)}.`;
         case "CANCELLED_NOW":
-            return `Your ${m.plan} membership is cancelled and has ended today. Nothing more will be charged.`;
+            return "Your membership was cancelled today, and nothing more will be charged.";
         case "CANCELS_AT_END":
-            return `Your ${m.plan} membership is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`;
+            return `Your membership is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`;
         case "KEPT":
             return m.on
-                ? `Your ${m.plan} membership carries on: it's no longer set to end. It renews next on ${on(m)}.`
-                : `Your ${m.plan} membership carries on: it's no longer set to end.`;
+                ? `Your membership won't end after all. It renews next on ${on(m)}.`
+                : "Your membership won't end after all.";
         case "PLAN_CHANGE_BOOKED":
             return `From ${on(m)}, your membership moves from ${m.plan} to ${m.toPlan ?? "a new plan"}${at}. Nothing changes until then.`;
         case "PLAN_CHANGE_CALLED_OFF":
@@ -356,14 +356,14 @@ function membershipSubject(m: MembershipNoticeVars): string {
             return `Welcome to ${m.plan} at ${m.business}`;
         case "PAUSED":
         case "PAUSED_OPEN":
-            return `Your membership at ${m.business} is paused`;
+            return `Your ${m.plan} at ${m.business} is paused`;
         case "RESUMED":
-            return `Your membership at ${m.business} has started again`;
+            return `Your ${m.plan} at ${m.business} has started again`;
         case "CANCELLED_NOW":
         case "CANCELS_AT_END":
-            return `Your membership at ${m.business} is cancelled`;
+            return `Your ${m.plan} at ${m.business} is cancelled`;
         case "KEPT":
-            return `Your membership at ${m.business} carries on`;
+            return `Your ${m.plan} at ${m.business} won't end after all`;
         case "PLAN_CHANGE_BOOKED":
             return `Your membership at ${m.business} is changing plan`;
         case "PLAN_CHANGE_CALLED_OFF":

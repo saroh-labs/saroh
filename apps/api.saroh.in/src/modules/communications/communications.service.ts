@@ -41,6 +41,7 @@ import { readAccountUpdates, writeAccountUpdates } from "./account-updates";
 import { contactNoticeAddress } from "./contact-address";
 import { invoiceDetails, isEditableMessage } from "./customer-emails/defaults";
 import { editedWords } from "./customer-emails/edited-words";
+import { noticeDetails } from "./customer-emails/notice-defaults";
 import {
     emailReports,
     isWebhookSecret,
@@ -139,9 +140,10 @@ export interface TransactionalSend {
      */
     howToPay?: readonly string[] | null;
     /**
-     * The details of an editable email (a receipt's, `customer-emails/
-     * defaults.ts`), for the business's published words when it has them.
-     * An invoice's come from its `vars`.
+     * The details of an editable email sent with `rendered` words (a
+     * receipt's, `customer-emails/defaults.ts`), for the business's
+     * published words when it has them. An invoice's come from its `vars`,
+     * a notice's from its `notice`.
      */
     details?: Readonly<Record<string, string>>;
     /**
@@ -950,12 +952,14 @@ export class CommunicationsService {
         input: TransactionalInput,
     ): Promise<RenderedMessage | null> {
         if (!isEditableMessage(input.template)) return null;
-        const details =
-            "vars" in input
-                ? invoiceDetails(input.template, input.vars)
-                : input.details;
-        if (!details) return null;
         try {
+            const details =
+                "vars" in input
+                    ? invoiceDetails(input.template, input.vars)
+                    : "notice" in input
+                      ? noticeDetails(input.notice)
+                      : input.details;
+            if (!details) return null;
             return await editedWords(
                 tx,
                 organizationId,

@@ -3,6 +3,7 @@
 import { SECRET_LINK_SLOT } from "../transactional";
 import { defaultDocument, invoiceDetails } from "./defaults";
 import { editedWords } from "./edited-words";
+import { noticeDetails, noticeSample } from "./notice-defaults";
 
 function fakeDb(row: { id: string; published: unknown } | null) {
     return {
@@ -28,6 +29,15 @@ const details = invoiceDetails("INVOICE_SENT", {
 });
 
 describe("editedWords", () => {
+    it("sends Saroh's words when a stored email lost its locked link", async () => {
+        const doc = defaultDocument("INVOICE_SENT");
+        doc.blocks = doc.blocks.filter((b) => b.type !== "button");
+        const db = fakeDb({ id: "et_2", published: doc });
+        expect(
+            await editedWords(db, "org_1", "INVOICE_SENT", details),
+        ).toBeNull();
+    });
+
     it("renders the published document's blocks, unframed, with the link slot", async () => {
         const doc = defaultDocument("INVOICE_SENT");
         doc.subject = [{ text: "Your bill from " }, { detail: "business" }];
@@ -83,5 +93,27 @@ describe("editedWords", () => {
                 details,
             ),
         ).toBeNull();
+    });
+
+    it("renders a notice's published words with its details", async () => {
+        const doc = defaultDocument("BOOKING_CONFIRMED");
+        doc.subject = [{ text: "See you soon, " }, { detail: "firstName" }];
+        const vars = noticeSample("BOOKING_CONFIRMED", {
+            business: "Prana Yoga Studio",
+            currency: "INR",
+            timeZone: "Asia/Kolkata",
+            now: new Date("2027-01-04T04:30:00.000Z"),
+        });
+        const out = await editedWords(
+            fakeDb({ id: "et_5", published: doc }),
+            "org_1",
+            "BOOKING_CONFIRMED",
+            noticeDetails(vars),
+        );
+        expect(out?.subject).toBe("See you soon, Meera");
+        expect(out?.body).toContain("is booked.");
+        expect(out?.body).toContain(
+            'href="https://example.com/account/bookings"',
+        );
     });
 });
