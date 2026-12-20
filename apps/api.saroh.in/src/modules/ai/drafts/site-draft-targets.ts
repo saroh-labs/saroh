@@ -68,7 +68,7 @@ export async function readSite(
                 `${textOf(p.title)} (${p.path})${p.hidden ? ", hidden" : ""}`,
         ),
         menu: s.navigation.map(
-            (n) => textOf(n.label) || titles.get(n.page_id) || n.page_id,
+            (n) => textOf(n.label) || (titles.get(n.page_id) ?? n.page_id),
         ),
         footer: textOf(s.footer) || null,
     };
