@@ -307,11 +307,11 @@ export function priceWords(m: MembershipNoticeVars): string | null {
     return every ? `${money} ${every}` : money;
 }
 
-function on(m: MembershipNoticeVars): string {
+export function on(m: MembershipNoticeVars): string {
     return m.on ? dayWords(m.on, m.timeZone, { year: true }) : "";
 }
 
-function classesWords(m: MembershipNoticeVars): string {
+export function classesWords(m: MembershipNoticeVars): string {
     if (m.classes === null) return "";
     const per = m.interval === "WEEK" ? "a week" : "a month";
     return ` It includes ${m.classes} ${m.classes === 1 ? "class" : "classes"} ${per}.`;

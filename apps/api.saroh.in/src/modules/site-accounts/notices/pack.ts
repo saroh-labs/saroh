@@ -97,7 +97,7 @@ function isPackKind(kind: string): kind is PackNoticeKind {
     return (PACK_NOTICE_KINDS as readonly string[]).includes(kind);
 }
 
-function count(n: number, unit: PackNoticeVars["unit"]): string {
+export function count(n: number, unit: PackNoticeVars["unit"]): string {
     return `${n} ${n === 1 ? unit : unit === "class" ? "classes" : "sessions"}`;
 }
 

@@ -118,24 +118,31 @@ export function courseMoneyWords(
 
 /** The account thread's sentence and the email's lead. */
 export function courseSentence(kind: CourseNoticeKind, c: CourseNoticeVars) {
-    const n = c.sessions.length;
     if (kind === "COURSE_ENROLLED") {
-        const when = c.sessions.map((at) => noticeWhen(at, c.timeZone));
-        const span =
-            when.length === 0
-                ? plural(n, "session", "sessions")
-                : when.length === 1
-                  ? `1 session, on ${when.join("")}`
-                  : `${plural(n, "session", "sessions")}, from ${when.slice(0, 1).join("")} to ${when.slice(-1).join("")}`;
         const online = c.online ? " Every session is online." : "";
-        return `You're enrolled in ${c.course}: ${span}.${online}`;
+        return `You're enrolled in ${c.course}: ${courseSpan(c)}.${online}`;
     }
-    const left =
-        n > 0
-            ? ` Its ${plural(n, "session", "sessions")} still to come ${n === 1 ? "is" : "are"} cancelled.`
-            : "";
     const money = courseMoneyWords(c.money, c.business);
-    return `Your place in ${c.course} is cancelled.${left}${money ? ` ${money}` : ""}`;
+    return `Your place in ${c.course} is cancelled.${sessionsLeftWords(c)}${money ? ` ${money}` : ""}`;
+}
+
+/** "3 sessions, from ‹first› to ‹last›": an enrolment's sessions in short. */
+export function courseSpan(c: CourseNoticeVars): string {
+    const n = c.sessions.length;
+    const when = c.sessions.map((at) => noticeWhen(at, c.timeZone));
+    return when.length === 0
+        ? plural(n, "session", "sessions")
+        : when.length === 1
+          ? `1 session, on ${when.join("")}`
+          : `${plural(n, "session", "sessions")}, from ${when.slice(0, 1).join("")} to ${when.slice(-1).join("")}`;
+}
+
+/** " Its 2 sessions still to come are cancelled.", or nothing. */
+export function sessionsLeftWords(c: CourseNoticeVars): string {
+    const n = c.sessions.length;
+    return n > 0
+        ? ` Its ${plural(n, "session", "sessions")} still to come ${n === 1 ? "is" : "are"} cancelled.`
+        : "";
 }
 
 export const courseNotice = defineNotice<CourseNotice>({

@@ -41,7 +41,7 @@ export function membershipEndingNoticeKey(
     return `membership-ending:${subscriptionId}:${endsAt.toISOString()}`;
 }
 
-function endsOn(m: MembershipEndingVars): string {
+export function endsOn(m: MembershipEndingVars): string {
     // The stored zone; an unreadable one reads UTC, never another country's.
     const zone = isTimeZone(m.timeZone) ? m.timeZone : "UTC";
     return dayWords(m.endsAt, zone, { weekday: true, year: true });
