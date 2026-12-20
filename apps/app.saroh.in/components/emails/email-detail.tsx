@@ -25,7 +25,7 @@ import {
     useEmailList,
 } from "@/lib/emails/use-emails";
 
-import { EmailFramePreview } from "./email-frame-preview";
+import { EmailPeek } from "./email-frame-preview";
 import { editorHref, ResetConfirm } from "./email-row-menu";
 import { ConnectEmailService } from "./emails-header";
 import { RecentSends } from "./recent-sends";
@@ -101,16 +101,34 @@ export function EmailDetailScreen({
           "Always on · your customers need these";
     const ownWords = message.published !== null || message.draft !== null;
 
+    const lookOnly = !message.editable;
+
     return (
-        <div className="flex min-w-0 max-w-xl flex-col gap-4">
-            <IntentLink
-                href="/emails"
-                className="-ml-1 inline-flex min-h-11 items-center gap-1 self-start rounded-md px-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-                <ChevronLeft aria-hidden className="size-4" />
-                Emails
-            </IntentLink>
-            <h2 className="text-lg font-semibold">{row.label}</h2>
+        <div className="flex min-w-0 flex-col gap-5">
+            {/* Phone: the board's bar, back on the left, the email's name in the middle. */}
+            <div className="-mx-4 -mt-2 grid grid-cols-[84px_minmax(0,1fr)_84px] items-center border-b border-border px-2 pb-2 min-[760px]:hidden">
+                <IntentLink
+                    href="/emails"
+                    className="inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md px-1 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <ChevronLeft aria-hidden className="size-4" />
+                    Emails
+                </IntentLink>
+                <h2 className="truncate text-center text-[15px] font-semibold">
+                    {row.label}
+                </h2>
+                <span />
+            </div>
+            <div className="hidden flex-col gap-1 min-[760px]:flex">
+                <IntentLink
+                    href="/emails"
+                    className="-ml-1 inline-flex min-h-9 items-center gap-1 self-start rounded-md px-1 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                    <ChevronLeft aria-hidden className="size-4" />
+                    Emails
+                </IntentLink>
+                <h2 className="text-lg font-semibold">{row.label}</h2>
+            </div>
             {messages.length > 1 ? (
                 <OptionSelect
                     aria-label="Which email"
@@ -123,113 +141,124 @@ export function EmailDetailScreen({
                     className="w-full sm:w-auto sm:self-start"
                 />
             ) : null}
-            {preview ? (
-                <div className="overflow-hidden rounded-lg border border-border">
-                    <EmailFramePreview
+            {/* Desk (derived from the phone board): the email on the left, its facts and actions beside it. */}
+            <div className="grid min-w-0 items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,380px)] min-[1100px]:gap-6">
+                {preview ? (
+                    <EmailPeek
                         html={preview.html}
                         title={`${message.label}, as your customer gets it`}
-                        className="h-96"
+                        className="h-[300px] min-[760px]:h-[440px]"
                     />
-                </div>
-            ) : null}
-            {!message.editable ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <p
-                        data-ph-unmask=""
-                        className="text-sm text-muted-foreground"
-                    >
-                        {lookOnlyWords(message.key)}
-                    </p>
-                    {message.key === "SIGN_IN_CODE" && canChange ? (
-                        <ConnectEmailService />
-                    ) : null}
-                </div>
-            ) : null}
-            <dl className="divide-y divide-border rounded-lg border border-border bg-card text-sm">
-                <Fact term="Sends">
-                    {/* Switched here too, as in the list: no trip back to it. */}
-                    <span className="flex items-center justify-between gap-3">
-                        {row.sentBy === "saroh"
-                            ? `${sends} · sent by Saroh`
-                            : sends}
-                        {row.switch && canChange ? (
-                            <Switch
-                                aria-label={`${row.label} on`}
-                                checked={switches.shownOn(row)}
-                                disabled={
-                                    !mayFlip(row, canChange) ||
-                                    switches.saving(row)
-                                }
-                                onCheckedChange={(on) =>
-                                    void switches.flip(row, on)
-                                }
-                            />
+                ) : (
+                    <span />
+                )}
+                <div className="flex min-w-0 flex-col gap-4">
+                    <dl className="divide-y divide-border overflow-hidden rounded-xl bg-card text-sm">
+                        <Fact term="Sends">
+                            {/* Switched here too, as in the list: no trip back to it. */}
+                            <span className="flex items-center justify-between gap-3">
+                                {row.sentBy === "saroh"
+                                    ? `${sends} · sent by Saroh`
+                                    : sends}
+                                {row.switch && canChange ? (
+                                    <Switch
+                                        aria-label={`${row.label} on`}
+                                        checked={switches.shownOn(row)}
+                                        disabled={
+                                            !mayFlip(row, canChange) ||
+                                            switches.saving(row)
+                                        }
+                                        onCheckedChange={(on) =>
+                                            void switches.flip(row, on)
+                                        }
+                                    />
+                                ) : null}
+                            </span>
+                        </Fact>
+                        <Fact term="Goes when">{row.goesWhen}</Fact>
+                        {detail.data.stopped != null ? (
+                            <Fact term="Stopped">
+                                <StoppedBy
+                                    emailKey={row.key}
+                                    count={detail.data.stopped}
+                                />
+                            </Fact>
                         ) : null}
-                    </span>
-                </Fact>
-                <Fact term="Goes when">{row.goesWhen}</Fact>
-                {detail.data.stopped != null ? (
-                    <Fact term="Stopped">
-                        <StoppedBy
-                            emailKey={row.key}
-                            count={detail.data.stopped}
-                        />
-                    </Fact>
-                ) : null}
-                {subject ? (
-                    <Fact term="Subject">
-                        <SubjectLine parts={subject} />
-                    </Fact>
-                ) : null}
-                <Fact term="Wording">
-                    {message.published !== null
-                        ? [
-                              "Yours",
-                              row.lastEditedBy &&
-                                  `changed by ${row.lastEditedBy}`,
-                          ]
-                              .filter(Boolean)
-                              .join(" · ")
-                        : "Saroh's"}
-                </Fact>
-            </dl>
-            <div className="flex flex-col gap-2">
-                <Button asChild>
-                    {message.editable ? (
-                        <IntentLink
-                            href={`${editorHref(row.key)}?message=${encodeURIComponent(message.key)}`}
-                        >
-                            Edit email
-                        </IntentLink>
-                    ) : (
-                        <IntentLink href="/emails/look">
-                            Change the look
-                        </IntentLink>
-                    )}
-                </Button>
-                {canChange && message.editable ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={actions.busy !== null}
-                        aria-busy={
-                            actions.busy === `test:${row.key}` || undefined
-                        }
-                        onClick={() => setTesting(true)}
-                    >
-                        Send a test
-                    </Button>
-                ) : null}
-                {canChange && message.editable && ownWords ? (
-                    <Button
-                        type="button"
-                        variant="link"
-                        className="text-destructive"
-                        onClick={() => setConfirming(true)}
-                    >
-                        Go back to Saroh&apos;s wording
-                    </Button>
-                ) : null}
+                        {subject ? (
+                            <Fact term="Subject">
+                                <SubjectLine parts={subject} />
+                            </Fact>
+                        ) : null}
+                        <Fact term="Wording">
+                            {message.published !== null
+                                ? [
+                                      "Yours",
+                                      row.lastEditedBy &&
+                                          `changed by ${row.lastEditedBy}`,
+                                  ]
+                                      .filter(Boolean)
+                                      .join(" · ")
+                                : "Saroh's"}
+                        </Fact>
+                    </dl>
+                    {lookOnly ? (
+                        // Words that can't change yet: why, and where its look is set.
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <p
+                                data-ph-unmask=""
+                                className="text-sm text-muted-foreground"
+                            >
+                                {lookOnlyWords(message.key)}{" "}
+                                <IntentLink
+                                    href="/emails/look"
+                                    className="font-medium text-foreground underline underline-offset-2 hover:no-underline"
+                                >
+                                    Look and colours
+                                </IntentLink>
+                            </p>
+                            {message.key === "SIGN_IN_CODE" && canChange ? (
+                                <ConnectEmailService />
+                            ) : null}
+                        </div>
+                    ) : null}
+                    <div className="flex flex-col gap-2">
+                        {lookOnly ? (
+                            <Button disabled>Edit email</Button>
+                        ) : (
+                            <Button asChild>
+                                <IntentLink
+                                    href={`${editorHref(row.key)}?message=${encodeURIComponent(message.key)}`}
+                                >
+                                    Edit email
+                                </IntentLink>
+                            </Button>
+                        )}
+                        {canChange && !lookOnly ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={actions.busy !== null}
+                                aria-busy={
+                                    actions.busy === `test:${row.key}` ||
+                                    undefined
+                                }
+                                onClick={() => setTesting(true)}
+                            >
+                                Send a test
+                            </Button>
+                        ) : null}
+                        {canChange && !lookOnly && ownWords ? (
+                            <Button
+                                type="button"
+                                variant="link"
+                                className="text-destructive underline underline-offset-2"
+                                onClick={() => setConfirming(true)}
+                            >
+                                Go back to Saroh&apos;s wording
+                            </Button>
+                        ) : null}
+                    </div>
+                </div>
             </div>
             {row.key !== "SIGN_IN_CODE" ? (
                 <RecentSends
@@ -244,7 +273,7 @@ export function EmailDetailScreen({
                 onOpenChange={setConfirming}
                 onConfirm={() => actions.reset(row.key, message.key)}
             />
-            {canChange && message.editable ? (
+            {canChange && !lookOnly ? (
                 <SendTestDialog
                     open={testing}
                     onOpenChange={setTesting}
@@ -257,7 +286,7 @@ export function EmailDetailScreen({
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
     return (
-        <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 px-4 py-3">
+        <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 px-4 py-3.5">
             <dt className="text-muted-foreground">{term}</dt>
             <dd>{children}</dd>
         </div>

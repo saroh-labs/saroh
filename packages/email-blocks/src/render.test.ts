@@ -359,3 +359,20 @@ describe("details a case doesn't have", () => {
         expect(out.html).toContain('href="https://example.com/b"');
     });
 });
+
+describe("the header's logo", () => {
+    const render = (logoUrl: string | null) =>
+        renderEmail({ look, brand: { ...brand, logoUrl }, doc: invoice }).html;
+
+    it("draws an https logo in place of the name", () => {
+        const html = render("https://media.saroh.in/logo.png");
+        expect(html).toContain('src="https://media.saroh.in/logo.png"');
+        expect(html).not.toMatch(/font:600 18px[^>]*>Prana Yoga Studio</);
+    });
+
+    it("keeps the name beside the initial when the logo can't be drawn", () => {
+        const html = render("http://media.example.com/logo.png");
+        expect(html).not.toContain("<img");
+        expect(html).toMatch(/font:600 18px[^>]*>Prana Yoga Studio</);
+    });
+});

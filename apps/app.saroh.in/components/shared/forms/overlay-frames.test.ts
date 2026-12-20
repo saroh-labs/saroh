@@ -47,6 +47,8 @@ const NOT_FORMS: Record<string, string> = {
     // leave guard) live in @saroh/ui, outside this scan.
     // Read-only quick looks, with their own header as their design draws.
     "components/shared/forms/quick-look.tsx": "a read-only quick look",
+    "components/emails/email-frame-preview.tsx":
+        "See full email: one email drawn read-only, closed by its X",
     "components/sites/looks/look-preview.tsx":
         "a look's preview: the site drawn read-only, with Use this look and Close",
     "components/sites/templates/template-preview.tsx":

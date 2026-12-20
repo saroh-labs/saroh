@@ -12,7 +12,6 @@ import { EditorSheet } from "@/components/sites/editor/editor-sheet";
 import {
     PHONE_BAR,
     PHONE_BAR_CELL,
-    PHONE_BAR_CURRENT,
 } from "@/components/sites/editor/phone/phone-bar";
 import {
     changedSinceLine,
@@ -24,7 +23,7 @@ import {
     useLayoutKnown,
 } from "@/components/sites/editor/use-editor-layout";
 import type { AddableType } from "@/lib/email-editor/doc-ops";
-import { addBlock, moveBlock } from "@/lib/email-editor/doc-ops";
+import { addBlock, blockName, moveBlock } from "@/lib/email-editor/doc-ops";
 import type { EmailView } from "@/lib/email-editor/types";
 
 import { ConnectEmailService } from "@/components/emails/emails-header";
@@ -244,7 +243,7 @@ export function EmailEditor({
                         {phone ? <div className="h-20" aria-hidden /> : null}
                     </main>
                     {wide ? (
-                        <aside className="min-h-0 border-l bg-background">
+                        <aside className="min-h-0 border-l bg-card">
                             {inspector}
                         </aside>
                     ) : null}
@@ -256,7 +255,7 @@ export function EmailEditor({
                         onClose={() => setSheet(null)}
                         container={body}
                         side={phone ? "bottom" : "right"}
-                        title={subject ? sheetTitle(subject) : "Block"}
+                        title={subject ? sheetTitle(subject, doc) : "Block"}
                         closeLabel="Close the block panel"
                         modal={!phone}
                     >
@@ -283,15 +282,18 @@ export function EmailEditor({
                                 rail
                             )}
                         </EditorSheet>
-                        <PhoneEmailBar
-                            open={sheet}
-                            readOnly={readOnly}
-                            testing={editor.busy === "test"}
-                            onBlocks={() => setSheet("blocks")}
-                            onAdd={() => setSheet("add")}
-                            onLook={() => select({ kind: "look" })}
-                            onTest={() => setTesting(true)}
-                        />
+                        {/* EME1 phone: a block's sheet covers the bar; Blocks and Add keep it. */}
+                        {sheet === "inspector" && subject !== null ? null : (
+                            <PhoneEmailBar
+                                open={sheet}
+                                readOnly={readOnly}
+                                testing={editor.busy === "test"}
+                                onBlocks={() => setSheet("blocks")}
+                                onAdd={() => setSheet("add")}
+                                onLook={() => select({ kind: "look" })}
+                                onTest={() => setTesting(true)}
+                            />
+                        )}
                     </>
                 ) : null}
                 {message.editable && canChange ? (
@@ -306,7 +308,11 @@ export function EmailEditor({
     );
 }
 
-function sheetTitle(s: Subject): string {
+/** The sheet's title: a block's own name ("Text"), as the desk inspector says. */
+function sheetTitle(s: Subject, doc: EmailDocument | null | undefined): string {
+    const block =
+        s.kind === "block" ? doc?.blocks.find((b) => b.id === s.id) : null;
+    if (block) return blockName(block, () => "").split(" · ")[0] ?? "Block";
     return {
         look: "Look",
         header: "Header",
@@ -389,21 +395,36 @@ function PhoneEmailBar({
         },
     ];
     return (
-        <nav aria-label="Editor" className={PHONE_BAR}>
-            {cells.map(({ label, icon: Icon, on, current, disabled }) => (
-                <button
-                    key={label}
-                    type="button"
-                    aria-current={current ? "true" : undefined}
-                    aria-label={label === "Test" ? "Send a test" : undefined}
-                    disabled={disabled}
-                    onClick={on}
-                    className={cn(PHONE_BAR_CELL, current && PHONE_BAR_CURRENT)}
-                >
-                    <Icon aria-hidden className="size-[22px]" />
-                    {label}
-                </button>
-            ))}
-        </nav>
+        // EDA phone: the bar floats as an ink pill over the email's foot.
+        <div className="shrink-0 bg-background px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
+            <nav
+                aria-label="Editor"
+                className={cn(
+                    PHONE_BAR,
+                    "h-[62px] rounded-2xl border-0 bg-primary pb-0 text-primary-foreground",
+                )}
+            >
+                {cells.map(({ label, icon: Icon, on, current, disabled }) => (
+                    <button
+                        key={label}
+                        type="button"
+                        aria-current={current ? "true" : undefined}
+                        aria-label={
+                            label === "Test" ? "Send a test" : undefined
+                        }
+                        disabled={disabled}
+                        onClick={on}
+                        className={cn(
+                            PHONE_BAR_CELL,
+                            "text-primary-foreground/75 hover:text-primary-foreground disabled:text-primary-foreground/35",
+                            current && "font-semibold text-primary-foreground",
+                        )}
+                    >
+                        <Icon aria-hidden className="size-[22px]" />
+                        {label}
+                    </button>
+                ))}
+            </nav>
+        </div>
     );
 }

@@ -341,14 +341,18 @@ function header(c: Ctx): string {
     const { brand, look } = c.input;
     const name = escapeHtml(brand.name);
     const size = look.logoSize;
-    const logo = safeUrl(brand.logoUrl);
+    // Only an https logo is drawn; any other (http, a slot) falls back to the
+    // initial tile, which then needs the name beside it.
+    const logo = safeUrl(brand.logoUrl)?.startsWith("https://")
+        ? safeUrl(brand.logoUrl)
+        : null;
     if (brand.kind === "saroh") {
         // The EM boards' mark + wordmark, 90.5 x 28, sent inline by the API.
         return brand.logoUrl && /^cid:[\w.-]+$/.test(brand.logoUrl)
             ? `<img src="${escapeHtml(brand.logoUrl)}" alt="Saroh" width="91" height="28" style="display:block;width:91px;height:28px;border:0">`
             : `<span style="font:600 20px/28px ${c.font};color:${INK}">Saroh</span>`;
     }
-    const mark = logo?.startsWith("https://")
+    const mark = logo
         ? `<img src="${escapeHtml(logo)}" alt="${name}" height="${size}" style="display:block;height:${size}px;width:auto;border:0">`
         : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="${size}" height="${size}" align="center" style="background:${look.colour};border-radius:${Math.round(size / 4)}px;font:700 ${Math.round(size * 0.45)}px/${size}px ${c.font};color:${textOn(look.colour)}">${escapeHtml(brand.name.trim().charAt(0).toUpperCase())}</td></tr></table>`;
     return (
