@@ -66,7 +66,7 @@ const ACTION_WORDS: Record<
             done: "Marked",
         };
     },
-    send_pay_link: () => ({
+    make_pay_link: () => ({
         tag: "Pay link",
         confirm: "Make pay link",
         not: "Not made",

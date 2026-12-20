@@ -48,6 +48,12 @@ import { DayTools } from "./tools/day.tools";
 import { SellsService } from "../analytics/sells.service";
 import { HomeModule } from "../home/home.module";
 import { PeriodSummaryTools } from "./tools/period-summary.tools";
+// DEC-308: the board actions, drafted for the person to confirm.
+import { InvoicesModule } from "../invoices/invoices.module";
+import { OrganizationsModule } from "../organizations/organizations.module";
+import { StaffModule } from "../staff/staff.module";
+import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
+import { ActionTools } from "./tools/actions.tools";
 import { SummaryTools } from "./tools/summary.tools";
 
 /** How often a stopped sweep chain is looked for and restarted. */
@@ -77,6 +83,10 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         OrdersModule,
         ProductsModule,
         HomeModule,
+        InvoicesModule,
+        OrganizationsModule,
+        StaffModule,
+        SubscriptionsModule,
     ],
     controllers: [
         AiConnectionsController,
@@ -105,6 +115,7 @@ const CHAIN_CHECK_MS = 6 * 60 * 60 * 1000;
         ClassTools,
         // Ask AI's blog post drafts (owner, 14 Nov): saved as a draft post only.
         BlogTools,
+        ActionTools,
         SellsService,
         // U12: U8's handlers as plain providers (their routes stay in
         // PublicApiModule), and what they need.

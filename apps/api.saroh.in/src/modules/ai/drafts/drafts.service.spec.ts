@@ -221,9 +221,20 @@ describe("a draft lasts until the end of the business's day", () => {
 
 const EMPTY = { name: "", updatedAt: null, fields: {} };
 
+/** The board actions (DEC-308): drafted from their own preview, no spec here. */
+const PREVIEWED = [
+    "send_payment_reminders",
+    "cancel_booking",
+    "mark_attendance",
+    "make_pay_link",
+    "add_time_off",
+    "invite_team_member",
+    "add_to_membership_plan",
+];
+
 describe("each write tool's draft", () => {
     it("covers exactly Ask AI's draft tools", () => {
-        expect(Object.keys(DRAFT_SPECS).sort()).toEqual(
+        expect([...Object.keys(DRAFT_SPECS), ...PREVIEWED].sort()).toEqual(
             [...ASK_AI_DRAFT_TOOLS].sort(),
         );
     });
