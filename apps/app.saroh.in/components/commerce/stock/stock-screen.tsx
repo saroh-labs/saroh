@@ -67,6 +67,7 @@ export function StockScreen({
     canWrite,
     pages,
     reload,
+    receive = null,
 }: {
     business: string | null;
     tab: Tab;
@@ -86,6 +87,11 @@ export function StockScreen({
     pages: StockPages;
     /** Read the log or the checks again, after a failed read. */
     reload: { log: () => void; checks: () => void };
+    /**
+     * `?record=received&product=…` (Home's Reorder, DEC-307): Record stock
+     * opens at once, set to Received for that product.
+     */
+    receive?: string | null;
 }) {
     const stock = useStockSave();
     // The tabs, filters and pages change the address in place (DEC-259).
@@ -93,7 +99,7 @@ export function StockScreen({
     const screenLink = useScreenLink();
     const [saving, setSaving] = useState(false);
     const [moving, setMoving] = useState(false);
-    const [recording, setRecording] = useState(false);
+    const [recording, setRecording] = useState(receive !== null);
     const attempt = useRef<string | null>(null);
 
     /** This screen's address with some of its parts changed. */
@@ -366,8 +372,22 @@ export function StockScreen({
                     {recording ? (
                         <EntrySheet
                             open={recording}
-                            onOpenChange={setRecording}
+                            onOpenChange={(open) => {
+                                setRecording(open);
+                                // Closed, a reload doesn't open it again.
+                                if (!open && receive !== null) {
+                                    const url = new URL(window.location.href);
+                                    url.searchParams.delete("record");
+                                    url.searchParams.delete("product");
+                                    window.history.replaceState(
+                                        null,
+                                        "",
+                                        url.toString(),
+                                    );
+                                }
+                            }}
                             storefronts={storefronts}
+                            product={receive}
                         />
                     ) : null}
                 </>

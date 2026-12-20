@@ -4,7 +4,7 @@ import { Button } from "@saroh/ui/button";
 import { ChipGroup } from "@saroh/ui/choice-group";
 import { EmptyState } from "@saroh/ui/data-state";
 import { TextLink } from "@saroh/ui/text-link";
-import { Phone } from "lucide-react";
+import { AlarmClock, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
@@ -24,6 +24,7 @@ import {
 } from "@/lib/home/ranked";
 import type {
     HomeChequesWaiting,
+    HomeDoneToday,
     HomeNeedGroup,
     HomeNeedKind,
     HomeRankedNeed,
@@ -31,6 +32,7 @@ import type {
 } from "@/lib/home/service";
 
 import { DeskChequesLine } from "./cheques-line";
+import { DoneToday } from "./done-today";
 import { GroupRow } from "./need-group-body";
 import { GroupActions } from "./need-groups";
 import type { InlineActions } from "./use-inline-actions";
@@ -49,9 +51,10 @@ import type { InlineActions } from "./use-inline-actions";
  * ranked list.
  */
 export function RankedNeeds({
-    rows,
+    rows: all,
     groups,
     actions,
+    doneToday,
     unavailable,
     next,
     fresh = false,
@@ -62,6 +65,8 @@ export function RankedNeeds({
     after = null,
 }: {
     rows: readonly HomeRankedNeed[];
+    /** "N of M done today" (DEC-307); absent from an older API or a Reviewer. */
+    doneToday?: HomeDoneToday;
     /** The groups, for a chosen kind's own buttons. */
     groups: readonly HomeNeedGroup[] | null;
     actions: InlineActions;
@@ -80,6 +85,8 @@ export function RankedNeeds({
     after?: ReactNode;
 }) {
     const headingId = useId();
+    // Snoozed here (DEC-307): gone from this person's Home till tomorrow.
+    const rows = all.filter((r) => !actions.snoozed.has(r.id));
     const [kind, setKind] = useState<HomeNeedKind | "ALL">("ALL");
     const [unfolded, setUnfolded] = useState(false);
     const arrivals = useArrivals(rows.map((r) => r.id));
@@ -129,19 +136,37 @@ export function RankedNeeds({
                 </span>
             }
             extra={
-                need.phone ? (
-                    <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className="coarse:min-h-11"
-                    >
-                        <a href={telHref(need.phone)} data-call="">
-                            <Phone aria-hidden className="size-3.5" />
-                            Call
-                        </a>
-                    </Button>
-                ) : null
+                <>
+                    {need.phone ? (
+                        <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="coarse:min-h-11"
+                        >
+                            <a href={telHref(need.phone)} data-call="">
+                                <Phone aria-hidden className="size-3.5" />
+                                Call
+                            </a>
+                        </Button>
+                    ) : null}
+                    {need.snoozable ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            data-snooze=""
+                            aria-label="Snooze till tomorrow"
+                            title="Snooze till tomorrow"
+                            disabled={actions.busy === need.id}
+                            onClick={() => actions.snooze(need)}
+                            className="coarse:min-h-11"
+                        >
+                            <AlarmClock aria-hidden className="size-3.5" />
+                            Snooze
+                        </Button>
+                    ) : null}
+                </>
             }
         />
     );
@@ -192,6 +217,10 @@ export function RankedNeeds({
                     </p>
                 ) : null}
             </div>
+
+            {doneToday ? (
+                <DoneToday server={doneToday} local={actions.doneItems} />
+            ) : null}
 
             {desk && chips.length > 2 ? (
                 <ChipGroup

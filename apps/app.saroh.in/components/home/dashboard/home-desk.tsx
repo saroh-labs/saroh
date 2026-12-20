@@ -136,6 +136,7 @@ export function HomeDesk({
                     {ranked ? (
                         <RankedNeeds
                             rows={ranked}
+                            doneToday={home.doneToday}
                             groups={groups}
                             actions={actions}
                             unavailable={home.unavailable}

@@ -53,6 +53,12 @@ export interface BookingService {
      * with the business. Absent from an API older than the page: one.
      */
     visits?: number;
+    /**
+     * Booked on request (DEC-307): the business confirms each booking, so
+     * the page asks for the time and says they will confirm it. Absent
+     * from an older API: booked at once.
+     */
+    onRequest?: boolean;
     /** Online only. */
     online: boolean;
     /**
@@ -221,7 +227,9 @@ export function laterSkip(
     return next;
 }
 
-export type HoldState = "HELD" | "CONFIRMED" | "RELEASED" | "CANCELLED";
+// "REQUESTED": waiting for the business to confirm it (DEC-307).
+export type HoldState =
+    "HELD" | "CONFIRMED" | "REQUESTED" | "RELEASED" | "CANCELLED";
 
 /** The booker's own booking, as `POST .../book` answers. */
 export interface BookResult {
@@ -270,7 +278,7 @@ const isNum = (v: unknown): v is number =>
 const strOrNull = (v: unknown) => v === null || isStr(v);
 const numOrNull = (v: unknown) => v === null || isNum(v);
 const isInstant = (v: unknown) => isStr(v) && !Number.isNaN(Date.parse(v));
-const HOLD_STATES = ["HELD", "CONFIRMED", "RELEASED", "CANCELLED"];
+const HOLD_STATES = ["HELD", "CONFIRMED", "REQUESTED", "RELEASED", "CANCELLED"];
 
 function isService(v: unknown): v is BookingService {
     return (
@@ -288,6 +296,7 @@ function isService(v: unknown): v is BookingService {
         (v.payCents === undefined || numOrNull(v.payCents)) &&
         (v.depositCents === undefined || numOrNull(v.depositCents)) &&
         (v.visits === undefined || isNum(v.visits)) &&
+        (v.onRequest === undefined || typeof v.onRequest === "boolean") &&
         typeof v.online === "boolean" &&
         (v.where === undefined ||
             v.where === "IN_PERSON" ||

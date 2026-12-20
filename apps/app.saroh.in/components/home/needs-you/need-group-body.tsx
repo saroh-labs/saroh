@@ -197,9 +197,7 @@ export function GroupRow({
                         <InlineButton
                             inline={second}
                             busy={actions.busy === need.id}
-                            onOpen={() =>
-                                actions.openFor(confirmKey(need.id, "second"))
-                            }
+                            onOpen={() => actions.openSecond(need)}
                             buttonRef={secondRef}
                             quiet
                         />

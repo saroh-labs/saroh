@@ -11,6 +11,8 @@
 export const BOOKING_WORDS = {
     /** A `PENDING` booking: held while the customer pays (DEC-170). */
     awaitingPayment: "Awaiting payment",
+    /** A `REQUESTED` booking: waiting for the team to confirm (DEC-307). */
+    request: "Request",
     /** How it went, `ATTENDED`. */
     came: "Came",
     /** How it went, `NO_SHOW`. */

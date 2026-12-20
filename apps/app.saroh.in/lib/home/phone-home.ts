@@ -270,6 +270,7 @@ export function phoneNext({
 export const BOARD_ORDER: readonly HomeNeedKind[] = [
     "ORDERS",
     "BILLS",
+    "REQUESTS",
     "AWAITING_PAYMENT",
     "ENQUIRIES",
     "PAYMENTS",

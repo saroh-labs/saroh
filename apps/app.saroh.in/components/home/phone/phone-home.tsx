@@ -136,6 +136,7 @@ export function PhoneHome({
             {ranked ? (
                 <RankedNeeds
                     rows={ranked}
+                    doneToday={home.doneToday}
                     groups={groups}
                     actions={actions}
                     unavailable={home.unavailable}

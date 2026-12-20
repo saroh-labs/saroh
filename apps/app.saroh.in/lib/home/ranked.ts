@@ -14,6 +14,7 @@ import type { HomeMoneyWeek, HomeNeedKind, HomeRankedNeed } from "./service";
 export const KIND_CHIP: Record<HomeNeedKind, string> = {
     ORDERS: "Orders",
     BILLS: "Bills",
+    REQUESTS: "Requests",
     AWAITING_PAYMENT: "Bookings",
     ENQUIRIES: "Enquiries",
     PAYMENTS: "Payments",
@@ -26,6 +27,7 @@ export const KIND_CHIP: Record<HomeNeedKind, string> = {
 export const KIND_ROW: Record<HomeNeedKind, string> = {
     ORDERS: "Order",
     BILLS: "Money",
+    REQUESTS: "Request",
     AWAITING_PAYMENT: "Booking",
     ENQUIRIES: "Enquiry",
     PAYMENTS: "Money",
