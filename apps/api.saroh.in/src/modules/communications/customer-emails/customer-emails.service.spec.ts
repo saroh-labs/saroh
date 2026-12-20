@@ -179,7 +179,7 @@ describe("the list", () => {
             .find((r) => r.key === "COURSE");
         expect(course).toMatchObject({
             switch: { kind: "COURSE", on: true, canChange: true },
-            editable: false,
+            editable: true,
             wording: "saroh",
             lastSentAt: null,
         });
@@ -209,7 +209,7 @@ describe("the list", () => {
             },
         ]);
         const on = await service().detail(ctx(), "SIGN_IN_CODE");
-        expect(on.messages[0]).toMatchObject({ editable: true, preview: null });
+        expect(on.messages[0]).toMatchObject({ editable: true });
         expect(on.messages[0].published).not.toBeNull();
         expect(on.messages[0].details.map((d) => d.key)).toEqual([
             "business",
@@ -395,10 +395,21 @@ describe("drafts", () => {
         expect(db.emailTemplate.create).not.toHaveBeenCalled();
     });
 
-    it("refuses a message whose words can't be edited yet, or isn't the row's", async () => {
+    it("saves any message's words, keeps a locked link, and refuses one that isn't the row's", async () => {
+        db.emailTemplate.create.mockReset();
         await expect(
             service().saveDraft(ctx(), "INVOICE", "AUTOPAY_CANCELLED", {
-                doc,
+                doc: defaultDocument("AUTOPAY_CANCELLED"),
+                revision: 0,
+            }),
+        ).resolves.toBeDefined();
+        const setUp = defaultDocument("AUTOPAY_SET_UP_LINK");
+        await expect(
+            service().saveDraft(ctx(), "INVOICE", "AUTOPAY_SET_UP_LINK", {
+                doc: {
+                    ...setUp,
+                    blocks: setUp.blocks.filter((b) => b.type !== "button"),
+                },
                 revision: 0,
             }),
         ).rejects.toBeInstanceOf(BadRequestException);

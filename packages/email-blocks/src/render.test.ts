@@ -327,3 +327,35 @@ describe("renderBlocks", () => {
         expect(out.html.match(/<p /g)).toHaveLength(1);
     });
 });
+
+describe("details a case doesn't have", () => {
+    const doc: EmailDocument = {
+        subject: [{ text: "Hi" }],
+        blocks: [
+            { type: "note", id: "q", paragraphs: [[{ detail: "quote" }]] },
+            {
+                type: "button",
+                id: "b",
+                label: "See your booking",
+                href: { detail: "link" },
+            },
+        ],
+    };
+    const draw = (details: Record<string, string>) =>
+        renderBlocks({ look: DEFAULT_BUSINESS_LOOK, brand, doc, details });
+
+    it("draws no button with no link, and no note with no words", () => {
+        const out = draw({ quote: "", link: "" });
+        expect(out.html).toBe("\n");
+        expect(out.text.trim()).toBe("");
+    });
+
+    it("keeps a detail's own lines as lines", () => {
+        const out = draw({
+            quote: "Do you open\non <Sundays>?",
+            link: "https://example.com/b",
+        });
+        expect(out.html).toContain("Do you open<br>on &lt;Sundays&gt;?");
+        expect(out.html).toContain('href="https://example.com/b"');
+    });
+});

@@ -3,6 +3,7 @@
 import { SECRET_LINK_SLOT } from "../transactional";
 import { defaultDocument, invoiceDetails } from "./defaults";
 import { editedWords } from "./edited-words";
+import { noticeDetails, noticeSample } from "./notice-defaults";
 
 function fakeDb(row: { id: string; published: unknown } | null) {
     return {
@@ -83,5 +84,27 @@ describe("editedWords", () => {
                 details,
             ),
         ).toBeNull();
+    });
+
+    it("renders a notice's published words with its details", async () => {
+        const doc = defaultDocument("BOOKING_CONFIRMED");
+        doc.subject = [{ text: "See you soon, " }, { detail: "firstName" }];
+        const vars = noticeSample("BOOKING_CONFIRMED", {
+            business: "Prana Yoga Studio",
+            currency: "INR",
+            timeZone: "Asia/Kolkata",
+            now: new Date("2027-01-04T04:30:00.000Z"),
+        });
+        const out = await editedWords(
+            fakeDb({ id: "et_5", published: doc }),
+            "org_1",
+            "BOOKING_CONFIRMED",
+            noticeDetails(vars),
+        );
+        expect(out?.subject).toBe("See you soon, Meera");
+        expect(out?.body).toContain("is booked.");
+        expect(out?.body).toContain(
+            'href="https://example.com/account/bookings"',
+        );
     });
 });

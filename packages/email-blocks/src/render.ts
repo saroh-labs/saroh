@@ -83,7 +83,12 @@ function runsHtml(
 ): string {
     return runs
         .map((r) => {
-            if ("detail" in r) return escapeHtml(detailValue(input, r.detail));
+            // A detail's own lines (a quoted message, a list) stay lines.
+            if ("detail" in r)
+                return escapeHtml(detailValue(input, r.detail)).replace(
+                    /\n/g,
+                    "<br>",
+                );
             let h = escapeHtml(r.text).replace(/\n/g, "<br>");
             if (r.bold) h = `<strong>${h}</strong>`;
             if (r.italic) h = `<em>${h}</em>`;
@@ -102,7 +107,16 @@ interface Ctx {
     radius: number;
 }
 
+/** A button whose link detail is empty (no link in this case): drawn as nothing. */
+function linkless(
+    b: Extract<EmailBlock, { type: "button" }>,
+    input: RenderInput,
+): boolean {
+    return "detail" in b.href && detailValue(input, b.href.detail) === "";
+}
+
 function button(b: Extract<EmailBlock, { type: "button" }>, c: Ctx): string {
+    if (linkless(b, c.input)) return "";
     const { colour, buttons } = c.input.look;
     const href = safeUrl(
         "detail" in b.href ? detailValue(c.input, b.href.detail) : b.href.url,
@@ -210,6 +224,8 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
         case "code":
             return `<p style="margin:0 0 20px;padding:16px;background:#F7F6F3;border-radius:10px;text-align:center;font:700 30px/1.2 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.3em;color:${INK}">${escapeHtml(detailValue(c.input, b.detail))}</p>`;
         case "note":
+            if (b.paragraphs.every((p) => emptyParagraph(p, c.input)))
+                return "";
             return (
                 `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>` +
                 `<td style="background:${tint(c.input.look.colour, 0.92)};border-radius:10px;padding:16px 16px 0">${paragraphsHtml(b.paragraphs, c, 15)}</td></tr></table>`
@@ -266,6 +282,7 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .filter((t) => t.trim() !== "")
                 .join("\n\n");
         case "button": {
+            if (linkless(b, input)) return "";
             const href =
                 "detail" in b.href
                     ? detailValue(input, b.href.detail)

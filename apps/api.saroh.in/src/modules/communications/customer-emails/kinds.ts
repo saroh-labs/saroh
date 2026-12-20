@@ -2,8 +2,8 @@ import type { ModuleKey } from "../../capabilities/module-keys";
 import type { NoticeKind } from "../notice-settings";
 import { NOTICE_MODULE, NOTICE_WORDS } from "../notice-settings";
 import type { TransactionalTemplate } from "../transactional";
-import type { EditableMessage, EmailDetail } from "./defaults";
-import { EDITABLE_MESSAGES, MESSAGE_DETAILS } from "./defaults";
+import type { EmailDetail } from "./defaults";
+import { detailsWithSamples } from "./defaults";
 
 /**
  * The emails a business's customers get, as Emails lists them (ADR-012,
@@ -29,8 +29,8 @@ export interface EmailMessageDef {
     key: MessageKey;
     label: string;
     /**
-     * Whether its words can be edited now (v1: the invoice family, and the
-     * sign-in code while the business's own service sends it: `asConnected`).
+     * Whether its words can be edited now: every message, but the sign-in
+     * code only while the business's own service sends it (`asConnected`).
      */
     editable: boolean;
     /** The details its words can carry, with a sample for previews. */
@@ -95,21 +95,13 @@ const MESSAGE_LABELS: Record<MessageKey, string> = {
     ENQUIRY_RECEIVED: "We got your message",
 };
 
-function isEditable(key: MessageKey): key is EditableMessage {
-    return (EDITABLE_MESSAGES as readonly string[]).includes(key);
-}
-
-/**
- * The messages a row is made of. Only the invoice family and the sign-in
- * code are editable in v1; every other message is listed look-only, its
- * words editable in a later unit (with its details then).
- */
+/** The messages a row is made of, each editable, with its details. */
 function messages(...keys: MessageKey[]): EmailMessageDef[] {
     return keys.map((key) => ({
         key,
         label: MESSAGE_LABELS[key],
-        editable: isEditable(key),
-        details: isEditable(key) ? MESSAGE_DETAILS[key] : [],
+        editable: true,
+        details: detailsWithSamples(key, "INR"),
     }));
 }
 
