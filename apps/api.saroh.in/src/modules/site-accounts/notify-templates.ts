@@ -55,5 +55,11 @@ export function teamNotice(
                 title: `${who} cancelled their ${b.service}`,
                 body: `It was ${when}.`,
             };
+        // A request waiting for the team (DEC-307).
+        case "BOOKING_REQUESTED":
+            return {
+                title: `${who} asked for ${b.service} on ${when}`,
+                body: "Confirm or turn it down on Home.",
+            };
     }
 }

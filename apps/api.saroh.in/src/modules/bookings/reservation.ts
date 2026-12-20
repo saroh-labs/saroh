@@ -731,9 +731,27 @@ export async function reserveInTx(
     // books every session (ADR-007).
     if (course) return booking;
     // A pay-now hold is confirmed, and told, once it is paid
-    // (`booking-hold.ts`); a request once the team confirms it
-    // (`booking-request.ts`).
-    if (booking.status !== "CONFIRMED") return booking;
+    // (`booking-hold.ts`).
+    if (booking.status === "PENDING") return booking;
+    // A request (DEC-307): the customer hears "we've got your request" and
+    // the team is asked to confirm it; "confirmed" comes with the team's
+    // confirm (`booking-request.ts`), and no calendar copy until then.
+    if (booking.status === "REQUESTED") {
+        await tx.job.create({
+            data: {
+                organizationId,
+                type: "booking.notify",
+                payload: {
+                    bookingId: booking.id,
+                    serviceId,
+                    contactId: contact.id,
+                    reason: "requested",
+                    eventId: booked.id,
+                },
+            },
+        });
+        return booking;
+    }
 
     // Transactional outbox: a committed booking always has its notice
     // queued. A14's `booking-notify.handler.ts` tells the customer.

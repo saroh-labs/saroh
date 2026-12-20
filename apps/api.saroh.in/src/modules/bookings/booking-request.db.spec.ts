@@ -1,13 +1,14 @@
 /**
  * Booking requests and Undo until midnight (DEC-307) against a real
  * Postgres: a customer's booking of a service set to approve each one
- * waits as REQUESTED, holds its place and tells nobody yet; pay now is
+ * waits as REQUESTED, holds its place, and queues one notice: the
+ * customer's "request received" and the team's request alert; pay now is
  * refused on it; a service without the setting books CONFIRMED and is told
  * as before. Confirm (twice is once) and Turn down tell the customer; a
  * role without `booking:write` is refused and another business's booking
- * is a 404. Undo puts back Confirm, Came / No-show and Move on the
- * business's day, and is refused after its midnight, or when the old time
- * was taken since. Runs in the integration project (TEST_DATABASE_URL).
+ * is a 404. Undo puts back Came / No-show and Move on the business's day,
+ * and is refused after its midnight, or when the old time was taken
+ * since; a written Confirm can't be undone (the app holds it 10 seconds). Runs in the integration project (TEST_DATABASE_URL).
  */
 jest.mock("../../env", () => ({
     env: {
@@ -154,7 +155,7 @@ describe("booking requests (DEC-307)", () => {
         ).toEqual(["booked"]);
     });
 
-    it("a customer's booking waits as a request, holds its place and tells nobody yet", async () => {
+    it("a customer's booking waits as a request, holds its place and queues its request notice", async () => {
         const at = monday(11);
         const { booking } = await publicBookings.bookOnline(
             facial,
@@ -162,7 +163,10 @@ describe("booking requests (DEC-307)", () => {
             "ip-a",
         );
         expect(booking.status).toBe("REQUESTED");
-        expect(await notices(booking.id)).toEqual([]);
+        const told = await notices(booking.id);
+        expect(
+            told.map((j) => (j.payload as { reason: string }).reason),
+        ).toEqual(["requested"]);
         // Its place is taken: the next customer is told it's full.
         await expect(
             publicBookings.bookOnline(facial, asking(at), "ip-b"),
@@ -208,7 +212,7 @@ describe("booking requests (DEC-307)", () => {
         const told = await notices(booking.id);
         expect(
             told.map((j) => (j.payload as { reason: string }).reason),
-        ).toEqual(["confirmed"]);
+        ).toEqual(["requested", "confirmed"]);
     });
 
     it("Turn down (Home's cancel) takes a request and tells the customer", async () => {
@@ -225,7 +229,7 @@ describe("booking requests (DEC-307)", () => {
         const told = await notices(booking.id);
         expect(
             told.map((j) => (j.payload as { reason: string }).reason),
-        ).toEqual(["cancelled"]);
+        ).toEqual(["requested", "cancelled"]);
     });
 
     it("refuses confirm on a booking that isn't a request", async () => {
@@ -244,7 +248,7 @@ describe("booking requests (DEC-307)", () => {
 describe("Undo until midnight (DEC-307)", () => {
     const tomorrow = () => new Date(Date.now() + 24 * HOUR);
 
-    it("puts a confirm back to waiting today, and refuses it after midnight", async () => {
+    it("refuses to undo a confirm once it is written: it stays confirmed", async () => {
         const { booking } = await publicBookings.bookOnline(
             facial,
             asking(monday(16)),
@@ -252,22 +256,13 @@ describe("Undo until midnight (DEC-307)", () => {
         );
         await bookings.confirmBooking(owner, booking.id);
         await expect(
-            bookings.undoBooking(owner, booking.id, "CONFIRM", tomorrow()),
-        ).rejects.toThrow(/only on the day/);
-        await expect(
-            bookings.undoBooking(reader, booking.id, "CONFIRM"),
-        ).rejects.toBeInstanceOf(ForbiddenException);
-        const back = await bookings.undoBooking(owner, booking.id, "CONFIRM");
-        expect(back.status).toBe("REQUESTED");
-        expect(await events(booking.id)).toEqual([
-            "BOOKED",
-            "CONFIRMED",
-            "CONFIRM_UNDONE",
-        ]);
-        // Nothing more to undo.
-        await expect(
-            bookings.undoBooking(owner, booking.id, "CONFIRM"),
-        ).rejects.toBeInstanceOf(ConflictException);
+            bookings.undoBooking(owner, booking.id, "CONFIRM" as never),
+        ).rejects.toThrow(/can't be undone/);
+        const after = await prisma.booking.findUniqueOrThrow({
+            where: { id: booking.id },
+        });
+        expect(after.status).toBe("CONFIRMED");
+        expect(await events(booking.id)).toEqual(["BOOKED", "CONFIRMED"]);
     });
 
     it("takes Came / No-show off today, never after midnight", async () => {

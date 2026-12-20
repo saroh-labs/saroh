@@ -142,7 +142,13 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // R34: an order to pay on handover nobody came for in three days.
     // #1139: a team-made order paid online by the customer (good news).
     order: ["order.new", "order.uncollected", "order.paid_by_link"],
-    booking: ["booking.new", "booking.moved", "booking.cancelled"],
+    // DEC-307: a booking request, heard as a new booking is.
+    booking: [
+        "booking.new",
+        "booking.request",
+        "booking.moved",
+        "booking.cancelled",
+    ],
     // UX-012: a provider that refused the business's keys, and (#555) one
     // that works again.
     // #1139: an order's payment that didn't go through, and money captured

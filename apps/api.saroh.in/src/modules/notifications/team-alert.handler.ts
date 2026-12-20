@@ -676,7 +676,13 @@ async function wordBooking(
         body: notice.body ?? "",
         // The notice names the customer, who typed it: the email doesn't.
         mail: BOOKING_MAIL[notice.type] ?? NEW_BOOKING_MAIL,
-        path: bookingId?.bookingId ? `/bookings/${bookingId.bookingId}` : null,
+        // A request is confirmed or turned down on Home (DEC-307).
+        path:
+            notice.type === "booking.request"
+                ? "/"
+                : bookingId?.bookingId
+                  ? `/bookings/${bookingId.bookingId}`
+                  : null,
         skipUserId: null,
     };
 }
@@ -746,6 +752,10 @@ const NEW_BOOKING_MAIL: WordedAlert["mail"] = {
 };
 const BOOKING_MAIL: Partial<Record<string, WordedAlert["mail"]>> = {
     "booking.new": NEW_BOOKING_MAIL,
+    "booking.request": {
+        heading: "A booking request",
+        body: "A customer asked for a booking. Confirm or turn it down on Home in Saroh.",
+    },
     "booking.moved": {
         heading: "A booking was moved",
         body: "A customer moved their booking. Open it in Saroh to see the new time.",

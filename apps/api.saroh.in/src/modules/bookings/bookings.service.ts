@@ -70,10 +70,10 @@ import {
 import type { UndoAction } from "./booking-request";
 import {
     assertApprovalWithoutDeposit,
+    assertUndoAction,
     confirmRequest,
     moveBackRefused,
     moveBackTarget,
-    undoConfirm,
     undoOutcome,
 } from "./booking-request";
 import { loadBookingRules } from "./booking-rules";
@@ -1251,10 +1251,10 @@ export class BookingsService {
     }
 
     /**
-     * Undo until midnight (DEC-307): Came / No-show, Confirm or Move, done
-     * on the business's day, reversed by someone who could do it
-     * (`booking:write`, and the booking theirs to change). 409 with a plain
-     * reason when it can't be.
+     * Undo until midnight (DEC-307): Came / No-show or Move, done on the
+     * business's day, reversed by someone who could do it (`booking:write`,
+     * and the booking theirs to change). 409 with a plain reason when it
+     * can't be; a Confirm is never undone once written (400).
      */
     async undoBooking(
         ctx: OrganizationContext,
@@ -1262,6 +1262,7 @@ export class BookingsService {
         action: UndoAction,
         now: Date = new Date(),
     ): Promise<Booking> {
+        assertUndoAction(action);
         requireBookingPower(ctx, "booking:write");
         const booking = await this.requireOwnedBooking(ctx, bookingId);
         const clock = {
@@ -1269,7 +1270,6 @@ export class BookingsService {
             zone: await businessTimezone(prisma, ctx.organizationId),
         };
         if (action === "OUTCOME") return undoOutcome(booking, ctx, clock);
-        if (action === "CONFIRM") return undoConfirm(booking, ctx, clock);
         const back = await moveBackTarget(booking, clock);
         const service = await this.requireMovableBooking(ctx, booking);
         return moveFoundBooking(

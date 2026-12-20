@@ -20,9 +20,10 @@ import { lockBookingInTx } from "./booking-hold";
  * Confirm is here; Turn down is the booking's own cancel, which tells the
  * customer it is off.
  *
- * Undo until midnight (DEC-307) for Confirm, Came / No-show and Move is
- * here too: each reverses only what was done on the business's own day,
- * and writes its own history line.
+ * Undo until midnight (DEC-307) for Came / No-show and Move is here too:
+ * each reverses only what was done on the business's own day, and writes
+ * its own history line. A Confirm has no undo once written (owner, 20
+ * Dec): the app holds it 10 seconds first, with Undo only during the hold.
  */
 
 type Tx = Prisma.TransactionClient;
@@ -128,17 +129,28 @@ export async function confirmRequest(
 
 // ── Undo until midnight ─────────────────────────────────────────────────────
 
-/** What Undo reverses: Came / No-show, Confirm, Move. */
-export const UNDO_ACTIONS = ["OUTCOME", "CONFIRM", "MOVE"] as const;
+/** What Undo reverses: Came / No-show, Move. Never a written Confirm. */
+export const UNDO_ACTIONS = ["OUTCOME", "MOVE"] as const;
 export type UndoAction = (typeof UNDO_ACTIONS)[number];
+
+export const UNDO_NOT_ALLOWED =
+    "Only Came / No-show and Move can be undone. A confirm can't be undone once it's done: cancel the booking instead.";
+
+/** Refuse anything else, a confirm included, as a plain 400. */
+export function assertUndoAction(action: string): asserts action is UndoAction {
+    if (!(UNDO_ACTIONS as readonly string[]).includes(action)) {
+        throw new BadRequestException({
+            message: UNDO_NOT_ALLOWED,
+            details: { field: "action" },
+        });
+    }
+}
 
 export const UNDO_TOO_LATE =
     "It can be undone only on the day it was done. Change the booking instead.";
 export const NOTHING_TO_UNDO = "There's nothing here to undo.";
 export const VISIT_OUTCOME_STAYS =
     "This visit is part of an order, so how it went is changed on the order.";
-export const CONFIRM_BILLED =
-    "A bill has gone out for it, so it stays confirmed. Cancel it instead.";
 export const MOVE_BACK_TAKEN =
     "The time it was at has been taken since, so it stays at the new time. Move it by hand.";
 
@@ -222,68 +234,6 @@ export async function undoOutcome(
             select: { id: true },
         });
         return cleared;
-    });
-}
-
-/**
- * Put a confirmed request back to waiting: only a booking confirmed from a
- * request today, with no bill out for it. Its Google Calendar copy goes
- * (the sync reads the status). The customer was told it was confirmed and
- * isn't told again: a message that has left can't be unsent (DEC-307).
- */
-export async function undoConfirm(
-    found: Booking,
-    actor: RequestActor,
-    clock: { now: Date; zone: string },
-): Promise<Booking> {
-    return prisma.$transaction(async (tx) => {
-        const booking = await lockedBooking(tx, found.id);
-        const last = await lastEvent(tx, booking.id, [
-            BookingEventType.Confirmed,
-            BookingEventType.ConfirmUndone,
-        ]);
-        if (
-            booking.status !== "CONFIRMED" ||
-            last?.type !== BookingEventType.Confirmed
-        ) {
-            throw nothing();
-        }
-        if (!onBusinessDay(last.createdAt, clock.now, clock.zone)) {
-            throw tooLate();
-        }
-        const billed = await tx.invoice.count({
-            where: {
-                bookingId: booking.id,
-                source: "BOOKING",
-                status: { in: ["ISSUED", "PAID"] },
-            },
-        });
-        if (billed > 0) {
-            throw new ConflictException({
-                message: CONFIRM_BILLED,
-                details: { reason: "billed" },
-            });
-        }
-        const back = await tx.booking.update({
-            where: { id: booking.id },
-            data: { status: "REQUESTED" },
-        });
-        await tx.bookingEvent.create({
-            data: {
-                bookingId: booking.id,
-                organizationId: actor.organizationId,
-                type: BookingEventType.ConfirmUndone,
-                actorUserId: actor.userId,
-                fromStartAt: booking.startAt,
-            },
-            select: { id: true },
-        });
-        await queueCalendarSyncInTx(tx, {
-            organizationId: actor.organizationId,
-            bookingId: booking.id,
-            staffId: booking.staffId,
-        });
-        return back;
     });
 }
 

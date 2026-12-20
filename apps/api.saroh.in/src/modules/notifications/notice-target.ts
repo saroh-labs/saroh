@@ -25,6 +25,9 @@ export const NOTICE_KINDS = {
     "booking.new": "booking",
     "booking.moved": "booking",
     "booking.cancelled": "booking",
+    // A customer's booking waiting for the team (DEC-307): Home, where it
+    // is confirmed or turned down.
+    "booking.request": "home",
     // Given to someone else (#1157): in the two people's own alerts.
     "booking.reassigned": "booking",
     // A booking with you made, moved or cancelled (#1138): in that
@@ -128,6 +131,8 @@ interface TargetColumns {
     member: { contactId: string };
     developers: Record<never, never>;
     social: Record<never, never>;
+    // Home, for a booking request (DEC-307): the row keeps its booking.
+    home: { bookingId: string };
 }
 
 /** What a notice of type `T` must point at. */
@@ -264,6 +269,7 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     member: (n) => n.contactId ?? null,
     developers: () => null,
     social: () => null,
+    home: () => null,
 };
 
 /**

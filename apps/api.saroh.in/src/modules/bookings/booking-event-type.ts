@@ -21,10 +21,8 @@ export const BookingEventType = {
     Refunded: "REFUNDED",
     RefundFailed: "REFUND_FAILED",
     // A request confirmed by the team (DEC-307), and Undo until midnight's
-    // reverses: back to a request, and an outcome taken off. Each names
-    // who did it.
+    // outcome taken off. Each names who did it. A confirm has no undo.
     Confirmed: "CONFIRMED",
-    ConfirmUndone: "CONFIRM_UNDONE",
     OutcomeCleared: "OUTCOME_CLEARED",
 } as const;
 

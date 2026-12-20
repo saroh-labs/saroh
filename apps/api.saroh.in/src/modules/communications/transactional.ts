@@ -28,6 +28,9 @@ export const NOTICE_TEMPLATES = [
     "BOOKING_CANCELLED",
     // An unpaid hold whose time ran out (#1137), with a way to book again.
     "BOOKING_LAPSED",
+    // A customer's booking of a service that approves each one (DEC-307):
+    // "we've got your request", until the team confirms or turns it down.
+    "BOOKING_REQUESTED",
     // A website order the customer placed (UX-042): paid, or to pay on
     // handover.
     "ORDER_PLACED",

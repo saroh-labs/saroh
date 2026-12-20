@@ -147,6 +147,7 @@ function noticeSample(
         case "BOOKING_CONFIRMED":
         case "BOOKING_CANCELLED":
         case "BOOKING_LAPSED":
+        case "BOOKING_REQUESTED":
             return { kind, booking };
         case "BOOKING_MOVED":
             return {

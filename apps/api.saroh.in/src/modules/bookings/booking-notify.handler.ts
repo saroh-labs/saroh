@@ -20,6 +20,8 @@ export const BOOKING_MOVED_NOTIFICATION_TYPE = "booking.moved";
 export const BOOKING_CANCELLED_NOTIFICATION_TYPE = "booking.cancelled";
 /** A booking the customer made themselves (F14's "New booking"). */
 export const BOOKING_NEW_NOTIFICATION_TYPE = "booking.new";
+/** A customer's booking waiting for the team to confirm it (DEC-307). */
+export const BOOKING_REQUEST_NOTIFICATION_TYPE = "booking.request";
 
 /**
  * What a booking, a move, a cancel or a payment that confirms a hold
@@ -37,7 +39,9 @@ export interface BookingNotifyPayload {
         | "reassigned"
         | "cancelled"
         | "confirmed"
-        | "lapsed";
+        | "lapsed"
+        // A customer's booking waiting for the team (DEC-307).
+        | "requested";
     eventId?: string;
     /**
      * A move made while the booking was a hold awaiting payment (#1137):
@@ -138,6 +142,7 @@ type BookingNoticeKind = Extract<
     | "BOOKING_MOVED"
     | "BOOKING_CANCELLED"
     | "BOOKING_LAPSED"
+    | "BOOKING_REQUESTED"
 >;
 
 /** What a booking event is, as a customer notice. */
@@ -148,6 +153,9 @@ export function noticeKind(
     // An unpaid hold whose time ran out (#1137): "has lapsed", not
     // "cancelled".
     if (eventType === BookingEventType.Lapsed) return "BOOKING_LAPSED";
+    // A request's first line is BOOKED too, but it isn't booked yet
+    // (DEC-307): its confirm is a line of its own, told as confirmed.
+    if (reason === "requested") return "BOOKING_REQUESTED";
     if (eventType === BookingEventType.Rescheduled) return "BOOKING_MOVED";
     // Given to someone else (#1157): the customer hears it as a change to
     // their booking, "now with Meera", through the same notice.
@@ -206,6 +214,9 @@ export async function tellAboutBooking(
     });
     const kind = noticeKind(event?.type ?? null, payload.reason);
     const key = event?.id ?? `job:${input.jobId}`;
+    // Confirmed or turned down before this ran: that is told instead, so
+    // nobody hears of the request (DEC-307).
+    if (kind === "BOOKING_REQUESTED" && booking.status !== "REQUESTED") return;
 
     // The customer's notice first: it takes the plan-meter lock when Saroh
     // emails it (DEC-086), and that lock comes before any row this
@@ -234,8 +245,9 @@ export async function tellAboutBooking(
     }
 
     // The person it is with, in their own alerts (#1138). Not for a lapse
-    // (#1137): a hold that ran out was never booked with them.
-    if (kind !== "BOOKING_LAPSED") {
+    // (#1137): a hold that ran out was never booked with them. Not for a
+    // request (DEC-307): its confirm tells them once it is booked.
+    if (kind !== "BOOKING_LAPSED" && kind !== "BOOKING_REQUESTED") {
         await queueStaffAlertsInTx(tx, organizationId, {
             bookingId: booking.id,
             bookingStaffId: booking.staffId,
@@ -285,7 +297,11 @@ async function tellTeam(
     organizationId: string,
     input: {
         key: string;
-        kind: "BOOKING_CONFIRMED" | "BOOKING_MOVED" | "BOOKING_CANCELLED";
+        kind:
+            | "BOOKING_CONFIRMED"
+            | "BOOKING_MOVED"
+            | "BOOKING_CANCELLED"
+            | "BOOKING_REQUESTED";
         bookingId: string;
         who: string;
         service: string;
@@ -311,7 +327,8 @@ async function tellTeam(
     const notification = await tx.notification.create({
         data: {
             organizationId,
-            // It opens the booking.
+            // It opens the booking; a request opens Home, where it is
+            // confirmed or turned down (DEC-307).
             ...noticeOf(TEAM_NOTICE_TYPE[input.kind], {
                 bookingId: input.bookingId,
             }),
@@ -336,6 +353,7 @@ const TEAM_NOTICE_TYPE = {
     BOOKING_CONFIRMED: BOOKING_NEW_NOTIFICATION_TYPE,
     BOOKING_MOVED: BOOKING_MOVED_NOTIFICATION_TYPE,
     BOOKING_CANCELLED: BOOKING_CANCELLED_NOTIFICATION_TYPE,
+    BOOKING_REQUESTED: BOOKING_REQUEST_NOTIFICATION_TYPE,
 } as const;
 
 function payloadOf(value: unknown): BookingNotifyPayload | null {

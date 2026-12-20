@@ -64,6 +64,7 @@ const MESSAGE_LABELS: Record<MessageKey, string> = {
     BOOKING_MOVED: "Booking moved",
     BOOKING_CANCELLED: "Booking cancelled",
     BOOKING_LAPSED: "Unpaid booking released",
+    BOOKING_REQUESTED: "Booking request received",
     WAITLIST_OFFER: "A place opened up",
     WAITLIST_CLASS_CANCELLED: "Class cancelled, to those waiting",
     COURSE_ENROLLED: "Enrolled in a course",
@@ -161,8 +162,9 @@ export const EMAIL_GROUPS: readonly EmailGroupDef[] = [
             alwaysOn(
                 "BOOKING",
                 "Booking confirmed, moved or cancelled",
-                "A booking is confirmed, moved or cancelled, an unpaid one is released, or a place opens up for someone waiting.",
+                "A booking is requested, confirmed, moved or cancelled, an unpaid one is released, or a place opens up for someone waiting.",
                 "APPOINTMENTS",
+                "BOOKING_REQUESTED",
                 "BOOKING_CONFIRMED",
                 "BOOKING_MOVED",
                 "BOOKING_CANCELLED",

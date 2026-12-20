@@ -26,7 +26,7 @@ import { GST_PRICE_MODES } from "../invoices/gst-price";
 import type { DatePreset } from "../orders/date-presets";
 import { DATE_PRESETS } from "../orders/date-presets";
 import type { UndoAction } from "./booking-request";
-import { UNDO_ACTIONS } from "./booking-request";
+import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./booking-request";
 import type { DeskMethod } from "./desk-take";
 import { DESK_METHODS } from "./desk-take";
 
@@ -772,6 +772,6 @@ export class CancelBookingDto {
 
 /** Undo until midnight (DEC-307): which of today's changes to reverse. */
 export class UndoBookingDto {
-    @IsIn(UNDO_ACTIONS)
+    @IsIn(UNDO_ACTIONS, { message: UNDO_NOT_ALLOWED })
     action!: UndoAction;
 }

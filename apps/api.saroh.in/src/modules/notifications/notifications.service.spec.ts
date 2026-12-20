@@ -405,6 +405,7 @@ describe("what each person sees of the inbox (F14)", () => {
                 // A team order paid by its link (#1139).
                 "order.paid_by_link",
                 "booking.new",
+                "booking.request",
                 "booking.moved",
                 "booking.cancelled",
                 "payment.failed",

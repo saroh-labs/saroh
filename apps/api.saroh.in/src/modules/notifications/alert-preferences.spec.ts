@@ -186,7 +186,12 @@ describe("alerts", () => {
                     [{ event: "booking", channel: "bell", enabled: false }],
                     () => true,
                 ),
-            ).toEqual(["booking.new", "booking.moved", "booking.cancelled"]);
+            ).toEqual([
+                "booking.new",
+                "booking.request",
+                "booking.moved",
+                "booking.cancelled",
+            ]);
         });
 
         it("an email choice never hides anything from the bell", () => {

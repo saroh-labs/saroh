@@ -376,10 +376,10 @@ export class BookingsController {
     }
 
     /**
-     * Undo until midnight (DEC-307): `{ action: "OUTCOME" | "CONFIRM" |
-     * "MOVE" }` reverses today's Came / No-show, Confirm or Move. 409 with
-     * `details.reason` `too-late`, `nothing`, `visit`, `billed` or
-     * `slot-taken` when it can't.
+     * Undo until midnight (DEC-307): `{ action: "OUTCOME" | "MOVE" }`
+     * reverses today's Came / No-show or Move. 409 with `details.reason`
+     * `too-late`, `nothing`, `visit` or `slot-taken` when it can't; any
+     * other action, `CONFIRM` included, is a 400: a written confirm stays.
      */
     @Post("bookings/:bookingId/undo")
     @RequireModule("APPOINTMENTS")
