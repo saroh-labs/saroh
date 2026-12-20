@@ -90,10 +90,8 @@ describe("the board actions", () => {
                 false,
             );
         }
-        // The team invite is Ask AI's only (Emails board, 20 Dec).
-        expect(tools.filter((t) => t.askAiOnly).map((t) => t.name)).toEqual([
-            "invite_team_member",
-        ]);
+        // The team invite reaches the AI apps too (DEC-308, amended 20 Dec).
+        expect(tools.filter((t) => t.askAiOnly)).toEqual([]);
     });
 
     it("reminders: one row a bill, how each goes; none that can go is refused", async () => {
@@ -239,6 +237,19 @@ describe("the board actions", () => {
             preview("invite_team_member", { email: "priya@example.com" }),
         ).rejects.toThrow(/already on the team/);
     });
+
+    it.each(["MEMBER", "REVIEWER"])(
+        "invite: %s can't draft one, whatever a custom role grants",
+        async (role) => {
+            db.membership.findFirst.mockResolvedValue(null);
+            await expect(
+                tool("invite_team_member").draft?.preview(
+                    { email: "priya@example.com" },
+                    { ...call, ctx: { ...call.ctx, role } } as McpCall,
+                ),
+            ).rejects.toThrow(/for the Owner or an Admin/);
+        },
+    );
 
     it("membership: the plan by its exact name, else the plans to choose from", async () => {
         customerById.mockResolvedValue({
