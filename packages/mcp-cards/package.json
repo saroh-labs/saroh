@@ -1,0 +1,40 @@
+{
+    "name": "@saroh/mcp-cards",
+    "description": "Saroh's AI cards as one MCP Apps HTML bundle, for Claude and ChatGPT (DEC-308)",
+    "version": "0.0.0",
+    "private": true,
+    "files": [
+        "dist/**"
+    ],
+    "exports": {
+        "./dist/cards.html": "./dist/cards.html"
+    },
+    "scripts": {
+        "build": "node build.mjs",
+        "clean": "rimraf .turbo node_modules dist",
+        "lint": "eslint src/",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@saroh/ui": "workspace:*",
+        "react": "catalog:react19",
+        "react-dom": "catalog:react19"
+    },
+    "devDependencies": {
+        "@saroh/eslint-config": "workspace:*",
+        "@saroh/tailwind-config": "workspace:*",
+        "@saroh/tsconfig": "workspace:*",
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^16.1.0",
+        "@types/node": "catalog:",
+        "@types/react": "19.2.15",
+        "@types/react-dom": "catalog:react19",
+        "esbuild": "0.28.2",
+        "jsdom": "^25.0.1",
+        "rimraf": "^6.0.1",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "^4.1.12"
+    }
+}

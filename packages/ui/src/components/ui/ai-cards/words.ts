@@ -16,6 +16,84 @@ const NOUN: Record<AiDraftData["kind"], string> = {
     blog_post: "blog post",
     section: "section",
     image: "photo",
+    reminder: "reminders",
+    invitation: "invitation",
+    membership: "membership",
+    time_off: "time off",
+};
+
+/**
+ * The board actions (DEC-308): each tool's own words, Confirm's label from
+ * its card ("Send 3 reminders", "Mark came").
+ */
+const ACTION_WORDS: Record<
+    string,
+    (card: AiDraftData) => {
+        tag: string;
+        confirm: string;
+        not: string;
+        open: string;
+        done: string;
+    }
+> = {
+    send_payment_reminders: (card) => {
+        const n = card.fields.length;
+        return {
+            tag:
+                n === 1
+                    ? "Remind 1 person who owes"
+                    : `Remind ${n} people who owe`,
+            confirm: n === 1 ? "Send 1 reminder" : `Send ${n} reminders`,
+            not: "Not sent",
+            open: "Open unpaid bills",
+            done: "Sent",
+        };
+    },
+    cancel_booking: () => ({
+        tag: "Cancel booking",
+        confirm: "Cancel booking",
+        not: "Not cancelled",
+        open: "Open booking",
+        done: "Cancelled",
+    }),
+    mark_attendance: (card) => {
+        const to = card.fields.find((f) => f.field === "outcome")?.new;
+        return {
+            tag: "Mark attendance",
+            confirm: to === "No-show" ? "Mark no-show" : "Mark came",
+            not: "Not marked",
+            open: "Open booking",
+            done: "Marked",
+        };
+    },
+    send_pay_link: () => ({
+        tag: "Pay link",
+        confirm: "Make pay link",
+        not: "Not made",
+        open: "Open booking",
+        done: "Pay link ready",
+    }),
+    add_time_off: () => ({
+        tag: "Time off",
+        confirm: "Add time off",
+        not: "Not added",
+        open: "Open availability",
+        done: "Added",
+    }),
+    invite_team_member: () => ({
+        tag: "Invite to the team",
+        confirm: "Send invite",
+        not: "Not sent",
+        open: "Open people",
+        done: "Invited",
+    }),
+    add_to_membership_plan: () => ({
+        tag: "Add to a plan",
+        confirm: "Add to plan",
+        not: "Not added",
+        open: "Open membership",
+        done: "Added",
+    }),
 };
 
 function moves(card: AiDraftData): boolean {
@@ -38,6 +116,21 @@ export interface DraftWords {
 
 export function draftWords(card: AiDraftData): DraftWords {
     const noun = NOUN[card.kind];
+    const action = ACTION_WORDS[card.tool];
+    if (action) {
+        const w = action(card);
+        return {
+            noun,
+            tag: w.tag,
+            confirm: w.confirm,
+            state: card.status === "refused" ? w.not : `${w.not} yet`,
+            cancelled: w.not,
+            open: w.open,
+            editor: null,
+            handedOff: null,
+            done: w.done,
+        };
+    }
     // A blog post is only ever saved as a draft (owner, 14 Nov).
     if (card.kind === "blog_post") {
         return {
@@ -169,6 +262,14 @@ export function recordHref(kind: AiDraftData["kind"], id: string): string {
             const [site = "", post = ""] = id.split(":");
             return `/sites/${encodeURIComponent(site)}/posts/${encodeURIComponent(post)}`;
         }
+        case "reminder":
+            return "/billing/invoices";
+        case "invitation":
+            return "/settings/people";
+        case "membership":
+            return `/subscriptions/${at}`;
+        case "time_off":
+            return "/bookings/availability";
         case "image": {
             // `section:<site>:<page>:<key>`, `product:<id>` or `post:<site>:<post>`.
             const [place = "", a = "", b = ""] = id.split(":");

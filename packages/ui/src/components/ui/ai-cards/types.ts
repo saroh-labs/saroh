@@ -89,7 +89,11 @@ export interface AiDraftData {
         | "customer"
         | "blog_post"
         | "section"
-        | "image";
+        | "image"
+        | "reminder"
+        | "invitation"
+        | "membership"
+        | "time_off";
     action: "create" | "edit";
     status:
         | "drafted"
