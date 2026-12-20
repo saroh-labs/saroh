@@ -63,24 +63,28 @@ export interface BuiltTemplate {
     components: Record<string, unknown>[];
 }
 
-const VAR = /\{\{\s*([^{}]*?)\s*\}\}/g;
+const VAR = /\{\{([^{}]*)\}\}/g;
 const NAMED = /^[a-z][a-z0-9_]*$/;
 const LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
 
 /** "New batch this month!" → "new_batch_this_month", as Meta wants it. */
 export function metaName(label: string): string {
-    return label
-        .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_+|_+$/g, "")
-        .slice(0, TEMPLATE_LIMITS.name);
+    return (
+        label
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_")
+            // Runs are one "_" by now; plain end checks keep the regex linear.
+            .replace(/^_/, "")
+            .replace(/_$/, "")
+            .slice(0, TEMPLATE_LIMITS.name)
+    );
 }
 
 /** The variables a text names, in order, each once. */
 export function variablesOf(text: string): string[] {
-    const names = [...text.matchAll(VAR)].map((m) => m[1]);
+    const names = [...text.matchAll(VAR)].map((m) => m[1].trim());
     return [...new Set(names)];
 }
 

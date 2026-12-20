@@ -283,21 +283,24 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .map((s) => `${s.label}: ${s.url}`)
                 .join("\n");
         case "trusted":
-            return stripTags(
-                b.html
-                    .replace(/<br\s*\/?>/gi, "\n")
-                    .replace(/<\/p>/gi, "\n\n")
-                    .replace(
-                        /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
-                        "$2 ($1)",
-                    ),
-            )
-                .replace(/&amp;/g, "&")
-                .replace(/&lt;/g, "<")
-                .replace(/&gt;/g, ">")
-                .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'")
-                .trim();
+            return (
+                stripTags(
+                    b.html
+                        .replace(/<br\s*\/?>/gi, "\n")
+                        .replace(/<\/p>/gi, "\n\n")
+                        .replace(
+                            /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
+                            "$2 ($1)",
+                        ),
+                )
+                    .replace(/&lt;/g, "<")
+                    .replace(/&gt;/g, ">")
+                    .replace(/&quot;/g, '"')
+                    .replace(/&#39;/g, "'")
+                    // Last, so "&amp;lt;" reads "&lt;", not "<".
+                    .replace(/&amp;/g, "&")
+                    .trim()
+            );
         case "space":
             return "";
     }

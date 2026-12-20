@@ -210,7 +210,11 @@ export class TemplatesService {
         for (const b of found.buttons) {
             if (b.type === "URL") {
                 const url = dto.url?.trim() ?? "";
-                if (!/^https:\/\/[^\s{}]+\.[^\s{}]+$/.test(url)) {
+                if (
+                    !/^https:\/\/[^\s{}]+$/.test(url) ||
+                    !URL.canParse(url) ||
+                    !new URL(url).hostname.includes(".")
+                ) {
                     throw new BadRequestException({
                         message: `"${b.text}" opens your website: give its address, starting https://.`,
                         field: "url",
