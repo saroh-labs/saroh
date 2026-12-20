@@ -11,7 +11,13 @@ import { idParam, instant, text, timestamp } from "./shared";
  * intake note is sensitive and never in an answer.
  */
 
-export const BOOKING_STATUSES = ["pending", "confirmed", "cancelled"] as const;
+// "requested": waiting for the business to confirm it (DEC-307).
+export const BOOKING_STATUSES = [
+    "pending",
+    "confirmed",
+    "requested",
+    "cancelled",
+] as const;
 export const BOOKING_OUTCOMES = ["attended", "no_show"] as const;
 export const REFUND_STATUSES = ["sent", "confirming", "refused"] as const;
 

@@ -653,8 +653,14 @@ export async function reserveInTx(
             startAt,
             endAt,
             timezone: service.timezone,
-            // A pay-now booking holds its place until paid (U19).
-            status: person?.holdUntil ? "PENDING" : "CONFIRMED",
+            // A pay-now booking holds its place until paid (U19); a
+            // customer's own booking of a service that approves each one
+            // waits for the team (DEC-307).
+            status: person?.holdUntil
+                ? "PENDING"
+                : awaitsApproval(service, by, course)
+                  ? "REQUESTED"
+                  : "CONFIRMED",
             holdExpiresAt: person?.holdUntil ?? null,
             snapshot: snapshot as Prisma.InputJsonValue,
             bookerName: input.bookerName ?? null,
@@ -725,7 +731,8 @@ export async function reserveInTx(
     // books every session (ADR-007).
     if (course) return booking;
     // A pay-now hold is confirmed, and told, once it is paid
-    // (`booking-hold.ts`).
+    // (`booking-hold.ts`); a request once the team confirms it
+    // (`booking-request.ts`).
     if (booking.status !== "CONFIRMED") return booking;
 
     // Transactional outbox: a committed booking always has its notice
@@ -751,6 +758,20 @@ export async function reserveInTx(
     });
 
     return booking;
+}
+
+/**
+ * Whether a booking made now waits for the team (DEC-307): only a
+ * customer's own booking (no actor) of a service set to approve each one,
+ * never a course's session. A booking the team makes by hand is theirs, so
+ * it stands at once.
+ */
+export function awaitsApproval(
+    service: Pick<Service, "approveEachBooking">,
+    by: Pick<ReserveBy, "actorUserId">,
+    course?: unknown,
+): boolean {
+    return !course && by.actorUserId === null && service.approveEachBooking;
 }
 
 /**

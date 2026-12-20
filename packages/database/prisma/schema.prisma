@@ -76,6 +76,9 @@ model User {
   // Project-level access (S1-010): team memberships and direct project grants
   teamMemberships TeamMember[] // Teams they belong to
   projectAccess   ProjectAccess[] // Direct project-role grants
+  // Home rows they snoozed, and Home actions they finished (DEC-307).
+  homeSnoozes     HomeSnooze[]
+  homeDone        HomeDone[]
 
   // Saroh-staff grants (S1-012 admin). Two sides: the grant held BY this user,
   // and the grants they have issued to others.
@@ -583,6 +586,9 @@ model Organization {
   emailTemplates                EmailTemplate[]
   emailLook                     EmailLook?
   emailStops                    EmailStop[]
+  // Home's Snooze and done today (DEC-307).
+  homeSnoozes                   HomeSnooze[]
+  homeDone                      HomeDone[]
   overdueReminderTiming         OverdueReminderTiming?
   customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
@@ -6110,6 +6116,10 @@ model Service {
   // `showOnBookingPage` off, and never shown publicly until the owner keeps
   // or edits it, which clears this and shows it.
   isSample          Boolean @default(false)
+  // "I approve each booking" (DEC-307): a customer's own booking of it
+  // waits as a REQUESTED booking, holding its place, until the team
+  // confirms it or turns it down. Never with a deposit (refused on save).
+  approveEachBooking Boolean @default(false)
 
   // The order lines that bill it: a treatment sold as an order (E9).
   orderItems OrderItem[]
@@ -6159,7 +6169,10 @@ model Booking {
   endAt    DateTime // absolute UTC slot end
   timezone String // IANA tz the booker saw the slot in
 
-  status String @default("CONFIRMED") // PENDING → CONFIRMED → CANCELLED
+  // PENDING → CONFIRMED → CANCELLED; REQUESTED (DEC-307) is a customer's
+  // booking of a service that approves each one: it holds its place but is
+  // not confirmed until the team says so.
+  status String @default("CONFIRMED")
 
   // A PENDING booking made to pay now on the booking page (U19, ADR-008)
   // holds its place until this instant; after it the place is free again —
@@ -11388,4 +11401,47 @@ model GoogleCalendarBusy {
   @@index([organizationId])
   @@index([connectionId])
   @@index([staffId, startAt])
+}
+
+// A Needs-you row one person hid till the next morning (DEC-307). Only
+// theirs: nobody else's Home changes. Late money is never snoozed (the API
+// refuses it). `needId` is the row's stable id (`HomeNeed.id`).
+model HomeSnooze {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  needId String
+  until  DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, userId, needId])
+  @@index([organizationId, userId, until])
+}
+
+// A Home inline action someone finished (DEC-307's "N of M done today"):
+// who, what, on which row and record, and when. `day` is the business's
+// local date it was done on, so a second press the same day is the same row.
+model HomeDone {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The inline action's kind, e.g. SEND_REMINDER, CONFIRM, OUTCOME.
+  action   String
+  needId   String
+  recordId String
+  // What the row said once done: "Reminder sent to Farah".
+  label    String
+  day      String
+
+  doneAt DateTime @default(now())
+
+  @@unique([organizationId, userId, needId, action, day])
+  @@index([organizationId, userId, day])
 }

@@ -151,4 +151,6 @@ export interface HomeRankedNeed extends HomeNeed {
     things: number;
     /** The customer's phone, for Call; only with `contact:read`. */
     phone?: string;
+    /** Whether Snooze is offered (DEC-307): never on late money. */
+    snoozable?: boolean;
 }

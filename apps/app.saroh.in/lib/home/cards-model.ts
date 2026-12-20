@@ -152,6 +152,28 @@ export interface HomeRankedNeed extends HomeNeed {
     things: number;
     /** The customer's phone, for Call; only with `contact:read`. */
     phone?: string;
+    /** Whether Snooze is offered (DEC-307): never on late money. */
+    snoozable?: boolean;
+}
+
+/** One Home action finished today (DEC-307). */
+export interface HomeDoneItem {
+    id: string;
+    /** The action: SEND_REMINDER, CONFIRM, OUTCOME, MOVE, … */
+    action: string;
+    needId: string;
+    recordId: string;
+    /** What the row said once done: "Reminder sent to Farah". */
+    label: string;
+    doneAt: string;
+}
+
+/** "N of M done today" (DEC-307): the viewer's own, on the business's day. */
+export interface HomeDoneToday {
+    count: number;
+    /** Done today and the urgent rows still open. */
+    total: number;
+    items: HomeDoneItem[];
 }
 
 /** How it's going's DEC-306 additions, each absent when not read. */

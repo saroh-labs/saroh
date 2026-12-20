@@ -79,7 +79,10 @@ async function awaitsPaymentInTx(
     tx: Prisma.TransactionClient,
     booking: Booking,
 ): Promise<boolean> {
-    if (booking.status === "PENDING") return true;
+    // A request (DEC-307) is still undecided, so Home's Turn down takes it.
+    if (booking.status === "PENDING" || booking.status === "REQUESTED") {
+        return true;
+    }
     if (booking.status !== "CONFIRMED") return false;
     if (booking.paidWith && PAID_ALREADY.includes(booking.paidWith)) {
         return false;
@@ -241,7 +244,11 @@ export async function cancelFoundBooking(
                 retired: false,
             };
         }
-        const inTime = !isLateCancel(booking, now, rules);
+        // A request turned down (DEC-307) was never the customer's to keep,
+        // so nothing is kept from them for it being late.
+        const inTime =
+            booking.status === "REQUESTED" ||
+            !isLateCancel(booking, now, rules);
         const late = !options.returnCredit && !inTime;
         // A visit of a treatment never refunds on its own (E9, DEC-050,
         // DEC-051), early or late, whoever cancels it: its slot is

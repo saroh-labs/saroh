@@ -1,0 +1,325 @@
+/**
+ * Booking requests and Undo until midnight (DEC-307) against a real
+ * Postgres: a customer's booking of a service set to approve each one
+ * waits as REQUESTED, holds its place and tells nobody yet; pay now is
+ * refused on it; a service without the setting books CONFIRMED and is told
+ * as before. Confirm (twice is once) and Turn down tell the customer; a
+ * role without `booking:write` is refused and another business's booking
+ * is a 404. Undo puts back Confirm, Came / No-show and Move on the
+ * business's day, and is refused after its midnight, or when the old time
+ * was taken since. Runs in the integration project (TEST_DATABASE_URL).
+ */
+jest.mock("../../env", () => ({
+    env: {
+        PAYMENTS_ENC_KEY:
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        NODE_ENV: "test",
+    },
+}));
+
+import {
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+} from "@nestjs/common";
+import { prisma } from "@saroh/database";
+
+import type { OrganizationContext } from "../../common/types/organization-context";
+import { BookingsService } from "./bookings.service";
+import { PublicBookingsService } from "./public-bookings.service";
+import { FixedWindowRateLimiter } from "./rate-limiter";
+
+const tag = `${process.pid}-${Date.now()}`;
+const publicBookings = new PublicBookingsService(
+    new FixedWindowRateLimiter(1_000),
+);
+const bookings = new BookingsService();
+
+let owner: OrganizationContext;
+let other: OrganizationContext;
+let reader: OrganizationContext;
+let facial = "";
+let massage = "";
+let seq = 0;
+
+const HOUR = 3_600_000;
+
+/** The Monday `weeksOut` weeks ahead, at `hour`:00 UTC. */
+function monday(hour: number, weeksOut = 1): Date {
+    const d = new Date();
+    d.setUTCHours(0, 0, 0, 0);
+    const ahead = (1 - d.getUTCDay() + 7) % 7 || 7;
+    d.setUTCDate(d.getUTCDate() + ahead + (weeksOut - 1) * 7);
+    d.setUTCHours(hour);
+    return d;
+}
+
+function asking(at: Date, pay?: "NOW" | "DESK") {
+    seq += 1;
+    return {
+        startAt: at.toISOString(),
+        bookerName: "Asha Rao",
+        bookerEmail: `asha-${seq}-${tag}@example.com`,
+        idempotencyKey: `req-${seq}-${tag}`,
+        ...(pay ? { pay } : {}),
+    };
+}
+
+async function service(
+    organizationId: string,
+    name: string,
+    approveEachBooking: boolean,
+) {
+    return (
+        await prisma.service.create({
+            data: {
+                organizationId,
+                name,
+                durationMinutes: 60,
+                capacity: 1,
+                priceCents: 120_000,
+                currency: "INR",
+                timezone: "UTC",
+                approveEachBooking,
+                availabilityRules: {
+                    create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+                        organizationId,
+                        dayOfWeek,
+                        startMinute: 6 * 60,
+                        endMinute: 20 * 60,
+                    })),
+                },
+            },
+        })
+    ).id;
+}
+
+function notices(bookingId: string) {
+    return prisma.job.findMany({
+        where: {
+            type: "booking.notify",
+            payload: { path: ["bookingId"], equals: bookingId },
+        },
+        orderBy: { createdAt: "asc" },
+    });
+}
+
+async function events(bookingId: string) {
+    return (
+        await prisma.bookingEvent.findMany({
+            where: { bookingId },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        })
+    ).map((e) => e.type);
+}
+
+beforeAll(async () => {
+    const org = await prisma.organization.create({
+        data: { name: "Glow Studio", slug: `requests-${tag}` },
+    });
+    const elsewhere = await prisma.organization.create({
+        data: { name: "Elsewhere", slug: `requests-other-${tag}` },
+    });
+    await prisma.businessProfile.create({
+        data: { organizationId: org.id, timezone: "UTC" },
+    });
+    const user = await prisma.user.create({
+        data: { email: `owner-${tag}@example.com` },
+    });
+    owner = { organizationId: org.id, userId: user.id, role: "OWNER" };
+    other = { organizationId: elsewhere.id, userId: user.id, role: "OWNER" };
+    reader = {
+        organizationId: org.id,
+        userId: user.id,
+        role: "MEMBER",
+        roleKey: "diary-307",
+        actions: new Set(["booking:read", "service:read"]),
+    };
+    facial = await service(org.id, "Facial", true);
+    massage = await service(org.id, "Massage", false);
+});
+
+describe("booking requests (DEC-307)", () => {
+    it("a service without the setting books as today: confirmed and told", async () => {
+        const { booking } = await publicBookings.bookOnline(
+            massage,
+            asking(monday(10)),
+            "ip-a",
+        );
+        expect(booking.status).toBe("CONFIRMED");
+        const told = await notices(booking.id);
+        expect(
+            told.map((j) => (j.payload as { reason: string }).reason),
+        ).toEqual(["booked"]);
+    });
+
+    it("a customer's booking waits as a request, holds its place and tells nobody yet", async () => {
+        const at = monday(11);
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(at),
+            "ip-a",
+        );
+        expect(booking.status).toBe("REQUESTED");
+        expect(await notices(booking.id)).toEqual([]);
+        // Its place is taken: the next customer is told it's full.
+        await expect(
+            publicBookings.bookOnline(facial, asking(at), "ip-b"),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("refuses pay now on a service booked on request", async () => {
+        await expect(
+            publicBookings.bookOnline(
+                facial,
+                asking(monday(12), "NOW"),
+                "ip-a",
+            ),
+        ).rejects.toThrow(/booked on request/);
+    });
+
+    it("refuses approval together with a deposit", async () => {
+        await expect(
+            bookings.updateService(owner, facial, {
+                depositMode: "PERCENT_25",
+            }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("Confirm tells the customer, once; a role without booking:write is refused; another business's is a 404", async () => {
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(monday(13)),
+            "ip-a",
+        );
+        await expect(
+            bookings.confirmBooking(reader, booking.id),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await expect(
+            bookings.confirmBooking(other, booking.id),
+        ).rejects.toBeInstanceOf(NotFoundException);
+
+        const confirmed = await bookings.confirmBooking(owner, booking.id);
+        expect(confirmed.status).toBe("CONFIRMED");
+        // A second press changes nothing.
+        await bookings.confirmBooking(owner, booking.id);
+        expect(await events(booking.id)).toEqual(["BOOKED", "CONFIRMED"]);
+        const told = await notices(booking.id);
+        expect(
+            told.map((j) => (j.payload as { reason: string }).reason),
+        ).toEqual(["confirmed"]);
+    });
+
+    it("Turn down (Home's cancel) takes a request and tells the customer", async () => {
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(monday(14)),
+            "ip-a",
+        );
+        const out = await bookings.cancelBooking(owner, booking.id, undefined, {
+            ifUnpaid: true,
+        });
+        expect(out.status).toBe("CANCELLED");
+        expect(out.cancelledLate).toBe(false);
+        const told = await notices(booking.id);
+        expect(
+            told.map((j) => (j.payload as { reason: string }).reason),
+        ).toEqual(["cancelled"]);
+    });
+
+    it("refuses confirm on a booking that isn't a request", async () => {
+        const { booking } = await publicBookings.bookOnline(
+            massage,
+            asking(monday(15)),
+            "ip-a",
+        );
+        await bookings.cancelBooking(owner, booking.id);
+        await expect(
+            bookings.confirmBooking(owner, booking.id),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+});
+
+describe("Undo until midnight (DEC-307)", () => {
+    const tomorrow = () => new Date(Date.now() + 24 * HOUR);
+
+    it("puts a confirm back to waiting today, and refuses it after midnight", async () => {
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(monday(16)),
+            "ip-a",
+        );
+        await bookings.confirmBooking(owner, booking.id);
+        await expect(
+            bookings.undoBooking(owner, booking.id, "CONFIRM", tomorrow()),
+        ).rejects.toThrow(/only on the day/);
+        await expect(
+            bookings.undoBooking(reader, booking.id, "CONFIRM"),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        const back = await bookings.undoBooking(owner, booking.id, "CONFIRM");
+        expect(back.status).toBe("REQUESTED");
+        expect(await events(booking.id)).toEqual([
+            "BOOKED",
+            "CONFIRMED",
+            "CONFIRM_UNDONE",
+        ]);
+        // Nothing more to undo.
+        await expect(
+            bookings.undoBooking(owner, booking.id, "CONFIRM"),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("takes Came / No-show off today, never after midnight", async () => {
+        const start = new Date(Date.now() - HOUR);
+        start.setUTCMinutes(0, 0, 0);
+        const booking = await prisma.booking.create({
+            data: {
+                organizationId: owner.organizationId,
+                serviceId: massage,
+                startAt: start,
+                endAt: new Date(start.getTime() + HOUR),
+                timezone: "UTC",
+                snapshot: {},
+            },
+        });
+        await bookings.recordOutcome(owner, booking.id, "ATTENDED");
+        await expect(
+            bookings.undoBooking(owner, booking.id, "OUTCOME", tomorrow()),
+        ).rejects.toThrow(/only on the day/);
+        const cleared = await bookings.undoBooking(
+            owner,
+            booking.id,
+            "OUTCOME",
+        );
+        expect(cleared.outcome).toBeNull();
+        expect(await events(booking.id)).toEqual([
+            "ATTENDED",
+            "OUTCOME_CLEARED",
+        ]);
+    });
+
+    it("moves a booking back while its old time is free, else says it's taken", async () => {
+        const from = monday(9, 2);
+        const to = monday(10, 2);
+        const { booking } = await publicBookings.bookOnline(
+            facial,
+            asking(from),
+            "ip-a",
+        );
+        await bookings.rescheduleBooking(owner, booking.id, {
+            startAt: to.toISOString(),
+        });
+        const back = await bookings.undoBooking(owner, booking.id, "MOVE");
+        expect(back.startAt.toISOString()).toBe(from.toISOString());
+
+        await bookings.rescheduleBooking(owner, booking.id, {
+            startAt: to.toISOString(),
+        });
+        // Someone asks for the time it left.
+        await publicBookings.bookOnline(facial, asking(from), "ip-c");
+        await expect(
+            bookings.undoBooking(owner, booking.id, "MOVE"),
+        ).rejects.toThrow(/taken since/);
+    });
+});

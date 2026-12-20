@@ -126,6 +126,9 @@ const CASES = [
             "payLink",
             "takeDeskPayment",
             "bookVisit",
+            // Booking requests (DEC-307): Confirm, and Undo until midnight.
+            "confirmBooking",
+            "undoBooking",
         ],
     },
     {

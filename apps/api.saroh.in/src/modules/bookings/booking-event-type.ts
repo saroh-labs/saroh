@@ -20,6 +20,12 @@ export const BookingEventType = {
     // to (#1137): `data` names the refund, its amount and outcome.
     Refunded: "REFUNDED",
     RefundFailed: "REFUND_FAILED",
+    // A request confirmed by the team (DEC-307), and Undo until midnight's
+    // reverses: back to a request, and an outcome taken off. Each names
+    // who did it.
+    Confirmed: "CONFIRMED",
+    ConfirmUndone: "CONFIRM_UNDONE",
+    OutcomeCleared: "OUTCOME_CLEARED",
 } as const;
 
 export type BookingEventType =

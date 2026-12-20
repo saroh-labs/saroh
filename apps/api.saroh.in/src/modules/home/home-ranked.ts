@@ -30,6 +30,7 @@ const WAITING_KINDS = new Set<HomeNeedKind>([
     "ORDERS",
     "AWAITING_PAYMENT",
     "ENQUIRIES",
+    "REQUESTS",
 ]);
 
 /**
@@ -119,6 +120,7 @@ type Db = typeof prisma;
 const PHONE_SOURCES = {
     PAYMENTS_OVERDUE_INVOICES: "invoice",
     APPOINTMENTS_AWAITING_PAYMENT: "booking",
+    APPOINTMENTS_BOOKING_REQUESTS: "booking",
     APPOINTMENTS_BOOKING_NOTES: "note",
     CRM_UNANSWERED_MESSAGES: "contact",
     COMMERCE_OPEN_ORDERS: "order",

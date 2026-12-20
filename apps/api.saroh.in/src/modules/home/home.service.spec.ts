@@ -270,6 +270,8 @@ describe("HomeService degrades one source at a time (#177, §30)", () => {
             { moduleKey: "HOME", label: "How it's going" },
             // DEC-306's bookings this week, named on its own.
             { moduleKey: "APPOINTMENTS", label: "Bookings this week" },
+            // DEC-307's booking requests, named on their own.
+            { moduleKey: "APPOINTMENTS", label: "Booking requests" },
         ]);
         expect(home.upcoming).toEqual([]);
         // Today failed with it: never shown as an empty day.

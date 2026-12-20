@@ -49,6 +49,7 @@ import {
     RecordOutcomeDto,
     ReplaceRulesDto,
     RescheduleBookingDto,
+    UndoBookingDto,
     UpdateServiceDto,
 } from "./dto";
 import type { ServiceView } from "./service-fields";
@@ -355,6 +356,41 @@ export class BookingsController {
     ): Promise<WithoutIntakeNote<Booking>> {
         return this.bookings
             .recordOutcome(ctx, bookingId, dto.outcome)
+            .then(withoutIntakeNote);
+    }
+
+    /**
+     * Confirm a booking request (DEC-307): the customer is told. 409 when it
+     * isn't a request; a second press answers as the first.
+     */
+    @Post("bookings/:bookingId/confirm")
+    @RequireModule("APPOINTMENTS")
+    @HttpCode(200)
+    confirmBooking(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("bookingId") bookingId: string,
+    ): Promise<WithoutIntakeNote<Booking>> {
+        return this.bookings
+            .confirmBooking(ctx, bookingId)
+            .then(withoutIntakeNote);
+    }
+
+    /**
+     * Undo until midnight (DEC-307): `{ action: "OUTCOME" | "CONFIRM" |
+     * "MOVE" }` reverses today's Came / No-show, Confirm or Move. 409 with
+     * `details.reason` `too-late`, `nothing`, `visit`, `billed` or
+     * `slot-taken` when it can't.
+     */
+    @Post("bookings/:bookingId/undo")
+    @RequireModule("APPOINTMENTS")
+    @HttpCode(200)
+    undoBooking(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("bookingId") bookingId: string,
+        @Body() dto: UndoBookingDto,
+    ): Promise<WithoutIntakeNote<Booking>> {
+        return this.bookings
+            .undoBooking(ctx, bookingId, dto.action)
             .then(withoutIntakeNote);
     }
 

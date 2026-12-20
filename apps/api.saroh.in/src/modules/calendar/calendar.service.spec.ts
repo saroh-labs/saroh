@@ -762,6 +762,7 @@ describe("CalendarService.read, a month at a time", () => {
             expect(call[0].where).toMatchObject({
                 OR: [
                     { status: "CONFIRMED" },
+                    { status: "REQUESTED" },
                     { status: "PENDING", holdExpiresAt: { gt: NOW } },
                 ],
             });

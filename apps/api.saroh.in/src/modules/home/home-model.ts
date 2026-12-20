@@ -11,6 +11,7 @@ import type {
     HomeMoneyWeek,
     HomeRankedNeed,
 } from "./home-cards-model";
+import type { HomeDoneToday } from "./home-done";
 import type {
     HomeInline,
     HomeNeed,
@@ -486,6 +487,12 @@ export interface HomeModel {
      * `needGroups` and `needs`, which stay.
      */
     needsRanked?: HomeRankedNeed[];
+    /**
+     * "N of M done today" (DEC-307): the Home actions this person finished
+     * on the business's day, and the list of them. `total` is those and
+     * the urgent rows still open. Absent for a Reviewer.
+     */
+    doneToday?: HomeDoneToday;
 }
 
 /**
@@ -538,6 +545,11 @@ export function holds(input: HomeInput, action: OrgAction): boolean {
     return input.organizationActions
         ? input.organizationActions.has(action)
         : can(input.organizationRole, action);
+}
+
+/** Who may record stock coming in, for Reorder (DEC-307): the stock write. */
+export function mayRecordStock(input: HomeInput): boolean {
+    return holds(input, "inventory:write") || holds(input, "store:write");
 }
 
 /** A person's display name from optional name parts, falling back to a real email. */

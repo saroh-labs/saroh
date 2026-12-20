@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/errors";
 import { apiFetch, orgBase } from "@/lib/api/http";
 
 import type {
+    HomeDoneToday,
     HomeGoingMore,
     HomeMoneyWeek,
     HomeRankedNeed,
@@ -282,9 +283,13 @@ export interface HomeModel {
     money?: HomeMoneyWeek | null;
     /** Needs you ranked across kinds (DEC-306); absent from an older API. */
     needsRanked?: HomeRankedNeed[];
+    /** "N of M done today" (DEC-307); absent from an older API or a Reviewer. */
+    doneToday?: HomeDoneToday;
 }
 
 export type {
+    HomeDoneItem,
+    HomeDoneToday,
     HomeGoingBookingsWeek,
     HomeGoingCameBack,
     HomeGoingFourWeeks,
