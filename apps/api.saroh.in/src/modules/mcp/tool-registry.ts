@@ -621,6 +621,7 @@ export class McpToolRegistry {
                         target: result.activity?.target,
                         summary:
                             result.activity?.summary ?? doneLine(tool.title),
+                        did: doneLine(tool.title),
                     }),
                 );
             }

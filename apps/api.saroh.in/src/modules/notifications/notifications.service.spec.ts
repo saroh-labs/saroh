@@ -451,6 +451,8 @@ describe("what each person sees of the inbox (F14)", () => {
                 // Saroh Social's, to who reads posts.
                 "social.attention",
                 "social.failed",
+                // An AI app's change, to owners and admins (DEC-308).
+                "ai.change",
                 // A rules request, only to who may approve it (#1138).
                 "hours.rule-request",
             ],

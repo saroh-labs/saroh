@@ -12,6 +12,7 @@ import { holdsOnPayment, payOnHandoverWords } from "../orders/online-checkout";
 import { orderPartyName } from "../orders/walk-in";
 import { teamPowers } from "../organizations/team-powers";
 import { cleanBusinessName } from "../site-accounts/sender-name";
+import { wordAiChange } from "./ai-change-alerts";
 import type { AlertEvent } from "./alert-preferences";
 import { alertOn, mayHearAbout } from "./alert-preferences";
 import { wordAsk } from "./ask-alerts";
@@ -90,6 +91,7 @@ const ROW_LABEL: Record<AlertEvent, string> = {
     enquiry: "New enquiry",
     message: "Customer messages",
     social: "Saroh Social",
+    ai: "Changes by AI apps",
 };
 
 const BUILT_IN_LABEL: Partial<Record<string, string>> = {
@@ -286,7 +288,16 @@ async function whoToEmail(
         // A personal alert (#1138) is emailed to its one person alone.
         if (alert.forUserId && m.userId !== alert.forUserId) return false;
         if (m.userId === alert.alwaysUserId) return true;
-        if (!mayHearAbout(event, (a) => m.actions.has(a), m.role)) {
+        // An AI app's change: the owners, and whoever connected it (DEC-308).
+        const connector =
+            alert.ownersAnd !== undefined && m.userId === alert.ownersAnd;
+        if (alert.ownersAnd !== undefined && m.role !== "OWNER" && !connector) {
+            return false;
+        }
+        if (
+            !connector &&
+            !mayHearAbout(event, (a) => m.actions.has(a), m.role)
+        ) {
             return false;
         }
         const own = choices.filter((c) => c.userId === m.userId);
@@ -488,6 +499,8 @@ export async function wordAlert(
             return wordBookingMine(tx, organizationId, payload);
         case "member":
             return wordMember(tx, organizationId, payload);
+        case "ai":
+            return wordAiChange(tx, organizationId, payload);
     }
 }
 
@@ -803,6 +816,8 @@ function payloadOf(value: unknown): TeamAlertPayload | null {
                 : null;
         case "request":
             return str("requestId") ? (p as TeamAlertPayload) : null;
+        case "ai":
+            return str("activityId") ? (p as TeamAlertPayload) : null;
         case "social":
             return (p.about === "channel" &&
                 str("channelId") &&

@@ -105,6 +105,7 @@ describe("reading your alerts", () => {
             // Who reads leads and messages (audit 2026-11-12).
             "enquiry",
             "message",
+            "ai",
         ]);
         expect(view.alerts.find((a) => a.key === "request")?.channels).toEqual({
             bell: true,
@@ -189,6 +190,7 @@ describe("reading your alerts", () => {
             "member",
             "enquiry",
             "message",
+            "ai",
         ]);
         // Payments off: no Payment failed row and no Members row.
         modules(["PAYMENTS"]);
@@ -212,6 +214,7 @@ describe("reading your alerts", () => {
             "message",
             // Every flag reads on here, MODULE_SOCIAL with them.
             "social",
+            "ai",
         ]);
         // Email on by default: the site changed, or didn't, unwatched.
         expect(view.alerts.find((a) => a.key === "site")?.channels).toEqual({

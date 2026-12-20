@@ -37,6 +37,8 @@ describe("alerts", () => {
             "message",
             // Saroh Social: a channel to reconnect, a post that didn't go out.
             "social",
+            // An AI app made a change (DEC-308).
+            "ai",
         ]);
     });
 
@@ -50,7 +52,8 @@ describe("alerts", () => {
                     event === "mine" ||
                     event === "enquiry" ||
                     event === "message" ||
-                    event === "social",
+                    event === "social" ||
+                    event === "ai",
             );
             expect(defaultOn(event, "whatsapp")).toBe(false);
         }
