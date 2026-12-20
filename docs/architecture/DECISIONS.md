@@ -3938,3 +3938,15 @@ yearly offer price
 - **Access is unchanged.** The API decides every figure and row: no money without `payment:read` (DEC-098), staff see their own work, a Reviewer keeps today's view of the sites granted to them. A board showing a role more than its access allows is not built.
 - **Later, each its own decision:** booking requests with Confirm, Snooze and a "done today" count, Reorder, Send prices, and Undo until midnight on records.
 - Ask AI and the MCP show actions as cards in style A (owner, 18 Dec); whether plan, record and step cards (A + C + D) replace it is still open.
+
+## DEC-307 Home's second batch: booking requests, Snooze, done today, Reorder, Send prices and Undo until midnight
+
+**Status: Accepted — 2026-12-20** · owner ("yes please" to the six defaults, 19–20 Dec), after DEC-306.
+
+- **Booking requests.** A service can be set to "I approve each booking". Its bookings wait as requests on Needs you with Confirm or Turn down, and the customer is told either way. Services without the setting book as today.
+- **Snooze** ("till tomorrow") hides a row until the next morning, for the person who snoozed it only. Late money can't be snoozed.
+- **Done today.** "N of M done today" counts the Home actions finished today, with a list of what was done under it.
+- **Reorder** opens the product's stock page ready to record stock coming in. Saroh has no suppliers or purchase orders, so nothing is ordered.
+- **Send prices** drafts a reply to the enquiry with the services' names and prices, which the person checks before sending.
+- **Undo until midnight** for Came / No-show, Confirm and Move, from the toast or the done-today list. Messages keep the 10-second stop: a sent message can't be unsent.
+- Access is unchanged: every action keeps its existing role check, and the API re-checks on undo.
