@@ -60,8 +60,9 @@ export function RequestCard({
             failed: "The booking wasn't confirmed.",
         });
     return (
+        // A request is someone waiting, not a fault: the calm tone.
         <Notice
-            tone="warning"
+            tone="neutral"
             role="note"
             data-request-card=""
             className="flex flex-wrap items-center gap-x-3 gap-y-2"
