@@ -143,7 +143,10 @@ export function DraftPlan({
     const shown = rows.filter((r) => !r.removed);
     if (!shown.length) {
         return (
-            <p className="m-0 text-[13.5px] text-muted-foreground">
+            <p
+                data-ph-unmask=""
+                className="m-0 text-[13.5px] text-muted-foreground"
+            >
                 Nothing was saved.
             </p>
         );
@@ -195,7 +198,10 @@ export function DraftPlan({
                             >
                                 Undo
                             </Button>{" "}
-                            <span className="text-[13px] text-muted-foreground">
+                            <span
+                                data-ph-unmask=""
+                                className="text-[13px] text-muted-foreground"
+                            >
                                 until the end of today
                             </span>
                         </div>
