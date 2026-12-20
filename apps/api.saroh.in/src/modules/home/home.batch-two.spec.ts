@@ -1,6 +1,6 @@
 import { NEED_ID } from "./dto";
 import type { HomeRankedNeed } from "./home-cards-model";
-import { businessDay } from "./home-done";
+import { businessDay, stillDueToday } from "./home-done";
 import { priceReplyText } from "./home-send-prices";
 import { reorderLink } from "./home-site-stock-sources";
 import { isLateMoney, snoozeUntil, withoutSnoozed } from "./home-snooze";
@@ -43,6 +43,17 @@ describe("Home's second batch, pure (DEC-307)", () => {
         expect(NEED_ID.test("SECTEST:probe")).toBe(false);
         expect(NEED_ID.test("CRM:abc")).toBe(false);
         expect(NEED_ID.test("CRM_X:has space")).toBe(false);
+    });
+
+    it("counts only the urgent rows due today towards done today's total", () => {
+        expect(
+            stillDueToday([
+                { notUrgent: false, when: "today", things: 2 },
+                { notUrgent: false, when: "week", things: 5 },
+                { notUrgent: false, when: "later", things: 1 },
+                { notUrgent: true, when: "today", things: 3 },
+            ]),
+        ).toBe(2);
     });
 
     it("keeps the business's day, not UTC's", () => {

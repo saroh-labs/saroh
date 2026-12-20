@@ -21,7 +21,7 @@ import { businessDetailsGap } from "./home-business-details";
 import { CARD_SOURCES, readHomeCards } from "./home-cards";
 import { readHomeCheques } from "./home-cheques";
 import { overdueFollowUpCount, overdueFollowUps } from "./home-crm-sources";
-import { readDoneToday } from "./home-done";
+import { readDoneToday, stillDueToday } from "./home-done";
 import { noEmailProvider } from "./home-email-setup";
 import { groupNeeds } from "./home-groups";
 import { HomeInlineService } from "./home-inline";
@@ -1062,9 +1062,7 @@ export class HomeService {
               ])
             : [new Set<string>(), []];
         const needsRanked = withoutSnoozed(ranked, snoozed);
-        const stillOpen = needsRanked
-            .filter((r) => !r.notUrgent)
-            .reduce((n, r) => n + r.things, 0);
+        const stillOpen = stillDueToday(needsRanked);
         // shortcut: count is of the listed (at most 100), a day past that is unlikely.
         const doneToday = {
             count: doneItems.length,

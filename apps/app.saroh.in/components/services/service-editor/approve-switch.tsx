@@ -12,6 +12,7 @@ import { updateService } from "@/lib/services/actions";
  * service waits as a request on Home until the team confirms or turns it
  * down. Saved as it is flipped, as Who can book it is. A service that
  * takes a deposit is refused by the API, and its sentence is shown here.
+ * On a new service (`onChange`) it is part of the form, sent with Save.
  */
 export function ApproveSwitch({
     serviceId,
@@ -19,12 +20,15 @@ export function ApproveSwitch({
     disabled,
     orgId,
     onSaved,
+    onChange,
 }: {
-    serviceId: string;
+    serviceId?: string;
     approves: boolean;
     disabled: boolean;
     orgId?: string;
-    onSaved: () => void;
+    onSaved?: () => void;
+    /** A new service's form: the switch is the draft's, saved with it. */
+    onChange?: (next: boolean) => void;
 }) {
     const id = useId();
     const lineId = useId();
@@ -35,12 +39,16 @@ export function ApproveSwitch({
     async function flip(next: boolean) {
         setRefused(null);
         setOn(next);
+        if (onChange || !serviceId) {
+            onChange?.(next);
+            return;
+        }
         const res = await runAction(
             () => updateService(serviceId, { approveEachBooking: next }, orgId),
             { quiet: true, setBusy },
         );
         if (res?.ok) {
-            onSaved();
+            onSaved?.();
             return;
         }
         setOn(!next);

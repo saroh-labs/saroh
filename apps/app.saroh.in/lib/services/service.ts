@@ -313,6 +313,8 @@ export interface CreateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** "I approve each booking" (DEC-307); refused with a deposit. */
+    approveEachBooking?: boolean;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */

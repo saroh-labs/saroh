@@ -53,6 +53,25 @@ export function whenOf(
     return "later";
 }
 
+/**
+ * An open order's `when` (owner, 20 Dec): today only when it was placed
+ * today or is due today; an older one by when it was placed, this week's
+ * under This week and anything before under Later, so a week of open
+ * orders doesn't all read as today's.
+ */
+export function openOrderWhen(
+    placedAt: string | null,
+    tag: string | undefined,
+    now: Date,
+    zone: string,
+): HomeNeedWhen {
+    if (tag === "Due today" || !placedAt) return "today";
+    const today = DateTime.fromJSDate(now, { zone }).startOf("day");
+    const placed = DateTime.fromISO(placedAt, { zone });
+    if (placed >= today) return "today";
+    return placed >= today.startOf("week") ? "week" : "later";
+}
+
 function tierOf(kind: HomeNeedKind, rank: number, notUrgent: boolean) {
     if (notUrgent) return 3;
     if (MONEY_KINDS.has(kind) && rank === 1) return 0;
@@ -68,24 +87,32 @@ export function rankNeeds(
     const ranked = actions.flatMap((action) => {
         const notUrgent = action.severity === "SUGGESTION";
         const kind = kindOf(action) ?? "SETUP";
-        const at = new Map(
+        const evidence = new Map(
             (action.evidence ?? []).map((ev) => [
                 `${action.code}:${ev.id}`,
-                ev.at,
+                ev,
             ]),
         );
         let last: HomeNeedWhen | null = null;
         return rowsOf(action, clock.zone).map((r) => {
             // "N more" stands for the rows past its source's last: theirs.
+            const ev = evidence.get(r.need.id);
             const when: HomeNeedWhen =
                 r.more && last
                     ? last
-                    : whenOf(
-                          at.get(r.need.id) ?? null,
-                          r.need.tone,
-                          clock.now,
-                          clock.zone,
-                      );
+                    : action.code === "COMMERCE_OPEN_ORDERS"
+                      ? openOrderWhen(
+                            ev?.at ?? null,
+                            ev?.tag,
+                            clock.now,
+                            clock.zone,
+                        )
+                      : whenOf(
+                            ev?.at ?? null,
+                            r.need.tone,
+                            clock.now,
+                            clock.zone,
+                        );
             last = when;
             const need = view.money ? r.need : withoutMoney(r.need);
             return {

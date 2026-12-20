@@ -5,6 +5,7 @@ import { DateTime } from "luxon";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { OrgAction } from "../organizations/organization-policy";
 import { allows } from "../organizations/organization-policy";
+import type { HomeRankedNeed } from "./home-cards-model";
 import { HOME_DAILY_CAP, homeWorker, tooManyToday } from "./home-snooze";
 
 /*
@@ -50,11 +51,23 @@ export interface HomeDoneItem {
     doneAt: string;
 }
 
-/** "N of M done today": N done, M done and still open, and the list. */
+/**
+ * "N of M done today": N done, M done and the rows still due today, and
+ * the list. Advice, and rows for this week or later, are not today's.
+ */
 export interface HomeDoneToday {
     count: number;
     total: number;
     items: HomeDoneItem[];
+}
+
+/** The urgent rows due today, each counting what it stands for. */
+export function stillDueToday(
+    rows: readonly Pick<HomeRankedNeed, "notUrgent" | "when" | "things">[],
+): number {
+    return rows
+        .filter((r) => !r.notUrgent && r.when === "today")
+        .reduce((n, r) => n + r.things, 0);
 }
 
 const DONE_SELECT = {

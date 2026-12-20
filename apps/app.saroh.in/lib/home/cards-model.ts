@@ -171,7 +171,7 @@ export interface HomeDoneItem {
 /** "N of M done today" (DEC-307): the viewer's own, on the business's day. */
 export interface HomeDoneToday {
     count: number;
-    /** Done today and the urgent rows still open. */
+    /** Done today and the urgent rows still due today (`when` today). */
     total: number;
     items: HomeDoneItem[];
 }
