@@ -79,6 +79,11 @@ export interface DraftSpec {
     /** Said after a confirmed edit instead of "Done." */
     doneWords?: string;
     /**
+     * Writes several records one by one, so a refusal part way may follow
+     * writes: a failed Confirm is never taken again.
+     */
+    manyWrites?: true;
+    /**
      * Check this (RULES §5): the words the business already says where the
      * change lands (the edited section's own), read to tell given facts
      * from new ones.
@@ -706,6 +711,7 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
         read: readOrders,
         note: "Customers may be told their order's new step.",
         undo: () => ({ orderStages: true }),
+        manyWrites: true,
     },
     create_customer: {
         kind: "customer",

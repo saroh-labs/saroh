@@ -331,6 +331,33 @@ describe("booking requests (DEC-307)", () => {
         ).resolves.toBeDefined();
     });
 
+    it("only bookings made count toward a mailbox's day, not attempts that fail (D2)", async () => {
+        const capped = new PublicBookingsService(
+            new FixedWindowRateLimiter(1_000),
+            undefined,
+            undefined,
+            new FixedWindowRateLimiter(1, 24 * HOUR),
+        );
+        const email = `victim-${tag}@example.com`;
+        // A slot that isn't offered fails, many times over: nothing is taken.
+        for (let i = 0; i < 3; i++) {
+            await capped
+                .bookOnline(
+                    facial,
+                    { ...asking(monday(3, 5)), bookerEmail: email },
+                    `ip-x${i}`,
+                )
+                .catch(() => undefined);
+        }
+        await expect(
+            capped.bookOnline(
+                facial,
+                { ...asking(monday(9, 5)), bookerEmail: email },
+                "ip-y",
+            ),
+        ).resolves.toBeDefined();
+    });
+
     it("a booker already told today of an ended request isn't told again (D2)", async () => {
         const email = `told-${tag}@example.com`;
         const first = (
@@ -343,7 +370,11 @@ describe("booking requests (DEC-307)", () => {
         const second = (
             await publicBookings.bookOnline(
                 facial,
-                { ...asking(monday(10, 4)), bookerEmail: email.toUpperCase() },
+                {
+                    ...asking(monday(10, 4)),
+                    // Another way of writing the same mailbox.
+                    bookerEmail: `TOLD-${tag}+again@example.com`,
+                },
                 "ip-e",
             )
         ).booking;

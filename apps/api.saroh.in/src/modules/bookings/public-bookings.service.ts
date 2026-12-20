@@ -179,7 +179,9 @@ export class PublicBookingsService {
         @Optional() private readonly payments?: PaymentsService,
         // Bookings one booker's mailbox gets a day (D2); tests pass their own.
         @Optional()
-        private readonly mailboxLimiter: WindowLimiter = new SharedRateLimiter(
+        private readonly mailboxLimiter: WindowLimiter & {
+            blocked(key: string): boolean | Promise<boolean>;
+        } = new SharedRateLimiter(
             "booking-mailbox",
             BOOKINGS_PER_MAILBOX_A_DAY,
             24 * 60 * 60 * 1000,
@@ -669,11 +671,14 @@ export class PublicBookingsService {
         // booking emails its booker, and a request may email them twice
         // (asked, then turned down or run out), so one mailbox, however
         // its address is written, takes only so many a day from anyone.
-        // Said as every other limit here is.
-        if (
-            input.bookerEmail &&
-            !(await this.mailboxLimiter.take(mailboxKey(input.bookerEmail)))
-        ) {
+        // Said as every other limit here is. Only bookings made count (taken
+        // below): attempts that fail can't use up a stranger's mailbox.
+        // shortcut: check-then-take lets racing requests pass the cap by a
+        // few; a reserve-then-release window if that is ever abused.
+        const mailbox = input.bookerEmail
+            ? mailboxKey(input.bookerEmail)
+            : null;
+        if (mailbox && (await this.mailboxLimiter.blocked(mailbox))) {
             throw tooManyBookings();
         }
 
@@ -906,6 +911,7 @@ export class PublicBookingsService {
         if (made.bookingId !== booking.id) {
             return this.replay(booking, input, place, now);
         }
+        if (mailbox) await this.mailboxLimiter.take(mailbox);
         // A treatment's visit 1 names its order, written after the booking.
         if (treatmentStore) {
             booking = await prisma.booking.findUniqueOrThrow({

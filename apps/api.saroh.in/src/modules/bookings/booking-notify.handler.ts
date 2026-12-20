@@ -2,7 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { Job, Prisma } from "@saroh/database";
 import { prisma, runInOrgContext } from "@saroh/database";
 
-import { sameText } from "../../common/same-text";
+import { mailboxKey } from "../../common/mailbox-key";
 import { meetLinkPending } from "../calendar-sync/calendar-target";
 import { noticeOf } from "../notifications/notice-target";
 import { enqueueTeamAlert } from "../notifications/team-alerts";
@@ -337,16 +337,22 @@ export async function requestEndToldToday(
         return false;
     }
     const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const theirs = await tx.booking.findMany({
-        where: {
-            organizationId,
-            id: { not: booking.id },
-            bookerEmail: sameText(booking.bookerEmail),
-            cancelledAt: { gte: since },
-        },
-        select: { id: true },
-        take: 50,
-    });
+    // One mailbox however its address is written (mailboxKey), so the
+    // business's ended bookings of the day are read and matched here.
+    const mailbox = mailboxKey(booking.bookerEmail);
+    const theirs = (
+        await tx.booking.findMany({
+            where: {
+                organizationId,
+                id: { not: booking.id },
+                bookerEmail: { not: null },
+                cancelledAt: { gte: since },
+            },
+            select: { id: true, bookerEmail: true },
+            orderBy: { cancelledAt: "desc" },
+            take: 500,
+        })
+    ).filter((b) => b.bookerEmail && mailboxKey(b.bookerEmail) === mailbox);
     if (!theirs.length) return false;
     const told = await tx.customerNotice.findFirst({
         where: {

@@ -4,6 +4,7 @@ import {
     ForbiddenException,
     HttpException,
     Injectable,
+    Logger,
     NotFoundException,
 } from "@nestjs/common";
 import type {
@@ -144,6 +145,7 @@ function entryWords(refusal: AskAiRefusal): string {
  */
 @Injectable()
 export class DraftsService {
+    private readonly logger = new Logger(DraftsService.name);
     constructor(
         private readonly registry: McpToolRegistry,
         private readonly settings: AiSettingsService,
@@ -453,7 +455,8 @@ export class DraftsService {
         const save = create ? { ...input, request_id: savedAs(row.id) } : input;
         const result = await this.registry.callInProcess(tool, save, asker);
         // A create saves under the draft's request id: tried again, never twice.
-        if ("isError" in result) return this.fail(row, kept, result, create);
+        if ("isError" in result)
+            return this.fail(row, kept, result, create, spec.manyWrites);
         const data =
             "structuredContent" in result ? result.structuredContent : {};
         const madeId = create ? spec.madeOf?.(data) : targetId;
@@ -1121,12 +1124,25 @@ export class DraftsService {
         body: DraftBody & { result: AskAiDraftResult },
         extra: { targetId?: string | null; targetUpdatedAt?: Date | null } = {},
     ): Promise<AskAiDraftResult> {
-        await asBusiness(row.organizationId, () =>
+        // A save slower than SAVING_LOST_MS was called lost (FAILED, never
+        // retaken): it did go through, so it still ends CONFIRMED, Undo kept.
+        const { count } = await asBusiness(row.organizationId, () =>
             prisma.askAiDraft.updateMany({
-                where: { id: row.id, status: "SAVING" },
+                where: {
+                    id: row.id,
+                    OR: [
+                        { status: "SAVING" },
+                        { status: "FAILED", canRetry: false },
+                    ],
+                },
                 data: { status: "CONFIRMED", ...extra, ...sealed(row, body) },
             }),
         );
+        if (count === 0) {
+            this.logger.warn(
+                `ask_ai_draft_finish_missed draft=${row.id} tool=${row.tool}`,
+            );
+        }
         return body.result;
     }
 
@@ -1140,15 +1156,19 @@ export class DraftsService {
         kept: DraftBody,
         result: McpCallResult,
         once: boolean,
+        manyWrites = false,
     ): Promise<AskAiDraftResult> {
         const said = textOf(result).output;
         const unfinished = said.startsWith(UNFINISHED);
-        const canRetry = once || !unfinished;
+        // A refusal is "nothing written" only for a tool that writes one record.
+        const canRetry = once || (!unfinished && !manyWrites);
         const words = unfinished
             ? canRetry
                 ? `${UNFINISHED} Nothing was saved twice: you can confirm it again.`
                 : `${UNFINISHED} Saroh can't tell whether any of it went through, so check in the Saroh app before you try again.`
-            : `${plainWords(said)} Nothing was saved, so you can confirm it again once that's fixed.`;
+            : canRetry
+              ? `${plainWords(said)} Nothing was saved, so you can confirm it again once that's fixed.`
+              : `${plainWords(said)} Some of it may have been saved already, so check in the Saroh app before you try again.`;
         const card: AskAiDraftCard = {
             ...kept.card,
             status: "failed",
