@@ -1,8 +1,10 @@
 import type {
     AskAiInfoCard,
     AskAiProductsCard,
+    AskAiRecordCard,
     AskAiSlotsCard,
     AskAiTableCard,
+    AskAiTone,
     findFreeSlotsTool,
     findLapsedCustomersTool,
     getBookingTool,
@@ -729,72 +731,53 @@ export function answerCard(
         case "get_booking": {
             const b = (data as Out<typeof getBookingTool>).booking;
             const href = bookingHref(b.booking_id);
-            return table(
-                {
-                    title: "Booking",
-                    columns: ["When", "Service", "Customer", "Status"],
-                    link: href ? { label: "Open booking", href } : undefined,
-                },
-                [
-                    [
-                        b.when,
-                        b.service,
-                        b.customer_name?.text ?? "",
-                        words(b.status),
-                    ],
-                ],
-                1,
-                [href],
-            );
+            const who = filled(b.customer_name?.text);
+            return record({
+                title: who ?? b.service,
+                subtitle: who ? b.service : undefined,
+                person: who,
+                status: statusOf(b.status),
+                fields: fieldsOf([
+                    ["When", b.when],
+                    ["Email", b.customer_email],
+                    ["Phone", b.customer_phone],
+                ]),
+                link: href ? { label: "Open booking", href } : undefined,
+            });
         }
         case "get_order": {
             const o = (data as Out<typeof getOrderTool>).order;
             const href = orderHref(o.order_id);
-            return table(
-                {
-                    title: `Order ${o.number}`,
-                    columns: ["Order", "Placed", "Step", "Payment", "Total"],
-                    numeric: [4],
-                    link: href ? { label: "Open order", href } : undefined,
-                },
-                [
-                    [
-                        o.number,
-                        day(o.created_at),
-                        words(o.stage),
-                        words(o.payment_status),
-                        o.total,
-                    ],
-                ],
-                1,
-                [href],
-            );
+            const items = o.items
+                .map((i) => `${i.quantity} × ${i.name ?? "Item"}`)
+                .join(", ");
+            return record({
+                title: `Order ${o.number}`,
+                subtitle: `Placed ${day(o.created_at)}`,
+                status: statusOf(o.stage),
+                fields: fieldsOf([
+                    ["Items", filled(items)],
+                    ["Payment", words(o.payment_status)],
+                    ["Total", o.total],
+                ]),
+                link: href ? { label: "Open order", href } : undefined,
+            });
         }
         case "get_customer": {
             const c = (data as Out<typeof getCustomerTool>).customer;
             const href = contactHref(c.customer_id);
-            const t = present(
-                [
-                    { name: "Customer", cell: (x) => x.name?.text ?? "" },
-                    { name: "Company", cell: (x) => x.company?.text ?? null },
-                    { name: "Email", cell: (x) => x.email },
-                    { name: "Phone", cell: (x) => x.phone },
-                ] satisfies {
-                    name: string;
-                    cell: (x: typeof c) => string | null;
-                }[],
-                [c],
-            );
-            return table(
-                {
-                    title: "Customer",
-                    columns: t.columns,
-                    link: href ? { label: "Open customer", href } : undefined,
-                },
-                t.rows,
-                1,
-                [href],
-            );
+            const name = filled(c.name?.text) ?? filled(c.email) ?? "Customer";
+            return record({
+                title: name,
+                subtitle: filled(c.company?.text),
+                person: name,
+                fields: fieldsOf([
+                    ["Email", c.email],
+                    ["Phone", c.phone],
+                    ["Address", c.address?.text ?? null],
+                ]),
+                link: href ? { label: "Open customer", href } : undefined,
+            });
         }
         case "get_hours": {
             const d = data as Out<typeof getHoursTool>;
@@ -923,6 +906,48 @@ export function answerCard(
 }
 
 /** A tool's lower_case word as a person reads it: "ready_for_pickup" → "Ready for pickup". */
+/** A state's colour role: said in words on the card, colour only backs it. */
+const TONES: Record<string, AskAiTone> = {
+    confirmed: "success",
+    attended: "success",
+    completed: "success",
+    delivered: "success",
+    fulfilled: "success",
+    ready: "success",
+    paid: "success",
+    pending: "info",
+    requested: "info",
+    new: "info",
+    processing: "info",
+    no_show: "warning",
+    failed: "error",
+    cancelled: "neutral",
+    refunded: "neutral",
+};
+
+function statusOf(value: string) {
+    return {
+        label: words(value),
+        tone: TONES[value.toLowerCase()] ?? "neutral",
+    };
+}
+
+/** Labelled facts, the ones the role or the record left out dropped. */
+function fieldsOf(rows: [string, string | null | undefined, boolean?][]) {
+    return rows.flatMap(([label, value, mono]) =>
+        value ? [{ label, value, ...(mono ? { mono } : {}) }] : [],
+    );
+}
+
+/** Words, or undefined when there are none. */
+function filled(value: string | null | undefined): string | undefined {
+    return value?.trim() ? value : undefined;
+}
+
+function record(data: AskAiRecordCard): AskAiInfoCard {
+    return { kind: "record", data };
+}
+
 function words(value: string): string {
     const s = value.replace(/_/g, " ").toLowerCase();
     return s.charAt(0).toUpperCase() + s.slice(1);
