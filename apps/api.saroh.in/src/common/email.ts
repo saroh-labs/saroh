@@ -4,6 +4,7 @@ import {
     editionProfile,
     environmentOfHost,
     hostsFor,
+    siteUrlOf,
     urlOf,
 } from "@saroh/edition";
 import { SAROH_LOOK, renderEmail } from "@saroh/email-blocks";
@@ -20,6 +21,16 @@ import type { WelcomeMail } from "./email-welcome";
 import { welcomeEmail } from "./email-welcome";
 import { structuredLogger } from "./logging/structured-logger";
 import { withoutReservedRecipients } from "./reserved-email";
+import type { Words } from "./saroh-email-body";
+import {
+    button,
+    codeBox,
+    para,
+    pasteLink,
+    heading as sarohHeading,
+    small,
+} from "./saroh-email-body";
+import { SAROH_EMAIL_LOGO_CID, SAROH_EMAIL_LOGO_PNG } from "./saroh-email-logo";
 import {
     siteCodesFakeAllowed,
     writeSiteCodeOutbox,
@@ -108,6 +119,8 @@ export type OutgoingMail = Omit<SendMailOptions, "from"> & {
      * put in Saroh's.
      */
     framed?: boolean;
+    /** Saroh's own mail: why the person got it, at the top of the footer. */
+    reason?: string;
 };
 
 function senderOf(
@@ -185,9 +198,11 @@ export async function send(
         });
         if (!guarded.kept) return "skipped";
     }
-    const { fromName, framed, ...unframed } = guarded.mail;
+    const { fromName, framed, reason, ...unframed } = guarded.mail;
     const rest =
-        stream === "identity" && !framed ? inSarohFrame(unframed) : unframed;
+        stream === "identity" && !framed
+            ? inSarohFrame(unframed, edition, reason)
+            : unframed;
     try {
         await via.sendMail({
             ...rest,
@@ -213,11 +228,28 @@ export async function send(
  * footer. The body HTML is Saroh's own and already escaped; a plain-text part
  * is added when the mail has none. Never used on a business's customer mail.
  */
-function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
+function inSarohFrame<M extends Omit<OutgoingMail, "fromName" | "reason">>(
+    mail: M,
+    edition: Edition,
+    reason: string | undefined,
+): M {
     if (typeof mail.html !== "string") return mail;
+    const site = siteUrlOf(edition);
     const out = renderEmail({
         look: SAROH_LOOK,
-        brand: { kind: "saroh", name: "Saroh" },
+        brand: {
+            kind: "saroh",
+            name: "Saroh",
+            logoUrl: `cid:${SAROH_EMAIL_LOGO_CID}`,
+            links: [
+                { label: "Help", url: `${site}/help` },
+                {
+                    label: "Privacy",
+                    url: `${site}${edition === "GLOBAL" ? "/legal/privacy" : "/privacy"}`,
+                },
+            ],
+        },
+        reason,
         doc: {
             subject: [
                 {
@@ -230,7 +262,21 @@ function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
             blocks: [{ type: "trusted", id: "body", html: mail.html }],
         },
     });
-    return { ...mail, html: out.html, text: mail.text ?? out.text };
+    return {
+        ...mail,
+        html: out.html,
+        text: mail.text ?? out.text,
+        attachments: [
+            ...(mail.attachments ?? []),
+            {
+                filename: "saroh.png",
+                content: SAROH_EMAIL_LOGO_PNG,
+                contentType: "image/png",
+                cid: SAROH_EMAIL_LOGO_CID,
+                contentDisposition: "inline",
+            },
+        ],
+    };
 }
 
 /**
@@ -275,13 +321,12 @@ function esc(value: string): string {
 }
 
 function actionEmail(heading: string, body: string, url: string, cta: string) {
-    const href = esc(url);
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(heading)}</h2>
-  <p>${esc(body)}</p>
-  <p><a href="${href}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${esc(cta)}</a></p>
-  <p style="color:#666;font-size:12px">Or paste this link: ${href}</p>
-</div>`;
+    return [
+        sarohHeading(heading),
+        para(body),
+        button(cta, url),
+        pasteLink(url),
+    ].join("\n");
 }
 
 export function sendPasswordResetEmail(
@@ -413,18 +458,15 @@ export function sendExistingAccountEmail(
 }
 
 /** A code, rendered big and monospaced so it is easy to read off and retype. */
-function codeEmail(
-    heading: string,
-    body: string,
-    otp: string,
-    minutes: number,
-) {
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${heading}</h2>
-  <p>${body}</p>
-  <p style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:8px;padding:16px 0">${otp}</p>
-  <p style="color:#666;font-size:12px">This code expires in ${minutes} minutes. If you didn't request it, you can ignore this email.</p>
-</div>`;
+function codeEmail(heading: string, body: Words, otp: string, minutes: number) {
+    return [
+        sarohHeading(heading),
+        para(...body),
+        codeBox(otp),
+        small(
+            `The code expires in ${minutes} minutes and works once. Saroh will never ask you for it by phone or chat.`,
+        ),
+    ].join("\n");
 }
 
 /**
@@ -459,23 +501,25 @@ export function verificationOtpEmail(
     type: VerificationOtpType,
     otp: string,
     expiresInSeconds: number,
-): { subject: string; html: string } {
+): { subject: string; html: string; reason: string } {
     const copy = OTP_COPY[type];
     const minutes = Math.max(1, Math.round(expiresInSeconds / 60));
     return {
         subject: copy.subject,
         html: codeEmail(copy.heading, copy.body, otp, minutes),
+        reason: `You're getting this because someone asked ${copy.asked} with this address. If it wasn't you, ignore it: nothing happens without the code.`,
     };
 }
 
 const OTP_COPY: Record<
     VerificationOtpType,
-    { subject: string; heading: string; body: string }
+    { subject: string; heading: string; body: Words; asked: string }
 > = {
     "email-verification": {
         subject: "Your Saroh verification code",
         heading: "Verify your email",
-        body: "Enter this code to finish setting up your Saroh account.",
+        body: ["Enter this code to finish setting up your Saroh account."],
+        asked: "to set up a Saroh account",
     },
     // Signing up and signing in (owner, 10 Oct 2026): one email for both,
     // because asking for a code must not say whether the address has an
@@ -484,18 +528,27 @@ const OTP_COPY: Record<
     "sign-in": {
         subject: SIGN_IN_CODE_SUBJECT,
         heading: SIGN_IN_CODE_SUBJECT,
-        body: "Enter this code on the Saroh page that says Check your email. New to Saroh? The same code creates your account.",
+        body: [
+            "Enter this code on the Saroh page that says ",
+            { b: "Check your email" },
+            ". New to Saroh? The same code creates your account.",
+        ],
+        asked: "to sign in to Saroh",
     },
     // Also what sets a first password from the account page.
     "forget-password": {
         subject: "Your Saroh password code",
         heading: "Your Saroh password code",
-        body: "Enter this code to set a new password.",
+        body: ["Enter this code to set a new password."],
+        asked: "to set a Saroh password",
     },
     "change-email": {
         subject: "Your Saroh email change code",
         heading: "Confirm your new email",
-        body: "Enter this code to confirm the change to your account's email address.",
+        body: [
+            "Enter this code to confirm the change to your account's email address.",
+        ],
+        asked: "to move a Saroh account to this email",
     },
 };
 
@@ -533,6 +586,7 @@ export function sendVerificationOtpEmail(
         to,
         subject: mail.subject,
         html: mail.html,
+        reason: mail.reason,
     });
     return Promise.resolve();
 }
@@ -968,6 +1022,7 @@ export function sendStoreInvitationEmail(
     sendQuietly(edition, {
         to,
         subject: `You've been invited to ${storeName} on Saroh`,
+        reason: `You're getting this because someone invited this address to ${storeName} on Saroh.`,
         html: actionEmail(
             `Join ${storeName}`,
             `You've been invited to collaborate on ${storeName}. Accept below to join the team.`,
@@ -1001,6 +1056,7 @@ export function sendOrganizationInvitationEmail(
     sendQuietly(edition, {
         to,
         subject: `You've been invited to ${organizationName} on Saroh`,
+        reason: `You're getting this because someone invited this address to ${organizationName} on Saroh.`,
         html: actionEmail(
             `Join ${organizationName}`,
             `You've been invited to work on ${organizationName} in Saroh. Accept below to join. The link expires in a week.`,
@@ -1272,6 +1328,7 @@ export async function sendSarohBillingEmail(
     try {
         await send(email.edition ?? "INDIA", {
             to: email.to,
+            reason: "You're getting this because you look after billing for your business on Saroh.",
             ...(email.replyTo ? { replyTo: email.replyTo } : {}),
             subject: email.subject,
             html: email.html,
