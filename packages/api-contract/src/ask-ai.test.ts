@@ -4,6 +4,7 @@ import {
     ASK_AI_CARD_ITEMS,
     ASK_AI_IMAGE_MAX_BYTES,
     ASK_AI_IMAGES_MAX,
+    ASK_AI_INFO_KINDS,
     askAiEvent,
     askAiInfoCard,
     askAiMessage,
@@ -72,6 +73,61 @@ describe("Ask AI's answer cards", () => {
                 },
             }).success,
         ).toBe(false);
+    });
+});
+
+describe("record and stat cards (DEC-308, catalogue 1 and 2)", () => {
+    const record = {
+        kind: "record",
+        data: {
+            title: "Rahul Verma",
+            subtitle: "Cleaning · 30 min",
+            person: "Rahul Verma",
+            status: { label: "Confirmed", tone: "success" },
+            fields: [
+                { label: "When", value: "Sat 20 Dec, 10:00" },
+                { label: "Ref", value: "BK-2041", mono: true },
+            ],
+            link: { label: "Open booking", href: "/bookings/b1" },
+        },
+    };
+    const stat = {
+        kind: "stat",
+        data: {
+            title: "Bookings this week",
+            period: "15 to 21 Dec",
+            figure: "42",
+            compare: "6 more than last week",
+            bars: [
+                { label: "Mon", value: 4 },
+                { label: "Sat", value: 9 },
+            ],
+        },
+    };
+
+    it("parses both, as an event and on a saved message", () => {
+        expect(askAiInfoCard.parse(record)).toEqual(record);
+        expect(askAiInfoCard.parse(stat)).toEqual(stat);
+        expect(askAiEvent.parse({ type: "card", ...stat })).toMatchObject({
+            kind: "stat",
+        });
+        for (const kind of ASK_AI_INFO_KINDS) {
+            expect(
+                askAiInfoCard.options.map((o) => o.shape.kind.value),
+            ).toContain(kind);
+        }
+    });
+
+    it("refuses a link off the app, an unknown tone and a negative bar", () => {
+        const off = structuredClone(record);
+        off.data.link.href = "//evil.example";
+        expect(askAiInfoCard.safeParse(off).success).toBe(false);
+        const tone = structuredClone(record);
+        tone.data.status.tone = "loud";
+        expect(askAiInfoCard.safeParse(tone).success).toBe(false);
+        const bar = structuredClone(stat);
+        bar.data.bars[0].value = -1;
+        expect(askAiInfoCard.safeParse(bar).success).toBe(false);
     });
 });
 
