@@ -509,7 +509,7 @@ export function dayTools(d: DayDeps): McpTool[] {
             name: "move_booking",
             title: "Move a booking",
             description:
-                "Use this when the person moves a booking to another time. Example: \"move Priya to 4pm\". Take booking_id from list_bookings (no get_booking needed) and starts_at from the time the person named (with the business's offset), else from find_free_slots; a taken time is refused with free times near it, so don't check first. The customer is told. Not for cancelling, which is done in the Saroh app.",
+                "Use this when the person moves a booking to another time. Example: \"move Priya to 4pm\". Take booking_id from list_bookings (no get_booking needed) and starts_at from the time the person named (with the business's offset), else from find_free_slots; a taken time is refused with free times near it, so don't check first. The customer is told. Not for cancelling: use cancel_booking.",
             contract: moveBookingTool,
             capability: "booking:write",
             module: "APPOINTMENTS",

@@ -38,6 +38,9 @@ export const ALERT_EVENTS = [
     "message",
     // Saroh Social: a channel to reconnect, a post that didn't go out.
     "social",
+    // An AI app (Claude, ChatGPT) made a change (DEC-308): the first of
+    // the day by each connection, to the owners and whoever connected it.
+    "ai",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
 
@@ -81,7 +84,9 @@ export function defaultOn(event: AlertEvent, channel: AlertChannel): boolean {
             event === "enquiry" ||
             event === "message" ||
             // Posts are waiting on someone: told once, by email too.
-            event === "social"
+            event === "social" ||
+            // A change made through an AI app: told by email too (DEC-308).
+            event === "ai"
         );
     }
     return false;
@@ -111,6 +116,9 @@ export const ALERT_READS: Record<AlertEvent, readonly OrgAction[]> = {
     enquiry: ["lead:read"],
     message: ["message:read"],
     social: ["social:read"],
+    // Owners and admins see every app's changes (Top 8); whoever connected
+    // the app hears of its changes on the row whatever their role.
+    ai: ["member:invite"],
 };
 
 /**
@@ -135,6 +143,7 @@ export const ALERT_MODULE: Record<AlertEvent, string | null> = {
     // Not a registry module: the row follows MODULE_SOCIAL
     // (`notification-preferences.service.ts`).
     social: null,
+    ai: null,
 };
 
 /** The inbox notice types each row covers. */
@@ -200,6 +209,7 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     enquiry: ["enquiry.new"],
     message: ["message.new"],
     social: ["social.attention", "social.failed"],
+    ai: ["ai.change"],
 };
 
 /**

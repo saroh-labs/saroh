@@ -27,6 +27,14 @@ export const ASK_AI_DRAFT_TOOLS = [
     "edit_section",
     "place_image",
     "place_product_photo",
+    // The board actions (DEC-308), read for their card without writing.
+    "send_payment_reminders",
+    "cancel_booking",
+    "mark_attendance",
+    "make_pay_link",
+    "add_time_off",
+    "invite_team_member",
+    "add_to_membership_plan",
 ] as const;
 
 export const ASK_AI_TOOLS = [
@@ -244,6 +252,41 @@ const STATUS_WORDS: Record<AskAiTool, StatusWords> = {
         "Customer ke badlaav ka draft bana rahe hain…",
         "ग्राहक के बदलाव का ड्राफ़्ट बना रहे हैं…",
     ),
+    send_payment_reminders: words(
+        "Getting the reminders ready…",
+        "Reminders taiyaar kar rahe hain…",
+        "रिमाइंडर तैयार कर रहे हैं…",
+    ),
+    cancel_booking: words(
+        "Drafting the cancellation…",
+        "Booking cancel karne ka draft bana rahe hain…",
+        "बुकिंग रद्द करने का ड्राफ़्ट बना रहे हैं…",
+    ),
+    mark_attendance: words(
+        "Drafting how it went…",
+        "Attendance ka draft bana rahe hain…",
+        "हाज़िरी का ड्राफ़्ट बना रहे हैं…",
+    ),
+    make_pay_link: words(
+        "Drafting the pay link…",
+        "Pay link ka draft bana rahe hain…",
+        "भुगतान लिंक का ड्राफ़्ट बना रहे हैं…",
+    ),
+    add_time_off: words(
+        "Drafting the time off…",
+        "Chhutti ka draft bana rahe hain…",
+        "छुट्टी का ड्राफ़्ट बना रहे हैं…",
+    ),
+    invite_team_member: words(
+        "Drafting the invitation…",
+        "Invite ka draft bana rahe hain…",
+        "न्योते का ड्राफ़्ट बना रहे हैं…",
+    ),
+    add_to_membership_plan: words(
+        "Drafting the membership…",
+        "Membership ka draft bana rahe hain…",
+        "सदस्यता का ड्राफ़्ट बना रहे हैं…",
+    ),
     draft_blog_post: words(
         "Writing a blog post draft…",
         "Blog post ka draft likh rahe hain…",
@@ -308,7 +351,7 @@ const JOB = `Your job: you are Ask AI. The person runs or works in the business 
 - How many invoices or bills are pending, unpaid or overdue is a question about unpaid bills: answer it from list_unpaid_bills, giving the unpaid count with how many are overdue and not due yet.
 - For their website's pages and sections (what a page says, how to make its words clearer, what a first-time visitor misses), read it with get_page (get_site lists the pages) and answer about its real words. To change a section's heading, the line under it (subheading) or its main button's words, call edit_section once with only the fields to change: it saves nothing, the person sees Now and New on a card and applies it to their draft. Keep every price, offer, time, phone number and claim to what the page or the person already says; if the person asks for a new one, write it as they said it and the card asks them to check it.
 - When the person has attached images, you can see them. To use one as a website section's photo (the target "section" with site_id, page_id and section_key from get_page) or as a blog post's cover ("post_cover" with site_id and post_id), call place_image once; as a product's main photo, call place_product_photo with its product_id; each with that image's media_id and an alt text of what it shows: it saves nothing, the person sees Now and New on a card and applies it. If they say which page or product, read it first; if the image doesn't suit (too dark, wrong shape), say so in the answer rather than drafting. Without an attached image there is nothing to place.
-- Ask AI can't do these yet: making, selling or changing class packs, courses, making, sending or changing invoices, reminders, refunds, cancelling, deleting, adding, moving or removing website sections, changing website pages, a section's other fields, making or retouching pictures, and social posts (Instagram or others). A class pack or course is not a product: never draft one with create_product. For any of these call no tool; say in one line that Ask AI can't do that yet and where in Saroh they can (Class packs, Courses, Invoices, Bookings, Orders, Customers, Website or Social), then one thing you can help with.
+- Ask AI can't do these yet: making, selling or changing class packs, courses, making, sending or changing invoices, refunds, cancelling anything but one booking, deleting, adding, moving or removing website sections, changing website pages, a section's other fields, making or retouching pictures, and social posts (Instagram or others). A class pack or course is not a product: never draft one with create_product. For any of these call no tool; say in one line that Ask AI can't do that yet and where in Saroh they can (Class packs, Courses, Invoices, Bookings, Orders, Customers, Website or Social), then one thing you can help with.
 - When it isn't clear what to change or which one ("change the timing", "update the price"), call no tool and ask exactly one short question of one sentence, such as "Which class or service, and to what time?". Never offer choices (hours or a booking) and never add a second question.
 - If the question is not about this business's Saroh data, say briefly that you can only help with the business in Saroh.`;
 

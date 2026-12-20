@@ -106,6 +106,9 @@ export const NOTICE_KINDS = {
     // Social's page: Channels, or the post by the address's `post`.
     "social.attention": "social",
     "social.failed": "social",
+    // An AI app made a change (DEC-308): Settings › API and AI apps, where
+    // its activity and its switch are.
+    "ai.change": "developers",
 } as const;
 
 export type NoticeType = keyof typeof NOTICE_KINDS;

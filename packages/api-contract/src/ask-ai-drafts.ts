@@ -20,6 +20,12 @@ export const askAiDraftKind = z.enum([
     "blog_post",
     "section",
     "image",
+    // The board actions (DEC-308): payment reminders, a team invitation,
+    // a customer added to a membership plan, a team member's time off.
+    "reminder",
+    "invitation",
+    "membership",
+    "time_off",
 ]);
 export type AskAiDraftKind = z.infer<typeof askAiDraftKind>;
 

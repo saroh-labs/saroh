@@ -1,5 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { HttpException, Injectable, Logger, Optional } from "@nestjs/common";
+import {
+    MCP_APP_MIME,
+    MCP_CARD_META,
+    MCP_CARDS_URI,
+    MCP_CONFIRM_TOOL,
+} from "@saroh/api-contract";
 import type { Job } from "@saroh/database";
 import { prisma, rolledBack, runInOrgContext } from "@saroh/database";
 import { z } from "zod";
@@ -48,6 +54,8 @@ export interface ToolResult<O> {
     images?: { data: string; mimeType: "image/webp" | "image/png" }[];
     /** A write's activity row; `summary` defaults to the text's first line. */
     activity?: { target?: string; summary?: string };
+    /** The result's `_meta`: what Saroh's card draws; the model never reads it. */
+    meta?: Record<string, unknown>;
 }
 
 type Shape = z.ZodObject;
@@ -76,7 +84,44 @@ export interface McpTool<I extends Shape = Shape, O extends Shape = Shape> {
      * several, and the call gets {@link McpCall.reach}.
      */
     wide?: true;
+    /**
+     * A write that can't be rehearsed in a rolled-back transaction (it
+     * sends a message or moves money): its draft card is read by
+     * `preview`, which writes nothing, in place of a dry run (DEC-308).
+     */
+    draft?: ToolDraft<z.infer<I>>;
+    /** Only Saroh's own agent (Ask AI) may use it, never an AI app. */
+    askAiOnly?: true;
+    /**
+     * Its write is another tool's, which runs through the registry and
+     * records itself (`confirm_change`): no lifecycle check, activity row
+     * or business transaction of its own.
+     */
+    delegates?: true;
     run(input: z.infer<I>, call: McpCall): Promise<ToolResult<z.infer<O>>>;
+}
+
+/** What a write's confirm card shows, read without writing. */
+export interface DraftPreview {
+    /** Who or what it is about: "Asha Rao", "4 people who owe". */
+    name: string;
+    /** The record it changes, when it has one (its card's link). */
+    targetId?: string | null;
+    action: "create" | "edit";
+    /** Every row the card shows; Confirm saves only if these still hold. */
+    fields: { field: string; label: string; old: unknown; new: unknown }[];
+}
+
+export interface ToolDraft<I> {
+    kind: "booking" | "reminder" | "invitation" | "membership" | "time_off";
+    /** Reads what Confirm would do, as the person; a throw is a refusal. */
+    preview(input: I, call: McpCall): Promise<DraftPreview>;
+    /** Said beside Confirm: "The customer is told." */
+    note?: string;
+    /** Said after Confirm, in place of "Done." */
+    doneWords?: string;
+    /** Said to someone whose role can't do it, in place of a card. */
+    notYoursWords?: string;
 }
 
 /**
@@ -160,6 +205,46 @@ export interface McpServe {
     limited?: McpLimit | null;
 }
 
+/** A tool call's answer as the MCP server sends it. */
+export type McpCallResult =
+    | ReturnType<typeof toolError>
+    | {
+          content: (
+              | { type: "text"; text: string }
+              | { type: "image"; data: string; mimeType: string }
+          )[];
+          structuredContent?: Record<string, unknown>;
+          _meta?: Record<string, unknown>;
+      };
+
+/**
+ * What the AI module lends the MCP server (DEC-308), set at boot by
+ * `AppDrafts`: a write an AI app asks for becomes a draft the person
+ * confirms on Saroh's card, and a read draws the card Ask AI draws. Unset
+ * (a test module without the AI layer), the server works as before.
+ */
+export interface McpAppsPort {
+    /** Whether an AI app's call of this write is drafted for Confirm. */
+    drafts(tool: McpTool): boolean;
+    /** The draft for an AI app's write call, input checked; never saves. */
+    draft(
+        call: McpCall,
+        tool: McpTool,
+        input: Record<string, unknown>,
+    ): Promise<McpCallResult>;
+    /** Whether this read draws a card. */
+    draws(tool: McpTool): boolean;
+    /** The card a read's result draws, or null. */
+    card(
+        call: McpCall,
+        tool: McpTool,
+        data: unknown,
+        input: Record<string, unknown>,
+    ): Promise<Record<string, unknown> | null>;
+    /** The card bundle's HTML, and the origins its images come from. */
+    bundle(): Promise<{ html: string; imageOrigins: string[] }>;
+}
+
 /**
  * Every tool, registered at boot by the tool providers in `McpModule`
  * (`tools/*.tools.ts`), and the per-request MCP server built from them.
@@ -171,6 +256,7 @@ export class McpToolRegistry {
     /** Each tool's input with the `business` argument added. */
     private readonly inputs = new Map<string, z.ZodObject>();
     readonly jobKinds = new Map<string, JobKind>();
+    private apps?: McpAppsPort;
 
     constructor(
         private readonly activity: McpActivityService,
@@ -193,6 +279,11 @@ export class McpToolRegistry {
                 tool.contract.input.extend({ business: BUSINESS_ARG }),
             );
         }
+    }
+
+    /** Drafts and cards for AI apps (DEC-308); see {@link McpAppsPort}. */
+    useApps(port: McpAppsPort): void {
+        this.apps = port;
     }
 
     get(name: string): McpTool | undefined {
@@ -342,7 +433,41 @@ export class McpToolRegistry {
         const target =
             serve.target ??
             new ToolError("Send one tool call per request.", "Call it again.");
+        const apps = this.apps;
+        if (apps) {
+            // MCP Apps (`io.modelcontextprotocol/ui`): the one card bundle.
+            server.registerResource(
+                "saroh-cards",
+                MCP_CARDS_URI,
+                {
+                    title: "Saroh cards",
+                    description:
+                        "Saroh's cards: answers, and changes to confirm.",
+                    mimeType: MCP_APP_MIME,
+                },
+                async (uri) => {
+                    const { html, imageOrigins } = await apps.bundle();
+                    return {
+                        contents: [
+                            {
+                                uri: uri.href,
+                                mimeType: MCP_APP_MIME,
+                                text: html,
+                                _meta: {
+                                    ui: {
+                                        // No network: the card calls tools through the host.
+                                        csp: { resourceDomains: imageOrigins },
+                                        prefersBorder: true,
+                                    },
+                                },
+                            },
+                        ],
+                    };
+                },
+            );
+        }
         for (const tool of this.tools.values()) {
+            if (tool.askAiOnly) continue;
             if (
                 serve.listing &&
                 // A wide tool is listed even when no business is reachable:
@@ -356,17 +481,30 @@ export class McpToolRegistry {
             ) {
                 continue;
             }
+            const drafted = apps?.drafts(tool) ?? false;
+            const ui =
+                tool.name === MCP_CONFIRM_TOOL
+                    ? // Only the card's Confirm calls it where cards show; a
+                      // host without MCP Apps lists it to the model.
+                      { visibility: ["app"] }
+                    : drafted || apps?.draws(tool)
+                      ? { resourceUri: MCP_CARDS_URI }
+                      : null;
             server.registerTool(
                 tool.name,
                 {
                     title: tool.title,
                     description: tool.description,
                     inputSchema: this.inputs.get(tool.name),
-                    outputSchema: openOutput(tool.contract.output),
+                    // A drafted write answers with its draft, not the record.
+                    ...(drafted
+                        ? {}
+                        : { outputSchema: openOutput(tool.contract.output) }),
                     annotations: { title: tool.title, ...tool.hints },
+                    ...(ui ? { _meta: { ui } } : {}),
                 },
                 (input: Record<string, unknown>) =>
-                    this.call(tool, input, target, serve.limited ?? null),
+                    this.remote(tool, input, target, serve.limited ?? null),
             );
         }
         return server;
@@ -412,6 +550,47 @@ export class McpToolRegistry {
         }
     }
 
+    /**
+     * The checks a call makes before its tool runs (role, module, the
+     * input's NUL), for a draft read by `preview`; throws the refusal.
+     */
+    preflight(
+        tool: McpTool,
+        input: Record<string, unknown>,
+        target: McpCall,
+    ): Promise<Record<string, unknown>> {
+        return this.checked(tool, input, target, null);
+    }
+
+    /**
+     * An AI app's call: a drafted write becomes a draft to confirm (DEC-308),
+     * after the same checks; a read that draws a card carries it in `_meta`,
+     * which the model never reads. Never throws.
+     */
+    private async remote(
+        tool: McpTool,
+        input: Record<string, unknown>,
+        target: McpCall | ToolError,
+        limited: McpLimit | null,
+    ): Promise<McpCallResult> {
+        const apps = this.apps;
+        if (apps?.drafts(tool)) {
+            try {
+                const own = await this.checked(tool, input, target, limited);
+                return await apps.draft(target as McpCall, tool, own);
+            } catch (error) {
+                return toolError(error, tool.name, this.logger);
+            }
+        }
+        const result = await this.call(tool, input, target, limited);
+        if (!apps?.draws(tool) || "isError" in result) return result;
+        const { business: _business, ...own } = input;
+        const card = await apps
+            .card(target as McpCall, tool, result.structuredContent, own)
+            .catch(() => null);
+        return card ? { ...result, _meta: { [MCP_CARD_META]: card } } : result;
+    }
+
     /** One tool call with every guardrail; never throws. */
     async call(
         tool: McpTool,
@@ -424,19 +603,25 @@ export class McpToolRegistry {
             const call = target as McpCall;
             const write = !tool.hints.readOnlyHint;
             const orgId = call.ctx.organizationId;
-            const result = await runInOrgContext(orgId, async () => {
-                if (write) {
-                    await assertWorkspaceWrite(orgId, tool.writeClass ?? "new");
-                }
-                return tool.run(own, call);
-            });
-            if (write) {
+            const result = tool.delegates
+                ? await tool.run(own, call)
+                : await runInOrgContext(orgId, async () => {
+                      if (write) {
+                          await assertWorkspaceWrite(
+                              orgId,
+                              tool.writeClass ?? "new",
+                          );
+                      }
+                      return tool.run(own, call);
+                  });
+            if (write && !tool.delegates) {
                 await runInOrgContext(orgId, () =>
                     this.activity.record(call, {
                         tool: tool.name,
                         target: result.activity?.target,
                         summary:
                             result.activity?.summary ?? doneLine(tool.title),
+                        did: doneLine(tool.title),
                     }),
                 );
             }
@@ -449,6 +634,7 @@ export class McpToolRegistry {
                     })),
                 ],
                 structuredContent: result.data,
+                ...(result.meta ? { _meta: result.meta } : {}),
             };
         } catch (error) {
             return toolError(error, tool.name, this.logger);
@@ -477,6 +663,12 @@ export class McpToolRegistry {
             throw new ToolError(
                 "Too many requests from this connection right now.",
                 `Wait ${limited.retryAfterSeconds} seconds, then try again.`,
+            );
+        }
+        if (tool.askAiOnly && call.connection.kind !== "app") {
+            throw new ToolError(
+                `${tool.name} is for Ask AI in the Saroh app only.`,
+                "Tell the person they can do it in the Saroh app.",
             );
         }
         if (!this.allows(tool, call.ctx)) {
@@ -518,14 +710,19 @@ export class McpToolRegistry {
 const DONE: Record<string, string> = {
     Add: "Added",
     Book: "Booked",
+    Cancel: "Cancelled",
     Change: "Changed",
+    Confirm: "Confirmed",
     Delete: "Deleted",
     Edit: "Edited",
+    Invite: "Invited",
     Make: "Made",
+    Mark: "Marked",
     Move: "Moved",
     Prepare: "Prepared",
     Remove: "Removed",
     Rename: "Renamed",
+    Send: "Sent",
     Set: "Set",
     Start: "Started",
     Take: "Took",

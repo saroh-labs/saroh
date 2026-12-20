@@ -41,6 +41,7 @@
     "@saroh/email-blocks": "workspace:*",
     "@saroh/database": "workspace:*",
     "@saroh/edition": "workspace:*",
+    "@saroh/mcp-cards": "workspace:*",
     "@saroh/error-tracking": "workspace:*",
     "@saroh/integrations": "workspace:*",
     "@saroh/object-storage": "workspace:*",

@@ -28,7 +28,7 @@ import {
 import { BookingsService } from "../../bookings/bookings.service";
 import { businessTimezone } from "../../bookings/staff-availability";
 import { McpActivityService } from "../../mcp/activity.service";
-import type { McpCall, McpTool } from "../../mcp/tool-registry";
+import type { DraftPreview, McpCall, McpTool } from "../../mcp/tool-registry";
 import {
     McpToolRegistry,
     messageOf,
@@ -207,10 +207,10 @@ export class DraftsService {
         asker: McpCall,
         tool: McpTool,
         raw: unknown,
-        turn: AiTurnRef,
+        turn: DraftTurn,
         redraftOfId?: string,
     ): Promise<AiToolRun> {
-        const spec = DRAFT_SPECS[tool.name] as DraftSpec | undefined;
+        const spec = specOf(tool);
         if (!spec) {
             return refused(
                 "Ask AI can't draft that. Next: tell the person they can do it in the Saroh app.",
@@ -230,7 +230,7 @@ export class DraftsService {
                 `Say this to the person, in their language, and nothing else: "${spec.notYoursWords}${owner ? ` Ask ${owner} to put it on.` : ""} This didn't use a question." Make no card.`,
             );
         }
-        if (!spec.targetOf) given.request_id = DRAFTING;
+        if (!spec.targetOf && !tool.draft) given.request_id = DRAFTING;
         const parsed = parseInProcess(tool, given);
         const draft: NewDraft = {
             id: randomUUID(),
@@ -252,6 +252,7 @@ export class DraftsService {
             draft.fields = givenFields(given);
             return this.keep(draft);
         }
+        if (tool.draft) return this.keepPreview(draft, tool, parsed);
         const duplicate = await this.duplicateOf(spec, org, parsed);
         if (duplicate) return this.keep({ ...draft, refusal: duplicate });
 
@@ -297,8 +298,34 @@ export class DraftsService {
         draftId: string,
         body: AskAiConfirmBody,
     ): Promise<AskAiDraftResult> {
-        const { row, kept, spec, tool } = await this.find(ctx, draftId);
-        const org = ctx.organizationId;
+        return this.confirmFound(await this.find(ctx, draftId), body, (tool) =>
+            this.gate(ctx, tool),
+        );
+    }
+
+    /**
+     * Confirm from an AI app's card (DEC-308): only the connection that
+     * drafted it reaches it (another's is a 404), and `call` is its live
+     * context, so the person's role now and what the app was allowed when
+     * connecting are what's checked, then everything a Confirm checks.
+     */
+    async confirmFromApp(
+        call: McpCall,
+        draftId: string,
+        body: AskAiConfirmBody,
+    ): Promise<AskAiDraftResult> {
+        const found = await this.find(call.ctx, draftId, call.connection.id);
+        return this.confirmFound(found, body, (tool) =>
+            this.appGate(call, tool),
+        );
+    }
+
+    private async confirmFound(
+        { row, kept, spec, tool }: Awaited<ReturnType<DraftsService["find"]>>,
+        body: AskAiConfirmBody,
+        gateOf: (tool: McpTool) => Promise<McpCall | string>,
+    ): Promise<AskAiDraftResult> {
+        const org = row.organizationId;
         if (row.status !== "DRAFTED") {
             return refusedResult(kept.card, row.status, alreadyWords(row));
         }
@@ -310,7 +337,7 @@ export class DraftsService {
                 "This draft was for an earlier day, so nothing was saved. Ask again to draft it fresh.",
             );
         }
-        const gate = await this.gate(ctx, tool);
+        const gate = await gateOf(tool);
         if (typeof gate === "string") {
             return refusedResult(kept.card, row.status, gate);
         }
@@ -326,6 +353,8 @@ export class DraftsService {
             );
         }
         const input = { ...kept.input, ...fill.values };
+        if (tool.draft)
+            return this.confirmPreview(row, kept, tool, spec, asker, input);
 
         // Re-validated against the business as it is now.
         const targetId = spec.targetOf?.(input);
@@ -870,12 +899,12 @@ export class DraftsService {
         const org = d.asker.ctx.organizationId;
         const zone = await asBusiness(org, () => businessTimezone(prisma, org));
         const expiresAt = endOfBusinessDay(new Date(), zone);
-        const targetId = d.spec.targetOf?.(d.input) ?? null;
+        const targetId = d.spec.targetOf?.(d.input) ?? d.targetId ?? null;
         const card: AskAiDraftCard = {
             draftId: d.id,
             tool: d.tool.name,
             kind: d.spec.kind,
-            action: d.spec.targetOf ? "edit" : "create",
+            action: d.action ?? (d.spec.targetOf ? "edit" : "create"),
             status: d.refusal ? "refused" : "drafted",
             targetId,
             targetName:
@@ -904,6 +933,11 @@ export class DraftsService {
             id: d.id,
             organizationId: org,
             conversationId: d.turn.conversationId,
+            // An AI app's draft names its connection; Ask AI's has none.
+            connectionId:
+                d.asker.connection.kind === "app"
+                    ? null
+                    : d.asker.connection.id,
         };
         await asBusiness(org, () =>
             prisma.askAiDraft.create({
@@ -939,20 +973,157 @@ export class DraftsService {
         };
     }
 
+    /** An AI app's Confirm: the connection's live call may make this change. */
+    private async appGate(
+        call: McpCall,
+        tool: McpTool,
+    ): Promise<McpCall | string> {
+        if (!this.registry.allows(tool, call.ctx)) {
+            return "Your role here, or what this app was allowed when it was connected, doesn't include this change, so nothing was changed.";
+        }
+        if (
+            tool.module &&
+            (await this.registry.modulesOff(call.ctx, tool.module)).has(
+                tool.module,
+            )
+        ) {
+            return "That part of Saroh is off for this business now, so nothing was changed.";
+        }
+        return call;
+    }
+
+    /** A previewed write's card, read as the person, never written. */
+    private async preview(
+        asker: McpCall,
+        tool: McpTool,
+        input: Record<string, unknown>,
+    ): Promise<
+        { ok: true; value: DraftPreview } | { ok: false; error: unknown }
+    > {
+        const draft = tool.draft;
+        if (!draft) return { ok: false, error: new ToolError("No preview.") };
+        try {
+            const own = await this.registry.preflight(tool, input, asker);
+            const value = await asBusiness(asker.ctx.organizationId, () =>
+                draft.preview(own, asker),
+            );
+            return { ok: true, value };
+        } catch (error) {
+            return { ok: false, error };
+        }
+    }
+
+    /** Keeps a previewed write's draft: what it would do, nothing done. */
+    private async keepPreview(
+        draft: NewDraft,
+        tool: McpTool,
+        input: Record<string, unknown>,
+    ): Promise<AiToolRun> {
+        const seen = await this.preview(draft.asker, tool, input);
+        if (!seen.ok) {
+            const refusal = refusalOf(seen.error, draft.spec);
+            if (!refusal) return textOf(toolError(seen.error, tool.name));
+            return this.keep({ ...draft, refusal });
+        }
+        const { name, targetId, action, fields } = seen.value;
+        return this.keep({
+            ...draft,
+            after: { name, updatedAt: null, fields: {} },
+            targetId: targetId ?? null,
+            action,
+            fields,
+        });
+    }
+
+    /**
+     * Confirm of a previewed write: read again, saved only if the card
+     * still says what it would do, taken once (a second Confirm loses),
+     * then done through the normal tool, audited as any tool call.
+     */
+    private async confirmPreview(
+        row: AskAiDraft,
+        kept: DraftBody,
+        tool: McpTool,
+        spec: DraftSpec,
+        asker: McpCall,
+        input: Record<string, unknown>,
+    ): Promise<AskAiDraftResult> {
+        const seen = await this.preview(asker, tool, input);
+        if (!seen.ok) {
+            const refusal = refusalOf(seen.error, spec) ?? {
+                reason: "other" as const,
+                words: wordsOf(seen.error, tool),
+                existingId: null,
+            };
+            return this.refuse(row, kept, refusal.reason, refusal.words);
+        }
+        if (
+            JSON.stringify(seen.value.fields) !==
+            JSON.stringify(kept.card.fields)
+        ) {
+            return this.refuse(row, kept, "changed", CHANGED);
+        }
+        if (
+            !(await this.move(row, "DRAFTED", {
+                status: "CONFIRMED",
+                confirmedAt: new Date(),
+            }))
+        ) {
+            const now = await this.reload(row);
+            return refusedResult(kept.card, now.status, alreadyWords(now));
+        }
+        const result = await this.registry.callInProcess(tool, input, asker);
+        if ("isError" in result) {
+            const words = plainWords(textOf(result).output);
+            await this.move(row, "CONFIRMED", {
+                status: "REFUSED",
+                refusal: "other",
+            });
+            return refusedResult(
+                {
+                    ...kept.card,
+                    refusal: { reason: "other", words, existingId: null },
+                },
+                "REFUSED",
+                words,
+            );
+        }
+        const card: AskAiDraftCard = { ...kept.card, status: "confirmed" };
+        await asBusiness(row.organizationId, () =>
+            prisma.askAiDraft.update({
+                where: { id: row.id },
+                data: sealed(row, { ...kept, input, card }),
+            }),
+        );
+        return {
+            outcome: "done",
+            card,
+            words: tool.draft?.doneWords ?? "Done.",
+            canUndo: false,
+            open: null,
+        };
+    }
+
     /** The asker's own draft in the business they have open; any other is a 404. */
-    private async find(ctx: OrganizationContext, draftId: string) {
+    private async find(
+        ctx: OrganizationContext,
+        draftId: string,
+        /** An AI app's connection: only its own drafts; null, Ask AI's. */
+        connectionId: string | null = null,
+    ) {
         const row = await asBusiness(ctx.organizationId, () =>
             prisma.askAiDraft.findFirst({
                 where: {
                     id: draftId,
                     organizationId: ctx.organizationId,
                     userId: ctx.userId,
+                    connectionId,
                 },
             }),
         );
-        const spec = row && DRAFT_SPECS[row.tool];
         const tool = row && this.registry.get(row.tool);
-        if (!row || !spec || !tool) {
+        const spec = tool && specOf(tool);
+        if (!row || !tool || !spec) {
             throw new NotFoundException("That draft isn't here");
         }
         const kept = openDraftBody<DraftBody>(
@@ -961,11 +1132,7 @@ export class DraftsService {
                 iv: row.bodyIv,
                 authTag: row.bodyAuthTag,
             },
-            {
-                organizationId: row.organizationId,
-                conversationId: row.conversationId,
-                rowId: row.id,
-            },
+            bindingOf(row),
         );
         return { row, kept, spec, tool };
     }
@@ -1057,7 +1224,11 @@ interface NewDraft {
     asker: McpCall;
     tool: McpTool;
     spec: DraftSpec;
-    turn: AiTurnRef;
+    /** An AI app's draft has no conversation (DEC-308). */
+    turn: DraftTurn;
+    /** A previewed write's record and action (`McpTool.draft`). */
+    targetId?: string | null;
+    action?: "create" | "edit";
     redraftOfId?: string;
     input: Record<string, unknown>;
     previous: TargetState | null;
@@ -1071,18 +1242,48 @@ interface NewDraft {
     basedOn?: string | null;
 }
 
+/** Where a draft was asked for: Ask AI's turn, or an AI app's call. */
+export type DraftTurn = Omit<AiTurnRef, "conversationId"> & {
+    conversationId: string | null;
+};
+
+/**
+ * A write's draft rules: Ask AI's own for the record tools, or, for a
+ * write read by `preview` (`McpTool.draft`), the tool's.
+ */
+export function specOf(tool: McpTool): DraftSpec | undefined {
+    const own = DRAFT_SPECS[tool.name] as DraftSpec | undefined;
+    if (own || !tool.draft) return own;
+    return {
+        kind: tool.draft.kind,
+        read: () => Promise.resolve(null),
+        note: tool.draft.note,
+        doneWords: tool.draft.doneWords,
+        notYoursWords: tool.draft.notYoursWords,
+    };
+}
+
 const CHANGED =
     "It has changed since this was drafted, so nothing was saved. Draft it again to see it as it is now.";
 
-function sealed(
-    row: { id: string; organizationId: string; conversationId: string },
-    body: DraftBody,
-) {
-    const s = sealDraftBody(body, {
+interface DraftRowRef {
+    id: string;
+    organizationId: string;
+    conversationId: string | null;
+    connectionId?: string | null;
+}
+
+/** What a draft's seal is bound to: its conversation, or an AI app's connection. */
+function bindingOf(row: DraftRowRef) {
+    return {
         organizationId: row.organizationId,
-        conversationId: row.conversationId,
+        conversationId: row.conversationId ?? `mcp:${row.connectionId ?? ""}`,
         rowId: row.id,
-    });
+    };
+}
+
+function sealed(row: DraftRowRef, body: DraftBody) {
+    const s = sealDraftBody(body, bindingOf(row));
     return {
         bodyCiphertext: s.ciphertext,
         bodyIv: s.iv,
