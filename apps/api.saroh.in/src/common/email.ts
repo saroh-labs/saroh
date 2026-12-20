@@ -917,15 +917,12 @@ export async function sendDataExportReadyEmail(
             `Everything ${name} keeps in Saroh is in one zip file: customers, orders, invoices and credit notes, bookings, products and stock, memberships, class packs, courses and enquiries as spreadsheets (CSV), and the photos and videos you uploaded.`,
         ),
         detailRows([
-            ["Link works until", dayOf(mail.linkExpiresAt, mail.timeZone)],
-            [
-                "In Settings › Your data until",
-                dayOf(mail.keptUntil, mail.timeZone),
-            ],
+            ["This link works until", dayOf(mail.linkExpiresAt, mail.timeZone)],
+            ["The file is deleted on", dayOf(mail.keptUntil, mail.timeZone)],
         ]),
         button("Download your data", mail.url),
         para(
-            `After the link stops working, download it from Settings › Your data in Saroh until ${dayOf(mail.keptUntil, mail.timeZone)}, when the file is deleted.`,
+            "After the link stops working, you can still download the file from Settings › Your data in Saroh until it's deleted.",
         ),
         button("Open Settings › Your data", mail.workspaceUrl),
     ].join("\n");

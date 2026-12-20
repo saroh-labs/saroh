@@ -336,7 +336,7 @@ describe("membership emails (real database)", () => {
         await service.cancel(b.owner, sub.id, { when: "now" });
         await tell(await waiting(b));
         expect((await emails(b))[1].body).toContain(
-            "Your membership is cancelled and ended today. Nothing more will be charged.",
+            "Your membership was cancelled today, and nothing more will be charged.",
         );
     });
 

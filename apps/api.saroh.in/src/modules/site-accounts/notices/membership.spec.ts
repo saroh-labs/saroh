@@ -61,7 +61,7 @@ describe("membership notice words", () => {
             "Your membership is cancelled. You keep your classes until 1 Nov 2026, and nothing more will be charged.",
         );
         expect(membershipSentence(vars("CANCELLED_NOW", { on: null }))).toBe(
-            "Your membership is cancelled and ended today. Nothing more will be charged.",
+            "Your membership was cancelled today, and nothing more will be charged.",
         );
     });
 

@@ -333,7 +333,7 @@ export function membershipSentence(m: MembershipNoticeVars): string {
         case "RESUMED":
             return `Your membership has started again, and your classes are back. It renews next on ${on(m)}.`;
         case "CANCELLED_NOW":
-            return "Your membership is cancelled and ended today. Nothing more will be charged.";
+            return "Your membership was cancelled today, and nothing more will be charged.";
         case "CANCELS_AT_END":
             return `Your membership is cancelled. You keep your classes until ${on(m)}, and nothing more will be charged.`;
         case "KEPT":
