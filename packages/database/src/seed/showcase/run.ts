@@ -1694,6 +1694,7 @@ async function writeCatalogue(
                 currency: plan.currency,
                 interval: plan.interval,
                 classesPerMonth: plan.classesPerMonth,
+                classAccess: plan.classAccess,
                 status: plan.status,
                 updatedAt: plan.updatedAt,
             },

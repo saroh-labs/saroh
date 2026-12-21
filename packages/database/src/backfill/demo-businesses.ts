@@ -788,6 +788,7 @@ async function writeDemo(
             currency: CURRENCY,
             interval: p.interval,
             classesPerMonth: p.classesPerMonth,
+            classAccess: p.classesPerMonth > 0 ? "ALL" : null,
             status: "ACTIVE",
         };
         await tx.subscriptionPlan.upsert({
