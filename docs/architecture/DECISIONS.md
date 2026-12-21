@@ -3961,3 +3961,54 @@ yearly offer price
 - What isn't on offer to this business (not rolled out, not on its plan, already on, or the person can't turn it on or what it needs) is skipped without a word. A module whose defaults have a problem, or whose turn-on fails, is skipped and named once: "Sell didn't turn on. You can turn it on from Settings › Modules." It never stops the others.
 - Only Gym has a set. A salon, any other trade and no trade are unchanged.
 - Rules: `apps/app.saroh.in/lib/modules/first-goal.ts` (`GYM_BUNDLE`, `startGym`), `apps/app.saroh.in/lib/organizations/setup-steps.ts` (`tradeSent`).
+
+## DEC-312 Gym gaps: each business chooses, our picks are the defaults
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026)
+
+- Decision (owner): "the users should see the options to configure what and how they like to use the QR or other items, this lets them have control over what they would like to show to their own users"; then, on the recommended variants, "lets go with your suggestions, and build all the gaps + all the templates we designed".
+- Every open question on check-in, reminders, batches and the member account becomes a per-business setting. Our recommended answer is the default and is tagged Recommended; a business that changes nothing gets the designs as drawn. Owner and Admin change them; Staff see them read-only.
+- Check-in, Reminders and Batches live together under Bookings (tabs Batches · Reminders · Check-in). What members see in their site account lives under Website.
+- The designs are the Final designs page of the gyms canvas; the build follows them.
+
+## DEC-313 QR check-in and visits
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- Members check in by scanning the gym's desk QR poster with their own phone (first time: a phone code), or staff check them in by hand on Today. A member's own code and a tablet kiosk are further ways the business can turn on. At least one way stays on.
+- Defaults: a scan also marks a class the member booked that starts within 60 minutes or started up to 15 minutes ago (Came); otherwise it saves a gym visit. All staff with Bookings can mark people present, and each mark says who made it. A visit never uses a credit; joining a class at the door is a booking and uses one as any booking does. No email to the member per check-in; the owner hears about problems in the app. An ended membership is let in and flagged. Each is a setting.
+- The business shapes the poster (style, size, headline, help lines, what shows) and the page after a scan (greeting, today's class, days left, visits this month, a message); both are in the business's look, never Saroh's.
+
+## DEC-314 Reminders before bookings, with WhatsApp copies
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- Two reminders: a day before and 2 hours before, each its own switch and editable email; on for gyms through setup (DEC-311). Sending hours 7 am to 9 pm; once per booking; skipped for cancelled, moved, marked or late-made bookings.
+- Move and Cancel open straight from the reminder by default (a signed link for that one booking, ending when it starts; the change is a button press, never on open); the business can require a sign-in code instead. Free to move or cancel until 12 hours before by default, then "Free up my place anyway". What a reminder shows and email, WhatsApp or both per message are settings.
+- WhatsApp copies go through Messages (DEC-306) when the business has connected its own number, with I'm coming / Can't make it replies. Fee-due WhatsApp goes with the invoice reminders.
+
+## DEC-315 Batches, and memberships that include classes
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- A batch (a named weekly class, for example Morning strength Mon to Fri) is its own record with who joined, their days and start week; real bookings are made a rolling 2 weeks ahead, so seats, check-in and reminders work on them unchanged.
+- The site shows each batch once as a card (places left, days, time); joining is one sheet. The app adds a Batches tab under Bookings; existing bookings stay as they are.
+- A membership plan says which classes it includes (none, every class, or chosen classes and batches). A plan that includes classes with no monthly limit is unlimited: its bookings are "Included in your membership". This fixes unlimited memberships being skipped at booking. Plans are not backfilled without the owner's go.
+- Defaults (settings): places left always shown, drop-in price shown to visitors, members can pick their days, joins don't need approval, class packs pay for the next classes, free to skip until 12 hours before.
+
+## DEC-316 One customer page, and what members see in their account
+
+**Status: Accepted — 2026-12-21** · owner (21 Dec 2026) · under DEC-312
+
+- The rail's Customers opens one page per person (/contacts/[id]) for everyone: a status header, a timeline a month at a time (bookings, visits, waitlist, moves, orders, invoices, memberships, packs, notes) and a side column with what's coming up and money.
+- Store customers are linked to a contact (email, else phone, else a new contact); an order with only a phone links by phone when exactly one contact matches. Never link on a name, never merge automatically.
+- On the business's site, the member account shows membership, bookings, visits, class pack balance and invoices with Pay; the business turns each off except bookings. Staff notes and staff marks are never shown to members.
+
+## DEC-317 Five gym looks for merchant sites, with motion
+
+**Status: Accepted — 2026-12-21** · owner (20 and 21 Dec 2026) · amends DEC-172 for these looks
+
+- Decision (owner): templates "bold, and energetic, unique, premium, feel, with images", "5 template designs", "add interactions like hover and animations wherever possible", "will use the same APIs as earlier we have".
+- Five looks (Ironworks, Ring, Flow, Pulse, Club) built as site templates on the existing site blocks and APIs, never Saroh's brand.
+- These looks may use hover states and entrance motion beyond DEC-172's single fade; all motion stops under prefers-reduced-motion and never delays content or input.
+- Photos need a confirmed licence before a look ships.
