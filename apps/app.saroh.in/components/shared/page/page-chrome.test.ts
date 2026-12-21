@@ -88,6 +88,10 @@ const DRAWN_ELSEWHERE: Record<string, string> = {
     "sites/[siteId]/(tabs)/writing": "full",
     "sites/[siteId]/(tabs)/reach/links": "full",
     "sites/[siteId]/(tabs)/look": "full",
+    "sites/[siteId]/(tabs)/member-account": "full", // DEC-316
+    // The check-in poster is a sheet of paper (A4 or A3), sized to it for
+    // print, not a screen of the workspace (DEC-313).
+    "bookings/check-in/poster": "full",
     // API and AI apps' layout draws the panel, the header and its tabs.
     "settings/(sections)/developers": "full",
     "settings/(sections)/developers/ai": "full",

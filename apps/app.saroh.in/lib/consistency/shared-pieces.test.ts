@@ -118,6 +118,10 @@ describe("one of each small piece", () => {
                 "the offer code field: a code is capitals",
             "components/stores/discounts/discount-form.tsx":
                 "the discount code field: a code is capitals",
+            "components/bookings/check-in/poster-art.tsx":
+                "the gym's printed desk poster (FD-VG2-5): the business's own type, never Saroh's UI",
+            "components/bookings/check-in/scan-page-preview.tsx":
+                "a preview of the gym's own scan page (FD-VG2-5): the business's type, not Saroh's UI",
         };
         const pattern = /(?<![\w-])uppercase(?![\w-])/;
         expect(offenders(pattern, allow)).toEqual([]);

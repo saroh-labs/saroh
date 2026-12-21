@@ -1,11 +1,13 @@
 "use client";
 
+import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { ChipGroup } from "@saroh/ui/choice-group";
 import { FailedState } from "@saroh/ui/data-state";
 import { EmptyState } from "@saroh/ui/empty-state";
 import { IconButton } from "@saroh/ui/icon-button";
 import { IntentLink as Link } from "@saroh/ui/intent-link";
+import { Notice } from "@saroh/ui/notice";
 import { PageHeader } from "@saroh/ui/page-header";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { AlertTriangle, Check, QrCode, RotateCcw, Search } from "lucide-react";
@@ -185,16 +187,9 @@ export function TodayScreen() {
                 {clockIn(today.now, zone)}
             </p>
             {notice ? (
-                <div
-                    role="status"
-                    className="space-y-3 rounded-xl border border-warning bg-warning-subtle p-4 text-warning-subtle-foreground"
-                >
-                    <p className="flex gap-2 font-medium">
-                        <AlertTriangle
-                            aria-hidden
-                            className="mt-0.5 size-4 shrink-0"
-                        />
-                        <span>
+                <Notice tone="warning" role="status">
+                    <div className="space-y-3">
+                        <p className="font-medium">
                             {notice.name} checked in at{" "}
                             {clockIn(notice.at, zone)}.{" "}
                             {notice.plan
@@ -205,27 +200,27 @@ export function TodayScreen() {
                                 ? ` on ${dayIn(notice.endedOn, zone)}`
                                 : ""}
                             . Ask them to renew or pay at the desk.
-                        </span>
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                        <Button size="sm" asChild>
-                            <Link href={`/contacts/${notice.contactId}`}>
-                                {today.can?.takePayment
-                                    ? "Take payment"
-                                    : "Open their page"}
-                            </Link>
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                                setLater([...later, notice.contactId])
-                            }
-                        >
-                            Later
-                        </Button>
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            <Button size="sm" asChild>
+                                <Link href={`/contacts/${notice.contactId}`}>
+                                    {today.can?.takePayment
+                                        ? "Take payment"
+                                        : "Open their page"}
+                                </Link>
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                    setLater([...later, notice.contactId])
+                                }
+                            >
+                                Later
+                            </Button>
+                        </div>
                     </div>
-                </div>
+                </Notice>
             ) : null}
             {today.can?.byHand ? (
                 <button
@@ -337,7 +332,7 @@ export function TodayScreen() {
                                                     />
                                                 )
                                             ) : (
-                                                <StatePill row={r} />
+                                                <MarkBadge row={r} />
                                             )
                                         }
                                     />
@@ -369,7 +364,7 @@ export function TodayScreen() {
                                                     }
                                                 />
                                             ) : (
-                                                <StatePill row={r} />
+                                                <MarkBadge row={r} />
                                             )
                                         }
                                     />
@@ -484,28 +479,22 @@ function PersonRow({
     );
 }
 
-function StatePill({ row }: { row: TodayRow }) {
+function MarkBadge({ row }: { row: TodayRow }) {
     if (row.state === "none") return null;
-    return (
-        <span
-            className={
-                row.state === "in"
-                    ? "inline-flex items-center gap-1 rounded-full bg-success-subtle px-2.5 py-1 text-xs font-semibold text-success-subtle-foreground"
-                    : "rounded-full bg-muted px-2.5 py-1 text-xs font-semibold"
-            }
-        >
-            {row.state === "in" ? (
-                <Check aria-hidden className="size-3" />
-            ) : null}
-            {row.state === "in" ? "In" : "Didn’t come"}
-        </span>
+    return row.state === "in" ? (
+        <Badge variant="success">
+            <Check aria-hidden className="size-3" />
+            In
+        </Badge>
+    ) : (
+        <Badge variant="neutral">Didn’t come</Badge>
     );
 }
 
 function UndoMark({ row, onUndo }: { row: TodayRow; onUndo: () => void }) {
     return (
         <>
-            <StatePill row={row} />
+            <MarkBadge row={row} />
             <IconButton
                 label={`Undo for ${row.name}`}
                 icon={<RotateCcw />}

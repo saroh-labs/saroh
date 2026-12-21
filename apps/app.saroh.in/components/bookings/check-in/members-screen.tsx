@@ -4,6 +4,7 @@ import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { SwitchRow } from "@saroh/ui/check-row";
 import { RadioCards } from "@saroh/ui/choice-group";
+import { copyText } from "@saroh/ui/copy-button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
@@ -398,23 +399,17 @@ export function CheckInMembersScreen() {
                                 disabled={!origin}
                                 onClick={() => {
                                     if (!origin) return;
-                                    void navigator.clipboard
-                                        .writeText(
-                                            tabletLink(
-                                                origin,
-                                                settings.tabletKey,
-                                            ),
-                                        )
-                                        .then(
-                                            () =>
-                                                showSuccess(
-                                                    "Link copied. Open it on the tablet at the desk.",
-                                                ),
-                                            () =>
-                                                showError(
-                                                    "Couldn't copy. Open it on this screen instead.",
-                                                ),
-                                        );
+                                    void copyText(
+                                        tabletLink(origin, settings.tabletKey),
+                                    ).then((ok) =>
+                                        ok
+                                            ? showSuccess(
+                                                  "Link copied. Open it on the tablet at the desk.",
+                                              )
+                                            : showError(
+                                                  "Couldn't copy. Open it on this screen instead.",
+                                              ),
+                                    );
                                 }}
                             >
                                 Copy tablet link

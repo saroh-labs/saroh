@@ -4,6 +4,7 @@ import { Button } from "@saroh/ui/button";
 import { FailedState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
+import { Notice } from "@saroh/ui/notice";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { Textarea } from "@saroh/ui/textarea";
 import { showError, showUndo } from "@saroh/ui/toast";
@@ -128,10 +129,11 @@ export function PersonFeed({
                 <NoteBox contactId={contactId} noteRef={noteRef} />
             ) : null}
             {failed ? (
-                <p
+                <Notice
+                    tone="neutral"
                     role="status"
                     data-ph-unmask=""
-                    className="mb-3 rounded-lg border border-border bg-muted px-3 py-2 text-[13px]"
+                    className="mb-3"
                 >
                     {failed}{" "}
                     <Button
@@ -141,7 +143,7 @@ export function PersonFeed({
                     >
                         Try again
                     </Button>
-                </p>
+                </Notice>
             ) : null}
             {empty ? (
                 <div

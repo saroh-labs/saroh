@@ -288,6 +288,14 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
             "a plan's sections: Overview, Subscribers, History",
         "components/subscriptions/list/subscriptions-screen.tsx":
             "Subscribers and Plans: who is subscribed, and what is on sale",
+        "components/bookings/booking-tabs.tsx":
+            "Bookings setup's pages: Batches, Reminders and Check-in, each a page of its own (DEC-312)",
+        "components/bookings/batches/batches-frame.tsx":
+            "Batches and Batch settings: the batches, then the rules for all of them (DEC-315)",
+        "components/bookings/batches/batch-sheet.tsx":
+            "a batch's people: Joined, Single classes and Waitlist, each a different list (FD-VG6-3B)",
+        "components/bookings/check-in/check-in-frame.tsx":
+            "Check-in's pages: Settings, and What members see (DEC-313)",
     };
     const drawsTabs = (code: string) => /<TabStrip\b/.test(code);
 
