@@ -130,7 +130,7 @@ export function RankedNeeds({
             lead={
                 <span
                     data-ph-unmask=""
-                    className="w-[68px] flex-none text-[11.5px] font-semibold uppercase tracking-[0.04em] text-muted-foreground max-sm:basis-full"
+                    className="label w-[68px] flex-none max-sm:basis-full"
                 >
                     {KIND_ROW[need.kind]}
                 </span>
@@ -293,10 +293,7 @@ export function RankedNeeds({
                             data-when={s.when}
                             className="px-3.5 pt-2.5 first:pt-3"
                         >
-                            <h3
-                                data-ph-unmask=""
-                                className="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted-foreground"
-                            >
+                            <h3 data-ph-unmask="" className="label">
                                 {s.title} · {s.things}
                             </h3>
                             <ul>{s.rows.map(drawRow)}</ul>
@@ -304,10 +301,7 @@ export function RankedNeeds({
                     ))}
                     {notUrgent.length > 0 && unfolded ? (
                         <div data-when="notUrgent" className="px-3.5 pt-2.5">
-                            <h3
-                                data-ph-unmask=""
-                                className="text-[12px] font-semibold uppercase tracking-[0.04em] text-muted-foreground"
-                            >
+                            <h3 data-ph-unmask="" className="label">
                                 Not urgent · {notUrgent.length}
                             </h3>
                             <ul>{notUrgent.map(drawRow)}</ul>

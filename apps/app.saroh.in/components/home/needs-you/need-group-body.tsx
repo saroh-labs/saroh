@@ -169,7 +169,7 @@ export function GroupRow({
                     <InlineDone row={done} />
                 </span>
             ) : (
-                <span className="ml-auto flex flex-none flex-wrap items-center justify-end gap-2">
+                <span className="ml-auto flex max-w-full flex-none flex-wrap items-center justify-end gap-2">
                     {need.tag ? (
                         <Badge variant={TONE_BADGE[need.tone]} size="sm">
                             {need.tag}
