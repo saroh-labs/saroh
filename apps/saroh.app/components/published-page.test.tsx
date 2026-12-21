@@ -28,7 +28,7 @@ vi.mock("@/app/[domain]/book/actions", () => ({
     creditFor: vi.fn(),
     bookSignedIn: vi.fn(),
 }));
-vi.mock("@/app/[domain]/batches/actions", () => ({
+vi.mock("@/app/[domain]/book/batches/actions", () => ({
     batchStanding: vi.fn(),
     joinBatch: vi.fn(),
 }));

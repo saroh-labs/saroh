@@ -54,8 +54,8 @@ import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
 import * as bookingLink from "../app/[domain]/b/actions";
-import * as batches from "../app/[domain]/batches/actions";
 import * as book from "../app/[domain]/book/actions";
+import * as batches from "../app/[domain]/book/batches/actions";
 import * as checkIn from "../app/[domain]/in/actions";
 import * as paid from "../app/[domain]/paid/actions";
 import * as shop from "../app/[domain]/shop/actions";
@@ -179,7 +179,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,
     "b/actions.ts": bookingLink,
-    "batches/actions.ts": batches,
+    "book/batches/actions.ts": batches,
 };
 
 function onHost(host: string) {

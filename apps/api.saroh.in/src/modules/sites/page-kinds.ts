@@ -195,6 +195,18 @@ export const RESERVED_PAGE_PATHS: readonly {
         name: "your share links",
     },
     {
+        root: "/b",
+        kind: null,
+        purpose: "where a booking reminder's Move and Cancel link opens",
+        name: "your booking links",
+    },
+    {
+        root: "/in",
+        kind: null,
+        purpose: "where your check-in poster's code opens",
+        name: "your check-in page",
+    },
+    {
         root: "/cookie-notice",
         kind: null,
         purpose: "your cookie notice",
