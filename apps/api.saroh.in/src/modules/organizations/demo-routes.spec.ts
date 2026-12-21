@@ -61,6 +61,8 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/me/bookings/:ref/pay": SESSION,
     "POST public/site-accounts/me/treatments/:orderRef/visits": SESSION,
     "POST public/site-accounts/waitlist": SESSION,
+    // A member's check-in at the desk (DEC-313).
+    "POST public/site-accounts/check-in": SESSION,
     "POST public/site-accounts/waitlist/leave": SESSION,
     "POST public/services/holds/:token/release": {
         exempt: "frees a held time; a demo takes no booking, so holds none",

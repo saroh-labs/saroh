@@ -691,6 +691,7 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
     await tx.message.updateMany(move);
     await tx.invoice.updateMany(move);
     await tx.packPurchase.updateMany(move);
+    await tx.visit.updateMany(move);
     // Refused above while both are live on one plan or active in one course,
     // so the partial uniques hold.
     await tx.customerSubscription.updateMany(move);

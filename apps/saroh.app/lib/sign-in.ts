@@ -218,3 +218,16 @@ export const getSignInOptions = cache(
 export function customerFromEmail(email: string): SignedInCustomer {
     return { email: email.trim().toLowerCase(), name: null };
 }
+
+/** What the sign-in needs, or the plain email way when the API can't say. */
+export async function signInOptionsFor(
+    businessName: string,
+): Promise<SignInOptions> {
+    return (
+        (await getSignInOptions().catch(() => null)) ?? {
+            businessName,
+            phone: null,
+            challenge: { required: false, siteKey: null },
+        }
+    );
+}

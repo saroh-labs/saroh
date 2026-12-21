@@ -145,6 +145,11 @@ export async function siteAccountsFetch(
  * `session` is given — the site's checkout (G13), whose routes hang off the
  * site.
  */
+/** The scan page's signed-out reads (DEC-313): the poster's and the tablet's. */
+export async function checkInFetch(path: string): Promise<SiteCall> {
+    return relayedFetch(`/public/check-in/${path}`, {});
+}
+
 export async function sitesFetch(
     path: string,
     init: {

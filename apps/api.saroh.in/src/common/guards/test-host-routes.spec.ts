@@ -69,6 +69,8 @@ const REFUSED = [
     // A verification code costs the business a message (DEC-191).
     "POST public/site-accounts/verifications",
     "POST public/site-accounts/verifications/:id/check",
+    // A member's check-in (DEC-313): a test release saves no visit.
+    "POST public/site-accounts/check-in",
     // The customer's account.
     "PATCH public/site-accounts/me",
     "PATCH public/site-accounts/me/name",

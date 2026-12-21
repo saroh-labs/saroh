@@ -96,6 +96,10 @@ export const MERGE_RULES: Readonly<Record<string, MergeRule>> = {
         kind: "repoint",
         note: "Class packs follow them.",
     },
+    "Visit.contactId": {
+        kind: "repoint",
+        note: "Check-ins follow them (DEC-313).",
+    },
     "CourseEnrollment.contactId": {
         kind: "refuse-same-active-course",
         note: "Enrolments follow them; two active in one course is refused.",

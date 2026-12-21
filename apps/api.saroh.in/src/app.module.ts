@@ -18,6 +18,7 @@ import { CalendarModule } from "./modules/calendar/calendar.module";
 import { CapabilitiesModule } from "./modules/capabilities/capabilities.module";
 import { CatalogueModule } from "./modules/catalogue/catalogue.module";
 import { CategoriesModule } from "./modules/categories/categories.module";
+import { CheckInModule } from "./modules/check-in/check-in.module";
 import { ClassPacksModule } from "./modules/class-packs/class-packs.module";
 import { CollectionsModule } from "./modules/collections/collections.module";
 import { CommunicationsModule } from "./modules/communications/communications.module";
@@ -133,6 +134,7 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module";
         StockModule,
         StockWatchModule,
         MessagingModule,
+        CheckInModule,
         MessagesModule,
         CategoriesModule,
         CollectionsModule,

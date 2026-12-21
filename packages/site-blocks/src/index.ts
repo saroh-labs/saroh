@@ -765,3 +765,20 @@ export {
     itemsText,
 } from "./test-release/words";
 export type { TestReleaseRefusal } from "./test-release/words";
+
+// The desk poster's scan page and the tablet (DEC-313).
+export {
+    CheckInMessage,
+    CheckInScan,
+    CheckInSignInFrame,
+    CheckInTablet,
+} from "./check-in/check-in-scan";
+export type {
+    CheckInResult,
+    ScanAnswer,
+    ScanClass,
+    ScanKeys,
+    ScanPageWords,
+    Standing as ScanStanding,
+    ScanState,
+} from "./check-in/types";

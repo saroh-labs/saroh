@@ -40,6 +40,8 @@ export const PRIVATE_PATH_PREFIXES = [
     "/book/claim",
     "/shop/stop-waiting",
     "/q",
+    // The desk poster's scan page (DEC-313): a member's own check-in.
+    "/in",
 ] as const;
 
 /** The short link's own prefix: only ever `/q/<code>`. */

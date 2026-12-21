@@ -1,0 +1,148 @@
+/*
+ * What the API answers for check-in (DEC-313): the shapes of
+ * `apps/api.saroh.in/src/modules/check-in`. Client-safe.
+ */
+
+export type Marks = "HOUR" | "VISITS" | "ASK";
+export type WhoMarks = "STAFF" | "ADMINS" | "SCAN";
+export type Credits = "JOIN" | "NEVER";
+export type MemberEmail = "NONE" | "WRONG" | "EVERY";
+export type OwnerNotice = "APP" | "DAILY" | "EACH";
+export type Ended = "FLAG" | "REFUSE";
+
+export interface CheckInRules {
+    poster: boolean;
+    ownCode: boolean;
+    byHand: boolean;
+    kiosk: boolean;
+    marks: Marks;
+    windowBefore: number;
+    windowAfter: number;
+    whoMarks: WhoMarks;
+    credits: Credits;
+    memberEmail: MemberEmail;
+    ownerNotice: OwnerNotice;
+    ended: Ended;
+}
+
+export type PosterStyle = "brand" | "plain" | "kiosk";
+
+export interface CheckInLook {
+    poster: {
+        style: PosterStyle;
+        size: "A4" | "A5";
+        headline: string;
+        howItWorks: string;
+        noPhone: string;
+        showLogo: boolean;
+        showPhoto: boolean;
+        showAddress: boolean;
+        showNoPhone: boolean;
+    };
+    scanPage: {
+        greeting: boolean;
+        classToday: boolean;
+        daysLeft: boolean;
+        visitsThisMonth: boolean;
+        messageOn: boolean;
+        message: string;
+    };
+}
+
+export interface CheckInSettingsView extends CheckInRules {
+    look: CheckInLook;
+    posterKey: string;
+    tabletKey: string;
+    canEdit: boolean;
+}
+
+/** The settings screen's read: the settings and where the poster points. */
+export interface CheckInSettingsRead {
+    settings: CheckInSettingsView;
+    /** The site's address (`https://ironworks.saroh.app`), or null with no site. */
+    origin: string | null;
+    business: string;
+}
+
+export type Standing =
+    | { kind: "MEMBERSHIP"; name: string; renewsOn: string; daysLeft: number }
+    | { kind: "PACK"; name: string; left: number }
+    | { kind: "ENDED"; name: string; endedOn: string }
+    | { kind: "NONE" };
+
+export type VisitHow = "QR" | "MEMBER_CODE" | "STAFF" | "KIOSK";
+
+export interface TodayRow {
+    bookingId: string | null;
+    visitId: string | null;
+    contactId: string | null;
+    name: string;
+    standing: Standing | null;
+    state: "in" | "no" | "none";
+    at: string | null;
+    how: VisitHow | null;
+    markedBy: string | null;
+    flagged: boolean;
+}
+
+export interface TodayClass {
+    key: string;
+    serviceId: string;
+    name: string;
+    startAt: string;
+    endAt: string;
+    staffName: string | null;
+    rows: TodayRow[];
+}
+
+export interface CheckInToday {
+    date: string;
+    now: string;
+    timezone: string;
+    classes: TodayClass[];
+    visits: TodayRow[];
+    notices: {
+        contactId: string;
+        name: string;
+        at: string;
+        endedOn: string | null;
+        plan: string | null;
+    }[];
+    can?: { mark: boolean; byHand: boolean; takePayment: boolean };
+}
+
+export interface PersonOptions {
+    contactId: string;
+    name: string;
+    standing: Standing;
+    booked: { bookingId: string; name: string; startAt: string }[];
+    classes: {
+        serviceId: string;
+        name: string;
+        startAt: string;
+        placesLeft: number;
+    }[];
+    joinUsesCredit: boolean;
+    alreadyInAt: string | null;
+}
+
+export interface VisitLine {
+    key: string;
+    at: string;
+    kind: "class" | "visit";
+    name: string | null;
+    how: VisitHow | null;
+    by: string | null;
+    state: "came" | "no" | "notmarked";
+}
+
+export interface VisitsOfContact {
+    lastCameAt: string | null;
+    last30: number;
+    total: number;
+    firstAt: string | null;
+    classes: { came: number; no: number; notMarked: number };
+    weeks: number[];
+    lines: VisitLine[];
+    more: boolean;
+}

@@ -54,6 +54,7 @@ import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
 import * as book from "../app/[domain]/book/actions";
+import * as checkIn from "../app/[domain]/in/actions";
 import * as paid from "../app/[domain]/paid/actions";
 import * as shop from "../app/[domain]/shop/actions";
 
@@ -111,6 +112,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     verifyPhoneSignInCode: () =>
         account.verifyPhoneSignInCode("+91 98450 12345", "123456"),
     saveSignInName: () => account.saveSignInName("Asha Rao"),
+    checkInNow: () => checkIn.checkInNow({ k: "key_1" }),
     signOut: () => account.signOut(),
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),
@@ -146,6 +148,7 @@ const BARE = new Set(["signOut", "signOutEverywhere"]);
 const MODULES: Record<string, Record<string, unknown>> = {
     "shop/actions.ts": shop,
     "book/actions.ts": book,
+    "in/actions.ts": checkIn,
     "account/actions.ts": account,
     "account/bookings/actions.ts": bookings,
     "account/me/actions.ts": me,

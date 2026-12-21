@@ -33,6 +33,8 @@ function source(relative: string): string {
 
 /** Controllers gated wholesale, and the module each one belongs to. */
 const CLASS_LEVEL: Record<string, string> = {
+    // DEC-313: Bookings › Check-in and Today.
+    "check-in/check-in.controller.ts": "APPOINTMENTS",
     "leads/leads.controller.ts": "CRM",
     "contacts/contacts.controller.ts": "CRM",
     "pipelines/pipelines.controller.ts": "CRM",
@@ -359,6 +361,10 @@ const NEVER: Record<string, string> = {
     // A13: the customer's message thread. Every business can be written
     // to; it ships dark with the account area (SITE_ACCOUNT_AREA), not with
     // a module, on both sides.
+    // DEC-313: a member's scan on the business's site; the service says
+    // "off" when the business has no way to scan turned on.
+    "check-in/public-check-in.controller.ts":
+        "a member's own scan of the desk poster — the business's check-in settings say off, not a module",
     "site-accounts/account-messages.controller.ts":
         "a signed-in customer's own thread with the business — dark with the account area, not a module",
     "customer-workspace/threads.controller.ts":

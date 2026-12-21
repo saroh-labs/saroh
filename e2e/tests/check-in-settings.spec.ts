@@ -1,0 +1,69 @@
+// @covers app:/bookings/check-in app:/bookings/check-in/members app:/bookings/today api:check-in
+import { expect, test } from "@playwright/test";
+
+import { openNorthwindAs } from "../fixtures/roles";
+
+/**
+ * QR check-in (DEC-312, DEC-313), read only on Northwind: nothing is
+ * switched or marked, so it runs beside every other spec. A business that
+ * never opened Check-in has the Recommended setup; an admin may change it,
+ * a Member reads it with the one-line why; Today opens from Bookings.
+ */
+test.describe("Check-in", () => {
+    test("opens on the recommended setup, which an admin may change", async ({
+        page,
+    }) => {
+        await openNorthwindAs(page, "admin");
+        await page.goto("/bookings/check-in");
+        await expect(
+            page.getByRole("heading", { name: "Check-in", level: 1 }),
+        ).toBeVisible();
+        await expect(page.getByText("Ways to check in")).toBeVisible();
+        await expect(
+            page.getByRole("switch", { name: /Desk QR poster/ }),
+        ).toBeEnabled();
+        await expect(page.getByText("In short")).toBeVisible();
+        await page
+            .getByRole("button", { name: /A scan also marks the class/ })
+            .click();
+        await expect(
+            page.getByRole("dialog", { name: "A scan also marks the class" }),
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+    });
+
+    test("a Member reads it, and can't change it", async ({ page }) => {
+        await openNorthwindAs(page, "northwindMember");
+        await page.goto("/bookings/check-in");
+        await expect(
+            page.getByText(
+                "Only the owner or an admin can change check-in settings.",
+                { exact: false },
+            ),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("switch", { name: /Desk QR poster/ }),
+        ).toBeDisabled();
+    });
+
+    test("what members see draws the poster's preview", async ({ page }) => {
+        await openNorthwindAs(page, "admin");
+        await page.goto("/bookings/check-in/members");
+        await expect(page.getByLabel("Headline")).toHaveValue(
+            "Scan to check in",
+        );
+        await expect(
+            page.getByRole("region", { name: "Preview" }),
+        ).toBeVisible();
+    });
+
+    test("Today opens from Bookings' switch", async ({ page }) => {
+        await openNorthwindAs(page, "admin");
+        await page.goto("/bookings/today");
+        await expect(page.getByRole("link", { name: "Today" })).toHaveAttribute(
+            "aria-current",
+            "page",
+        );
+        await expect(page.getByText(/ in · .* still to come/)).toBeVisible();
+    });
+});

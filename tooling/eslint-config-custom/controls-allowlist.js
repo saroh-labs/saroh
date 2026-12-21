@@ -326,6 +326,12 @@ export const RAW_ALLOWED = {
     "components/sites/section-fields/padding.tsx": ["input"],
     // input: a slider (the email logo's size)
     "components/emails/look/logo-size.tsx": ["input"],
+    // button: a setting's row, pressed to open its sheet (DEC-313)
+    "components/bookings/check-in/settings-screen.tsx": ["button"],
+    // button: Today's "Check someone in" search row that opens the sheet (DEC-313)
+    "components/bookings/check-in/today-screen.tsx": ["button"],
+    // button: a person's row in the search, pressed to pick them (DEC-313)
+    "components/bookings/check-in/check-someone-in.tsx": ["button"],
     // button: a conversation row in the Messages inbox, pressed to open it (WA2)
     "components/messages/inbox/inbox-screen.tsx": ["button"],
     // button: a block's name tag on the canvas

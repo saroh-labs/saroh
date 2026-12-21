@@ -1,0 +1,253 @@
+/**
+ * QR check-in and visits (DEC-313) against a real Postgres: settings by
+ * role, a member's scan (class marked, gym visit, once a day, not a
+ * member, ended and flagged, an old poster), marking by hand under the
+ * business's "Who can mark", Today and a person's visits.
+ *
+ * Runs in the integration project (TEST_DATABASE_URL).
+ */
+import { ForbiddenException } from "@nestjs/common";
+import { prisma } from "@saroh/database";
+
+import type { OrganizationContext } from "../../common/types/organization-context";
+import { BookingsService } from "../bookings/bookings.service";
+import { CheckInService } from "./check-in.service";
+import { scan } from "./scan";
+
+const checkIn = new CheckInService(new BookingsService());
+const tag = `${process.pid}-${Date.now()}`;
+
+let owner: OrganizationContext;
+let staff: OrganizationContext;
+let orgId: string;
+let serviceId: string;
+let key: string;
+const people: Record<string, string> = {};
+
+const NOW = new Date();
+const mins = (m: number) => new Date(NOW.getTime() + m * 60_000);
+
+beforeAll(async () => {
+    const [ownerUser, staffUser] = await Promise.all(
+        ["owner", "staff"].map((who) =>
+            prisma.user.create({
+                data: {
+                    email: `checkin-${who}-${tag}@example.com`,
+                    name: who === "owner" ? "Vikram" : "Kabir",
+                },
+            }),
+        ),
+    );
+    const org = await prisma.organization.create({
+        data: { name: "Ironworks", slug: `checkin-${tag}` },
+    });
+    orgId = org.id;
+    await prisma.membership.createMany({
+        data: [
+            { organizationId: org.id, userId: ownerUser.id, role: "OWNER" },
+            { organizationId: org.id, userId: staffUser.id, role: "MEMBER" },
+        ],
+    });
+    owner = { organizationId: org.id, userId: ownerUser.id, role: "OWNER" };
+    staff = { organizationId: org.id, userId: staffUser.id, role: "MEMBER" };
+    serviceId = (
+        await prisma.service.create({
+            data: {
+                organizationId: org.id,
+                name: "Barbell basics",
+                durationMinutes: 45,
+                capacity: 8,
+                timezone: "UTC",
+            },
+        })
+    ).id;
+    const plan = await prisma.subscriptionPlan.create({
+        data: {
+            organizationId: org.id,
+            name: "Monthly",
+            price: 1,
+            currency: "INR",
+            interval: "MONTH",
+        },
+    });
+    for (const name of ["Ananya", "Aditya", "Arjun", "Neha"]) {
+        people[name] = (
+            await prisma.contact.create({
+                data: {
+                    organizationId: org.id,
+                    firstName: name,
+                    email: `${name.toLowerCase()}-${tag}@example.com`,
+                },
+            })
+        ).id;
+    }
+    const sub = (contactId: string, status: string) =>
+        prisma.customerSubscription.create({
+            data: {
+                organizationId: org.id,
+                planId: plan.id,
+                contactId,
+                status,
+                price: 1,
+                currency: "INR",
+                interval: "MONTH",
+                timezone: "UTC",
+                anchorAt: mins(-60 * 24 * 40),
+                currentPeriodStart: mins(-60 * 24 * 10),
+                currentPeriodEnd: mins(60 * 24 * 20),
+                cancelledAt: status === "CANCELLED" ? mins(-60 * 24 * 9) : null,
+            },
+        });
+    await sub(people.Ananya, "ACTIVE");
+    await sub(people.Aditya, "ACTIVE");
+    await sub(people.Arjun, "CANCELLED");
+    key = (await checkIn.settings(owner)).posterKey;
+});
+
+const book = async (contact: string, startAt: Date) =>
+    (
+        await prisma.booking.create({
+            data: {
+                organizationId: orgId,
+                serviceId,
+                contactId: contact,
+                startAt,
+                endAt: new Date(startAt.getTime() + 45 * 60_000),
+                timezone: "UTC",
+                snapshot: {},
+            },
+        })
+    ).id;
+
+describe("settings", () => {
+    it("the owner changes them; staff read them and are refused a change", async () => {
+        const after = await checkIn.updateSettings(owner, { windowBefore: 90 });
+        expect(after.windowBefore).toBe(90);
+        expect((await checkIn.settings(staff)).canEdit).toBe(false);
+        await expect(
+            checkIn.updateSettings(staff, { windowBefore: 60 }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await checkIn.updateSettings(owner, { windowBefore: 60 });
+    });
+
+    it("refuses the last way off", async () => {
+        await expect(
+            checkIn.updateSettings(owner, { poster: false, byHand: false }),
+        ).rejects.toThrow("Keep at least one way on");
+    });
+});
+
+describe("a member's scan", () => {
+    it("marks a class in the window Came, then says Already in", async () => {
+        const bookingId = await book(people.Ananya, mins(8));
+        const who = { organizationId: orgId, contactId: people.Ananya };
+        const preview = await scan(who, { k: key }, NOW, false);
+        expect(preview).toMatchObject({ state: "class", class: { bookingId } });
+        expect(
+            await prisma.visit.count({ where: { contactId: people.Ananya } }),
+        ).toBe(0);
+
+        const done = await scan(who, { k: key }, NOW, true);
+        expect(done.state).toBe("class");
+        const booking = await prisma.booking.findUniqueOrThrow({
+            where: { id: bookingId },
+            include: { visit: true },
+        });
+        expect(booking.outcome).toBe("ATTENDED");
+        expect(booking.visit).toMatchObject({
+            how: "QR",
+            markedByUserId: null,
+        });
+
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe("already");
+    });
+
+    it("saves a gym visit with nothing booked, once a day", async () => {
+        const who = { organizationId: orgId, contactId: people.Aditya };
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe("visit");
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe("already");
+        expect(
+            await prisma.visit.count({ where: { contactId: people.Aditya } }),
+        ).toBe(1);
+    });
+
+    it("saves nothing for someone who was never a member", async () => {
+        const who = { organizationId: orgId, contactId: people.Neha };
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe(
+            "notmember",
+        );
+        expect(
+            await prisma.visit.count({ where: { contactId: people.Neha } }),
+        ).toBe(0);
+    });
+
+    it("lets an ended membership in and flags it, or stops it when the business says so", async () => {
+        const who = { organizationId: orgId, contactId: people.Arjun };
+        await checkIn.updateSettings(owner, { ended: "REFUSE" });
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe("refused");
+        await checkIn.updateSettings(owner, { ended: "FLAG" });
+        expect((await scan(who, { k: key }, NOW, true)).state).toBe("ended");
+        const visit = await prisma.visit.findFirstOrThrow({
+            where: { contactId: people.Arjun },
+        });
+        expect(visit.flag).toBe("ENDED_MEMBERSHIP");
+        const today = await checkIn.today(owner, NOW);
+        expect(today.notices.map((n) => n.contactId)).toContain(people.Arjun);
+    });
+
+    it("an old poster saves nothing", async () => {
+        const who = { organizationId: orgId, contactId: people.Ananya };
+        expect((await scan(who, { k: "not-the-key" }, NOW, true)).state).toBe(
+            "old",
+        );
+    });
+});
+
+describe("marking by hand", () => {
+    it("staff mark Came and undo it, and say who marked", async () => {
+        const bookingId = await book(people.Aditya, mins(-30));
+        await checkIn.mark(staff, bookingId, "ATTENDED", NOW);
+        const visit = await prisma.visit.findUniqueOrThrow({
+            where: { bookingId },
+        });
+        expect(visit).toMatchObject({
+            how: "STAFF",
+            markedByUserId: staff.userId,
+        });
+        await checkIn.mark(staff, bookingId, null, NOW);
+        expect(await prisma.visit.count({ where: { bookingId } })).toBe(0);
+    });
+
+    it("refuses staff when only the owner and admins may mark", async () => {
+        const bookingId = await book(people.Aditya, mins(-20));
+        await checkIn.updateSettings(owner, { whoMarks: "ADMINS" });
+        await expect(
+            checkIn.mark(staff, bookingId, "ATTENDED", NOW),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await expect(
+            checkIn.checkInByHand(staff, { contactId: people.Neha }, NOW),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await checkIn.mark(owner, bookingId, "ATTENDED", NOW);
+        await checkIn.updateSettings(owner, { whoMarks: "STAFF" });
+    });
+
+    it("checks a walk-in in, and the visit is on their page", async () => {
+        const made = await checkIn.checkInByHand(
+            staff,
+            { contactId: people.Neha },
+            NOW,
+        );
+        expect(made.visitId).toBeTruthy();
+        const visits = await checkIn.visitsOf(owner, people.Neha, false, NOW);
+        expect(visits.total).toBe(1);
+        expect(visits.lines[0]).toMatchObject({
+            kind: "visit",
+            by: "Kabir",
+            state: "came",
+        });
+        await checkIn.removeVisit(staff, made.visitId ?? "", NOW);
+        expect(
+            (await checkIn.visitsOf(owner, people.Neha, false, NOW)).total,
+        ).toBe(0);
+    });
+});

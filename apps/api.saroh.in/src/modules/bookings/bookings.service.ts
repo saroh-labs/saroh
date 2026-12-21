@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     Injectable,
     Logger,
     NotFoundException,
@@ -31,6 +32,8 @@ import { takeGoogleChange } from "../calendar-sync/google-changes";
 import { resyncMeetAccess } from "../calendar-sync/meet-access";
 import { googleMeetReady } from "../calendar-sync/meet-ready";
 import { ModuleSetupService } from "../capabilities/setup/module-setup.service";
+import { loadRules } from "../check-in/check-in-settings";
+import { handMarkRefusal } from "../check-in/hand-mark";
 import { redeemPackInTx } from "../class-packs/redeem-pack";
 import { assertBusinessDetails } from "../invoices/business-details";
 import { isGstRate, notGstRateMessage } from "../invoices/gst";
@@ -1190,6 +1193,13 @@ export class BookingsService {
     ): Promise<Booking> {
         requireBookingPower(ctx, "booking:write");
         const booking = await this.requireOwnedBooking(ctx, bookingId);
+        // The business's "Who can mark people present" (DEC-313).
+        const handRefusal = handMarkRefusal(
+            ctx,
+            await loadRules(prisma, ctx.organizationId),
+            outcome,
+        );
+        if (handRefusal) throw new ForbiddenException(handRefusal);
 
         if (booking.status === "CANCELLED") {
             throw new ConflictException(

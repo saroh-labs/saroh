@@ -100,6 +100,7 @@ model User {
 
   // Bookings they moved or cancelled on a customer's behalf (#121).
   bookingEvents BookingEvent[] @relation("BookingEventActor")
+  visitsMarked  Visit[]        @relation("VisitMarkedBy")
 
   // What this person chose to hear about, per business (round-2 F14).
   notificationPreferences NotificationPreference[]
@@ -607,6 +608,9 @@ model Organization {
   broadcastRecipients           BroadcastRecipient[]
   quickReplies                  QuickReply[]
   messagesSettings              MessagesSettings?
+  // QR check-in and visits (DEC-313).
+  checkInSettings               CheckInSettings?
+  visits                        Visit[]
   whatsAppNotices               WhatsAppNotice[]
   messagingWebhookInbox         MessagingWebhookInbox[]
   // Bulk kitchen moves held on the server, then committed (round-2 B6).
@@ -5686,6 +5690,9 @@ model Contact {
   @@index([organizationId])
   // A survivor's tombstones (a merge re-points them), and "not a tombstone".
   @@index([organizationId, mergedIntoId])
+
+  // Check-ins at the business (DEC-313).
+  visits Visit[]
 }
 
 // Form — an org-owned enquiry form definition. Optionally bound to a Site so a
@@ -6217,6 +6224,8 @@ model Booking {
   courseEnrollmentId String?
   courseEnrollment   CourseEnrollment? @relation(fields: [courseEnrollmentId], references: [id], onDelete: SetNull)
   packRedemption     PackRedemption?
+  // The check-in that marked this class Came (DEC-313).
+  visit              Visit?
 
   // Who takes it (U3). Null on every booking made before staff existed —
   // there is no backfill; the calendar shows them as Unassigned. SetNull so
@@ -11802,4 +11811,74 @@ model WhatsAppRate {
   createdAt DateTime @default(now())
 
   @@unique([currency, market, category, effectiveFrom])
+}
+
+
+/// How a business's members check in (DEC-312, DEC-313). No row is the
+/// Recommended setup: every default here is the boards' Recommended pick.
+/// The words and switches of the poster and the page after a scan are
+/// `look`, parsed by `check-in/check-in-look.ts`.
+model CheckInSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Ways to check in; at least one stays on (the API refuses the last off).
+  poster  Boolean @default(true)
+  ownCode Boolean @default(false)
+  byHand  Boolean @default(true)
+  kiosk   Boolean @default(false)
+
+  // HOUR | VISITS | ASK, CHECKed: what a scan does with a booked class.
+  marks        String @default("HOUR")
+  // The class window: starts within `windowBefore` minutes (15 to 120) or
+  // started up to `windowAfter` minutes ago (0 to 30), CHECKed.
+  windowBefore Int    @default(60)
+  windowAfter  Int    @default(15)
+  // STAFF | ADMINS | SCAN, CHECKed: who may mark people present by hand.
+  whoMarks     String @default("STAFF")
+  // JOIN | NEVER, CHECKed: whether joining a class at the door uses a credit.
+  credits      String @default("JOIN")
+  // NONE | WRONG | EVERY, CHECKed: email to the member after a check-in.
+  memberEmail  String @default("NONE")
+  // APP | DAILY | EACH, CHECKed: how the owner hears of an ended membership.
+  ownerNotice  String @default("APP")
+  // FLAG | REFUSE, CHECKed: a member whose membership ended.
+  ended        String @default("FLAG")
+
+  // The secret in the poster's link (`/in?k=…`); a new key retires old posters.
+  posterKey String
+  look      Json   @default("{}")
+
+  updatedAt DateTime @updatedAt
+}
+
+/// One check-in (DEC-313): a member scanned the poster or was checked in by
+/// hand. A visit that marked a class names the booking; a gym visit has
+/// none. A visit never uses a credit.
+model Visit {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId      String
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  at  DateTime @default(now())
+  // QR | MEMBER_CODE | STAFF | KIOSK, CHECKed.
+  how String
+
+  // The class this check-in marked Came. SetNull keeps the visit.
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  // Who marked it by hand; null for a member's own scan.
+  markedByUserId String?
+  markedBy       User?   @relation("VisitMarkedBy", fields: [markedByUserId], references: [id], onDelete: SetNull)
+
+  // ENDED_MEMBERSHIP, or null, CHECKed.
+  flag String?
+
+  createdAt DateTime @default(now())
+
+  @@index([organizationId, at])
+  @@index([contactId, at])
 }
