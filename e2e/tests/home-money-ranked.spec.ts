@@ -84,8 +84,10 @@ test.describe("Home keeps what it had and adds the money cards (DEC-306)", () =>
         await expect(
             owed.getByRole("heading", { name: "Owed to you" }),
         ).toBeVisible();
-        await expect(owed).toContainText(/\d+ bills?/);
-        if (!phone) {
+        // The e2e seed bills nobody at Northwind: the bills here are other
+        // tests', so the card may honestly say there are none yet.
+        await expect(owed).toContainText(/\d+ bills?|All bills paid/);
+        if (!phone && !(await owed.getByText("All bills paid").count())) {
             // Looked at, never pressed: it would remind real bills.
             await expect(
                 owed.getByRole("button", { name: "Remind all" }),

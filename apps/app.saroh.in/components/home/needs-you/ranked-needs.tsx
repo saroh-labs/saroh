@@ -119,10 +119,11 @@ export function RankedNeeds({
             : (groups?.find((g) => g.kind === actionsKind) ?? null);
     const showsCheques =
         chosen === "ALL" || chosen === "BILLS" || chosen === "PAYMENTS";
-    // The cheques line is a row too: twelve in all before the fold.
+    // The cheques line and setup's line are rows too: twelve in all before
+    // the fold.
     const folded = foldSections(
         sections,
-        SHOWN_ROWS - (cheques && showsCheques ? 1 : 0),
+        SHOWN_ROWS - (cheques && showsCheques ? 1 : 0) - (after ? 1 : 0),
     );
     const shownSections = unfolded ? sections : folded.shown;
     const hidden = unfolded ? 0 : folded.hidden;

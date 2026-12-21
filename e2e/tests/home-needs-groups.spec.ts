@@ -143,8 +143,9 @@ test.describe("Needs you groups: a booking awaiting payment (U7)", () => {
 
             if (
                 !onPhone(page) &&
-                (await needsYou(page)
+                (await page
                     .locator("[data-ranked-needs]")
+                    .filter({ visible: true })
                     .count()) === 0
             ) {
                 // At a desk without the ranked list (DEC-306), the row is
