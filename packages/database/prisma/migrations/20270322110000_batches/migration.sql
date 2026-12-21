@@ -121,17 +121,36 @@ ALTER TABLE "BatchEnrollment" ADD CONSTRAINT "BatchEnrollment_status_check" CHEC
 ALTER TABLE "BatchEnrollment" ADD CONSTRAINT "BatchEnrollment_pay_check" CHECK ("payWith" IN ('MEMBERSHIP', 'PACK'));
 ALTER TABLE "PlanClassAccess" ADD CONSTRAINT "PlanClassAccess_one_check" CHECK (("serviceId" IS NULL) <> ("batchId" IS NULL));
 
--- Tenant isolation (the products_v2 pattern).
-DO $$
-DECLARE t TEXT;
-BEGIN
-  FOREACH t IN ARRAY ARRAY['BatchSettings', 'ClassBatch', 'BatchEnrollment', 'PlanClassAccess'] LOOP
-    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
-    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
-    EXECUTE format($p$CREATE POLICY "org_isolation" ON %I
-      USING (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
-             OR "organizationId" = current_setting('app.current_organization_id', true))
-      WITH CHECK (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
-             OR "organizationId" = current_setting('app.current_organization_id', true))$p$, t);
-  END LOOP;
-END $$;
+-- Tenant isolation, one statement per table so the RLS coverage scan reads it.
+
+ALTER TABLE "BatchSettings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "BatchSettings" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "org_isolation" ON "BatchSettings"
+  USING (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true))
+  WITH CHECK (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true));
+
+ALTER TABLE "ClassBatch" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ClassBatch" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "org_isolation" ON "ClassBatch"
+  USING (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true))
+  WITH CHECK (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true));
+
+ALTER TABLE "BatchEnrollment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "BatchEnrollment" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "org_isolation" ON "BatchEnrollment"
+  USING (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true))
+  WITH CHECK (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true));
+
+ALTER TABLE "PlanClassAccess" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "PlanClassAccess" FORCE ROW LEVEL SECURITY;
+CREATE POLICY "org_isolation" ON "PlanClassAccess"
+  USING (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true))
+  WITH CHECK (NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
+         OR "organizationId" = current_setting('app.current_organization_id', true));
