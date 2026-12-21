@@ -6,6 +6,8 @@ import type { LookId, RenderedTimetable } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
+import { BatchesSection } from "../batches/batches-section";
+import type { BatchActions, PublicBatches } from "../batches/model";
 import type { CreditFor } from "../booking-flow/api";
 import { useBrowserNow } from "../lib/browser-now";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
@@ -21,6 +23,7 @@ import { showsCount } from "../live/live-state";
 import { checkedWords } from "../live/live-words";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import type { LookProps } from "../look-context";
+import type { BusinessReach } from "../reach-links";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import type { TimetablePacks } from "./timetable-by-class";
 import { TimetableByClass } from "./timetable-by-class";
@@ -132,6 +135,12 @@ type TimetableProps = LookProps & {
     timetable?: PublicTimetable;
     /** The moment Done and the now line are worked out for. Tests pin it. */
     now?: Date;
+    /** The `batches` look (DEC-315): sample batches to draw (catalog, gallery). */
+    batches?: PublicBatches;
+    /** The `batches` look on a live site: signing in and joining. */
+    batchActions?: BatchActions | null;
+    /** How to reach the business, for an empty batches list. */
+    reach?: BusinessReach | null;
 };
 
 /**
@@ -140,6 +149,21 @@ type TimetableProps = LookProps & {
  * only while fresh); otherwise it is read as it always was.
  */
 export default function TimetableSection(props: TimetableProps) {
+    if (resolveVariant("timetable", props.content) === "batches") {
+        return (
+            <BatchesSection
+                content={props.content}
+                look={props.look}
+                siteId={props.siteId}
+                apiUrl={props.apiUrl}
+                bookHref={props.bookHref}
+                batches={props.batches}
+                actions={props.batchActions}
+                reach={props.reach}
+                now={props.now}
+            />
+        );
+    }
     if (props.look && typeof props.siteId === "string" && !props.timetable) {
         return (
             <LiveLookTimetable

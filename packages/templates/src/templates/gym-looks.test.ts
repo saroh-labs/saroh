@@ -55,6 +55,8 @@ describe("the five gym templates (DEC-317)", () => {
                 "features",
                 "servicesList",
                 "timetable",
+                // The weekly batches (DEC-315): the timetable's batches look.
+                "timetable",
                 "plans",
                 "person",
                 "features",

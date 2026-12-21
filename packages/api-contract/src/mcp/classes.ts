@@ -122,3 +122,26 @@ export const listClassPacksTool = {
         ),
     }),
 };
+
+/** The business's weekly batches and how full each is (DEC-315). */
+export const listBatchesTool = {
+    input: z.object({}).strict(),
+    output: z.object({
+        batches: z.array(
+            z.object({
+                batch_id: z.string(),
+                name: untrustedText,
+                class: untrustedText,
+                days: z.string(),
+                time: z.string(),
+                coach: untrustedText.nullable(),
+                places: z.number(),
+                joined: z.number(),
+                waiting: z.number(),
+                waiting_for_approval: z.number(),
+                stopped: z.boolean(),
+                included_in: z.array(untrustedText),
+            }),
+        ),
+    }),
+};

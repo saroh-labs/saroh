@@ -97,6 +97,10 @@ export const REMOVAL_RULES: Readonly<Record<string, RemovalRule>> = {
         kind: "kept",
         note: "Check-ins are kept; they hold no personal values.",
     },
+    "BatchEnrollment.contactId": {
+        kind: "kept",
+        note: "Batch places are kept; they hold no personal values.",
+    },
     "CourseEnrollment.contactId": {
         kind: "kept",
         note: "Enrolments are kept; they hold no personal values.",

@@ -54,6 +54,7 @@ import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
 import * as bookingLink from "../app/[domain]/b/actions";
+import * as batches from "../app/[domain]/batches/actions";
 import * as book from "../app/[domain]/book/actions";
 import * as checkIn from "../app/[domain]/in/actions";
 import * as paid from "../app/[domain]/paid/actions";
@@ -80,6 +81,8 @@ const READS = new Set([
     "backInStockOffer",
     // Order again reads the order; the bag is the browser's (U13).
     "orderAgainItems",
+    // A member's batches and what pays for them (DEC-315).
+    "batchStanding",
 ]);
 
 const LINE = { listingId: "lst_1", variantId: null, quantity: 1 };
@@ -120,6 +123,17 @@ const WRITES: Record<string, () => Promise<unknown>> = {
         account.verifyPhoneSignInCode("+91 98450 12345", "123456"),
     saveSignInName: () => account.saveSignInName("Asha Rao"),
     checkInNow: () => checkIn.checkInNow({ k: "key_1" }),
+    joinBatch: () =>
+        batches.joinBatch(
+            "bat_1",
+            {
+                days: [1],
+                startsOn: "2026-12-22",
+                pay: "MEMBERSHIP",
+                creditId: "sub_1",
+            },
+            false,
+        ),
     signOut: () => account.signOut(),
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),
@@ -165,6 +179,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,
     "b/actions.ts": bookingLink,
+    "batches/actions.ts": batches,
 };
 
 function onHost(host: string) {

@@ -69,6 +69,10 @@ const ASKS: Record<string, How> = {
     // A member's check-in at the desk (DEC-313).
     "POST public/site-accounts/check-in": SESSION,
     "POST public/site-accounts/waitlist/leave": SESSION,
+    // Joining, waiting for and leaving a batch (DEC-315).
+    "POST public/site-accounts/batches/:id/join": SESSION,
+    "POST public/site-accounts/batches/:id/waitlist": SESSION,
+    "POST public/site-accounts/batches/:id/leave": SESSION,
     "POST public/services/holds/:token/release": {
         exempt: "frees a held time; a demo takes no booking, so holds none",
     },

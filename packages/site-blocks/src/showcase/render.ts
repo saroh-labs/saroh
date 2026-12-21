@@ -541,6 +541,7 @@ export function templateRender(
                     }
                   : undefined,
             timetable: sampleDay?.timetable,
+            batches: sampleDay?.batches,
             today: sampleDay?.today,
             slots: sampleDay?.slots,
             // A fixed weekday morning, not the clock (`fixtures.ts`).

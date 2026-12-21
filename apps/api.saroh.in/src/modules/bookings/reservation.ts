@@ -120,6 +120,12 @@ export interface ReserveWith {
      * visit unique refuses a second booking of the same visit at once.
      */
     visit?: { orderId: string; visitNumber: number };
+    /**
+     * A class a batch's member holds (DEC-315), made by the batch job: like
+     * a course's sessions (ADR-007), never counted against the bookings cap
+     * and never told one by one; the member was told when they joined.
+     */
+    batchEnrollmentId?: string;
 }
 
 /** Who a reservation is made by. */
@@ -536,7 +542,7 @@ export async function reserveInTx(
     // booking page is told only that the business isn't taking bookings
     // online, and nothing is paid yet (a pay-now hold is made below).
     const bookedOnline = by.actorUserId === null;
-    if (!course && bookedOnline) {
+    if (!course && !person?.batchEnrollmentId && bookedOnline) {
         await planMeter.roomInTx(tx, organizationId, "bookings", {
             refuse: bookingsPaused,
         });
@@ -664,6 +670,7 @@ export async function reserveInTx(
             bookerPhone: input.bookerPhone ?? null,
             idempotencyKey: input.idempotencyKey ?? null,
             courseEnrollmentId: course?.enrollmentId ?? null,
+            batchEnrollmentId: person?.batchEnrollmentId ?? null,
             // Where it happens and what the booker told the team (E7).
             locationType: bookingLocation(
                 service.locationType,
@@ -723,7 +730,7 @@ export async function reserveInTx(
 
     // A course session's booking is not notified one by one: one enrolment
     // books every session (ADR-007).
-    if (course) return booking;
+    if (course || person?.batchEnrollmentId) return booking;
     // A pay-now hold is confirmed, and told, once it is paid
     // (`booking-hold.ts`).
     if (booking.status !== "CONFIRMED") return booking;

@@ -480,8 +480,12 @@ export type OfferedCredit =
           id: string;
           /** The plan's name. */
           name: string;
-          left: number;
-          allowance: number;
+          /**
+           * Left in the class's month, of `allowance`. Both null: a plan
+           * that includes classes with no monthly limit (DEC-315).
+           */
+          left: number | null;
+          allowance: number | null;
           /** When that month's classes start again, `YYYY-MM-DD`. */
           resetsOn: string;
       };
@@ -494,11 +498,16 @@ export interface CreditAnswer {
 const isDate = (v: unknown) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 function isCredit(v: unknown): v is OfferedCredit {
-    if (!isObj(v) || !isStr(v.id) || !isStr(v.name) || !isNum(v.left)) {
-        return false;
-    }
-    if (v.kind === "PACK") return isDate(v.useBy);
-    return v.kind === "MEMBERSHIP" && isNum(v.allowance) && isDate(v.resetsOn);
+    if (!isObj(v) || !isStr(v.id) || !isStr(v.name)) return false;
+    if (v.kind === "PACK") return isNum(v.left) && isDate(v.useBy);
+    const numOrNull = (n: unknown) => n === null || isNum(n);
+    return (
+        v.kind === "MEMBERSHIP" &&
+        numOrNull(v.left) &&
+        (v.left === null) === (v.allowance === null) &&
+        numOrNull(v.allowance) &&
+        isDate(v.resetsOn)
+    );
 }
 
 export function isCreditAnswer(v: unknown): v is CreditAnswer {
@@ -526,7 +535,10 @@ export function creditChoice(
             : `resets ${dateText(credit.resetsOn)}`;
     return {
         pay: "CREDIT",
-        label: `Use 1 credit (${credit.left} left)`,
+        label:
+            credit.left === null
+                ? "Included in your membership"
+                : `Use 1 credit (${credit.left} left)`,
         sub: `${creditSource(credit)} · ${when}`,
         amount: formatMoney(0, currency ?? "INR") ?? "₹0",
         ...(credit.kind === "MEMBERSHIP" ? { tag: "Included" } : {}),
@@ -540,8 +552,9 @@ export function creditChoice(
  * this one).
  */
 export function creditUsedText(credit: OfferedCredit): string {
-    const left = Math.max(0, credit.left - 1);
     const from = creditSource(credit).toLowerCase();
+    if (credit.left === null) return `Included in your ${from}.`;
+    const left = Math.max(0, credit.left - 1);
     if (credit.kind === "PACK") {
         return `Used 1 credit from your ${from}. ${left} left, use by ${dateText(credit.useBy)}.`;
     }

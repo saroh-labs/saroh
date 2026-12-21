@@ -1,22 +1,18 @@
-import { Segmented } from "@saroh/ui/segmented";
+import { TabStrip } from "@saroh/ui/tabs";
+
+import type { BookingSetupTab } from "@/lib/bookings/setup-tabs";
+import { BOOKINGS_SETUP_TABS } from "@/lib/bookings/setup-tabs";
 
 /**
- * Bookings' settings tabs (DEC-312): Batches · Reminders · Check-in, each
- * a page of its own. Only the pages that exist are listed; a unit that
- * adds one adds its line here.
+ * Bookings' setup tabs (DEC-312): Batches · Reminders · Check-in, each a
+ * page of its own. The one strip all three pages draw.
  */
-const TABS = [
-    { value: "reminders", label: "Reminders", href: "/bookings/reminders" },
-] as const;
-
-export type BookingTab = (typeof TABS)[number]["value"];
-
-export function BookingTabs({ open }: { open: BookingTab }) {
+export function BookingTabs({ open }: { open: BookingSetupTab }) {
     return (
-        <Segmented
-            label="Bookings settings"
+        <TabStrip
+            label="Bookings setup"
+            tabs={BOOKINGS_SETUP_TABS.map((t) => ({ ...t }))}
             value={open}
-            options={TABS.map((t) => ({ ...t }))}
         />
     );
 }

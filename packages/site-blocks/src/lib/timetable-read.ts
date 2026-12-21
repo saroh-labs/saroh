@@ -136,7 +136,7 @@ const LONG_DAYS = [
     "Friday",
     "Saturday",
 ] as const;
-const MONTHS = [
+export const MONTHS = [
     "Jan",
     "Feb",
     "Mar",
@@ -167,7 +167,10 @@ export function dayLabel(date: string, long = false): string {
  * the details step (U9): the class is chosen, so what is left is who is
  * booking and how they'll pay.
  */
-export function sessionHref(bookHref: string, s: TimetableSession): string {
+export function sessionHref(
+    bookHref: string,
+    s: Pick<TimetableSession, "serviceId" | "date" | "time">,
+): string {
     const q = new URLSearchParams({
         service: s.serviceId,
         date: s.date,

@@ -10,6 +10,7 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { ApiKeysModule } from "./modules/api-keys/api-keys.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AutomationsModule } from "./modules/automations/automations.module";
+import { BatchesModule } from "./modules/batches/batches.module";
 import { BillingModule } from "./modules/billing/billing.module";
 import { BookingsModule } from "./modules/bookings/bookings.module";
 import { BusinessReportsModule } from "./modules/business-reports/business-reports.module";
@@ -135,6 +136,8 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module";
         StockWatchModule,
         MessagingModule,
         CheckInModule,
+        // Batches, and memberships that include classes (DEC-315).
+        BatchesModule,
         MessagesModule,
         CategoriesModule,
         CollectionsModule,

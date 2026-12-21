@@ -1,3 +1,4 @@
+import type { PublicBatches } from "./batches/model";
 import type { PublicToday } from "./blocks/on-today";
 import type { PublicService } from "./blocks/services-list";
 import type { PublicVisit } from "./lib/public-visit";
@@ -24,6 +25,8 @@ export interface SiteFixtures {
     visit?: PublicVisit;
     /** For the Timetable. */
     timetable?: PublicTimetable;
+    /** For a Timetable's batches (DEC-315). */
+    batches?: PublicBatches;
     /** For the hero's On today panel. */
     today?: PublicToday;
     /** For every Booking block, in place of its open-times read. */

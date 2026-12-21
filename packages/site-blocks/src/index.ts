@@ -786,3 +786,13 @@ export type {
     Standing as ScanStanding,
     ScanState,
 } from "./check-in/types";
+
+// Weekly batches on a timetable (DEC-315).
+export { isBatchJoined, isMemberBatches } from "./batches/model";
+export type {
+    BatchActions,
+    BatchJoinBody,
+    BatchJoined,
+    MemberBatches,
+    PublicBatches,
+} from "./batches/model";

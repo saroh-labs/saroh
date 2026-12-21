@@ -1,7 +1,7 @@
 import { PageHeader } from "@saroh/ui/page-header";
 import { TabStrip } from "@saroh/ui/tabs";
 
-import { BOOKINGS_SETUP_TABS } from "@/lib/bookings/setup-tabs";
+import { BookingTabs } from "@/components/bookings/booking-tabs";
 
 /**
  * Bookings › Check-in's frame (FD-VG2-5-Settings): Bookings' setup tabs,
@@ -18,11 +18,7 @@ export function CheckInFrame({
 }) {
     return (
         <div className="min-w-0 space-y-5">
-            <TabStrip
-                label="Bookings setup"
-                tabs={BOOKINGS_SETUP_TABS}
-                value="check-in"
-            />
+            <BookingTabs open="check-in" />
             <PageHeader
                 holdsData={false}
                 breadcrumb={["Bookings"]}

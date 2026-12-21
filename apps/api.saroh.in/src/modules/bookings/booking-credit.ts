@@ -7,6 +7,10 @@ import { purchasesPayingFor } from "../class-packs/pack-kind";
 import { CREDIT_GONE, redeemPackInTx } from "../class-packs/redeem-pack";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import {
+    CLASS_ACCESS_SELECT,
+    membershipPays,
+} from "../subscriptions/class-access";
+import {
     ALLOWANCE_SELECT,
     classesAllowance,
 } from "../subscriptions/classes-allowance";
@@ -49,9 +53,13 @@ export type PublicCredit =
           id: string;
           /** The plan's name: "Monthly unlimited". */
           name: string;
-          /** Left in the class's month, of `allowance`. */
-          left: number;
-          allowance: number;
+          /**
+           * Left in the class's month, of `allowance`. Both null: a plan
+           * that includes classes with no monthly limit (DEC-315), shown
+           * as "Included in your membership".
+           */
+          left: number | null;
+          allowance: number | null;
           /** When that month's classes start again, in its own zone. */
           resetsOn: string;
       };
@@ -87,8 +95,11 @@ export function isClassService(service: { capacity: number }): boolean {
  * Pulse Fitness design: members book "Included"), then the pack that runs
  * out soonest — the one the desk would spend — that covers the service,
  * has a class left and is still valid when the class starts. A membership
- * with no classes a month is not a class plan and is never offered; packs
- * are not offered while the business has Class packs off.
+ * pays when its plan includes the class (DEC-315, `class-access.ts`): with
+ * no monthly limit it is offered with nothing counted. A plan from before
+ * that setting pays only with classes a month, as before. Packs are not
+ * offered while the business has Class packs off. `batchId` names the
+ * batch being joined, for a plan that includes chosen batches.
  */
 export async function offeredCredit(
     db: Db,
@@ -97,6 +108,7 @@ export async function offeredCredit(
         contactId: string;
         service: CreditService;
         startAt: Date;
+        batchId?: string | null;
     },
 ): Promise<PublicCredit | null> {
     const contact = await resolveContact(
@@ -110,17 +122,25 @@ export async function offeredCredit(
     const who = { organizationId: input.organizationId, contactId: contact.id };
 
     if (isClassService(input.service)) {
-        const membership = await membershipCredit(db, who, input.startAt);
+        const membership = await membershipCredit(
+            db,
+            who,
+            input.service.id,
+            input.startAt,
+            input.batchId,
+        );
         if (membership) return membership;
     }
     if (!(await classPacksOn(db, input.organizationId))) return null;
     return packCredit(db, who, input.service, input.startAt);
 }
 
-async function membershipCredit(
-    db: Db,
+export async function membershipCredit(
+    db: Pick<Db, "customerSubscription" | "booking">,
     who: { organizationId: string; contactId: string },
+    serviceId: string,
     startAt: Date,
+    batchId?: string | null,
 ): Promise<PublicCredit | null> {
     const subs = await db.customerSubscription.findMany({
         where: { ...who, status: "ACTIVE" },
@@ -129,31 +149,41 @@ async function membershipCredit(
             id: true,
             timezone: true,
             ...ALLOWANCE_SELECT,
-            plan: { select: { name: true, classesPerMonth: true } },
+            plan: {
+                select: {
+                    name: true,
+                    classesPerMonth: true,
+                    ...CLASS_ACCESS_SELECT,
+                },
+            },
         },
     });
     for (const sub of subs) {
         const allowance = classesAllowance(sub);
-        if (allowance === null || allowance <= 0) continue;
-        const used = await classesUsedInMonth(db, sub, startAt);
-        if (used >= allowance) continue;
-        return {
-            kind: "MEMBERSHIP",
+        if (!membershipPays(sub.plan, allowance, serviceId, batchId)) {
+            continue;
+        }
+        const resetsOn =
+            DateTime.fromJSDate(startAt, { zone: sub.timezone })
+                .startOf("month")
+                .plus({ months: 1 })
+                .toISODate() ?? "";
+        const base = {
+            kind: "MEMBERSHIP" as const,
             id: sub.id,
             name: sub.plan.name,
-            left: allowance - used,
-            allowance,
-            resetsOn:
-                DateTime.fromJSDate(startAt, { zone: sub.timezone })
-                    .startOf("month")
-                    .plus({ months: 1 })
-                    .toISODate() ?? "",
+            resetsOn,
         };
+        // Includes classes with no monthly limit: unlimited (DEC-315).
+        if (allowance === null) return { ...base, left: null, allowance: null };
+        const used = await classesUsedInMonth(db, sub, startAt);
+        if (used >= allowance) continue;
+        return { ...base, left: allowance - used, allowance };
     }
     return null;
 }
 
-async function packCredit(
+export async function packCredit(
     db: Db,
     who: { organizationId: string; contactId: string },
     service: CreditService,
@@ -248,6 +278,8 @@ export async function spendCreditInTx(
         serviceId: string;
         startAt: Date;
         credit: CreditChoice;
+        /** The batch whose class this is (DEC-315), for a chosen plan. */
+        batchId?: string | null;
     },
 ): Promise<void> {
     if (input.credit.kind === "PACK") {
@@ -263,6 +295,8 @@ export async function spendCreditInTx(
         return;
     }
     await useMembershipInTx(tx, {
+        serviceId: input.serviceId,
+        batchId: input.batchId,
         organizationId: input.organizationId,
         bookingId: input.bookingId,
         contactId: input.contactId,

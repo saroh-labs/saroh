@@ -71,6 +71,11 @@ const REFUSED = [
     "POST public/site-accounts/verifications/:id/check",
     // A member's check-in (DEC-313): a test release saves no visit.
     "POST public/site-accounts/check-in",
+    // Joining, waiting for and leaving a batch (DEC-315): a test release
+    // books nothing.
+    "POST public/site-accounts/batches/:id/join",
+    "POST public/site-accounts/batches/:id/waitlist",
+    "POST public/site-accounts/batches/:id/leave",
     // The customer's account.
     "PATCH public/site-accounts/me",
     "PATCH public/site-accounts/me/name",

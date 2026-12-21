@@ -35,6 +35,7 @@ import {
     sectionStylesOf,
 } from "@saroh/block-contract";
 
+import type { BatchActions } from "./batches/model";
 import BookingSection from "./blocks/booking";
 import ContactSection from "./blocks/contact";
 import CtaSection from "./blocks/cta";
@@ -143,6 +144,7 @@ function SectionBlock({
     frontDoor = null,
     proof = null,
     credit,
+    batches,
     beside = null,
     town = null,
     askHref = null,
@@ -182,6 +184,8 @@ function SectionBlock({
      * the Timetable's "1 pack class" (U7). Called only in the browser.
      */
     credit?: CreditFor;
+    /** A Timetable's batches on a live site: sign in and join (DEC-315). */
+    batches?: BatchActions | null;
     /**
      * Under a look, for the page's first hero: its way in beside its
      * button (the booking page or the shop) and the page's proof line
@@ -463,6 +467,9 @@ function SectionBlock({
                     timetable={fixtures?.timetable}
                     credit={site.look ? credit : undefined}
                     packsHref={packsHref}
+                    batches={fixtures?.batches}
+                    batchActions={batches}
+                    reach={reach}
                 />
             );
         case "hours":
@@ -655,6 +662,7 @@ export function PageSections({
     isOwnerPreview = false,
     frontDoor = null,
     credit,
+    batches,
     town = null,
     askHref = null,
     routes = null,
@@ -679,6 +687,8 @@ export function PageSections({
     askHref?: string | null;
     /** The signed-in customer's class credit, for a look's Timetable (U7). */
     credit?: CreditFor;
+    /** A Timetable's batches on a live site (DEC-315). */
+    batches?: BatchActions | null;
     /**
      * Under a look: the way in the page's first hero offers beside its
      * button (U6), worked out by the live site from what it serves now
@@ -830,6 +840,7 @@ export function PageSections({
                         look={lookId}
                         isOwnerPreview={isOwnerPreview}
                         credit={credit}
+                        batches={batches}
                         town={town}
                         askHref={askHref}
                         routes={routes}

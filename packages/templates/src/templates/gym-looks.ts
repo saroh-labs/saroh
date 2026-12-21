@@ -32,9 +32,10 @@ import { starterBooks, starterLine, starterServiceIds } from "./starter-v4";
  * packs. A button goes only to a page that is on: Book a free class while
  * the business takes bookings, else Get in touch.
  *
- * Not drawn here: the boards' batches ("Same time, same crew"), which wait
- * for the batches block (gap #6, U4), and the hero's scrolling marquee of
- * disciplines, a loop DEC-172 keeps off a merchant's site.
+ * The boards' batches ("Same time, same crew") are the timetable's
+ * `batches` look (DEC-315): the business's weekly batches, joined once, and
+ * nothing at all until it makes one. Not drawn: the hero's scrolling
+ * marquee of disciplines, a loop DEC-172 keeps off a merchant's site.
  */
 
 const APPOINTMENTS = "APPOINTMENTS";
@@ -240,6 +241,17 @@ function home(spec: GymLookSpec): TemplatePage {
                 showTrainer: true,
                 showPlacesLeft: true,
                 placesFrom: 2,
+            },
+        },
+        {
+            type: "timetable",
+            contractVersion: 1,
+            when: classesOn,
+            content: {
+                variant: "batches",
+                anchor: "batches",
+                title: "Same time, same crew",
+                intro: "Join a batch once and your place is kept every week. Or book a single class.",
             },
         },
         {

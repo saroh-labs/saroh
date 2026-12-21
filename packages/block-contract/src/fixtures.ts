@@ -1765,6 +1765,12 @@ export const BLOCK_META = {
                 description:
                     "Each class once, with its next three dates under it to book or join the waitlist. For a few classes a week.",
             },
+            {
+                id: "batches",
+                label: "Batches",
+                description:
+                    "Each weekly batch once, with its days, time and places left. Members join a batch once and keep their place every week; single classes stay bookable.",
+            },
         ] as const,
         fixtures: {
             // The catalog and the snapshot hand the component a sample week.
@@ -1782,6 +1788,11 @@ export const BLOCK_META = {
                 variant: "byClass",
                 title: "Classes",
                 intro: "Pick a class, then a date.",
+            },
+            batches: {
+                variant: "batches",
+                title: "Classes",
+                intro: "Join a batch once and your place is kept every week. Or book a single class.",
             },
         },
     },

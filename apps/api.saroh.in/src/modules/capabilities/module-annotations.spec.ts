@@ -35,6 +35,9 @@ function source(relative: string): string {
 const CLASS_LEVEL: Record<string, string> = {
     // DEC-313: Bookings › Check-in and Today.
     "check-in/check-in.controller.ts": "APPOINTMENTS",
+    // DEC-315: Bookings › Batches; the site's batch read and a member's
+    // join answer as the booking page does when Appointments is off.
+    "batches/batches.controller.ts": "APPOINTMENTS",
     "leads/leads.controller.ts": "CRM",
     "contacts/contacts.controller.ts": "CRM",
     "pipelines/pipelines.controller.ts": "CRM",

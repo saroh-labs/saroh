@@ -37,6 +37,7 @@ import type { RenewalChange } from "@/lib/subscriptions/renewal-change";
 import { useSubscriptionSave } from "@/lib/subscriptions/use-subscriptions";
 
 import { PlanAside } from "./at-a-glance";
+import { ClassAccessSection } from "./class-access-section";
 import { ClassesSection } from "./classes-section";
 import { DetailsSection } from "./details-section";
 import { PriceSection } from "./price-section";
@@ -222,6 +223,9 @@ export function PlanEditor({
                             other={other}
                             onOther={setOther}
                         />
+                    ) : null}
+                    {withClasses && initial ? (
+                        <ClassAccessSection planId={initial.id} />
                     ) : null}
                 </>
             )}

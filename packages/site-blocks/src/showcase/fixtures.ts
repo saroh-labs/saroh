@@ -12,6 +12,8 @@ import {
     SALON_GALLERY_SAMPLE,
     STUDIO_GALLERY_SAMPLE,
 } from "@saroh/templates";
+import type { PublicBatches } from "../batches/model";
+import { SAMPLE_BATCHES } from "../batches/sample";
 import type { JournalPost } from "../blocks/journal";
 import type { PublicToday, PublicTodayItem } from "../blocks/on-today";
 import type { PublicPack } from "../blocks/packs";
@@ -65,6 +67,8 @@ export interface TemplateFixture {
     services?: PublicService[];
     visit?: Omit<PublicVisit, "name" | "source" | "storeId" | "timezone">;
     timetable?: PublicTimetable;
+    /** A Timetable's weekly batches (DEC-315). */
+    batches?: PublicBatches;
     /** The hero's On today panel: today's free times, by who has them. */
     today?: PublicToday;
     /** A Booking block's open times (UTC ISO), in place of its read. */
@@ -382,6 +386,7 @@ function gymToday(): PublicToday {
 
 const gym: TemplateFixture = {
     timetable: gymTimetable(),
+    batches: SAMPLE_BATCHES,
     today: gymToday(),
     plans: [
         {

@@ -15,14 +15,14 @@ export const metadata = { title: "Reminders" };
 export default function BookingRemindersPage() {
     return (
         <PageContainer width="full">
-            <PageHeader
-                breadcrumb={["Bookings", "Reminders"]}
-                title="Reminders"
-                description="What members can do from a reminder, and what it shows. Each choice saves as you make it."
-            />
             <div className="mb-4">
                 <BookingTabs open="reminders" />
             </div>
+            <PageHeader
+                breadcrumb={["Bookings"]}
+                title="Reminders"
+                description="What members can do from a reminder, and what it shows. Each choice saves as you make it."
+            />
             <RemindersScreen />
         </PageContainer>
     );

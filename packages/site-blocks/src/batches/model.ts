@@ -1,0 +1,351 @@
+import type {
+    SignedInCustomer,
+    SignInApi,
+    SignInOptions,
+} from "../account/api";
+import type {
+    CreditFor,
+    Result,
+    SignedInBookRequest,
+} from "../booking-flow/api";
+import type { BookResult, OfferedCredit } from "../booking-flow/model";
+import { clockWords } from "../lib/clock";
+import type { GstOnPrice } from "../lib/gst-price";
+import { MONTHS } from "../lib/timetable-read";
+
+/*
+ * Weekly batches on the business's site (DEC-315, FD-VG6-1A, FD-VG6-2A):
+ * what the API serves (`GET public/sites/:siteId/batches`, and the
+ * signed-in member's standing through the site's server), and the words
+ * the cards and the join sheet say. Pure, so it is tested on its own.
+ */
+
+export interface PublicBatch {
+    id: string;
+    name: string;
+    serviceId: string;
+    serviceName: string;
+    durationMinutes: number;
+    /** 0 Sunday … 6 Saturday, Monday first. */
+    days: number[];
+    startMinute: number;
+    staffName: string | null;
+    places: number;
+    /** Places left as the business shows them: null kept quiet, 0 Full. */
+    placesLeft: number | null;
+    full: boolean;
+    /** The drop-in price, when shown to visitors. */
+    priceCents: number | null;
+    currency: string | null;
+    gst: GstOnPrice | null;
+    pickDays: boolean;
+    approval: boolean;
+    openForSingles: boolean;
+    /** This week's single classes at its time. */
+    singles: { startAt: string; date: string; placesLeft: number }[];
+}
+
+export interface PublicBatches {
+    timezone: string;
+    batches: PublicBatch[];
+    packs: "NEXT" | "SINGLES";
+    skipHours: number;
+}
+
+export interface MemberBatchStanding {
+    batchId: string;
+    /** What may pay, the first chosen by default. */
+    pays: OfferedCredit[];
+    joined: { days: number[]; startsOn: string; status: string } | null;
+    position: number | null;
+}
+
+export interface MemberBatches {
+    batches: MemberBatchStanding[];
+    ended: { name: string; endedOn: string } | null;
+    plans: { id: string; name: string; classesPerMonth: number | null }[];
+}
+
+export interface BatchJoinBody {
+    days: number[];
+    startsOn: string;
+    pay: "MEMBERSHIP" | "PACK";
+    creditId: string;
+}
+
+export interface BatchJoined {
+    status: "ACTIVE" | "PENDING" | "WAITING";
+    booked: number;
+    full: string[];
+    position: number | null;
+}
+
+/**
+ * What the site hands the batches block on a live site: who is signed in,
+ * how to sign in, and its server actions. Absent (the editor, a preview):
+ * the cards only.
+ */
+export interface BatchActions {
+    businessName: string;
+    customer: SignedInCustomer | null;
+    signInOptions: SignInOptions;
+    signIn: SignInApi;
+    standing: () => Promise<Result<MemberBatches>>;
+    join: (
+        batchId: string,
+        body: BatchJoinBody,
+        waitlist: boolean,
+    ) => Promise<Result<BatchJoined>>;
+    /** The booking page's own credit read and signed-in booking. */
+    credit: CreditFor;
+    book: (request: SignedInBookRequest) => Promise<Result<BookResult>>;
+    /** Where memberships are sold. */
+    membershipsHref: string;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null;
+
+export function isPublicBatches(v: unknown): v is PublicBatches {
+    return (
+        isObj(v) &&
+        typeof v.timezone === "string" &&
+        Array.isArray(v.batches) &&
+        v.batches.every(
+            (b) =>
+                isObj(b) &&
+                typeof b.id === "string" &&
+                typeof b.name === "string" &&
+                Array.isArray(b.days) &&
+                typeof b.startMinute === "number" &&
+                Array.isArray(b.singles),
+        )
+    );
+}
+
+export function isMemberBatches(v: unknown): v is MemberBatches {
+    return isObj(v) && Array.isArray(v.batches) && Array.isArray(v.plans);
+}
+
+export function isBatchJoined(v: unknown): v is BatchJoined {
+    return isObj(v) && typeof v.status === "string" && Array.isArray(v.full);
+}
+
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const LETTER = ["S", "M", "T", "W", "T", "F", "S"] as const;
+
+/** Monday first, as the boards draw the week. */
+export function mondayFirst(days: readonly number[]): number[] {
+    return Array.from(new Set(days)).sort(
+        (a, b) => ((a + 6) % 7) - ((b + 6) % 7),
+    );
+}
+
+/** "Mon to Fri", "Mon, Wed and Fri", "Tue and Thu", "Sat". */
+export function daysText(days: readonly number[]): string {
+    const d = mondayFirst(days);
+    if (d.length === 0) return "";
+    if (d.length === 1) return DAY[d[0]];
+    const pos = d.map((x) => (x + 6) % 7);
+    const run = pos.every((p, i) => i === 0 || p === pos[i - 1] + 1);
+    const names = d.map((x) => DAY[x]);
+    const last = names[names.length - 1];
+    if (run && d.length >= 3) return `${names[0]} to ${last}`;
+    return `${names.slice(0, -1).join(", ")} and ${last}`;
+}
+
+/** M T W T F S S with the batch's days lit. */
+export function weekLetters(
+    days: readonly number[],
+): { day: number; letter: string; on: boolean }[] {
+    return [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+        day,
+        letter: LETTER[day],
+        on: days.includes(day),
+    }));
+}
+
+/** "6:30 am" from minutes after midnight. */
+export function timeText(minute: number): string {
+    const h = Math.floor(minute / 60);
+    const m = minute % 60;
+    return clockWords(`${h}:${String(m).padStart(2, "0")}`);
+}
+
+/** One length format everywhere (audit finding 15): "60 min". */
+export function lengthText(minutes: number): string {
+    return `${minutes} min`;
+}
+
+export type BatchFilter = "all" | "weekdays" | "weekends";
+
+export function inFilter(days: readonly number[], f: BatchFilter): boolean {
+    if (f === "weekdays") return days.some((d) => d >= 1 && d <= 5);
+    if (f === "weekends") return days.some((d) => d === 0 || d === 6);
+    return true;
+}
+
+/** About how many classes a month some weekdays come to (52 weeks / 12). */
+export function classesAMonth(days: number): number {
+    return Math.round((days * 52) / 12);
+}
+
+/** The most days a month's classes allow. */
+export function daysThatFit(allowance: number): number {
+    let k = 0;
+    while (k < 7 && classesAMonth(k + 1) <= allowance) k += 1;
+    return k;
+}
+
+/**
+ * A capped membership's line under the days: past the cap it says so and
+ * how many days fit; within it, how many classes the days come to.
+ */
+export function capWords(
+    days: number,
+    allowance: number | null,
+): { over: boolean; text: string } | null {
+    if (allowance === null || days === 0) return null;
+    const n = classesAMonth(days);
+    if (n > allowance) {
+        const fit = daysThatFit(allowance);
+        return {
+            over: true,
+            text: `That is about ${n} classes a month, more than the ${allowance} in your membership. Pick ${fit} ${fit === 1 ? "day" : "days"}, or drop in on the others.`,
+        };
+    }
+    return {
+        over: false,
+        text: `About ${n} classes a month. Your membership has ${allowance}.`,
+    };
+}
+
+/** "22 Dec" from `2026-12-22`. */
+export function shortDate(iso: string): string {
+    const d = new Date(`${iso}T12:00:00Z`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+/** Today in a zone, `YYYY-MM-DD`. */
+export function todayIn(zone: string, now: Date): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(now);
+}
+
+function plusDays(iso: string, n: number): string {
+    const d = new Date(`${iso}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+/** This week (from today), next week and in 2 weeks (their Mondays). */
+export function startChoices(
+    zone: string,
+    now: Date,
+): { date: string; label: string; sub: string }[] {
+    const today = todayIn(zone, now);
+    const dow = new Date(`${today}T12:00:00Z`).getUTCDay();
+    const nextMonday = plusDays(today, (8 - dow) % 7 || 7);
+    return [
+        { date: today, label: shortDate(today), sub: "This week" },
+        { date: nextMonday, label: shortDate(nextMonday), sub: "Next week" },
+        {
+            date: plusDays(nextMonday, 7),
+            label: shortDate(plusDays(nextMonday, 7)),
+            sub: "In 2 weeks",
+        },
+    ];
+}
+
+/**
+ * The join button says exactly what happens, or why it can't yet:
+ * "Join Mon to Fri from 22 Dec", "Pick at least one day", "Pick up to 2 days".
+ */
+export function joinLabel(
+    days: readonly number[],
+    startsOn: string,
+    allowance: number | null,
+): { label: string; off: boolean } {
+    if (days.length === 0) return { label: "Pick at least one day", off: true };
+    const cap = capWords(days.length, allowance);
+    if (cap?.over && allowance !== null) {
+        const fit = daysThatFit(allowance);
+        return {
+            label: `Choose up to ${fit} ${fit === 1 ? "day" : "days"}`,
+            off: true,
+        };
+    }
+    return {
+        label: `Join ${daysText(days)} from ${shortDate(startsOn)}`,
+        off: false,
+    };
+}
+
+/** What a credit says in "Pays with". */
+export function payRow(c: OfferedCredit): {
+    name: string;
+    sub: string;
+    tag: string;
+} {
+    if (c.kind === "PACK") {
+        return {
+            name: c.name,
+            sub: `${c.left} left · use by ${shortDate(c.useBy)}`,
+            tag: "1 a class",
+        };
+    }
+    const month = new Intl.DateTimeFormat("en-GB", {
+        month: "long",
+        timeZone: "UTC",
+    }).format(new Date(`${c.resetsOn}T12:00:00Z`).getTime() - 86_400_000);
+    return {
+        name: c.name,
+        sub:
+            c.left === null
+                ? `Unlimited classes · renews ${shortDate(c.resetsOn)}`
+                : `${c.allowance} classes a month · ${c.left} left in ${month}`,
+        tag: "Included",
+    };
+}
+
+/** The done screen's two lines. */
+export function doneWords(input: {
+    batch: Pick<PublicBatch, "name" | "startMinute">;
+    days: readonly number[];
+    startsOn: string;
+    joined: BatchJoined;
+    pay: OfferedCredit;
+    businessName: string;
+    zone: string;
+}): { line: string; sub: string } {
+    const { batch, joined } = input;
+    const line = `${batch.name}, ${daysText(input.days)} at ${timeText(batch.startMinute)}, from ${shortDate(input.startsOn)}.`;
+    if (joined.status === "PENDING") {
+        return {
+            line,
+            sub: `${input.businessName} confirms your place within a day.`,
+        };
+    }
+    const full = joined.full.map((at) =>
+        shortDate(todayIn(input.zone, new Date(at))),
+    );
+    const fullLine =
+        full.length > 0
+            ? ` ${full.join(", ")} ${full.length === 1 ? "is" : "are"} full. You're in every other day.`
+            : "";
+    if (input.pay.kind === "PACK") {
+        return {
+            line,
+            sub: `Your pack books your next ${input.pay.left} classes in this batch. We'll email you when one is left, so you can top up.${fullLine}`,
+        };
+    }
+    return {
+        line,
+        sub: `Every class is booked for you and paid with your membership. We'll remind you the day before each one.${fullLine}`,
+    };
+}

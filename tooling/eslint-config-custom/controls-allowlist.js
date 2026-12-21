@@ -328,6 +328,10 @@ export const RAW_ALLOWED = {
     "components/emails/look/logo-size.tsx": ["input"],
     // button: a setting's row, pressed to open its sheet (DEC-313)
     "components/bookings/check-in/settings-screen.tsx": ["button"],
+    // button: a batch's row, pressed to open its sheet (DEC-315)
+    "components/bookings/batches/batches-screen.tsx": ["button"],
+    // button: a batch's row under Each batch, pressed to open its own settings
+    "components/bookings/batches/batch-settings-screen.tsx": ["button"],
     // button: Today's "Check someone in" search row that opens the sheet (DEC-313)
     "components/bookings/check-in/today-screen.tsx": ["button"],
     // button: a person's row in the search, pressed to pick them (DEC-313)

@@ -612,6 +612,11 @@ model Organization {
   // QR check-in and visits (DEC-313).
   checkInSettings               CheckInSettings?
   visits                        Visit[]
+  // Batches (DEC-315).
+  batchSettings                 BatchSettings?
+  classBatches                  ClassBatch[]
+  batchEnrollments              BatchEnrollment[]
+  planClassAccess               PlanClassAccess[]
   whatsAppNotices               WhatsAppNotice[]
   messagingWebhookInbox         MessagingWebhookInbox[]
   // Bulk kitchen moves held on the server, then committed (round-2 B6).
@@ -5694,6 +5699,8 @@ model Contact {
 
   // Check-ins at the business (DEC-313).
   visits Visit[]
+  // The weekly batches they joined (DEC-315).
+  batchEnrollments BatchEnrollment[]
 }
 
 // Form — an org-owned enquiry form definition. Optionally bound to a Site so a
@@ -6108,6 +6115,9 @@ model Service {
   classPackServices ClassPackService[]
   // Who takes it (U3). None: the service's own weekly rules, as before.
   staffServices     StaffService[]
+  // Its weekly batches (DEC-315).
+  batches           ClassBatch[]
+  planClassAccess   PlanClassAccess[]
 
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -6155,11 +6165,17 @@ model AvailabilityRule {
   startMinute Int // minutes from local midnight (0–1439), in the Service tz
   endMinute   Int // exclusive; > startMinute
 
+  // The weekly batch this time belongs to (DEC-315). Null: a single-class
+  // time, as every rule before batches.
+  batchId String?
+  batch   ClassBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([organizationId])
   @@index([serviceId, dayOfWeek])
+  @@index([batchId])
 }
 
 // Booking — an IMMUTABLE reserved slot. `startAt`/`endAt` are absolute UTC;
@@ -6224,6 +6240,9 @@ model Booking {
   // paid with a class pack has one redemption.
   courseEnrollmentId String?
   courseEnrollment   CourseEnrollment? @relation(fields: [courseEnrollmentId], references: [id], onDelete: SetNull)
+  // A class booked for a batch's member a rolling few weeks ahead (DEC-315).
+  batchEnrollmentId  String?
+  batchEnrollment    BatchEnrollment?  @relation(fields: [batchEnrollmentId], references: [id], onDelete: SetNull)
   packRedemption     PackRedemption?
   // The check-in that marked this class Came (DEC-313).
   visit              Visit?
@@ -6325,6 +6344,7 @@ model Booking {
   // `migrate dev` as drift, and the migration it generates DROPS it.
   @@index([organizationId, outcome, endAt])
   @@index([courseEnrollmentId])
+  @@index([batchEnrollmentId])
   // One person's diary across services — the clash check and the calendar.
   @@index([staffId, startAt])
   @@index([subscriptionId])
@@ -6372,6 +6392,8 @@ model StaffMember {
   timeOff           StaffTimeOff[]
   extraHours        StaffExtraHours[]
   bookings          Booking[]
+  // The batches they coach (DEC-315).
+  batches           ClassBatch[]
   // The history lines that handed a booking from or to them (#1157).
   bookingEventsFrom BookingEvent[]           @relation("BookingEventFromStaff")
   bookingEventsTo   BookingEvent[]           @relation("BookingEventToStaff")
@@ -7776,6 +7798,13 @@ model SubscriptionPlan {
 
   // A membership's classes a month (U3). Null: as many as they like.
   classesPerMonth Int?
+
+  // Which classes the plan includes (DEC-315): NONE | ALL | CHOSEN (the
+  // classes and batches in `classAccess`), CHECKed. Null: a plan from before
+  // the setting, read as before (classes a month decide; no limit is no
+  // classes). Never backfilled without the owner's go.
+  classAccess String?
+  classAccessItems PlanClassAccess[]
 
   // GST (12 Oct 2026, as a service's): the rate the price carries and the
   // SAC code. A null rate is "not set": a registered business's plan is
@@ -9392,6 +9421,9 @@ model ClassWaitlistEntry {
   closedAt     DateTime?
   // The booking that took the place (ACCEPTED). Informational, no FK.
   bookingId    String?
+  // The batch whose member waits for this date (DEC-315): a batch date that
+  // was full. Informational, no FK.
+  batchId      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -11929,4 +11961,137 @@ model Visit {
 
   @@index([organizationId, at])
   @@index([contactId, at])
+}
+// Batches (DEC-315) ────────────────────────────────────────────────────────
+
+// A business's batch settings (DEC-312, DEC-315). No row is the Recommended
+// setup; the row is made on the first change.
+model BatchSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // ALWAYS | FEW (5 or fewer) | NEVER, CHECKed. A full batch always says Full.
+  placesLeft  String  @default("ALWAYS")
+  // Visitors who are not signed in see the single-class price.
+  dropInPrice Boolean @default(true)
+  // Members can join some of a batch's days.
+  pickDays    Boolean @default(true)
+  // Joins wait for the business's yes.
+  approval    Boolean @default(false)
+  // NEXT (a pack books the next classes while credits last) | SINGLES, CHECKed.
+  packs       String  @default("NEXT")
+  // Single classes fill places members leave free.
+  singlesFill Boolean @default(true)
+  // Free to skip a day until this many hours before: 2, 6, 12 or 24, CHECKed.
+  skipHours   Int     @default(12)
+  // Places booked ahead, in weeks: 2 or 4, CHECKed.
+  aheadWeeks  Int     @default(2)
+
+  updatedAt DateTime @updatedAt
+}
+
+// A named weekly class: one class at one time on set days (DEC-315). Its
+// times are its `AvailabilityRule`s; members join it once and the batch job
+// books their classes a rolling few weeks ahead.
+model ClassBatch {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  name        String
+  // The coach; null: the class's own.
+  staffId     String?
+  staff       StaffMember? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  // In the class's time zone, like its rules.
+  startMinute Int
+  endMinute   Int
+  // Standing places: at most the class's.
+  places      Int
+  // Drop-ins and pack holders book a date when a place is free.
+  openForSingles Boolean @default(true)
+
+  // ACTIVE | STOPPED, CHECKed. A stopped batch makes no new dates.
+  status    String    @default("ACTIVE")
+  stoppedAt DateTime?
+
+  // Its own settings (DEC-312); null: the business's.
+  placesLeft String?
+  pickDays   Boolean?
+  approval   Boolean?
+
+  rules       AvailabilityRule[]
+  enrollments BatchEnrollment[]
+  planAccess  PlanClassAccess[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([serviceId])
+}
+
+// Someone who joined a batch (DEC-315): their days and start week, and what
+// pays. The batch job turns it into real bookings.
+model BatchEnrollment {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  batchId String
+  batch   ClassBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  contactId String
+  contact   Contact @relation(fields: [contactId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  // The site account that joined. Informational, no FK.
+  customerAccountId String?
+
+  // 0 = Sunday … 6 = Saturday, a subset of the batch's.
+  days     Int[]
+  // The first day they come, in the class's time zone.
+  startsOn DateTime @db.Date
+
+  // PENDING (waits for the business's yes) | ACTIVE | WAITING (the batch was
+  // full) | ENDED, CHECKed.
+  status   String    @default("ACTIVE")
+  // Their place in the batch's line while WAITING.
+  position Int?
+  // Left or stopped: classes up to this instant stay booked.
+  endedAt  DateTime?
+  keepUntil DateTime?
+
+  // What pays: MEMBERSHIP | PACK, CHECKed, and which. Informational, no FK.
+  payWith        String
+  subscriptionId String?
+  packPurchaseId String?
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One live place per person per batch.
+  @@unique([batchId, contactId], map: "BatchEnrollment_one_live", where: raw("status <> 'ENDED'"))
+  @@index([organizationId, status])
+  @@index([batchId, status])
+  @@index([contactId])
+}
+
+// The classes and batches a CHOSEN plan includes (DEC-315): one of the two.
+model PlanClassAccess {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  planId    String
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  serviceId String?
+  service   Service?    @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  batchId   String?
+  batch     ClassBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([organizationId])
 }

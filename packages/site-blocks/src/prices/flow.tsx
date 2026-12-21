@@ -24,7 +24,12 @@ import type { PricesActions } from "./api";
  * would open, and say what the live site would take: nobody joins, nothing
  * is bought or paid.
  */
-export function useSignInFirst(actions: PricesActions | null): {
+export function useSignInFirst(
+    actions: Pick<
+        PricesActions,
+        "customer" | "signInOptions" | "signIn"
+    > | null,
+): {
     customer: SignedInCustomer | null;
     /**
      * Run `then` as the signed-in customer, signing in first if needed. On
