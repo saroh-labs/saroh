@@ -93,9 +93,35 @@ export function rankedSections(
     return { sections, notUrgent: mine.filter((r) => r.notUrgent) };
 }
 
-/** "Show 3 more · not urgent". */
-export function foldLabel(n: number): string {
-    return `Show ${n} more · not urgent`;
+/** Rows shown before the fold (four scenes: at most twelve, then "Show N more"). */
+export const SHOWN_ROWS = 12;
+
+/**
+ * The sections cut to the first `cap` rows, in rank order; `hidden` is how
+ * many urgent rows wait under the fold with the not-urgent ones. Section
+ * counts stay whole: "Today · 67" is still 67.
+ */
+export function foldSections(
+    sections: readonly RankedSection[],
+    cap = SHOWN_ROWS,
+): { shown: RankedSection[]; hidden: number } {
+    let left = cap;
+    let hidden = 0;
+    const shown: RankedSection[] = [];
+    for (const s of sections) {
+        const rows = s.rows.slice(0, Math.max(left, 0));
+        hidden += s.rows.length - rows.length;
+        left -= rows.length;
+        if (rows.length) shown.push({ ...s, rows });
+    }
+    return { shown, hidden };
+}
+
+/** "Show 3 more · not urgent", or "Show 9 more" when urgent rows wait too. */
+export function foldLabel(n: number, urgentHidden = 0): string {
+    return urgentHidden > 0
+        ? `Show ${n + urgentHidden} more`
+        : `Show ${n} more · not urgent`;
 }
 
 /** The things that need doing, and of them today's, without advice. */

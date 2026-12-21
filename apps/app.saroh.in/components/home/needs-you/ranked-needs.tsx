@@ -16,6 +16,7 @@ import { openTotal } from "@/lib/home/inline-actions";
 import { formatList, IN_PROGRESS_HREF } from "@/lib/home/needs";
 import {
     foldLabel,
+    foldSections,
     KIND_ROW,
     kindChips,
     rankedCounts,
@@ -94,6 +95,9 @@ export function RankedNeeds({
     // A kind whose rows were all done keeps "All" honest.
     const chosen = chips.some((c) => c.kind === kind) ? kind : "ALL";
     const { sections, notUrgent } = rankedSections(rows, chosen);
+    const folded = foldSections(sections);
+    const shownSections = unfolded ? sections : folded.shown;
+    const hidden = unfolded ? 0 : folded.hidden;
     const partial = unavailable.length > 0;
     const doneHere = rows
         .filter((r) => !r.notUrgent && r.id in actions.done)
@@ -287,7 +291,7 @@ export function RankedNeeds({
 
             {any ? (
                 <div className="grid overflow-hidden rounded-xl border border-border bg-card">
-                    {sections.map((s) => (
+                    {shownSections.map((s) => (
                         <div
                             key={s.when}
                             data-when={s.when}
@@ -312,7 +316,7 @@ export function RankedNeeds({
                             <DeskChequesLine cheques={cheques} />
                         </ul>
                     ) : null}
-                    {notUrgent.length > 0 && !unfolded ? (
+                    {(notUrgent.length > 0 || hidden > 0) && !unfolded ? (
                         <Button
                             type="button"
                             variant="ghost"
@@ -320,7 +324,7 @@ export function RankedNeeds({
                             onClick={() => setUnfolded(true)}
                             className="min-h-11 w-full rounded-none border-t border-border text-[13px] font-semibold text-neutral-700 dark:text-muted-foreground"
                         >
-                            {foldLabel(notUrgent.length)}
+                            {foldLabel(notUrgent.length, hidden)}
                         </Button>
                     ) : null}
                     {sections.length === 0 &&

@@ -14,7 +14,7 @@ import { openNorthwindAs } from "../fixtures/roles";
  * with its chart said in words, Owed to you (with Remind all at a desk),
  * How you were paid this week (Paid this week on a phone), and Needs you
  * as one ranked list whose chips narrow it, whose advice folds under
- * "Show N more · not urgent" and whose Call is only ever a tel: link.
+ * "Show N more" (· not urgent, when only advice waits) and whose Call is only ever a tel: link.
  *
  * Read only: nothing is pressed that writes (Remind all is looked at,
  * never pressed), so no test here owns data or needs @serial.
@@ -151,13 +151,14 @@ test.describe("Home keeps what it had and adds the money cards (DEC-306)", () =>
             await expect(list.locator("[data-kind-actions]")).toHaveCount(0);
         }
 
-        // The advice waits under the fold until asked for.
+        // The advice, and any row past the twelfth, waits under the fold
+        // until asked for.
         const fold = list.locator("[data-fold]");
         test.skip(
             (await fold.count()) === 0,
             "Northwind has nothing not urgent",
         );
-        await expect(fold).toHaveText(/^Show \d+ more · not urgent$/);
+        await expect(fold).toHaveText(/^Show \d+ more( · not urgent)?$/);
         await expect(list.locator('[data-when="notUrgent"]')).toHaveCount(0);
         await pressUntil(fold, list.locator('[data-when="notUrgent"]'));
         await expect(

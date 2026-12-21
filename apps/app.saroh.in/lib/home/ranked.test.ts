@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { INR, MONEY, ranked, ROWS } from "./cards.fixture";
 import {
     foldLabel,
+    foldSections,
     greetingSummary,
     kindChips,
     rankedCounts,
@@ -96,5 +97,35 @@ describe("the greeting's line", () => {
         expect(
             greetingSummary({ needsRanked: [ranked("x", { when: "week" })] }),
         ).toBe("1 thing needs you.");
+    });
+});
+
+describe("the fold", () => {
+    const section = (when: "today" | "week", n: number) => ({
+        when,
+        title: when,
+        things: n,
+        rows: Array.from({ length: n }, (_, i) => ({ id: `${when}${i}` })),
+    });
+
+    it("shows twelve rows in rank order and counts the urgent rest", () => {
+        const { shown, hidden } = foldSections([
+            section("today", 9),
+            section("week", 7),
+        ] as never);
+        expect(shown.map((s) => s.rows.length)).toEqual([9, 3]);
+        expect(shown[1]?.things).toBe(7);
+        expect(hidden).toBe(4);
+        expect(foldLabel(2, hidden)).toBe("Show 6 more");
+        expect(foldLabel(2)).toBe("Show 2 more · not urgent");
+    });
+
+    it("leaves out a section with no room left", () => {
+        const { shown, hidden } = foldSections([
+            section("today", 12),
+            section("week", 2),
+        ] as never);
+        expect(shown).toHaveLength(1);
+        expect(hidden).toBe(2);
     });
 });
