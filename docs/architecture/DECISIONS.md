@@ -3949,3 +3949,15 @@ yearly offer price
 - The site sign-in code keeps its rule: Saroh's fixed words while Saroh sends it, the business's own once its email service does.
 - Saroh's own emails (codes, invites, billing, notices) are drawn from the Branded emails boards EM1 to EM4: the mark sent inline, the code box, ink buttons, a details table where the board has one, and a footer saying why it came, Saroh · Help · Privacy, and "Saroh by Virashi Softwares LLP" with its registered office.
 - Not chosen: keeping most emails look-only until each kind was designed one by one.
+
+## DEC-311 A gym's setup turns on what a gym needs
+
+**Status: Accepted — 2026-12-21** · owner (20 and 21 Dec 2026) · amends DEC-130
+
+- Decision (owner): "when a gym owner signups, we turn on the required modules we should enable - for example class packs, subscriptions, products, website etc, whatever they would need, and then they can decide what to turn off"; on the proposed set, "yes, I think we should enable these modules".
+- When the type of place is Gym (trade `GYM`, DEC-216), setup's Create turns on, whatever the first goal: **Contacts, Bookings (with the gym samples, DEC-189), Payments (memberships and subscriptions), Class packs, Website, Sell (products) and Emails**, each with its defaults and no second sheet (DEC-130, DEC-212). The owner turns any of them off in Settings › Modules.
+- Left off: **Messages**, which is no use until the business connects its own WhatsApp; **Courses**, **Automations** and **Social**, extras the owner turns on later.
+- The first goal still decides where setup lands. With "Decide later", the gym's modules still turn on and setup lands on Home.
+- What isn't on offer to this business (not rolled out, not on its plan, already on, or the person can't turn it on or what it needs) is skipped without a word. A module whose defaults have a problem, or whose turn-on fails, is skipped and named once: "Sell didn't turn on. You can turn it on from Settings › Modules." It never stops the others.
+- Only Gym has a set. A salon, any other trade and no trade are unchanged.
+- Rules: `apps/app.saroh.in/lib/modules/first-goal.ts` (`GYM_BUNDLE`, `startGym`), `apps/app.saroh.in/lib/organizations/setup-steps.ts` (`tradeSent`).
