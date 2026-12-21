@@ -37,6 +37,16 @@ async function signIn(page: Page, org: string, who: Role = "owner") {
 
 const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
 
+/** Their details: under More since the page became one timeline (DEC-316). */
+async function openDetails(page: Page) {
+    await page
+        .getByRole("main")
+        .getByRole("button", { name: "More actions" })
+        .click();
+    await page.getByRole("menuitem", { name: "Details", exact: true }).click();
+    return page.getByRole("dialog", { name: "Details" });
+}
+
 /**
  * A Pulse member with an active membership, a late cancel or no-show behind
  * them, and a class to come.
@@ -161,10 +171,11 @@ test.describe("customer detail", () => {
         ])
             await expect(tab(page, name)).toBeVisible();
         await expect(tab(page, /^Membership/)).toHaveCount(0);
-        const classes = page.getByRole("region", { name: "Classes left" });
+        const details = await openDetails(page);
+        const classes = details.getByRole("region", { name: "Classes left" });
         await expect(classes).toContainText(/membership/i);
         await expect(
-            page.getByRole("region", { name: "Next booking" }),
+            details.getByRole("region", { name: "Next booking" }),
         ).toContainText("Late cancels");
 
         await page.getByRole("button", { name: "See all bookings" }).click();
@@ -250,11 +261,12 @@ test.describe("customer detail", () => {
             postalCode: "400050",
         });
         await page.goto(`/customers/${contactId}`);
+        const details = await openDetails(page);
         await expect(
-            page.getByText("No orders yet", { exact: true }),
+            details.getByText("No orders yet", { exact: true }),
         ).toBeVisible();
         await expect(
-            page.getByRole("region", { name: "Delivery address" }),
+            details.getByRole("region", { name: "Delivery address" }),
         ).toContainText(`${s} Hill Road, Mumbai 400050`);
     });
 

@@ -55,7 +55,9 @@ test.describe("one customer page", () => {
         await page.goto(`/contacts/${who.id}`);
         await expect(page.getByText("Nothing here yet")).toBeVisible();
         await page.getByRole("button", { name: "More actions" }).click();
-        await page.getByRole("menuitem", { name: "Details" }).click();
+        await page
+            .getByRole("menuitem", { name: "Details", exact: true })
+            .click();
         await expect(
             page.getByRole("dialog").getByRole("heading", { name: "Details" }),
         ).toBeVisible();

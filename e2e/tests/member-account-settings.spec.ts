@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+import { northwind } from "../fixtures/own-data";
 import { openNorthwindAs } from "../fixtures/roles";
 
 /**
@@ -12,8 +13,12 @@ import { openNorthwindAs } from "../fixtures/roles";
  * the switches; a phone has Settings and Preview tabs.
  */
 async function openMemberAccount(page: Page) {
-    await page.goto("/sites");
-    await page.getByRole("link", { name: "Member account" }).first().click();
+    // One setting for the business, under any of its sites (DEC-316).
+    const site = (
+        await northwind(page.request).get<{ id: string }[]>("/sites")
+    ).at(0);
+    expect(site, "Northwind has a site").toBeDefined();
+    await page.goto(`/sites/${site?.id}/member-account`);
     await expect(page).toHaveURL(/\/sites\/[^/]+\/member-account/);
 }
 

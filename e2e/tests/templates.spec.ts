@@ -51,8 +51,12 @@ test("/templates lists each template, and a chip narrows them", async ({
         }),
     ).toBeVisible();
     const cards = page.locator("main a[data-template]");
-    // Complete alone: the template a new site starts from (DEC-295).
-    await expect(cards).toHaveCount(1);
+    // Complete and the five gym looks: the templates a new site starts from
+    // (DEC-295, DEC-317).
+    await expect(cards).toHaveCount(6);
+    await expect(
+        page.locator('main a[data-template="ironworks"]'),
+    ).toHaveAttribute("href", "/templates/ironworks");
     await expect(
         page.locator('main a[data-template="complete"]'),
     ).toHaveAttribute("href", "/templates/complete");

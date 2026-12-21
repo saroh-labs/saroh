@@ -92,7 +92,9 @@ test.describe("the person page", () => {
         await page.goto(`/contacts/${who.id}`);
         // DEC-316: the details moved behind More into one sheet.
         await page.getByRole("button", { name: "More actions" }).click();
-        await page.getByRole("menuitem", { name: "Details" }).click();
+        await page
+            .getByRole("menuitem", { name: "Details", exact: true })
+            .click();
         await expect(
             page.getByRole("dialog").getByRole("region", { name: "Details" }),
         ).toContainText(company);

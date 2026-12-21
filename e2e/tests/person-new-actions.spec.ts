@@ -30,20 +30,14 @@ const start = (page: Page, name: string) =>
     page.getByRole("main").getByRole("link", { name, exact: true });
 
 test.describe("new order and new booking from the person", () => {
-    test("New order opens the sheet with them chosen", async ({
-        page,
-    }, testInfo) => {
-        await signIn(page, NORTHWIND);
-        const s = stamp(testInfo);
-        const who = await makeContact(page.request, {
-            firstName: "Order",
-            lastName: s,
-            email: `order-${s}@example.com`,
-        });
-
-        await page.goto(`/contacts/${who.id}`);
+    test("New order opens the sheet with them chosen", async ({ page }) => {
+        // A shop's page offers New order; a business that books offers Book
+        // in its place (DEC-316, FD-VG9-1A). Rye only sells: Priya is read,
+        // the sheet opened and closed, nothing placed.
+        await signIn(page, RYE);
+        await page.goto(`/contacts/${PRIYA}`);
         await expect(
-            page.getByRole("heading", { level: 1, name: who.name }),
+            page.getByRole("heading", { level: 1, name: "Priya Raman" }),
         ).toBeVisible();
         // On a phone the header's buttons wrap; nothing scrolls sideways.
         expect(
@@ -54,17 +48,16 @@ test.describe("new order and new booking from the person", () => {
 
         await start(page, "New order").click();
         await expect(page).toHaveURL(
-            new RegExp(`/commerce/orders\\?new=1&contactId=${who.id}$`),
+            new RegExp(`/commerce/orders\\?new=1&contactId=${PRIYA}$`),
         );
         const sheet = page.getByRole("dialog", { name: "New order" });
         await expect(sheet).toBeVisible();
         // Picked already: their card and its Change, not the search.
         await expect(
             sheet.getByRole("button", {
-                name: `Change the customer, now ${who.name}`,
+                name: "Change the customer, now Priya Raman",
             }),
         ).toBeVisible();
-        await expect(sheet.getByText(`order-${s}@example.com`)).toBeVisible();
 
         // Untouched, so it closes without asking, and the list keeps its
         // own address — a reload doesn't open it again.
@@ -85,7 +78,8 @@ test.describe("new order and new booking from the person", () => {
         });
 
         await page.goto(`/contacts/${who.id}`);
-        await start(page, "New booking").click();
+        // A business that books says Book (DEC-316, FD-VG9-1A).
+        await start(page, "Book").click();
         await expect(page).toHaveURL(
             new RegExp(`/bookings\\?new=1&contactId=${who.id}$`),
         );
