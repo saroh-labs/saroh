@@ -1228,15 +1228,16 @@ describe("draft states (waiting → saving → done | failed; expired, refused)"
         const id = card?.draftId ?? "";
         const run = jest.spyOn(registry, "callInProcess");
         const first = await drafts.confirm(owner, id, {});
+        // An add's card keeps its own receipt ("Added · …"); the words go to
+        // the model.
         expect(first).toMatchObject({
             outcome: "added",
-            card: {
-                status: "confirmed",
-                outcome: { words: "Added Seeded loaf." },
-            },
+            words: "Added Seeded loaf.",
+            card: { status: "confirmed", outcome: null },
         });
         const again = await drafts.confirm(owner, id, {});
-        expect(again.card.outcome).toEqual(first.card.outcome);
+        expect(again.words).toContain("Added Seeded loaf.");
+        expect(again.card.status).toBe("confirmed");
         expect(run).toHaveBeenCalledTimes(1);
         expect((await rowOf(id)).status).toBe("CONFIRMED");
         // A reload draws the card as it stands.
@@ -1246,7 +1247,7 @@ describe("draft states (waiting → saving → done | failed; expired, refused)"
         );
         expect(shown.get(id)).toMatchObject({
             status: "confirmed",
-            outcome: { words: "Added Seeded loaf." },
+            targetName: "Seeded loaf",
         });
     });
 

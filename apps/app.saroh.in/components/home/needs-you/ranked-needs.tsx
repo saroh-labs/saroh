@@ -332,12 +332,12 @@ export function RankedNeeds({
                     {sections.length === 0 &&
                     !(cheques && showsCheques) &&
                     notUrgent.length === 0 ? (
-                        <p
-                            data-ph-unmask=""
-                            className="px-4 py-3.5 text-sm text-muted-foreground"
-                        >
-                            Nothing of this kind needs you.
-                        </p>
+                        <div data-ph-unmask="" className="px-4 py-3.5">
+                            <EmptyState
+                                size="inline"
+                                title="Nothing of this kind needs you"
+                            />
+                        </div>
                     ) : null}
                 </div>
             ) : null}

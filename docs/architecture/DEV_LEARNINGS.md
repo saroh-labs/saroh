@@ -7996,3 +7996,17 @@ says the same.
 **Rule**: a card's words after a write come from that write's result, never
 from fixed words. `actions.tools.spec.ts` fails a board action whose result
 carries a count, a link or a send's status without an `outcome`.
+
+## 2026-12-21: A failed draft broke a check the integration suite never had
+
+**Symptom** (`pnpm prepush --all`, int-rls): every draft whose write failed
+threw `AskAiDraft_refusal_check` instead of ending FAILED, so Confirm answered
+a 500. The plain `int` run and the unit's own DB specs passed.
+**Cause**: the FAILED write set `refusal: "other"`, but the migration's check
+says `refusal` is set exactly when the status is REFUSED. The integration suite
+builds its schema with `prisma db push`, which has no CHECK constraints; only
+the int-rls run (built from the migrations) has them.
+**Fix**: FAILED writes `refusal: null` (`ai/drafts/drafts.service.ts`).
+**Rule**: a change to a model with CHECK constraints in its migration is proven
+only by the int-rls run (`pnpm prepush --all`), not by a DB spec run by hand.
+Read the model's `CHECK` lines before writing a new status.

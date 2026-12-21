@@ -485,7 +485,10 @@ export class DraftsService {
             status: "confirmed",
             targetId: madeId ?? null,
             targetName,
-            outcome: outcomeOf({ words }),
+            // No outcome: an add or an edit did what its card says, and the
+            // card's own receipt ("Added · …") says it. Outcomes are for writes
+            // that report what they did (counts, a link).
+            outcome: null,
         };
         return this.finish(
             row,
@@ -1187,7 +1190,7 @@ export class DraftsService {
                 data: {
                     status: "FAILED",
                     canRetry,
-                    refusal: "other",
+                    refusal: null, // set only on REFUSED (AskAiDraft_refusal_check)
                     ...sealed(row, { ...kept, card, result: answer }),
                 },
             }),
@@ -1237,7 +1240,7 @@ export class DraftsService {
                     data: {
                         status: "FAILED",
                         canRetry: false,
-                        refusal: "other",
+                        refusal: null, // set only on REFUSED (AskAiDraft_refusal_check)
                         ...sealed(row, { ...kept, card, result: answer }),
                     },
                 }),
