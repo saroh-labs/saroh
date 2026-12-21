@@ -37,6 +37,7 @@ import {
     siteFromTemplateHandler,
     siteTools,
 } from "./site.tools";
+import { IMAGES_PER_LIST } from "./template-previews";
 
 const tag = `${process.pid}x${Date.now() % 100000}`;
 let seq = 0;
@@ -956,7 +957,7 @@ describe("MCP website tools (U11)", () => {
         template_choice: boolean;
     };
 
-    it("lists Complete only, for a salon too: the others are hidden for new sites (DEC-295)", async () => {
+    it("lists Complete and the gym looks, for a salon too: the others are hidden for new sites (DEC-295, DEC-317)", async () => {
         const { org, as } = await connect();
         await prisma.organization.update({
             where: { id: org.id },
@@ -968,7 +969,14 @@ describe("MCP website tools (U11)", () => {
         expect(listed.isError).toBeFalsy();
         const body = data<Listed>(listed);
         expect(body).toMatchObject({ trade: "salon", template_choice: true });
-        expect(body.templates.map((t) => t.template_id)).toEqual(["complete"]);
+        expect(body.templates.map((t) => t.template_id)).toEqual([
+            "complete",
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
         expect(body.templates[0].suggested).toBe(true);
         expect(textOf(listed)).not.toContain("template_id salon");
         expect(textOf(listed)).not.toContain("aren't chosen yet");
@@ -989,7 +997,8 @@ describe("MCP website tools (U11)", () => {
             });
             await templateChoice(org.id, true);
             const listed = await call(as, "list_templates", {});
-            const complete = data<Listed>(listed).templates[0];
+            const templates = data<Listed>(listed).templates;
+            const complete = templates[0];
             const preview = new URL(complete.preview_url ?? "");
             expect(preview.pathname).toBe(`/open/${org.id}`);
             expect(preview.searchParams.get("to")).toBe(
@@ -1000,7 +1009,12 @@ describe("MCP website tools (U11)", () => {
             const images = (
                 listed.content as { type: string; mimeType?: string }[]
             ).filter((c) => c.type === "image");
-            expect(images).toHaveLength(complete.picture_url ? 1 : 0);
+            expect(images).toHaveLength(
+                Math.min(
+                    IMAGES_PER_LIST,
+                    templates.filter((t) => t.picture_url).length,
+                ),
+            );
             // The pages a site starts with, its added Contact page among them.
             expect(complete.pages).toEqual(
                 expect.arrayContaining(["Home", "Contact"]),

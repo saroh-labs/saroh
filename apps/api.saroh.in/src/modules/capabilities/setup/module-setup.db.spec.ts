@@ -1334,17 +1334,25 @@ describe("Website starts from the kind's template (DEC-070, K15)", () => {
         expect((await setup.defaults(ctx, "WEBSITE")).template).toBeUndefined();
     });
 
-    it("offers the catalogue to choose from instead, with the kind (U12): Complete only (DEC-295)", async () => {
+    it("offers the catalogue to choose from instead, with the kind (U12): Complete and the gym looks (DEC-295, DEC-317)", async () => {
         const ctx = await business("Asha Rao", "WORK");
         const read = await setup.defaults(ctx, "WEBSITE");
         expect(read.kind).toBe("WORK");
         // The whole catalogue entry (DEC-216): pictures and colourways too.
-        expect(read.templates).toEqual([
+        expect(read.templates?.[0]).toEqual(
             expect.objectContaining({
                 id: "complete",
                 name: "Complete",
                 colourways: expect.any(Array),
             }),
+        );
+        expect(read.templates?.map((t) => t.id)).toEqual([
+            "complete",
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
         ]);
     });
 

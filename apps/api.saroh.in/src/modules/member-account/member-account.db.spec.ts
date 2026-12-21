@@ -69,6 +69,8 @@ beforeAll(async () => {
             organizationId: org.id,
             contactId: contact.id,
             email: `kabir-${tag}@example.com`,
+            // A verified email, as the migrated schema's CHECK asks.
+            emailVerifiedAt: new Date(),
         },
     });
     member = {
