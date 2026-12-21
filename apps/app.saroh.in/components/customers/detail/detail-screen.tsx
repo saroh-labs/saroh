@@ -1,10 +1,18 @@
 "use client";
 
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from "@saroh/ui/sheet";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { withPersonTabs } from "@/lib/contacts/person";
+import { isRemovedContact } from "@/lib/crm/format";
 import {
     restoreOffersAction,
     stopOffersAction,
@@ -62,6 +70,8 @@ import { Overview } from "./overview";
 import type { PackSale } from "./packs-tab";
 import { useCustomerPacks } from "./packs-tab";
 import { Failed } from "./parts";
+import type { PersonActs } from "./person-all";
+import { PersonActions, PersonAll } from "./person-all";
 import { ReviewsTab } from "./reviews-tab";
 
 /**
@@ -107,6 +117,9 @@ export function CustomerDetailScreen({
     canRecordPayment = false,
     starts = [],
     dataRequest = null,
+    visitsOn = false,
+    canCheckIn = false,
+    canSubs = false,
 }: {
     d: CustomerDetail;
     initialTab: TabKey;
@@ -167,6 +180,12 @@ export function CustomerDetailScreen({
      * page's one banner while it is open, the other notes left out.
      */
     dataRequest?: DataRequestRow | null;
+    /** Check-in's visits are read here: Bookings on, the viewer reads it. */
+    visitsOn?: boolean;
+    /** Check in from the page (DEC-313): the viewer marks people present. */
+    canCheckIn?: boolean;
+    /** `subscription:write`: Pause and Resume on the membership card. */
+    canSubs?: boolean;
 }) {
     const { orgId, saved } = useCustomerSave();
     const now = new Date(nowIso);
@@ -175,6 +194,8 @@ export function CustomerDetailScreen({
     const [tab, setTab] = useState<TabKey>(initialTab);
     const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
     const [stopping, setStopping] = useState(false);
+    const [details, setDetails] = useState(false);
+    const noteRef = useRef<HTMLTextAreaElement>(null);
     const attention = useAttention({
         contactId: d.contact.id,
         attention: d.attention,
@@ -325,37 +346,76 @@ export function CustomerDetailScreen({
                 );
             default:
                 return (
-                    <>
-                        <Overview
-                            d={d}
-                            attention={
-                                d.attention !== undefined ? (
-                                    <AttentionCard
-                                        state={attention}
-                                        canWrite={canWrite}
-                                        userId={userId}
-                                        timeZone={d.timezone}
-                                        now={now}
-                                    />
-                                ) : null
-                            }
-                            now={now}
-                            canStop={canStopOffers(d.consent)}
-                            stopping={stopping}
-                            canConsent={canConsent}
-                            onStop={() => void stop()}
-                            onOrders={(f) => {
-                                setOrderFilter(f);
-                                go("ord");
-                            }}
-                            onBookings={() => go("bk")}
-                            onSellPack={packs.onSell}
-                        />
-                        {overviewExtra}
-                    </>
+                    <PersonAll
+                        d={d}
+                        acts={personActs}
+                        visitsOn={visitsOn}
+                        canWrite={canWrite}
+                        removed={removed}
+                        noteRef={noteRef}
+                        first={first}
+                        now={now}
+                        attention={
+                            d.attention !== undefined ? (
+                                <AttentionCard
+                                    state={attention}
+                                    canWrite={canWrite}
+                                    userId={userId}
+                                    timeZone={d.timezone}
+                                    now={now}
+                                />
+                            ) : null
+                        }
+                    />
                 );
         }
     };
+
+    const removed = isRemovedContact(d.contact);
+    const personActs: PersonActs = {
+        bookHref: starts.find((x) => x.label === "New booking")?.href ?? null,
+        orderHref: starts.find((x) => x.label === "New order")?.href ?? null,
+        canPay: canRecordPayment,
+        canSubs,
+        canCheckIn,
+        onMessage: tabs.some((t) => t.key === "msg") ? () => go("msg") : null,
+        sellMembership: actions.sub ?? null,
+        onSellPack: packs.onSell ?? null,
+    };
+    // Everything the Overview held — delivery, offers and news, what they
+    // usually buy, company and where they came from — in one sheet (VG9-1A).
+    const detailsSheet = (
+        <Sheet open={details} onOpenChange={setDetails}>
+            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+                <SheetHeader>
+                    <SheetTitle>Details</SheetTitle>
+                    <SheetDescription>{name}</SheetDescription>
+                </SheetHeader>
+                <div className="px-4 pb-6">
+                    <Overview
+                        d={d}
+                        attention={null}
+                        now={now}
+                        canStop={canStopOffers(d.consent)}
+                        stopping={stopping}
+                        canConsent={canConsent}
+                        onStop={() => void stop()}
+                        onOrders={(f) => {
+                            setOrderFilter(f);
+                            setDetails(false);
+                            go("ord");
+                        }}
+                        onBookings={() => {
+                            setDetails(false);
+                            go("bk");
+                        }}
+                        onSellPack={packs.onSell}
+                    />
+                    {overviewExtra}
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
 
     return (
         <>
@@ -377,15 +437,25 @@ export function CustomerDetailScreen({
                     }
                     attention={<HeaderAttention state={attention} />}
                     canEdit={canWrite}
-                    canMore={canWrite || canMerge || canRemove}
+                    // Details is for everyone; the rest say why they're off.
+                    canMore
                     onEdit={more.edit}
-                    menu={more.menu}
-                    starts={starts}
+                    menu={[
+                        { label: "Details", go: () => setDetails(true) },
+                        ...more.menu,
+                    ]}
+                    starts={[]}
                     unnamed={
                         !d.contact.firstName?.trim() &&
                         !d.contact.lastName?.trim()
                     }
                     lead={<LeadLine d={d} now={now} />}
+                />
+                <PersonActions
+                    d={d}
+                    acts={personActs}
+                    removed={removed}
+                    noteRef={noteRef}
                 />
                 {dataRequest ? (
                     <RequestBanner
@@ -445,6 +515,7 @@ export function CustomerDetailScreen({
                 {panel()}
             </div>
 
+            {detailsSheet}
             {more.dialogs}
             {packs.dialogs}
             {canWrite ? (

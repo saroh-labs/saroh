@@ -213,7 +213,11 @@ export class CustomerWorkspaceService {
         return { contactId: link?.contactId ?? null };
     }
 
-    /** A chronological, module-gated activity timeline for one Contact. */
+    /**
+     * The links, merges and edits on one Contact, module-gated. The page's
+     * timeline is `contact-timeline.service.ts` (DEC-316); this read model
+     * is kept for the merge and link checks that ask it.
+     */
     async timeline(
         ctx: OrganizationContext,
         contactId: string,

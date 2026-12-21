@@ -334,8 +334,9 @@ export const RAW_ALLOWED = {
     "components/bookings/batches/batch-settings-screen.tsx": ["button"],
     // button: Today's "Check someone in" search row that opens the sheet (DEC-313)
     "components/bookings/check-in/today-screen.tsx": ["button"],
-    // button: a person's row in the search, pressed to pick them (DEC-313)
-    "components/bookings/check-in/check-someone-in.tsx": ["button"],
+    // button: a person's row in the name-or-phone search, pressed to pick
+    // them (DEC-313; Check someone in and Link to a customer, DEC-316)
+    "components/customers/person-search.tsx": ["button"],
     // button: a conversation row in the Messages inbox, pressed to open it (WA2)
     "components/messages/inbox/inbox-screen.tsx": ["button"],
     // button: a block's name tag on the canvas

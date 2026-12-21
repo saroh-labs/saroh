@@ -73,6 +73,8 @@ export function invoicesDueWhere(
 export async function readInvoicesDue(
     ctx: Ctx,
     now: Date,
+    /** The business shows Pay on a due invoice (DEC-316); off, "direct". */
+    payShown = true,
 ): Promise<AccountInvoiceDue[]> {
     const rows = await prisma.invoice.findMany({
         where: invoicesDueWhere(ctx),
@@ -118,7 +120,11 @@ export async function readInvoicesDue(
     return rows.map((row) =>
         invoiceDueView(
             row,
-            charging.has(row.id) ? "charging" : online ? "online" : "direct",
+            charging.has(row.id)
+                ? "charging"
+                : online && payShown
+                  ? "online"
+                  : "direct",
             now,
         ),
     );
@@ -294,6 +300,8 @@ export async function readLinkPending(ctx: Ctx): Promise<boolean> {
 export async function readChanges(
     ctx: Ctx,
     since: Date | null,
+    /** The business shows invoices to members (DEC-316). */
+    invoicesShown = true,
 ): Promise<AccountChange[]> {
     if (!since) return [];
     const { organizationId, contactId } = ctx;
@@ -423,7 +431,11 @@ export async function readChanges(
         }
     }
 
-    for (const invoice of invoices) changes.push(invoiceChangeView(invoice));
+    if (invoicesShown) {
+        for (const invoice of invoices) {
+            changes.push(invoiceChangeView(invoice));
+        }
+    }
 
     return latestChanges(changes);
 }

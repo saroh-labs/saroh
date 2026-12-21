@@ -449,6 +449,7 @@ export type {
     AccountThread,
     AccountTrackStep,
     AccountView,
+    AccountVisits,
 } from "./account/model";
 export { orderAgainPick } from "./account/order-again-pick";
 export type { OrderAgainPick } from "./account/order-again-pick";

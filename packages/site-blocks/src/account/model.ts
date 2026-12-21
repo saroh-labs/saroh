@@ -281,6 +281,20 @@ export interface AccountHome {
      * waiting for that.
      */
     linkPending?: boolean;
+    /**
+     * Their check-ins (DEC-316): null when the business doesn't show
+     * visits; absent from an API before it.
+     */
+    visits?: Block<AccountVisits> | null;
+}
+
+/** A member's own visits (DEC-313, DEC-316), as the API sends them. */
+export interface AccountVisits {
+    /** Check-ins in the last 30 days. */
+    last30: number;
+    /** Every check-in from the last 3 months, newest first (ISO). */
+    visits: string[];
+    timezone: string;
 }
 
 export interface AccountReceipt {

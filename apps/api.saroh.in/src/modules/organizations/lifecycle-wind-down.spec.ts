@@ -81,6 +81,8 @@ const CASES = [
             "recordDifference",
             "changeFulfilment",
             "cancel",
+            // Putting an order already taken on the right person (DEC-316).
+            "linkCustomer",
         ],
         refused: ["edit"],
     },

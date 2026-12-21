@@ -3,11 +3,13 @@ import "server-only";
 import { cache } from "react";
 
 import { listContacts } from "@/lib/contacts/service";
+import type { ContactTimeline } from "@/lib/customer-workspace/contact-timeline";
 import { listDataRequests } from "@/lib/customer-workspace/data-requests";
 import { openRequestFor } from "@/lib/customer-workspace/data-requests-view";
 import { getCustomerDetail } from "@/lib/customer-workspace/detail";
 import type { Suggestion } from "@/lib/customer-workspace/service";
 import {
+    getContactTimeline,
     getCustomerConsents,
     getCustomerMessages,
     getSuggestions,
@@ -38,6 +40,7 @@ import type {
     CustomerRequestsView,
     CustomersAsk,
     CustomersListView,
+    CustomerTimelineAsk,
     CustomerView,
 } from "./queries";
 import {
@@ -46,6 +49,7 @@ import {
     customerRead,
     customerRequestsRead,
     customersListRead,
+    customerTimelineRead,
 } from "./queries";
 
 /**
@@ -182,6 +186,14 @@ export const customerMessagesServer: ServerRead<
 > = {
     read: customerMessagesRead,
     service: ({ customerId, ...ask }) => getCustomerMessages(customerId, ask),
+};
+
+export const customerTimelineServer: ServerRead<
+    CustomerTimelineAsk,
+    ContactTimeline
+> = {
+    read: customerTimelineRead,
+    service: ({ customerId, ...ask }) => getContactTimeline(customerId, ask),
 };
 
 export const customerConsentsServer: ServerRead<

@@ -74,7 +74,7 @@ test.describe("the person page", () => {
         await expect(tab(page, /^Notes/)).toBeVisible();
     });
 
-    test("what the contact page kept sits on Overview", async ({
+    test("what the contact page kept sits under More, Details", async ({
         page,
     }, testInfo) => {
         await signIn(page, NORTHWIND);
@@ -90,8 +90,11 @@ test.describe("the person page", () => {
         });
 
         await page.goto(`/contacts/${who.id}`);
+        // DEC-316: the details moved behind More into one sheet.
+        await page.getByRole("button", { name: "More actions" }).click();
+        await page.getByRole("menuitem", { name: "Details" }).click();
         await expect(
-            page.getByRole("region", { name: "Details" }),
+            page.getByRole("dialog").getByRole("region", { name: "Details" }),
         ).toContainText(company);
     });
 

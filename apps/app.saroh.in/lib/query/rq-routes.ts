@@ -109,6 +109,7 @@ export const RQ_ROUTES: readonly string[] = [
     "/sites/[siteId]/forms/[formId]",
     "/sites/[siteId]/reach/links",
     "/sites/[siteId]/look",
+    "/sites/[siteId]/member-account",
     "/sites/[siteId]/versions",
     "/sites/[siteId]/versions/[publicationId]",
     "/sites/[siteId]/releases/[releaseId]",
@@ -149,6 +150,7 @@ export const RQ_DOMAINS: readonly string[] = [
     "qr",
     "services",
     "sites",
+    "member-account",
 ];
 
 /** Whether `pathname` is one of {@link RQ_ROUTES}. */

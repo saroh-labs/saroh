@@ -100,6 +100,47 @@ export async function contactByPhone(
     return rows[0]?.id ?? null;
 }
 
+/** A contact with the phone being matched (DEC-316). */
+export interface PhoneHolder {
+    id: string;
+    /**
+     * They sign in on the business's site and their account hasn't proved
+     * this phone: a phone typed at a checkout is proven by nothing, so a
+     * link would put a stranger's order in their account (duplicates.ts).
+     */
+    guarded: boolean;
+}
+
+/**
+ * Up to two of the business's live contacts with this phone, oldest first:
+ * enough to tell "exactly one" from "several" (DEC-316). Never one removed
+ * for privacy (C11) nor a merge's tombstone (C9). Each is held FOR SHARE
+ * against a merge until the transaction ends, as `resolveContact` holds.
+ */
+export async function contactsWithPhone(
+    tx: Tx,
+    organizationId: string,
+    key: string,
+): Promise<PhoneHolder[]> {
+    return tx.$queryRaw<PhoneHolder[]>(Prisma.sql`
+        SELECT c.id, EXISTS (
+            SELECT 1 FROM "CustomerAccount" a
+            WHERE a."contactId" = c.id
+              AND a.status IN ('ACTIVE', 'BLOCKED')
+              AND (a."phoneVerifiedAt" IS NULL
+                   OR ${phoneOf(`a."phoneE164"`)} <> ${key})
+        ) AS guarded
+        FROM "Contact" c
+        WHERE c."organizationId" = ${organizationId}
+          AND c."removedAt" IS NULL
+          AND c."mergedIntoId" IS NULL
+          AND lower(c.email) NOT LIKE '%@removed.invalid'
+          AND ${phoneOf(`c."phone"`)} = ${key}
+        ORDER BY c."createdAt" ASC, c.id ASC
+        LIMIT 2
+        FOR SHARE OF c`);
+}
+
 /**
  * The storefront's customer with this phone, oldest first. Never one whose
  * details were removed (its placeholder email) or one linked to a contact

@@ -7,8 +7,10 @@ import { isReservedContactEmail } from "../contacts/contact-email";
  * order's customer helper (B13) all import it, and none keeps its own
  * normaliser.
  *
- * Saroh only suggests; it never merges or links on its own. A pair is made on
- * an exact normalised email or phone, never on a name.
+ * Saroh never merges on its own, and pairs on an exact normalised email or
+ * phone, never on a name. Linking a store customer to a contact on these
+ * same rules is DEC-316's (`link-store-customer.ts`); what is left after it
+ * is suggested here.
  *
  * - **Email.** Lower-cased and trimmed. A reserved placeholder
  *   (`contacts/contact-email.ts`: a site account's separate contact, a

@@ -1,4 +1,5 @@
 import {
+    ConflictException,
     ForbiddenException,
     Inject,
     Injectable,
@@ -28,6 +29,7 @@ import type { CustomerScope } from "../subscriptions/subscriptions.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { membershipMonth } from "./account-home-reads";
 import { block } from "./account-home.service";
+import { PAY_DIRECT } from "./account-invoices.controller";
 import type {
     AccountPack,
     AccountPlanChange,
@@ -39,6 +41,7 @@ import {
     planMessages,
     subscriptionView,
 } from "./customer-view";
+import { memberShows } from "./member-account-settings";
 
 /**
  * The account's Plan tab (round-2 plan A, A8; ADR-011): the member's plans
@@ -96,10 +99,21 @@ export class AccountPlanService {
         member: CustomerScope,
         now: Date = new Date(),
     ): Promise<AccountPlanTab> {
-        const pausing = await membersCanPause(member.organizationId);
+        const [pausing, shows] = await Promise.all([
+            membersCanPause(member.organizationId),
+            // What the business shows its members (DEC-316).
+            memberShows(prisma, member.organizationId),
+        ]);
+        const none = Promise.resolve({ ok: true as const, value: [] });
         const [subscriptions, packs] = await Promise.all([
-            block("plan-subscriptions", () => this.plans(member, pausing, now)),
-            block("plan-packs", () => this.packs(member, now)),
+            shows.membership
+                ? block("plan-subscriptions", () =>
+                      this.plans(member, pausing, now, shows.payOnline),
+                  )
+                : none,
+            shows.packs
+                ? block("plan-packs", () => this.packs(member, now))
+                : none,
         ]);
         const autopayMethods = await this.autopayMethods(member, subscriptions);
         return {
@@ -155,6 +169,7 @@ export class AccountPlanService {
         member: CustomerScope,
         pausing: boolean,
         now: Date,
+        payShown: boolean,
     ): Promise<AccountSubscription[]> {
         const { organizationId, contactId } = member;
         const [rows, online] = await Promise.all([
@@ -189,7 +204,9 @@ export class AccountPlanService {
                     },
                 },
             }),
-            takesPaymentOnline(prisma, organizationId),
+            payShown
+                ? takesPaymentOnline(prisma, organizationId)
+                : Promise.resolve(false),
         ]);
         const charging = await subscriptionChargesUnderWay(
             prisma,
@@ -318,6 +335,7 @@ export class AccountPlanService {
         id: string,
         weeks: PauseWeeks,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         if (!(await membersCanPause(member.organizationId))) {
             // Found first, so another person's plan stays a 404 either way.
             await this.own(member, id);
@@ -341,6 +359,7 @@ export class AccountPlanService {
         member: CustomerScope,
         id: string,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         const done = await this.subscriptions.resumeForCustomer(member, id);
         return this.changed(
             member,
@@ -353,6 +372,7 @@ export class AccountPlanService {
         member: CustomerScope,
         id: string,
     ): Promise<AccountPlanChange> {
+        await this.membershipShown(member);
         const done = await this.subscriptions.cancelForCustomer(member, id);
         return this.changed(
             member,
@@ -365,6 +385,8 @@ export class AccountPlanService {
      * now, so the member never sees an old one. The site sends them to it.
      */
     async payLink(member: CustomerScope, id: string): Promise<{ url: string }> {
+        const shows = await this.membershipShown(member);
+        if (!shows.payOnline) throw new ConflictException(PAY_DIRECT);
         const { token } = await this.subscriptions.payLinkForCustomer(
             member,
             id,
@@ -378,6 +400,18 @@ export class AccountPlanService {
         message: string,
     ): Promise<AccountPlanChange> {
         return { message, tab: await this.tab(member) };
+    }
+
+    /**
+     * A plan hidden from members (DEC-316) isn't there to change from the
+     * account: a 404, as another person's is.
+     */
+    private async membershipShown(member: CustomerScope) {
+        const shows = await memberShows(prisma, member.organizationId);
+        if (!shows.membership) {
+            throw new NotFoundException("Subscription not found");
+        }
+        return shows;
     }
 
     /** The member's own subscription, or a 404 as the service's lock says. */

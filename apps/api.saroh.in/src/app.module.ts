@@ -44,6 +44,7 @@ import { LeadsModule } from "./modules/leads/leads.module";
 import { LinkPreviewModule } from "./modules/link-preview/link-preview.module";
 import { McpModule } from "./modules/mcp/mcp.module";
 import { MediaModule } from "./modules/media/media.module";
+import { MemberAccountModule } from "./modules/member-account/member-account.module";
 import { MembersModule } from "./modules/members/members.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OrdersModule } from "./modules/orders/orders.module";
@@ -138,6 +139,7 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module";
         CheckInModule,
         // Batches, and memberships that include classes (DEC-315).
         BatchesModule,
+        MemberAccountModule,
         MessagesModule,
         CategoriesModule,
         CollectionsModule,

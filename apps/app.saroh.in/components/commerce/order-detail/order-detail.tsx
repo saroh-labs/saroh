@@ -56,6 +56,7 @@ import {
 import { CustomerCard } from "./customer-card";
 import { HoldCard } from "./hold-card";
 import { AllergyBanner, OrderItems } from "./items";
+import { LinkCustomer } from "./link-customer";
 import { OrderHeading } from "./order-header";
 import type { PillTone } from "./parts";
 import { KitchenStepper } from "./stepper";
@@ -566,6 +567,17 @@ export function OrderDetail({
                                 orderNote={order.notes}
                             />
                         )}
+                        {(
+                            order.customer
+                                ? !order.customer.contactId
+                                : order.walkIn
+                        ) ? (
+                            <LinkCustomer
+                                orderId={order.id}
+                                canEdit={can.edit}
+                                canSearch={can.contact ?? true}
+                            />
+                        ) : null}
                         {money ? (
                             <MoneyCard
                                 money={money}

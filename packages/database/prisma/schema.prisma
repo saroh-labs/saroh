@@ -13,9 +13,9 @@ generator client {
   previewFeatures = ["partialIndexes"]
 }
 
-// ============================================================================
+// =====================================================================}
 // USERS & AUTHENTICATION
-// ============================================================================
+// =====================================================================}
 
 // Global users (can own multiple stores)
 
@@ -611,6 +611,8 @@ model Organization {
   messagesSettings              MessagesSettings?
   // QR check-in and visits (DEC-313).
   checkInSettings               CheckInSettings?
+  // What members see in their account on the business's site (DEC-316).
+  memberAccountSettings         MemberAccountSettings?
   visits                        Visit[]
   // Batches (DEC-315).
   batchSettings                 BatchSettings?
@@ -1016,7 +1018,7 @@ model OrganizationInvitation {
   @@index([staffId])
 }
 
-// ============================================================================
+// =====================================================================}
 /// Which media bucket a stored file is in (owner, 22 Nov 2026).
 enum MediaBucket {
   /// The environment's main bucket (`R2_BUCKET`).
@@ -1120,9 +1122,9 @@ model DataExport {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // STORE (Multi-Tenant Root)
-// ============================================================================
+// =====================================================================}
 
 model Store {
   id String @id @default(cuid())
@@ -1265,9 +1267,9 @@ model StoreInvitation {
   @@index([token])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: PRODUCTS
-// ============================================================================
+// =====================================================================}
 
 // A product in the business's catalogue (#510, ADR-010). Storefronts sell it
 // through a ProductListing and count it in StockLevel.
@@ -1984,9 +1986,9 @@ model StockWatch {
   @@index([variantId])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: CUSTOMERS & CARTS
-// ============================================================================
+// =====================================================================}
 
 // Customers are store-specific
 // Email is unique PER STORE, not globally
@@ -2048,9 +2050,9 @@ model Cart {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // E-COMMERCE: ORDERS
-// ============================================================================
+// =====================================================================}
 
 // A stock check someone has looked at and resolved (#514). The checks
 // themselves are computed when read (GET organizations/:org/stock/checks):
@@ -2427,9 +2429,9 @@ model OrderEvent {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // PAYMENTS & TRANSACTIONS
-// ============================================================================
+// =====================================================================}
 
 enum PaymentProvider {
   STRIPE
@@ -2506,9 +2508,9 @@ model Refund {
   createdAt DateTime @default(now())
 }
 
-// ============================================================================
+// =====================================================================}
 // BLOGS
-// ============================================================================
+// =====================================================================}
 
 // A post belongs to the SITE it is published on (ADR-004, #209).
 //
@@ -2665,9 +2667,9 @@ model Comment {
   @@index([postId])
 }
 
-// ============================================================================
+// =====================================================================}
 // INTEGRATIONS & SECRETS
-// ============================================================================
+// =====================================================================}
 
 model IntegrationSecret {
   id      String @id @default(cuid())
@@ -2684,9 +2686,9 @@ model IntegrationSecret {
   @@index([storeId])
 }
 
-// ============================================================================
+// =====================================================================}
 // STORE SETTINGS & FEATURES
-// ============================================================================
+// =====================================================================}
 
 model StoreSettings {
   id      String @id @default(cuid())
@@ -2830,9 +2832,9 @@ model StoreApiKey {
   @@map("ApiKey")
 }
 
-// ============================================================================
+// =====================================================================}
 // AUDIT & LOGGING
-// ============================================================================
+// =====================================================================}
 
 model AuditLog {
   id      String @id @default(cuid())
@@ -2953,7 +2955,7 @@ model Verification {
   @@index([identifier])
 }
 
-// ============================================================================
+// =====================================================================}
 // SIGN-IN FOR AI APPS (plan 2026-11-10-001, U9). Better Auth's jwt() and
 // mcp() (oauth-provider) tables, fields copied from the plugins' own schema.
 // Auth-owned like Session and Account: no organization RLS; the business is
@@ -2961,7 +2963,7 @@ model Verification {
 // Plain id columns, no Prisma relations: Better Auth does its own joins.
 // Optional arrays are Json: Prisma has no nullable String[] and Better Auth
 // writes null.
-// ============================================================================
+// =====================================================================}
 
 model Jwks {
   id         String    @id
@@ -3121,9 +3123,9 @@ model OauthClientAssertion {
   expiresAt DateTime
 }
 
-// ============================================================================
+// =====================================================================}
 // FEATURE FLAGS (S1-012)
-// ============================================================================
+// =====================================================================}
 
 // Server-side feature flags. Evaluation is server-only (never trust the
 // client for flag state). A flag has a global default (FeatureFlag) which can
@@ -3821,9 +3823,9 @@ model AdminOperationItem {
   @@index([operationId, status])
 }
 
-// ============================================================================
+// =====================================================================}
 // PROJECTS, TEAMS & PROJECT-LEVEL ACCESS (S1-010)
-// ============================================================================
+// =====================================================================}
 
 // Project: an OPTIONAL grouping beneath an Organization (ADR-001). NEVER a
 // tenant/ownership/billing root — always org-scoped. OWNER/ADMIN implicitly see
@@ -3913,12 +3915,15 @@ model ProjectModule {
   @@index([organizationId, projectId])
 }
 
-// CustomerIdentityLink: a user-confirmed link between a CRM Contact and a
-// commerce Customer (#120). Saroh NEVER merges people automatically on weak
-// evidence (e.g. similar names); an exact normalized email/phone only *suggests*
-// a link — a person confirms it. The record is Organization-scoped, carries the
-// actor for audit, and is reversible (deletable) without touching either
-// underlying record. It links, it does not merge: Contact and Customer keep
+// CustomerIdentityLink: a link between a CRM Contact and a commerce Customer
+// (#120). Saroh NEVER merges people automatically, and never links on a name.
+// Since DEC-316 (21 Dec 2026) a store customer is linked on their own to the
+// contact holding their email, else the one contact with their phone, else a
+// new contact (`customer-workspace/link-store-customer.ts`); `matchedOn` says
+// which. Several contacts with the phone, or a site account that hasn't
+// proved it, leaves the pair for a person to confirm. The record is
+// Organization-scoped, carries the actor for audit, and is reversible
+// (deletable) without touching either underlying record. It links, it does not merge: Contact and Customer keep
 // their own identity and domain ownership.
 model CustomerIdentityLink {
   id             String       @id @default(cuid())
@@ -3937,6 +3942,11 @@ model CustomerIdentityLink {
 
   // Why the link exists (C2, DEC-041). Links from before C2 read MANUAL.
   reason CustomerLinkReason @default(MANUAL)
+  // What a link Saroh made matched on (DEC-316): EMAIL, the contact held
+  // their email; PHONE, exactly one contact had their phone. Null when a new
+  // contact was made for them, or staff picked who it is. The timeline says
+  // "matched by her phone number" from it.
+  matchedOn CustomerLinkMatch?
 
   @@unique([contactId, customerId])
   @@index([organizationId])
@@ -3957,6 +3967,12 @@ enum CustomerLinkReason {
   SITE_ACCOUNT
   // They booked a treatment, which is sold as an order (E9, DEC-050).
   BOOKING
+}
+
+/// What a link Saroh made matched on (DEC-316).
+enum CustomerLinkMatch {
+  EMAIL
+  PHONE
 }
 
 // ContactNote: what the team has written down about a person (U8, ADR-008).
@@ -4158,9 +4174,9 @@ model ProjectAccess {
   @@index([teamId])
 }
 
-// ============================================================================
+// =====================================================================}
 // CMS: SITES, PAGES, VERSIONS, SECTIONS & PUBLICATIONS (Stage 2 — S2-001)
-// ============================================================================
+// =====================================================================}
 //
 // The publishing data model. Two clearly separated halves (see ADR-002):
 //
@@ -4948,9 +4964,9 @@ model SiteTestReleaseLink {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SITE VERIFICATION AND OWN TRACKERS (DEC-108)
-// ============================================================================
+// =====================================================================}
 //
 // What a merchant connects to their live site: a search engine's verification
 // code, and their own analytics or ad tracker. Only public ids are stored,
@@ -5219,10 +5235,10 @@ model QrScanDay {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SAROH SOCIAL (plan saroh-social 2026-11-18-001): Saroh posts for the
 // business to its Instagram, Facebook Page and Threads.
-// ============================================================================
+// =====================================================================}
 
 enum SocialChannelKind {
   INSTAGRAM
@@ -5491,9 +5507,9 @@ model SharePost {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // DOMAINS: SUBDOMAIN / CUSTOM-DOMAIN CLAIM + VERIFICATION (Stage 2 — S2-007)
-// ============================================================================
+// =====================================================================}
 //
 // A Domain is an Organization's CLAIM on a single hostname (a platform
 // subdomain like "acme.saroh.in" or a custom domain like "shop.acme.com").
@@ -5561,9 +5577,9 @@ model Domain {
   @@index([siteId])
 }
 
-// ============================================================================
+// =====================================================================}
 // ENQUIRY / CRM: FORMS → SUBMISSIONS → CONTACTS → LEADS → PIPELINES (Stage 3)
-// ============================================================================
+// =====================================================================}
 //
 // The public enquiry funnel and its CRM. Every entity is org-owned (ADR-001)
 // and carries `organizationId` for tenant scoping / RLS. A public visitor
@@ -5882,9 +5898,9 @@ model Activity {
   @@index([leadId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // DURABLE JOBS / TRANSACTIONAL OUTBOX (Stage 3 — S3-003)
-// ============================================================================
+// =====================================================================}
 //
 // A persistent, at-least-once job queue behind the `JobQueue` port. Producers
 // enqueue a Job in the SAME transaction as the domain change it follows (e.g.
@@ -5949,9 +5965,9 @@ model Job {
   @@index([organizationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // NOTIFICATIONS (Stage 3 — S3-006)
-// ============================================================================
+// =====================================================================}
 //
 // A durable in-app inbox record. The enquiry.notify job handler (S3-006)
 // creates one Notification per new enquiry and, as a delivery channel, sends an
@@ -6042,9 +6058,9 @@ model NotificationPreference {
   @@index([userId])
 }
 
-// ============================================================================
+// =====================================================================}
 // SCHEDULING / BOOKINGS (Stage 4 — S4-001)
-// ============================================================================
+// =====================================================================}
 //
 // Org-owned bookable Services with weekly AvailabilityRules and immutable
 // Bookings. Timezone-aware: availability windows are authored in the Service's
@@ -6658,9 +6674,9 @@ model BookingEvent {
   @@index([toStaffId])
 }
 
-// ============================================================================
+// =====================================================================}
 // PAYMENTS (Stage 5 — S5-002 / S5-003)
-// ============================================================================
+// =====================================================================}
 //
 // Organization-owned payment flow, isolated from Saroh's own billing (Stage 7).
 // An org connects a merchant provider (Razorpay/Cashfree) whose API credentials
@@ -6914,9 +6930,9 @@ model WebhookEvent {
   @@index([status])
 }
 
-// ============================================================================
+// =====================================================================}
 // COMMUNICATIONS (Stage 6 — S6-001/002/003)
-// ============================================================================
+// =====================================================================}
 //
 // Durable business messaging over the Organization's OWN connected provider
 // (email or WhatsApp), kept separate from Saroh's transactional email. A
@@ -7769,9 +7785,9 @@ model ProductReview {
   @@index([organizationId, createdAt])
 }
 
-// ============================================================================
+// =====================================================================}
 // SUBSCRIPTIONS, INVOICES, COURSES AND CLASS PACKS (ADR-007)
-// ============================================================================
+// =====================================================================}
 //
 // What a service business sells beyond products and single bookings. The
 // Organization owns every row, and the person is a CRM Contact — a gym or a
@@ -9291,9 +9307,9 @@ model CustomerEmailSender {
   updatedAt DateTime @updatedAt
 }
 
-// ============================================================================
+// =====================================================================}
 // BULK KITCHEN MOVES (round-2 B6)
-// ============================================================================
+// =====================================================================}
 
 enum OrderStageBatchStatus {
   HELD
@@ -10764,9 +10780,9 @@ model SearchPageEvent {
   @@index([path, at])
 }
 
-// ============================================================================
+// =====================================================================}
 // PUBLIC API AND MCP (plan 2026-11-10-001, U3)
-// ============================================================================
+// =====================================================================}
 
 enum ApiKeyKind {
   // Safe in a browser: storefront reads, bound to allowedOrigins.
@@ -11336,9 +11352,9 @@ model AskAiDraft {
   @@index([conversationId])
 }
 
-// ============================================================================
+// =====================================================================}
 // GOOGLE CALENDAR (#1047, #1048)
-// ============================================================================
+// =====================================================================}
 //
 // One person, in one business, connects their Google account through
 // Saroh's own consent (the API's, not sign-in's). Their bookings are copied
@@ -12094,4 +12110,24 @@ model PlanClassAccess {
 
   @@index([planId])
   @@index([organizationId])
+}
+
+/// What members see in their account on the business's site (DEC-312,
+/// DEC-316): one switch per part of the record. No row is the Recommended
+/// setup (everything on); the row is made on the first change. Bookings are
+/// always shown and staff notes and marks never, so neither is a switch.
+model MemberAccountSettings {
+  organizationId String       @id
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  membership Boolean @default(true)
+  visits     Boolean @default(true)
+  packs      Boolean @default(true)
+  invoices   Boolean @default(true)
+  // The Pay button on a due invoice; never shown while `invoices` is off.
+  payOnline  Boolean @default(true)
+
+  updatedByUserId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

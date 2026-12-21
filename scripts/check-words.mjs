@@ -126,6 +126,8 @@ const CHECK_IN_SURFACE = [
     "apps/app.saroh.in/lib/check-in/",
     "apps/app.saroh.in/app/(shell)/bookings/check-in/",
     "apps/app.saroh.in/app/(shell)/bookings/today/",
+    // The customer page's Check in (DEC-316, FD-VG9-1A-Header).
+    "apps/app.saroh.in/components/customers/detail/person-all.tsx",
 ];
 
 function retiredIn(text, file) {

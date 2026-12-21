@@ -5,7 +5,6 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AskAiPageIs } from "@/components/ask-ai/ask-ai-page";
-import { VisitsCard } from "@/components/bookings/check-in/visits-card";
 import { CoursesPanel } from "@/components/contacts/courses-panel";
 import { SubscribeAction } from "@/components/contacts/subscribe-action";
 import { CustomerDetailContainer } from "@/components/customers/detail/customer-detail-container";
@@ -293,22 +292,23 @@ export default async function PersonPage({
                     removed,
                     sellsProducts: products,
                 })}
+                // Their check-ins (DEC-313, FD-VG2-4-Visits B): the side
+                // panel's Visits card and the strip (DEC-316).
+                visitsOn={
+                    !removed &&
+                    moduleOn(modules, "APPOINTMENTS") &&
+                    may("booking:read")
+                }
+                canCheckIn={
+                    moduleOn(modules, "APPOINTMENTS") && may("booking:write")
+                }
+                canSubs={acts.subscribe}
                 overviewExtra={
                     removed ? null : (
-                        <>
-                            {/* Their check-ins (DEC-313, FD-VG2-4-Visits B). */}
-                            {moduleOn(modules, "APPOINTMENTS") &&
-                            may("booking:read") ? (
-                                <VisitsCard
-                                    contactId={contactId}
-                                    zone={detail.timezone}
-                                />
-                            ) : null}
-                            <PersonFacts
-                                company={detail.contact.company}
-                                source={detail.contact.source}
-                            />
-                        </>
+                        <PersonFacts
+                            company={detail.contact.company}
+                            source={detail.contact.source}
+                        />
                     )
                 }
             />

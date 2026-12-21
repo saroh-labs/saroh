@@ -419,3 +419,36 @@ describe("Home's order: every combination", () => {
         expect(walked).toBe(4 * 5 * 4 * 6 * 2 * 2 * 2 * 4);
     });
 });
+
+describe("Visits (DEC-316)", () => {
+    const VISITS = {
+        last30: 2,
+        visits: ["2026-10-14T01:00:00.000Z", "2026-10-12T01:00:00.000Z"],
+        timezone: "Asia/Kolkata",
+    };
+
+    it("sits after the plan when there is a visit in the 3 months", () => {
+        const layout = homeLayout(
+            account(),
+            home({ plan: ok(PLAN), visits: ok(VISITS) }),
+            OPEN,
+        );
+        expect(layout.blocks.slice(0, 2)).toEqual(["plan", "visits"]);
+    });
+
+    it("is left out when the business hides visits, or there are none", () => {
+        for (const visits of [null, undefined, ok({ ...VISITS, visits: [] })]) {
+            const layout = homeLayout(account(), home({ visits }), OPEN);
+            expect(layout.blocks).not.toContain("visits");
+        }
+    });
+
+    it("says a failed read in its place", () => {
+        const layout = homeLayout(
+            account(),
+            home({ visits: { ok: false } }),
+            OPEN,
+        );
+        expect(layout.blocks).toContain("visits");
+    });
+});

@@ -19,6 +19,7 @@ import type {
     AccountThread,
     AccountTrackStep,
     AccountView,
+    AccountVisits,
 } from "@saroh/site-blocks";
 import {
     autopayChecksOf,
@@ -225,7 +226,24 @@ export function homeResult(v: unknown): AccountHomeData | null {
         plan: block(v.plan, orNull(isPlan)),
         // What changed, invoices to pay, a class's line, courses (DEC-142).
         ...homeDetails(v),
+        // Their visits (DEC-316): null when the business hides them,
+        // absent from an older API; neither draws a card.
+        ...(v.visits === undefined
+            ? {}
+            : { visits: v.visits === null ? null : block(v.visits, isVisits) }),
     };
+}
+
+function isVisits(v: unknown): v is AccountVisits {
+    return (
+        isRecord(v) &&
+        typeof v.last30 === "number" &&
+        typeof v.timezone === "string" &&
+        Array.isArray(v.visits) &&
+        v.visits.every(
+            (at) => typeof at === "string" && !Number.isNaN(Date.parse(at)),
+        )
+    );
 }
 
 /** The Orders tab's list (A7), or null when it isn't one. */

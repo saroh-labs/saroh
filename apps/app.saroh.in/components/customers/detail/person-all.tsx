@@ -1,0 +1,848 @@
+"use client";
+
+import { Button } from "@saroh/ui/button";
+import { RadioCards } from "@saroh/ui/choice-group";
+import { IntentLink } from "@saroh/ui/intent-link";
+import { absentText } from "@saroh/ui/lib/absent";
+import { ProgressBar } from "@saroh/ui/progress-bar";
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from "@saroh/ui/sheet";
+import { Skeleton } from "@saroh/ui/skeleton";
+import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
+import { Tip } from "@saroh/ui/tooltip";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode, RefObject } from "react";
+import { useState } from "react";
+
+import { CheckSomeoneIn } from "@/components/bookings/check-in/check-someone-in";
+import { VisitsCard } from "@/components/bookings/check-in/visits-card";
+import { RecordPaymentSheet } from "@/components/invoices/payments/record-payment-sheet";
+import { StatusBadge } from "@/components/shared/lists/status-badge";
+import { runAction } from "@/lib/api/run-action";
+import { useContactVisits } from "@/lib/check-in/use-check-in";
+import type {
+    CustomerDetail,
+    DetailInvoice,
+    DetailPack,
+    DetailSubscription,
+} from "@/lib/customer-workspace/detail";
+import type { VisitsRead } from "@/lib/customer-workspace/person-strip";
+import { stripFor, stripMissing } from "@/lib/customer-workspace/person-strip";
+import { isPayable } from "@/lib/customer-workspace/view";
+import { customerTimelineRead } from "@/lib/customers/queries";
+import { useCustomerSave } from "@/lib/customers/use-customers";
+import { formatDate, formatTime } from "@/lib/format/datetime";
+import { formatMoneyMajor } from "@/lib/format/money";
+import { remindWithLink } from "@/lib/invoices/link-actions";
+import { useOrgId } from "@/lib/query/org";
+import {
+    pauseSubscription,
+    resumeSubscription,
+} from "@/lib/subscriptions/actions";
+import { pauseOptions } from "@/lib/subscriptions/pause";
+
+import { PersonFeed } from "./person-feed";
+
+/** Staff's one line on each money action (VG9-3 Checks). */
+export const PAY_OFF = "Only an owner or admin can take payments.";
+export const SUB_OFF = "Only an owner or admin can renew or pause.";
+
+const CARD = "rounded-xl border border-border bg-card px-4 py-3.5";
+
+export interface PersonActs {
+    /** Book for them: New booking with them chosen; null when not offered. */
+    bookHref: string | null;
+    /** New order for them, for a business that sells. */
+    orderHref: string | null;
+    /** `invoice:write`: Take payment, Send payment link. */
+    canPay: boolean;
+    /** `subscription:write`: Pause, Resume. */
+    canSubs: boolean;
+    /** Check-in is on and the viewer marks people present. */
+    canCheckIn: boolean;
+    /** Message: the thread is there for them. */
+    onMessage: (() => void) | null;
+    /** Sell a membership, where they have none (the page's Subscribe). */
+    sellMembership: ReactNode;
+    /** Sell a pack (C7), where they may. */
+    onSellPack: (() => void) | null;
+}
+
+/**
+ * The four equal actions under the header (FD-VG9-1A-Header): a business
+ * that books gets Check in, Book, Take payment, Message; one that only
+ * sells gets New order, Take payment, Message, Add note. One a role can't
+ * use stays, greyed, with the reason (whoCanChange).
+ */
+export function PersonActions({
+    d,
+    acts,
+    removed,
+    noteRef,
+}: {
+    d: CustomerDetail;
+    acts: PersonActs;
+    removed: boolean;
+    noteRef: RefObject<HTMLTextAreaElement | null>;
+}) {
+    const [checking, setChecking] = useState(false);
+    const [paying, setPaying] = useState(false);
+    if (removed) {
+        return (
+            <p
+                data-ph-unmask=""
+                className="mb-3 text-[13px] text-muted-foreground"
+            >
+                Actions are hidden until they are restored.
+            </p>
+        );
+    }
+    const due = (d.invoices?.rows ?? []).filter(isPayable);
+    const books = d.bookings !== undefined;
+    const take = (
+        <Action
+            key="pay"
+            label="Take payment"
+            off={!acts.canPay ? PAY_OFF : null}
+            onClick={() => setPaying(true)}
+        />
+    );
+    const message = (
+        <Action
+            key="msg"
+            label="Message"
+            off={acts.onMessage ? null : "They have no messages to open yet."}
+            onClick={() => acts.onMessage?.()}
+        />
+    );
+    const items = books
+        ? [
+              <Action
+                  key="in"
+                  label="Check in"
+                  off={
+                      acts.canCheckIn
+                          ? null
+                          : "Only someone who marks people present can check them in."
+                  }
+                  onClick={() => setChecking(true)}
+              />,
+              <Action key="book" label="Book" href={acts.bookHref} />,
+              take,
+              message,
+          ]
+        : [
+              <Action key="order" label="New order" href={acts.orderHref} />,
+              take,
+              message,
+              <Action
+                  key="note"
+                  label="Add note"
+                  onClick={() => noteRef.current?.focus()}
+              />,
+          ];
+    return (
+        <>
+            <div className="mb-3 grid grid-cols-4 gap-2">{items}</div>
+            {checking ? (
+                <CheckSomeoneIn
+                    open
+                    contactId={d.contact.id}
+                    onClose={() => setChecking(false)}
+                    zone={d.timezone}
+                />
+            ) : null}
+            <TakePayment
+                open={paying}
+                onClose={() => setPaying(false)}
+                due={due}
+                who={d.contact.name}
+                newHref={`/billing/invoices/new?contactId=${encodeURIComponent(d.contact.id)}`}
+            />
+        </>
+    );
+}
+
+function Action({
+    label,
+    href = null,
+    off = null,
+    onClick,
+}: {
+    label: string;
+    href?: string | null;
+    off?: string | null;
+    onClick?: () => void;
+}) {
+    const cls =
+        "h-16 w-full whitespace-normal px-1.5 text-[13px] leading-tight sm:h-9";
+    if (href && !off) {
+        return (
+            <Button variant="outline" className={cls} asChild>
+                <IntentLink href={href}>{label}</IntentLink>
+            </Button>
+        );
+    }
+    const disabled = Boolean(off) || (!onClick && !href);
+    return (
+        <Tip label={off ?? undefined}>
+            <Button
+                variant="outline"
+                className={cls}
+                disabled={disabled}
+                onClick={onClick}
+            >
+                {label}
+            </Button>
+        </Tip>
+    );
+}
+
+/**
+ * Take payment: the one due invoice opens Record payment; with several,
+ * pick which; with none, a new invoice for them.
+ */
+function TakePayment({
+    open,
+    onClose,
+    due,
+    who,
+    newHref,
+}: {
+    open: boolean;
+    onClose: () => void;
+    due: DetailInvoice[];
+    who: string;
+    newHref: string;
+}) {
+    const [chosen, setChosen] = useState<string | null>(null);
+    const id = chosen ?? (due.length === 1 ? due[0].id : null);
+    if (!open) return null;
+    if (id) {
+        return (
+            <RecordPaymentSheet
+                open
+                onOpenChange={(o) => {
+                    if (!o) {
+                        setChosen(null);
+                        onClose();
+                    }
+                }}
+                invoice={{ id, who }}
+            />
+        );
+    }
+    return (
+        <Sheet open onOpenChange={(o) => !o && onClose()}>
+            <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg">
+                <SheetHeader>
+                    <SheetTitle>Take payment</SheetTitle>
+                    <SheetDescription>
+                        {due.length
+                            ? "Which invoice are they paying?"
+                            : "Nothing is due. Make an invoice to take a payment."}
+                    </SheetDescription>
+                </SheetHeader>
+                <div className="space-y-2 px-4 pb-4">
+                    {due.map((v) => (
+                        <Button
+                            data-ph-mask=""
+                            key={v.id}
+                            variant="outline"
+                            className="h-11 w-full justify-between"
+                            onClick={() => setChosen(v.id)}
+                        >
+                            <span>{v.number ?? "Invoice"}</span>
+                            <span>{formatMoneyMajor(v.total, v.currency)}</span>
+                        </Button>
+                    ))}
+                    {due.length === 0 ? (
+                        <Button asChild className="h-11 w-full">
+                            <IntentLink href={newHref}>New invoice</IntentLink>
+                        </Button>
+                    ) : null}
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+/** Their visits for the strip: the Visits card's own read, shared. */
+function useStripVisits(d: CustomerDetail, on: boolean): VisitsRead {
+    const read = useContactVisits(d.contact.id, false);
+    if (!on) return null;
+    if (read.isPending) return "loading";
+    if (read.isError) return "failed";
+    return read.data;
+}
+
+/**
+ * The page's everything view (DEC-316): the strip, then on the desk the
+ * timeline beside a side panel (Coming up, Unpaid, the membership, packs,
+ * visits); on the phone the panel's glance rows and visits card first,
+ * then the timeline with Coming up in it.
+ */
+export function PersonAll({
+    d,
+    acts,
+    visitsOn,
+    canWrite,
+    removed,
+    noteRef,
+    first,
+    now,
+    attention,
+}: {
+    d: CustomerDetail;
+    acts: PersonActs;
+    /** Check-in's visits read: Bookings on and the viewer reads it. */
+    visitsOn: boolean;
+    canWrite: boolean;
+    removed: boolean;
+    noteRef: RefObject<HTMLTextAreaElement | null>;
+    first: string;
+    now: Date;
+    /** Needs attention's card, where it is read. */
+    attention: ReactNode;
+}) {
+    const visits = useStripVisits(d, visitsOn);
+    const tiles = stripFor(d, visits, now);
+    const missing = visits === "loading" ? null : stripMissing(tiles);
+    const panel = removed ? null : (
+        <SidePanel d={d} acts={acts} visitsOn={visitsOn} now={now} />
+    );
+    return (
+        <>
+            <dl className="mb-1 grid grid-cols-3 gap-2">
+                {tiles.map((t) => (
+                    <div
+                        key={t.key}
+                        className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in"
+                    >
+                        <dt
+                            data-ph-unmask=""
+                            className="text-[12px] text-muted-foreground"
+                        >
+                            {t.label}
+                        </dt>
+                        <dd className="mt-0.5 text-[14px] font-semibold [overflow-wrap:anywhere]">
+                            {visits === "loading" && t.value === null ? (
+                                <Skeleton className="h-4 w-16" />
+                            ) : (
+                                (t.value ?? absentText())
+                            )}
+                        </dd>
+                        {t.sub ? (
+                            <dd className="truncate text-[12px] text-muted-foreground">
+                                {t.sub}
+                            </dd>
+                        ) : null}
+                    </div>
+                ))}
+            </dl>
+            {missing ? (
+                <p
+                    role="status"
+                    data-ph-unmask=""
+                    className="mb-2 text-[12.5px] text-muted-foreground"
+                >
+                    {missing}
+                </p>
+            ) : null}
+            <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+                {/* Desk order: header, strip, panel, then the timeline, so
+                    what is owed is reached early. */}
+                <aside
+                    aria-label="Coming up and money"
+                    className="space-y-3 lg:order-2"
+                >
+                    {panel}
+                    {attention}
+                </aside>
+                <div className="min-w-0 lg:order-1">
+                    <PersonFeed
+                        contactId={d.contact.id}
+                        first={first}
+                        canWrite={canWrite && !removed}
+                        noteRef={noteRef}
+                        now={now}
+                    />
+                </div>
+            </div>
+        </>
+    );
+}
+
+function SidePanel({
+    d,
+    acts,
+    visitsOn,
+    now,
+}: {
+    d: CustomerDetail;
+    acts: PersonActs;
+    visitsOn: boolean;
+    now: Date;
+}) {
+    const orgId = useOrgId();
+    const zone = d.timezone;
+    const head = useQuery(
+        customerTimelineRead.options(orgId, { customerId: d.contact.id }),
+    );
+    const next = (head.data?.comingUp ?? []).filter(
+        (r) => r.kind === "bookings",
+    );
+    const due = (d.invoices?.rows ?? []).filter(isPayable);
+    const subs = d.subscriptions?.rows ?? [];
+    const sub =
+        subs.find((s) => s.status === "ACTIVE" || s.status === "PAUSED") ??
+        subs.at(0) ??
+        null;
+    const packs = (d.packs?.rows ?? []).filter((p) => p.standing === "ACTIVE");
+
+    return (
+        <>
+            {d.bookings !== undefined ? (
+                <section aria-label="Coming up" className={CARD}>
+                    <CardHead title="Coming up">
+                        {acts.bookHref ? (
+                            <Button size="sm" variant="outline" asChild>
+                                <IntentLink href={acts.bookHref}>
+                                    Book
+                                </IntentLink>
+                            </Button>
+                        ) : null}
+                    </CardHead>
+                    {head.isPending ? (
+                        <Skeleton className="h-10 w-full" />
+                    ) : head.isError ? (
+                        <Retry
+                            what="Coming up"
+                            onRetry={() => void head.refetch()}
+                        />
+                    ) : next.length ? (
+                        <ul className="space-y-1.5 text-[13px]">
+                            {next.slice(0, 4).map((r) => (
+                                <li key={r.id}>
+                                    <span className="font-medium">
+                                        {formatDate(r.at, zone, {
+                                            now,
+                                            weekday: "short",
+                                        })}
+                                        , {formatTime(r.at, zone)}
+                                    </span>{" "}
+                                    {r.title}
+                                    {r.result === "Waitlist"
+                                        ? " · waitlist"
+                                        : ""}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p
+                            data-ph-unmask=""
+                            className="text-[13px] text-muted-foreground"
+                        >
+                            Nothing booked.
+                        </p>
+                    )}
+                </section>
+            ) : null}
+            {/* Nothing due: no card at all, never "All paid". */}
+            {due.length ? (
+                <UnpaidCard due={due} d={d} canPay={acts.canPay} now={now} />
+            ) : d.invoices === null ? (
+                <section className={CARD}>
+                    <Retry what="Invoices" />
+                </section>
+            ) : null}
+            {d.subscriptions !== undefined ? (
+                sub ? (
+                    <MembershipCard sub={sub} d={d} canSubs={acts.canSubs} />
+                ) : d.subscriptions === null ? (
+                    <section className={CARD}>
+                        <Retry what="The membership" />
+                    </section>
+                ) : (
+                    <section aria-label="Membership" className={CARD}>
+                        <CardHead title="No membership" />
+                        {acts.sellMembership}
+                    </section>
+                )
+            ) : null}
+            {packs.map((p) => (
+                <PackCard
+                    key={p.id}
+                    p={p}
+                    zone={zone}
+                    onSell={acts.onSellPack}
+                />
+            ))}
+            {visitsOn ? (
+                <VisitsCard contactId={d.contact.id} zone={zone} />
+            ) : null}
+        </>
+    );
+}
+
+function CardHead({
+    title,
+    children,
+}: {
+    title: string;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 data-ph-unmask="" className="text-[14px] font-semibold">
+                {title}
+            </h3>
+            {children}
+        </div>
+    );
+}
+
+function Retry({ what, onRetry }: { what: string; onRetry?: () => void }) {
+    return (
+        <p
+            role="status"
+            data-ph-unmask=""
+            className="text-[13px] text-muted-foreground"
+        >
+            {what} didn&rsquo;t load.{" "}
+            {onRetry ? (
+                <Button variant="link" size="inline" onClick={onRetry}>
+                    Try again
+                </Button>
+            ) : null}
+        </p>
+    );
+}
+
+function UnpaidCard({
+    due,
+    d,
+    canPay,
+    now,
+}: {
+    due: DetailInvoice[];
+    d: CustomerDetail;
+    canPay: boolean;
+    now: Date;
+}) {
+    const { orgId, saved } = useCustomerSave();
+    const [paying, setPaying] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    async function link(id: string) {
+        const res = await runAction(() => remindWithLink(id, orgId), {
+            setBusy,
+        });
+        if (!res) return;
+        if (!res.ok) return showError(res.error);
+        void saved();
+        showSuccess(
+            d.contact.email
+                ? `Payment link sent to ${d.contact.email}.`
+                : "Payment link sent.",
+        );
+    }
+    return (
+        <section aria-label="Unpaid" className={CARD}>
+            {due.map((v) => (
+                <div key={v.id} className="mb-2 last:mb-0">
+                    <CardHead title="Unpaid">
+                        {v.dueAt ? (
+                            <StatusBadge tone="warning" data-ph-unmask="">
+                                Due {formatDate(v.dueAt, d.timezone, { now })}
+                            </StatusBadge>
+                        ) : null}
+                    </CardHead>
+                    <p className="text-[13px]">
+                        {[
+                            v.number ?? "Invoice",
+                            v.planName,
+                            formatMoneyMajor(v.total, v.currency),
+                        ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                    </p>
+                    {canPay ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <Button size="sm" onClick={() => setPaying(v.id)}>
+                                Take payment
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => void link(v.id)}
+                            >
+                                Send payment link
+                            </Button>
+                        </div>
+                    ) : (
+                        <p
+                            data-ph-unmask=""
+                            className="mt-1.5 text-[12.5px] text-muted-foreground"
+                        >
+                            {PAY_OFF}
+                        </p>
+                    )}
+                </div>
+            ))}
+            {paying ? (
+                <RecordPaymentSheet
+                    open
+                    onOpenChange={(o) => !o && setPaying(null)}
+                    invoice={{ id: paying, who: d.contact.name }}
+                />
+            ) : null}
+        </section>
+    );
+}
+
+const SUB_WORD: Record<string, [string, "success" | "neutral" | "warning"]> = {
+    ACTIVE: ["Active", "success"],
+    PAUSED: ["Paused", "neutral"],
+    PAST_DUE: ["Payment due", "warning"],
+    CANCELLED: ["Ended", "neutral"],
+};
+
+function MembershipCard({
+    sub,
+    d,
+    canSubs,
+}: {
+    sub: DetailSubscription;
+    d: CustomerDetail;
+    canSubs: boolean;
+}) {
+    const { orgId, saved } = useCustomerSave();
+    const [pausing, setPausing] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const zone = d.timezone;
+    const allowance =
+        d.stats.classesLeft?.allowance?.subscriptionId === sub.id
+            ? d.stats.classesLeft.allowance
+            : null;
+    const [word, tone] = sub.cancelAtPeriodEnd
+        ? (["Ending", "warning"] as const)
+        : (SUB_WORD[sub.status] ?? [sub.status, "neutral" as const]);
+    const money = d.money
+        ? formatMoneyMajor(sub.pay ?? sub.price, sub.currency)
+        : "amount hidden";
+
+    async function resume() {
+        const res = await runAction(() => resumeSubscription(sub.id, orgId), {
+            setBusy,
+        });
+        if (!res) return;
+        if (!res.ok) return showError(res.error);
+        void saved();
+        showSuccess("Membership resumed.");
+    }
+
+    return (
+        <section aria-label="Membership" className={CARD}>
+            <CardHead title={sub.plan.name}>
+                <StatusBadge tone={tone} data-ph-unmask="">
+                    {word}
+                </StatusBadge>
+            </CardHead>
+            <p className="text-[13px] text-muted-foreground">
+                {sub.status === "CANCELLED"
+                    ? `Ended ${formatDate(sub.cancelledAt ?? sub.currentPeriodEnd, zone)}`
+                    : sub.cancelAtPeriodEnd
+                      ? `Last day ${formatDate(sub.currentPeriodEnd, zone)} · ${money}`
+                      : `${sub.status === "PAUSED" ? "Paused · renews" : "Renews"} ${formatDate(sub.nextChargeAt ?? sub.currentPeriodEnd, zone)} · ${money}`}
+            </p>
+            {allowance ? (
+                <p className="mt-0.5 text-[13px]">
+                    {allowance.left} of {allowance.perMonth} classes left this
+                    month
+                </p>
+            ) : sub.status === "ACTIVE" ? (
+                <p data-ph-unmask="" className="mt-0.5 text-[13px]">
+                    Unlimited classes
+                </p>
+            ) : null}
+            {sub.status === "ACTIVE" || sub.status === "PAUSED" ? (
+                canSubs ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {sub.status === "PAUSED" ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => void resume()}
+                            >
+                                Resume now
+                            </Button>
+                        ) : (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setPausing(true)}
+                            >
+                                Pause
+                            </Button>
+                        )}
+                        <Button size="sm" variant="ghost" asChild>
+                            <IntentLink
+                                href={`/billing/subscriptions/${sub.id}`}
+                            >
+                                Open
+                            </IntentLink>
+                        </Button>
+                    </div>
+                ) : (
+                    <p
+                        data-ph-unmask=""
+                        className="mt-1.5 text-[12.5px] text-muted-foreground"
+                    >
+                        {SUB_OFF}
+                    </p>
+                )
+            ) : null}
+            {pausing ? (
+                <PauseSheet
+                    sub={sub}
+                    zone={zone}
+                    onClose={() => setPausing(false)}
+                    onPaused={(until) => {
+                        void saved();
+                        showUndo(
+                            until
+                                ? `Membership paused until ${formatDate(until, zone)}.`
+                                : "Membership paused.",
+                            async () => {
+                                const back = await resumeSubscription(
+                                    sub.id,
+                                    orgId,
+                                );
+                                if (back.ok) await saved();
+                                return back;
+                            },
+                        );
+                    }}
+                />
+            ) : null}
+        </section>
+    );
+}
+
+/** Pause: the sheet is the confirm (VG9-3); Undo for 6 seconds after. */
+function PauseSheet({
+    sub,
+    zone,
+    onClose,
+    onPaused,
+}: {
+    sub: DetailSubscription;
+    zone: string;
+    onClose: () => void;
+    onPaused: (until: string | null) => void;
+}) {
+    const { orgId } = useCustomerSave();
+    const options = pauseOptions({ timezone: zone }, new Date());
+    const [pick, setPick] = useState(options[1]?.key ?? options[0].key);
+    const [busy, setBusy] = useState(false);
+    const chosen = options.find((o) => o.key === pick) ?? options[0];
+    async function pause() {
+        const res = await runAction(
+            () => pauseSubscription(sub.id, chosen.choice, orgId),
+            { setBusy },
+        );
+        if (!res) return;
+        if (!res.ok) return showError(res.error);
+        onClose();
+        onPaused(chosen.until);
+    }
+    return (
+        <Sheet open onOpenChange={(o) => !o && onClose()}>
+            <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg">
+                <SheetHeader>
+                    <SheetTitle>Pause the membership</SheetTitle>
+                    <SheetDescription>
+                        {sub.plan.name}. Renewal moves by the days paused, and
+                        autopay waits too. Their bookings stay unless you cancel
+                        them.
+                    </SheetDescription>
+                </SheetHeader>
+                <div className="px-4">
+                    <RadioCards
+                        label="For how long"
+                        options={options.map((o) => ({
+                            value: o.key,
+                            label: o.label,
+                        }))}
+                        value={pick}
+                        onChange={setPick}
+                    />
+                </div>
+                <div className="flex gap-2 p-4">
+                    <Button
+                        variant="outline"
+                        className="h-11 flex-1"
+                        onClick={onClose}
+                    >
+                        Keep it running
+                    </Button>
+                    <Button
+                        className="h-11 flex-1"
+                        disabled={busy}
+                        onClick={() => void pause()}
+                    >
+                        Pause
+                    </Button>
+                </div>
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function PackCard({
+    p,
+    zone,
+    onSell,
+}: {
+    p: DetailPack;
+    zone: string;
+    onSell: (() => void) | null;
+}) {
+    return (
+        <section aria-label={p.pack.name} className={CARD}>
+            <CardHead title={p.pack.name}>
+                <StatusBadge
+                    tone={p.left <= 1 ? "warning" : "neutral"}
+                    data-ph-unmask=""
+                >
+                    {p.left} of {p.credits} left
+                </StatusBadge>
+            </CardHead>
+            <ProgressBar
+                value={p.left}
+                max={p.credits}
+                label={`${p.left} of ${p.credits} left`}
+            />
+            <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                {p.used} used · ends {formatDate(p.expiresAt, zone)}
+            </p>
+            {p.left <= 1 && onSell ? (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={onSell}
+                >
+                    Sell another pack
+                </Button>
+            ) : null}
+        </section>
+    );
+}

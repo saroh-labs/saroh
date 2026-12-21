@@ -82,7 +82,7 @@ export function tabsFor(
     reviews: ReviewsRead = null,
 ): Tab[] {
     const kind = kindOf(d);
-    const tabs: Tab[] = [{ key: "over", label: "Overview", count: null }];
+    const tabs: Tab[] = [{ key: "over", label: "All", count: null }];
     if (d.orders !== undefined) {
         tabs.push({
             key: "ord",

@@ -32,6 +32,10 @@ import {
 } from "./dto";
 import { OrderCancelService } from "./order-cancel.service";
 import { CancelOrderDto, ChangeFulfilmentDto } from "./order-change.dto";
+import {
+    LinkOrderCustomerDto,
+    OrderCustomerLinkService,
+} from "./order-customer-link.service";
 import { OrderFulfilmentChangeService } from "./order-fulfilment-change.service";
 import { OrderKitchenService } from "./order-kitchen.service";
 import { OrderPayLinkService } from "./order-pay-link.service";
@@ -89,6 +93,7 @@ export class OrganizationOrdersController {
         private readonly fulfilment: OrderFulfilmentChangeService,
         private readonly cancels: OrderCancelService,
         private readonly batches: OrderStageBatchService,
+        private readonly customerLinks: OrderCustomerLinkService,
     ) {}
 
     @Get()
@@ -367,6 +372,23 @@ export class OrganizationOrdersController {
         @Body() dto: CancelOrderDto,
     ) {
         return this.cancels.cancel(ctx, orderId, dto);
+    }
+
+    /**
+     * "Link to a customer" (DEC-316): a walk-in or an unlinked order gets
+     * the person staff picked. `order:edit`; audited. Not gated on
+     * Commerce: putting an order already taken on the right person is
+     * history, as a cancel is.
+     */
+    @Post(":orderId/customer")
+    @LifecycleWrite("wind-down")
+    @HttpCode(200)
+    linkCustomer(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("orderId") orderId: string,
+        @Body() dto: LinkOrderCustomerDto,
+    ) {
+        return this.customerLinks.link(ctx, orderId, dto.contactId);
     }
 
     /**

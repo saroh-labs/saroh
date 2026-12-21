@@ -138,8 +138,9 @@ describe("a booking row in the account (A6)", () => {
         expect(bookingRowView(row({ outcome: "ATTENDED" })).state).toBe(
             "attended",
         );
+        // "Didn't come" is a staff mark, never sent (DEC-316).
         expect(bookingRowView(row({ outcome: "NO_SHOW" })).state).toBe(
-            "missed",
+            "booked",
         );
         const late = bookingRowView(
             row({ status: "CANCELLED", cancelledLate: true }),

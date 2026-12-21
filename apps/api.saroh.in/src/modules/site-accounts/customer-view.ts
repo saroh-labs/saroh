@@ -17,6 +17,7 @@ import type {
 import type { AccountTab } from "./account-tabs";
 import type { TrackState, TrackStep } from "./account-track";
 import { orderTrack, REFUND_LINE } from "./account-track";
+import type { AccountVisits } from "./member-visits";
 
 /**
  * What a signed-in customer may see of their own record (ADR-011 "What the
@@ -364,6 +365,11 @@ export interface AccountHome {
      * says earlier orders and bookings may be waiting for that.
      */
     linkPending: boolean;
+    /**
+     * Their check-ins (DEC-316): null when the business doesn't show
+     * visits. Absent from an API older than DEC-316.
+     */
+    visits?: Block<AccountVisits> | null;
 }
 
 export interface AccountReceipt {

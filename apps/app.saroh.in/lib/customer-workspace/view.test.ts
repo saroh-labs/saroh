@@ -177,7 +177,7 @@ describe("the tabs, by business kind", () => {
         const d = shop();
         expect(kindOf(d)).toBe("commerce");
         expect(tabsFor(d).map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Orders",
             "Subscriptions",
             "Invoices",
@@ -189,7 +189,7 @@ describe("the tabs, by business kind", () => {
         const d = gym();
         expect(kindOf(d)).toBe("bookings");
         expect(tabsFor(d).map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Bookings",
             "Packs",
             "Membership",
@@ -310,7 +310,7 @@ describe("the tabs, by business kind", () => {
             review("r2", "HIDDEN"),
         ]);
         expect(tabs.map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Orders",
             "Subscriptions",
             "Invoices",

@@ -2,7 +2,6 @@
 
 import { Button } from "@saroh/ui/button";
 import { RadioCards } from "@saroh/ui/choice-group";
-import { Input } from "@saroh/ui/input";
 import { IntentLink as Link } from "@saroh/ui/intent-link";
 import {
     Sheet,
@@ -14,10 +13,12 @@ import {
 } from "@saroh/ui/sheet";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+import { PersonSearch } from "@/components/customers/person-search";
 
 import { failed } from "@/lib/api/run-action";
-import { clockIn, initials, standingWords } from "@/lib/check-in/today-words";
+import { clockIn, standingWords } from "@/lib/check-in/today-words";
 import type { PersonOptions } from "@/lib/check-in/types";
 import {
     useCheckInPerson,
@@ -25,8 +26,6 @@ import {
     usePersonOptions,
     useUndoVisit,
 } from "@/lib/check-in/use-check-in";
-import { findCustomers } from "@/lib/customers/actions";
-import type { CustomerSearchResult } from "@/lib/customers/picker";
 
 interface Option {
     value: string;
@@ -85,44 +84,24 @@ export function CheckSomeoneIn({
     open,
     onClose,
     zone,
+    contactId = null,
 }: {
     open: boolean;
     onClose: () => void;
     zone: string;
+    /** From a person's page (DEC-316): they are already chosen. */
+    contactId?: string | null;
 }) {
-    const [q, setQ] = useState("");
-    const [results, setResults] = useState<CustomerSearchResult[] | null>(null);
-    const [searchFailed, setSearchFailed] = useState(false);
-    const [who, setWho] = useState<string | null>(null);
+    const [who, setWho] = useState<string | null>(contactId);
     const [pick, setPick] = useState<string | null>(null);
     const person = usePersonOptions(who);
     const checkIn = useCheckInPerson();
     const mark = useMarkPresent();
     const undoVisit = useUndoVisit();
 
-    useEffect(() => {
-        if (!open) return;
-        let live = true;
-        const t = setTimeout(() => {
-            findCustomers(q).then(
-                (r) => {
-                    if (!live) return;
-                    setSearchFailed(!r.ok);
-                    setResults(r.ok ? r.results : []);
-                },
-                () => live && setSearchFailed(true),
-            );
-        }, 200);
-        return () => {
-            live = false;
-            clearTimeout(t);
-        };
-    }, [q, open]);
-
     const close = () => {
-        setWho(null);
+        setWho(contactId);
         setPick(null);
-        setQ("");
         onClose();
     };
     const options = person.data ? optionsFor(person.data, zone) : [];
@@ -177,24 +156,14 @@ export function CheckSomeoneIn({
                                 Find them by name or phone.
                             </SheetDescription>
                         </SheetHeader>
-                        <div className="space-y-3 overflow-y-auto px-4 pb-4">
-                            <Input
-                                autoFocus
-                                value={q}
-                                onChange={(e) => setQ(e.target.value)}
-                                placeholder="Name or phone"
-                                aria-label="Name or phone"
-                            />
-                            {searchFailed ? (
-                                <p
-                                    data-ph-unmask=""
-                                    className="text-sm text-destructive"
-                                >
-                                    Couldn’t search. Try again.
-                                </p>
-                            ) : results?.length === 0 && q.trim() ? (
-                                <p className="text-sm text-muted-foreground">
-                                    Nobody by that name or number.{" "}
+                        <div className="overflow-y-auto px-4 pb-4">
+                            <PersonSearch
+                                open={open}
+                                onPick={(r) => {
+                                    setWho(r.id);
+                                    setPick(null);
+                                }}
+                                nobody={
                                     <Link
                                         data-ph-unmask=""
                                         href="/commerce/customers?new=1"
@@ -202,47 +171,8 @@ export function CheckSomeoneIn({
                                     >
                                         Add a customer
                                     </Link>
-                                </p>
-                            ) : (
-                                <ul className="divide-y divide-border">
-                                    {(results ?? []).map((r) => {
-                                        const name =
-                                            r.name ??
-                                            r.email ??
-                                            r.phone ??
-                                            "Someone";
-                                        return (
-                                            <li key={r.id}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setWho(r.id);
-                                                        setPick(null);
-                                                    }}
-                                                    className="flex min-h-14 w-full items-center gap-3 px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                                >
-                                                    <span
-                                                        aria-hidden
-                                                        className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-semibold"
-                                                    >
-                                                        {initials(name)}
-                                                    </span>
-                                                    <span className="min-w-0">
-                                                        <span className="block font-medium">
-                                                            {name}
-                                                        </span>
-                                                        <span className="block truncate text-sm text-muted-foreground">
-                                                            {r.phone ??
-                                                                r.email ??
-                                                                ""}
-                                                        </span>
-                                                    </span>
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
+                                }
+                            />
                         </div>
                     </>
                 ) : (

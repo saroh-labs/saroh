@@ -38,6 +38,8 @@ const CLASS_LEVEL: Record<string, string> = {
     // DEC-315: Bookings › Batches; the site's batch read and a member's
     // join answer as the booking page does when Appointments is off.
     "batches/batches.controller.ts": "APPOINTMENTS",
+    // DEC-316: Website › Member account.
+    "member-account/member-account.controller.ts": "WEBSITE",
     "leads/leads.controller.ts": "CRM",
     "contacts/contacts.controller.ts": "CRM",
     "pipelines/pipelines.controller.ts": "CRM",

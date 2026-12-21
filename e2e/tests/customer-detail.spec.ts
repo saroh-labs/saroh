@@ -529,7 +529,7 @@ test.describe("customer detail on a 375px phone", () => {
         // The arrow keys go round to Overview, which comes back into view.
         await notes.focus();
         await page.keyboard.press("ArrowRight");
-        const over = tab(page, /^Overview/);
+        const over = tab(page, /^All/);
         await expect(over).toHaveAttribute("aria-selected", "true");
         await expect(over).toBeFocused();
         await expect.poll(() => whole(over)).toBe(true);

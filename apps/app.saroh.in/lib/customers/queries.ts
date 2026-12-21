@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { ContactTimeline } from "@/lib/customer-workspace/contact-timeline";
+import { TIMELINE_KINDS } from "@/lib/customer-workspace/contact-timeline";
 import type { DataRequestRow } from "@/lib/customer-workspace/data-requests-view";
 import { REQUEST_FILTERS } from "@/lib/customer-workspace/data-requests-view";
 import type { CustomerDetail } from "@/lib/customer-workspace/detail";
@@ -140,6 +142,27 @@ export const customerMessagesRead = defineRead<TimelinePage>()({
 
 export type CustomerMessagesAsk = Parameters<
     typeof customerMessagesRead.options
+>[1];
+
+/**
+ * One customer page's timeline (DEC-316): a month a page before `before`,
+ * `kinds` one chip's kind; the first page adds Coming up and the chips.
+ */
+export const customerTimelineRead = defineRead<ContactTimeline>()({
+    key: (orgId, ask) => domainKey("customers", orgId, "timeline", ask),
+    route: {
+        path: "/api/customers/[customerId]/timeline",
+        params: {
+            customerId: ID,
+            before: z.string().datetime().optional(),
+            kinds: z.enum(TIMELINE_KINDS).optional(),
+        },
+    },
+    tier: "records",
+});
+
+export type CustomerTimelineAsk = Parameters<
+    typeof customerTimelineRead.options
 >[1];
 
 /** How one customer hears from you (WA14): each channel's yes or no. */

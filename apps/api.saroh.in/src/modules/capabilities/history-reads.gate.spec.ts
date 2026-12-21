@@ -61,7 +61,8 @@ const CASES = [
         controller: OrganizationOrdersController,
         moduleKey: "COMMERCE",
         reads: ["list", "filters", "products", "read"],
-        windDown: ["cancel"],
+        // Putting an order already taken on the right person (DEC-316).
+        windDown: ["cancel", "linkCustomer"],
         gated: [
             "createBatch",
             "readBatch",

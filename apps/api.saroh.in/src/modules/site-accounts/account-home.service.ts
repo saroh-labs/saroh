@@ -56,6 +56,9 @@ import {
     receiptView,
 } from "./customer-view";
 import type { AddNoteDto, UpdateDetailsDto } from "./dto";
+import type { MemberAccountShows } from "./member-account-settings";
+import { classesShown, memberShows } from "./member-account-settings";
+import { readMemberVisits } from "./member-visits";
 import { contactNameParts } from "./sessions.service";
 import { unreadCount } from "./thread-store";
 
@@ -214,8 +217,9 @@ export class AccountHomeService {
      * module shows only when Saroh has rolled it out (DEC-057) and the
      * business has it on.
      */
-    async offers(ctx: Ctx): Promise<AccountOffers> {
+    async offers(ctx: Ctx, known?: MemberAccountShows): Promise<AccountOffers> {
         const { organizationId, contactId } = ctx;
+        const shows = known ?? (await memberShows(prisma, organizationId));
         const [appointments, orders, livePlans, ownPlan, ownPacks, classes] =
             await Promise.all([
                 this.moduleOffered(organizationId, "APPOINTMENTS"),
@@ -224,20 +228,26 @@ export class AccountHomeService {
                 prisma.subscriptionPlan.count({
                     where: { organizationId, ...PLANS_ON_SALE },
                 }),
-                prisma.customerSubscription.count({
-                    where: {
-                        organizationId,
-                        contactId,
-                        status: { not: "CANCELLED" },
-                    },
-                }),
-                prisma.packPurchase.count({
-                    where: {
-                        organizationId,
-                        contactId,
-                        expiresAt: { gt: new Date() },
-                    },
-                }),
+                // Their own plan and packs open the tab only where the
+                // business shows them (DEC-316).
+                shows.membership
+                    ? prisma.customerSubscription.count({
+                          where: {
+                              organizationId,
+                              contactId,
+                              status: { not: "CANCELLED" },
+                          },
+                      })
+                    : 0,
+                shows.packs
+                    ? prisma.packPurchase.count({
+                          where: {
+                              organizationId,
+                              contactId,
+                              expiresAt: { gt: new Date() },
+                          },
+                      })
+                    : 0,
                 prisma.service.count({
                     where: {
                         organizationId,
@@ -294,7 +304,10 @@ export class AccountHomeService {
     // ---- Home ------------------------------------------------------------
 
     async home(ctx: Ctx, now: Date = new Date()): Promise<AccountHome> {
-        const offers = await this.offers(ctx);
+        // What the business shows its members (DEC-316): what is off is
+        // never read, so it never leaves.
+        const shows = await memberShows(prisma, ctx.organizationId);
+        const offers = await this.offers(ctx, shows);
         // When they were last here (DEC-142); reading Home moves the mark.
         const visit = await block("visit", () => readVisit(ctx, now));
         const [
@@ -307,26 +320,42 @@ export class AccountHomeService {
             waitlist,
             courses,
             linkPending,
+            visits,
         ] = await Promise.all([
             offers.appointments
                 ? block("next-booking", () => this.nextBooking(ctx, now))
                 : Promise.resolve(null),
-            block("classes", () => this.classes(ctx, now)),
+            shows.membership || shows.packs
+                ? block("classes", async () =>
+                      classesShown(await this.classes(ctx, now), shows),
+                  )
+                : Promise.resolve<Block<null>>({ ok: true, value: null }),
             offers.orders
                 ? block("orders", () => this.latestOrders(ctx))
                 : Promise.resolve(null),
-            block("plan", () => this.plan(ctx)),
+            shows.membership
+                ? block("plan", () => this.plan(ctx))
+                : Promise.resolve<Block<null>>({ ok: true, value: null }),
             // A visit that couldn't be read can't say what changed since.
             visit.ok
-                ? block("changes", () => readChanges(ctx, visit.value))
+                ? block("changes", () =>
+                      readChanges(ctx, visit.value, shows.invoices),
+                  )
                 : Promise.resolve<Block<never>>({ ok: false }),
-            block("invoices-due", () => readInvoicesDue(ctx, now)),
+            shows.invoices
+                ? block("invoices-due", () =>
+                      readInvoicesDue(ctx, now, shows.payOnline),
+                  )
+                : Promise.resolve<Block<never[]>>({ ok: true, value: [] }),
             offers.appointments
                 ? block("waitlist", () => readWaitlist(ctx, now))
                 : Promise.resolve(null),
             block("courses", () => readCourses(ctx, now)),
             // Only words on an empty Home hang on it: unknown reads as no.
             readLinkPending(ctx).catch(() => false),
+            shows.visits
+                ? block("visits", () => readMemberVisits(ctx, now))
+                : Promise.resolve(null),
         ]);
         return {
             nextBooking,
@@ -339,6 +368,7 @@ export class AccountHomeService {
             waitlist,
             courses,
             linkPending,
+            visits,
         };
     }
 
@@ -366,6 +396,9 @@ export class AccountHomeService {
 
     /** Paid invoices billed to the customer or their orders, newest first. */
     async receipts(ctx: Ctx): Promise<AccountReceipt[]> {
+        if (!(await memberShows(prisma, ctx.organizationId)).invoices) {
+            return [];
+        }
         const rows = await prisma.invoice.findMany({
             where: {
                 organizationId: ctx.organizationId,
@@ -518,6 +551,10 @@ export async function ownReceiptId(
     ctx: Pick<CustomerContext, "organizationId" | "contactId" | "accountId">,
     invoiceId: string,
 ): Promise<string> {
+    // A business that hides invoices from members hides each one (DEC-316).
+    if (!(await memberShows(prisma, ctx.organizationId)).invoices) {
+        throw new NotFoundException();
+    }
     const own = await prisma.invoice.findFirst({
         where: {
             id: invoiceId,
