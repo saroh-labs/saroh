@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { clockParts, timeWords } from "../lib/clock";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { qrPath } from "../pay-instructions/model";
 import type {
     CheckInResult,
@@ -85,7 +86,7 @@ export function CheckInMessage({
 }) {
     if (kind === "off") {
         return (
-            <Frame eyebrow="Check-in is off" heading="Ask at the desk">
+            <Frame eyebrow="Check-in is off" heading="Ask the desk">
                 <p className="text-site-body">
                     {business || "This business"} isn&apos;t using QR check-in
                     right now.
@@ -97,8 +98,8 @@ export function CheckInMessage({
         return (
             <Frame eyebrow="Old code" heading="Scan the new poster">
                 <p className="text-site-body">
-                    This code was replaced. Scan the one at the desk, or tell
-                    the desk your name.
+                    This code was replaced. Scan the new one by the desk, or
+                    tell the desk your name.
                 </p>
             </Frame>
         );
@@ -286,7 +287,7 @@ export function CheckInScan({
                     >
                         Use another number
                     </button>{" "}
-                    or ask at the desk.
+                    or ask the desk.
                 </p>
             </Frame>
         );
@@ -305,7 +306,7 @@ export function CheckInScan({
                 }
             >
                 <p className="text-site-body">
-                    Renew to check in, or ask at the desk.
+                    Renew to check in, or ask the desk.
                 </p>
                 <Link href="/account/plan" className={PRIMARY}>
                     Renew membership
@@ -355,7 +356,7 @@ export function CheckInScan({
                     >
                         <p className="text-site-body">
                             Your visit is saved and the desk knows. You can
-                            train today: renew now, or pay at the desk.
+                            train today: renew now, or pay {payInPersonWords()}.
                         </p>
                         <Link href="/account/plan" className={PRIMARY}>
                             Renew membership
@@ -367,7 +368,7 @@ export function CheckInScan({
                                 setAnswer({ ...answer, state: "already" })
                             }
                         >
-                            I&apos;ll pay at the desk
+                            I&apos;ll pay {payInPersonWords()}
                         </button>
                     </Frame>
                 </section>
