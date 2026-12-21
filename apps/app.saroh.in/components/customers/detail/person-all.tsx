@@ -2,16 +2,11 @@
 
 import { Button } from "@saroh/ui/button";
 import { RadioCards } from "@saroh/ui/choice-group";
+import { EmptyState } from "@saroh/ui/data-state";
+import { FormSheet, FormSheetBody, FormSheetFoot } from "@saroh/ui/form-sheet";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { absentText } from "@saroh/ui/lib/absent";
 import { ProgressBar } from "@saroh/ui/progress-bar";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { Tip } from "@saroh/ui/tooltip";
@@ -238,37 +233,40 @@ function TakePayment({
         );
     }
     return (
-        <Sheet open onOpenChange={(o) => !o && onClose()}>
-            <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg">
-                <SheetHeader>
-                    <SheetTitle>Take payment</SheetTitle>
-                    <SheetDescription>
-                        {due.length
-                            ? "Which invoice are they paying?"
-                            : "Nothing is due. Make an invoice to take a payment."}
-                    </SheetDescription>
-                </SheetHeader>
-                <div className="space-y-2 px-4 pb-4">
-                    {due.map((v) => (
-                        <Button
-                            data-ph-mask=""
-                            key={v.id}
-                            variant="outline"
-                            className="h-11 w-full justify-between"
-                            onClick={() => setChosen(v.id)}
-                        >
-                            <span>{v.number ?? "Invoice"}</span>
-                            <span>{formatMoneyMajor(v.total, v.currency)}</span>
-                        </Button>
-                    ))}
-                    {due.length === 0 ? (
-                        <Button asChild className="h-11 w-full">
-                            <IntentLink href={newHref}>New invoice</IntentLink>
-                        </Button>
-                    ) : null}
-                </div>
-            </SheetContent>
-        </Sheet>
+        <FormSheet
+            open
+            bottomOnPhone
+            dirty={false}
+            onClose={onClose}
+            title="Take payment"
+            description={
+                due.length
+                    ? "Which invoice are they paying?"
+                    : "Nothing is due. Make an invoice to take a payment."
+            }
+        >
+            <FormSheetBody className="gap-2">
+                {due.map((v) => (
+                    <Button
+                        data-ph-mask=""
+                        key={v.id}
+                        type="button"
+                        variant="outline"
+                        className="h-11 w-full justify-between"
+                        onClick={() => setChosen(v.id)}
+                    >
+                        <span>{v.number ?? "Invoice"}</span>
+                        <span>{formatMoneyMajor(v.total, v.currency)}</span>
+                    </Button>
+                ))}
+                {due.length === 0 ? (
+                    <Button asChild className="h-11 w-full">
+                        <IntentLink href={newHref}>New invoice</IntentLink>
+                    </Button>
+                ) : null}
+            </FormSheetBody>
+            <FormSheetFoot doneOnly doneLabel="Cancel" doneQuiet />
+        </FormSheet>
     );
 }
 
@@ -322,7 +320,7 @@ export function PersonAll({
                 {tiles.map((t) => (
                     <div
                         key={t.key}
-                        className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 motion-safe:duration-200 motion-safe:animate-in motion-safe:fade-in"
+                        className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 motion-safe:duration-base motion-safe:animate-in motion-safe:fade-in"
                     >
                         <dt
                             data-ph-unmask=""
@@ -444,12 +442,7 @@ function SidePanel({
                             ))}
                         </ul>
                     ) : (
-                        <p
-                            data-ph-unmask=""
-                            className="text-[13px] text-muted-foreground"
-                        >
-                            Nothing booked.
-                        </p>
+                        <EmptyState size="inline" title="Nothing booked" />
                     )}
                 </section>
             ) : null}
@@ -764,45 +757,28 @@ function PauseSheet({
         onPaused(chosen.until);
     }
     return (
-        <Sheet open onOpenChange={(o) => !o && onClose()}>
-            <SheetContent side="bottom" className="sm:mx-auto sm:max-w-lg">
-                <SheetHeader>
-                    <SheetTitle>Pause the membership</SheetTitle>
-                    <SheetDescription>
-                        {sub.plan.name}. Renewal moves by the days paused, and
-                        autopay waits too. Their bookings stay unless you cancel
-                        them.
-                    </SheetDescription>
-                </SheetHeader>
-                <div className="px-4">
-                    <RadioCards
-                        label="For how long"
-                        options={options.map((o) => ({
-                            value: o.key,
-                            label: o.label,
-                        }))}
-                        value={pick}
-                        onChange={setPick}
-                    />
-                </div>
-                <div className="flex gap-2 p-4">
-                    <Button
-                        variant="outline"
-                        className="h-11 flex-1"
-                        onClick={onClose}
-                    >
-                        Keep it running
-                    </Button>
-                    <Button
-                        className="h-11 flex-1"
-                        disabled={busy}
-                        onClick={() => void pause()}
-                    >
-                        Pause
-                    </Button>
-                </div>
-            </SheetContent>
-        </Sheet>
+        <FormSheet
+            open
+            bottomOnPhone
+            onClose={onClose}
+            title="Pause the membership"
+            description={`${sub.plan.name}. Renewal moves by the days paused, and autopay waits too. Their bookings stay unless you cancel them.`}
+            pending={busy}
+            saveLabel="Pause"
+            savingLabel="Pausing…"
+            cancelLabel="Keep it running"
+            onSubmit={() => pause()}
+        >
+            <RadioCards
+                label="For how long"
+                options={options.map((o) => ({
+                    value: o.key,
+                    label: o.label,
+                }))}
+                value={pick}
+                onChange={setPick}
+            />
+        </FormSheet>
     );
 }
 

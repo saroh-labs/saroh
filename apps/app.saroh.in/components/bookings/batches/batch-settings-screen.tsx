@@ -3,16 +3,10 @@
 import { Badge } from "@saroh/ui/badge";
 import { SwitchRow } from "@saroh/ui/check-row";
 import { RadioCards } from "@saroh/ui/choice-group";
-import { FailedState } from "@saroh/ui/data-state";
+import { EmptyState, FailedState } from "@saroh/ui/data-state";
+import { FormSheet } from "@saroh/ui/form-sheet";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { Segmented } from "@saroh/ui/segmented";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -408,12 +402,11 @@ export function BatchSettingsScreen() {
                     A batch uses these settings unless you give it its own.
                 </p>
                 {data.batches.length === 0 ? (
-                    <p
-                        data-ph-unmask=""
-                        className="rounded-xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground"
-                    >
-                        No batches yet. Add one under Batches.
-                    </p>
+                    <EmptyState
+                        size="inline"
+                        title="No batches yet"
+                        description="Add one under Batches."
+                    />
                 ) : (
                     <ul className="divide-y divide-border rounded-xl border border-border bg-card">
                         {data.batches.map((b) => {
@@ -621,7 +614,7 @@ function OwnSheet({
         setOwn(batch ? batch.own : null);
     }, [batch]);
     if (!batch || !own) {
-        return <Sheet open={false} onOpenChange={() => onClose()} />;
+        return null;
     }
     const business = !hasOwn(own);
 
@@ -651,131 +644,114 @@ function OwnSheet({
         approval: own.approval ?? rules.approval,
     };
     return (
-        <Sheet open onOpenChange={(o) => !o && onClose()}>
-            <SheetContent side="right" className="w-full sm:max-w-md">
-                <SheetHeader>
-                    <SheetTitle data-ph-mask="">{batch.name}</SheetTitle>
-                    <SheetDescription data-ph-mask="">
-                        {timeText(batch.startMinute)} · {batch.durationMinutes}{" "}
-                        min
-                        {batch.staffName ? ` · ${batch.staffName}` : ""} ·{" "}
-                        {daysText(batch.days)}
-                    </SheetDescription>
-                </SheetHeader>
-                <div className="space-y-4 px-4 pb-6">
+        <FormSheet
+            open
+            // Each change saves as it is made (with Undo): nothing to keep.
+            dirty={false}
+            doneOnly
+            onClose={onClose}
+            title={batch.name}
+            description={`${timeText(batch.startMinute)} · ${batch.durationMinutes} min${batch.staffName ? ` · ${batch.staffName}` : ""} · ${daysText(batch.days)}`}
+        >
+            <div className="space-y-4">
+                <SwitchRow
+                    className="min-h-16"
+                    checked={business}
+                    disabled={!canEdit}
+                    onChange={(on) =>
+                        void put(
+                            on
+                                ? {
+                                      placesLeft: null,
+                                      pickDays: null,
+                                      approval: null,
+                                  }
+                                : {
+                                      placesLeft: rules.placesLeft,
+                                      pickDays: rules.pickDays,
+                                      approval: rules.approval,
+                                  },
+                            on
+                                ? "Uses the business settings."
+                                : "Own settings on.",
+                        )
+                    }
+                >
+                    <span data-ph-unmask="" className="block font-medium">
+                        Use the business settings
+                    </span>
+                    <span
+                        data-ph-unmask=""
+                        className="block text-sm text-muted-foreground"
+                    >
+                        Turn off to give this batch its own.
+                    </span>
+                </SwitchRow>
+                <div
+                    className={business ? "pointer-events-none opacity-50" : ""}
+                    aria-disabled={business}
+                >
+                    <div className="space-y-2 py-2">
+                        <span data-ph-unmask="" className="block font-medium">
+                            Show places left
+                        </span>
+                        <Segmented<PlacesLeft>
+                            label="Show places left"
+                            value={eff.placesLeft}
+                            disabled={business || !canEdit}
+                            onValueChange={(v) =>
+                                void put(
+                                    { ...own, placesLeft: v },
+                                    "Places left changed.",
+                                )
+                            }
+                            options={PLACES_LEFT_OPTIONS.map((o) => ({
+                                ...o,
+                            }))}
+                        />
+                    </div>
                     <SwitchRow
-                        className="min-h-16"
-                        checked={business}
-                        disabled={!canEdit}
+                        className="min-h-14"
+                        checked={eff.pickDays}
+                        disabled={business || !canEdit}
                         onChange={(on) =>
                             void put(
-                                on
-                                    ? {
-                                          placesLeft: null,
-                                          pickDays: null,
-                                          approval: null,
-                                      }
-                                    : {
-                                          placesLeft: rules.placesLeft,
-                                          pickDays: rules.pickDays,
-                                          approval: rules.approval,
-                                      },
-                                on
-                                    ? "Uses the business settings."
-                                    : "Own settings on.",
+                                { ...own, pickDays: on },
+                                `Picking days ${on ? "on" : "off"}.`,
                             )
                         }
                     >
                         <span data-ph-unmask="" className="block font-medium">
-                            Use the business settings
+                            Members can pick their days
+                        </span>
+                    </SwitchRow>
+                    <SwitchRow
+                        className="min-h-14"
+                        checked={eff.approval}
+                        disabled={business || !canEdit}
+                        onChange={(on) =>
+                            void put(
+                                { ...own, approval: on },
+                                `Approving joins ${on ? "on" : "off"}.`,
+                            )
+                        }
+                    >
+                        <span data-ph-unmask="" className="block font-medium">
+                            You approve each join
                         </span>
                         <span
                             data-ph-unmask=""
                             className="block text-sm text-muted-foreground"
                         >
-                            Turn off to give this batch its own.
+                            Good for a batch with a trial or a level check.
                         </span>
                     </SwitchRow>
-                    <div
-                        className={
-                            business ? "pointer-events-none opacity-50" : ""
-                        }
-                        aria-disabled={business}
-                    >
-                        <div className="space-y-2 py-2">
-                            <span
-                                data-ph-unmask=""
-                                className="block font-medium"
-                            >
-                                Show places left
-                            </span>
-                            <Segmented<PlacesLeft>
-                                label="Show places left"
-                                value={eff.placesLeft}
-                                disabled={business || !canEdit}
-                                onValueChange={(v) =>
-                                    void put(
-                                        { ...own, placesLeft: v },
-                                        "Places left changed.",
-                                    )
-                                }
-                                options={PLACES_LEFT_OPTIONS.map((o) => ({
-                                    ...o,
-                                }))}
-                            />
-                        </div>
-                        <SwitchRow
-                            className="min-h-14"
-                            checked={eff.pickDays}
-                            disabled={business || !canEdit}
-                            onChange={(on) =>
-                                void put(
-                                    { ...own, pickDays: on },
-                                    `Picking days ${on ? "on" : "off"}.`,
-                                )
-                            }
-                        >
-                            <span
-                                data-ph-unmask=""
-                                className="block font-medium"
-                            >
-                                Members can pick their days
-                            </span>
-                        </SwitchRow>
-                        <SwitchRow
-                            className="min-h-14"
-                            checked={eff.approval}
-                            disabled={business || !canEdit}
-                            onChange={(on) =>
-                                void put(
-                                    { ...own, approval: on },
-                                    `Approving joins ${on ? "on" : "off"}.`,
-                                )
-                            }
-                        >
-                            <span
-                                data-ph-unmask=""
-                                className="block font-medium"
-                            >
-                                You approve each join
-                            </span>
-                            <span
-                                data-ph-unmask=""
-                                className="block text-sm text-muted-foreground"
-                            >
-                                Good for a batch with a trial or a level check.
-                            </span>
-                        </SwitchRow>
-                    </div>
-                    <p
-                        data-ph-unmask=""
-                        className="text-sm text-muted-foreground"
-                    >
-                        Prices, packs, skipping and booking ahead stay the same
-                        for every batch.
-                    </p>
                 </div>
-            </SheetContent>
-        </Sheet>
+                <p data-ph-unmask="" className="text-sm text-muted-foreground">
+                    Prices, packs, skipping and booking ahead stay the same for
+                    every batch.
+                </p>
+            </div>
+        </FormSheet>
     );
 }

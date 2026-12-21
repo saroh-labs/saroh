@@ -63,6 +63,11 @@ const NOT_FORMS: Record<string, string> = {
     "components/commerce/product-stock/variant-drawer.tsx":
         "a read-only quick look",
     "components/calendar/day-sheet.tsx": "a read-only list of a day",
+    // A batch from its row (DEC-315, FD-VG6-3B): who joined, single
+    // classes and the waitlist; Edit opens the batch's own FormSheet and
+    // Stop its ConfirmDialog, so it has no Save of its own.
+    "components/bookings/batches/batch-sheet.tsx":
+        "a batch's quick look: each action opens its own frame over it",
     // An invoice's details from its row (DEC-173, U9): the quick look's
     // frame, wider, holding the paper; every action opens its own sheet,
     // dialog or confirm over it, so it has no Save of its own.

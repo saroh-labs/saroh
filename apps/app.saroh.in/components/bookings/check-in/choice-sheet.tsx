@@ -3,14 +3,7 @@
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { RadioCards } from "@saroh/ui/choice-group";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
+import { FormSheet } from "@saroh/ui/form-sheet";
 import { Minus, Plus } from "lucide-react";
 
 import type { CheckInRules } from "@/lib/check-in/types";
@@ -43,124 +36,109 @@ export function ChoiceSheet({
         if (next !== rules[key]) onPick({ [key]: next }, "Window changed.");
     };
     return (
-        <Sheet open={which !== null} onOpenChange={(o) => !o && onClose()}>
-            <SheetContent side="right" className="w-full sm:max-w-md">
-                {sheet && which ? (
-                    <>
-                        <SheetHeader>
-                            <SheetTitle>{sheet.title}</SheetTitle>
-                            <SheetDescription>{sheet.intro}</SheetDescription>
-                        </SheetHeader>
-                        <div className="space-y-5 px-4 py-2">
-                            {canEdit ? null : (
-                                <p
-                                    data-ph-unmask=""
-                                    className="text-sm text-muted-foreground"
-                                >
-                                    Only the owner or an admin can change this.
-                                </p>
-                            )}
-                            <RadioCards
-                                label={sheet.title}
-                                value={value}
+        <FormSheet
+            open={which !== null}
+            title={sheet?.title ?? ""}
+            description={sheet?.intro ?? ""}
+            // Each choice saves as it is picked (with its toast): nothing to keep.
+            dirty={false}
+            doneOnly
+            onClose={onClose}
+            extra={
+                sheet && which && canEdit && !isRecommended(which, rules) ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() =>
+                            onPick(
+                                which === "marks"
+                                    ? {
+                                          marks: "HOUR",
+                                          windowBefore: 60,
+                                          windowAfter: 15,
+                                      }
+                                    : which === "whoMarks"
+                                      ? {
+                                            whoMarks: "STAFF",
+                                            byHand: true,
+                                        }
+                                      : {
+                                            [which]: sheet.recommended,
+                                        },
+                                "Back to recommended.",
+                            )
+                        }
+                    >
+                        Back to recommended
+                    </Button>
+                ) : undefined
+            }
+        >
+            {sheet && which ? (
+                <div className="space-y-5">
+                    {canEdit ? null : (
+                        <p
+                            data-ph-unmask=""
+                            className="text-sm text-muted-foreground"
+                        >
+                            Only the owner or an admin can change this.
+                        </p>
+                    )}
+                    <RadioCards
+                        label={sheet.title}
+                        value={value}
+                        disabled={!canEdit}
+                        onChange={(v) => {
+                            const o = sheet.options.find((x) => x.value === v);
+                            onPick({ [which]: v }, `${o?.title ?? "Changed"}.`);
+                        }}
+                        options={sheet.options.map((o) => ({
+                            value: o.value,
+                            label: (
+                                <span className="flex flex-wrap items-center gap-2">
+                                    {o.title}
+                                    {o.value === sheet.recommended ? (
+                                        <Badge variant="success" size="sm">
+                                            Recommended
+                                        </Badge>
+                                    ) : null}
+                                </span>
+                            ),
+                            note: o.note,
+                        }))}
+                    />
+                    {which === "marks" && rules.marks === "HOUR" ? (
+                        <div className="space-y-3">
+                            <Stepper
+                                label="Class starts within"
+                                hint="15 to 120 min"
+                                value={rules.windowBefore}
+                                min={15}
+                                max={120}
                                 disabled={!canEdit}
-                                onChange={(v) => {
-                                    const o = sheet.options.find(
-                                        (x) => x.value === v,
-                                    );
-                                    onPick(
-                                        { [which]: v },
-                                        `${o?.title ?? "Changed"}.`,
-                                    );
-                                }}
-                                options={sheet.options.map((o) => ({
-                                    value: o.value,
-                                    label: (
-                                        <span className="flex flex-wrap items-center gap-2">
-                                            {o.title}
-                                            {o.value === sheet.recommended ? (
-                                                <Badge
-                                                    variant="success"
-                                                    size="sm"
-                                                >
-                                                    Recommended
-                                                </Badge>
-                                            ) : null}
-                                        </span>
-                                    ),
-                                    note: o.note,
-                                }))}
+                                onStep={(d) => step("windowBefore", d * 15)}
                             />
-                            {which === "marks" && rules.marks === "HOUR" ? (
-                                <div className="space-y-3">
-                                    <Stepper
-                                        label="Class starts within"
-                                        hint="15 to 120 min"
-                                        value={rules.windowBefore}
-                                        min={15}
-                                        max={120}
-                                        disabled={!canEdit}
-                                        onStep={(d) =>
-                                            step("windowBefore", d * 15)
-                                        }
-                                    />
-                                    <Stepper
-                                        label="Or started up to"
-                                        hint="0 to 30 min ago"
-                                        value={rules.windowAfter}
-                                        min={0}
-                                        max={30}
-                                        disabled={!canEdit}
-                                        onStep={(d) =>
-                                            step("windowAfter", d * 5)
-                                        }
-                                    />
-                                    <p
-                                        data-ph-unmask=""
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Two classes in the window? The earlier
-                                        one is marked, and the desk can move it.
-                                    </p>
-                                </div>
-                            ) : null}
+                            <Stepper
+                                label="Or started up to"
+                                hint="0 to 30 min ago"
+                                value={rules.windowAfter}
+                                min={0}
+                                max={30}
+                                disabled={!canEdit}
+                                onStep={(d) => step("windowAfter", d * 5)}
+                            />
+                            <p
+                                data-ph-unmask=""
+                                className="text-sm text-muted-foreground"
+                            >
+                                Two classes in the window? The earlier one is
+                                marked, and the desk can move it.
+                            </p>
                         </div>
-                        <SheetFooter className="flex-row flex-wrap justify-between gap-2">
-                            {canEdit && !isRecommended(which, rules) ? (
-                                <Button
-                                    variant="ghost"
-                                    onClick={() =>
-                                        onPick(
-                                            which === "marks"
-                                                ? {
-                                                      marks: "HOUR",
-                                                      windowBefore: 60,
-                                                      windowAfter: 15,
-                                                  }
-                                                : which === "whoMarks"
-                                                  ? {
-                                                        whoMarks: "STAFF",
-                                                        byHand: true,
-                                                    }
-                                                  : {
-                                                        [which]:
-                                                            sheet.recommended,
-                                                    },
-                                            "Back to recommended.",
-                                        )
-                                    }
-                                >
-                                    Back to recommended
-                                </Button>
-                            ) : (
-                                <span />
-                            )}
-                            <Button onClick={onClose}>Done</Button>
-                        </SheetFooter>
-                    </>
-                ) : null}
-            </SheetContent>
-        </Sheet>
+                    ) : null}
+                </div>
+            ) : null}
+        </FormSheet>
     );
 }
 
@@ -189,6 +167,7 @@ function Stepper({
             </div>
             <div className="flex items-center gap-2">
                 <Button
+                    type="button"
                     variant="outline"
                     size="icon"
                     aria-label={`${label}: less`}
@@ -204,6 +183,7 @@ function Stepper({
                     {value} min
                 </span>
                 <Button
+                    type="button"
                     variant="outline"
                     size="icon"
                     aria-label={`${label}: more`}

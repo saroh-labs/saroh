@@ -1,18 +1,9 @@
 "use client";
 
-import { Button } from "@saroh/ui/button";
 import { RadioCards } from "@saroh/ui/choice-group";
+import { FormSheet, FormSheetBody, FormSheetFoot } from "@saroh/ui/form-sheet";
 import { IntentLink as Link } from "@saroh/ui/intent-link";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
 import { showError, showUndo } from "@saroh/ui/toast";
-import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 
 import { PersonSearch } from "@/components/customers/person-search";
@@ -142,100 +133,85 @@ export function CheckSomeoneIn({
         });
     }
 
+    const first = person.data?.name.split(" ")[0];
     return (
-        <Sheet open={open} onOpenChange={(o) => !o && close()}>
-            <SheetContent
-                side="bottom"
-                className="max-h-[90dvh] sm:mx-auto sm:max-w-lg"
-            >
-                {who === null ? (
-                    <>
-                        <SheetHeader>
-                            <SheetTitle>Check someone in</SheetTitle>
-                            <SheetDescription>
-                                Find them by name or phone.
-                            </SheetDescription>
-                        </SheetHeader>
-                        <div className="overflow-y-auto px-4 pb-4">
-                            <PersonSearch
-                                open={open}
-                                onPick={(r) => {
-                                    setWho(r.id);
-                                    setPick(null);
-                                }}
-                                nobody={
-                                    <Link
-                                        data-ph-unmask=""
-                                        href="/commerce/customers?new=1"
-                                        className="font-medium underline"
-                                    >
-                                        Add a customer
-                                    </Link>
-                                }
-                            />
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <SheetHeader>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="w-fit"
-                                onClick={() => setWho(null)}
-                            >
-                                <ChevronLeft aria-hidden />
-                                Back
-                            </Button>
-                            <SheetTitle>
-                                {person.data
-                                    ? `Check in ${person.data.name}`
-                                    : "Check in"}
-                            </SheetTitle>
-                            <SheetDescription>
-                                {person.data
-                                    ? person.data.alreadyInAt
-                                        ? `${standingWords(person.data.standing)} · already in at ${clockIn(person.data.alreadyInAt, zone)}`
-                                        : standingWords(person.data.standing)
-                                    : "Loading…"}
-                            </SheetDescription>
-                        </SheetHeader>
-                        <div className="overflow-y-auto px-4 pb-2">
-                            {person.isError ? (
-                                <p
+        <FormSheet
+            open={open}
+            bottomOnPhone
+            dirty={false}
+            onClose={close}
+            title={
+                who === null
+                    ? "Check someone in"
+                    : person.data
+                      ? `Check in ${person.data.name}`
+                      : "Check in"
+            }
+            description={
+                who === null
+                    ? "Find them by name or phone."
+                    : person.data
+                      ? person.data.alreadyInAt
+                          ? `${standingWords(person.data.standing)} · already in at ${clockIn(person.data.alreadyInAt, zone)}`
+                          : standingWords(person.data.standing)
+                      : "Loading…"
+            }
+        >
+            {who === null ? (
+                <>
+                    <FormSheetBody>
+                        <PersonSearch
+                            open={open}
+                            onPick={(r) => {
+                                setWho(r.id);
+                                setPick(null);
+                            }}
+                            nobody={
+                                <Link
                                     data-ph-unmask=""
-                                    className="text-sm text-destructive"
+                                    href="/commerce/customers?new=1"
+                                    className="font-medium underline"
                                 >
-                                    Couldn’t load what they can do. Try again.
-                                </p>
-                            ) : person.data ? (
-                                <RadioCards
-                                    label="What are they here for?"
-                                    value={chosen?.value ?? null}
-                                    onChange={setPick}
-                                    options={options.map((o) => ({
-                                        value: o.value,
-                                        label: o.title,
-                                        note: o.note,
-                                    }))}
-                                />
-                            ) : null}
-                        </div>
-                        <SheetFooter>
-                            <Button
-                                data-ph-mask=""
-                                className="w-full"
-                                disabled={!chosen || checkIn.isPending}
-                                onClick={() => void confirm()}
+                                    Add a customer
+                                </Link>
+                            }
+                        />
+                    </FormSheetBody>
+                    <FormSheetFoot doneOnly doneLabel="Cancel" doneQuiet />
+                </>
+            ) : (
+                <>
+                    <FormSheetBody>
+                        {person.isError ? (
+                            <p
+                                data-ph-unmask=""
+                                className="text-sm text-destructive"
                             >
-                                {person.data
-                                    ? `Check in ${person.data.name.split(" ")[0]}`
-                                    : "Check in"}
-                            </Button>
-                        </SheetFooter>
-                    </>
-                )}
-            </SheetContent>
-        </Sheet>
+                                Couldn’t load what they can do. Try again.
+                            </p>
+                        ) : person.data ? (
+                            <RadioCards
+                                label="What are they here for?"
+                                value={chosen?.value ?? null}
+                                onChange={setPick}
+                                options={options.map((o) => ({
+                                    value: o.value,
+                                    label: o.title,
+                                    note: o.note,
+                                }))}
+                            />
+                        ) : null}
+                    </FormSheetBody>
+                    <FormSheetFoot
+                        onBack={() => setWho(null)}
+                        saveLabel={first ? `Check in ${first}` : "Check in"}
+                        savingLabel="Checking in…"
+                        saveOff={!chosen}
+                        pending={checkIn.isPending}
+                        onSubmit={() => confirm()}
+                    />
+                </>
+            )}
+        </FormSheet>
     );
 }

@@ -2,16 +2,11 @@
 
 import { Button } from "@saroh/ui/button";
 import { ChipGroup } from "@saroh/ui/choice-group";
-import { FailedState } from "@saroh/ui/data-state";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
+import { EmptyState, FailedState } from "@saroh/ui/data-state";
 import { Skeleton } from "@saroh/ui/skeleton";
 import { useState } from "react";
+
+import { QuickLook } from "@/components/shared/forms/quick-look";
 
 import { clockIn } from "@/lib/check-in/today-words";
 import type { VisitLine, VisitsOfContact } from "@/lib/check-in/types";
@@ -151,10 +146,11 @@ export function VisitsCard({
                     <Skeleton className="h-20 w-full" />
                 </div>
             ) : v.total === 0 && v.lines.length === 0 ? (
-                <p data-ph-unmask="" className="text-sm text-muted-foreground">
-                    No visits yet. They show here when they scan the poster or
-                    the desk checks them in.
-                </p>
+                <EmptyState
+                    size="inline"
+                    title="No visits yet"
+                    description="They show here when they scan the poster or the desk checks them in."
+                />
             ) : (
                 <Body v={v} zone={zone} onAll={() => setAll(true)} />
             )}
@@ -252,36 +248,31 @@ function AllVisits({
 }) {
     const [kind, setKind] = useState<Kind>("all");
     return (
-        <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-            <SheetContent side="right" className="w-full sm:max-w-lg">
-                <SheetHeader>
-                    <SheetTitle>All visits</SheetTitle>
-                    <SheetDescription>
-                        Classes, gym visits and classes they didn’t come to.
-                    </SheetDescription>
-                </SheetHeader>
-                <div className="space-y-3 overflow-y-auto px-4 pb-4">
-                    <ChipGroup
-                        label="Show"
-                        value={kind}
-                        onChange={setKind}
-                        choices={[
-                            { value: "all", label: "All" },
-                            { value: "class", label: "Classes" },
-                            { value: "visit", label: "Gym visits" },
-                            { value: "no", label: "Didn’t come" },
-                        ]}
-                    />
-                    {open ? (
-                        <AllLines
-                            contactId={contactId}
-                            zone={zone}
-                            kind={kind}
-                        />
-                    ) : null}
-                </div>
-            </SheetContent>
-        </Sheet>
+        <QuickLook
+            open={open}
+            onOpenChange={(o) => !o && onClose()}
+            title="All visits"
+            subtitle="Classes, gym visits and classes they didn’t come to."
+            description="Classes, gym visits and classes they didn’t come to."
+            wide
+        >
+            <div className="space-y-3">
+                <ChipGroup
+                    label="Show"
+                    value={kind}
+                    onChange={setKind}
+                    choices={[
+                        { value: "all", label: "All" },
+                        { value: "class", label: "Classes" },
+                        { value: "visit", label: "Gym visits" },
+                        { value: "no", label: "Didn’t come" },
+                    ]}
+                />
+                {open ? (
+                    <AllLines contactId={contactId} zone={zone} kind={kind} />
+                ) : null}
+            </div>
+        </QuickLook>
     );
 }
 
@@ -312,9 +303,7 @@ function AllLines({
               : l.kind === kind,
     );
     return lines.length === 0 ? (
-        <p data-ph-unmask="" className="text-sm text-muted-foreground">
-            Nothing here.
-        </p>
+        <EmptyState size="inline" title="Nothing here" />
     ) : (
         <Lines lines={lines} zone={zone} />
     );

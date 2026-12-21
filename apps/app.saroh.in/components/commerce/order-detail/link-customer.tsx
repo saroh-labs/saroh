@@ -1,13 +1,7 @@
 "use client";
 
 import { Button } from "@saroh/ui/button";
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
+import { FormSheet, FormSheetBody, FormSheetFoot } from "@saroh/ui/form-sheet";
 import { showError, showSuccess } from "@saroh/ui/toast";
 import { useState } from "react";
 
@@ -90,26 +84,25 @@ export function LinkCustomer({
                         : LINK_CUSTOMER_WHY}
                 </p>
             )}
-            <Sheet open={open} onOpenChange={(o) => !busy && setOpen(o)}>
-                <SheetContent
-                    side="bottom"
-                    className="max-h-[90dvh] sm:mx-auto sm:max-w-lg"
-                >
-                    <SheetHeader>
-                        <SheetTitle>Link to a customer</SheetTitle>
-                        <SheetDescription>
-                            Find them by name or phone. The order goes on their
-                            page.
-                        </SheetDescription>
-                    </SheetHeader>
-                    <div aria-busy={busy} className="overflow-y-auto px-4 pb-4">
+            <FormSheet
+                open={open}
+                bottomOnPhone
+                dirty={false}
+                pending={busy}
+                onClose={() => setOpen(false)}
+                title="Link to a customer"
+                description="Find them by name or phone. The order goes on their page."
+            >
+                <FormSheetBody>
+                    <div aria-busy={busy}>
                         <PersonSearch
                             open={open}
                             onPick={(r) => !busy && void pick(r)}
                         />
                     </div>
-                </SheetContent>
-            </Sheet>
+                </FormSheetBody>
+                <FormSheetFoot doneOnly doneLabel="Cancel" doneQuiet />
+            </FormSheet>
         </div>
     );
 }

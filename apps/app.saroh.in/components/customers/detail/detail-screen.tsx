@@ -1,12 +1,5 @@
 "use client";
 
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-} from "@saroh/ui/sheet";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
@@ -53,6 +46,7 @@ import {
 import { AttentionSuggestions } from "@/components/customers/attention/attention-suggestions";
 import { RequestBanner } from "@/components/customers/data-requests/request-banner";
 import { useMoreActions } from "@/components/customers/more-actions/more-actions";
+import { QuickLook } from "@/components/shared/forms/quick-look";
 import { runAction } from "@/lib/api/run-action";
 import type { DataRequestRow } from "@/lib/customer-workspace/data-requests-view";
 import { requestsHref } from "@/lib/customer-workspace/data-requests-view";
@@ -385,36 +379,37 @@ export function CustomerDetailScreen({
     // Everything the Overview held — delivery, offers and news, what they
     // usually buy, company and where they came from — in one sheet (VG9-1A).
     const detailsSheet = (
-        <Sheet open={details} onOpenChange={setDetails}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-                <SheetHeader>
-                    <SheetTitle>Details</SheetTitle>
-                    <SheetDescription>{name}</SheetDescription>
-                </SheetHeader>
-                <div className="px-4 pb-6">
-                    <Overview
-                        d={d}
-                        attention={null}
-                        now={now}
-                        canStop={canStopOffers(d.consent)}
-                        stopping={stopping}
-                        canConsent={canConsent}
-                        onStop={() => void stop()}
-                        onOrders={(f) => {
-                            setOrderFilter(f);
-                            setDetails(false);
-                            go("ord");
-                        }}
-                        onBookings={() => {
-                            setDetails(false);
-                            go("bk");
-                        }}
-                        onSellPack={packs.onSell}
-                    />
-                    {overviewExtra}
-                </div>
-            </SheetContent>
-        </Sheet>
+        <QuickLook
+            open={details}
+            onOpenChange={setDetails}
+            title="Details"
+            subtitle={name}
+            description={`Details of ${name}`}
+            wide
+        >
+            <div>
+                <Overview
+                    d={d}
+                    attention={null}
+                    now={now}
+                    canStop={canStopOffers(d.consent)}
+                    stopping={stopping}
+                    canConsent={canConsent}
+                    onStop={() => void stop()}
+                    onOrders={(f) => {
+                        setOrderFilter(f);
+                        setDetails(false);
+                        go("ord");
+                    }}
+                    onBookings={() => {
+                        setDetails(false);
+                        go("bk");
+                    }}
+                    onSellPack={packs.onSell}
+                />
+                {overviewExtra}
+            </div>
+        </QuickLook>
     );
 
     return (
