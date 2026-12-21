@@ -39,10 +39,14 @@ test.describe("Batches", () => {
         await expect(
             page.getByRole("heading", { name: "Batches", level: 1 }),
         ).toBeVisible();
+        // Northwind's classes decide which: the batches with what one is,
+        // or, with no class yet, the way to add one first.
         await expect(
-            page.getByText("A batch is a class at the same time on set days", {
-                exact: false,
-            }),
+            page
+                .getByText("A batch is a class at the same time on set days", {
+                    exact: false,
+                })
+                .or(page.getByRole("link", { name: "Add a class" })),
         ).toBeVisible();
     });
 

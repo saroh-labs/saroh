@@ -125,7 +125,10 @@ test("a customer's WhatsApp message is answered with a quick reply, noted and ma
     const list = page.getByRole("region", { name: "Conversations" });
     await list.getByRole("button", { name: /Meera Sharma/ }).click();
     await expect(page).toHaveURL(/chat=WHATSAPP%3A|chat=WHATSAPP:/);
-    const chat = page.getByRole("region", { name: "Conversation" });
+    const chat = page.getByRole("region", {
+        name: "Conversation",
+        exact: true,
+    });
     await expect(
         chat.getByText("Can I bring a friend tomorrow?"),
     ).toBeVisible();

@@ -79,7 +79,7 @@ test.describe("new order and new booking from the person", () => {
 
         await page.goto(`/contacts/${who.id}`);
         // A business that books says Book (DEC-316, FD-VG9-1A).
-        await start(page, "Book").click();
+        await start(page, "Book").first().click();
         await expect(page).toHaveURL(
             new RegExp(`/bookings\\?new=1&contactId=${who.id}$`),
         );
