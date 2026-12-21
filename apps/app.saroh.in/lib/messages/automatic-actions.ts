@@ -1,7 +1,10 @@
 "use server";
 
 import { writeAsOrg } from "@/lib/api/assert-active-org";
-import { saveAutomaticApi } from "@/lib/messages-automatic/service";
+import {
+    saveAutomaticApi,
+    sendSuggestedApi,
+} from "@/lib/messages-automatic/service";
 
 /**
  * Messages › Automatic messages' write (WA5, U7), from a React Query
@@ -18,4 +21,9 @@ export async function saveAutomatic(
     orgId: string,
 ) {
     return writeAsOrg(orgId, () => saveAutomaticApi(rowKey, input));
+}
+
+/** Turn a row on with Saroh's own template (DEC-314): it goes to Meta. */
+export async function sendSuggested(rowKey: string, orgId: string) {
+    return writeAsOrg(orgId, () => sendSuggestedApi(rowKey));
 }

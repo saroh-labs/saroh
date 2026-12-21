@@ -10,6 +10,7 @@ import type { CustomerNotifyPayload } from "../customer-notify-queue";
 import { autopayFailedNotice } from "./autopay-failed";
 import { backInStockNotice, backInStockWaitingNotice } from "./back-in-stock";
 import { bookingNotice } from "./booking";
+import { bookingReminderNotice } from "./booking-reminder";
 import { courseNotice } from "./course";
 import { enquiryReceivedNotice } from "./enquiry-received";
 import { membershipNotice } from "./membership";
@@ -48,6 +49,9 @@ export const NOTICES = {
     BOOKING_CONFIRMED: bookingNotice,
     BOOKING_LAPSED: bookingNotice,
     BOOKING_MOVED: bookingNotice,
+    // Reminders before a booking (DEC-314).
+    BOOKING_REMINDER: bookingReminderNotice,
+    BOOKING_REMINDER_SOON: bookingReminderNotice,
     // Courses and classes (U17, #1148).
     COURSE_CANCELLED: courseNotice,
     COURSE_ENROLLED: courseNotice,
@@ -82,6 +86,12 @@ type VarsOf<D> = D extends NoticeDefinition<infer V> ? V : never;
 export type NoticeVars = {
     [K in NoticeTemplate]: VarsOf<(typeof NOTICES)[K]>;
 }[NoticeTemplate];
+
+/** The switch a kind sits behind, or null. */
+export function noticeSetting(kind: NoticeTemplate) {
+    const def = noticeDefinition(kind);
+    return def.settingOf?.(kind) ?? def.setting;
+}
 
 /** The definition for a kind. */
 export function noticeDefinition(
@@ -155,9 +165,17 @@ export function renderNotice(vars: NoticeVars): RenderedMessage {
     // A secret link (a fresh pay link) is a slot here, filled in only when
     // the send job hands the email to the provider.
     const secretLead = secretLinkLead(vars);
+    const actions =
+        secretLead !== null ? (def.secretLink?.actions?.(vars) ?? []) : [];
     const secret =
         secretLead !== null
-            ? `<p>${escapeHtml(secretLead)}<br><a href="${SECRET_LINK_SLOT}">${SECRET_LINK_SLOT}</a></p>`
+            ? [
+                  ...actions.map(
+                      (a) =>
+                          `<p><a href="${SECRET_LINK_SLOT}?${escapeHtml(a.query)}">${escapeHtml(a.label)}</a></p>`,
+                  ),
+                  `<p>${escapeHtml(secretLead)}<br><a href="${SECRET_LINK_SLOT}">${SECRET_LINK_SLOT}</a></p>`,
+              ].join("\n")
             : null;
     // Words they wrote, quoted back as plain text (the enquiry reply).
     const quote = def.quote?.(vars) ?? null;

@@ -7,7 +7,7 @@ import { IntentLink } from "@saroh/ui/intent-link";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { cn } from "@saroh/ui/lib/utils";
 import { Switch } from "@saroh/ui/switch";
-import { showError } from "@saroh/ui/toast";
+import { showError, showSuccess } from "@saroh/ui/toast";
 import { useState } from "react";
 
 import { LibrarySheet } from "@/components/messages/templates/library-sheet";
@@ -21,7 +21,7 @@ import {
     useAutomatic,
     useAutomaticSaved,
 } from "@/lib/messages-automatic/use-automatic";
-import { saveAutomatic } from "@/lib/messages/automatic-actions";
+import { saveAutomatic, sendSuggested } from "@/lib/messages/automatic-actions";
 import { useOrgId } from "@/lib/query/org";
 import { humanName, statusWords } from "@/lib/whatsapp-templates/form";
 
@@ -84,6 +84,20 @@ function AutomaticBody({ view }: { view: AutomaticView }) {
     }
 
     async function flip(row: AutomaticRow, on: boolean) {
+        // First time on with Saroh's own template (DEC-314): sent to Meta,
+        // and it goes once approved.
+        if (on && !row.whatsapp && row.suggested) {
+            const res = await runAction(() => sendSuggested(row.key, orgId), {
+                setBusy: (b) => setBusy(b ? row.key : null),
+            });
+            if (!res) return;
+            if (!res.ok) return showError(res.error);
+            showSuccess(
+                "Sent to Meta for approval. Usually minutes, at most a day.",
+            );
+            await saved();
+            return;
+        }
         // First time on: choose its template.
         if (on && !row.whatsapp) {
             if (view.templates.length === 0) return setLibrary(true);
@@ -191,6 +205,18 @@ function AutomaticBody({ view }: { view: AutomaticView }) {
                                 </span>
                                 {/* On a phone, the chosen template and Change
                                     under the row, once WhatsApp is on. */}
+                                {row.suggested && !row.whatsapp ? (
+                                    <p
+                                        data-ph-unmask=""
+                                        className="min-w-0 basis-full text-xs text-muted-foreground min-[760px]:col-span-4"
+                                    >
+                                        WhatsApp: {row.suggested.name}. &ldquo;
+                                        {row.suggested.body}&rdquo;
+                                        {row.suggested.replies.length > 0
+                                            ? ` Replies: ${row.suggested.replies.join(" · ")}.`
+                                            : ""}
+                                    </p>
+                                ) : null}
                                 <span
                                     className={cn(
                                         "min-w-0 basis-full min-[760px]:block min-[760px]:basis-auto",

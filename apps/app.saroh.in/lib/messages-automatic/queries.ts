@@ -32,6 +32,8 @@ export interface AutomaticRow {
         variableMap: Record<string, string>;
     } | null;
     details: AutomaticDetail[];
+    /** Saroh's own template for the row, sent to Meta when turned on (DEC-314). */
+    suggested?: { name: string; body: string; replies: string[] } | null;
 }
 
 export interface ChoosableTemplate {

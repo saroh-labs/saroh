@@ -26,6 +26,8 @@ export const STOP_WORDS: Record<NoticeKind, string> = {
     PACK_CREDITS: "class pack emails",
     BACK_IN_STOCK: "back-in-stock emails",
     OVERDUE_REMINDERS: "overdue reminder emails",
+    REMINDER_DAY_BEFORE: "reminder emails",
+    REMINDER_SOON: "reminder emails",
 };
 
 /** What the stop page needs, and nothing more: never the address. */

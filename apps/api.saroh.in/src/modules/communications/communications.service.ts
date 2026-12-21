@@ -152,6 +152,12 @@ export interface TransactionalSend {
      * it (DEC-305). A template only ever behind a switch needs none here.
      */
     stopKind?: NoticeKind | null;
+    /**
+     * False: no stop link in the footer (the business turned "Stop
+     * reminder emails" off, DEC-314). A stop the customer made earlier
+     * still holds.
+     */
+    stopLink?: boolean;
     /** The invoice it is about, recorded on the Message. */
     invoiceId?: string;
     /**
@@ -1090,7 +1096,7 @@ export class CommunicationsService {
             ...(input.attachInvoicePdf && input.invoiceId
                 ? { attach: INVOICE_PDF_ATTACHMENT }
                 : {}),
-            ...(stopKind ? { stop: stopKind } : {}),
+            ...(stopKind && input.stopLink !== false ? { stop: stopKind } : {}),
         };
         await tx.job.create({
             data: {

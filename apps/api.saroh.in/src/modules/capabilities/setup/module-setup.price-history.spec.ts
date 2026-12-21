@@ -36,6 +36,12 @@ function fakeTx(existing: { id: string } | null = null) {
         },
         availabilityRule: { createMany: jest.fn() },
         auditEvent: { create: jest.fn() },
+        // A gym's reminder defaults (DEC-314).
+        customerNoticeSetting: { upsert: jest.fn() },
+        bookingRules: {
+            findUnique: jest.fn().mockResolvedValue(null),
+            create: jest.fn(),
+        },
     };
 }
 
@@ -156,6 +162,21 @@ describe("a trade starter (DEC-189)", () => {
         expect(tx.auditEvent.create).toHaveBeenCalledTimes(
             TRADE_PRESETS.GYM.services.length - 1,
         );
+        // Both reminders on, and a 12-hour free-cancel rule (DEC-314).
+        expect(
+            tx.customerNoticeSetting.upsert.mock.calls.map(
+                (c) => (c[0] as { create: { kind: string } }).create.kind,
+            ),
+        ).toEqual(["REMINDER_DAY_BEFORE", "REMINDER_SOON"]);
+        expect(tx.bookingRules.create).toHaveBeenCalledWith({
+            data: { organizationId: "org_1", freeCancelHours: 12 },
+        });
+    });
+
+    it("a salon's setup leaves reminders as they are", async () => {
+        const tx = fakeTx();
+        await writeTrade(tx, { trade: "SALON" } as AppointmentsSetupDto);
+        expect(tx.customerNoticeSetting.upsert).not.toHaveBeenCalled();
     });
 
     it("without a trade, the one typed service is no sample", async () => {

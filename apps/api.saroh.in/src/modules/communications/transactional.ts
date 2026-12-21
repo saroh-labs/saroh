@@ -81,6 +81,11 @@ export const NOTICE_TEMPLATES = [
     // one credit left, and credits expiring in 7 days.
     "PACK_LOW",
     "PACK_EXPIRING",
+    // Reminders before a booking (DEC-314): a day before and 2 hours
+    // before, behind REMINDER_DAY_BEFORE and REMINDER_SOON, with Move and
+    // Cancel on a signed link for that one booking.
+    "BOOKING_REMINDER",
+    "BOOKING_REMINDER_SOON",
 ] as const;
 export type NoticeTemplate = (typeof NOTICE_TEMPLATES)[number];
 

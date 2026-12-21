@@ -11,6 +11,7 @@ import {
     secretLinkLead,
     withLink,
 } from ".";
+import { noticeSample } from "../../communications/customer-emails/notice-defaults";
 import {
     NOTICE_KINDS,
     NOTICE_SENDS,
@@ -29,6 +30,20 @@ import { MEMBERSHIP_NOTICE_KINDS } from "./membership";
 const AT = new Date("2026-10-06T05:30:00.000Z");
 
 /** One notice of every kind, with values a person typed. */
+function reminderSample(
+    kind: "BOOKING_REMINDER" | "BOOKING_REMINDER_SOON",
+): NoticeVars {
+    const v = noticeSample(kind, {
+        business: "Rye <&> Co.",
+        currency: "INR",
+        timeZone: "Asia/Kolkata",
+        now: AT,
+    });
+    return v.kind === kind
+        ? { ...v, reminder: { ...v.reminder, ownLine: "Bring <water>" } }
+        : v;
+}
+
 const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
     BACK_IN_STOCK: {
         kind: "BACK_IN_STOCK",
@@ -87,6 +102,8 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             byCustomer: true,
         },
     },
+    BOOKING_REMINDER: reminderSample("BOOKING_REMINDER"),
+    BOOKING_REMINDER_SOON: reminderSample("BOOKING_REMINDER_SOON"),
     BOOKING_LAPSED: {
         kind: "BOOKING_LAPSED",
         booking: {

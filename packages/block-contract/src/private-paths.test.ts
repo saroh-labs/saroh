@@ -30,6 +30,9 @@ describe("the private pages of a merchant's site", () => {
         expect(isPrivateSitePath("/shop")).toBe(false);
         expect(isPrivateSitePath("/cart")).toBe(true);
         expect(isPrivateSitePath("/cartography")).toBe(false);
+        expect(isPrivateSitePath("/b/v1.abc.sig")).toBe(true);
+        expect(isPrivateSitePath("/blog")).toBe(false);
+        expect(isPrivateSitePath("/b")).toBe(false);
     });
 });
 

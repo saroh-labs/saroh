@@ -1,7 +1,11 @@
 import { Logger } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 
-import type { NoticeTemplate } from "../../communications/transactional";
+import type {
+    InvoiceTemplate,
+    NoticeTemplate,
+} from "../../communications/transactional";
+import { isNoticeTemplate } from "../../communications/transactional";
 import { queueSend } from "../send/send.job";
 import type { DetailKey } from "./notice-details";
 import {
@@ -46,7 +50,9 @@ export async function queueWhatsAppNotice(
     tx: Tx,
     n: {
         organizationId: string;
-        kind: NoticeTemplate;
+        kind: NoticeTemplate | InvoiceTemplate;
+        /** The row, when the kind isn't a notice's (an invoice's, DEC-314). */
+        rowKey?: string;
         eventKey: string;
         contactId: string;
         names: { business: string; firstName: string | null };
@@ -57,7 +63,8 @@ export async function queueWhatsAppNotice(
         now: Date;
     },
 ): Promise<WhatsAppNoticeOutcome> {
-    const rowKey = rowOfNotice(n.kind);
+    const rowKey =
+        n.rowKey ?? (isNoticeTemplate(n.kind) ? rowOfNotice(n.kind) : null);
     if (!rowKey) return null;
     const notice = await tx.whatsAppNotice.findUnique({
         where: {

@@ -21,6 +21,7 @@ export const RQ_ROUTES: readonly string[] = [
     "/bookings",
     "/bookings/all",
     "/bookings/availability",
+    "/bookings/reminders",
     "/bookings/[bookingId]",
     "/bookings/today",
     "/bookings/check-in",

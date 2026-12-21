@@ -25,6 +25,10 @@
  * `/paid` is where Stripe's hosted Checkout sends a customer back to: its
  * address holds the session id or a cancel token.
  *
+ * `/b` is a reminder's link for one booking (`/b/<token>`, DEC-314): its
+ * token opens that booking without a sign-in, so it is never kept or
+ * crawled.
+ *
  * `/q` is here too: a QR code's short link (`/q/<code>`) is not a page at
  * all. It counts a scan and forwards, so a crawler following it would add
  * scans nobody made, and it must never be kept by the page cache.
@@ -42,15 +46,25 @@ export const PRIVATE_PATH_PREFIXES = [
     "/q",
     // The desk poster's scan page (DEC-313): a member's own check-in.
     "/in",
+    "/b",
 ] as const;
 
 /** The short link's own prefix: only ever `/q/<code>`. */
 export const QR_PATH_PREFIX = "/q";
 
+/**
+ * A reminder's Move and Cancel link for one booking (DEC-314): only ever
+ * `/b/<token>`, and its token is the link.
+ */
+export const BOOKING_LINK_PATH_PREFIX = "/b";
+
 /** Whether `path` (a pathname, no query) is one of those pages or under one. */
 export function isPrivateSitePath(path: string): boolean {
     return PRIVATE_PATH_PREFIXES.some(
-        (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+        (prefix) =>
+            // A merchant may have a page at `/b`; only `/b/<token>` is one.
+            (path === prefix && prefix !== BOOKING_LINK_PATH_PREFIX) ||
+            path.startsWith(`${prefix}/`),
     );
 }
 

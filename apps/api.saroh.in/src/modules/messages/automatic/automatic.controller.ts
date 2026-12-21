@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Put, UseGuards } from "@nestjs/common";
+import {
+    Body,
+    Controller,
+    Get,
+    Param,
+    Post,
+    Put,
+    UseGuards,
+} from "@nestjs/common";
 
 import { OrgContext } from "../../../common/decorators/org-context.decorator";
 import { BetterAuthGuard } from "../../../common/guards/better-auth.guard";
@@ -33,5 +41,14 @@ export class AutomaticMessagesController {
         @Body() dto: SaveAutomaticDto,
     ) {
         return this.service.save(ctx, rowKey.slice(0, 60), dto);
+    }
+
+    /** Turn a row on with Saroh's own template, sent to Meta (DEC-314). */
+    @Post(":rowKey/suggested")
+    useSuggested(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("rowKey") rowKey: string,
+    ) {
+        return this.service.useSuggested(ctx, rowKey.slice(0, 60));
     }
 }

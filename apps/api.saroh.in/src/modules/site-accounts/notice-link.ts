@@ -94,7 +94,9 @@ export function pathOf(subject: {
     }
     if (
         (subject.kind === "BOOKING_CONFIRMED" ||
-            subject.kind === "BOOKING_MOVED") &&
+            subject.kind === "BOOKING_MOVED" ||
+            subject.kind === "BOOKING_REMINDER" ||
+            subject.kind === "BOOKING_REMINDER_SOON") &&
         subject.bookingId &&
         accountAreaOn()
     ) {

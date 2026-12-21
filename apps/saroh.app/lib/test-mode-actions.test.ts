@@ -53,6 +53,7 @@ import * as messages from "../app/[domain]/account/messages/actions";
 import * as orders from "../app/[domain]/account/orders/actions";
 import * as plan from "../app/[domain]/account/plan/actions";
 import * as autopay from "../app/[domain]/autopay/actions";
+import * as bookingLink from "../app/[domain]/b/actions";
 import * as book from "../app/[domain]/book/actions";
 import * as checkIn from "../app/[domain]/in/actions";
 import * as paid from "../app/[domain]/paid/actions";
@@ -69,6 +70,8 @@ const READS = new Set([
     "findMyBooking",
     "loadSignInOptions",
     "moveTimes",
+    // A reminder's link for one booking (DEC-314): its free times.
+    "linkTimes",
     "visitTimes",
     "packPayment",
     "planJoinStanding",
@@ -82,6 +85,8 @@ const READS = new Set([
 const LINE = { listingId: "lst_1", variantId: null, quantity: 1 };
 const AT = "2026-10-04T05:30:00.000Z";
 const KEY = "key_1";
+const LINK_TOKEN =
+    "v1.ckbooking0001.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 /** Every write, called with arguments it would accept. */
 const WRITES: Record<string, () => Promise<unknown>> = {
@@ -94,6 +99,8 @@ const WRITES: Record<string, () => Promise<unknown>> = {
             email: "asha@example.com",
         }),
     stopWaiting: () => shop.stopWaiting("v1.watch1abc.sig"),
+    linkMove: () => bookingLink.linkMove(LINK_TOKEN, AT),
+    linkCancel: () => bookingLink.linkCancel(LINK_TOKEN),
     bookSignedIn: () =>
         book.bookSignedIn({
             serviceId: "svc_1",
@@ -157,6 +164,7 @@ const MODULES: Record<string, Record<string, unknown>> = {
     "account/plan/actions.ts": plan,
     "autopay/actions.ts": autopay,
     "paid/actions.ts": paid,
+    "b/actions.ts": bookingLink,
 };
 
 function onHost(host: string) {

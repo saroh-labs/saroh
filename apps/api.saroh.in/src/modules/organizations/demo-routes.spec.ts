@@ -57,6 +57,11 @@ const ASKS: Record<string, How> = {
         "bookings/public-bookings.service.ts",
     "POST public/site-accounts/bookings": SESSION,
     "POST public/site-accounts/me/bookings/:ref/cancel": SESSION,
+    // A reminder's Move and Cancel link (DEC-314).
+    "POST public/sites/:siteId/booking-link/:token/cancel":
+        "site-accounts/booking-link.service.ts",
+    "POST public/sites/:siteId/booking-link/:token/move":
+        "site-accounts/booking-link.service.ts",
     "POST public/site-accounts/me/bookings/:ref/move": SESSION,
     "POST public/site-accounts/me/bookings/:ref/pay": SESSION,
     "POST public/site-accounts/me/treatments/:orderRef/visits": SESSION,

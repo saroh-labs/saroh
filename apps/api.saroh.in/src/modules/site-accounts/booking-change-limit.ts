@@ -28,7 +28,7 @@ export const bookingChangeLimiters: BookingChangeLimiters = {
 
 /** Take one change for `ref`, or throw a 429 with a sentence. */
 export async function takeBookingChange(
-    customer: CustomerContext,
+    customer: Pick<CustomerContext, "organizationId" | "accountId">,
     ref: string,
     limiters: BookingChangeLimiters = bookingChangeLimiters,
 ): Promise<void> {

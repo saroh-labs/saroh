@@ -585,6 +585,7 @@ model Organization {
   emailLook                     EmailLook?
   emailStops                    EmailStop[]
   overdueReminderTiming         OverdueReminderTiming?
+  bookingReminderSettings       BookingReminderSettings?
   customerEmailSender           CustomerEmailSender?
   // "Tell me when it's back" (DEC-174 U23).
   stockWatches                  StockWatch[]
@@ -6244,6 +6245,10 @@ model Booking {
   // with a pack or a membership keeps the class used (U3).
   cancelledLate Boolean @default(false)
 
+  // "I'm coming", from the reminder's WhatsApp quick reply (DEC-314): when
+  // the member said so. A mark on the seat for the desk, never an outcome.
+  comingAt DateTime?
+
   // A paid online booking's own invoice (ADR-008).
   invoices Invoice[]
 
@@ -9185,6 +9190,49 @@ model OverdueReminderTiming {
   // Hours of the day: from 0..23, until 1..24 and after from.
   fromHour  Int
   untilHour Int
+
+  // Who made the choice. Informational, no FK: the choice outlives them.
+  updatedByUserId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// What a business's booking reminders let members do and show (DEC-312,
+// DEC-314): one row per business, written only once it changes something;
+// no row reads as the defaults, which are the Recommended picks on the
+// boards (`bookings/reminder-settings.ts`). The free-cancel time itself is
+// `BookingRules.freeCancelHours`, and each reminder's on/off is its
+// `CustomerNoticeSetting` (REMINDER_DAY_BEFORE, REMINDER_SOON).
+model BookingReminderSettings {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  // Move and Cancel from a reminder: LINK (a signed link for that one
+  // booking) | CODE (sign in with a code first), CHECKed.
+  links           String  @default("LINK")
+  // After the free-cancel time: FREE_UP ("Free up my place anyway") |
+  // HIDE (Cancel is hidden), CHECKed.
+  afterFreeCancel String  @default("FREE_UP")
+  showAddress     Boolean @default(true)
+  showCoach       Boolean @default(true)
+  showOwnLine     Boolean @default(true)
+  // "A line you write": the same for every class, one short line.
+  ownLine         String?
+  stopLink        Boolean @default(true)
+  // How each message goes: EMAIL | WHATSAPP | BOTH, CHECKed.
+  dayBeforeChannel String @default("BOTH")
+  soonChannel      String @default("BOTH")
+  endingChannel    String @default("EMAIL")
+  // Sending hours in the business's zone: from 0..23, until 1..24, after from.
+  fromHour  Int @default(7)
+  untilHour Int @default(21)
+  // What each reminder goes for.
+  dayBeforeClasses   Boolean @default(true)
+  dayBeforeOneToOne  Boolean @default(true)
+  soonClasses        Boolean @default(true)
+  soonOneToOne       Boolean @default(true)
 
   // Who made the choice. Informational, no FK: the choice outlives them.
   updatedByUserId String?

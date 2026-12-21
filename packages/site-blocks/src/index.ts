@@ -325,6 +325,10 @@ export type {
 } from "./booking-flow/booking-flow";
 export { initialDateOf, initialTimeOf } from "./booking-flow/initial-start";
 // A waitlist offer's claim page (automatic notices U18, #1149).
+export { isBookingLink } from "./booking-flow/booking-link";
+export type { BookingLink } from "./booking-flow/booking-link";
+export { BookingLinkPage } from "./booking-flow/booking-link-page";
+export type { BookingLinkApi } from "./booking-flow/booking-link-page";
 export {
     claimBookHref,
     claimWords,

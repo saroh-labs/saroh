@@ -13,6 +13,10 @@ import {
     AuditOutcome,
     AuditService,
 } from "../audit/audit.service";
+import {
+    reminderHoursSays,
+    reminderSettings,
+} from "../bookings/reminder-settings";
 import { ModuleAvailabilityService } from "../capabilities/module-availability.service";
 import type { ModuleKey } from "../capabilities/module-registry";
 import { allows, authorize } from "../organizations/organization-policy";
@@ -114,12 +118,17 @@ export class NoticeSettingsService {
     ) {}
 
     async read(ctx: OrganizationContext): Promise<NoticeSettingsView> {
-        const [{ offers, emailConnected, emailProvider }, stored, timing] =
-            await Promise.all([
-                this.listed(ctx),
-                this.stored(ctx.organizationId),
-                overdueTiming(prisma, ctx.organizationId),
-            ]);
+        const [
+            { offers, emailConnected, emailProvider },
+            stored,
+            timing,
+            reminders,
+        ] = await Promise.all([
+            this.listed(ctx),
+            this.stored(ctx.organizationId),
+            overdueTiming(prisma, ctx.organizationId),
+            reminderSettings(prisma, ctx.organizationId),
+        ]);
         return {
             emailConnected,
             emailProvider,
@@ -130,6 +139,9 @@ export class NoticeSettingsService {
                     kind,
                     ...NOTICE_WORDS[kind],
                     ...(timed ? { says: overdueSays(timing) } : {}),
+                    ...(kind === "REMINDER_SOON"
+                        ? { says: reminderHoursSays(reminders) }
+                        : {}),
                     on: settingOn(stored, kind),
                     default: defaultOn(kind),
                     offered: offer.offered,

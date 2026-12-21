@@ -43,6 +43,11 @@ const words = (runs: readonly Run[], details: Record<string, string>) =>
         .map((r) => ("detail" in r ? (details[r.detail] ?? "") : r.text))
         .join("");
 
+const REMINDERS: NoticeTemplate[] = [
+    "BOOKING_REMINDER",
+    "BOOKING_REMINDER_SOON",
+];
+
 /** Every case a notice's words pick between, from its sample. */
 function cases(kind: NoticeTemplate): NoticeVars[] {
     const v = sample(kind);
@@ -98,6 +103,33 @@ function cases(kind: NoticeTemplate): NoticeVars[] {
         }
         case "WAITLIST_CLASS_CANCELLED":
             return [v, { ...v, waitlist: { ...v.waitlist, reason: "Rain" } }];
+        case "BOOKING_REMINDER":
+        case "BOOKING_REMINDER_SOON": {
+            const r = v.reminder;
+            return [
+                v,
+                { ...v, reminder: { ...r, late: true } },
+                { ...v, reminder: { ...r, late: true, hideCancel: true } },
+                { ...v, reminder: { ...r, freeUntil: null, staff: null } },
+                {
+                    ...v,
+                    reminder: {
+                        ...r,
+                        links: "CODE",
+                        link: "https://example.com/account/bookings/b1",
+                    },
+                },
+                {
+                    ...v,
+                    reminder: {
+                        ...r,
+                        address: "Plot 18, Sector 44, Gurugram",
+                        ownLine: "Bring a towel.",
+                        isClass: false,
+                    },
+                },
+            ];
+        }
         case "ORDER_PLACED": {
             const p = v.placed;
             return [
@@ -255,7 +287,11 @@ describe("the notice defaults", () => {
             expect(out.html).toContain("<h1");
             // The same links as today's email: at most one, the slot kept.
             expect(hrefs(out.html)).toEqual(hrefs(today.body));
-            expect(hrefs(today.body).length).toBeLessThanOrEqual(1);
+            // A reminder carries Move and Cancel on its one signed link, and
+            // the plain link under them (DEC-314).
+            if (!REMINDERS.includes(kind)) {
+                expect(hrefs(today.body).length).toBeLessThanOrEqual(1);
+            }
             expect(out.html).not.toContain("<&>");
         },
     );

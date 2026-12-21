@@ -1,6 +1,8 @@
 import { moneyWordsMinor } from "../../../common/words-format";
 import { EMAIL_GROUPS } from "../../communications/customer-emails/kinds";
 import type { NoticeTemplate } from "../../communications/transactional";
+import type { BookingReminderVars } from "../../site-accounts/notices/booking-reminder";
+import { freeUntilWords } from "../../site-accounts/notices/booking-reminder";
 import { noticeWhen } from "../../site-accounts/notices/notice";
 
 /**
@@ -14,7 +16,7 @@ export const DETAILS = {
     first_name: { label: "Customer's first name", example: "Asha" },
     business_name: { label: "Your business name", example: "Sample Studio" },
     booking_time: { label: "Booking time", example: "Tue 6 Oct at 11:00 am" },
-    order_number: { label: "Order number", example: "ORD-1019" },
+    order_number: { label: "Order or invoice number", example: "ORD-1019" },
     amount: { label: "Amount", example: "1,200.00" },
     summary: {
         label: "What happened, in a sentence",
@@ -24,6 +26,15 @@ export const DETAILS = {
         label: "Link to it on your site",
         example: "https://example.com/account",
     },
+    class_name: {
+        label: "Class or session, with the coach",
+        example: "Morning strength class with Coach Vikram",
+    },
+    free_cancel_until: {
+        label: "Free to move or cancel until",
+        example: "6:30 pm today",
+    },
+    due_date: { label: "Due or renewal date", example: "Tue 6 Oct" },
 } as const;
 
 export type DetailKey = keyof typeof DETAILS;
@@ -41,11 +52,38 @@ const BASE: DetailKey[] = ["first_name", "business_name", "summary", "link"];
  */
 export const ROW_DETAILS: Readonly<Record<string, readonly DetailKey[]>> = {
     BOOKING: [...BASE, "booking_time"],
+    // Reminders (DEC-314): the class and the free-cancel time for the
+    // Class tomorrow and Class in 2 hours templates.
+    REMINDER_DAY_BEFORE: [
+        ...BASE,
+        "booking_time",
+        "class_name",
+        "free_cancel_until",
+    ],
+    REMINDER_SOON: [...BASE, "booking_time", "class_name"],
     COURSE: BASE,
     PACK_CREDITS: BASE,
     ORDER_STEPS: [...BASE, "order_number"],
     ORDER_DELIVERY: [...BASE, "order_number"],
     INVOICE: [...BASE, "amount"],
+    // Fee due and fee overdue (DEC-314): sent beside the renewal invoice
+    // and the overdue reminder (`invoices/invoice-send.service.ts`).
+    RENEWAL_INVOICE: [
+        "first_name",
+        "business_name",
+        "link",
+        "amount",
+        "due_date",
+        "order_number",
+    ],
+    OVERDUE_REMINDERS: [
+        "first_name",
+        "business_name",
+        "link",
+        "amount",
+        "due_date",
+        "order_number",
+    ],
     AUTOPAY_FAILED: [...BASE, "amount"],
     REFUND: [...BASE, "amount"],
     MEMBERSHIP: BASE,
@@ -157,6 +195,22 @@ export function noticeDetails(
         ) {
             d.booking_time = noticeWhen(inner.startAt, inner.timeZone);
         }
+        if (typeof inner.service === "string") {
+            d.class_name =
+                typeof inner.staff === "string" && inner.staff
+                    ? `${inner.service} with ${inner.staff}`
+                    : inner.service;
+        }
+        if (
+            inner.freeUntil instanceof Date &&
+            inner.sentAt instanceof Date &&
+            typeof inner.timeZone === "string"
+        ) {
+            d.free_cancel_until =
+                freeUntilWords(inner as unknown as BookingReminderVars) ??
+                undefined;
+        }
+        if (typeof inner.dueOn === "string") d.due_date = inner.dueOn;
         if (typeof inner.number === "string") d.order_number = inner.number;
         if (typeof inner.amount === "string") d.amount = inner.amount;
         else if (

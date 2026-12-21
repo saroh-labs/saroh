@@ -2,6 +2,7 @@ import type { ConversationMessageKind, Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { emitWebhook } from "../../outbound-webhooks/emitter";
+import { applyReminderReply } from "../automatic/reminder-replies";
 import { deferForMetaLimit, META_MARKETING_LIMIT } from "../broadcasts/defer";
 import { assignNewConversation } from "../routing/assign";
 import { queueAwayIfClosed } from "../routing/away";
@@ -105,6 +106,17 @@ async function applyInbound(
             type: "message.received",
             id: created[0].id,
         });
+        // A quick reply under a reminder (DEC-314): Coming, or the way to
+        // move or cancel.
+        if (kind === "INTERACTIVE") {
+            await applyReminderReply(tx, {
+                organizationId,
+                conversationId: conversation.id,
+                contextId: text(obj(m.context).id),
+                words: body,
+                at,
+            });
+        }
         await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id = ${conversation.id} FOR UPDATE`;
         const row = await tx.conversation.findUniqueOrThrow({
             where: { id: conversation.id },

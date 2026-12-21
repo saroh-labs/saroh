@@ -76,7 +76,7 @@ describe("the row", () => {
     it("with no email provider, one quiet line and no second Connect", () => {
         render(state({ emailConnected: false }));
         expect(s.text()).toContain(
-            "None of these go out until your email is connected.",
+            "None of these go out until your email is connected. Booking emails and reminders too.",
         );
         // The page's own prompt carries Connect: never stacked here.
         expect(document.querySelector("a")).toBe(null);

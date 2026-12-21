@@ -110,6 +110,9 @@ const REFUSED = [
     "POST public/services/holds/:token/release",
     "POST public/site-accounts/me/bookings/:ref/cancel",
     "POST public/site-accounts/me/bookings/:ref/move",
+    // A reminder's Move and Cancel link (DEC-314): the same changes.
+    "POST public/sites/:siteId/booking-link/:token/cancel",
+    "POST public/sites/:siteId/booking-link/:token/move",
     // "Pay ₹X" on a booking's due: a pay link, like an invoice's Pay now.
     "POST public/site-accounts/me/bookings/:ref/pay",
     "POST public/site-accounts/me/treatments/:orderRef/visits",

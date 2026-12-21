@@ -13,12 +13,16 @@ import { AccountBookingsTabController } from "../site-accounts/account-bookings-
 import { AccountBookingsController } from "../site-accounts/account-bookings.controller";
 import { AccountBookingsService } from "../site-accounts/account-bookings.service";
 import { AccountWaitlistController } from "../site-accounts/account-waitlist.controller";
+import { BookingLinkController } from "../site-accounts/booking-link.controller";
+import { BookingLinkService } from "../site-accounts/booking-link.service";
 import { SiteAccountsModule } from "../site-accounts/site-accounts.module";
 import { WebhooksModule } from "../webhooks/webhooks.module";
 import {
     BOOKING_NOTIFY_TYPE,
     BookingNotifyHandler,
 } from "./booking-notify.handler";
+import { BOOKING_REMIND_TYPE } from "./booking-remind";
+import { BookingRemindHandler } from "./booking-remind.handler";
 import { BookingsController } from "./bookings.controller";
 import { BookingsService } from "./bookings.service";
 import {
@@ -32,6 +36,8 @@ import {
     RELEASE_HOLDS_TYPE,
     ReleaseHoldsHandler,
 } from "./release-holds.handler";
+import { ReminderSettingsController } from "./reminder-settings.controller";
+import { ReminderSettingsService } from "./reminder-settings.service";
 import {
     WAITLIST_OFFER_TYPE,
     WaitlistOfferHandler,
@@ -81,6 +87,9 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         AccountBookingsTabController,
         AccountWaitlistController,
         WaitlistController,
+        ReminderSettingsController,
+        // A reminder's Move and Cancel link for one booking (DEC-314).
+        BookingLinkController,
     ],
     providers: [
         BookingsService,
@@ -92,6 +101,9 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         BookingNotifyHandler,
         WaitlistService,
         WaitlistOfferHandler,
+        BookingRemindHandler,
+        ReminderSettingsService,
+        BookingLinkService,
         OrganizationGuard,
     ],
     exports: [BookingsService, PublicBookingsService, PublicTimetableService],
@@ -104,6 +116,7 @@ export class BookingsModule implements OnModuleInit, OnModuleDestroy {
         private readonly releaseHolds: ReleaseHoldsHandler,
         private readonly bookingNotify: BookingNotifyHandler,
         private readonly waitlistOffer: WaitlistOfferHandler,
+        private readonly remind: BookingRemindHandler,
     ) {}
 
     /**
@@ -118,10 +131,14 @@ export class BookingsModule implements OnModuleInit, OnModuleDestroy {
         this.registry.register(BOOKING_NOTIFY_TYPE, this.bookingNotify.handle);
         // Offers a freed place in a class to the first in line (A12).
         this.registry.register(WAITLIST_OFFER_TYPE, this.waitlistOffer.handle);
+        // Reminders before bookings, every 15 minutes (DEC-314).
+        this.registry.register(BOOKING_REMIND_TYPE, this.remind.handle);
         if (env.NODE_ENV === "test") return;
         await this.releaseHolds.schedule(new Date());
+        await this.remind.ensureScheduled();
         this.chainCheck = setInterval(() => {
             void this.releaseHolds.ensureScheduled();
+            void this.remind.ensureScheduled();
         }, CHAIN_CHECK_MS);
         this.chainCheck.unref();
     }
