@@ -21,6 +21,7 @@ import {
     kindChips,
     rankedCounts,
     rankedSections,
+    SHOWN_ROWS,
     telHref,
 } from "@/lib/home/ranked";
 import type {
@@ -95,9 +96,6 @@ export function RankedNeeds({
     // A kind whose rows were all done keeps "All" honest.
     const chosen = chips.some((c) => c.kind === kind) ? kind : "ALL";
     const { sections, notUrgent } = rankedSections(rows, chosen);
-    const folded = foldSections(sections);
-    const shownSections = unfolded ? sections : folded.shown;
-    const hidden = unfolded ? 0 : folded.hidden;
     const partial = unavailable.length > 0;
     const doneHere = rows
         .filter((r) => !r.notUrgent && r.id in actions.done)
@@ -121,6 +119,13 @@ export function RankedNeeds({
             : (groups?.find((g) => g.kind === actionsKind) ?? null);
     const showsCheques =
         chosen === "ALL" || chosen === "BILLS" || chosen === "PAYMENTS";
+    // The cheques line is a row too: twelve in all before the fold.
+    const folded = foldSections(
+        sections,
+        SHOWN_ROWS - (cheques && showsCheques ? 1 : 0),
+    );
+    const shownSections = unfolded ? sections : folded.shown;
+    const hidden = unfolded ? 0 : folded.hidden;
     const any = rows.length > 0 || cheques !== null;
 
     const drawRow = (need: HomeRankedNeed) => (

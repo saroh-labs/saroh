@@ -141,8 +141,14 @@ test.describe("Needs you groups: a booking awaiting payment (U7)", () => {
             );
             await expect(row).toBeVisible();
 
-            if (!onPhone(page)) {
-                // At a desk, the row is inside its group.
+            if (
+                !onPhone(page) &&
+                (await needsYou(page)
+                    .locator("[data-ranked-needs]")
+                    .count()) === 0
+            ) {
+                // At a desk without the ranked list (DEC-306), the row is
+                // inside its group.
                 const group = needsYou(page).locator(
                     '[data-need-group="AWAITING_PAYMENT"]',
                 );
