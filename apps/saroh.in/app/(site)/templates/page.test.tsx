@@ -56,10 +56,15 @@ function renderAt(iso: string) {
     return render(<TemplatesPage />);
 }
 
+/** What a new site may start from (DEC-295, DEC-317). */
+const OFFERED = ["complete", "ironworks", "ring", "flow", "pulse", "club"];
+
 describe("/templates", () => {
     it("names no template hidden for new sites, and gives none a page (DEC-295)", () => {
-        expect(galleryTemplates().map((t) => t.id)).toEqual(["complete"]);
-        expect(generateStaticParams()).toEqual([{ slug: "complete" }]);
+        expect(galleryTemplates().map((t) => t.id)).toEqual(OFFERED);
+        expect(generateStaticParams()).toEqual(
+            OFFERED.map((slug) => ({ slug })),
+        );
         const words = JSON.stringify(page.seo);
         for (const id of HIDDEN_FOR_NEW_SITES) {
             expect(words).not.toMatch(new RegExp(`\\b${id}\\b`, "i"));
@@ -107,7 +112,7 @@ describe("/templates", () => {
         const cards = Array.from(
             document.querySelectorAll("[data-template]"),
         ).map((a) => a.getAttribute("data-template"));
-        expect(cards).toEqual(["complete"]);
+        expect(cards).toEqual(OFFERED);
         expect(
             document
                 .querySelector('[data-template="complete"]')
@@ -116,7 +121,7 @@ describe("/templates", () => {
         expect(
             screen.getByText(/Every business shown is a sample/),
         ).toBeTruthy();
-        expect(screen.getByText(/^One template/)).toBeTruthy();
+        expect(screen.getByText(/^Six templates/)).toBeTruthy();
         // The pre-launch line is gone on the day.
         expect(screen.queryByText(/ready for you on 17 Oct/)).toBeNull();
         // No Saroh plan or its fact (a sample's own "Plans" block is not one).
@@ -131,10 +136,9 @@ describe("/templates", () => {
         const chips = Array.from(group.querySelectorAll("button")).map(
             (b) => b.textContent,
         );
-        const complete = galleryTemplates().filter((t) => t.id === "complete");
         expect(chips).toEqual([
             "All",
-            ...galleryChips(complete).map((k) => k.label),
+            ...galleryChips(galleryTemplates()).map((k) => k.label),
         ]);
         fireEvent.click(screen.getByRole("button", { name: "Creators" }));
         expect(
@@ -147,7 +151,9 @@ describe("/templates", () => {
         ).map((a) => a.getAttribute("data-template"));
         expect(shown).toEqual(["complete"]);
         fireEvent.click(screen.getByRole("button", { name: "All" }));
-        expect(document.querySelectorAll("[data-template]")).toHaveLength(1);
+        expect(document.querySelectorAll("[data-template]")).toHaveLength(
+            OFFERED.length,
+        );
     });
 
     it("its band's button is the waitlist's, from the one CTA builder", () => {

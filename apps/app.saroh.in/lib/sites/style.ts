@@ -12,9 +12,9 @@ import type {
     BoxStyle,
     ComponentKind,
     ComponentStyles,
-    LookId,
     SiteAccountStyle,
     SiteChrome,
+    SiteLookId,
     SitePalette,
     SiteTypeScale,
     TextStyles,
@@ -101,7 +101,7 @@ export interface SiteStyle {
      * The site's look (DEC-172): Folio, Quiet or Live. Absent is Classic,
      * and Classic is saved by leaving it out, as the API keeps it.
      */
-    look?: LookId;
+    look?: SiteLookId;
     /**
      * Component styles (DEC-237, KD1): only the components the owner
      * changed. Absent until they change one; a key equal to the look's
@@ -128,7 +128,7 @@ export interface SiteStyle {
  * kept: colours, spacing and typeface stay the merchant's, so going back
  * to Classic brings back what they had (U16).
  */
-export function inLook(style: SiteStyle, look: LookId | null): SiteStyle {
+export function inLook(style: SiteStyle, look: SiteLookId | null): SiteStyle {
     const { look: _previous, ...rest } = style;
     return look ? { ...rest, look } : rest;
 }

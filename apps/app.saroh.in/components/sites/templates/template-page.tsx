@@ -1,6 +1,8 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import { lookFrame } from "@saroh/block-contract";
+
+import type { SiteLookId } from "@saroh/block-contract";
 import { PageSections, SiteHeader, SiteThemeScope } from "@saroh/site-blocks";
 import type { TemplateRender } from "@saroh/site-blocks/showcase";
 import { TemplateFooter } from "@saroh/site-blocks/showcase";
@@ -25,7 +27,7 @@ export function TemplatePage({
     render: TemplateRender;
     /** The theme scope's name, unique on the screen. */
     scope: string;
-    look?: LookId;
+    look?: SiteLookId;
     /** Data attributes on the page, for tests and recordings. */
     marker?: Record<`data-${string}`, string>;
 }) {
@@ -42,7 +44,7 @@ export function TemplatePage({
                 className="bg-[hsl(var(--site-bg))] font-site-body text-[hsl(var(--site-fg))]"
             >
                 <SiteHeader
-                    look={look}
+                    look={lookFrame(look)}
                     name={render.name}
                     navigation={render.navigation}
                     chrome={render.chrome}
@@ -62,7 +64,7 @@ export function TemplatePage({
                     reach={render.reach}
                     look={look}
                 />
-                <TemplateFooter render={render} look={look} />
+                <TemplateFooter render={render} look={lookFrame(look)} />
             </div>
         </SiteThemeScope>
     );

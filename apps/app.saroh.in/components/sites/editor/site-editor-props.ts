@@ -17,7 +17,7 @@ import type {
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import type { SiteStyleAccess } from "@/lib/sites/style-access";
 import type { TestReleasesRead } from "@/lib/sites/test-releases";
-import type { LookId, RouteModuleStates } from "@saroh/block-contract";
+import type { RouteModuleStates, SiteLookId } from "@saroh/block-contract";
 
 /**
  * What the editor's page (`app/(editor)/sites/[siteId]/page.tsx`) hands it.
@@ -95,7 +95,7 @@ export interface SiteEditorProps {
      */
     looksAvailable?: boolean;
     /** The look the live site is in; null for Classic or never published. */
-    liveLook?: LookId | null;
+    liveLook?: SiteLookId | null;
     /**
      * Free and paid looks, typefaces and colourways for this site
      * (DEC-177); null from an older API, which reads as all free.

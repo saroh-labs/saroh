@@ -1,8 +1,10 @@
-import type { CtaAction, LookId, SiteChrome } from "@saroh/block-contract";
+import type { CtaAction, SiteChrome, SiteLookId } from "@saroh/block-contract";
 import {
     ctaHref,
     defaultLookForTemplate,
     inPageNavigation,
+    isGymLook,
+    isLookId,
     siteStyleVariables,
 } from "@saroh/block-contract";
 import type {
@@ -154,7 +156,7 @@ export interface TemplateRender {
      * The look it is drawn in (DEC-172, U16), for the editor's Look row
      * pictures; null for Classic.
      */
-    look: LookId | null;
+    look: SiteLookId | null;
     /** The colourway's header and footer layouts (KTD-6); null for today's. */
     chrome: SiteChrome | null;
     navigation: SiteNavItem[];
@@ -327,7 +329,7 @@ export function templateRender(
     templateId: string,
     styleId: string | undefined,
     path: string,
-    asked?: LookId,
+    asked?: SiteLookId,
     /** Drawn for this business instead of the sample (DEC-216). */
     business?: TemplateBusiness,
     /**
@@ -350,12 +352,22 @@ export function templateRender(
             ? defaultLookForTemplate(
                   templateProfileKey(template.id, profile.id),
               )
-            : undefined);
+            : // A template named after its look is drawn in it (DEC-317).
+              isLookId(template.id)
+              ? template.id
+              : undefined);
 
     // A look's Preview draws its board's pages and colours (DEC-182, the
     // DEC-172 amendment of 22 Oct), its showcase template's only.
-    const showcase =
-        look !== undefined && LOOK_SHOWCASE_TEMPLATE[look] === template.id;
+    // A frame's showcase (Prana, the Bakery); a gym look's template is
+    // drawn as it is, in its own colourway (DEC-317).
+    const frameShowcase =
+        look !== undefined &&
+        !isGymLook(look) &&
+        LOOK_SHOWCASE_TEMPLATE[look] === template.id
+            ? look
+            : undefined;
+    const showcase = frameShowcase !== undefined;
     const instantiated = instantiateTemplate(template, context);
     // A profile's sample words over the placeholders: a preview's only,
     // and only for the sample. Drawn for a business, the placeholders stay,
@@ -364,14 +376,18 @@ export function templateRender(
         profile && !business
             ? withCompleteProfileSample(profile, instantiated)
             : instantiated;
-    const built = showcase ? withLookShowcase(look, made) : made;
+    const built = showcase ? withLookShowcase(frameShowcase, made) : made;
     const page = built.pages.find((p) => p.path === path);
     if (!page) return null;
     const home = built.pages.find((p) => p.isHome) ?? page;
 
     const preStyle = presetSiteStyle(
         showcase
-            ? { ...preset?.style, palette: LOOK_SHOWCASE_PALETTE[look], look }
+            ? {
+                  ...preset?.style,
+                  palette: LOOK_SHOWCASE_PALETTE[frameShowcase],
+                  look: frameShowcase,
+              }
             : (preset?.style ?? {}),
     );
     const styleVariables = siteStyleVariables(
@@ -406,6 +422,11 @@ export function templateRender(
                 ...button,
                 href: ctaHref(button.action, () => undefined),
             };
+        }
+        // A closing band by its action (cta v2, the gym looks') likewise.
+        const action = content.action as CtaAction | undefined;
+        if (s.type === "cta" && action && typeof content.href !== "string") {
+            content.href = ctaHref(action, () => undefined);
         }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).

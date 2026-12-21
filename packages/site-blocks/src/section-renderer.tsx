@@ -22,6 +22,7 @@ import type {
     RenderedVisitUs,
     RouteModuleStates,
     SectionTone,
+    SiteLookId,
 } from "@saroh/block-contract";
 import {
     COMPONENT_VALUES,
@@ -659,7 +660,12 @@ export function PageSections({
     routes = null,
     bagSite = null,
     packsHref = null,
-}: LookProps & {
+}: Omit<LookProps, "look"> & {
+    /**
+     * The site's look as published, a gym look included (DEC-317): its
+     * blocks are drawn in its frame (`lookOf`).
+     */
+    look?: SiteLookId;
     sections: Section[];
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
@@ -821,7 +827,7 @@ export function PageSections({
                         first={i === 0}
                         heroLevel={levels[i]}
                         siteName={siteName}
-                        look={look}
+                        look={lookId}
                         isOwnerPreview={isOwnerPreview}
                         credit={credit}
                         town={town}
@@ -860,7 +866,7 @@ export function PageSections({
                         data-site-own={styles ? ownedKinds(styles) : undefined}
                         data-site-band={own.band}
                         data-site-first-hero={
-                            !top && i === 0 && opensOverPhoto(section, look)
+                            !top && i === 0 && opensOverPhoto(section, lookId)
                                 ? "fullBleed"
                                 : undefined
                         }

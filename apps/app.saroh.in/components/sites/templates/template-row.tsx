@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { isOfferedForNewSites } from "@saroh/templates";
 import { Button } from "@saroh/ui/button";
 import { Checkbox } from "@saroh/ui/checkbox";
@@ -67,7 +67,7 @@ export function TemplateRow({
     /** The draft's actions; null reads only. */
     starter: StarterContentActions | null;
     /** The draft's look, kept by a template's pages. */
-    look: LookId | null;
+    look: SiteLookId | null;
 }) {
     const router = useRouter();
     const templates = source.templates ?? [];
@@ -254,7 +254,7 @@ function TemplateConfirm({
     styleId: string;
     pages: SitePage[];
     starter: StarterContentActions;
-    look: LookId | null;
+    look: SiteLookId | null;
     onBack: () => void;
     onDone: () => void;
 }) {

@@ -7,7 +7,7 @@ import {
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 import type {
-    LookId,
+    SiteLookId,
     TemplateContext,
     TemplateManifest,
     TemplateModulePageKind,
@@ -97,7 +97,7 @@ export interface SitePlan {
      * The look the site starts in (DEC-172): its template's industry look
      * while `SITE_LOOKS` is on for the business. Absent: Classic.
      */
-    look?: LookId;
+    look?: SiteLookId;
     /**
      * The footer the site starts with: the template's line and layout
      * (`TemplateManifest.footer`), as plain text. Absent when the template

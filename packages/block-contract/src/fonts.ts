@@ -277,6 +277,75 @@ export const FONT_PAIRS = [
             },
         ),
     },
+    /*
+     * The five gym looks' pairs (DEC-317), one per look and keyed by its
+     * id, each set over Inter Tight as its board is (Club over Inter: its
+     * board's Geist is Saroh's own face).
+     * They reuse loaded faces where a board's family is already here:
+     * Ring and Pulse set Live's Bricolage (its width axis, 75 to 100%),
+     * Flow the Fraunces every Classic pair loads. Two files are their own:
+     * Ironworks' Archivo with its width axis (its board narrows it to
+     * 62%), and Club's Instrument Serif, upright.
+     */
+    {
+        key: "ironworks",
+        name: "Archivo Condensed and Inter Tight",
+        look: true,
+        heading: lookFace(
+            "ironworks:heading",
+            "Archivo",
+            SYSTEM_FONT_STACK,
+            [],
+            { axes: ["wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "ring",
+        name: "Bricolage Grotesque Condensed and Inter Tight",
+        look: true,
+        heading: lookFace(
+            "live:heading",
+            "Bricolage Grotesque",
+            SYSTEM_FONT_STACK,
+            [],
+            { subsets: WITH_RUPEE, axes: ["wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "flow",
+        name: "Fraunces Light and Inter Tight",
+        look: true,
+        heading: face("Fraunces", SERIF_FALLBACK),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "pulse",
+        name: "Bricolage Grotesque Bold and Inter Tight",
+        look: true,
+        heading: lookFace(
+            "live:heading",
+            "Bricolage Grotesque",
+            SYSTEM_FONT_STACK,
+            [],
+            { subsets: WITH_RUPEE, axes: ["wdth"] },
+        ),
+        body: face("Inter Tight", SYSTEM_FONT_STACK),
+    },
+    {
+        key: "club",
+        name: "Instrument Serif and Inter",
+        look: true,
+        heading: lookFace(
+            "club:heading",
+            "Instrument Serif",
+            SERIF_FALLBACK,
+            [400],
+        ),
+        // The board sets Geist, Saroh's own face; never on a merchant's site.
+        body: face("Inter", SYSTEM_FONT_STACK),
+    },
 ] as const satisfies readonly SiteFontPair[];
 
 export type FontPairKey = (typeof FONT_PAIRS)[number]["key"];

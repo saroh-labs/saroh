@@ -532,6 +532,67 @@ const figtreeExt = localFont({
     ],
 });
 
+/*
+ * The gym looks' own faces (DEC-317): Ironworks' Archivo keeps its width
+ * axis (its board narrows it to 62%), so its faces declare the stretch
+ * range; Club's Instrument Serif is upright, one weight. The other gym
+ * looks set faces already loaded above.
+ */
+const archivoWide = localFont({
+    src: "../../../../packages/site-blocks/fonts/archivowide/Archivo-wdth-wght-latin.woff2",
+    weight: "100 900",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: "Arial",
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+        },
+        { prop: "font-stretch", value: "62% 125%" },
+    ],
+});
+const archivoWideExt = localFont({
+    src: "../../../../packages/site-blocks/fonts/archivowide/Archivo-wdth-wght-latin-ext.woff2",
+    weight: "100 900",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
+        },
+        { prop: "font-stretch", value: "62% 125%" },
+    ],
+});
+const instrumentSerif = localFont({
+    src: "../../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin.woff2",
+    weight: "400",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: "Times New Roman",
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+        },
+    ],
+});
+const instrumentSerifExt = localFont({
+    src: "../../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin-ext.woff2",
+    weight: "400",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
+        },
+    ],
+});
+
 /**
  * A face's family list: its latin family, its latin-ext family, then the
  * latin call's metric fallback (`'jost', 'jostExt', 'jost Fallback'`).
@@ -568,4 +629,6 @@ export const SITE_FACES: LoadedSiteFaces = {
     "quiet:body": withExt(jost, jostExt),
     "live:heading": withExt(bricolageGrotesque, bricolageGrotesqueExt),
     "live:body": withExt(figtree, figtreeExt),
+    "ironworks:heading": withExt(archivoWide, archivoWideExt),
+    "club:heading": withExt(instrumentSerif, instrumentSerifExt),
 };

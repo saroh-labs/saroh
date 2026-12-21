@@ -1,0 +1,1172 @@
+import type { GymLookId } from "@saroh/block-contract";
+
+import type {
+    TemplateContext,
+    TemplateManifest,
+    TemplatePage,
+    TemplateSection,
+    TemplateStyle,
+} from "../manifest";
+import { starterBooks, starterLine, starterServiceIds } from "./starter-v4";
+
+/**
+ * The five gym templates (DEC-317): Ironworks, Ring, Flow, Pulse and Club.
+ * One structure, the boards' (`FD-VT-*`), on the blocks every site has and
+ * the APIs they already read: the hero, the first class free, the classes
+ * (the business's own services), this week's timetable, memberships with
+ * class packs under them, the coaches, a band of numbers, the room, what
+ * members say, where to find it, questions, and a closing call. Each is
+ * dressed by its own look (`LOOKS.<id>` in `@saroh/block-contract`): its
+ * faces, corners, hover and motion, and by its own colourway here.
+ *
+ * Every word is the merchant's to change in the editor. What only the
+ * business can say (its coaches, its numbers, what members said, the
+ * answers to its questions) starts as a placeholder that says what to
+ * write, so nothing invented reaches a live site (KTD-6); the boards'
+ * sample words are drawn only in the gallery (`GYM_LOOK_GALLERY_SAMPLES`).
+ * The photos are briefs: the editor shows what each slot should hold, a
+ * live site draws nothing until the owner adds a picture (DEC-295).
+ *
+ * Parts that read a module appear only while it is on: classes and the
+ * timetable with Appointments, memberships with Payments, packs with Class
+ * packs. A button goes only to a page that is on: Book a free class while
+ * the business takes bookings, else Get in touch.
+ *
+ * Not drawn here: the boards' batches ("Same time, same crew"), which wait
+ * for the batches block (gap #6, U4), and the hero's scrolling marquee of
+ * disciplines, a loop DEC-172 keeps off a merchant's site.
+ */
+
+const APPOINTMENTS = "APPOINTMENTS";
+const PAYMENTS = "PAYMENTS";
+const CLASS_PACKS = "CLASS_PACKS";
+
+function modulesOn(ctx: TemplateContext): string[] {
+    const { modules } = ctx as { modules?: unknown };
+    return Array.isArray(modules)
+        ? modules.filter((m): m is string => typeof m === "string")
+        : [];
+}
+
+const on = (key: string) => (ctx: TemplateContext) =>
+    modulesOn(ctx).includes(key);
+const classesOn = on(APPOINTMENTS);
+const plansOn = on(PAYMENTS);
+const packsOn = on(CLASS_PACKS);
+
+/** Book while the business takes bookings, else the Contact page. */
+function action(ctx: TemplateContext): { label: string; href: string } {
+    return starterBooks(ctx)
+        ? { label: "Book a free class", href: "/book" }
+        : { label: "Get in touch", href: "/contact" };
+}
+
+/** One look's words, where the boards differ. */
+export interface GymLookWords {
+    hero: { heading: string; line: string; brief?: string };
+    firstClass: { heading: string; intro: string; steps: readonly string[] };
+    classes: { heading: string; intro: string };
+    timetable: { heading: string; intro: string };
+    memberships: { heading: string; intro: string };
+    coaches: string;
+    numbers: string;
+    room: string;
+    members: string;
+    visit: string;
+    questions: string;
+    closing: { heading: string; text: string };
+    briefs: { coach: string; room: string; closing: string };
+}
+
+/** A look's template: its id is its look's (`TEMPLATE_LOOKS`). */
+interface GymLookSpec {
+    id: GymLookId;
+    name: string;
+    description: string;
+    sample: { name: string; host: string };
+    hero: "answer" | "fullBleed";
+    /** The band behind the first class free, as its board draws it. */
+    firstClassBand?: "inverse" | "accent";
+    words: GymLookWords;
+    style: TemplateStyle;
+}
+
+/** The coaches, as placeholders the owner writes over (never invented). */
+function coaches(brief: string) {
+    const people = [
+        {
+            name: "Your head coach",
+            role: "What they coach",
+            bio: "A placeholder. Say what they coach, how long they have done it and what a first session with them is like.",
+        },
+        {
+            name: "Your second coach",
+            role: "What they coach",
+            bio: "A placeholder. Add one of these for each coach, or remove the ones you do not need.",
+        },
+        {
+            name: "Your third coach",
+            role: "What they coach",
+            bio: "A placeholder. One or two lines a visitor would remember them by.",
+        },
+        {
+            name: "Your fourth coach",
+            role: "What they coach",
+            bio: "A placeholder. If you coach alone, keep only the first and make it you.",
+        },
+    ].map((p) => ({ ...p, imageBrief: brief }));
+    const [first, ...rest] = people;
+    return { ...first, people: rest };
+}
+
+/** The numbers band: what to write, in the check's words. */
+const NUMBERS = [
+    { value: "Your first number", title: "Say what it counts, like coaches" },
+    { value: "Your second number", title: "Say what it counts, like classes" },
+    { value: "Your third number", title: "Say when you open each day" },
+    { value: "Your fourth number", title: "Say the year you opened" },
+] as const;
+
+/** Questions every gym is asked; the answers are the owner's. */
+const QUESTIONS = [
+    {
+        question: "I have never done this before. Can I join?",
+        answer: "Say who your classes are for, and how a first-timer starts.",
+    },
+    {
+        question: "What should I bring?",
+        answer: "Say what to wear and bring, and what you have there: lockers, showers, water.",
+    },
+    {
+        question: "Can I pause or cancel my membership?",
+        answer: "Say how pausing and cancelling work, and the notice you need.",
+    },
+] as const;
+
+/** What members say: placeholders until a member says you may use theirs. */
+const QUOTES = [
+    {
+        quote: "A placeholder. Paste a member's own words here, once they say you may use them.",
+        name: "Your member's name",
+        role: "Member since",
+    },
+    {
+        quote: "A placeholder. A second member, in a line or two.",
+        name: "Your member's name",
+        role: "Member since",
+    },
+    {
+        quote: "A placeholder. A third, or remove this one.",
+        name: "Your member's name",
+        role: "Member since",
+    },
+] as const;
+
+/** The Home page, top to bottom in the boards' order. */
+function home(spec: GymLookSpec): TemplatePage {
+    const { words } = spec;
+    const sections: TemplateSection[] = [
+        {
+            type: "hero",
+            contractVersion: 1,
+            content: (ctx: TemplateContext) => {
+                const go = action(ctx);
+                return {
+                    variant: spec.hero,
+                    heading: words.hero.heading,
+                    subheading: starterLine(ctx) ?? words.hero.line,
+                    cta: { ...go, style: "primary" },
+                    ...(classesOn(ctx)
+                        ? {
+                              secondaryCta: {
+                                  label: "See the timetable",
+                                  href: "#timetable",
+                              },
+                          }
+                        : {}),
+                    ...(spec.hero === "answer"
+                        ? { panel: { kind: "today" }, answerRow: true }
+                        : { imageBrief: words.hero.brief }),
+                };
+            },
+        },
+        {
+            type: "features",
+            contractVersion: 1,
+            content: (ctx: TemplateContext) => {
+                const go = action(ctx);
+                return {
+                    variant: "steps",
+                    anchor: "first-class",
+                    ...(spec.firstClassBand
+                        ? { band: spec.firstClassBand }
+                        : {}),
+                    heading: words.firstClass.heading,
+                    intro: words.firstClass.intro,
+                    items: words.firstClass.steps.map((title) => ({
+                        title,
+                    })),
+                    button: {
+                        label: go.label,
+                        action: { kind: "url", href: go.href },
+                        style: "primary",
+                    },
+                };
+            },
+        },
+        {
+            type: "servicesList",
+            contractVersion: 1,
+            when: starterBooks,
+            content: (ctx: TemplateContext) => ({
+                variant: "cards",
+                anchor: "classes",
+                navLabel: "Classes",
+                heading: words.classes.heading,
+                intro: words.classes.intro,
+                serviceIds: starterServiceIds(ctx),
+            }),
+        },
+        {
+            type: "timetable",
+            contractVersion: 1,
+            when: classesOn,
+            content: {
+                variant: "list",
+                anchor: "timetable",
+                navLabel: "Timetable",
+                title: words.timetable.heading,
+                intro: words.timetable.intro,
+                showTrainer: true,
+                showPlacesLeft: true,
+                placesFrom: 2,
+            },
+        },
+        {
+            type: "plans",
+            contractVersion: 1,
+            when: plansOn,
+            content: (ctx: TemplateContext) => ({
+                variant: "default",
+                anchor: "membership",
+                navLabel: "Membership",
+                title: words.memberships.heading,
+                intro: words.memberships.intro,
+                highlight: "none",
+                ...(packsOn(ctx) ? { show: "both" } : {}),
+            }),
+        },
+        {
+            type: "packs",
+            contractVersion: 1,
+            when: (ctx) => packsOn(ctx) && !plansOn(ctx),
+            content: {
+                variant: "default",
+                anchor: "membership",
+                navLabel: "Membership",
+                title: words.memberships.heading,
+            },
+        },
+        {
+            type: "person",
+            contractVersion: 1,
+            content: {
+                variant: "team",
+                anchor: "coaches",
+                navLabel: "Coaches",
+                title: words.coaches,
+                ...coaches(words.briefs.coach),
+            },
+        },
+        {
+            type: "features",
+            contractVersion: 1,
+            content: {
+                variant: "band",
+                heading: words.numbers,
+                items: NUMBERS.map((n) => ({ ...n })),
+            },
+        },
+        {
+            type: "gallery",
+            contractVersion: 2,
+            content: {
+                variant: "lookbook",
+                title: words.room,
+                images: [],
+                imageBrief: words.briefs.room,
+            },
+        },
+        {
+            type: "testimonials",
+            contractVersion: 1,
+            content: {
+                variant: "leadQuote",
+                heading: words.members,
+                items: QUOTES.map((q) => ({ ...q })),
+            },
+        },
+        {
+            type: "visitUs",
+            contractVersion: 1,
+            when: (ctx) => ctx.hasPlace === true,
+            content: {
+                variant: "map",
+                anchor: "visit",
+                navLabel: "Visit",
+                title: words.visit,
+                showMap: true,
+                showHours: true,
+            },
+        },
+        {
+            type: "hours",
+            contractVersion: 1,
+            when: (ctx) => ctx.hasPlace !== true,
+            content: {
+                anchor: "visit",
+                navLabel: "Visit",
+                title: words.visit,
+                groupDays: true,
+            },
+        },
+        {
+            type: "faq",
+            contractVersion: 1,
+            content: {
+                variant: "split",
+                heading: words.questions,
+                showAsk: true,
+                items: QUESTIONS.map((q) => ({ ...q })),
+            },
+        },
+        {
+            type: "cta",
+            contractVersion: 2,
+            content: (ctx: TemplateContext) => {
+                const go = action(ctx);
+                return {
+                    variant: "photo",
+                    heading: words.closing.heading,
+                    text: words.closing.text,
+                    label: go.label,
+                    action: { kind: "url", href: go.href },
+                    style: "primary",
+                    imageBrief: words.briefs.closing,
+                };
+            },
+        },
+    ];
+    return { path: "/", title: "Home", isHome: true, inMenu: true, sections };
+}
+
+/** The page's h1 for a page that goes straight to its list. */
+const pageTop = (heading: string): TemplateSection => ({
+    type: "hero",
+    contractVersion: 1,
+    content: { variant: "none", heading, titleVisible: false },
+});
+
+/** The name left, the menu, Sign in and Book right; the footer in columns. */
+const CHROME = { header: "split", footer: "columns" } as const;
+
+function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
+    const homePage = home(spec);
+    const sectionOf = (type: string) =>
+        homePage.sections.find((s) => s.type === type);
+    const timetable = sectionOf("timetable");
+    const people = sectionOf("person");
+    return {
+        id: spec.id,
+        version: 1,
+        name: spec.name,
+        description: spec.description,
+        slug: spec.id,
+        kinds: ["gym"],
+        shape: "services",
+        sample: spec.sample,
+        uses: [APPOINTMENTS, PAYMENTS, CLASS_PACKS],
+        styles: [
+            {
+                id: spec.id,
+                name: spec.name,
+                style: { ...spec.style, chrome: CHROME },
+            },
+        ],
+        footer: { lineFrom: starterLine, layout: "left" },
+        modulePages: [
+            { kind: "BOOK", when: starterBooks },
+            { kind: "PRICES", when: (ctx) => plansOn(ctx) || packsOn(ctx) },
+            { kind: "CONTACT" },
+        ],
+        pages: [
+            homePage,
+            ...(timetable
+                ? [
+                      {
+                          path: "/timetable",
+                          title: "Timetable",
+                          inMenu: true,
+                          when: classesOn,
+                          sections: [
+                              pageTop("Timetable"),
+                              { ...timetable, when: undefined },
+                          ],
+                      },
+                  ]
+                : []),
+            ...(people
+                ? [
+                      {
+                          path: "/coaches",
+                          title: "Coaches",
+                          inMenu: true,
+                          sections: [pageTop("Coaches"), people],
+                      },
+                  ]
+                : []),
+        ],
+    };
+}
+
+export const ironworksTemplate = gymLookTemplate({
+    id: "ironworks",
+    name: "Ironworks",
+    description:
+        "For a strength gym or lifting club: raw and loud, square and condensed, with the week's coached sessions, memberships, the coaches and the first class free.",
+    sample: { name: "Ironworks Strength Club", host: "ironworks.saroh.app" },
+    hero: "answer",
+    firstClassBand: "inverse",
+    words: {
+        hero: {
+            heading: "Built under the bar.",
+            line: "Coached strength training for every level, from your first deadlift to your first meet.",
+        },
+        firstClass: {
+            heading: "First class free.",
+            intro: "One coached session with a coach beside you. We check how you move, set your starting weights and show you round.",
+            steps: [
+                "Any level, any age over 16",
+                "60 minutes, one-to-one or in a small group",
+                "Bring shoes and water, we have the rest",
+            ],
+        },
+        classes: {
+            heading: "Four ways to get strong",
+            intro: "Pick one or mix them. Every membership opens all four.",
+        },
+        timetable: {
+            heading: "This week on the floor",
+            intro: "Book a place in a coached session. Members book free; guests pay at the door.",
+        },
+        memberships: {
+            heading: "Memberships",
+            intro: "Every way in, and what it costs.",
+        },
+        coaches: "The coaches",
+        numbers: "In numbers",
+        room: "The room",
+        members: "Members",
+        visit: "Find us",
+        questions: "Before you come",
+        closing: {
+            heading: "Your first session is on us.",
+            text: "Book a free class, or ask us anything first.",
+        },
+        briefs: {
+            coach: "The coach mid-cue beside a loaded bar, in black and white",
+            room: "The platforms and racks from the back of the room, chalk in the air",
+            closing: "A lifter's hands gripping a loaded barbell on the floor",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "slate",
+            text: "chalk",
+            accent: "moss",
+            heroBackground: "shadow",
+            ctaBand: "graphite",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#0E0E0E",
+            surface: "#1A1A1A",
+            fg: "#F2F0EA",
+            body: "#C9C6BE",
+            muted: "#A8A59D",
+            border: "#3A3A3A",
+            accent: "#D4FF3A",
+            accentFg: "#0E0E0E",
+            // The lime is a fill and a mark, never a dimmer chalk: links
+            // read in it too, at 15:1 on the page.
+            accentText: "#D4FF3A",
+            heroBg: "#0E0E0E",
+            heroFg: "#F2F0EA",
+            ctaBg: "#F2F0EA",
+            ctaFg: "#0E0E0E",
+            footerBg: "#0E0E0E",
+            footerFg: "#F2F0EA",
+        },
+    },
+});
+
+export const ringTemplate = gymLookTemplate({
+    id: "ring",
+    name: "Ring",
+    description:
+        "For a boxing, kickboxing or martial arts gym: a fight card in red, with the week's classes, memberships, the coaches and the first round free.",
+    sample: { name: "Southpaw Boxing Co.", host: "southpaw.saroh.app" },
+    hero: "answer",
+    firstClassBand: "accent",
+    words: {
+        hero: {
+            heading: "Hands up. Chin down.",
+            line: "Classes for first-timers and fighters, with gloves and wraps lent for your first session.",
+        },
+        firstClass: {
+            heading: "First round is free.",
+            intro: "One full class with a coach watching your stance. We lend you gloves and wraps.",
+            steps: [
+                "No experience needed",
+                "No sparring in your first month",
+                "Showers and lockers on site",
+            ],
+        },
+        classes: {
+            heading: "Four ways to fight",
+            intro: "Start with any of them. Coaches move you up when you are ready, never before.",
+        },
+        timetable: {
+            heading: "This week's card",
+            intro: "Book your place in a class. Members book free; guests pay at the front desk.",
+        },
+        memberships: {
+            heading: "Memberships",
+            intro: "Every way in, and what it costs.",
+        },
+        coaches: "In your corner",
+        numbers: "In numbers",
+        room: "Inside the gym",
+        members: "Members",
+        visit: "Find the ring",
+        questions: "Before round one",
+        closing: {
+            heading: "Step in.",
+            text: "Your first round is free. Book a class, or ask us anything first.",
+        },
+        briefs: {
+            coach: "The coach holding pads, arms up, gym lights behind",
+            room: "The ring and heavy bags from ringside, ropes in the foreground",
+            closing: "Taped hands in a guard, close up, a dark background",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "slate",
+            text: "chalk",
+            accent: "rose",
+            heroBackground: "shadow",
+            ctaBand: "clay",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#111111",
+            surface: "#1E1E1E",
+            fg: "#EDE7DC",
+            body: "#CFC8BB",
+            muted: "#ABA396",
+            border: "#3A3A3A",
+            // The board's red, lifted so a link reads at 4.5:1 on the
+            // near-black page; its fill takes dark words for the same reason.
+            accent: "#FF4A3F",
+            accentFg: "#111111",
+            heroBg: "#111111",
+            heroFg: "#EDE7DC",
+            ctaBg: "#B8221B",
+            ctaFg: "#FFFFFF",
+            footerBg: "#111111",
+            footerFg: "#EDE7DC",
+        },
+    },
+});
+
+export const flowTemplate = gymLookTemplate({
+    id: "flow",
+    name: "Flow",
+    description:
+        "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
+    sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
+    hero: "fullBleed",
+    words: {
+        hero: {
+            heading: "Come as you are. Leave lighter.",
+            line: "Small classes and unhurried teachers, in a quiet room.",
+            brief: "The studio in morning light, mats laid out, nobody posing",
+        },
+        firstClass: {
+            heading: "Your first class is on us.",
+            intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
+            steps: [
+                "Pick any beginner class",
+                "Arrive ten minutes early",
+                "Stay for tea and ask anything",
+            ],
+        },
+        classes: {
+            heading: "Four ways in.",
+            intro: "Every class is open to beginners; the teacher shows you the easier way.",
+        },
+        timetable: {
+            heading: "Find your hour.",
+            intro: "Book from your phone. Members book free.",
+        },
+        memberships: {
+            heading: "Practise often.",
+            intro: "Cancel any time from your account.",
+        },
+        coaches: "The people in the room.",
+        numbers: "In numbers",
+        room: "The studio",
+        members: "From the mat",
+        visit: "Find the studio.",
+        questions: "Before you come.",
+        closing: {
+            heading: "Roll out a mat with us.",
+            text: "Your first class is free. Pick a time that suits you this week.",
+        },
+        briefs: {
+            coach: "The teacher mid-class, kneeling beside a student, soft light",
+            room: "Mats and blocks by a tall window, early light on the floor",
+            closing:
+                "A student resting on a mat at the end of class, eyes closed",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "bone",
+            text: "ink",
+            accent: "clay",
+            heroBackground: "shadow",
+            ctaBand: "clay",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#F8F3EB",
+            surface: "#FFFFFF",
+            fg: "#1F1B16",
+            body: "#4A4038",
+            muted: "#5A5048",
+            border: "#D8CBB6",
+            accent: "#A94A28",
+            accentFg: "#FFFFFF",
+            heroBg: "#1F1B16",
+            heroFg: "#F8F3EB",
+            ctaBg: "#A94A28",
+            ctaFg: "#FFFFFF",
+            footerBg: "#1F1B16",
+            footerFg: "#F1E9DC",
+        },
+    },
+});
+
+export const pulseTemplate = gymLookTemplate({
+    id: "pulse",
+    name: "Pulse",
+    description:
+        "For a dance, Zumba or HIIT studio: loud colour and heavy capitals, with the week's classes, memberships, the instructors and the first class free.",
+    sample: { name: "Pulse Dance Studio", host: "pulsedance.saroh.app" },
+    hero: "answer",
+    firstClassBand: "inverse",
+    words: {
+        hero: {
+            heading: "Move to the beat.",
+            line: "Classes all week on one big floor. Come as you are, leave out of breath and grinning.",
+        },
+        firstClass: {
+            heading: "Your first class is on us.",
+            intro: "Pick any class this week. Just turn up and move.",
+            steps: [
+                "Any style, any level",
+                "A coach shows you around before class",
+                "Stay for the next one if you love it",
+            ],
+        },
+        classes: {
+            heading: "Find your move.",
+            intro: "Every style, one floor. Tap a style to see when it runs this week.",
+        },
+        timetable: {
+            heading: "Timetable",
+            intro: "Book your spot. Members book free.",
+        },
+        memberships: {
+            heading: "Pick your pace.",
+            intro: "Pause or cancel from your account.",
+        },
+        coaches: "The people who set the beat.",
+        numbers: "In numbers",
+        room: "On the floor",
+        members: "Members",
+        visit: "Find the floor.",
+        questions: "Before you come.",
+        closing: {
+            heading: "See you on the floor.",
+            text: "Your first class is free. Pick a time that suits you.",
+        },
+        briefs: {
+            coach: "The instructor mid-move in front of the class, arms up",
+            room: "The class mid-routine on the sprung floor, coloured lights",
+            closing:
+                "Dancers mid-jump, caught in the air, a bright wall behind",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "slate",
+            text: "chalk",
+            accent: "rose",
+            heroBackground: "shadow",
+            ctaBand: "plum",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#14092F",
+            surface: "#22134F",
+            fg: "#FFFFFF",
+            body: "#E4DDFA",
+            muted: "#C9BFEF",
+            border: "#3A2A73",
+            accent: "#FF3D8B",
+            accentFg: "#14092F",
+            heroBg: "#14092F",
+            heroFg: "#FFFFFF",
+            ctaBg: "#6C2BD9",
+            ctaFg: "#FFFFFF",
+            footerBg: "#0C051F",
+            footerFg: "#FFFFFF",
+        },
+    },
+});
+
+export const clubTemplate = gymLookTemplate({
+    id: "club",
+    name: "Club",
+    description:
+        "For a premium club or personal training studio: quiet luxury, a fine serif and plenty of room, with the timetable, memberships, the coaches and a first visit free.",
+    sample: { name: "Northfield Club", host: "northfield.saroh.app" },
+    hero: "fullBleed",
+    words: {
+        hero: {
+            heading: "Train well. Recover better.",
+            line: "Strength, classes and recovery. Coached, calm and never crowded.",
+            brief: "The training floor at dawn, empty, light through tall windows",
+        },
+        firstClass: {
+            heading: "Your first visit is on us. Come and train, then decide.",
+            intro: "One free visit, booked online.",
+            steps: [
+                "A coach walks you round",
+                "Train a session or take any class",
+                "Stay for the recovery room after",
+            ],
+        },
+        classes: {
+            heading: "One club, three floors.",
+            intro: "Most members use all of it in a week. Your membership covers each one.",
+        },
+        timetable: {
+            heading: "The timetable.",
+            intro: "Book from your account. Members book free.",
+        },
+        memberships: {
+            heading: "Choose your club.",
+            intro: "Monthly. Pause or cancel from your account whenever you need to.",
+        },
+        coaches: "People who know your name.",
+        numbers: "In numbers",
+        room: "Inside the club",
+        members: "Members",
+        visit: "Visit the club.",
+        questions: "Good to know.",
+        closing: {
+            heading: "Come and see the club.",
+            text: "Your first visit is free, with a coach and the recovery room after.",
+        },
+        briefs: {
+            coach: "The coach seated on a bench between sets, looking up",
+            room: "A long row of machines by floor-to-ceiling windows",
+            closing: "A quiet lounge corner with towels folded, warm light",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "bone",
+            text: "ink",
+            accent: "moss",
+            heroBackground: "shadow",
+            ctaBand: "graphite",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#F3F0E8",
+            surface: "#FBFAF6",
+            fg: "#0F0F0E",
+            body: "#3A3A36",
+            muted: "#57534A",
+            border: "#D6D1C4",
+            accent: "#1F4D3A",
+            accentFg: "#FFFFFF",
+            heroBg: "#0F0F0E",
+            heroFg: "#FBFAF6",
+            ctaBg: "#1F4D3A",
+            ctaFg: "#FFFFFF",
+            footerBg: "#0F0F0E",
+            footerFg: "#F3F0E8",
+        },
+    },
+});
+
+/** The five, in the order the picker offers them. */
+export const GYM_LOOK_TEMPLATES: readonly TemplateManifest[] = [
+    ironworksTemplate,
+    ringTemplate,
+    flowTemplate,
+    pulseTemplate,
+    clubTemplate,
+];
+
+/**
+ * The boards' sample words for the gallery's renders only (KTD-6): the
+ * coaches, the numbers and what members said, laid over the placeholders
+ * by `gallery-patches.ts`. Invented people and figures; never on a site.
+ */
+export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
+    Record<
+        GymLookId,
+        {
+            /** The footer's line in a render, in place of the owner's. */
+            footer: string;
+            place: string;
+            coaches: readonly { name: string; role: string; bio: string }[];
+            numbers: readonly { value: string; title: string }[];
+            quotes: readonly { quote: string; name: string; role: string }[];
+            questions: readonly { question: string; answer: string }[];
+        }
+    >
+> = {
+    ironworks: {
+        footer: "Plot 18, Sector 44, Gurugram",
+        place: "Coached barbell training in Sector 44, Gurugram. Every level, from your first deadlift to your first meet.",
+        coaches: [
+            {
+                name: "Vikram Sethi",
+                role: "Head coach",
+                bio: "Powerlifting, eleven years under the bar.",
+            },
+            {
+                name: "Meera Kapoor",
+                role: "Strength",
+                bio: "National-level deadlifter, teaches beginners best.",
+            },
+            {
+                name: "Arjun Rao",
+                role: "Conditioning",
+                bio: "Builds engines for footballers and runners.",
+            },
+            {
+                name: "Harpreet Singh",
+                role: "Olympic lifting",
+                bio: "Former state champion, patient with technique.",
+            },
+        ],
+        numbers: [
+            { value: "12", title: "Coaches on the floor" },
+            { value: "8", title: "Competition platforms" },
+            { value: "7", title: "Days a week, 6 am to 10 pm" },
+            { value: "2019", title: "Lifting in Sector 44 since" },
+        ],
+        quotes: [
+            {
+                quote: "I couldn't deadlift my bodyweight. Eight months on I pulled 140 kg at my first meet.",
+                name: "Aanya",
+                role: "Member since 2025",
+            },
+            {
+                quote: "The coaches watch every rep. Nobody here is scrolling between sets.",
+                name: "Rohit",
+                role: "Member since 2023",
+            },
+            {
+                quote: "I train at 6 am before work and there is always a free rack.",
+                name: "Kavya",
+                role: "Member since 2024",
+            },
+        ],
+        questions: [
+            {
+                question: "I have never lifted. Can I join?",
+                answer: "Yes. Most members started with Barbell basics. Your free class sets your starting point, and a coach is with you every session until you are ready for open gym.",
+            },
+            {
+                question: "What do I bring on day one?",
+                answer: "Flat shoes, water and a towel. We have belts, chalk and lockers.",
+            },
+            {
+                question: "Can I pause my membership?",
+                answer: "Once a year for up to a month. Tell the front desk or message us on WhatsApp.",
+            },
+        ],
+    },
+    ring: {
+        footer: "14, 12th Main, Indiranagar, Bengaluru",
+        place: "Classes for first-timers and fighters, six days a week in Indiranagar. Gloves and wraps on us for your first session.",
+        coaches: [
+            {
+                name: "Ayesha Khan",
+                role: "Boxing",
+                bio: "Former national team, runs every beginner class.",
+            },
+            {
+                name: "Ravi Kumar",
+                role: "Kickboxing and MMA",
+                bio: "Fourteen years, twenty-two amateur bouts.",
+            },
+            {
+                name: "Daniel Thomas",
+                role: "Fight fit",
+                bio: "Strength coach, keeps the bag room honest.",
+            },
+            {
+                name: "Sana Mirza",
+                role: "Pad work",
+                bio: "Sharp feet, sharper corrections.",
+            },
+        ],
+        numbers: [
+            { value: "9", title: "Coaches, all of them still compete" },
+            { value: "2", title: "Full-size rings" },
+            { value: "40", title: "Heavy bags" },
+            { value: "6", title: "Days a week, 6 am to 10 pm" },
+        ],
+        quotes: [
+            {
+                quote: "I walked in scared of getting hit. Six months later I had my first bout.",
+                name: "Sneha",
+                role: "Member, Fundamentals",
+            },
+            {
+                quote: "Best workout in the city. The coaches learn your name in a week.",
+                name: "Karthik",
+                role: "Member, Unlimited",
+            },
+            {
+                quote: "I come for Fight fit three mornings a week. No ego in the room.",
+                name: "Priya",
+                role: "Member, Fight fit",
+            },
+        ],
+        questions: [
+            {
+                question: "Do I have to spar?",
+                answer: "No. Sparring is optional and only after your coach says you are ready. Most members never spar and still train hard.",
+            },
+            {
+                question: "What should I bring to the gym?",
+                answer: "Training clothes, water and a towel. We lend gloves and wraps for your first month; after that most members buy their own.",
+            },
+            {
+                question: "Can I freeze my membership?",
+                answer: "Yes, once a year for up to a month. Message us on WhatsApp or tell the front desk.",
+            },
+        ],
+    },
+    flow: {
+        footer: "First floor, 14 Lane 6, Koregaon Park, Pune",
+        place: "Hatha, vinyasa and reformer pilates in a sunlit room above the lane in Koregaon Park. Small classes, unhurried teachers.",
+        coaches: [
+            {
+                name: "Meera Kulkarni",
+                role: "Hatha and yin",
+                bio: "Twenty years on the mat, ten teaching in Pune.",
+            },
+            {
+                name: "Kavya Shah",
+                role: "Reformer pilates",
+                bio: "Former dancer, very particular about knees.",
+            },
+            {
+                name: "Tara Menon",
+                role: "Vinyasa and breathwork",
+                bio: "Calm voice, strong sequences.",
+            },
+            {
+                name: "Ira Joshi",
+                role: "Beginners",
+                bio: "Teaches the slow class everyone comes back for.",
+            },
+        ],
+        numbers: [
+            { value: "9", title: "Teachers, all trained here" },
+            { value: "38", title: "Classes in a week" },
+            { value: "6:30", title: "First class, every morning" },
+            { value: "14", title: "Years in Koregaon Park" },
+        ],
+        quotes: [
+            {
+                quote: "I came for my back. I stayed for the six-thirty class and the people in it.",
+                name: "Nandini",
+                role: "Member since 2022",
+            },
+            {
+                quote: "Kavya fixes your form without ever making you feel watched.",
+                name: "Rohan",
+                role: "Morning member",
+            },
+            {
+                quote: "The one hour of my day nobody can reach me.",
+                name: "Anjali",
+                role: "Evening member",
+            },
+        ],
+        questions: [
+            {
+                question: "What should I bring to my first class?",
+                answer: "Water and clothes you can move in. Mats, blocks, straps and towels are here, and there is a quiet place to change.",
+            },
+            {
+                question: "I have never done yoga. Which class is for me?",
+                answer: "Start with Hatha or the beginners' slow flow. Tell the teacher it is your first time and they will show you the easier way.",
+            },
+            {
+                question: "Can I cancel a booking?",
+                answer: "Yes, up to two hours before class, from your account.",
+            },
+        ],
+    },
+    pulse: {
+        footer: "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai",
+        place: "Forty classes a week on one big sprung floor in Bandra West. Come as you are, leave out of breath and grinning.",
+        coaches: [
+            {
+                name: "Riya Menon",
+                role: "Bollywood and contemporary",
+                bio: "Ten years on stage before the studio.",
+            },
+            {
+                name: "Kabir Shah",
+                role: "HIIT and strength",
+                bio: "Loud playlists, honest form checks.",
+            },
+            {
+                name: "Anaya Rao",
+                role: "Zumba",
+                bio: "Turns a Monday morning into the best part of the week.",
+            },
+            {
+                name: "Dev Patil",
+                role: "Hip-hop and kids",
+                bio: "Footwork first, freestyle always.",
+            },
+        ],
+        numbers: [
+            { value: "40+", title: "Classes a week" },
+            { value: "9", title: "Coaches on the floor" },
+            { value: "6 AM", title: "To 10 pm, every day" },
+            { value: "1", title: "Big sprung floor" },
+        ],
+        quotes: [
+            {
+                quote: "I came for one Zumba class with my sister. That was a year ago. Now we book the 8 am together every Saturday.",
+                name: "Tanvi",
+                role: "Member, Zumba morning",
+            },
+            {
+                quote: "The HIIT batch is the only thing that gets me out of bed at 6.",
+                name: "Zoya",
+                role: "Member, morning HIIT",
+            },
+            {
+                quote: "I had two left feet. Riya broke the routine down until I could dance the whole song at my cousin's wedding.",
+                name: "Meher",
+                role: "Member, Bollywood beginners",
+            },
+        ],
+        questions: [
+            {
+                question: "What do I wear to class?",
+                answer: "Water, a small towel and clean trainers you have not worn outside. We have lockers, changing rooms and a water station.",
+            },
+            {
+                question: "I have never danced before. Is that okay?",
+                answer: "Yes. Every class starts slow and the coach breaks each move down. Stand at the back for your first one if you like.",
+            },
+            {
+                question: "How do I cancel a booking?",
+                answer: "From your account, up to two hours before class.",
+            },
+        ],
+    },
+    club: {
+        footer: "Road No. 36, Jubilee Hills, Hyderabad",
+        place: "Three floors in Jubilee Hills for strength, classes and recovery. Coached, calm and never crowded.",
+        coaches: [
+            {
+                name: "Karthik Reddy",
+                role: "Head of strength",
+                bio: "Twelve years coaching lifters, from a first squat to a first meet.",
+            },
+            {
+                name: "Elliot Shaw",
+                role: "Mobility",
+                bio: "Fixes the hips everyone else ignores.",
+            },
+            {
+                name: "Ananya Iyer",
+                role: "Reformer",
+                bio: "Small groups, exact cues.",
+            },
+            {
+                name: "Farah Siddiqui",
+                role: "Conditioning",
+                bio: "Builds fitness that lasts past January.",
+            },
+        ],
+        numbers: [
+            { value: "3", title: "Floors: strength, studio, recovery" },
+            { value: "18", title: "Coaches on the team" },
+            { value: "5:30", title: "Doors open, every day" },
+            { value: "40", title: "Classes a week" },
+        ],
+        quotes: [
+            {
+                quote: "The best hour of my day, and the sauna after it.",
+                name: "Nikhil",
+                role: "Club and Recovery member",
+            },
+            {
+                quote: "I lift on Tuesday, take reformer on Thursday and sit in the sauna every day in between.",
+                name: "Meghna",
+                role: "Club member",
+            },
+            {
+                quote: "Coaches remember what you did last week. That alone keeps me honest.",
+                name: "Ishaan",
+                role: "Off-peak member",
+            },
+        ],
+        questions: [
+            {
+                question: "Can I visit before I join?",
+                answer: "Yes. Book a free class and a coach will show you all three floors first. Plan for about ninety minutes.",
+            },
+            {
+                question: "Do I need to book the sauna and cold plunge?",
+                answer: "No. Walk in whenever the recovery floor is open. Towels are on us.",
+            },
+            {
+                question: "How do I pause my membership?",
+                answer: "From your account, for up to two months a year.",
+            },
+        ],
+    },
+};

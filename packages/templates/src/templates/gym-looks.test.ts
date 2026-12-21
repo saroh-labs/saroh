@@ -1,0 +1,133 @@
+import {
+    defaultLookForTemplate,
+    GYM_LOOK_IDS,
+    LOOKS,
+    parsePalette,
+} from "@saroh/block-contract";
+import { describe, expect, it } from "vitest";
+
+import { instantiateTemplate } from "../instantiate";
+import type { TemplateContext } from "../manifest";
+import {
+    getTemplate,
+    isOfferedForNewSites,
+    templatesForNewSites,
+} from "../registry";
+import { tradeOf } from "../suggest";
+import { GYM_LOOK_GALLERY_SAMPLES, GYM_LOOK_TEMPLATES } from "./gym-looks";
+
+const EVERYTHING: TemplateContext = {
+    organizationName: "Sample Gym",
+    modules: ["WEBSITE", "APPOINTMENTS", "PAYMENTS", "CLASS_PACKS"],
+    serviceIds: ["svc-1", "svc-2"],
+    hasClasses: true,
+    hasPlace: true,
+    hasHours: true,
+};
+const NOTHING: TemplateContext = { organizationName: "Sample Gym" };
+
+function types(ctx: TemplateContext, id: string): string[] {
+    const template = getTemplate(id);
+    if (!template) throw new Error(id);
+    const home = instantiateTemplate(template, ctx).pages.find((p) => p.isHome);
+    return (home?.sections ?? []).map((s) => s.type);
+}
+
+describe("the five gym templates (DEC-317)", () => {
+    it("are one per gym look, named after it, and offered to new sites", () => {
+        expect(GYM_LOOK_TEMPLATES.map((t) => t.id)).toEqual([...GYM_LOOK_IDS]);
+        const offered = templatesForNewSites().map((t) => t.id);
+        for (const id of GYM_LOOK_IDS) {
+            expect(isOfferedForNewSites(id)).toBe(true);
+            expect(offered).toContain(id);
+            expect(getTemplate(id)?.kinds).toEqual(["gym"]);
+            expect(tradeOf(getTemplate(id)?.kinds?.[0])).toBe("gym");
+            // A site made from one starts in its look.
+            expect(defaultLookForTemplate(id)).toBe(id);
+        }
+    });
+
+    it.each(GYM_LOOK_IDS)(
+        "%s lays down every board section with everything on",
+        (id) => {
+            expect(types(EVERYTHING, id)).toEqual([
+                "hero",
+                "features",
+                "servicesList",
+                "timetable",
+                "plans",
+                "person",
+                "features",
+                "gallery",
+                "testimonials",
+                "visitUs",
+                "faq",
+                "cta",
+            ]);
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)(
+        "%s lays down nothing that reads a module that is off",
+        (id) => {
+            expect(types(NOTHING, id)).toEqual([
+                "hero",
+                "features",
+                "person",
+                "features",
+                "gallery",
+                "testimonials",
+                "hours",
+                "faq",
+                "cta",
+            ]);
+            const template = getTemplate(id);
+            if (!template) throw new Error(id);
+            const paths = instantiateTemplate(template, NOTHING).pages.map(
+                (p) => p.path,
+            );
+            expect(paths).toEqual(["/", "/coaches"]);
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)(
+        "%s sends its buttons only to pages that are on",
+        (id) => {
+            const template = getTemplate(id);
+            if (!template) throw new Error(id);
+            const hrefs = (ctx: TemplateContext) =>
+                JSON.stringify(instantiateTemplate(template, ctx).pages)
+                    .match(/"href":"[^"]*"/g)
+                    ?.map((h) => h.slice(8, -1)) ?? [];
+            expect(hrefs(NOTHING)).not.toContain("/book");
+            expect(hrefs(NOTHING)).toContain("/contact");
+            expect(hrefs(EVERYTHING)).toContain("/book");
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)("%s's colours read at 4.5:1 in its look", (id) => {
+        const palette = getTemplate(id)?.styles?.[0]?.style.palette;
+        const result = parsePalette(palette, {
+            accentFillContrast: LOOKS[id].colour.accentFillContrast,
+        });
+        expect(result.ok, JSON.stringify(result)).toBe(true);
+    });
+
+    it.each(GYM_LOOK_IDS)(
+        "%s invents nobody on a live site: coaches and quotes are placeholders",
+        (id) => {
+            const template = getTemplate(id);
+            if (!template) throw new Error(id);
+            const text = JSON.stringify(
+                instantiateTemplate(template, EVERYTHING).pages,
+            );
+            for (const sample of [
+                ...GYM_LOOK_GALLERY_SAMPLES[id].coaches.map((c) => c.name),
+                ...GYM_LOOK_GALLERY_SAMPLES[id].quotes.map((q) => q.quote),
+            ]) {
+                expect(text).not.toContain(sample);
+            }
+            expect(text).toContain("A placeholder.");
+        },
+    );
+});

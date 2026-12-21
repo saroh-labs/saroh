@@ -16,6 +16,7 @@ import {
     DIETICIAN_TEMPLATE_ID,
 } from "./templates/dietician";
 import { GYM_GALLERY_SAMPLE, GYM_TEMPLATE_ID } from "./templates/gym";
+import { GYM_LOOK_GALLERY_SAMPLES } from "./templates/gym-looks";
 import { SALON_GALLERY_SAMPLE, SALON_TEMPLATE_ID } from "./templates/salon";
 import { STUDIO_GALLERY_SAMPLE, STUDIO_TEMPLATE_ID } from "./templates/studio";
 
@@ -246,6 +247,54 @@ const GYM_PATCHES: readonly GallerySectionPatch[] = [
         }),
     })),
 ];
+
+/**
+ * A gym look's sample (DEC-317): its place in the hero's line, its coaches
+ * on Home and Coaches, its numbers and what its members said.
+ */
+function gymLookPatches(
+    sample: (typeof GYM_LOOK_GALLERY_SAMPLES)[keyof typeof GYM_LOOK_GALLERY_SAMPLES],
+): readonly GallerySectionPatch[] {
+    return [
+        {
+            page: "/",
+            type: "hero",
+            patch: (content) => ({ ...content, subheading: sample.place }),
+        },
+        ...["/", "/coaches"].map((page) => ({
+            page,
+            type: "person",
+            patch: (content: Record<string, unknown>) =>
+                team(content, sample.coaches),
+        })),
+        {
+            // The numbers band, the second Features section.
+            page: "/",
+            type: "features",
+            nth: 1,
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.numbers),
+            }),
+        },
+        {
+            page: "/",
+            type: "testimonials",
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.quotes),
+            }),
+        },
+        {
+            page: "/",
+            type: "faq",
+            patch: (content) => ({
+                ...content,
+                items: mergeItems(content.items, sample.questions),
+            }),
+        },
+    ];
+}
 
 const DIETICIAN_PATCHES: readonly GallerySectionPatch[] = [
     {
@@ -500,6 +549,12 @@ export const GALLERY_PATCHES: Readonly<
     [DEVELOPER_TEMPLATE_ID]: DEVELOPER_PATCHES,
     [SALON_TEMPLATE_ID]: SALON_PATCHES,
     [CLINIC_TEMPLATE_ID]: CLINIC_PATCHES,
+    ...Object.fromEntries(
+        Object.entries(GYM_LOOK_GALLERY_SAMPLES).map(([id, sample]) => [
+            id,
+            gymLookPatches(sample),
+        ]),
+    ),
 };
 
 /** Which of a page's sections of its type the one at `index` is, from 0. */

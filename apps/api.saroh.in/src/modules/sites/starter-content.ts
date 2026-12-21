@@ -9,7 +9,7 @@ import {
     Prisma,
     prisma,
 } from "@saroh/database";
-import type { BusinessFacts, FilledKind, LookId } from "@saroh/templates";
+import type { BusinessFacts, FilledKind, SiteLookId } from "@saroh/templates";
 import {
     fillBusinessDetails,
     getTemplate,
@@ -94,7 +94,7 @@ export const BRING_IN = "bring-in";
 export interface StarterContentResult {
     snapshotId: string;
     templateId: string;
-    look: LookId | null;
+    look: SiteLookId | null;
     /** The titles of the pages whose drafts were replaced. */
     replaced: string[];
     /** The titles of the pages made. */
@@ -132,12 +132,12 @@ interface SnapshotAfter {
 type Tx = Prisma.TransactionClient;
 
 /** A look's choice in the request: "classic" is no look. */
-function lookOf(look: LookId | "classic"): LookId | null {
+function lookOf(look: SiteLookId | "classic"): SiteLookId | null {
     return look === "classic" ? null : look;
 }
 
 /** The stored style with `look` set (null: Classic), parsed as a save is. */
-function withLook(stored: unknown, look: LookId | null): SiteStyle {
+function withLook(stored: unknown, look: SiteLookId | null): SiteStyle {
     let base: SiteStyle;
     try {
         base =
@@ -237,7 +237,7 @@ export async function businessFacts(
 export async function copyStarterContent(
     ctx: OrganizationContext,
     siteId: string,
-    choice: LookId | "classic",
+    choice: SiteLookId | "classic",
     /** "Fill in my details": the business's own in place of samples. */
     fill = false,
     chosen?: { templateId: string; styleId?: string },
@@ -880,7 +880,7 @@ export async function fillDetails(
 }
 
 /** A stored style's look, or null (Classic, or unreadable). */
-function lookIn(style: Prisma.JsonValue | null): LookId | null {
+function lookIn(style: Prisma.JsonValue | null): SiteLookId | null {
     if (style === null) return null;
     try {
         return parseSiteStyle(style).look ?? null;
@@ -905,7 +905,7 @@ export interface DraftVersion {
     /** When it was replaced. */
     createdAt: string;
     /** Its look then; null is Classic. */
-    look: LookId | null;
+    look: SiteLookId | null;
     /** Its pages, as they were. */
     pages: {
         pageId: string;

@@ -12,7 +12,7 @@ import {
 import { prisma } from "@saroh/database";
 import type { FreeStyles } from "@saroh/pricing-catalog";
 import { freeStylesOf } from "@saroh/pricing-catalog";
-import type { LookId, TemplateManifest } from "@saroh/templates";
+import type { SiteLookId, TemplateManifest } from "@saroh/templates";
 import { editionOf } from "../../common/app-url";
 
 import { CatalogueAccessService } from "../billing/catalogue-access.service";
@@ -76,7 +76,7 @@ export function paidStyleParts(
         /** The draft's style before this save. */
         stored: SiteStyle | undefined;
         /** The live site's look, when it has one. */
-        liveLook?: LookId;
+        liveLook?: SiteLookId;
         template: SiteTemplate | null | undefined;
         free: SiteFreeStyles;
     },
@@ -161,7 +161,7 @@ export async function assertStyleChoicesAllowed(
     if (!site) return;
     const template = recordedTemplate(site);
     const stored = storedStyle(site.style);
-    const parts = (lists: FreeStyles, liveLook?: LookId) =>
+    const parts = (lists: FreeStyles, liveLook?: SiteLookId) =>
         paidStyleParts(next, {
             stored,
             liveLook,

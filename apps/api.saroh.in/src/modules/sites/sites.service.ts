@@ -16,7 +16,7 @@ import {
     prisma,
     repeatedAnchor,
 } from "@saroh/database";
-import type { LookId } from "@saroh/templates";
+import type { SiteLookId } from "@saroh/templates";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { publishCheckFlags } from "./publish-checks";
@@ -736,7 +736,7 @@ export interface SiteDetailView {
      * draft's look differs, and offers it back while `looksAvailable` is
      * off.
      */
-    liveLook: LookId | null;
+    liveLook: SiteLookId | null;
     /**
      * The shop could serve (`SITE_SHOP`, Commerce rolled out and on) and a
      * storefront with products could be chosen, but Sells from is
@@ -1065,7 +1065,7 @@ interface PendingChanges {
     /** Which site-level settings differ from what is live. */
     site: SiteChangeKind[];
     /** The look the live site is in; null for Classic (U16). */
-    liveLook: LookId | null;
+    liveLook: SiteLookId | null;
 }
 
 /** A section as stored on a page's current draft. */

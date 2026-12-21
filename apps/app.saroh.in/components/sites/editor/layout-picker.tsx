@@ -1,6 +1,12 @@
 "use client";
 
-import type { BlockVariant, LookId, SectionType } from "@saroh/block-contract";
+import { lookFrame } from "@saroh/block-contract";
+
+import type {
+    BlockVariant,
+    SectionType,
+    SiteLookId,
+} from "@saroh/block-contract";
 import { BlockFixturePreview } from "@saroh/site-blocks";
 import { cn } from "@saroh/ui/lib/utils";
 import { ScrollX } from "@saroh/ui/scroll-x";
@@ -34,7 +40,7 @@ export interface LayoutPickerProps {
     onNeed?: (need: string) => void;
     /** This merchant's `--site-*` variables and look, so thumbnails wear them. */
     variables?: Record<string, string>;
-    look?: LookId;
+    look?: SiteLookId;
     /** The phone: one row that scrolls sideways. */
     strip?: boolean;
     /** Each card says when to reach for it (the add dialog's roomy grid). */
@@ -154,14 +160,14 @@ export function LayoutPicker({
                                     <BlockFixturePreview
                                         type={type}
                                         variant={v.id}
-                                        look={look}
+                                        look={lookFrame(look)}
                                     />
                                 }
                             >
                                 <BlockFixturePreview
                                     type={type}
                                     variant={v.id}
-                                    look={look}
+                                    look={lookFrame(look)}
                                     own={content}
                                 />
                             </DrawOrElse>

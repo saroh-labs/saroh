@@ -4,7 +4,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { inLook, resolveStyleVariables } from "@/lib/sites/style";
@@ -149,9 +149,20 @@ const suggested = () =>
         .map((el) => el.dataset.lookChoice);
 
 describe("the looks on offer", () => {
-    it("lists all four for every site while the flag is on, Classic first", () => {
+    it("lists every look for every site while the flag is on, Classic first", () => {
         renderPicker(classic);
-        expect(choices()).toEqual(["classic", "quiet", "folio", "live"]);
+        expect(choices()).toEqual([
+            "classic",
+            "quiet",
+            "folio",
+            "live",
+            // The gym looks (DEC-317).
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
         expect(choice("classic").getAttribute("aria-checked")).toBe("true");
         // Each with a few words; the full line is in its Preview.
         expect(choice("live").textContent).toContain("Bold, like an app");
@@ -361,7 +372,7 @@ describe("the preview's colours under a look", () => {
     it("draws a look in safe colours and leaves Classic's variables alone", () => {
         const plain = resolveStyleVariables(classic, options);
         expect(plain).not.toHaveProperty("--site-accent-text");
-        const looks: LookId[] = ["quiet", "folio", "live"];
+        const looks: SiteLookId[] = ["quiet", "folio", "live"];
         for (const look of looks) {
             const vars = resolveStyleVariables(inLook(classic, look), options);
             expect(vars["--site-accent-text"], look).toBeTruthy();

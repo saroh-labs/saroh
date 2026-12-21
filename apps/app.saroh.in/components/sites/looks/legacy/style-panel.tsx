@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId, SitePalette } from "@saroh/block-contract";
+import type { SiteLookId, SitePalette } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { cn } from "@saroh/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -399,7 +399,10 @@ export function StylePanel({
                 {...looks}
                 rules={rules}
                 refused={refusedOf("look")}
-                onChoose={(look: LookId | null, keepComponents?: boolean) => {
+                onChoose={(
+                    look: SiteLookId | null,
+                    keepComponents?: boolean,
+                ) => {
                     if (look && !allowed("look", look, lookName(look))) {
                         return;
                     }

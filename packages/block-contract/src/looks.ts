@@ -22,14 +22,38 @@ import type { SiteTypeScale } from "./type-scale";
  * {@link defaultLookForTemplate}, and the renderer reads the rest.
  */
 
+/**
+ * The three looks the blocks are drawn for (DEC-172): every block's own
+ * layouts and rules name one of these, and only these. A gym look is
+ * drawn on one of them, its frame.
+ */
 export const LOOK_IDS = ["folio", "quiet", "live"] as const;
 export type LookId = (typeof LOOK_IDS)[number];
+
+/**
+ * The five gym looks (DEC-317): each is drawn on one of the three frames
+ * above, so every block keeps the layouts it has, and adds its own
+ * tokens, faces, display type, hover states and entrance motion. Each is
+ * named after the template it dresses (`ironworks` the Ironworks template).
+ */
+export const GYM_LOOK_IDS = [
+    "ironworks",
+    "ring",
+    "flow",
+    "pulse",
+    "club",
+] as const;
+export type GymLookId = (typeof GYM_LOOK_IDS)[number];
+
+/** Every look a site may be in: the three frames and the gym looks. */
+export const SITE_LOOK_IDS = [...LOOK_IDS, ...GYM_LOOK_IDS] as const;
+export type SiteLookId = (typeof SITE_LOOK_IDS)[number];
 
 /**
  * The font pair each look sets: its own `FONT_PAIRS` entry, with only the
  * weights its type uses (U3; `fonts.test.ts` checks every look's pair).
  */
-export type LookFontPair = Extract<FontPairKey, "folio" | "quiet" | "live">;
+export type LookFontPair = Extract<FontPairKey, SiteLookId>;
 
 /** How the booking steps are framed (KD8): one engine, three frames. */
 export type BookingPresentation = "panel" | "page" | "sheets";
@@ -84,8 +108,47 @@ export interface LookColour {
     accentFillContrast: number;
 }
 
+/**
+ * How a look answers the pointer (DEC-317): what a card, a filled button,
+ * a photo and a text link do on hover. Only the gym looks have one; the
+ * three frames keep DEC-172's colour changes alone.
+ */
+export interface LookHover {
+    /** `offset`: a hard shadow in the words' colour; `lift`: a soft rise. */
+    card: "offset" | "lift" | "none";
+    /** `invert`: the fill and its words swap; `lift`: it rises a little. */
+    button: "invert" | "lift";
+    /** A photo eases in by 4% under the pointer. */
+    imageZoom: boolean;
+    /** A text link's underline draws in from the left. */
+    underlineGrow: boolean;
+}
+
+/**
+ * A gym look's display type (DEC-317): the face's width, weight, leading
+ * and tracking for headings, and the first hero's size, which the boards
+ * set larger than the type scale's 72px bound.
+ */
+export interface LookDisplay {
+    /** `font-stretch` in %, for a face with a width axis. */
+    stretch?: number;
+    weight: number;
+    leading: number;
+    /** In em. */
+    tracking: number;
+    /** The first hero's heading on a desk, in px (a phone scales it down). */
+    heroSize: number;
+}
+
 export interface SiteLook {
-    id: LookId;
+    id: SiteLookId;
+    /**
+     * The look whose block layouts it is drawn in: itself for the three,
+     * the closest of them for a gym look (DEC-317).
+     */
+    frame: LookId;
+    hover?: LookHover;
+    display?: LookDisplay;
     name: string;
     /** What it is and what it suits, in full: the Preview dialog (U16). */
     suits: string;
@@ -120,9 +183,23 @@ const MOTION: LookMotion = {
     rise: 8,
 };
 
-export const LOOKS: Readonly<Record<LookId, SiteLook>> = {
+/**
+ * The gym looks' scale (DEC-317 amends KD5 for them): longer and further,
+ * for the hero's entrance and a section's rise into view, still ease-out
+ * with no bounce or loop, and none of it under reduced motion.
+ */
+const GYM_MOTION: LookMotion = {
+    fast: 120,
+    base: 180,
+    slow: 320,
+    ceiling: 480,
+    rise: 24,
+};
+
+export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
     folio: {
         id: "folio",
+        frame: "folio",
         name: "Folio",
         short: "Like a printed magazine",
         suits: "Like a printed magazine: a tinted page, square corners and a serif. Suits classes and yoga.",
@@ -169,6 +246,7 @@ export const LOOKS: Readonly<Record<LookId, SiteLook>> = {
     },
     quiet: {
         id: "quiet",
+        frame: "quiet",
         name: "Quiet",
         short: "Warm, airy, rounded",
         suits: "Warm white and airy, with rounded buttons and one question at a time. Suits salons, clinics, studios, bakeries, shops and makers.",
@@ -209,6 +287,7 @@ export const LOOKS: Readonly<Record<LookId, SiteLook>> = {
     },
     live: {
         id: "live",
+        frame: "live",
         name: "Live",
         short: "Bold, like an app",
         suits: "Like an app, with cards and what's on now. Suits gyms and classes that fill up.",
@@ -248,14 +327,272 @@ export const LOOKS: Readonly<Record<LookId, SiteLook>> = {
         motion: MOTION,
         colour: { surfaceTint: 0.05, accentFillContrast: 1 },
     },
+    ironworks: {
+        id: "ironworks",
+        frame: "live",
+        name: "Ironworks",
+        short: "Raw, square, condensed",
+        suits: "Raw and loud: square corners, condensed capitals and hard shadows under the pointer. Suits strength gyms and lifting clubs.",
+        tokens: {
+            radius: 0,
+            radiusSmall: 0,
+            radiusPhoto: 0,
+            pageMargin: { phone: 20, desk: 40 },
+            sectionPadding: { phone: 40, desk: 56 },
+            measure: 64,
+        },
+        components: {
+            buttons: "square",
+            secondButton: "outline",
+            buttonStyle: "filled",
+            buttonSize: "l",
+            buttonColour: "accent",
+            cards: "bordered",
+            cardCorners: "square",
+            images: "square",
+            headings: "caps",
+            spacing: "standard",
+            tags: "tag",
+            links: "arrow",
+        },
+        fontPair: "ironworks",
+        type: { displaySize: 72, bodySize: 17, measure: 64 },
+        display: {
+            stretch: 62,
+            weight: 900,
+            leading: 0.86,
+            tracking: -0.005,
+            heroSize: 152,
+        },
+        hover: {
+            card: "offset",
+            button: "invert",
+            imageZoom: true,
+            underlineGrow: true,
+        },
+        defaultVariants: { timetable: "list", productGrid: "default" },
+        booking: "sheets",
+        motion: GYM_MOTION,
+        colour: { surfaceTint: 0, accentFillContrast: 1 },
+    },
+    ring: {
+        id: "ring",
+        frame: "live",
+        name: "Ring",
+        short: "Fight-night red, round",
+        suits: "A fight card: condensed capitals, round buttons and cards that lift. Suits boxing, kickboxing and martial arts.",
+        tokens: {
+            radius: 999,
+            radiusSmall: 16,
+            radiusPhoto: 16,
+            pageMargin: { phone: 20, desk: 40 },
+            sectionPadding: { phone: 40, desk: 56 },
+            measure: 64,
+        },
+        components: {
+            buttons: "pill",
+            secondButton: "outline",
+            buttonStyle: "filled",
+            buttonSize: "m",
+            buttonColour: "accent",
+            cards: "raised",
+            cardCorners: "rounded",
+            images: "soft",
+            headings: "caps",
+            spacing: "standard",
+            tags: "pill",
+            links: "arrow",
+        },
+        fontPair: "ring",
+        type: { displaySize: 72, bodySize: 17, measure: 64 },
+        display: {
+            stretch: 75,
+            weight: 800,
+            leading: 0.88,
+            tracking: -0.02,
+            heroSize: 136,
+        },
+        hover: {
+            card: "lift",
+            button: "lift",
+            imageZoom: true,
+            underlineGrow: true,
+        },
+        defaultVariants: { timetable: "list", productGrid: "default" },
+        booking: "sheets",
+        motion: GYM_MOTION,
+        colour: { surfaceTint: 0.04, accentFillContrast: 1 },
+    },
+    flow: {
+        id: "flow",
+        frame: "quiet",
+        name: "Flow",
+        short: "Calm, warm, a light serif",
+        suits: "Calm and warm: a light serif, round buttons and soft photos. Suits yoga, pilates and breathwork studios.",
+        tokens: {
+            radius: 999,
+            radiusSmall: 16,
+            radiusPhoto: 20,
+            pageMargin: { phone: 20, desk: 48 },
+            sectionPadding: { phone: 64, desk: 104 },
+            measure: 60,
+        },
+        components: {
+            buttons: "pill",
+            secondButton: "outline",
+            buttonStyle: "filled",
+            buttonSize: "m",
+            buttonColour: "accent",
+            cards: "flat",
+            cardCorners: "rounded",
+            images: "soft",
+            headings: "normal",
+            spacing: "airy",
+            tags: "tag",
+            links: "arrow",
+        },
+        fontPair: "flow",
+        type: { displaySize: 72, bodySize: 17, measure: 60 },
+        display: {
+            weight: 300,
+            leading: 1,
+            tracking: -0.03,
+            heroSize: 120,
+        },
+        hover: {
+            card: "lift",
+            button: "lift",
+            imageZoom: true,
+            underlineGrow: true,
+        },
+        defaultVariants: { timetable: "list", productGrid: "default" },
+        booking: "page",
+        motion: GYM_MOTION,
+        colour: { surfaceTint: 0, accentFillContrast: 3 },
+    },
+    pulse: {
+        id: "pulse",
+        frame: "live",
+        name: "Pulse",
+        short: "Loud colour, bold, round",
+        suits: "Loud colour and heavy capitals, with round buttons and cards that lift. Suits dance, Zumba and HIIT studios.",
+        tokens: {
+            radius: 999,
+            radiusSmall: 20,
+            radiusPhoto: 20,
+            pageMargin: { phone: 20, desk: 40 },
+            sectionPadding: { phone: 40, desk: 56 },
+            measure: 64,
+        },
+        components: {
+            buttons: "pill",
+            secondButton: "outline",
+            buttonStyle: "filled",
+            buttonSize: "m",
+            buttonColour: "accent",
+            cards: "raised",
+            cardCorners: "rounded",
+            images: "soft",
+            headings: "caps",
+            spacing: "standard",
+            tags: "pill",
+            links: "arrow",
+        },
+        fontPair: "pulse",
+        type: { displaySize: 72, bodySize: 17, measure: 64 },
+        display: {
+            stretch: 100,
+            weight: 800,
+            leading: 0.9,
+            tracking: -0.035,
+            heroSize: 120,
+        },
+        hover: {
+            card: "lift",
+            button: "lift",
+            imageZoom: true,
+            underlineGrow: true,
+        },
+        defaultVariants: { timetable: "list", productGrid: "default" },
+        booking: "sheets",
+        motion: GYM_MOTION,
+        colour: { surfaceTint: 0.04, accentFillContrast: 1 },
+    },
+    club: {
+        id: "club",
+        frame: "folio",
+        name: "Club",
+        short: "Quiet luxury, a fine serif",
+        suits: "Quiet luxury: a fine serif, square corners, hairlines and plenty of room. Suits premium clubs, recovery and personal training.",
+        tokens: {
+            radius: 0,
+            radiusSmall: 0,
+            radiusPhoto: 0,
+            pageMargin: { phone: 20, desk: 48 },
+            sectionPadding: { phone: 64, desk: 112 },
+            measure: 62,
+        },
+        components: {
+            buttons: "square",
+            secondButton: "outline",
+            buttonStyle: "filled",
+            buttonSize: "m",
+            buttonColour: "accent",
+            cards: "flat",
+            cardCorners: "square",
+            images: "square",
+            headings: "normal",
+            spacing: "airy",
+            tags: "tag",
+            links: "arrow",
+        },
+        fontPair: "club",
+        type: { displaySize: 72, bodySize: 16, measure: 62 },
+        display: {
+            weight: 400,
+            leading: 0.98,
+            tracking: -0.025,
+            heroSize: 128,
+        },
+        hover: {
+            card: "none",
+            button: "invert",
+            imageZoom: true,
+            underlineGrow: true,
+        },
+        defaultVariants: { timetable: "list", productGrid: "default" },
+        booking: "panel",
+        motion: GYM_MOTION,
+        colour: { surfaceTint: 0, accentFillContrast: 3 },
+    },
 };
 
+/** Whether `id` is one of the gym looks (DEC-317). */
+export function isGymLook(id: unknown): id is GymLookId {
+    return (
+        typeof id === "string" &&
+        (GYM_LOOK_IDS as readonly string[]).includes(id)
+    );
+}
+
+/** The frame a look's blocks are drawn in (absent: Classic). */
+export function lookFrame(look: SiteLookId): LookId;
+export function lookFrame(
+    look: SiteLookId | null | undefined,
+): LookId | undefined;
+export function lookFrame(
+    look: SiteLookId | null | undefined,
+): LookId | undefined {
+    return look ? LOOKS[look].frame : undefined;
+}
+
 /** A choice in a Look row: one of the looks, or Classic (no look). */
-export type LookChoice = LookId | "classic";
+export type LookChoice = SiteLookId | "classic";
 
 /**
  * Looks hidden from every picker (DEC-295, owner 10 Dec): Quiet, the
- * Complete template's look, is the only one offered. Hidden, never
+ * Complete template's look, and the five gym looks (DEC-317) are the
+ * ones offered. Hidden, never
  * removed: a site already on one keeps it, and every look still renders.
  * Taking a choice out of this list offers it again, the only place the
  * rule is written, like the templates' `HIDDEN_FOR_NEW_SITES`.
@@ -270,16 +607,16 @@ export function isLookOffered(choice: LookChoice): boolean {
 /** Said when a save asks for a hidden look the site doesn't have (DEC-295). */
 export const LOOK_NOT_OFFERED = "That look isn't offered any more.";
 
-/** Whether `value` is a look this build has. */
-export function isLookId(value: unknown): value is LookId {
+/** Whether `value` is a look this build has, a gym look included. */
+export function isLookId(value: unknown): value is SiteLookId {
     return (
         typeof value === "string" &&
-        (LOOK_IDS as readonly string[]).includes(value)
+        (SITE_LOOK_IDS as readonly string[]).includes(value)
     );
 }
 
 export type LookResult =
-    { ok: true; look: LookId | undefined } | { ok: false; message: string };
+    { ok: true; look: SiteLookId | undefined } | { ok: false; message: string };
 
 /**
  * Validate a saved look. Absent and null are Classic (`look: undefined`);
@@ -306,8 +643,14 @@ export function parseLook(input: unknown): LookResult {
  * One mapping, read by site creation (API) and the picker's "Suggested
  * for" (editor, U16).
  */
-export const TEMPLATE_LOOKS: Readonly<Record<string, LookId>> = {
+export const TEMPLATE_LOOKS: Readonly<Record<string, SiteLookId>> = {
     gym: "live",
+    // The gym looks' own templates (DEC-317), each named after its look.
+    ironworks: "ironworks",
+    ring: "ring",
+    flow: "flow",
+    pulse: "pulse",
+    club: "club",
     yoga: "folio",
     classes: "folio",
     salon: "quiet",
@@ -330,7 +673,7 @@ export const TEMPLATE_LOOKS: Readonly<Record<string, LookId>> = {
 /** The look a site made from `templateId` starts in. */
 export function defaultLookForTemplate(
     templateId: string | null | undefined,
-): LookId {
+): SiteLookId {
     return templateId &&
         Object.prototype.hasOwnProperty.call(TEMPLATE_LOOKS, templateId)
         ? TEMPLATE_LOOKS[templateId]
@@ -345,6 +688,11 @@ export function defaultLookForTemplate(
  */
 export const TEMPLATE_INDUSTRIES: Readonly<Record<string, string>> = {
     gym: "gyms",
+    ironworks: "gyms",
+    ring: "gyms",
+    flow: "gyms",
+    pulse: "gyms",
+    club: "gyms",
     yoga: "yoga",
     classes: "classes",
     salon: "salons",
@@ -361,7 +709,7 @@ export const TEMPLATE_INDUSTRIES: Readonly<Record<string, string>> = {
  * trade. The same look a new site starts in ({@link defaultLookForTemplate}).
  */
 export function lookSuggestion(templateId: string | null | undefined): {
-    look: LookId;
+    look: SiteLookId;
     industry: string | null;
 } {
     const industry =
@@ -374,7 +722,7 @@ export function lookSuggestion(templateId: string | null | undefined): {
 
 /** The defaults a site in `look` starts from (absent: Classic). */
 export function componentDefaults(
-    look: LookId | null | undefined,
+    look: SiteLookId | null | undefined,
 ): ComponentDefaults {
     return look ? LOOKS[look].components : CLASSIC_COMPONENTS;
 }

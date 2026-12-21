@@ -7,7 +7,7 @@ import type { ColourRole } from "./element-styles";
 import type { FontPairKey } from "./fonts";
 import { DEFAULT_FONT_PAIR, fontPairVariables, isFontPairKey } from "./fonts";
 import { siteFontFamilyVariables } from "./google-fonts";
-import type { LookId } from "./looks";
+import type { SiteLookId } from "./looks";
 import { LOOKS, parseLook } from "./looks";
 import type { PaletteRole, SitePalette } from "./palette";
 import {
@@ -224,7 +224,7 @@ export interface SiteStyle {
      * every style saved before looks has no such field, and a site that
      * chose nothing must not report a change.
      */
-    look?: LookId;
+    look?: SiteLookId;
     /**
      * Component styles (DEC-237, KD1): only the components the owner
      * changed, by option id (`component-styles.ts`). ABSENT until they

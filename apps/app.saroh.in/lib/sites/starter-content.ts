@@ -1,4 +1,4 @@
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { sampleContext } from "@saroh/site-blocks/showcase";
 import type { TemplateManifest } from "@saroh/templates";
 import {
@@ -42,7 +42,7 @@ export interface StarterPlanView {
 type PlanPage = Pick<SitePage, "id" | "path" | "title" | "isHome" | "kind">;
 
 export function starterPlanFor(
-    look: LookId | null,
+    look: SiteLookId | null,
     pages: readonly PlanPage[],
 ): StarterPlanView {
     return planOf(lookShowcaseTemplate(look), pages);

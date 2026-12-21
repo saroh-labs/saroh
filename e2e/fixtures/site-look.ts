@@ -39,7 +39,16 @@ import { useSession } from "./sessions";
  * `finally` or an `afterEach`.
  */
 
-type LookId = "folio" | "quiet" | "live";
+type LookId =
+    | "folio"
+    | "quiet"
+    | "live"
+    // The gym looks (DEC-317).
+    | "ironworks"
+    | "ring"
+    | "flow"
+    | "pulse"
+    | "club";
 
 interface SiteRow {
     id: string;

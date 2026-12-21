@@ -7,6 +7,7 @@ import {
     DEVELOPER_GALLERY_SAMPLE,
     DIETICIAN_GALLERY_SAMPLE,
     GYM_GALLERY_SAMPLE,
+    GYM_LOOK_GALLERY_SAMPLES,
     PRANA_GALLERY_SAMPLE,
     SALON_GALLERY_SAMPLE,
     STUDIO_GALLERY_SAMPLE,
@@ -426,6 +427,90 @@ const gym: TemplateFixture = {
     },
     footer: GYM_GALLERY_SAMPLE.footer,
 };
+
+// ---------------------------------------------------------------------------
+// The five gym looks (DEC-317): the Gym's week, plans and packs, each with
+// its board's four classes and its own address.
+// ---------------------------------------------------------------------------
+
+/** A gym look's sample: its four classes (the boards'), and where it is. */
+function gymLook(
+    id: keyof typeof GYM_LOOK_GALLERY_SAMPLES,
+    classes: readonly [string, string][],
+    address: string,
+): TemplateFixture {
+    const services: PublicService[] = classes.map(([name, description]) => ({
+        id: `${id}-${name.toLowerCase().replace(/\W+/g, "-")}`,
+        name,
+        description,
+        durationMinutes: 60,
+        priceCents: null,
+        currency: "INR",
+    }));
+    return {
+        ...gym,
+        context: {
+            serviceIds: services.map((s) => s.id),
+            hasClasses: true,
+            hasPlace: true,
+            hasHours: true,
+        },
+        services,
+        visit: { address, phone: null, hours: GYM_HOURS },
+        footer: GYM_LOOK_GALLERY_SAMPLES[id].footer,
+    };
+}
+
+const ironworks = gymLook(
+    "ironworks",
+    [
+        ["Powerlifting", "Squat, bench, deadlift. Coached to your best total."],
+        ["Strength", "Barbell and kettlebell work for every sport and age."],
+        ["Olympic lifting", "Snatch and clean and jerk, from the bar up."],
+        ["Open gym", "Racks, platforms and bumper plates, all day."],
+    ],
+    "Plot 18, Sector 44, Gurugram, Haryana 122003. Parking at the back.",
+);
+const ring = gymLook(
+    "ring",
+    [
+        ["Boxing", "Footwork, defence, combinations. The base for everything."],
+        ["Kickboxing", "Hands, kicks and knees. Big on cardio."],
+        ["MMA", "Striking, wrestling and ground work in one class."],
+        ["Fight fit", "Bag work and conditioning. No contact."],
+    ],
+    "14, 12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038.",
+);
+const flow = gymLook(
+    "flow",
+    [
+        ["Hatha", "Hold, breathe, notice. Good for every body."],
+        ["Vinyasa", "Breath-led flow that builds heat."],
+        ["Reformer pilates", "Spring-loaded strength for the core."],
+        ["Yin and breath", "Long, quiet holds to end the day."],
+    ],
+    "First floor, 14 Lane 6, Koregaon Park, Pune 411001.",
+);
+const pulse = gymLook(
+    "pulse",
+    [
+        ["Bollywood", "Big songs, bigger steps."],
+        ["Zumba", "An hour that feels like a party."],
+        ["Hip-hop", "Grooves, footwork, attitude."],
+        ["HIIT", "Forty-five minutes, all out."],
+    ],
+    "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai 400050.",
+);
+const club = gymLook(
+    "club",
+    [
+        ["Strength", "Platforms, racks and a coach on the floor from 5:30 am."],
+        ["Recovery", "Sauna, two cold plunges and a quiet room."],
+        ["Classes", "Reformer, mobility and conditioning in small groups."],
+        ["Personal training", "One to one, with a written plan."],
+    ],
+    "Northfield House, Road No. 36, Jubilee Hills, Hyderabad 500033.",
+);
 
 // ---------------------------------------------------------------------------
 // Dietician — "Dr Priya Nair" (Dietician.spec.md)
@@ -1001,6 +1086,11 @@ export const TEMPLATE_FIXTURES: Readonly<
     bakery,
     ceramics,
     gym,
+    ironworks,
+    ring,
+    flow,
+    pulse,
+    club,
     dietician,
     blogs,
     studio,

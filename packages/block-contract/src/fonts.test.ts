@@ -13,7 +13,7 @@ import {
     PICKABLE_FONT_PAIRS,
     SYSTEM_FONT_STACK,
 } from "./fonts";
-import { LOOK_IDS, LOOKS } from "./looks";
+import { SITE_LOOK_IDS as LOOK_IDS, LOOKS } from "./looks";
 
 describe("FONT_PAIRS", () => {
     it("has unique keys", () => {
@@ -177,7 +177,35 @@ describe("the looks' pairs", () => {
             heading: ["Bricolage Grotesque", [], undefined, ["wdth"]],
             body: ["Figtree", [400, 500, 600, 700], undefined, undefined],
         },
+        // The gym looks (DEC-317): a display face over a full-range body.
+        ironworks: {
+            name: "Archivo Condensed and Inter Tight",
+            heading: ["Archivo", [], undefined, ["wdth"]],
+            body: ["Inter Tight", [], undefined, undefined],
+        },
+        ring: {
+            name: "Bricolage Grotesque Condensed and Inter Tight",
+            heading: ["Bricolage Grotesque", [], undefined, ["wdth"]],
+            body: ["Inter Tight", [], undefined, undefined],
+        },
+        flow: {
+            name: "Fraunces Light and Inter Tight",
+            heading: ["Fraunces", [], undefined, undefined],
+            body: ["Inter Tight", [], undefined, undefined],
+        },
+        pulse: {
+            name: "Bricolage Grotesque Bold and Inter Tight",
+            heading: ["Bricolage Grotesque", [], undefined, ["wdth"]],
+            body: ["Inter Tight", [], undefined, undefined],
+        },
+        club: {
+            name: "Instrument Serif and Inter",
+            heading: ["Instrument Serif", [400], undefined, undefined],
+            body: ["Inter", [], undefined, undefined],
+        },
     } as const;
+    /** The variable faces the first pairs load whole, with no axis listed. */
+    const FULL_RANGE = ["Inter Tight", "Fraunces", "Inter"];
 
     it.each(LOOK_IDS)("%s's pair is listed and is the look's", (id) => {
         expect(isFontPairKey(LOOKS[id].fontPair)).toBe(true);
@@ -200,7 +228,9 @@ describe("the looks' pairs", () => {
                 expect(face?.axes).toEqual(axes);
                 // Empty only for a face with an axis, which next/font loads
                 // as the full variable range.
-                expect(face?.weights.length === 0).toBe(axes !== undefined);
+                expect(face?.weights.length === 0).toBe(
+                    axes !== undefined || FULL_RANGE.includes(family),
+                );
             }
             expect(new Set(pair && fontPairFamilies(pair)).size).toBe(2);
         },
@@ -219,6 +249,9 @@ describe("the looks' pairs", () => {
             "Cormorant Garamond",
             "Bricolage Grotesque",
             "Figtree",
+            // Ring's and Pulse's headings are Live's loaded Bricolage.
+            "Bricolage Grotesque",
+            "Bricolage Grotesque",
         ]);
     });
 

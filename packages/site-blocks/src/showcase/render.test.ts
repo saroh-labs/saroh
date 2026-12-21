@@ -1,4 +1,4 @@
-import { hexToHslTriple, LOOK_IDS } from "@saroh/block-contract";
+import { hexToHslTriple, isGymLook, LOOK_IDS } from "@saroh/block-contract";
 import {
     CLINIC_GALLERY_SAMPLE,
     COMPLETE_PROFILE_IDS,
@@ -102,6 +102,27 @@ describe("templateRenderIndex", () => {
 });
 
 describe("templateRender", () => {
+    it("draws each gym look's template in its own look (DEC-317)", () => {
+        const gyms = index.filter((t) => isGymLook(t.id));
+        expect(gyms.map((t) => t.id)).toEqual([
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
+        for (const t of gyms) {
+            const render = templateRender(t.id, undefined, "/");
+            expect(render?.look, t.id).toBe(t.id);
+            // Its own colourway, not a frame's showcase palette.
+            expect(render?.styleId).toBe(t.id);
+            // Asked for a frame, it draws in that frame.
+            expect(templateRender(t.id, undefined, "/", "quiet")?.look).toBe(
+                "quiet",
+            );
+        }
+    });
+
     it.each(cases)(
         "%s/%s %s draws every bound block from fixtures",
         (id, style, path) => {
@@ -147,7 +168,9 @@ describe("templateRender", () => {
     it.each(["quiet", "folio", "live"] as const)(
         "draws every gallery home page in %s, in safe colours, for the Look row (U16)",
         (look) => {
-            for (const t of index) {
+            // A gym look's template starts in its own look, not Classic:
+            // the test below holds that.
+            for (const t of index.filter((t) => !isGymLook(t.id))) {
                 const classic = templateRender(t.id, undefined, "/");
                 const render = templateRender(t.id, undefined, "/", look);
                 expect(render?.look, t.id).toBe(look);
@@ -415,6 +438,14 @@ const OWNER_WORDS = [
 const VISITOR_LINES = new Set([
     "Your name",
     "Your first visit",
+    // The gym looks' boards (DEC-317), speaking to the visitor.
+    "Your first class is on us.",
+    "Your first session is on us.",
+    "Your first visit is on us. Come and train, then decide.",
+    "Your first round is free. Book a class, or ask us anything first.",
+    "Your first class is free. Pick a time that suits you this week.",
+    "Your first class is free. Pick a time that suits you.",
+    "Your first visit is free, with a coach and the recovery room after.",
     "Say what you are building and when you need it.",
 ]);
 

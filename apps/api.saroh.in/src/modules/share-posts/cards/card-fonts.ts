@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Logger } from "@nestjs/common";
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import {
     findFontPair,
     FONT_PAIRS,
@@ -165,7 +165,7 @@ export function siteFamilies(
     const key =
         variables?.["--site-font-heading"] ??
         (typeof look === "string" && own(LOOKS, look)
-            ? LOOKS[look as LookId].fontPair
+            ? LOOKS[look as SiteLookId].fontPair
             : null);
     const pair = findFontPair(key);
     // A chosen Google family (DEC-295) wins its role: `google:<family>`.

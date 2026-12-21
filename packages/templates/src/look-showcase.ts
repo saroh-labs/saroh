@@ -1,4 +1,5 @@
-import type { LookId, SitePalette } from "@saroh/block-contract";
+import type { LookId, SiteLookId, SitePalette } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 
 import type { InstantiatedTemplate } from "./instantiate";
 import type { TemplateManifest } from "./manifest";
@@ -12,7 +13,7 @@ import {
 } from "./templates/prana";
 
 /** A choice in the editor's Look row: one of the looks, or Classic. */
-export type ShowcaseLook = LookId | "classic";
+export type ShowcaseLook = SiteLookId | "classic";
 
 /**
  * The template each look's Preview shows (DEC-182): the business its
@@ -27,6 +28,12 @@ export const LOOK_SHOWCASE_TEMPLATE: Readonly<Record<ShowcaseLook, string>> = {
     live: PRANA_TEMPLATE_ID,
     folio: PRANA_TEMPLATE_ID,
     classic: BAKERY_TEMPLATE_ID,
+    // A gym look's Preview is its own template, in its own colours (DEC-317).
+    ironworks: "ironworks",
+    ring: "ring",
+    flow: "flow",
+    pulse: "pulse",
+    club: "club",
 };
 
 /**
@@ -114,10 +121,13 @@ export const LOOK_SHOWCASE_PALETTE: Readonly<Record<LookId, SitePalette>> = {
  * template's pages are given back as they are.
  */
 export function withLookShowcase(
-    look: LookId | null | undefined,
+    look: SiteLookId | null | undefined,
     built: InstantiatedTemplate,
 ): InstantiatedTemplate {
-    if (!look || !built.pages.some((p) => p.isHome)) return built;
+    // A gym look's showcase is its own template's pages as they are.
+    if (!look || isGymLook(look) || !built.pages.some((p) => p.isHome)) {
+        return built;
+    }
     const keep = PRANA_LOOK_SECTIONS[look];
     const words = PRANA_LOOK_WORDS[look];
     return {
@@ -149,7 +159,7 @@ export function withLookShowcase(
 
 /** The showcase template for a look (null is Classic), latest version. */
 export function lookShowcaseTemplate(
-    look: LookId | null | undefined,
+    look: SiteLookId | null | undefined,
 ): TemplateManifest {
     const id = LOOK_SHOWCASE_TEMPLATE[look ?? "classic"];
     const template = SHOWCASE_ONLY_TEMPLATES[id] ?? getTemplate(id);

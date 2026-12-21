@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
-import type { LookId } from "@saroh/templates";
+import type { SiteLookId } from "@saroh/templates";
 import {
     defaultLookForTemplate,
     isLookOffered,
@@ -46,7 +46,7 @@ export function looksRolloutOn(organizationId: string): Promise<boolean> {
 }
 
 /** The look a stored style has, or undefined (Classic, or unreadable). */
-export function storedLook(stored: unknown): LookId | undefined {
+export function storedLook(stored: unknown): SiteLookId | undefined {
     if (stored === null || typeof stored !== "object") return undefined;
     const parsed = parseLook((stored as { look?: unknown }).look);
     return parsed.ok ? parsed.look : undefined;
@@ -56,7 +56,7 @@ export function storedLook(stored: unknown): LookId | undefined {
  * The look a publication's snapshot was published in, or undefined
  * (Classic, an older snapshot, or no publication).
  */
-export function snapshotLook(snapshot: unknown): LookId | undefined {
+export function snapshotLook(snapshot: unknown): SiteLookId | undefined {
     if (snapshot === null || typeof snapshot !== "object") return undefined;
     return storedLook((snapshot as { site?: unknown }).site);
 }
@@ -130,7 +130,7 @@ function everyLookOffered(): boolean {
 export async function newSiteLook(
     organizationId: string,
     templateId: string,
-): Promise<LookId | undefined> {
+): Promise<SiteLookId | undefined> {
     if (!(await looksRolloutOn(organizationId))) return undefined;
     const look = defaultLookForTemplate(templateId);
     // A hidden look is never a new site's (DEC-295): Quiet is the one offered.

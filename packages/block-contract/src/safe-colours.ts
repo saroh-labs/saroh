@@ -1,4 +1,4 @@
-import type { LookId } from "./looks";
+import type { SiteLookId } from "./looks";
 import { LOOKS } from "./looks";
 import type { PaletteRole, SitePalette } from "./palette";
 import {
@@ -141,7 +141,7 @@ function readableOn(text: string, ground: string, ink: string): string {
  */
 export function deriveSafeColours(
     input: SitePalette,
-    look: LookId,
+    look: SiteLookId,
 ): SafeColours {
     const p: Record<string, string> = { ...input };
 
@@ -178,7 +178,10 @@ export function deriveSafeColours(
         : PALETTE_GRAPHIC_CONTRAST;
     let accentTreatment: AccentTreatment = "fill";
     const given = p.accent;
-    if (contrastRatio(given, fg) < INK_LIKE) {
+    // An accent that names its own text keeps its fill however close it
+    // sits to the ink (Ironworks' lime beside its chalk, DEC-317): its
+    // links read in that text, and the fill always carries its own words.
+    if (!input.accentText && contrastRatio(given, fg) < INK_LIKE) {
         p.accent = fg;
         accentTreatment = "outline";
     } else {

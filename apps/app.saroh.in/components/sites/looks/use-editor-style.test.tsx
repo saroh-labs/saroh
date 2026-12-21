@@ -4,7 +4,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 
@@ -63,7 +63,7 @@ function Harness({
     liveLook,
 }: {
     initialStyle: SiteStyle;
-    liveLook: LookId | null;
+    liveLook: SiteLookId | null;
 }) {
     const style = useEditorStyle({
         siteId: "site-1",
@@ -113,7 +113,7 @@ afterEach(() => {
 
 function render(
     initialStyle: SiteStyle = classic,
-    liveLook: LookId | null = null,
+    liveLook: SiteLookId | null = null,
 ) {
     act(() =>
         root.render(
