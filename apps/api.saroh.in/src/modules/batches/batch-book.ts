@@ -123,14 +123,13 @@ export async function bookEnrollment(
                     tries: 3,
                     inTx: async (tx: Prisma.TransactionClient, booking) => {
                         // The business's "Free to skip a day until" (DEC-315).
+                        // Worked out first: this sets a deadline, not a move.
+                        const freeCancelUntil = new Date(
+                            startAt.getTime() - rules.skipHours * 3_600_000,
+                        );
                         await tx.booking.update({
                             where: { id: booking.id },
-                            data: {
-                                freeCancelUntil: new Date(
-                                    startAt.getTime() -
-                                        rules.skipHours * 3_600_000,
-                                ),
-                            },
+                            data: { freeCancelUntil },
                         });
                         await spendCreditInTx(tx, {
                             organizationId: e.organizationId,
