@@ -16,6 +16,7 @@ import { gstUnderWords } from "../lib/gst-price";
 import type { PublicPlan } from "../lib/plans-read";
 import {
     isPublicPlan,
+    planFeatures,
     plansAutopayMethods,
     plansNotTakingOrders,
     plansOf,
@@ -92,6 +93,7 @@ import { priceButton, PriceFrame, weeksWords } from "./prices-look";
 // The read's checks live beside the server's use of them (lib/plans-read).
 export {
     isPublicPlan,
+    planFeatures,
     plansAutopayMethods,
     plansNotTakingOrders,
     plansOf,
@@ -615,7 +617,14 @@ function PlanCards({
                                 : null,
                         };
                     }}
-                    ticks={(plan) => includedIn(content, plan.id)}
+                    // What the business says the plan includes (DEC-318);
+                    // none said, the section's own rows for it.
+                    ticks={(plan) => {
+                        const features = planFeatures(plan);
+                        return features.length > 0
+                            ? features
+                            : includedIn(content, plan.id);
+                    }}
                     action={(plan, highlighted) => {
                         const classes = cx(
                             kit,

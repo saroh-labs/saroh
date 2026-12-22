@@ -153,9 +153,26 @@ export const Phone = () => (
     </Svg>
 );
 
-/** A coach's face where the read gives only a name: their initial. */
-export function Face({ name }: { name: string }) {
+/**
+ * A coach's face: their photo where the read has one (`staffPhotoUrl`,
+ * DEC-318), else their initial.
+ */
+export function Face({ name, photo }: { name: string; photo?: string | null }) {
     const kit = useKit();
+    if (photo) {
+        return (
+            // Remote media from any tenant origin: a plain <img>.
+            <img
+                src={photo}
+                alt=""
+                width={64}
+                height={64}
+                {...siteImage("below", { src: photo, sizes: "64px" })}
+                style={{ objectFit: "cover" }}
+                className={cx(kit, "iw-face")}
+            />
+        );
+    }
     return (
         <span className={cx(kit, "iw-face")} aria-hidden="true">
             {name.trim().charAt(0)}

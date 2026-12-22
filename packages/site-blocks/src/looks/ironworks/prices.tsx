@@ -32,6 +32,20 @@ export interface IwPlan {
     description: string | null;
     interval: string;
     mostChosen: boolean;
+    /** The business's own pick (DEC-318); absent from an older API. */
+    highlighted?: boolean;
+}
+
+/**
+ * The plan a look raises: the business's own pick where it made one
+ * (`highlighted`, DEC-318), else the one most members are on.
+ */
+export function raisedPlan<P extends IwPlan>(plans: readonly P[]): P | null {
+    return (
+        plans.find((p) => p.highlighted === true) ??
+        plans.find((p) => p.mostChosen) ??
+        null
+    );
 }
 
 /** The plans in the board's three columns; the most chosen inked. */
@@ -121,7 +135,7 @@ export function IronworksPlans<P extends IwPlan>({
                 {notes}
                 <ul className={cx(kit, "iw-pcards")}>
                     {shown.map((plan) => {
-                        const hi = plan.mostChosen;
+                        const hi = plan.id === raisedPlan(shown)?.id;
                         const p = price(plan);
                         const list = ticks(plan);
                         return (

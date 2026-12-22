@@ -14,7 +14,9 @@ import type {
     TimetableSession,
 } from "../../lib/timetable-read";
 import {
+    disciplinesOf,
     isPublicTimetable,
+    levelWords,
     placesFromOf,
     sessionHref,
     timetableQuery,
@@ -179,10 +181,20 @@ function Week({
     const [day, setDay] = useState(firstWithClass);
     const [only, setOnly] = useState<string | null>(null);
     const paidWith = usePaidWith(credit, week.sessions);
-    const names = Array.from(new Set(week.sessions.map((s) => s.serviceName)));
+    // The chips are the disciplines where a class names one (DEC-318),
+    // else the classes' own names.
+    const disciplines = disciplinesOf(week.sessions);
+    const chipOf = (s: TimetableSession) =>
+        disciplines.length > 0 ? (s.category?.trim() ?? "") : s.serviceName;
+    const names =
+        disciplines.length > 0
+            ? disciplines
+            : Array.from(new Set(week.sessions.map((s) => s.serviceName)));
     const date = days[Math.min(day, days.length - 1)] ?? "";
     const rows = week.sessions.filter(
-        (s) => s.date === date && (only === null || s.serviceName === only),
+        (s) =>
+            s.date === date &&
+            (only === null || chipOf(s).toLowerCase() === only.toLowerCase()),
     );
     const show = {
         trainer: content.showTrainer !== false,
@@ -301,7 +313,10 @@ function Row({
     const canWait = full && show.waitlist && s.capacity > 1;
     const places = placesLine(s, show.places, show.placesFrom);
     const coach = show.trainer ? said(s.staffName) : null;
-    const meta = `${s.durationMinutes} min`;
+    // How long, and the class's level where it says one (DEC-318).
+    const meta = [`${s.durationMinutes} min`, levelWords(s.level)]
+        .filter(Boolean)
+        .join(" · ");
     const included = paidWith ? (
         <span className={cx(kit, "iw-tag")}>{paidWith}</span>
     ) : null;
@@ -337,7 +352,7 @@ function Row({
                     <span className="mk">{meta}</span>
                     {coach ? (
                         <span className={cx(kit, "iw-coach-phone")}>
-                            <Face name={coach} />
+                            <Face name={coach} photo={s.staffPhotoUrl} />
                             {kit.words.coach(coach)}
                         </span>
                     ) : null}
@@ -347,7 +362,7 @@ function Row({
             <span className={cx(kit, "iw-coach")}>
                 {coach ? (
                     <>
-                        <Face name={coach} />
+                        <Face name={coach} photo={s.staffPhotoUrl} />
                         {kit.words.coach(coach)}
                     </>
                 ) : null}
