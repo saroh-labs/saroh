@@ -118,6 +118,8 @@ const CASES = [
             "addRule",
             "deleteRule",
             "availability",
+            // What a class booked by hand can use: part of booking, not history.
+            "membershipCredit",
             "bookByHand",
             "rescheduleBooking",
             // Change who it's with (#1157), and who could take it.
