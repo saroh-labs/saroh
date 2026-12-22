@@ -167,6 +167,18 @@ describe("the five gym templates (DEC-317)", () => {
             }
             expect(content("cta").imageBrief).toBeTruthy();
             expect(content("gallery").imageBrief).toBeTruthy();
+            // The class cards start on the look's own class photos, never
+            // the room's (round 3: they repeated the gallery).
+            const cards = (
+                content("servicesList") as {
+                    photos?: { serviceId: string; image: { src: string } }[];
+                }
+            ).photos;
+            expect(cards?.map((c) => c.image.src)).toEqual(
+                photos.classes
+                    .slice(0, 2)
+                    .map((p) => `https://media.example.test/${p.key}`),
+            );
         },
     );
 
@@ -190,6 +202,7 @@ describe("the five gym templates (DEC-317)", () => {
             ...p.coaches,
             ...p.room,
             p.closing,
+            ...p.classes,
         ]);
         expect(new Set(all.map((p) => p.key)).size).toBe(all.length);
         for (const p of all) {

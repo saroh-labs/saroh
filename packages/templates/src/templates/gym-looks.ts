@@ -192,7 +192,6 @@ const QUOTES = [
 function home(spec: GymLookSpec): TemplatePage {
     const { words } = spec;
     const photos = GYM_LOOK_PHOTOS[spec.id];
-    const photos_ = { classes: photos.classes ?? photos.room };
     const sections: TemplateSection[] = [
         {
             type: "hero",
@@ -249,10 +248,10 @@ function home(spec: GymLookSpec): TemplatePage {
                 const ids = starterServiceIds(ctx);
                 // Each class's card starts on one of the look's photos, in
                 // order; the owner swaps in their own (the brief says what).
-                const photos = ids.flatMap((serviceId, i) => {
+                const cards = ids.flatMap((serviceId, i) => {
                     const img = image(
                         ctx,
-                        photos_.classes[i % photos_.classes.length],
+                        photos.classes[i % photos.classes.length],
                     );
                     return img ? [{ serviceId, image: img }] : [];
                 });
@@ -263,7 +262,7 @@ function home(spec: GymLookSpec): TemplatePage {
                     heading: words.classes.heading,
                     intro: words.classes.intro,
                     serviceIds: ids,
-                    ...(photos.length > 0 ? { photos } : {}),
+                    ...(cards.length > 0 ? { photos: cards } : {}),
                     imageBrief: words.briefs.classes,
                 };
             },

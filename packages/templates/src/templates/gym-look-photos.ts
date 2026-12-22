@@ -32,11 +32,8 @@ export interface GymLookPhotos {
     coaches: readonly [GymLookPhoto, GymLookPhoto, GymLookPhoto, GymLookPhoto];
     room: readonly GymLookPhoto[];
     closing: GymLookPhoto;
-    /**
-     * The class cards' photos, in order. Absent, the cards start on the
-     * room's photos until the look's own are copied to the media host.
-     */
-    classes?: readonly GymLookPhoto[];
+    /** The class cards' photos, in the boards' card order. */
+    classes: readonly [GymLookPhoto, GymLookPhoto, GymLookPhoto, GymLookPhoto];
 }
 
 /** An Unsplash photo at 1600 px wide, its height to scale, copied to
@@ -151,6 +148,40 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "Victor Freitas",
             "victorfreitas",
         ),
+        classes: [
+            photo(
+                "photo-1604335788369-94f349ae5243",
+                "Po4VrJmK9h8",
+                1067,
+                "A lifter's hands grip a barbell on the floor, set for a deadlift, in black and white",
+                "Corey Young",
+                "corey_untitled",
+            ),
+            photo(
+                "photo-1618168220187-ef594ca55286",
+                "_S9Wu33Isfw",
+                1067,
+                "A woman in a lifting belt presses a barbell from her shoulders inside a rack, in black and white",
+                "ELIAS VICARIO",
+                "elayas",
+            ),
+            photo(
+                "photo-1642267379398-c430d619019d",
+                "fTbktIYS6sg",
+                2400,
+                "A lifter holds a barbell overhead at the bottom of a squat, a red wall behind",
+                "Colynary Media",
+                "colynarymedia",
+            ),
+            photo(
+                "photo-1535202666646-1a0a3884bc34",
+                "cANVfUICNio",
+                2212,
+                "A man lunges with a barbell across his back on an open gym floor",
+                "Sopan Shewale",
+                "sopanshewale",
+            ),
+        ],
     },
     ring: {
         hero: photo(
@@ -238,6 +269,40 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "Payam Tahery",
             "payam__tahery",
         ),
+        classes: [
+            photo(
+                "photo-1791388891355-25b8bc66629d",
+                "4b6t28cug-w",
+                985,
+                "Two boxers spar with gloves and pads on the mats of a fight gym",
+                "Speedy Sandy",
+                "fiftymm",
+            ),
+            photo(
+                "photo-1773289338557-fef72cdfdb9b",
+                "xE2qSPzgcdE",
+                2399,
+                "A fighter throws a high kick into a heavy bag under a tin roof",
+                "Anastase Maragos",
+                "visualsbyroyalz",
+            ),
+            photo(
+                "photo-1723309105745-9fe2f2cf846b",
+                "cGJAY3hDoYY",
+                2114,
+                "A fighter in hand wraps throws a jab through the cage fence",
+                "Speedy Sandy",
+                "fiftymm",
+            ),
+            photo(
+                "photo-1591804671002-b24e17464f9b",
+                "3n5ToXciSmU",
+                2400,
+                "A woman in black gloves works a heavy bag in a bare white gym",
+                "LOGAN WEAVER | @LGNWVR",
+                "lgnwvr",
+            ),
+        ],
     },
     flow: {
         hero: photo(
@@ -316,6 +381,40 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "Jared Rice",
             "jareddrice",
         ),
+        classes: [
+            photo(
+                "photo-1618259181324-86a49fe68099",
+                "GwB-oLPdrWU",
+                1067,
+                "A woman holds dancer's pose by tall curtained windows in a bare room",
+                "Alexandra Tran",
+                "alexgoesglobal",
+            ),
+            photo(
+                "photo-1575052814086-f385e2e2ad1b",
+                "nqUHQkuVj3c",
+                1067,
+                "A woman reaches back for her foot in a mermaid pose on a wooden floor",
+                "Carl Barcelo",
+                "barcelocarl",
+            ),
+            photo(
+                "photo-1747240031720-dced770be260",
+                "UrUF21P1e-M",
+                1131,
+                "A woman holds a side plank on a reformer in a bright pilates room",
+                "ROXANA POPOVICI",
+                "roxanarxx",
+            ),
+            photo(
+                "photo-1611072652955-5705ec8f91eb",
+                "vSC8Qpi6bZ8",
+                1065,
+                "A woman balances in a deep squat, palms together, before tall windows onto trees",
+                "THLT LCX",
+                "thlt_lcx",
+            ),
+        ],
     },
     pulse: {
         hero: photo(
@@ -403,6 +502,40 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "dylan nolte",
             "dylan_nolte",
         ),
+        classes: [
+            photo(
+                "photo-1786452157970-8a34f52cd4d6",
+                "sEfpkeTlHGk",
+                2400,
+                "Dancers in red costumes spin across a stage under green light, blurred with movement",
+                "Yazid N",
+                "mzynasx",
+            ),
+            photo(
+                "photo-1596396313909-b84362f2adec",
+                "DjoZydeQDGg",
+                2000,
+                "A woman dances with her arms over her head in purple light",
+                "Cleyton Ewerton",
+                "cleytonewerton",
+            ),
+            photo(
+                "photo-1618260970135-8afc4074aad4",
+                "dHpp26q9QnY",
+                2400,
+                "A dancer leaps mid-air in a sunlit wooden warehouse",
+                "Daniel",
+                "danjams",
+            ),
+            photo(
+                "photo-1518644961665-ed172691aaa1",
+                "tj27cwu86Wk",
+                1067,
+                "Two women high-five from a plank on a bright studio floor",
+                "bruce mars",
+                "brucemars",
+            ),
+        ],
     },
     club: {
         hero: photo(
@@ -489,5 +622,39 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "Antonio Araujo",
             "antonioaaaraujo",
         ),
+        classes: [
+            photo(
+                "photo-1595078475328-1ab05d0a6a0e",
+                "Kl2t5U6Gkm0",
+                2325,
+                "A woman claps chalk from her hands beside a loaded barbell in a quiet gym",
+                "Alexander Jawfox",
+                "jawfox_photography",
+            ),
+            photo(
+                "photo-1761621711779-faf78317babd",
+                "yCWXIm26SFA",
+                2400,
+                "A white towel hangs by the door of a warm wooden sauna",
+                "Taylor Ulmer",
+                "taylormackenziemedia",
+            ),
+            photo(
+                "photo-1747237602396-20cb5331ee7b",
+                "hiHBILFNah4",
+                2263,
+                "A woman kneels on a reformer, a strap in her hand, in a calm pilates room",
+                "ROXANA POPOVICI",
+                "roxanarxx",
+            ),
+            photo(
+                "photo-1633394782240-f81aba3f850d",
+                "06EpjZiMz_E",
+                2400,
+                "A woman walks on a treadmill by tall windows onto trees",
+                "Mike Cox",
+                "iprefermike",
+            ),
+        ],
     },
 };
