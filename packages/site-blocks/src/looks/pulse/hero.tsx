@@ -65,7 +65,7 @@ export function PulseHero({
                     image={image}
                     sizes="100vw"
                     priority={priority}
-                    className="pz-fill pz-kb"
+                    className="pz-fill"
                 />
                 <div className="pz-wash" aria-hidden="true" />
                 {next ? (

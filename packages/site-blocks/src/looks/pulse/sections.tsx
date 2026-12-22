@@ -558,11 +558,9 @@ export function hoursLines(
         return {
             days: line.days,
             label:
-                !first || !last
-                    ? line.label
-                    : line.days.length === 1
-                      ? LONG[first]
-                      : `${SHORT[first]} ${line.days.length === 2 ? "and" : "to"} ${SHORT[last]}`,
+                line.days.length === 1
+                    ? LONG[first]
+                    : `${SHORT[first]} ${line.days.length === 2 ? "and" : "to"} ${SHORT[last]}`,
             hours: line.hours ?? "",
         };
     });

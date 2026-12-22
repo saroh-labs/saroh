@@ -14,8 +14,9 @@
  * The desk board is 1440 wide and the phone board 390: below 1024px the
  * phone's sizes and stacking apply. Motion follows the board's, only under
  * `prefers-reduced-motion: no-preference`, and never hides content: an
- * entrance moves or scales (no fade, nothing waits for a scroll), and the
- * board's ticker is a still row.
+ * entrance moves (no fade, nothing waits for a scroll), in 200ms or less
+ * (KD5; the board's own `.rise` is 200ms), and the board's ticker is a
+ * still row.
  */
 
 /** Written at the root, where `--site-*` are the palette's own. */
@@ -427,19 +428,17 @@ const RULES = `
 @media (prefers-reduced-motion: no-preference){
 .pz .pz-btn{transition:background-color .18s,color .18s,border-color .18s,transform .12s}
 .pz .pz-btn:active{transform:scale(.98)}
-.pz .pz-ul{transition:background-size .25s ease-out}
+.pz .pz-ul{transition:background-size .2s ease-out}
 .pz .pz-lift{transition:transform .2s ease-out,box-shadow .2s ease-out}
 .pz .pz-lift:hover{transform:translateY(-6px)}
-.pz .pz-duo img{transition:transform .9s ease-out}
+.pz .pz-duo img{transition:transform .2s ease-out}
 .pz :is(.pz-tile,.pz-ph):hover .pz-duo img{transform:scale(1.04)}
 .pz .pz-row{transition:background-color .15s,box-shadow .15s}
-.pz .pz-fq-ic{transition:rotate .25s ease-out,background-color .2s}
-.pz-hero .pz-rise{animation:pz-rise .6s cubic-bezier(.2,.7,.2,1) both}
-.pz-hero .pz-in-up{animation:pz-up .5s ease-out .2s both}
-.pz-hero .pz-kb img{animation:pz-kb 12s ease-out both}
-@keyframes pz-rise{from{transform:translateY(40px)}}
+.pz .pz-fq-ic{transition:rotate .2s ease-out,background-color .2s}
+.pz-hero .pz-rise{animation:pz-rise .2s ease-out both}
+.pz-hero .pz-in-up{animation:pz-up .2s ease-out both}
+@keyframes pz-rise{from{transform:translateY(16px)}}
 @keyframes pz-up{from{transform:translateY(12px)}}
-@keyframes pz-kb{from{transform:scale(1.12)}}
 }
 
 ${PHONE}{

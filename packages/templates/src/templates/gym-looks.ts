@@ -1,4 +1,5 @@
 import type { GymLookId } from "@saroh/block-contract";
+import { isContentBuilder } from "../manifest";
 
 import type {
     TemplateContext,
@@ -107,7 +108,7 @@ interface GymLookSpec {
     /** Places left said from this many down, where the board says more. */
     placesFrom?: number;
     /** The small label over a section's heading, where the board has one (Pulse). */
-    eyebrows?: Readonly<Record<string, string>>;
+    eyebrows?: Readonly<Partial<Record<string, string>>>;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -454,20 +455,21 @@ function withEyebrows(
     eyebrows: GymLookSpec["eyebrows"],
 ): TemplateSection[] {
     if (!eyebrows) return sections;
-    const label = (type: string, content: unknown) => {
-        const c = content as { anchor?: string; eyebrow?: string };
-        const eyebrow = c.eyebrow ?? eyebrows[c.anchor ?? type];
-        return eyebrow ? { ...c, eyebrow } : content;
+    type Content = Record<string, unknown>;
+    const label = (type: string, content: Content): Content => {
+        const anchor =
+            typeof content.anchor === "string" ? content.anchor : type;
+        const eyebrow = content.eyebrow ?? eyebrows[anchor];
+        return eyebrow ? { ...content, eyebrow } : content;
     };
-    return sections.map((s) => {
-        const { content } = s;
+    return sections.map((s): TemplateSection => {
+        const build = s.content;
         return {
             ...s,
-            content:
-                typeof content === "function"
-                    ? (ctx: TemplateContext) => label(s.type, content(ctx))
-                    : label(s.type, content),
-        } as TemplateSection;
+            content: isContentBuilder(build)
+                ? (ctx: TemplateContext) => label(s.type, build(ctx) as Content)
+                : label(s.type, build as Content),
+        };
     });
 }
 
