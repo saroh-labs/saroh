@@ -108,6 +108,8 @@ export interface BatchActions {
     book: (request: SignedInBookRequest) => Promise<Result<BookResult>>;
     /** Take the place held for them; absent: the account's Bookings does it. */
     take?: (batchId: string) => Promise<Result<{ booked: number }>>;
+    /** Leave a batch they are in; this week's classes stay booked. Absent: no Leave. */
+    leave?: (batchId: string) => Promise<Result<{ keptUntil: string }>>;
     /** Where memberships are sold. */
     membershipsHref: string;
 }

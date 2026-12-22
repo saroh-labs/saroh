@@ -92,6 +92,46 @@ export async function joinBatch(
     );
 }
 
+/** Leave a batch (DEC-315): this week's classes stay booked, later ones go. */
+export async function leaveBatch(
+    batchId: unknown,
+): Promise<BookingResult<{ keptUntil: string }>> {
+    if (!(await siteOrigin())) {
+        return { ok: false, status: 403, message: TROUBLE };
+    }
+    if (await testMode()) {
+        return {
+            ok: false,
+            status: 409,
+            message: TEST_RELEASE_MESSAGE,
+            reason: TEST_RELEASE_REASON,
+        };
+    }
+    if (typeof batchId !== "string" || !ID.test(batchId)) {
+        return { ok: false, status: 400, message: TROUBLE };
+    }
+    const call = await accountFetch(`batches/${batchId}/leave`, {
+        method: "POST",
+    });
+    if (!call) {
+        return {
+            ok: false,
+            status: 401,
+            message: "Sign in to leave the batch.",
+            reason: "signed-out",
+        };
+    }
+    if (!call.ok) return OFFLINE_RESULT;
+    return resultOf(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        (v): v is { keptUntil: string } =>
+            typeof v === "object" &&
+            v !== null &&
+            typeof (v as { keptUntil?: unknown }).keptUntil === "string",
+    );
+}
+
 /** Take the batch place held for the member (BATCH_PLACE_OFFER, DEC-315). */
 export async function takeBatchPlace(
     batchId: unknown,

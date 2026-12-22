@@ -28,6 +28,7 @@ import { bookSignedIn, creditFor } from "@/app/[domain]/book/actions";
 import {
     batchStanding,
     joinBatch,
+    leaveBatch,
     takeBatchPlace,
 } from "@/app/[domain]/book/batches/actions";
 import { accountAreaOn } from "@/lib/account-area";
@@ -267,6 +268,7 @@ async function batchesActions(
         standing: batchStanding,
         join: joinBatch,
         take: takeBatchPlace,
+        leave: leaveBatch,
         credit: creditFor,
         book: bookSignedIn,
         membershipsHref: !plansPage

@@ -15,6 +15,7 @@ import { lookPriceWords } from "../blocks/service-words";
 import { zoneName } from "../booking-flow/flow-helpers";
 import type { OfferedCredit } from "../booking-flow/model";
 import { focusRing, quietFill } from "../booking-flow/styles";
+import { ordinal } from "../booking-flow/waitlist";
 import { clockValue } from "../lib/clock";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
@@ -177,6 +178,10 @@ export function BatchesSection({
     const signIn = useSignInFirst(actions);
     const [standing, setStanding] = useState<Standing>({ kind: "none" });
     const [taking, setTaking] = useState(false);
+    // Leave (DEC-315): asked once in place, then done.
+    const [leaving, setLeaving] = useState<"ask" | "busy" | null>(null);
+    const [left, setLeft] = useState<string | null>(null);
+    const [leaveProblem, setLeaveProblem] = useState<string | null>(null);
     const [takeProblem, setTakeProblem] = useState<string | null>(null);
     const who = signIn.customer;
     useEffect(() => {
@@ -352,6 +357,18 @@ export function BatchesSection({
         }
     }
 
+    async function leaveBatch(batchId: string) {
+        if (!actions?.leave || leaving === "busy") return;
+        setLeaving("busy");
+        setLeaveProblem(null);
+        const r = await actions.leave(batchId);
+        setLeaving(null);
+        if (r.ok) {
+            setLeft(r.value.keptUntil);
+            refresh();
+        } else setLeaveProblem(r.message);
+    }
+
     async function takePlace(batchId: string) {
         if (!actions?.take || taking) return;
         setTaking(true);
@@ -443,6 +460,28 @@ export function BatchesSection({
                     <p role="status" className="text-[15px] font-semibold">
                         You&apos;re in: {daysText(openJoined.days)}.
                     </p>
+                ) : left ? (
+                    <p role="status" className="text-[15px] font-semibold">
+                        You&apos;ve left this batch. Your classes until{" "}
+                        {new Intl.DateTimeFormat("en-GB", {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "short",
+                            timeZone: data.timezone,
+                        }).format(new Date(left))}{" "}
+                        stay booked.
+                    </p>
+                ) : null}
+                {openJoined && leaving !== null ? (
+                    <p className="text-site-body text-[15px]">
+                        Leave {open.name}? This week&apos;s classes stay booked;
+                        the ones after are cancelled.
+                    </p>
+                ) : null}
+                {leaveProblem ? (
+                    <p role="alert" className="text-[15px] font-semibold">
+                        {leaveProblem}
+                    </p>
                 ) : null}
                 {openHeld ? (
                     <div role="status" className="grid gap-1 text-[15px]">
@@ -471,6 +510,37 @@ export function BatchesSection({
                         >
                             {taking ? "Taking your place…" : "Take my place"}
                         </button>
+                    ) : null}
+                    {openJoined && actions?.leave ? (
+                        leaving === null ? (
+                            <button
+                                type="button"
+                                className={button(look, "outline")}
+                                onClick={() => setLeaving("ask")}
+                            >
+                                Leave this batch
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    className={button(look, "fill")}
+                                    aria-disabled={leaving === "busy"}
+                                    onClick={() => void leaveBatch(open.id)}
+                                >
+                                    {leaving === "busy"
+                                        ? "Leaving…"
+                                        : "Yes, leave"}
+                                </button>
+                                <button
+                                    type="button"
+                                    className={button(look, "outline")}
+                                    onClick={() => setLeaving(null)}
+                                >
+                                    Keep my place
+                                </button>
+                            </>
+                        )
                     ) : null}
                     {openJoined || openHeld ? null : (
                         <button
@@ -885,8 +955,8 @@ function JoinSheet({
                         {timeText(batch.startMinute)}.
                     </p>
                     <p className="text-site-body">
-                        You&apos;re number {phase.joined.position ?? 1} in line.{" "}
-                        {waitlistWords(batch)}
+                        You&apos;re {ordinal(phase.joined.position ?? 1)} in
+                        line. {waitlistWords(batch)}
                     </p>
                     <button
                         type="button"
@@ -1125,7 +1195,9 @@ function JoinSheet({
         content = (
             <div className="mt-4 grid gap-2 text-[15px]">
                 <p className="text-site-muted text-[13px]">
-                    All {batch.places} places taken
+                    {batch.places === 1
+                        ? "The one place is taken"
+                        : `All ${batch.places} places taken`}
                 </p>
                 <p className="text-[19px] font-semibold">This batch is full</p>
                 <p className="text-site-body">
