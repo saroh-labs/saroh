@@ -57,13 +57,16 @@ export default async function CheckInPage({
             return <CheckInMessage kind={poster.state} business={business} />;
         }
         const options = await signInOptionsFor(business);
+        // Name only the ways this site offers: email alone when phone codes are off.
+        const byPhone =
+            options.ways?.some((w) => w !== "EMAIL") ?? !!options.whatsapp;
         return (
             <CheckInSignInFrame>
                 <LookSignIn
                     look={look}
                     options={options}
                     api={SIGN_IN_API}
-                    lead="Your phone number or email, and we send a 6-digit code. After today, this phone remembers you."
+                    lead={`${byPhone ? "Your phone number or email" : "Your email"}, and we send a 6-digit code. After today, this phone remembers you.`}
                 />
             </CheckInSignInFrame>
         );

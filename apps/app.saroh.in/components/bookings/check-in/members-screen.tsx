@@ -214,7 +214,7 @@ export function CheckInMembersScreen() {
             disabled={!canEdit}
             onChange={flip}
         >
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 text-base">
                 <span className="block font-medium">{title}</span>
                 <span className="block text-sm text-muted-foreground">
                     {note}

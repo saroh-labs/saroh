@@ -79,7 +79,7 @@ export function PosterArt({
                 <div className="min-w-0 space-y-[2cqw] text-[3.4cqw] leading-snug">
                     <p>{poster.howItWorks}</p>
                     {poster.showAddress && origin ? (
-                        <p className="font-bold uppercase tracking-wide">
+                        <p className="font-bold uppercase tracking-wide [overflow-wrap:anywhere]">
                             {shownAddress(origin)}
                         </p>
                     ) : null}
