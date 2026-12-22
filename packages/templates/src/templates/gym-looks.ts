@@ -585,7 +585,7 @@ export const ringTemplate = gymLookTemplate({
     firstClassBand: "accent",
     words: {
         hero: {
-            heading: "Hands up. Chin down.",
+            heading: "Hands up. *Chin down.*",
             line: "Classes for first-timers and fighters, with gloves and wraps lent for your first session.",
             brief: "A boxer throwing a straight right in a dark gym",
         },

@@ -194,3 +194,55 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
         },
     );
 });
+
+describe("a gym look's light bands keep its accent (DEC-317, round 3)", () => {
+    const palette = (id: string) => {
+        const p = GYM_LOOK_TEMPLATES.find((t) => t.id === id)?.styles?.[0]
+            ?.style.palette;
+        if (!p?.accent || !p.accentFg || !p.bg || !p.fg) throw new Error(id);
+        return p as typeof p &
+            Record<"accent" | "accentFg" | "bg" | "fg", string>;
+    };
+
+    it.each(["ironworks", "ring"] as const)(
+        "%s's buttons on the chalk are its accent, its focus ring the band's ink",
+        (id) => {
+            const css = dressRules(":root", id);
+            expect(css).toContain("--site-accent: var(--site-band-accent);");
+            expect(css).toContain("--tw-ring-color: hsl(var(--site-fg));");
+            const p = palette(id);
+            // The fill's words on the fill.
+            expect(contrastRatio(p.accentFg, p.accent)).toBeGreaterThanOrEqual(
+                4.5,
+            );
+            // On the light band the ink is the page's ground, the band the
+            // page's text: the ring against the band, and against the fill.
+            expect(contrastRatio(p.bg, p.fg)).toBeGreaterThanOrEqual(3);
+            expect(contrastRatio(p.bg, p.accent)).toBeGreaterThanOrEqual(3);
+        },
+    );
+
+    it.each(["flow", "pulse", "club"] as const)(
+        "%s, with no light band on a dark page, is unchanged",
+        (id) => {
+            expect(dressRules(":root", id)).not.toContain(
+                "--site-accent: var(--site-band-accent);",
+            );
+        },
+    );
+
+    it("Ring's hero sets its starred line in the accent, large text over the wash", () => {
+        const css = dressRules(":root", "ring");
+        expect(css).toMatch(
+            /\[data-hero-look\] em\[data-site-em\] \{\s*color: hsl\(var\(--site-accent\)\);/,
+        );
+        const p = palette("ring");
+        // The heading sits where the wash is at least 85% (the desk's
+        // wash runs 92% to 85% across its left two thirds); a headline
+        // needs 3:1, on a white photo or a black one.
+        for (const photo of ["#FFFFFF", "#000000"]) {
+            const ground = over(p.heroBg ?? p.bg, 0.85, photo);
+            expect(contrastRatio(p.accent, ground)).toBeGreaterThanOrEqual(3);
+        }
+    });
+});

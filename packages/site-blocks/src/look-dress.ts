@@ -506,6 +506,26 @@ ${
             }`
         : "";
 
+    // A light band on a dark gym page keeps the look's bright accent, as
+    // the boards draw it (Ironworks' lime, Ring's red, on the chalk): the
+    // fill and its words are the palette's checked pair, links and marks
+    // stay the band's ink (`--site-accent-text`). A button's accent focus
+    // ring would vanish into a lime fill on chalk, so there it is the ink.
+    const lightBand =
+        g?.band === "inverse"
+            ? `[data-site-band="inverse"], [data-site-first-hero] ~ [data-site-section]:not([data-site-band]):nth-child(${g.from} of [data-site-section]:not(:empty))`
+            : undefined;
+    const keepAccent = lightBand
+        ? `
+            ${at} :is(${lightBand}) {
+                --site-accent: var(--site-band-accent);
+                --site-accent-fg: var(--site-band-accent-fg);
+            }
+            ${at} :is(${lightBand}) :is(a, button):focus-visible {
+                --tw-ring-color: hsl(var(--site-fg));
+            }`
+        : "";
+
     // A heading's starred words (`lib/emphasis.tsx`): the stars hidden,
     // the words set as the board sets them.
     const em =
@@ -531,6 +551,10 @@ ${
             }${
                 display.emphasis === "outline"
                     ? `
+            ${at} [data-hero-look] em[data-site-em] {
+                color: hsl(var(--site-accent));
+                -webkit-text-stroke: 0;
+            }
             @media (forced-colors: active) {
                 ${at} em[data-site-em] {
                     color: CanvasText;
@@ -555,7 +579,7 @@ ${
             }`
         : "";
 
-    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${grounds}${emphasis}${numbers}`;
+    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${grounds}${keepAccent}${emphasis}${numbers}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */
