@@ -51,7 +51,7 @@ import type { SiteStyle } from "./site-style";
 import { defaultSiteStyle, parseSiteStyle } from "./site-style";
 import {
     buildTemplateContext,
-    KIND_TEMPLATE,
+    newSiteTemplateId,
     withEnquiryForms,
 } from "./site-template";
 import type { SiteTemplateRecord } from "./site-template-record";
@@ -268,7 +268,10 @@ export async function planSiteFromTemplate(
     // The kind picks a default only; an explicit choice always wins.
     const templateId =
         dto.templateId ??
-        KIND_TEMPLATE[await organizationKind(prisma, ctx.organizationId)];
+        (await newSiteTemplateId(
+            ctx.organizationId,
+            await organizationKind(prisma, ctx.organizationId),
+        ));
     const template = getTemplate(templateId, dto.templateVersion);
     if (!template) {
         throw new NotFoundException(

@@ -67,12 +67,51 @@ export function assertOfferedForNewSites(
     }
 }
 
+/**
+ * A gym's new site starts from a gym look (DEC-311, DEC-317): Ironworks,
+ * with its classes, timetable and batches, never Complete's general pages.
+ */
+export const GYM_START_TEMPLATE = "ironworks";
+
+/**
+ * The template a new site starts from when none is asked for: the one
+ * picked in the gallery before sign-up while it is still offered, else a
+ * gym's Ironworks, else the kind's.
+ */
+export function startTemplateId(
+    kind: OrganizationKind,
+    trade: string | null | undefined,
+    picked?: string | null,
+): string {
+    if (picked && getTemplate(picked) && isOfferedForNewSites(picked))
+        return picked;
+    return tradeRead(trade) === "gym"
+        ? GYM_START_TEMPLATE
+        : KIND_TEMPLATE[kind];
+}
+
+/** {@link startTemplateId} for a business, read from its record. */
+export async function newSiteTemplateId(
+    organizationId: string,
+    kind: OrganizationKind,
+): Promise<string> {
+    const org = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { trade: true, startTemplate: true },
+    });
+    return startTemplateId(kind, org?.trade, org?.startTemplate);
+}
+
 /** The kind's template id and its name, for "Starts from Portfolio". */
-export function kindTemplate(kind: OrganizationKind): {
+export function kindTemplate(
+    kind: OrganizationKind,
+    trade?: string | null,
+    picked?: string | null,
+): {
     id: string;
     name: string;
 } {
-    const id = KIND_TEMPLATE[kind];
+    const id = startTemplateId(kind, trade, picked);
     return { id, name: getTemplate(id)?.name ?? "Complete" };
 }
 
