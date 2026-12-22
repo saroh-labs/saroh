@@ -151,7 +151,8 @@ export const LEGAL_PAGES: readonly ResourcePage[] = [
         // 6 Dec: AI apps you connect, and the AI activity log kept 90 days
         // (AI apps release, plan 2026-11-13-002 U12). 10 Dec: Google Fonts
         // on businesses' websites, served from the website itself (DEC-295).
-        publishOn: "2026-12-10",
+        // 22 Dec: Unsplash's stock photos (security review L7).
+        publishOn: "2026-12-22",
     },
     {
         id: "terms",
