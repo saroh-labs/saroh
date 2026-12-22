@@ -8,10 +8,13 @@
  * who asked for less motion. `scripts/check-site-motion.mjs` allows this
  * loop here and nowhere else.
  */
-export const stripMarquee = (p: string): string => `
-.${p}-strip-run{flex:none;display:flex;align-items:center;min-width:100%;animation:40s linear infinite ${p}-strip-slide}
-.${p}-strip:hover .${p}-strip-run,.${p}-strip:focus-within .${p}-strip-run{animation-play-state:paused}
+export const stripRun = (p: string): string => `
+.${p}-strip-run{flex:none;display:flex;align-items:center;min-width:100%}
 .${p}-strip-run a{color:inherit;text-decoration:none}
-.${p}-strip-run a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-@keyframes ${p}-strip-slide{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){.${p}-strip-run{animation:none}}`;
+.${p}-strip-run a:focus-visible{outline:2px solid currentColor;outline-offset:4px}`;
+
+/** The slide itself: inside the sheet's no-preference block, only there. */
+export const stripSlide = (p: string): string => `
+.${p}-strip-run{animation:40s linear infinite ${p}-strip-slide}
+.${p}-strip:hover .${p}-strip-run,.${p}-strip:focus-within .${p}-strip-run{animation-play-state:paused}
+@keyframes ${p}-strip-slide{to{transform:translateX(-100%)}}`;

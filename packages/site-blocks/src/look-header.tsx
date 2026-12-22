@@ -16,6 +16,7 @@ import type { LookMenuFacts } from "./look-menu";
 import { LookMenu } from "./look-menu";
 import { LOOK_RING } from "./look-ring";
 import { Wordmark } from "./look-wordmark";
+import { LOOK_CHROME } from "./looks/chrome";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import { hasFooterFacts, shownContact } from "./site-footer-contact";
@@ -289,6 +290,24 @@ export function LookHeader({
             </span>
         </Link>
     );
+    // A gym look's own header, as its board draws it (DEC-317).
+    const OwnHeader = dress ? LOOK_CHROME[dress]?.Header : undefined;
+    if (OwnHeader) {
+        return (
+            <OwnHeader
+                name={name}
+                homeHref={homeHref}
+                items={withVisit}
+                action={action}
+                logo={logo}
+                bag={bag}
+                account={account}
+                menu={menu}
+                basePath={basePath}
+                words={words}
+            />
+        );
+    }
     const actions = (
         <div
             className={`flex min-w-0 items-center justify-end ${style.actions}`}

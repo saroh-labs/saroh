@@ -48,9 +48,11 @@ import { mediaBaseOf } from "../lib/image-sizes";
 import type { PublicVisit } from "../lib/public-visit";
 import type { ShopListingCard } from "../product/shop-listing";
 import type { BusinessReach } from "../reach-links";
+import { reachOf } from "../reach-links";
 import type { Section } from "../section-renderer";
 import type { SiteFooterContent } from "../site-chrome";
 import type { SiteFixtures } from "../site-fixtures";
+import type { SiteContact } from "../site-footer-contact";
 import type { SiteHeaderAction, SiteNavItem } from "../site-header-menu";
 
 import type { BriefColours } from "./brief-image";
@@ -178,6 +180,12 @@ export interface TemplateRender {
      * construction). Null for a real business's render.
      */
     reach: BusinessReach | null;
+    /**
+     * The sample's contact details (its phone, email, socials, place and
+     * hours), for the header's menu and the footer. Null: a sample with
+     * none, or a business's own site, which reads its own.
+     */
+    contact: SiteContact | null;
     footer: SiteFooterContent | null;
     sections: Section[];
     /**
@@ -502,10 +510,18 @@ export function templateRender(
         ],
         action,
         shopServes: sells,
-        reach:
-            !business && typeof context.contactEmail === "string"
+        reach: business
+            ? null
+            : fixture?.contact
+              ? reachOf({
+                    phone: fixture.contact.phone,
+                    email: fixture.contact.email ?? null,
+                    social: [...(fixture.contact.social ?? [])],
+                })
+              : typeof context.contactEmail === "string"
                 ? { phone: null, whatsapp: null, email: context.contactEmail }
                 : null,
+        contact: business ? null : (fixture?.contact ?? null),
         footer: footerOf(template, business ? undefined : fixture, context),
         sections,
         frontDoor:

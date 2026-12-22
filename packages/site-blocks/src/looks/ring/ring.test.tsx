@@ -181,8 +181,12 @@ describe("Ring's motion and contrast (DEC-317)", () => {
         );
         expect(RING_CSS).not.toContain("opacity:0");
         expect(RING_CSS).not.toContain("animation-timeline");
-        // The board's ticker stands still.
-        expect(RING_CSS).not.toContain("infinite");
+        // One loop: the strip of classes slides (owner, 23 Dec 2026), only
+        // for a visitor who has not asked for less, and stops under the
+        // pointer and a focused name.
+        expect(RING_CSS.match(/infinite/g)).toHaveLength(1);
+        expect(outside).not.toContain("infinite");
+        expect(RING_CSS).toContain("animation-play-state:paused");
     });
 
     it("keeps its words at 4.5:1 on each ground of the sample palette", () => {

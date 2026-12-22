@@ -6,6 +6,7 @@ import { CookieChoicesButton } from "./consent-banner";
 import type { SiteSession } from "./look-chrome";
 import { chromeAction, footerLookOf } from "./look-chrome";
 import { BoardFooter, LookFooter } from "./look-footer";
+import { LOOK_CHROME } from "./looks/chrome";
 import type { SiteContact } from "./site-footer-contact";
 import {
     FOOTER_LINK,
@@ -292,6 +293,31 @@ export function SiteFooter({
               )
             : null;
     const drawn = footerLookOf(look, chrome);
+    // A gym look's own footer, as its board draws it (DEC-317).
+    const OwnFooter = isGymLook(look) ? LOOK_CHROME[look]?.Footer : undefined;
+    if (OwnFooter) {
+        return (
+            <OwnFooter
+                name={name}
+                line={oneLine}
+                block={ownBlock}
+                contact={contact}
+                session={session}
+                basePath={basePath}
+                navigation={(navigation ?? []).map((item) => ({
+                    label: item.label,
+                    href: underBasePath(basePath, item.href),
+                }))}
+                policies={shownPolicies}
+                action={shownAction}
+                words={chrome?.words}
+                now={now}
+                closing={credits}
+                cookieChoices={cookieChoices}
+                owner={owner}
+            />
+        );
+    }
     if (drawn) {
         return (
             <LookFooter

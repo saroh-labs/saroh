@@ -168,13 +168,18 @@ describe("Pulse's motion and contrast (DEC-317)", () => {
             "",
         );
         expect(outside).not.toMatch(/transition|animation|@keyframes/);
-        // No move outlasts the gym looks' ceiling.
-        expect(PULSE_CSS).not.toMatch(/\d(\.\d+)?s[ ;,}]/);
+        // No move outlasts the gym looks' ceiling, but the one loop: the
+        // strip of styles slides (owner, 23 Dec 2026), stopped under the
+        // pointer and a focused name.
+        expect(
+            PULSE_CSS.replace("animation:40s linear infinite", ""),
+        ).not.toMatch(/\d(\.\d+)?s[ ;,}]/);
+        expect(PULSE_CSS.match(/infinite/g)).toHaveLength(1);
+        expect(PULSE_CSS).toContain("animation-play-state:paused");
         expect(outside).not.toMatch(/(?<!text-)transform:/);
         // An entrance never hides what it brings in, or waits for a scroll.
         expect(PULSE_CSS).not.toMatch(/opacity|visibility/);
         expect(PULSE_CSS).not.toContain("animation-timeline");
-        expect(PULSE_CSS).not.toMatch(/animation:[^;}]*infinite/);
     });
 
     it("keeps the board's pairs at 4.5:1 on Pulse's palette", () => {

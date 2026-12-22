@@ -20,7 +20,7 @@
 
 import { LOOKS } from "@saroh/block-contract";
 
-import { stripMarquee } from "../strip";
+import { stripRun, stripSlide } from "../strip";
 
 import { overPhotoInk } from "../ironworks/styles";
 
@@ -261,7 +261,7 @@ const RULES = `
 
 /* The classes in a still row between red dots. */
 .rg.rg-strip{overflow:hidden;border-top:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:20px 0;z-index:4;display:flex;align-items:center;white-space:nowrap}
-.rg-strip .d{font-size:56px;padding:0 28px;flex:none}${stripMarquee("rg")}
+.rg-strip .d{font-size:56px;padding:0 28px;flex:none}${stripRun("rg")}
 .rg-strip i{width:16px;height:16px;border-radius:999px;background:var(--rg-red);flex:none}
 
 /* 2 First round: the section the page's ink, the red cut on a slant in it. */
@@ -466,6 +466,7 @@ const RULES = `
 @keyframes rg-rise{from{transform:translateY(.35em)}}
 @keyframes rg-lift{from{transform:translateY(8px)}}
 @media (prefers-reduced-motion: no-preference){
+${stripSlide("rg")}
 .rg .rg-w{animation:rg-rise ${M.ceiling}ms cubic-bezier(.2,.8,.2,1) both}
 .rg .rg-fd{animation:rg-lift ${M.ceiling}ms .2s ease-out both}
 .rg .rg-btn{transition:background-color .18s,color .18s,transform .12s,box-shadow .18s}

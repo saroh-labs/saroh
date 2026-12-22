@@ -53,6 +53,8 @@ export default async function TemplateRenderPage({
     searchParams: Promise<{
         look?: string | string[];
         profile?: string | string[];
+        /** `1`: the chrome as a signed-in member sees it. */
+        signed?: string | string[];
     }>;
 }) {
     const host = (await headers()).get("host");
@@ -80,6 +82,7 @@ export default async function TemplateRenderPage({
     if (!render) notFound();
     // The look asked for, else a profile's own; Classic for the rest.
     const look = render.look ?? undefined;
+    const signedIn = query.signed === "1";
 
     return (
         <div
@@ -94,8 +97,20 @@ export default async function TemplateRenderPage({
             />
             <SiteChromeFrame
                 account={false}
-                header={<TemplateHeader render={render} look={look} />}
-                footer={<TemplateFooter render={render} look={look} />}
+                header={
+                    <TemplateHeader
+                        render={render}
+                        look={look}
+                        signedIn={signedIn}
+                    />
+                }
+                footer={
+                    <TemplateFooter
+                        render={render}
+                        look={look}
+                        signedIn={signedIn}
+                    />
+                }
             >
                 <PageSections
                     sections={render.sections}

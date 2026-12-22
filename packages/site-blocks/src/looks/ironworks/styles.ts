@@ -19,7 +19,7 @@
 
 import { LOOKS } from "@saroh/block-contract";
 
-import { stripMarquee } from "../strip";
+import { stripRun, stripSlide } from "../strip";
 
 /** Written at the root, where `--site-*` are the palette's own. */
 export function ironworksRoot(at: string): string {
@@ -213,8 +213,7 @@ const RULES = `
 .iw-strip{display:flex;overflow:hidden;white-space:nowrap;padding:22px 0;border-top:2px solid var(--iw-chalk);border-bottom:2px solid var(--iw-chalk);background:var(--iw-ink);color:var(--iw-chalk)}
 .iw-strip .d{font-size:44px}
 .iw-strip-run{justify-content:space-between;padding:0 64px;position:relative}
-.iw-strip-run::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--iw-chalk)}${stripMarquee("iw")}
-@media (prefers-reduced-motion:reduce){.iw-strip-run::after{display:none}}
+${stripRun("iw")}
 .iw-strip i{display:block;width:14px;height:14px;background:var(--iw-chalk)}
 
 /* 2 First class */
@@ -400,6 +399,8 @@ const RULES = `
 @keyframes iw-rise{from{transform:translateY(.35em)}}
 @keyframes iw-lift{from{transform:translateY(8px)}}
 @media (prefers-reduced-motion: no-preference){
+${stripSlide("iw")}
+.iw-strip-run::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--iw-chalk)}
 .iw .iw-w{animation:iw-rise ${M.ceiling}ms cubic-bezier(.2,.8,.2,1) both}
 .iw .iw-fd{animation:iw-lift ${M.ceiling}ms .2s ease-out both}
 .iw .iw-btn{transition:background-color .18s,color .18s,transform .12s,box-shadow .18s}

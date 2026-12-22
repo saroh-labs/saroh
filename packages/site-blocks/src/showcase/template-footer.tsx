@@ -1,8 +1,28 @@
 import type { SiteLookId } from "@saroh/block-contract";
 
+import type { SiteSession } from "../look-chrome";
 import { SiteHeader } from "../site-chrome";
 import { SiteFooter } from "../site-footer";
+import { FIXTURE_NOW } from "./fixtures";
 import type { TemplateRender } from "./render";
+import { SampleAccountEntry } from "./sample-account";
+
+/**
+ * Who a render's chrome is drawn for: a sample with contact details shows
+ * the account's links, signed out or, asked (`?signed=1`), signed in.
+ */
+function sessionOf(
+    render: TemplateRender,
+    signedIn: boolean,
+): SiteSession | null {
+    return render.contact
+        ? {
+              signedIn,
+              bookings: render.action?.href === "/book",
+              plan: render.plans !== undefined,
+          }
+        : null;
+}
 
 /**
  * A template's footer for its sample business, as the gallery's
@@ -11,9 +31,11 @@ import type { TemplateRender } from "./render";
 export function TemplateFooter({
     render,
     look,
+    signedIn = false,
 }: {
     render: TemplateRender;
     look?: SiteLookId | null;
+    signedIn?: boolean;
 }) {
     return (
         <SiteFooter
@@ -23,6 +45,9 @@ export function TemplateFooter({
             navigation={render.navigation}
             footer={render.footer}
             name={render.name}
+            contact={render.contact}
+            session={sessionOf(render, signedIn)}
+            now={render.contact ? new Date(FIXTURE_NOW) : undefined}
         />
     );
 }
@@ -31,9 +56,11 @@ export function TemplateFooter({
 export function TemplateHeader({
     render,
     look,
+    signedIn = false,
 }: {
     render: TemplateRender;
     look?: SiteLookId | null;
+    signedIn?: boolean;
 }) {
     return (
         <SiteHeader
@@ -43,6 +70,16 @@ export function TemplateHeader({
             chrome={render.chrome}
             action={render.action}
             shopServes={render.shopServes}
+            contact={render.contact}
+            session={sessionOf(render, signedIn)}
+            account={
+                render.contact ? (
+                    <SampleAccountEntry
+                        businessName={render.name}
+                        signedIn={signedIn}
+                    />
+                ) : undefined
+            }
         />
     );
 }

@@ -22,6 +22,7 @@ import type { PublicService } from "../blocks/services-list";
 import type { OpeningHoursDay } from "../lib/opening-hours";
 import type { PublicVisit } from "../lib/public-visit";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
+import type { SiteContact } from "../site-footer-contact";
 
 /**
  * The sample businesses the gallery's renders show (industry templates U14,
@@ -43,8 +44,9 @@ import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
  *
  * Honest by construction: no stock photograph. Every image slot is drawn
  * as its brief — the words saying what the photograph should show — on a
- * tinted ground (`brief-image.ts`); no phone number; and an email only at
- * `example.com`, named for the sample (`sampleEmail`).
+ * tinted ground (`brief-image.ts`); no real phone number (a gym look's
+ * sample carries the masked `SAMPLE_PHONE`, as its board draws one); and
+ * an email only at `example.com`, named for the sample (`sampleEmail`).
  */
 
 /** A product as the gallery shows it: its photograph is still a brief. */
@@ -79,6 +81,12 @@ export interface TemplateFixture {
     planIncludes?: { label: string; cells: { id: string }[] }[];
     packs?: PublicPack[];
     products?: ProductFixture[];
+    /**
+     * The sample's contact details, for the header's menu, the footer and
+     * the sections that offer a call or a message (the gym looks' boards
+     * draw them). Never a real number: the masked placeholder.
+     */
+    contact?: SiteContact;
     /** The footer's line, in place of the template's line for the owner. */
     footer?: string;
 }
@@ -2195,17 +2203,50 @@ const prana: TemplateFixture = {
     footer: PRANA_GALLERY_SAMPLE.footer,
 };
 
+/** The placeholder a sample's phone is: masked, never a number that rings. */
+// No country code: the page says a number as the business wrote it, and
+// `check:domains` counts India-only formats in code.
+export const SAMPLE_PHONE = "98XXX XXXXX";
+
+/**
+ * A gym look's sample with its contact details, as its board draws them
+ * in the header's menu, the footer, Visit and the closing call: the
+ * masked phone, WhatsApp, an example.com email, Instagram and YouTube,
+ * and the place its Visit section reads, with its hours.
+ */
+function withContact(fixture: TemplateFixture): TemplateFixture {
+    const visit = fixture.visit;
+    return {
+        ...fixture,
+        visit: visit ? { ...visit, phone: SAMPLE_PHONE } : visit,
+        contact: {
+            phone: SAMPLE_PHONE,
+            email: fixture.context?.contactEmail ?? "hello@example.com",
+            address: null,
+            places: visit?.address
+                ? [{ name: null, address: visit.address, hours: visit.hours }]
+                : [],
+            social: [
+                { network: "whatsapp", url: "https://wa.me/919800000000" },
+                { network: "instagram", url: "https://instagram.com/" },
+                { network: "youtube", url: "https://youtube.com/" },
+            ],
+            timeZone: FIXTURE_TIME_ZONE,
+        },
+    };
+}
+
 export const TEMPLATE_FIXTURES: Readonly<
     Partial<Record<string, TemplateFixture>>
 > = {
     bakery,
     ceramics,
     gym,
-    ironworks,
-    ring,
-    flow,
-    pulse,
-    club,
+    ironworks: withContact(ironworks),
+    ring: withContact(ring),
+    flow: withContact(flow),
+    pulse: withContact(pulse),
+    club: withContact(club),
     dietician,
     blogs,
     studio,
