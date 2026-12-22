@@ -2,13 +2,11 @@
 
 import type {
     RenderedCtaSection,
-    RenderedFaq,
     RenderedFeatures,
     RenderedGallery,
     RenderedPerson,
     RenderedServicesList,
     RenderedTestimonials,
-    RenderedVisitUs,
 } from "@saroh/block-contract";
 import { sectionFrameOf } from "@saroh/block-contract";
 import { useState } from "react";
@@ -18,20 +16,17 @@ import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { Emphasised } from "../../lib/emphasis";
 import type { OpeningHoursDay, Weekday } from "../../lib/opening-hours";
-import { weekdayIn } from "../../lib/opening-hours";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import { isPublicTimetable } from "../../lib/timetable-read";
-import { usePublicVisit } from "../../lib/use-public-visit";
 import { cn } from "../../lib/utils";
 import { useLiveRead } from "../../live/use-live-read";
 import { SiteLink } from "../../site-link";
 import { clockWords, useServices } from "../ironworks/data";
-import type { IronworksVisit } from "../ironworks/sections";
-import { coachesOf } from "../ironworks/sections";
+import type { LookVisitProps } from "../ironworks/sections";
+import { coachesOf, useVisitPlace } from "../ironworks/sections";
 import {
     Arrow,
     Chat,
-    Chevron,
     Directions,
     FlImg,
     Head,
@@ -515,53 +510,6 @@ export function FlowMembers({ content }: { content: RenderedTestimonials }) {
     );
 }
 
-/* 12 — Before you come (FAQ, Split) ------------------------------------ */
-
-export function FlowFaq({
-    content,
-    askHref,
-}: {
-    content: RenderedFaq;
-    askHref?: string | null;
-}) {
-    return (
-        <section className="fl fl-s fl-sand fl-faq" aria-label="Questions">
-            <div className="fl-qgrid">
-                <Head
-                    eyebrow={eyebrowOf(content)}
-                    field="heading"
-                    heading={said(content.heading)}
-                />
-                <div>
-                    <div className="fl-qlist">
-                        {content.items.map((item, i) => (
-                            <details key={i} open={i === 0}>
-                                <summary>
-                                    <span className="fr">{item.question}</span>
-                                    <span className="fl-chev">
-                                        <Chevron />
-                                    </span>
-                                </summary>
-                                <p className="mut">{item.answer}</p>
-                            </details>
-                        ))}
-                    </div>
-                    {content.showAsk && askHref ? (
-                        <p className="fl-ask">
-                            {said(content.askLine) ?? "Still wondering?"}{" "}
-                            <SiteLink href={askHref} className="fl-ul">
-                                {said(
-                                    (content as { askLabel?: string }).askLabel,
-                                ) ?? "Ask us"}
-                            </SiteLink>
-                        </p>
-                    ) : null}
-                </div>
-            </div>
-        </section>
-    );
-}
-
 /* 13 — Roll out a mat with us (CTA, Photo) ----------------------------- */
 
 export function FlowClosing({ content }: { content: RenderedCtaSection }) {
@@ -638,33 +586,11 @@ export function hoursRuns(
     return runs.map(({ days, hours, today: t }) => ({ days, hours, today: t }));
 }
 
-export function FlowVisit({
-    content,
-    siteId,
-    apiUrl,
-    visit,
-    now,
-    reach,
-    name,
-}: Parameters<typeof IronworksVisit>[0]) {
-    const v = content as RenderedVisitUs;
-    const { state } = usePublicVisit({
-        siteId,
-        storeId: v.storeId ?? null,
-        apiUrl,
-        given: visit,
-    });
-    const place = state.kind === "ready" ? state.visit : null;
+export function FlowVisit(props: LookVisitProps) {
+    const { content, reach, name } = props;
+    const { v, state, place, today, address, map, phone, hours } =
+        useVisitPlace(props);
     if (state.kind === "ready" && !place) return null;
-    const today = place
-        ? weekdayIn(now ?? new Date(), place.timezone)
-        : undefined;
-    const address = place?.address ?? null;
-    const map = address
-        ? `https://maps.google.com/?q=${encodeURIComponent(address)}`
-        : null;
-    const phone = reach?.phone ?? place?.phone ?? null;
-    const hours = v.showHours === false ? null : (place?.hours ?? null);
     const contact = [phone, reach?.email].filter(Boolean).join(" · ");
     const mapped = v.showMap !== false && map;
     return (

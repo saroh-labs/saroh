@@ -181,10 +181,9 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
     const LEAST = 0.72;
 
     it.each(
-        // Ironworks and Flow draw their own openings (`looks/*`), each
-        // with its board's wash and its own check.
         GYM_LOOK_TEMPLATES.filter(
-            (t) => t.id !== "ironworks" && t.id !== "flow",
+            // These three draw their own opening (looks/), tested there.
+            (t) => !["ironworks", "ring", "flow"].includes(t.id),
         ).map((t) => [t.id, t] as const),
     )(
         "%s's hero ink over its wash, on a white or a black photo",

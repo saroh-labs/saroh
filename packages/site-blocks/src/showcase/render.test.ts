@@ -457,6 +457,8 @@ const VISITOR_LINES = new Set([
     // Flow's first class: its small label, and its heading broken where
     // its board breaks it.
     "Your first class",
+    // Ring breaks its batches' heading where its board does.
+    "Your corner,",
     "Your first visit is on us. Come and train, *then decide*.",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",

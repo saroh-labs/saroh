@@ -8,6 +8,7 @@ import {
     ironworksChrome,
     ironworksRoot,
 } from "./looks/ironworks/styles";
+import { RING_CSS, ringChrome, ringRoot } from "./looks/ring/styles";
 
 /**
  * A band's colours, as a section marked with it takes them; also what a
@@ -650,18 +651,27 @@ ${
     // Ironworks draws its own sections (`looks/ironworks`): their sheet,
     // and the palette taken at the root for them.
     const iron = look === "ironworks";
-    // Flow's too (`looks/flow`).
+    // Flow's too (`looks/flow`); the house's pieces inside its ink
+    // batches (an opened batch, a sheet) read the inverse band there.
     const flow = look === "flow";
     const own = iron
         ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
         : flow
-          ? `${flowRoot(at)}${flowChrome(at)}${FLOW_CSS}`
+          ? `${flowRoot(at)}${flowChrome(at)}
+            ${at} .fl.fl-batches {${BAND_TOKENS.inverse}
+            }${FLOW_CSS}`
           : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house = iron || flow ? "" : `${first}${closing}${hero}${photos}`;
+    const house =
+        iron || flow || look === "ring"
+            ? ""
+            : `${first}${closing}${hero}${photos}`;
+    // Ring draws its own sections too (`looks/ring`), after everything.
+    const ring =
+        look === "ring" ? `${ringRoot(at)}${ringChrome(at)}${RING_CSS}` : "";
 
-    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
+    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}${ring}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

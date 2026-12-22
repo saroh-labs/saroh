@@ -57,20 +57,18 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Reformer pilates");
         expect(html).toContain("Next: Today 6:00 pm");
         // The week: a row a session, Book to the booking page on it.
-        expect(html).toContain("Sunrise Hatha");
+        expect(html).toMatch(/<h3>Hatha<\/h3>/);
         expect(html).toContain("/book?service=");
         expect(html).toContain("6 places left");
         // A full class offers its waitlist.
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen inked) and the packs.
         expect(html).toContain("Morning Hatha");
-        expect(html).toContain("Tue · Thu · Sat");
-        expect(html).toContain("8 places in this batch");
         expect(html).toContain("Most members pick this");
         expect(html).toContain("Bring a friend once a month");
-        expect(html).toContain("Reformer pilates only");
+        expect(html).toContain("Use within 45 days");
         // The next class to book, from the day's read.
-        expect(html).toContain("Next: Slow Flow, 6:00 pm · 9 places");
+        expect(html).toContain("Next: Hatha, 6:00 pm · 9 places");
         // The hours, neighbouring days said once, today marked.
         expect(html).toMatch(/aria-current="date"><span>Mon to Fri/);
     });

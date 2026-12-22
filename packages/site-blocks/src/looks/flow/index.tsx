@@ -1,25 +1,20 @@
 import type {
     RenderedCtaSection,
-    RenderedFaq,
     RenderedFeatures,
     RenderedGallery,
-    RenderedHero,
-    RenderedHours,
-    RenderedPerson,
     RenderedServicesList,
     RenderedTestimonials,
-    RenderedTimetable,
-    RenderedVisitUs,
 } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
 import type { IronworksContext } from "../ironworks";
+import { ironworksSection } from "../ironworks";
+import { LOOK_KITS } from "../kit";
 import { FlowHero } from "./hero";
 import {
     FlowClasses,
     FlowClosing,
-    FlowFaq,
     FlowFirstClass,
     FlowMembers,
     FlowNumbers,
@@ -27,89 +22,46 @@ import {
     FlowTeachers,
     FlowVisit,
 } from "./sections";
-import { FlowTimetable } from "./timetable";
 
 export { FLOW_CSS, flowChrome, flowRoot } from "./styles";
 
-/** What a section of a Flow site is drawn with: the pilot's, as is. */
-export type FlowContext = IronworksContext;
-
 /**
- * The look's own component for a section, by its type and layout (DEC-317,
- * 22 Dec 2026): Flow draws its board, not the house blocks dressed.
- * Undefined: the section has no Flow drawing and the house block draws it
- * (module pages' Book, Prices and Contact, a rich text, …).
- *
- * The plans, class packs and batches are drawn inside their own blocks
- * (which keep the reads, the sign-in and the pay sheets): those take the
- * look as `dress` and lay out with `./prices`.
+ * Flow's own component for a section (DEC-317, 22 Dec 2026): its board,
+ * not the house blocks dressed. The week, the questions, the memberships,
+ * packs and batches are the ones Ironworks draws (`looks/ironworks`),
+ * under Flow's class names and so its own sheet (`./styles`). Its own
+ * drawing where its board's structure is its own: the opening, the first
+ * class beside a photo, the classes with each one's next time, the
+ * teachers, the numbers, the studio's photos with a caption, what members
+ * said, the visit with its hours said in runs, and the closing call.
+ * Undefined: the house block draws the section.
  */
 export function flowSection(
     type: string,
     content: unknown,
-    ctx: FlowContext,
+    ctx: IronworksContext,
 ): ReactNode | undefined {
+    const kit = LOOK_KITS.flow;
+    if (!kit) return undefined;
     const variant = (t: Parameters<typeof resolveVariant>[0]) =>
         resolveVariant(t, content, "quiet");
+    const reads = { siteId: ctx.siteId, apiUrl: ctx.apiUrl, now: ctx.now };
     switch (type) {
-        case "hero":
-            if (variant("hero") !== "fullBleed") return undefined;
-            return (
-                <FlowHero
-                    content={content as RenderedHero}
-                    level={ctx.heroLevel}
-                    priority={ctx.first}
-                    bookHref={ctx.bookHref}
-                    siteId={ctx.siteId}
-                    apiUrl={ctx.apiUrl}
-                    today={ctx.today}
-                    now={ctx.now}
-                    stripIds={ctx.first ? ctx.stripIds : undefined}
-                    services={ctx.services}
-                />
-            );
         case "features": {
             const f = content as RenderedFeatures;
             const v = variant("features");
             if (v === "steps") return <FlowFirstClass content={f} />;
-            if (v === "band") return <FlowNumbers content={f} />;
-            return undefined;
+            return v === "band" ? <FlowNumbers content={f} /> : undefined;
         }
         case "servicesList":
-            if (variant("servicesList") !== "photoCards") return undefined;
-            return (
+            return variant("servicesList") === "photoCards" ? (
                 <FlowClasses
+                    {...reads}
                     content={content as RenderedServicesList}
                     services={ctx.services}
                     timetable={ctx.timetable}
-                    siteId={ctx.siteId}
-                    apiUrl={ctx.apiUrl}
-                    now={ctx.now}
                 />
-            );
-        case "timetable": {
-            const v = variant("timetable");
-            if (v !== "days" && v !== "list") return undefined;
-            return (
-                <FlowTimetable
-                    content={content as RenderedTimetable}
-                    timetable={ctx.timetable}
-                    services={ctx.services}
-                    siteId={ctx.siteId}
-                    apiUrl={ctx.apiUrl}
-                    bookHref={ctx.bookHref}
-                    credit={ctx.credit}
-                    now={ctx.now}
-                />
-            );
-        }
-        case "person": {
-            const p = content as RenderedPerson;
-            if (!p.people?.length && variant("person") !== "team") {
-                return undefined;
-            }
-            return <FlowTeachers content={p} />;
-        }
+            ) : undefined;
         case "gallery":
             return <FlowStudio content={content as RenderedGallery} />;
         case "testimonials":
@@ -118,26 +70,22 @@ export function flowSection(
         case "hours":
             return (
                 <FlowVisit
-                    content={content as RenderedVisitUs | RenderedHours}
-                    siteId={ctx.siteId}
-                    apiUrl={ctx.apiUrl}
+                    {...reads}
+                    content={content as never}
                     visit={ctx.visit}
-                    now={ctx.now}
                     reach={ctx.reach}
                     name={ctx.siteName}
                 />
             );
-        case "faq":
-            return (
-                <FlowFaq
-                    content={content as RenderedFaq}
-                    askHref={ctx.askHref}
-                />
-            );
         case "cta":
-            if (variant("cta") !== "photo") return undefined;
-            return <FlowClosing content={content as RenderedCtaSection} />;
+            return variant("cta") === "photo" ? (
+                <FlowClosing content={content as RenderedCtaSection} />
+            ) : undefined;
         default:
-            return undefined;
+            return ironworksSection(type, content, ctx, {
+                kit,
+                Hero: FlowHero,
+                Coaches: FlowTeachers,
+            });
     }
 }

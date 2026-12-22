@@ -5,7 +5,6 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
-import { sectionFrameOf } from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -26,11 +25,12 @@ import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
-import { FlowBatchCards, FlowBatchesHead } from "../looks/flow/prices";
 import {
     IronworksBatchCards,
     IronworksBatchesHead,
 } from "../looks/ironworks/prices";
+import { cx, IRON, LOOK_KITS } from "../looks/kit";
+import { KitScope } from "../looks/kit-scope";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -245,42 +245,28 @@ export function BatchesSection({
         ? FRONT_TYPE[look].h2
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
-    const iron = dress === "ironworks";
-    const flow = dress === "flow";
-    // `house`: a batch opened, which the house's own frame draws (Flow's
-    // ink section is its board's cards; the detail is the house's piece).
-    const frame = (body: React.ReactNode, house = false) =>
-        flow && !house ? (
-            <>
+    // A look that draws its own sections (Ironworks, Ring), and its kit.
+    const kit = dress ? LOOK_KITS[dress] : undefined;
+    const iron = kit !== undefined;
+    const frame = (body: React.ReactNode) =>
+        kit ? (
+            <KitScope kit={kit}>
                 <section
                     data-site-batches=""
-                    className="fl fl-s fl-dark fl-batches"
+                    className={cx(kit, "iw iw-pad iw-batches")}
                     aria-label="Batches"
                 >
-                    <FlowBatchesHead
-                        eyebrow={sectionFrameOf(content).eyebrow}
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
+                    <div className={cx(kit, "iw-in")}>
+                        <IronworksBatchesHead
+                            content={content}
+                            title={title}
+                            intro={said(content.intro)}
+                        />
+                        {body}
+                    </div>
+                    {signIn.sheet}
                 </section>
-                {signIn.sheet}
-            </>
-        ) : iron ? (
-            <section
-                data-site-batches=""
-                className="iw iw-pad iw-batches"
-                aria-label="Batches"
-            >
-                <div className="iw-in">
-                    <IronworksBatchesHead
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
-                </div>
-                {signIn.sheet}
-            </section>
+            </KitScope>
         ) : (
             <section
                 data-site-batches=""
@@ -463,7 +449,7 @@ export function BatchesSection({
     const ironList = (
         <>
             {plan ? (
-                <p className="iw-bnote">
+                <p className={cx(kit ?? IRON, "iw-bnote")}>
                     Signed in · <strong>{plan.name}</strong>
                     {plan.words ? `, ${plan.words}` : null}
                 </p>
@@ -478,15 +464,16 @@ export function BatchesSection({
                         time: timeText(b.startMinute),
                         name: b.name,
                         meta: [
-                            b.staffName ? `Coach ${b.staffName}` : null,
+                            ...(b.staffName ? [`Coach ${b.staffName}`] : []),
                             lengthText(b.durationMinutes),
-                        ]
-                            .filter(Boolean)
-                            .join(" · "),
+                        ],
                         join: (
                             <button
                                 type="button"
-                                className="iw-btn iw-bv iw-wide"
+                                className={cx(
+                                    kit ?? IRON,
+                                    "iw-btn iw-bv iw-wide",
+                                )}
                                 onClick={() => join(b)}
                             >
                                 {b.full
@@ -501,76 +488,13 @@ export function BatchesSection({
                         one: b.openForSingles ? (
                             <button
                                 type="button"
-                                className="iw-one iw-ul"
+                                className={cx(kit ?? IRON, "iw-one iw-ul")}
                                 onClick={() => {
                                     show(b.id);
                                     setSheet("one");
                                 }}
                             >
                                 Or book one session
-                            </button>
-                        ) : null,
-                    };
-                })}
-            />
-        </>
-    );
-
-    // Flow (DEC-317): the same batches and actions, on its board's cards.
-    const flowList = (
-        <>
-            {plan ? (
-                <p className="fl-bnote">
-                    Signed in · <strong>{plan.name}</strong>
-                    {plan.words ? `, ${plan.words}` : null}
-                </p>
-            ) : null}
-            <FlowBatchCards
-                cards={data.batches.map((b) => {
-                    const included = membershipOf(b.id);
-                    return {
-                        id: b.id,
-                        // The board's "Tue · Thu · Sat".
-                        days: daysText(b.days).replace(/,? and |, /g, " · "),
-                        places: b.full
-                            ? "Full"
-                            : (placesWords(b)?.replace(
-                                  " left",
-                                  " in this batch",
-                              ) ?? null),
-                        time: timeText(b.startMinute),
-                        name: b.name,
-                        meta: [
-                            b.staffName ? `With ${b.staffName}` : null,
-                            lengthText(b.durationMinutes),
-                        ]
-                            .filter(Boolean)
-                            .join(" · "),
-                        join: (
-                            <button
-                                type="button"
-                                className="fl-btn"
-                                onClick={() => join(b)}
-                            >
-                                {b.full
-                                    ? "Join the waitlist"
-                                    : included
-                                      ? "Join with my membership"
-                                      : signedOut && actions
-                                        ? "Sign in to join"
-                                        : "Join this batch"}
-                            </button>
-                        ),
-                        one: b.openForSingles ? (
-                            <button
-                                type="button"
-                                className="fl-one fl-ul"
-                                onClick={() => {
-                                    show(b.id);
-                                    setSheet("one");
-                                }}
-                            >
-                                Or book one class
                             </button>
                         ) : null,
                     };
@@ -784,8 +708,6 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
-    ) : flow ? (
-        flowList
     ) : iron ? (
         ironList
     ) : (
@@ -923,7 +845,6 @@ export function BatchesSection({
                 />
             ) : null}
         </>,
-        Boolean(open),
     );
 }
 

@@ -23,8 +23,10 @@ import {
 import { showsCount } from "../../live/live-state";
 import { refreshLiveRead, useLiveRead } from "../../live/use-live-read";
 import { SiteLink } from "../../site-link";
+import { cx } from "../kit";
+import { Round, useKit } from "../kit-scope";
 import { clockParts } from "./data";
-import { Arrow, Face, said } from "./parts";
+import { Arrow, Face, said, StarText } from "./parts";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -59,6 +61,7 @@ export function IronworksTimetable({
     bookHref?: string;
     credit?: CreditFor;
 }) {
+    const kit = useKit();
     const url =
         !timetable && typeof siteId === "string"
             ? `${apiUrl}/public/sites/${encodeURIComponent(siteId)}/timetable${timetableQuery(content.serviceIds)}`
@@ -68,9 +71,9 @@ export function IronworksTimetable({
     const title = said(content.title) ?? "This week";
     const intro = said(content.intro);
     const head = (
-        <div className="iw-head">
-            <h2 className="d iw-h2">
-                <EditableText field="title">{title}</EditableText>
+        <div className={cx(kit, "iw-head")}>
+            <h2 className={cx(kit, "d iw-h2")}>
+                <StarText field="title" text={title} />
             </h2>
             {intro ? (
                 <p className="mk">
@@ -80,8 +83,9 @@ export function IronworksTimetable({
         </div>
     );
     const frame = (body: React.ReactNode) => (
-        <section className="iw iw-pad iw-tt" aria-label="Timetable">
-            <div className="iw-in">
+        <section className={cx(kit, "iw iw-pad iw-tt")} aria-label="Timetable">
+            <div className={cx(kit, "iw-in")}>
+                <Round content={content} />
                 {head}
                 {body}
             </div>
@@ -91,7 +95,7 @@ export function IronworksTimetable({
     if (!week) {
         if (siteId === undefined) {
             return frame(
-                <p className="iw-note">
+                <p className={cx(kit, "iw-note")}>
                     Your week of classes shows here on your live site, with
                     places left and Book on each.
                 </p>,
@@ -100,13 +104,13 @@ export function IronworksTimetable({
         return frame(
             read.status === "failed" ? (
                 <div role="alert">
-                    <p className="iw-note">
+                    <p className={cx(kit, "iw-note")}>
                         We couldn&apos;t load this week&apos;s classes right
                         now.
                     </p>
                     <button
                         type="button"
-                        className="iw-btn iw-bo"
+                        className={cx(kit, "iw-btn iw-bo")}
                         style={{ marginTop: 20 }}
                         onClick={() => refreshLiveRead(url)}
                     >
@@ -115,16 +119,16 @@ export function IronworksTimetable({
                 </div>
             ) : (
                 <div role="status" aria-label="Loading this week's classes">
-                    <div className="iw-days">
+                    <div className={cx(kit, "iw-days")}>
                         {Array.from({ length: 7 }, (_, i) => (
-                            <span key={i} className="iw-day iw-sk" />
+                            <span key={i} className={cx(kit, "iw-day iw-sk")} />
                         ))}
                     </div>
-                    <div className="iw-rows">
+                    <div className={cx(kit, "iw-rows")}>
                         {[0, 1, 2].map((i) => (
                             <div
                                 key={i}
-                                className="iw-row"
+                                className={cx(kit, "iw-row")}
                                 style={{ height: 136 }}
                             />
                         ))}
@@ -135,7 +139,9 @@ export function IronworksTimetable({
     }
     if (week.sessions.length === 0) {
         const empty = said(content.emptyText);
-        return empty ? frame(<p className="iw-note">{empty}</p>) : null;
+        return empty
+            ? frame(<p className={cx(kit, "iw-note")}>{empty}</p>)
+            : null;
     }
     return frame(
         <Week
@@ -161,6 +167,7 @@ function Week({
     counts: boolean;
     credit?: CreditFor;
 }) {
+    const kit = useKit();
     const days =
         week.days.length > 0
             ? week.days
@@ -187,7 +194,7 @@ function Week({
     const waitWord = said(content.waitlistLabel) ?? "Join waitlist";
     return (
         <>
-            <div role="tablist" aria-label="Day" className="iw-days">
+            <div role="tablist" aria-label="Day" className={cx(kit, "iw-days")}>
                 {days.map((d, i) => {
                     const { dn, num } = dayParts(d);
                     return (
@@ -196,7 +203,7 @@ function Week({
                             type="button"
                             role="tab"
                             aria-selected={i === day}
-                            className="iw-chip iw-day"
+                            className={cx(kit, "iw-chip iw-day")}
                             onClick={() => setDay(i)}
                         >
                             {dn}
@@ -209,14 +216,14 @@ function Week({
                 <div
                     role="group"
                     aria-label="Filter by class"
-                    className="iw-filters"
+                    className={cx(kit, "iw-filters")}
                 >
                     {[null, ...names].map((n) => (
                         <button
                             key={n ?? "all"}
                             type="button"
                             aria-pressed={only === n}
-                            className="iw-fchip"
+                            className={cx(kit, "iw-fchip")}
                             onClick={() => setOnly(n)}
                         >
                             {n ?? "All"}
@@ -224,9 +231,9 @@ function Week({
                     ))}
                 </div>
             ) : null}
-            <div className="iw-rows" role="tabpanel">
+            <div className={cx(kit, "iw-rows")} role="tabpanel">
                 {rows.length === 0 ? (
-                    <p className="iw-note">
+                    <p className={cx(kit, "iw-note")}>
                         {only
                             ? `No ${only.toLowerCase()} classes on ${dayParts(date).dn}. Try another day.`
                             : `No classes on ${dayParts(date).dn}. Try another day.`}
@@ -246,8 +253,11 @@ function Week({
                 )}
             </div>
             {said(content.weekLinkLabel) ? (
-                <div className="iw-week">
-                    <SiteLink href="/timetable" className="iw-ul iw-arrowlink">
+                <div className={cx(kit, "iw-week")}>
+                    <SiteLink
+                        href="/timetable"
+                        className={cx(kit, "iw-ul iw-arrowlink")}
+                    >
                         {content.weekLinkLabel}
                         <Arrow size={16} />
                     </SiteLink>
@@ -277,6 +287,7 @@ function Row({
     waitWord: string;
     paidWith?: string;
 }) {
+    const kit = useKit();
     const { t, ap } = clockParts(s.time);
     const full = s.placesLeft <= 0;
     const canWait = full && show.waitlist && s.capacity > 1;
@@ -284,13 +295,13 @@ function Row({
     const coach = show.trainer ? said(s.staffName) : null;
     const meta = `${s.durationMinutes} min`;
     const included = paidWith ? (
-        <span className="iw-tag">{paidWith}</span>
+        <span className={cx(kit, "iw-tag")}>{paidWith}</span>
     ) : null;
     const go = !bookHref ? null : full ? (
         canWait ? (
             <SiteLink
                 href={waitlistHref(bookHref, s)}
-                className="iw-btn iw-bo"
+                className={cx(kit, "iw-btn iw-bo")}
                 aria-label={`${waitWord}: ${s.serviceName}, ${t} ${ap}`}
             >
                 {waitWord}
@@ -299,7 +310,7 @@ function Row({
     ) : (
         <SiteLink
             href={sessionHref(bookHref, s)}
-            className="iw-btn iw-bv"
+            className={cx(kit, "iw-btn iw-bv")}
             aria-label={`${bookWord}: ${s.serviceName}, ${t} ${ap}`}
         >
             {bookWord}
@@ -307,25 +318,25 @@ function Row({
         </SiteLink>
     );
     return (
-        <div className="iw-row">
-            <div className="iw-rowtop">
-                <span className="d iw-t">
+        <div className={cx(kit, full ? "iw-row iw-full" : "iw-row")}>
+            <div className={cx(kit, "iw-rowtop")}>
+                <span className={cx(kit, "d iw-t")}>
                     {t}
                     <small>{ap}</small>
                 </span>
-                <div className="iw-what">
+                <div className={cx(kit, "iw-what")}>
                     <h3>{s.serviceName}</h3>
                     <span className="mk">{meta}</span>
                     {coach ? (
-                        <span className="iw-coach-phone">
+                        <span className={cx(kit, "iw-coach-phone")}>
                             <Face name={coach} />
                             Coach {coach}
                         </span>
                     ) : null}
-                    <span className="iw-desk-tag">{included}</span>
+                    <span className={cx(kit, "iw-desk-tag")}>{included}</span>
                 </div>
             </div>
-            <span className="iw-coach">
+            <span className={cx(kit, "iw-coach")}>
                 {coach ? (
                     <>
                         <Face name={coach} />
@@ -333,27 +344,27 @@ function Row({
                     </>
                 ) : null}
             </span>
-            <div className="iw-state">
+            <div className={cx(kit, "iw-state")}>
                 {full ? (
-                    <span className="iw-tag iw-tag-full">Full</span>
+                    <span className={cx(kit, "iw-tag iw-tag-full")}>Full</span>
                 ) : places ? (
-                    <span className="iw-places">{places.text}</span>
+                    <span className={cx(kit, "iw-places")}>{places.text}</span>
                 ) : (
                     <span />
                 )}
                 {canWait ? (
-                    <span className="iw-wait-line">
+                    <span className={cx(kit, "iw-wait-line")}>
                         We message you if a place opens.
                     </span>
                 ) : null}
-                <span className="iw-phone-only-tag">{included}</span>
+                <span className={cx(kit, "iw-phone-only-tag")}>{included}</span>
             </div>
             {canWait ? (
-                <span className="iw-phone-only">
+                <span className={cx(kit, "iw-phone-only")}>
                     Full · We message you if a place opens.
                 </span>
             ) : null}
-            <div className="iw-act">{go}</div>
+            <div className={cx(kit, "iw-act")}>{go}</div>
         </div>
     );
 }

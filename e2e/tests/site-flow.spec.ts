@@ -82,18 +82,18 @@ test("Flow draws its board's sections, and they answer", async ({ page }) => {
     const week = page.locator('section[aria-label="Timetable"]');
     const rows = week.locator(".fl-row");
     const first = await rows.first().innerText();
-    const days = week.getByRole("group", { name: "Day" }).getByRole("button");
+    const days = week.getByRole("tab");
     await days.nth(1).click();
-    await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(days.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(rows.first()).not.toHaveText(first);
     await days.first().click();
     await week
-        .getByRole("group", { name: "Class type" })
+        .getByRole("group", { name: "Filter by class" })
         .getByRole("button", { name: "Vinyasa" })
         .click();
     await expect(rows).toHaveCount(1);
     await expect(
-        rows.first().getByRole("link", { name: /^Book: Vinyasa Flow/ }),
+        rows.first().getByRole("link", { name: /^Book: Vinyasa/ }),
     ).toHaveAttribute("href", /\/book\?service=.*step=details/);
 
     // A teacher's photo opens large, and closes.

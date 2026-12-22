@@ -265,6 +265,14 @@ function gymLookPatches(
                 ...(sample.eyebrow ? { eyebrow: sample.eyebrow } : {}),
             }),
         },
+        {
+            page: "/",
+            type: "visitUs",
+            patch: (content) =>
+                sample.visitLine
+                    ? { ...content, extraLine: sample.visitLine }
+                    : content,
+        },
         ...["/", "/coaches"].map((page) => ({
             page,
             type: "person",
