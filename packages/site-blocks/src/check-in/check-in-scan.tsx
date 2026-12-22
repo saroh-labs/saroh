@@ -31,7 +31,8 @@ const HEADING =
     "font-site-heading text-site-fg text-[clamp(2.75rem,13vw,4.5rem)] leading-[0.95] font-bold tracking-tight uppercase [overflow-wrap:anywhere]";
 const MAX_TRIES = 3;
 
-export type MessageKind = "off" | "old" | "failed";
+/** `none`: `/in` opened with no poster key, as typed or bookmarked. */
+export type MessageKind = "off" | "old" | "none" | "failed";
 
 function timeIn(iso: string, zone: string): string {
     return timeWords(iso, zone);
@@ -76,7 +77,7 @@ function Frame({
     );
 }
 
-/** The screens that need no tap: an old or switched-off poster, or no connection. */
+/** The screens that need no tap: no poster, an old or switched-off one, or no connection. */
 export function CheckInMessage({
     kind,
     business,
@@ -90,6 +91,16 @@ export function CheckInMessage({
                 <p className="text-site-body">
                     {business || "This business"} isn&apos;t using QR check-in
                     right now.
+                </p>
+            </Frame>
+        );
+    }
+    if (kind === "none") {
+        return (
+            <Frame eyebrow="Check in" heading="Scan the poster at the desk">
+                <p className="text-site-body">
+                    Scan the poster at the desk to check in, or tell the desk
+                    your name.
                 </p>
             </Frame>
         );

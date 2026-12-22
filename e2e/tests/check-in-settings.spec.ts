@@ -1,7 +1,11 @@
-// @covers app:/bookings/check-in app:/bookings/check-in/members app:/bookings/today api:check-in
+// @covers app:/bookings/check-in app:/bookings/check-in/members app:/bookings/today api:check-in site:/in pkg:site-blocks
 import { expect, test } from "@playwright/test";
 
 import { openNorthwindAs } from "../fixtures/roles";
+import { urls } from "../playwright.config";
+
+const renderer = new URL(urls.RENDERER_URL);
+const SITE = `${renderer.protocol}//northwind.${renderer.host}`;
 
 /**
  * QR check-in (DEC-312, DEC-313), read only on Northwind: nothing is
@@ -65,5 +69,15 @@ test.describe("Check-in", () => {
             "page",
         );
         await expect(page.getByText(/ in · .* still to come/)).toBeVisible();
+    });
+
+    test("/in with no poster key asks for the desk's poster, not a new one", async ({
+        page,
+    }) => {
+        await page.goto(`${SITE}/in`);
+        await expect(
+            page.getByRole("heading", { name: "Scan the poster at the desk" }),
+        ).toBeVisible();
+        await expect(page.getByText("Old code")).toHaveCount(0);
     });
 });
