@@ -107,7 +107,7 @@ export function IronworksFirstClass({
                                 </li>
                             ))}
                         </ul>
-                        {content.button && content.button.href.trim() ? (
+                        {content.button?.href.trim() ? (
                             <div>
                                 <SiteLink
                                     href={content.button.href}
@@ -281,8 +281,8 @@ export function IronworksCoaches({
     const coaches = coachesOf(content);
     const [shown, setShown] = useState(0);
     if (coaches.length === 0) return null;
-    const on = coaches[Math.min(shown, coaches.length - 1)]!;
-    const first = coaches[0]!;
+    const on = coaches[Math.min(shown, coaches.length - 1)];
+    const first = coaches[0];
     return (
         <section className="iw iw-pad iw-coaches" aria-label="Coaches">
             <div className="iw-in">
@@ -423,8 +423,8 @@ export function IronworksMembers({
 }: {
     content: RenderedTestimonials;
 }) {
+    if (content.items.length === 0) return null;
     const [lead, ...rest] = content.items;
-    if (!lead) return null;
     return (
         <section className="iw iw-pad iw-members" aria-label="Members">
             <div className="iw-in">

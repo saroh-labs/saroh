@@ -418,7 +418,7 @@ ${PHONE}{
 .iw-hero .iw-hero-go{flex-direction:column;align-items:stretch;gap:10px}
 .iw-hero .iw-hero-go .iw-btn{width:100%;min-height:52px;padding:0 24px;font-size:15px}
 .iw-hero .iw-next{display:none}
-.iw-hero .iw-next-phone{display:flex;font:600 14px/1.3 var(--site-font-body);gap:8px;align-items:center;color:inherit;text-decoration:none}
+.iw-hero .iw-next-phone{display:flex;min-height:44px;font:600 14px/1.3 var(--site-font-body);gap:8px;align-items:center;color:inherit;text-decoration:none}
 .iw-strip{display:none}
 
 .iw-first .iw-grid{grid-template-columns:1fr;gap:24px}

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { EditableText } from "../../editable-text";
+import { cn } from "../../lib/utils";
 import { Tick, said } from "./parts";
 
 /**
@@ -65,7 +66,7 @@ export function IronworksPlans<P extends IwPlan>({
             : plans;
     return (
         <section
-            className={`iw iw-pad iw-plans${packsFollow ? "iw-has-packs" : ""}`}
+            className={cn("iw iw-pad iw-plans", packsFollow && "iw-has-packs")}
             aria-label="Memberships"
         >
             <div className="iw-in">
@@ -115,7 +116,10 @@ export function IronworksPlans<P extends IwPlan>({
                         return (
                             <li
                                 key={plan.id}
-                                className={`iw-pcard iw-card${hi ? "iw-hi" : ""}`}
+                                className={cn(
+                                    "iw-pcard iw-card",
+                                    hi && "iw-hi",
+                                )}
                             >
                                 <span className="lb">
                                     {hi
@@ -191,12 +195,15 @@ export function IronworksPacks<P extends IwPack>({
 }) {
     return (
         <section
-            className={`iw iw-pad iw-plans iw-packsec${alone ? "" : "iw-after-plans"}`}
+            className={cn(
+                "iw iw-pad iw-plans iw-packsec",
+                !alone && "iw-after-plans",
+            )}
             aria-label="Class packs"
         >
             <div className="iw-in">
                 {notes}
-                <div className={`iw-packs${alone ? "iw-packs-alone" : ""}`}>
+                <div className="iw-packs">
                     <div className="iw-packs-head">
                         <span className="d">{title}</span>
                         {line ? <span>{line}</span> : null}

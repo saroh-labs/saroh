@@ -73,7 +73,7 @@ export function ironworksSection(
     ctx: IronworksContext,
 ): ReactNode | undefined {
     const variant = (t: Parameters<typeof resolveVariant>[0]) =>
-        resolveVariant(t, content as never, "live");
+        resolveVariant(t, content, "live");
     switch (type) {
         case "hero": {
             const hero = content as RenderedHero;
