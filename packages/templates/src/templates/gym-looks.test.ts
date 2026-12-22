@@ -158,9 +158,7 @@ describe("the five gym templates (DEC-317)", () => {
                 content("cta").image?.src,
             ].filter(Boolean);
             const photos = GYM_LOOK_PHOTOS[id];
-            expect(srcs).toHaveLength(
-                (photos.hero ? 1 : 0) + 4 + photos.room.length + 1,
-            );
+            expect(srcs).toHaveLength(1 + 4 + photos.room.length + 1);
             for (const src of srcs) {
                 expect(src).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
             }
@@ -171,7 +169,7 @@ describe("the five gym templates (DEC-317)", () => {
 
     it("uses no photo twice, and credits every photographer", () => {
         const all = Object.values(GYM_LOOK_PHOTOS).flatMap((p) => [
-            ...(p.hero ? [p.hero] : []),
+            p.hero,
             ...p.coaches,
             ...p.room,
             p.closing,

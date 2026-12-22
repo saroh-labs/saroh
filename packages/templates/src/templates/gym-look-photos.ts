@@ -20,11 +20,13 @@ export interface GymLookPhoto {
     creditUrl: string;
     /** The photo's own Unsplash page. */
     page: string;
+    /** Where the crop centres, in percent (the board's object-position). */
+    focus?: { x: number; y: number };
 }
 
 export interface GymLookPhotos {
-    /** The full-bleed hero's photo; the Answer heroes draw none. */
-    hero?: GymLookPhoto;
+    /** The full-bleed hero's photo. */
+    hero: GymLookPhoto;
     /** One per coach placeholder, in order. */
     coaches: readonly [GymLookPhoto, GymLookPhoto, GymLookPhoto, GymLookPhoto];
     room: readonly GymLookPhoto[];
@@ -39,6 +41,7 @@ function photo(
     alt: string,
     creditName: string,
     username: string,
+    focus?: { x: number; y: number },
 ): GymLookPhoto {
     return {
         url: `https://images.unsplash.com/${id}?w=1600&q=80&auto=format&fit=crop`,
@@ -48,11 +51,21 @@ function photo(
         creditName,
         creditUrl: `https://unsplash.com/@${username}`,
         page: `https://unsplash.com/photos/${slug}`,
+        ...(focus ? { focus } : {}),
     };
 }
 
 export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
     ironworks: {
+        hero: photo(
+            "photo-1605296867304-46d5465a13f1",
+            "9dzWZQWZMdE",
+            1067,
+            "A lifter grips a loaded barbell, setting up a deadlift in a dark gym",
+            "Anastase Maragos",
+            "visualsbyroyalz",
+            { x: 50, y: 40 },
+        ),
         coaches: [
             photo(
                 "photo-1758875569256-f37c438cac65",
@@ -131,6 +144,15 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
         ),
     },
     ring: {
+        hero: photo(
+            "photo-1575747503976-5e6e96a13504",
+            "IMBFGamPqYE",
+            2347,
+            "A boxer in red hand wraps throws a punch, half lit in a dark gym",
+            "David Guliciuc",
+            "hypefilms",
+            { x: 50, y: 40 },
+        ),
         coaches: [
             photo(
                 "photo-1773289336887-4d25b287f0fe",
@@ -287,6 +309,15 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
         ),
     },
     pulse: {
+        hero: photo(
+            "photo-1761882651085-ee5135fef101",
+            "pMLaE6C76Ms",
+            2625,
+            "A dancer caught mid-jump, one knee up, against a bright white wall",
+            "Karsten Winegeart",
+            "_karsten",
+            { x: 50, y: 30 },
+        ),
         coaches: [
             photo(
                 "photo-1731325632687-51e90609e700",

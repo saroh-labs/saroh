@@ -67,7 +67,7 @@ function action(ctx: TemplateContext): { label: string; href: string } {
 
 /** One look's words, where the boards differ. */
 export interface GymLookWords {
-    hero: { heading: string; line: string; brief?: string };
+    hero: { heading: string; line: string; brief: string };
     firstClass: { heading: string; intro: string; steps: readonly string[] };
     classes: { heading: string; intro: string };
     timetable: { heading: string; intro: string };
@@ -88,7 +88,6 @@ interface GymLookSpec {
     name: string;
     description: string;
     sample: { name: string; host: string };
-    hero: "answer" | "fullBleed";
     /** The band behind the first class free, as its board draws it. */
     firstClassBand?: "inverse" | "accent";
     words: GymLookWords;
@@ -101,6 +100,7 @@ const image = (p: GymLookPhoto) => ({
     alt: p.alt,
     width: p.width,
     height: p.height,
+    ...(p.focus ? { focus: p.focus } : {}),
 });
 
 /** The coaches, as placeholders the owner writes over (never invented). */
@@ -189,7 +189,7 @@ function home(spec: GymLookSpec): TemplatePage {
             content: (ctx: TemplateContext) => {
                 const go = action(ctx);
                 return {
-                    variant: spec.hero,
+                    variant: "fullBleed",
                     heading: words.hero.heading,
                     subheading: starterLine(ctx) ?? words.hero.line,
                     cta: { ...go, style: "primary" },
@@ -201,14 +201,8 @@ function home(spec: GymLookSpec): TemplatePage {
                               },
                           }
                         : {}),
-                    ...(spec.hero === "answer"
-                        ? { panel: { kind: "today" }, answerRow: true }
-                        : {
-                              ...(photos.hero
-                                  ? { image: image(photos.hero) }
-                                  : {}),
-                              imageBrief: words.hero.brief,
-                          }),
+                    image: image(photos.hero),
+                    imageBrief: words.hero.brief,
                 };
             },
         },
@@ -469,12 +463,12 @@ export const ironworksTemplate = gymLookTemplate({
     description:
         "For a strength gym or lifting club: raw and loud, square and condensed, with the week's coached sessions, memberships, the coaches and the first class free.",
     sample: { name: "Ironworks Strength Club", host: "ironworks.saroh.app" },
-    hero: "answer",
     firstClassBand: "inverse",
     words: {
         hero: {
             heading: "Built under the bar.",
             line: "Coached strength training for every level, from your first deadlift to your first meet.",
+            brief: "A lifter setting up a heavy deadlift in a dark gym",
         },
         firstClass: {
             heading: "First class free.",
@@ -550,12 +544,12 @@ export const ringTemplate = gymLookTemplate({
     description:
         "For a boxing, kickboxing or martial arts gym: a fight card in red, with the week's classes, memberships, the coaches and the first round free.",
     sample: { name: "Southpaw Boxing Co.", host: "southpaw.saroh.app" },
-    hero: "answer",
     firstClassBand: "accent",
     words: {
         hero: {
             heading: "Hands up. Chin down.",
             line: "Classes for first-timers and fighters, with gloves and wraps lent for your first session.",
+            brief: "A boxer throwing a straight right in a dark gym",
         },
         firstClass: {
             heading: "First round is free.",
@@ -630,7 +624,6 @@ export const flowTemplate = gymLookTemplate({
     description:
         "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
     sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
-    hero: "fullBleed",
     words: {
         hero: {
             heading: "Come as you are. Leave lighter.",
@@ -709,12 +702,12 @@ export const pulseTemplate = gymLookTemplate({
     description:
         "For a dance, Zumba or HIIT studio: loud colour and heavy capitals, with the week's classes, memberships, the instructors and the first class free.",
     sample: { name: "Pulse Dance Studio", host: "pulsedance.saroh.app" },
-    hero: "answer",
     firstClassBand: "inverse",
     words: {
         hero: {
             heading: "Move to the beat.",
             line: "Classes all week on one big floor. Come as you are, leave out of breath and grinning.",
+            brief: "A dancer mid-jump in a bright white room",
         },
         firstClass: {
             heading: "Your first class is on us.",
@@ -788,7 +781,6 @@ export const clubTemplate = gymLookTemplate({
     description:
         "For a premium club or personal training studio: quiet luxury, a fine serif and plenty of room, with the timetable, memberships, the coaches and a first visit free.",
     sample: { name: "Northfield Club", host: "northfield.saroh.app" },
-    hero: "fullBleed",
     words: {
         hero: {
             heading: "Train well. Recover better.",
