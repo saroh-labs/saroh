@@ -455,6 +455,8 @@ const VISITOR_LINES = new Set([
     // Ironworks breaks its closing line where its board does.
     "Your first",
     "Your first visit is on us. Come and train, *then decide*.",
+    // Club's board sets the full stop in the italic.
+    "Your first visit is on us. Come and train, *then decide.*",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",
     "Your first class is free. Pick a time that suits you.",

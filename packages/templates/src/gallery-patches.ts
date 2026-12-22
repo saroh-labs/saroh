@@ -308,7 +308,12 @@ const CLUB_PATCHES: readonly GallerySectionPatch[] = [
         type: "features",
         patch: (content) => ({
             ...content,
-            items: (CLUB_SAMPLE.steps ?? []).map((title) => ({ title })),
+            items: Array.isArray(content.items)
+                ? content.items.map((item: object, i: number) => {
+                      const title = CLUB_SAMPLE.steps?.[i];
+                      return title ? { ...item, title } : item;
+                  })
+                : content.items,
         }),
     },
     ...["/", "/coaches"].map((page) => ({

@@ -15,8 +15,8 @@
  * The desk board is 1440 wide and the phone board 390: below 1024px the
  * phone's sizes and stacking apply. Motion is only under
  * `prefers-reduced-motion: no-preference` and never hides content: an
- * entrance moves (no fade, nothing waits for a scroll). The one thing not
- * shown at rest is a photo's hover label, which repeats its tile's link.
+ * entrance moves (no fade, nothing waits for a scroll). A photo's hover
+ * label, which repeats its tile's link, slides in from under its frame.
  */
 
 /** Written at the root, where `--site-*` are the palette's own. */
@@ -82,12 +82,12 @@ export function clubChrome(at: string): string {
                 margin-top: 0;
                 font: 500 10px/1 var(--site-font-body);
                 letter-spacing: 0.3em;
-                opacity: 0.85;
+                color: color-mix(in srgb, currentColor 85%, transparent);
             }
             ${h} nav a {
                 font-weight: 500 !important;
             }
-            ${h} [data-site-header-action] {
+            ${h} [data-site-header-action][data-site-header-action] {
                 height: auto;
                 min-height: 48px;
                 padding: 0 22px;
@@ -144,7 +144,7 @@ export function clubChrome(at: string): string {
             ${f} [data-site-footer-name] [data-site-wordmark-tag] {
                 font: 500 10px/1 var(--site-font-body);
                 letter-spacing: 0.3em;
-                opacity: 0.85;
+                color: color-mix(in srgb, currentColor 85%, transparent);
             }
             ${f} [data-site-footer-name] + p {
                 max-width: none;
@@ -203,14 +203,14 @@ const RULES = `
 .cl *,.cl *::before,.cl *::after{box-sizing:border-box}
 .cl :is(h1,h2,h3,p,ul,ol,blockquote,figure){margin:0;padding:0}
 .cl :is(ul,ol){list-style:none}
-.cl :is(h1,h2,h3){color:inherit;font-weight:400}
+.cl :is(h1,h2,h3){color:inherit;font-weight:400;text-wrap:wrap}
 .cl a{color:inherit;text-decoration:none}
 .cl.cl-s{padding:136px 72px}
 .cl .se{font-family:var(--site-font-heading);font-weight:400;letter-spacing:-.02em}
 .cl .cl-h2{font-family:var(--site-font-heading);font-weight:400;font-size:104px;line-height:.95;letter-spacing:-.025em;text-wrap:balance;white-space:pre-line}
 .cl .lb{font:500 11px/1.2 var(--site-font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
 .cl .ix{display:flex;align-items:center;gap:14px;font:500 11px/1.2 var(--site-font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
-.cl .ix::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+.cl .ix::after{content:"";flex:1;height:1px;background:color-mix(in srgb,currentColor 35%,transparent)}
 .cl .mut{color:var(--mut)}
 .cl .cl-ph{display:block;width:100%;height:100%;object-fit:cover}
 .cl svg{flex:none}
@@ -228,8 +228,8 @@ const RULES = `
 .cl .cl-zm{display:block;overflow:hidden;position:relative;background:var(--soft)}
 .cl .cl-rvl{position:absolute;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:8px;background:var(--cl-paper);color:var(--cl-ink);padding:12px 16px;font:500 12px/1.3 var(--site-font-body);letter-spacing:.16em;text-transform:uppercase}
 @media (hover:hover){
-.cl .cl-rvl{opacity:0}
-.cl .cl-tile:hover .cl-rvl,.cl .cl-tile:focus-visible .cl-rvl{opacity:1}
+.cl .cl-rvl{translate:0 calc(100% + 17px)}
+.cl .cl-tile:hover .cl-rvl,.cl .cl-tile:focus-visible .cl-rvl{translate:none}
 }
 .cl .cl-chips{display:flex;gap:22px}
 .cl .cl-chip{min-height:44px;padding:0 4px;background:none;border:0;border-radius:0;font:500 12px/1.3 var(--site-font-body);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;color:var(--mut)}
@@ -247,7 +247,7 @@ const RULES = `
 .cl-hero .cl-hero-img{position:absolute;inset:0;object-position:center 55%}
 .cl-hero .cl-wash{position:absolute;inset:0;background:linear-gradient(to top,${WASH(88)} 0%,${WASH(50)} 40%,${WASH(10)} 68%,${WASH(50)} 100%)}
 .cl-hero .cl-hero-body{position:absolute;left:72px;right:72px;bottom:64px;display:flex;flex-direction:column;gap:40px}
-.cl-hero .cl-hero-h{font-family:var(--site-font-heading);font-weight:400;font-size:200px;line-height:.86;letter-spacing:-.035em;white-space:pre-line;animation:none}
+.cl-hero .cl-hero-h{font-family:var(--site-font-heading);font-weight:400;font-size:200px;line-height:.86;letter-spacing:-.035em;white-space:pre-line}
 .cl-hero .cl-hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:48px;padding-top:28px;border-top:1px solid color-mix(in srgb,var(--cl-hero-fg) 35%,transparent)}
 .cl-hero .cl-hero-row>p{max-width:460px;font-size:18px;line-height:1.55}
 .cl-hero .cl-hero-go{display:flex;gap:12px;flex-wrap:wrap}
@@ -323,12 +323,12 @@ const RULES = `
 .cl-plans .cl-plabel{font:500 11px/1.3 var(--site-font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
 .cl-plans .cl-hi .cl-plabel{color:color-mix(in srgb,var(--fill-fg) 80%,var(--fill))}
 .cl-plans .cl-pcard h3{font-size:52px;line-height:1}
-.cl-plans .cl-pline{margin-top:8px;opacity:.85}
+.cl-plans .cl-pline{margin-top:8px;color:color-mix(in srgb,currentColor 85%,transparent)}
 .cl-plans .cl-price{font-size:56px;line-height:1}
 .cl-plans .cl-price>span{font:400 15px/1.3 var(--site-font-body);letter-spacing:0}
-.cl-plans .cl-gst{font-size:14px;margin-top:-12px;opacity:.85}
+.cl-plans .cl-gst{font-size:14px;margin-top:-12px;color:color-mix(in srgb,currentColor 85%,transparent)}
 .cl-plans .cl-ticks li{padding:12px 0;border-top:1px solid var(--rule);display:flex;gap:12px}
-.cl-plans .cl-ticks svg{color:var(--acc);margin-top:5px}
+.cl-plans .cl-ticks svg{color:var(--acc)}
 .cl-plans .cl-pcard>:is(a,button,span).cl-btn,.cl-plans .cl-pcard>:is(a,button,span).cl-btn2{margin-top:auto}
 .cl-plans .cl-hi .cl-btn2{background:var(--fill-fg);color:var(--fill);border-color:var(--fill-fg)}
 .cl-plans .cl-hi .cl-btn2:hover{background:var(--cl-bg);border-color:var(--cl-bg)}
@@ -458,15 +458,11 @@ const RULES = `
 .cl .cl-ul{transition:background-size .3s}
 .cl .cl-tile img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .cl .cl-tile:hover img{transform:scale(1.04)}
-.cl .cl-rvl{transition:opacity .25s,transform .25s}
+.cl .cl-rvl{transition:translate .25s}
 .cl-tt .cl-trow{transition:background-color .2s}
 .cl-plans .cl-pcard,.cl-visit .cl-map{transition:border-color .25s,background-color .25s}
 .cl-coaches .cl-cn .se{transition:color .25s}
 .cl-faq .cl-box svg{transition:rotate .3s cubic-bezier(.2,.7,.2,1)}
-}
-@media (hover:hover) and (prefers-reduced-motion: no-preference){
-.cl .cl-rvl{transform:translateY(8px)}
-.cl .cl-tile:hover .cl-rvl,.cl .cl-tile:focus-visible .cl-rvl{transform:none}
 }
 
 ${PHONE}{
@@ -484,6 +480,7 @@ ${PHONE}{
 
 .cl.cl-hero{height:780px}
 .cl-hero .cl-hero-img{object-position:62% 50%}
+.cl-hero .cl-wash{background:linear-gradient(to top,${WASH(88)} 0%,${WASH(54)} 40%,${WASH(10)} 68%,${WASH(50)} 100%)}
 .cl-hero .cl-hero-body{left:20px;right:20px;bottom:36px;gap:24px}
 .cl-hero .cl-hero-h{font-size:72px}
 .cl-hero .cl-hero-row{flex-direction:column;align-items:stretch;gap:22px;padding-top:0;border-top:0}
@@ -501,7 +498,7 @@ ${PHONE}{
 .cl-tt .cl-tt-head{gap:22px;margin:0 0 18px}
 .cl-tt .ix+.cl-tt-head{margin-top:28px}
 .cl-tt .cl-days{gap:14px;overflow-x:auto;margin:0 -20px;padding:0 20px;align-self:stretch}
-.cl-tt .cl-show{gap:16px;margin-bottom:18px}
+.cl-tt .cl-show{gap:16px;margin:0 -20px 18px;padding:0 20px 6px;flex-wrap:nowrap;overflow-x:auto}
 .cl-tt .cl-rowhead{display:none}
 .cl-tt .cl-trow{grid-template-columns:96px minmax(0,1fr);gap:4px 14px;align-items:start;padding:20px 12px;margin:0 -12px}
 .cl-tt .cl-t{font-size:40px}
@@ -529,7 +526,8 @@ ${PHONE}{
 .cl-plans.cl-after-plans{padding-top:40px}
 .cl-plans .cl-packs{display:block}
 .cl-plans .cl-packs-head{padding:20px 0 8px}
-.cl-plans .cl-pack{flex-direction:column;align-items:stretch;gap:12px;padding:20px 0;border-left:0;border-top:1px solid var(--rule)}
+.cl-plans .cl-pack{flex-direction:column;align-items:stretch;gap:12px;flex-wrap:nowrap;padding:20px 0;border-left:0;border-top:1px solid var(--rule)}
+.cl-plans .cl-pack>div:first-child{flex:none}
 .cl-plans .cl-pack-name{font-size:28px}
 
 .cl-coaches .cl-h2{margin:0 0 32px}

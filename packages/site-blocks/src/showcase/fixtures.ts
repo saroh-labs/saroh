@@ -75,6 +75,8 @@ export interface TemplateFixture {
     slots?: { startAt: string; endAt: string }[];
     posts?: PostFixture[];
     plans?: PublicPlan[];
+    /** A Plans section's rows of what each plan includes, by plan id. */
+    planIncludes?: { label: string; cells: { id: string }[] }[];
     packs?: PublicPack[];
     products?: ProductFixture[];
     /** The footer's line, in place of the template's line for the owner. */
@@ -864,6 +866,19 @@ const CLUB_PLANS: [
     ["club", "Club", "Every hour we are open", "6500.00", "18200.00"],
 ];
 
+/** The board's ticks under each plan: a row, and the plans it is in. */
+const CLUB_INCLUDES: [label: string, plans: string[]][] = [
+    ["Strength floors and classes", ["off-peak", "club"]],
+    ["All floors and every class", ["club-and-recovery"]],
+    ["Sauna and cold plunge, daily", ["club-and-recovery"]],
+    ["Book classes 3 days ahead", ["off-peak"]],
+    ["Book classes 5 days ahead", ["club"]],
+    ["Book classes 7 days ahead", ["club-and-recovery"]],
+    ["Two guest passes a year", ["off-peak"]],
+    ["Recovery suite on weekends", ["club"]],
+    ["Monthly session with a coach", ["club-and-recovery"]],
+];
+
 const clubBase = gymLook(
     "club",
     [
@@ -932,6 +947,13 @@ const club: TemplateFixture = {
             mostChosen: id === "club-and-recovery",
         })),
     ),
+    planIncludes: CLUB_INCLUDES.map(([label, plans]) => ({
+        label,
+        cells: plans.flatMap((id) => [
+            { id: `club-${id}` },
+            { id: `club-${id}-quarter` },
+        ]),
+    })),
     packs: (
         [
             ["ten", "Ten classes", "Any class, any day", 10, "CLASSES"],

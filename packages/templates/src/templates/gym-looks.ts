@@ -1042,8 +1042,11 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             numbers: readonly { value: string; title: string }[];
             quotes: readonly { quote: string; name: string; role: string }[];
             questions: readonly { question: string; answer: string }[];
-            /** Club's board: its first visit's points and its address. */
-            steps?: readonly string[];
+            /**
+             * Club's board: its first visit's points (null where the
+             * template's own stands) and its address.
+             */
+            steps?: readonly (string | null)[];
             visit?: { title: string; extraLine: string };
         }
     >
@@ -1333,7 +1336,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
         steps: [
             "A coach walks you round all three floors",
-            "Train a session or take any class",
+            null,
             "Sauna and cold plunge after, on us",
         ],
         visit: {

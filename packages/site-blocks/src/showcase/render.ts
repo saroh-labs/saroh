@@ -444,6 +444,11 @@ export function templateRender(
         if (s.type === "cta" && action && typeof content.href !== "string") {
             content.href = ctaHref(action, () => undefined);
         }
+        // What each plan includes is keyed by the business's own plans, so
+        // a sample's rows come with its plans (the fixture), not the template.
+        if (s.type === "plans" && fixture?.planIncludes && !business) {
+            content.includes = fixture.planIncludes;
+        }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
         const own = business

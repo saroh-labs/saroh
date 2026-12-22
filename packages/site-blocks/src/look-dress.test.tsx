@@ -179,9 +179,10 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
     const LEAST = 0.72;
 
     it.each(
-        GYM_LOOK_TEMPLATES.filter((t) => t.id !== "ironworks").map(
-            (t) => [t.id, t] as const,
-        ),
+        GYM_LOOK_TEMPLATES.filter(
+            // Their own openings and washes (`looks/*`), held in their tests.
+            (t) => t.id !== "ironworks" && t.id !== "club",
+        ).map((t) => [t.id, t] as const),
     )(
         "%s's hero ink over its wash, on a white or a black photo",
         (id, template) => {
