@@ -456,6 +456,9 @@ describe("what each person sees of the inbox (F14)", () => {
                 "whatsapp.attention",
                 // A rules request, only to who may approve it (#1138).
                 "hours.rule-request",
+                // A sign-in that matched several customers, only to who
+                // may merge them (DEC-319).
+                "customer.same-person",
             ],
         });
     });

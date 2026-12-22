@@ -621,7 +621,13 @@ export class SignInCodesService {
         return this.issue(
             site,
             (tx) =>
-                this.linking.linkOrCreate(tx, site.organizationId, email, now),
+                this.linking.linkOrCreate(
+                    tx,
+                    site.organizationId,
+                    email,
+                    now,
+                    addPhoneE164,
+                ),
             now,
             "This email",
             addPhoneE164,
@@ -686,12 +692,15 @@ export class SignInCodesService {
                         now,
                     );
                 }
-                return this.sessions.create(tx, {
+                const session = await this.sessions.create(tx, {
                     organizationId: site.organizationId,
                     siteId: site.siteId,
                     accountId: identity.account.id,
                     now,
                 });
+                return identity.found
+                    ? { ...session, found: identity.found }
+                    : session;
             });
         try {
             return await run();
