@@ -55,7 +55,7 @@ export function ServicePhotoCards({
                     <li
                         key={service.id}
                         className={cn(
-                            "bg-site-surface text-site-hero-fg relative isolate flex min-h-[420px] min-w-0 flex-col justify-end overflow-hidden lg:min-h-[560px]",
+                            "bg-site-surface text-site-hero-fg relative isolate flex min-h-[280px] min-w-0 flex-col justify-end overflow-hidden sm:min-h-[400px] lg:min-h-[560px]",
                             look
                                 ? "rounded-site-photo"
                                 : "rounded-[calc(var(--site-radius)*1.4)]",

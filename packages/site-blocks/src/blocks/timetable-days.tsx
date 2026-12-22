@@ -183,7 +183,7 @@ export function TimetableDays({
                     <div
                         role="group"
                         aria-label="Classes to show"
-                        className="mt-4 flex flex-wrap gap-2"
+                        className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 py-1 min-[700px]:flex-wrap min-[700px]:overflow-visible [&>*]:shrink-0"
                     >
                         <button
                             type="button"
@@ -310,8 +310,9 @@ function DayAction({
 }) {
     if (!show.bookHref) return null;
     const when = `${dayLabel(session.date, true)} at ${clockWords(session.time)}`;
+    // A phone's Book runs the row's width under it, as the boards draw it.
     const place =
-        "col-start-2 justify-self-start min-[700px]:col-start-auto min-[700px]:justify-self-end";
+        "col-span-2 w-full min-[700px]:col-span-1 min-[700px]:w-auto min-[700px]:justify-self-end";
     if (session.placesLeft <= 0) {
         if (!offersWaitlist(session, show)) return null;
         return (
