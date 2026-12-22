@@ -8,9 +8,10 @@ import { prisma } from "@saroh/database";
 
 import { BookingEventType } from "../bookings/booking-event-type";
 import { loadBookingRules } from "../bookings/booking-rules";
-import { FixedWindowRateLimiter } from "../bookings/rate-limiter";
 import { reminderSettings } from "../bookings/reminder-settings";
 import { assertNotDemo } from "../organizations/organization-lifecycle.gate";
+import type { WindowLimiter } from "../rate-limits/shared-window";
+import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { Ctx } from "./account-booking-rules";
 import type {
     AccountBookingRow,
@@ -49,6 +50,23 @@ export interface PublicBookingLink {
 const READS_PER_WINDOW = 30;
 const READ_WINDOW_MS = 60_000;
 
+/**
+ * Who a link's move or cancel counts against: the customer's site account
+ * when they have one, so the link and the account share one daily cap
+ * (review L5); else the contact.
+ */
+async function asChanger(ctx: Ctx): Promise<Ctx> {
+    const account = await prisma.customerAccount.findFirst({
+        where: {
+            organizationId: ctx.organizationId,
+            contactId: ctx.contactId,
+            status: { not: "REMOVED" },
+        },
+        select: { id: true },
+    });
+    return { ...ctx, accountId: account?.id ?? `contact:${ctx.contactId}` };
+}
+
 function notFound(): never {
     throw new NotFoundException("Booking not found");
 }
@@ -72,7 +90,9 @@ export class BookingLinkService {
     constructor(
         private readonly bookings: AccountBookingsService,
         @Optional()
-        private readonly limiter: FixedWindowRateLimiter = new FixedWindowRateLimiter(
+        // In Redis, so every replica shares one window (review L5).
+        private readonly limiter: WindowLimiter = new SharedRateLimiter(
+            "booking-link-read",
             READS_PER_WINDOW,
             READ_WINDOW_MS,
         ),
@@ -84,7 +104,7 @@ export class BookingLinkService {
         visitor: string | undefined,
         now: Date = new Date(),
     ): Promise<PublicBookingLink> {
-        this.limit(visitor);
+        await this.limit(visitor);
         const { ctx, booking } = await this.resolve(siteId, token);
         const [row, settings, rules, profile, org, cancel] = await Promise.all([
             this.bookings.one(ctx, booking.id, now),
@@ -139,7 +159,7 @@ export class BookingLinkService {
         token: string,
         visitor: string | undefined,
     ): Promise<AccountTimes> {
-        this.limit(visitor);
+        await this.limit(visitor);
         const { ctx, booking } = await this.resolve(siteId, token);
         return this.bookings.moveTimes(ctx, booking.id);
     }
@@ -152,10 +172,7 @@ export class BookingLinkService {
         const { ctx, booking } = await this.resolve(siteId, token);
         // A demo's customers change nothing (DEC-188).
         await assertNotDemo(ctx.organizationId);
-        await takeBookingChange(
-            { ...ctx, accountId: `link:${booking.id}` },
-            booking.id,
-        );
+        await takeBookingChange(await asChanger(ctx), booking.id);
         return this.bookings.move(ctx, booking.id, startAt);
     }
 
@@ -181,15 +198,12 @@ export class BookingLinkService {
                 );
             }
         }
-        await takeBookingChange(
-            { ...ctx, accountId: `link:${booking.id}` },
-            booking.id,
-        );
+        await takeBookingChange(await asChanger(ctx), booking.id);
         return this.bookings.cancel(ctx, booking.id);
     }
 
-    private limit(visitor: string | undefined): void {
-        if (!this.limiter.take(visitor ?? "unknown")) {
+    private async limit(visitor: string | undefined): Promise<void> {
+        if (!(await this.limiter.take(visitor ?? "unknown"))) {
             throw new HttpException(
                 "Too many requests for this link. Try again shortly.",
                 429,
