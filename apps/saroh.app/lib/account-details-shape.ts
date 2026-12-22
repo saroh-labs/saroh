@@ -120,7 +120,12 @@ export const coursesResult = (v: unknown): AccountCourse[] | null =>
     listOf(isCourse)(v) ? v : null;
 
 export function noticesResult(v: unknown): AccountNotices | null {
-    return isRecord(v) && isBoolean(v.email) ? { email: v.email } : null;
+    if (!isRecord(v) || !isBoolean(v.email)) return null;
+    return {
+        email: v.email,
+        // The check-in email's switch (DEC-321), when the API offers it.
+        ...(isBoolean(v.checkIn) ? { checkIn: v.checkIn } : {}),
+    };
 }
 
 // ---- "Ask to remove my data" (DEC-172, #1107) -------------------------------

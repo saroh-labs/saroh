@@ -270,12 +270,19 @@ export class UpdateDetailsDto {
 }
 
 /**
- * Whether the business may email the customer (DEC-142): their own EMAIL
- * consent, and nothing else. A real boolean, never a string.
+ * The customer's own email choices: whether the business may email them
+ * (DEC-142, their EMAIL consent), and whether they get the email after a
+ * check-in (DEC-321). Real booleans, never strings; only what is sent
+ * changes.
  */
 export class UpdateNoticesDto {
+    @IsOptional()
     @IsBoolean({ message: "Choose whether we may email you" })
-    email!: boolean;
+    email?: boolean;
+
+    @IsOptional()
+    @IsBoolean({ message: "Choose whether to get check-in emails" })
+    checkIn?: boolean;
 }
 
 /** Ask for a code at a new sign-in email. */

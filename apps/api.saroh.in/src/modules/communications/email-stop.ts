@@ -20,6 +20,21 @@ import { isNoticeKind } from "./notice-settings";
  * message), so it can't be guessed either.
  */
 
+/**
+ * What a customer can stop: every switchable kind, and the email after a
+ * check-in (DEC-321), which has no switch among the business's notices
+ * (Check-in settings choose it) but which the member can stop all the same.
+ */
+export const STOP_ONLY_KINDS = ["CHECK_IN"] as const;
+export type StopKind = NoticeKind | (typeof STOP_ONLY_KINDS)[number];
+
+export function isStopKind(value: unknown): value is StopKind {
+    return (
+        isNoticeKind(value) ||
+        (STOP_ONLY_KINDS as readonly unknown[]).includes(value)
+    );
+}
+
 /** Why a Message was not sent: the customer stopped this kind. */
 export const STOPPED = "STOPPED";
 
@@ -63,10 +78,10 @@ export function emailStopSecret(): string | null {
  */
 export function stopKindOf(
     template: string,
-    explicit?: NoticeKind | null,
-): NoticeKind | null {
+    explicit?: StopKind | null,
+): StopKind | null {
     if (explicit) return explicit;
-    let kind: NoticeKind | null = null;
+    let kind: StopKind | null = null;
     for (const g of EMAIL_GROUPS) {
         for (const row of g.rows) {
             if (!row.messages.some((m) => m.key === template)) continue;
@@ -85,7 +100,7 @@ function sign(secret: string, body: string): string {
 
 export function stopToken(
     secret: string,
-    p: { organizationId: string; messageId: string; kind: NoticeKind },
+    p: { organizationId: string; messageId: string; kind: StopKind },
 ): string {
     const body = `${p.organizationId}.${p.messageId}.${p.kind}`;
     return `${body}.${sign(secret, body)}`;
@@ -95,13 +110,13 @@ export function stopToken(
 export function readStopToken(
     secret: string,
     token: string,
-): { organizationId: string; messageId: string; kind: NoticeKind } | null {
+): { organizationId: string; messageId: string; kind: StopKind } | null {
     if (token.length > 300) return null;
     const parts = token.split(".");
     if (parts.length !== 4) return null;
     const [organizationId = "", messageId = "", kind = "", sig = ""] = parts;
     if (!ID.test(organizationId) || !ID.test(messageId)) return null;
-    if (!isNoticeKind(kind)) return null;
+    if (!isStopKind(kind)) return null;
     const want = Buffer.from(
         sign(secret, `${organizationId}.${messageId}.${kind}`),
     );
@@ -150,7 +165,7 @@ export async function stopped(
     db: Pick<Prisma.TransactionClient, "emailStop">,
     organizationId: string,
     address: string,
-    kind: NoticeKind,
+    kind: StopKind,
 ): Promise<boolean> {
     const row = await db.emailStop.findUnique({
         where: {

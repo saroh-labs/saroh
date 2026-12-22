@@ -993,6 +993,39 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
         expect(jobCreate).not.toHaveBeenCalled();
     });
 
+    it("a member who stopped check-in emails gets none, whatever the gym chose (DEC-321)", async () => {
+        const stopFind = prisma.emailStop.findUnique as jest.Mock;
+        stopFind.mockResolvedValue({ id: "stop_2" });
+        const res = await new CommunicationsService().queueTransactional(
+            tx,
+            "org_1",
+            { ...input(), template: "CHECK_IN", stopKind: "CHECK_IN" },
+        );
+        expect(res.status).toBe("SUPPRESSED");
+        expect(messageCreate.mock.calls[0][0].data).toMatchObject({
+            suppressReason: "STOPPED",
+        });
+        expect(stopFind.mock.calls[0][0].where).toEqual({
+            organizationId_address_kind: {
+                organizationId: "org_1",
+                address: "asha@example.com",
+                kind: "CHECK_IN",
+            },
+        });
+        expect(jobCreate).not.toHaveBeenCalled();
+
+        // Not stopped: it goes, with the stop link's kind in the job.
+        stopFind.mockResolvedValue(null);
+        await new CommunicationsService().queueTransactional(tx, "org_1", {
+            ...input(),
+            template: "CHECK_IN",
+            stopKind: "CHECK_IN",
+        });
+        expect(jobCreate.mock.calls[0][0].data.payload).toMatchObject({
+            stop: "CHECK_IN",
+        });
+    });
+
     it("a switchable send not stopped goes with its kind in the job; an always-on one asks nothing", async () => {
         const stopFind = prisma.emailStop.findUnique as jest.Mock;
         stopFind.mockResolvedValue(null);

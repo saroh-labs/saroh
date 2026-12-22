@@ -10,11 +10,11 @@ import { prisma, runInOrgContext } from "@saroh/database";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import { parseSiteStyle, siteStyleVariables } from "../sites/site-style";
+import type { StopKind } from "./email-stop";
 import { emailStopSecrets, readStopToken, stopAddress } from "./email-stop";
-import type { NoticeKind } from "./notice-settings";
 
 /** What a customer calls each switchable kind: "Stop ‹these› from ‹business›?" */
-export const STOP_WORDS: Record<NoticeKind, string> = {
+export const STOP_WORDS: Record<StopKind, string> = {
     RENEWAL_INVOICE: "renewal invoice emails",
     AUTOPAY_FAILED: "failed autopay emails",
     MEMBERSHIP: "membership emails",
@@ -28,6 +28,7 @@ export const STOP_WORDS: Record<NoticeKind, string> = {
     OVERDUE_REMINDERS: "overdue reminder emails",
     REMINDER_DAY_BEFORE: "reminder emails",
     REMINDER_SOON: "reminder emails",
+    CHECK_IN: "emails after a check-in",
 };
 
 /** What the stop page needs, and nothing more: never the address. */
@@ -141,7 +142,7 @@ export class EmailStopsService {
     /** The token checked, limited, and its message's address; 404 otherwise. */
     private async open(token: string): Promise<{
         organizationId: string;
-        kind: NoticeKind;
+        kind: StopKind;
         address: string;
     }> {
         const secrets = emailStopSecrets();

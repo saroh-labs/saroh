@@ -57,6 +57,7 @@ import {
 } from "./email-sender";
 import type { EmailSetup } from "./email-setup";
 import { readEmailSetup } from "./email-setup";
+import type { StopKind } from "./email-stop";
 import { stopKindOf, STOPPED, stopped } from "./email-stop";
 import type { MessageSendPayload } from "./message-send.handler";
 import {
@@ -64,7 +65,6 @@ import {
     MESSAGE_SEND_TYPE,
     openCommsCredentials,
 } from "./message-send.handler";
-import type { NoticeKind } from "./notice-settings";
 import { assertCommsKeysAccepted } from "./provider-keys";
 import type { CommsProviderFactory } from "./providers/provider.port";
 import {
@@ -151,7 +151,7 @@ export interface TransactionalSend {
      * (a renewal invoice, an overdue reminder): then the customer can stop
      * it (DEC-305). A template only ever behind a switch needs none here.
      */
-    stopKind?: NoticeKind | null;
+    stopKind?: StopKind | null;
     /**
      * False: no stop link in the footer (the business turned "Stop
      * reminder emails" off, DEC-314). A stop the customer made earlier
