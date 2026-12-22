@@ -12,6 +12,7 @@ import { backInStockNotice, backInStockWaitingNotice } from "./back-in-stock";
 import { batchOfferNotice } from "./batch-offer";
 import { bookingNotice } from "./booking";
 import { bookingReminderNotice } from "./booking-reminder";
+import { checkInNotice } from "./check-in";
 import { courseNotice } from "./course";
 import { enquiryReceivedNotice } from "./enquiry-received";
 import { membershipNotice } from "./membership";
@@ -55,6 +56,8 @@ export const NOTICES = {
     // Reminders before a booking (DEC-314).
     BOOKING_REMINDER: bookingReminderNotice,
     BOOKING_REMINDER_SOON: bookingReminderNotice,
+    // After a check-in, as the business chose (DEC-313).
+    CHECK_IN: checkInNotice,
     // Courses and classes (U17, #1148).
     COURSE_CANCELLED: courseNotice,
     COURSE_ENROLLED: courseNotice,

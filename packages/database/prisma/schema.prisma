@@ -11945,6 +11945,11 @@ model CheckInSettings {
   posterKey String
   look      Json   @default("{}")
 
+  // The evening email (ownerNotice DAILY) has told of every flagged visit
+  // up to this instant; null before the first. Moved under the row's lock,
+  // so a summary never lists a visit twice.
+  summaryThrough DateTime?
+
   updatedAt DateTime @updatedAt
 }
 
@@ -11972,6 +11977,10 @@ model Visit {
 
   // ENDED_MEMBERSHIP, or null, CHECKed.
   flag String?
+
+  // When the owner was emailed about this flagged visit (ownerNotice EACH):
+  // set before the email goes, so it goes once.
+  ownerToldAt DateTime?
 
   createdAt DateTime @default(now())
 

@@ -18,6 +18,7 @@ import {
     spanWords,
 } from "../../site-accounts/notices/booking-reminder";
 import { cancelMoneyWords } from "../../site-accounts/notices/cancel-money";
+import { endedWords } from "../../site-accounts/notices/check-in";
 import {
     courseMoneyWords,
     courseSpan,
@@ -70,6 +71,8 @@ const LABELS: Record<string, string> = {
     money: "What happens to the money",
     heldUntil: "Held until",
     batch: "Batch",
+    checkedInAt: "Checked in at",
+    endedLine: "What to do about an ended membership, when it has",
     reason: "Their reason, when given",
     course: "Course",
     span: "The sessions, in short",
@@ -304,6 +307,21 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             { label: "Held until", detail: "heldUntil" },
         ],
         button: { label: "Take your place before then" },
+    },
+    CHECK_IN: {
+        heading: [t("You're checked in")],
+        subject: [t("You're checked in at "), d("business")],
+        preview: [t("Checked in at "), d("checkedInAt"), t(".")],
+        sentence: [
+            t("You checked in at "),
+            d("business"),
+            t(" at "),
+            d("checkedInAt"),
+            t("."),
+            d("endedLine"),
+        ],
+        chips: [{ label: "Checked in at", detail: "checkedInAt" }],
+        button: { label: "See your visits" },
     },
     WAITLIST_CLASS_CANCELLED: {
         heading: [t("Your class is cancelled")],
@@ -845,6 +863,13 @@ function caseWords(vars: NoticeVars): Record<string, string> {
                 heldUntil: noticeWhen(w.heldUntil, w.timeZone),
             };
         }
+        case "CHECK_IN": {
+            const c = vars.checkIn;
+            return {
+                checkedInAt: timeWords(c.at, c.timeZone),
+                endedLine: endedWords(c.ended),
+            };
+        }
         case "BATCH_PLACE_OFFER": {
             const b = vars.batchOffer;
             return {
@@ -1104,6 +1129,18 @@ export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
         case "WAITLIST_OFFER":
         case "WAITLIST_CLASS_CANCELLED":
             return { kind, waitlist };
+        case "CHECK_IN":
+            return {
+                kind,
+                checkIn: {
+                    business,
+                    firstName,
+                    at: s.now,
+                    timeZone,
+                    ended: null,
+                    link: `${SITE}/account`,
+                },
+            };
         case "BATCH_PLACE_OFFER":
             return {
                 kind,

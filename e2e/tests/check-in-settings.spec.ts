@@ -34,6 +34,29 @@ test.describe("Check-in", () => {
             page.getByRole("dialog", { name: "A scan also marks the class" }),
         ).toBeVisible();
         await page.keyboard.press("Escape");
+        // Each message row opens its choices (VG2-Questions 4 and 5).
+        await page
+            .getByRole("button", { name: /Email to the member after check-in/ })
+            .click();
+        const email = page.getByRole("dialog", {
+            name: "Email to the member after check-in",
+        });
+        await expect(
+            email.getByText("Only when something is wrong"),
+        ).toBeVisible();
+        await expect(email.getByText("After every check-in")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page
+            .getByRole("button", {
+                name: /How you hear about an ended membership/,
+            })
+            .click();
+        const notice = page.getByRole("dialog", {
+            name: "How you hear about an ended membership",
+        });
+        await expect(notice.getByText("One email each evening")).toBeVisible();
+        await expect(notice.getByText("An email each time")).toBeVisible();
+        await page.keyboard.press("Escape");
     });
 
     test("a Member reads it, and can't change it", async ({ page }) => {
