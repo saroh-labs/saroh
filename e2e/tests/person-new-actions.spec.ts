@@ -79,8 +79,17 @@ test.describe("new order and new booking from the person", () => {
 
         await page.goto(`/contacts/${who.id}`);
         // A business that books says Book (DEC-316, FD-VG9-1A); one that
-        // also sells keeps New order beside it.
-        await expect(start(page, "New order").first()).toBeVisible();
+        // also sells keeps New order: beside it at the desk, in More on a
+        // phone, where the board draws four tiles.
+        if ((page.viewportSize()?.width ?? 1440) >= 640) {
+            await expect(start(page, "New order").first()).toBeVisible();
+        } else {
+            await page.getByRole("button", { name: /more/i }).first().click();
+            await expect(
+                page.getByRole("menuitem", { name: "New order" }),
+            ).toBeVisible();
+            await page.keyboard.press("Escape");
+        }
         await start(page, "Book").first().click();
         await expect(page).toHaveURL(
             new RegExp(`/bookings\\?new=1&contactId=${who.id}$`),
