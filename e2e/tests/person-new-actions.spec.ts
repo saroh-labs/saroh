@@ -84,7 +84,10 @@ test.describe("new order and new booking from the person", () => {
         if ((page.viewportSize()?.width ?? 1440) >= 640) {
             await expect(start(page, "New order").first()).toBeVisible();
         } else {
-            await page.getByRole("button", { name: /more/i }).first().click();
+            await page
+                .getByRole("main")
+                .getByRole("button", { name: "More actions" })
+                .click();
             await expect(
                 page.getByRole("menuitem", { name: "New order" }),
             ).toBeVisible();

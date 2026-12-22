@@ -116,9 +116,12 @@ test.describe("Check-in", () => {
         await expect(
             page.getByRole("link", { name: "New booking" }),
         ).toHaveAttribute("href", "/bookings?new=1");
-        // Today, Calendar and List stay one tap away.
+        // Today, Calendar and List stay one tap away, in Bookings' own row
+        // (the phone's tab bar has a Calendar of its own).
         await expect(
-            page.getByRole("link", { name: "Calendar" }),
+            page
+                .getByRole("navigation", { name: "Bookings" })
+                .getByRole("link", { name: "Calendar" }),
         ).toBeVisible();
         await page.goto("/bookings/check-in/members");
         await expect(

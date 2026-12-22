@@ -128,6 +128,9 @@ test.describe("the router's copy of a page", () => {
         await sheet.getByRole("button", { name: "Add note" }).click();
         const note = page.getByRole("article").filter({ hasText: text });
         await expect(note).toBeVisible();
+        // The Notes list is a sheet over the page; the rail is under it.
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog", { name: "Notes" })).toBeHidden();
 
         await railTo(page, "/calendar");
         await page.goBack();

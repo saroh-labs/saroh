@@ -328,7 +328,13 @@ test.describe("phone reflow: Customer Detail", () => {
         const who = await longContact(page, testInfo);
         await page.setViewportSize(WIDTHS[0]);
         await page.goto(`/customers/${who.id}`);
-        await page.getByRole("button", { name: "Edit details" }).click();
+        await page
+            .getByRole("main")
+            .getByRole("button", { name: "More actions" })
+            .click();
+        await page
+            .getByRole("menuitem", { name: "Edit details", exact: true })
+            .click();
         const sheet = page.getByRole("dialog", { name: "Edit details" });
         await expect(sheet.getByLabel("Email")).toHaveValue(who.email);
         // A long address line, typed: Save wakes up.
