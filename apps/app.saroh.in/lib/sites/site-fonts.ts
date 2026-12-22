@@ -664,6 +664,41 @@ const frauncesFlowExt = localFont({
     ],
 });
 
+/*
+ * Pulse's Bricolage (DEC-317, 23 Dec 2026): its board sets the display face
+ * with its optical size, so a class's name at 30px and a quote at 64px are
+ * drawn as the board draws them; Live's file (width and weight only) draws
+ * every size as the largest. Semibold to extrabold, as the board loads.
+ */
+const bricolagePulse = localFont({
+    src: "../../../../packages/site-blocks/fonts/bricolagegrotesque/BricolageGrotesque-opsz-wdth-wght-latin.woff2",
+    weight: "600 800",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: "Arial",
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+        },
+        { prop: "font-stretch", value: "75% 100%" },
+    ],
+});
+const bricolagePulseExt = localFont({
+    src: "../../../../packages/site-blocks/fonts/bricolagegrotesque/BricolageGrotesque-opsz-wdth-wght-latin-ext.woff2",
+    weight: "600 800",
+    display: "swap",
+    preload: false,
+    adjustFontFallback: false,
+    declarations: [
+        {
+            prop: "unicode-range",
+            value: "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
+        },
+        { prop: "font-stretch", value: "75% 100%" },
+    ],
+});
+
 /**
  * A face's family list: its latin family, its latin-ext family, then the
  * latin call's metric fallback (`'jost', 'jostExt', 'jost Fallback'`).
@@ -703,4 +738,5 @@ export const SITE_FACES: LoadedSiteFaces = {
     "ironworks:heading": withExt(archivoWide, archivoWideExt),
     "club:heading": withExt(instrumentSerif, instrumentSerifExt),
     "flow:heading": withExt(frauncesFlow, frauncesFlowExt),
+    "pulse:heading": withExt(bricolagePulse, bricolagePulseExt),
 };

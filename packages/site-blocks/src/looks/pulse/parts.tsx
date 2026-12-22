@@ -1,5 +1,6 @@
 "use client";
 
+import { StrokeSvg } from "../../lib/stroke-svg";
 import { cn } from "../../lib/utils";
 import type { IwPhoto } from "../ironworks/parts";
 import { IwImg } from "../ironworks/parts";
@@ -36,18 +37,26 @@ export function Duo({
     );
 }
 
-export const Bolt = () => (
-    <svg
-        width={26}
-        height={26}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-    >
+export const Bolt = ({ size = 26 }: { size?: number }) => (
+    <StrokeSvg size={size} width={2.4}>
         <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
-    </svg>
+    </StrokeSvg>
 );
+
+/** A clock time as the board sets it: the figures huge, am or pm small. */
+export function Time({
+    t,
+    ap,
+    className,
+}: {
+    t: string;
+    ap: string;
+    className?: string;
+}) {
+    return (
+        <span className={cn("d", className)}>
+            {t}
+            <small>{ap}</small>
+        </span>
+    );
+}

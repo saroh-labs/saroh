@@ -196,7 +196,7 @@ describe("the looks' pairs", () => {
         },
         pulse: {
             name: "Bricolage Grotesque Bold and Inter Tight",
-            heading: ["Bricolage Grotesque", [], undefined, ["wdth"]],
+            heading: ["Bricolage Grotesque", [], undefined, ["opsz", "wdth"]],
             body: ["Inter Tight", [], undefined, undefined],
         },
         club: {

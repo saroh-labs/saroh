@@ -329,12 +329,14 @@ export const FONT_PAIRS = [
         key: "pulse",
         name: "Bricolage Grotesque Bold and Inter Tight",
         look: true,
+        // Its own copy, with the optical size its board sets every size
+        // of the display face in (Live's file has width and weight only).
         heading: lookFace(
-            "live:heading",
+            "pulse:heading",
             "Bricolage Grotesque",
             SYSTEM_FONT_STACK,
             [],
-            { subsets: WITH_RUPEE, axes: ["wdth"] },
+            { subsets: WITH_RUPEE, axes: ["opsz", "wdth"] },
         ),
         body: face("Inter Tight", SYSTEM_FONT_STACK),
     },

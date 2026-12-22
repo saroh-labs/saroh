@@ -9,8 +9,13 @@ import { expect, test } from "@playwright/test";
  *
  * - every board section is drawn by its Pulse component, in the board's
  *   order, each on the board's own ground;
- * - the week answers: a day tab and a class pill change the rows, Book
- *   goes to the booking page on that class;
+ * - the week answers: the first tab is Today, a day tab and a style pill
+ *   change the rows, Book goes to the booking page on that class;
+ * - a batch offers Join and See dates, which opens its dates;
+ * - Visit says days that keep the same hours once, and the footer is the
+ *   board's (Studio, Hours, Say hi);
+ * - the strip of styles slides on its own, stops under the pointer and
+ *   stands still under reduced motion;
  * - a coach's card opens their portrait;
  * - a question opens, and the one open before it closes;
  * - nothing hides sideways, every control is a 44px target, and under
@@ -87,12 +92,50 @@ test("Pulse draws its board's sections, and they answer", async ({ page }) => {
     const first = await rows.first().innerText();
     await week.getByRole("tab").nth(1).click();
     await expect(rows.first()).not.toHaveText(first);
+    await expect(week.getByRole("tab").first()).toContainText("Today");
     await week.getByRole("tab").first().click();
-    await week.getByRole("button", { name: "Zumba Morning" }).click();
+    // The pills are the styles (DEC-318), not every class's name.
+    await expect(
+        week.getByRole("button", { name: "Zumba Morning" }),
+    ).toHaveCount(0);
+    await week.getByRole("button", { name: "Zumba", exact: true }).click();
     await expect(rows).toHaveCount(1);
     await expect(
         rows.first().getByRole("link", { name: /^Book: Zumba Morning/ }),
     ).toHaveAttribute("href", /\/book\?service=.*step=details/);
+
+    // A batch: Join, and See dates, which opens its dates and closes.
+    const batch = page.locator('section[aria-label="Batches"] .pz-bcard');
+    await expect(batch).toHaveCount(3);
+    await expect(batch.first().locator(".pz-btime small")).toHaveText("am");
+    await batch.first().getByRole("button", { name: "See dates" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+
+    // Visit: the week in runs, today's line marked; the board's footer.
+    const hours = page.locator('section[aria-label="Location and hours"] li');
+    await expect(hours).toHaveCount(3);
+    await expect(hours.first()).toContainText("Mon to Fri · Today");
+    await expect(hours.first()).toHaveAttribute("aria-current", "date");
+    const footer = page.locator("footer.pz-foot");
+    for (const head of ["Studio", "Hours", "Say hi"]) {
+        await expect(footer.getByText(head, { exact: true })).toBeVisible();
+    }
+    await expect(footer).toContainText("Pulse Dance Studio");
+
+    // The strip of styles slides, and stops under the pointer.
+    const run = page.locator(".pz-strip .pz-strip-run").first();
+    const playing = () =>
+        run.evaluate((el) => getComputedStyle(el).animationPlayState);
+    expect(await playing()).toBe("running");
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+        await page.locator(".pz-strip").hover();
+        expect(await playing()).toBe("paused");
+    }
+    await expect(
+        page.locator('.pz-strip .pz-strip-run[aria-hidden="true"] a'),
+    ).toHaveCount(0);
 
     // A coach's card opens their portrait, and it closes.
     const coaches = page.locator('section[aria-label="Coaches"]');
@@ -139,4 +182,10 @@ test("Pulse draws its board's sections, and they answer", async ({ page }) => {
     expect(await h1.evaluate((el) => getComputedStyle(el).animationName)).toBe(
         "none",
     );
+    expect(
+        await page
+            .locator(".pz-strip .pz-strip-run")
+            .first()
+            .evaluate((el) => getComputedStyle(el).animationName),
+    ).toBe("none");
 });

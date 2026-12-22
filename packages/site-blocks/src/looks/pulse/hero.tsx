@@ -50,7 +50,25 @@ export function PulseHero(props: LookHeroProps) {
                         </span>
                     </NextLink>
                 ) : null}
-                <HeroBody {...props} next={next} nextHref={nextHref} />
+                <HeroBody
+                    {...props}
+                    next={next}
+                    nextHref={nextHref}
+                    // The board's phone tag: the bolt, and the class in short.
+                    nextTag={
+                        next ? (
+                            <NextLink href={nextHref} className="pz-next-phone">
+                                <Bolt size={14} />
+                                {`Next: ${next.serviceName} ${clockWords(next.time)}${
+                                    next.placesLeft !== null &&
+                                    next.placesLeft > 0
+                                        ? ` · ${next.placesLeft} ${next.placesLeft === 1 ? "place" : "places"}`
+                                        : ""
+                                }`}
+                            </NextLink>
+                        ) : null
+                    }
+                />
             </section>
             {props.stripIds ? <Strip {...props} ids={props.stripIds} /> : null}
         </>

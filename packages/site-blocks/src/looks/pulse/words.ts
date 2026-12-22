@@ -7,4 +7,8 @@ import { WORDS } from "../words";
  */
 export const PULSE_WORDS: LookWords = {
     ...WORDS,
+    // The raised plan's tag, in the board's two words.
+    mostChosen: "Most picked",
+    // The phone's bar is the one button.
+    barAction: "Book a class",
 };

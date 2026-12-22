@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { PageSections } from "../../section-renderer";
 import { templateRender } from "../../showcase/render";
+import { PulseFooter } from "./footer";
 import { pulseSection } from "./index";
 import { PULSE_CSS } from "./styles";
 
@@ -62,11 +63,47 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen raised) and the pack.
         expect(html).toContain("Morning HIIT");
-        expect(html).toContain("Most members pick this");
+        // The business's own pick (DEC-318), tagged in the board's words.
+        expect(html).toContain("Most picked");
         expect(html).toContain("Bring a friend once a month");
         expect(html).toContain("10-class pack");
         // The next class to book, from the day's read.
         expect(html).toContain("Hip-hop Choreo · 7:30 pm");
+    });
+
+    it("draws the week as its board does (DEC-318's fields in it)", () => {
+        // The render's day is the first tab, said as the board says it.
+        expect(html).toMatch(/aria-selected="true"[^>]*>Today</);
+        // The filter is the disciplines, not every class's name.
+        expect(html).toContain("All styles");
+        expect(html).toMatch(/aria-pressed="false"[^>]*>Dance</);
+        expect(html).not.toMatch(/aria-pressed="false"[^>]*>HIIT Burn</);
+        // A coach by name alone, the class's level after its length.
+        expect(html).toContain("Kabir Shah · 45 min");
+        expect(html).toContain('<span class="pz-level">All levels</span>');
+        // The last few places are marked for the pink.
+        expect(html).toMatch(/class="pz-places pz-low">3 places left/);
+        expect(html).toMatch(/class="pz-places">6 places left/);
+    });
+
+    it("lays out batches, the pack, Visit and the closing as its board", () => {
+        // A batch: the time in two sizes, who it is with, both actions.
+        expect(html).toMatch(/pz-btime">6:30<small>am<\/small>/);
+        expect(html).toContain("With Kabir Shah · 45 min");
+        expect(html.match(/>See dates</g)).toHaveLength(3);
+        // The pack says what it is for, under one label.
+        expect(html).toContain('<p class="lb">Class pack</p>');
+        expect(html).toContain("Share it with a friend.");
+        // Visit: days that keep the same hours said once, today's marked.
+        expect(html).toContain("Mon to Fri · Today");
+        expect(html).toContain("6:00 am to 10:00 pm");
+        expect(html).toContain(">Saturday<");
+        expect(html).toContain("Open in Maps");
+        // The closing: its line, and the one button.
+        expect(html).toContain(
+            "Your first class is free. Pick a time that suits you.",
+        );
+        expect(html).not.toContain("Ask us on WhatsApp");
     });
 
     it("keeps the board's line breaks and its outlined words", () => {
@@ -212,5 +249,51 @@ describe("Pulse's motion and contrast (DEC-317)", () => {
             4.5,
         );
         expect(PULSE_CSS).toContain("var(--pz-ink) 55%,transparent) 48%");
+    });
+});
+
+describe("Pulse's footer (board 16)", () => {
+    const render = templateRender("pulse", "pulse", "/");
+    const html = renderToStaticMarkup(
+        <PulseFooter
+            name="Pulse Dance Studio"
+            line="Dance, Zumba and HIIT."
+            block={null}
+            contact={render?.contact ?? null}
+            session={null}
+            basePath=""
+            navigation={[
+                { label: "Classes", href: "/#classes" },
+                { label: "Visit", href: "/#visit" },
+            ]}
+            policies={[{ label: "Privacy", href: "/privacy" }]}
+            action={null}
+            now={new Date("2026-10-13T05:00:00.000Z")}
+            closing={<span>Made with Saroh</span>}
+            cookieChoices={false}
+            owner={<span>Sold by Sample Pvt Ltd</span>}
+        />,
+    );
+
+    it("keeps what every footer keeps", () => {
+        expect(html).toContain("data-site-footer");
+        expect(html).toContain('id="site-visit"');
+        expect(html).toContain("Made with Saroh");
+        expect(html).toContain("Sold by Sample Pvt Ltd");
+        expect(html).toContain('href="/privacy"');
+    });
+
+    it("draws the board's columns from the business's own facts", () => {
+        // The name broken after its first word, then the year.
+        expect(html).toContain("<span>Pulse</span> Dance Studio");
+        expect(html).toContain("© 2026 Pulse Dance Studio");
+        // Studio is the menu, less the entry that lands on this footer.
+        expect(html).toContain('href="/#classes"');
+        expect(html).not.toContain('href="/#visit"');
+        // Hours said once for days that keep them; email, phone, marks.
+        expect(html).toContain("Mon to Fri <span>6 am to 10 pm</span>");
+        expect(html).toContain("mailto:hello@example.com");
+        expect(html).toContain('data-social="instagram"');
+        expect(html).not.toContain('data-social="whatsapp"');
     });
 });
