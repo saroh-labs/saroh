@@ -99,7 +99,7 @@ test.describe("Check-in", () => {
     }) => {
         await page.goto(`${SITE}/in`);
         await expect(
-            page.getByRole("heading", { name: "Scan the poster at the desk" }),
+            page.getByRole("heading", { name: "Scan the poster by the desk" }),
         ).toBeVisible();
         await expect(page.getByText("Old code")).toHaveCount(0);
     });

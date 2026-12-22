@@ -7,7 +7,7 @@
  *     node apps/api.saroh.in/dist/cli/customer-links.cli.js --apply
  *
  * Run it once per environment after the migration that adds
- * `CustomerIdentityLink.matchedOn` (20270322120000_customer_link_match), in
+ * `CustomerIdentityLink.matchedOn` (20270325090500_customer_link_match), in
  * a one-off container from the API's image with the API's DATABASE_URL,
  * never inside the serving API (DEV_LEARNINGS 20 Oct 2026). Dry run first,
  * then --apply. Safe to run again: a second --apply links nothing new.

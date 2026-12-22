@@ -97,9 +97,9 @@ export function CheckInMessage({
     }
     if (kind === "none") {
         return (
-            <Frame eyebrow="Check in" heading="Scan the poster at the desk">
+            <Frame eyebrow="Check in" heading="Scan the poster by the desk">
                 <p className="text-site-body">
-                    Scan the poster at the desk to check in, or tell the desk
+                    Scan the poster by the desk to check in, or tell the desk
                     your name.
                 </p>
             </Frame>

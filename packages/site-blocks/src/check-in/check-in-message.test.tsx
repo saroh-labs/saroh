@@ -8,7 +8,7 @@ describe("CheckInMessage", () => {
         const html = renderToStaticMarkup(
             <CheckInMessage kind="none" business="Iron Yard" />,
         );
-        expect(html).toContain("Scan the poster at the desk");
+        expect(html).toContain("Scan the poster by the desk");
         expect(html).not.toContain("Old code");
     });
 
