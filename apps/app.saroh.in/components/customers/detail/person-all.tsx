@@ -16,10 +16,14 @@ import {
     Banknote,
     CalendarDays,
     Check,
+    ChevronRight,
     MessageCircle,
     Plus,
+    ReceiptText,
+    Repeat,
     ShoppingBag,
     StickyNote,
+    Ticket,
 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useState } from "react";
@@ -27,6 +31,7 @@ import { useEffect, useState } from "react";
 import { CheckSomeoneIn } from "@/components/bookings/check-in/check-someone-in";
 import { VisitsCard } from "@/components/bookings/check-in/visits-card";
 import { RecordPaymentSheet } from "@/components/invoices/payments/record-payment-sheet";
+import { QuickLook } from "@/components/shared/forms/quick-look";
 import { StatusBadge } from "@/components/shared/lists/status-badge";
 import { runAction } from "@/lib/api/run-action";
 import { useContactVisits } from "@/lib/check-in/use-check-in";
@@ -42,6 +47,8 @@ import {
     SEE_ALL,
     chipsFor,
 } from "@/lib/customer-workspace/person-chips";
+import type { GlanceKey } from "@/lib/customer-workspace/person-glance";
+import { glanceRows, subWord } from "@/lib/customer-workspace/person-glance";
 import type { VisitsRead } from "@/lib/customer-workspace/person-strip";
 import { stripFor, stripMissing } from "@/lib/customer-workspace/person-strip";
 import type { Tab } from "@/lib/customer-workspace/view";
@@ -539,10 +546,15 @@ function SidePanel({
         subs.at(0) ??
         null;
     const packs = (d.packs?.rows ?? []).filter((p) => p.standing === "ACTIVE");
+    const [open, setOpen] = useState<GlanceKey | null>(null);
 
-    return (
-        <>
-            {d.bookings !== undefined ? (
+    // Each card once; on the desk they stand in the column, on a phone each
+    // is a glance row that opens it in a sheet (FD-VG9-3A-Side).
+    const cards = new Map<GlanceKey, { title: string; node: ReactNode }>();
+    if (d.bookings !== undefined) {
+        cards.set("next", {
+            title: "Coming up",
+            node: (
                 <section aria-label="Coming up" className={CARD}>
                     <CardHead title="Coming up">
                         {acts.bookHref ? (
@@ -583,47 +595,167 @@ function SidePanel({
                         <EmptyState size="inline" title="Nothing booked" />
                     )}
                 </section>
+            ),
+        });
+    }
+    if (d.subscriptions) {
+        cards.set("sub", {
+            title: sub ? sub.plan.name : "Membership",
+            node: sub ? (
+                <MembershipCard
+                    sub={sub}
+                    d={d}
+                    canSubs={acts.canSubs}
+                    canPay={acts.canPay}
+                />
+            ) : (
+                <section aria-label="Membership" className={CARD}>
+                    <CardHead title="No membership" />
+                    {acts.sellMembership}
+                </section>
+            ),
+        });
+    }
+    for (const p of packs) {
+        cards.set(`pack:${p.id}`, {
+            title: p.pack.name,
+            node: <PackCard p={p} zone={zone} onSell={acts.onSellPack} />,
+        });
+    }
+    // Nothing due: no card at all, never "All paid".
+    if (due.length) {
+        cards.set("due", {
+            title: "Unpaid",
+            node: <UnpaidCard due={due} d={d} canPay={acts.canPay} now={now} />,
+        });
+    }
+    const rows = glanceRows(
+        d,
+        {
+            next:
+                d.bookings === undefined
+                    ? undefined
+                    : head.isPending
+                      ? "loading"
+                      : head.isError
+                        ? "failed"
+                        : next,
+            sub,
+            packs,
+            due,
+        },
+        now,
+    );
+    // The desk's order: Coming up, Unpaid, the membership, packs.
+    const deskOrder: GlanceKey[] = [
+        "next",
+        "due",
+        "sub",
+        ...packs.map((p) => `pack:${p.id}` as const),
+    ];
+    const shown = open ? cards.get(open) : undefined;
+
+    return (
+        <>
+            {rows.length ? (
+                <ul
+                    aria-label="At a glance"
+                    className="divide-y divide-border rounded-xl border border-border bg-card lg:hidden"
+                >
+                    {rows.map((r) => (
+                        <li key={r.key}>
+                            <button
+                                type="button"
+                                onClick={() => setOpen(r.key)}
+                                className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-fast hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-accent-active"
+                            >
+                                <span
+                                    aria-hidden
+                                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted"
+                                >
+                                    <GlanceIcon k={r.key} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span
+                                        data-ph-mask=""
+                                        className="block text-[13.5px] font-medium [overflow-wrap:anywhere]"
+                                    >
+                                        {r.title}
+                                    </span>
+                                    {r.sub ? (
+                                        <span
+                                            data-ph-mask=""
+                                            className="mt-0.5 block text-[12.5px] text-muted-foreground"
+                                        >
+                                            {r.sub}
+                                        </span>
+                                    ) : null}
+                                </span>
+                                {r.badge ? (
+                                    <StatusBadge
+                                        tone="warning"
+                                        data-ph-unmask=""
+                                    >
+                                        {r.badge}
+                                    </StatusBadge>
+                                ) : null}
+                                <ChevronRight
+                                    aria-hidden
+                                    className="size-4 shrink-0 text-muted-foreground"
+                                />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
             ) : null}
-            {/* Nothing due: no card at all, never "All paid". */}
-            {due.length ? (
-                <UnpaidCard due={due} d={d} canPay={acts.canPay} now={now} />
-            ) : d.invoices === null ? (
+            {deskOrder.map((k) => {
+                const c = cards.get(k);
+                return c ? (
+                    <div key={k} className="hidden lg:block">
+                        {c.node}
+                    </div>
+                ) : null;
+            })}
+            {/* A read that failed says so on both, with no row to open. */}
+            {d.invoices === null ? (
                 <section className={CARD}>
                     <Retry what="Invoices" />
                 </section>
             ) : null}
-            {d.subscriptions !== undefined ? (
-                sub ? (
-                    <MembershipCard
-                        sub={sub}
-                        d={d}
-                        canSubs={acts.canSubs}
-                        canPay={acts.canPay}
-                    />
-                ) : d.subscriptions === null ? (
-                    <section className={CARD}>
-                        <Retry what="The membership" />
-                    </section>
-                ) : (
-                    <section aria-label="Membership" className={CARD}>
-                        <CardHead title="No membership" />
-                        {acts.sellMembership}
-                    </section>
-                )
+            {d.subscriptions === null ? (
+                <section className={CARD}>
+                    <Retry what="The membership" />
+                </section>
             ) : null}
-            {packs.map((p) => (
-                <PackCard
-                    key={p.id}
-                    p={p}
-                    zone={zone}
-                    onSell={acts.onSellPack}
-                />
-            ))}
             {visitsOn ? (
                 <VisitsCard contactId={d.contact.id} zone={zone} />
             ) : null}
+            <QuickLook
+                open={shown !== undefined}
+                onOpenChange={(o) => {
+                    if (!o) setOpen(null);
+                }}
+                side="bottom"
+                title={shown?.title ?? ""}
+                description={shown?.title ?? ""}
+            >
+                {shown?.node}
+            </QuickLook>
         </>
     );
+}
+
+/** The row's icon, as the panel's cards and the feed draw each kind. */
+function GlanceIcon({ k }: { k: GlanceKey }) {
+    const Icon =
+        k === "next"
+            ? CalendarDays
+            : k === "sub"
+              ? Repeat
+              : k === "due"
+                ? ReceiptText
+                : Ticket;
+    return <Icon className="size-4" />;
 }
 
 function CardHead({
@@ -745,13 +877,6 @@ function UnpaidCard({
     );
 }
 
-const SUB_WORD: Record<string, [string, "success" | "neutral" | "warning"]> = {
-    ACTIVE: ["Active", "success"],
-    PAUSED: ["Paused", "neutral"],
-    PAST_DUE: ["Payment due", "warning"],
-    CANCELLED: ["Ended", "neutral"],
-};
-
 function MembershipCard({
     sub,
     d,
@@ -778,9 +903,7 @@ function MembershipCard({
         d.stats.classesLeft?.allowance?.subscriptionId === sub.id
             ? d.stats.classesLeft.allowance
             : null;
-    const [word, tone] = sub.cancelAtPeriodEnd
-        ? (["Ending", "warning"] as const)
-        : (SUB_WORD[sub.status] ?? [sub.status, "neutral" as const]);
+    const [word, tone] = subWord(sub);
     const money = d.money
         ? formatMoneyMajor(sub.pay ?? sub.price, sub.currency)
         : "amount hidden";

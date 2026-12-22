@@ -164,6 +164,8 @@ export const RAW_ALLOWED = {
     "components/customers/more-actions/merge-search.tsx": ["button"],
     // button: a control styled by its screen's own helper
     "components/customers/detail/overview.tsx": ["button"],
+    // button: a glance row on the phone (Next, the membership, a pack, Unpaid), pressed to open its card (DEC-316, FD-VG9-3A)
+    "components/customers/detail/person-all.tsx": ["button"],
     // button: a row or card that is one button
     "components/home/dashboard/first-run-jobs.tsx": ["button"],
     // button: Home's + on a phone, the 56px square floating over the tab bar

@@ -23,6 +23,9 @@ export const PANEL_CHIPS = ["lead", "enq", "crs", "rev"] as const;
 export type PanelChip = (typeof PANEL_CHIPS)[number];
 export type ChipKey = "all" | TimelineKind | PanelChip;
 
+/** The chips that say how many (FD-VG9-2A-Feed: Visits 64; a shop's Orders 6). */
+const COUNTED = new Set<TimelineKind>(["visits", "orders"]);
+
 /** The old tabs whose full list opens in a sheet over the page. */
 export type SheetKey = Extract<
     TabKey,
@@ -109,7 +112,8 @@ export function chipsFor(
             out.push({
                 key: kind,
                 label: KIND_LABELS[kind],
-                count: n === 0 ? null : n,
+                // A count only where the board draws one (Visits 64, Orders 6).
+                count: n !== 0 && COUNTED.has(kind) ? n : null,
             });
         }
     }
@@ -119,7 +123,7 @@ export function chipsFor(
             out.push({
                 key,
                 label: tab.label,
-                count: tab.count === 0 ? null : tab.count,
+                count: null,
             });
         }
     }

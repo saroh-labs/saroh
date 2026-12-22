@@ -46,11 +46,11 @@ describe("old ?tab= links", () => {
 });
 
 describe("the chips", () => {
-    it("show the kinds she has, then lists not known to be empty", () => {
+    it("show the kinds she has, then lists not known to be empty; counts on Visits and Orders only", () => {
         const chips = chipsFor(
             [
                 { kind: "visits", count: 64 },
-                { kind: "orders", count: 0 },
+                { kind: "orders", count: 6 },
                 { kind: "notes", count: 2 },
             ],
             tabs,
@@ -59,8 +59,9 @@ describe("the chips", () => {
         expect(chips.map((c) => `${c.label}${c.count ?? ""}`)).toEqual([
             "All",
             "Visits64",
-            "Notes2",
-            "Leads2",
+            "Orders6",
+            "Notes",
+            "Leads",
         ]);
     });
     it("fall back to the old tabs' kinds while counts aren't read", () => {
