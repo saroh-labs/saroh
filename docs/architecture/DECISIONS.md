@@ -4013,3 +4013,4 @@ yearly offer price
 - Five looks (Ironworks, Ring, Flow, Pulse, Club) built as site templates on the existing site blocks and APIs, never Saroh's brand.
 - These looks may use hover states and entrance motion beyond DEC-172's single fade; all motion stops under prefers-reduced-motion and never delays content or input.
 - Photos need a confirmed licence before a look ships.
+- Photos (owner, 22 Dec 2026: "we should get the photos from unsplash for free"): each look's photo slots start with free-licence Unsplash photos (never Unsplash+), hot-linked and credited to their photographers in `packages/templates/src/templates/gym-look-photos.ts`; each slot keeps its brief as the editor's hint. For these looks this replaces DEC-295's "a live site draws nothing until the owner adds a picture".
