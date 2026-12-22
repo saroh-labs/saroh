@@ -366,6 +366,29 @@ export class SubscriptionsController {
         return this.subscriptions.keep(ctx, id);
     }
 
+    /** What Renew now would do: the plan, the period and the amount. */
+    @Get(":subscriptionId/renew")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    renewQuote(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("subscriptionId") id: string,
+    ) {
+        return this.subscriptions.renewQuote(ctx, id);
+    }
+
+    /** Renew now: invoice the next period, or start an ended one again. */
+    @Post(":subscriptionId/renew")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    @HttpCode(200)
+    renew(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("subscriptionId") id: string,
+    ) {
+        return this.subscriptions.renewNow(ctx, id);
+    }
+
     /** Set or stop the collection schedule (weekday and what is collected). */
     @Patch(":subscriptionId/collection")
     @RequireModule("PAYMENTS")

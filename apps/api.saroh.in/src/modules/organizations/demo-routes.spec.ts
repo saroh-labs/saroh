@@ -73,6 +73,7 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/batches/:id/join": SESSION,
     "POST public/site-accounts/batches/:id/waitlist": SESSION,
     "POST public/site-accounts/batches/:id/leave": SESSION,
+    "POST public/site-accounts/batches/:id/take": SESSION,
     "POST public/services/holds/:token/release": {
         exempt: "frees a held time; a demo takes no booking, so holds none",
     },
@@ -100,6 +101,7 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/me/plan/:ref/cancel": SESSION,
     "POST public/site-accounts/me/plan/:ref/pause": SESSION,
     "POST public/site-accounts/me/plan/:ref/pay": SESSION,
+    "POST public/site-accounts/me/plan/:ref/renew": SESSION,
     "POST public/site-accounts/me/plan/:ref/resume": SESSION,
     "POST public/site-accounts/me/packs/:ref/buy": SESSION,
     "POST public/site-accounts/me/autopay/plans/:ref": SESSION,

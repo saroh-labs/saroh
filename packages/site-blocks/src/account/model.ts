@@ -199,6 +199,8 @@ export interface AccountSubscription extends AccountPlan {
     canPause: boolean;
     canResume: boolean;
     canCancel: boolean;
+    /** Set to end: "Renew now" pays the next period by its link. Absent: no. */
+    canRenew?: boolean;
     /** How its autopay stands (D12); null or absent: none. */
     autopay?: AutopayState | null;
     /**
@@ -229,9 +231,31 @@ export interface AccountPack {
     live: boolean;
 }
 
+/** A membership that ended, which the member may start again (Renew now). */
+export interface AccountEndedPlan {
+    ref: string;
+    name: string;
+    endedOn: string;
+    timezone: string;
+}
+
+/** What "Renew now" would do, for the member's confirm. */
+export interface AccountRenewQuote {
+    kind: "RESTART" | "NEXT";
+    planName: string;
+    periodStart: string;
+    periodEnd: string;
+    nextRenewal: string;
+    amount: string;
+    currency: string;
+    timezone: string;
+}
+
 /** The Plan tab (A8): each part read on its own. */
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /** Ended memberships they may renew; absent or empty: none. */
+    ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;
     /** The weeks a pause may last; empty when the business has pausing off. */
     pauseWeeks: number[];

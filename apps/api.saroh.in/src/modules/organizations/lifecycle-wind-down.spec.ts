@@ -176,6 +176,8 @@ const CASES = [
             "pause",
             "resume",
             "keep",
+            // Renew now starts a period: billing, refused while closing.
+            "renew",
             "setCollection",
             "skip",
             "unskip",

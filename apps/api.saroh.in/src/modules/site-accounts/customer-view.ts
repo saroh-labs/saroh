@@ -242,6 +242,11 @@ export interface AccountSubscription extends AccountPlan {
     /** Not ended, and not already set to end. */
     canCancel: boolean;
     /**
+     * Set to end, and the business takes payment online: "Renew now" pays
+     * the next period by its pay link. Absent from an older API.
+     */
+    canRenew?: boolean;
+    /**
      * How its autopay stands (D12): ON (or PAUSED in their UPI app), being
      * set up, or failed; with the method and only the provider's
      * displayable hint. Null: none. Absent from an API older than D12.
@@ -300,8 +305,22 @@ export interface AccountPack {
 }
 
 /** The account's Plan tab (A8): each part read on its own, as Home's are. */
+/** A membership that ended, which the member may start again (Renew now). */
+export interface AccountEndedPlan {
+    ref: string;
+    name: string;
+    endedOn: string;
+    timezone: string;
+}
+
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /**
+     * Memberships that ended whose plan is still on sale, and that they are
+     * not on again: each with Renew now, when the business takes payment
+     * online. Absent from an older API.
+     */
+    ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;
     /** The weeks a pause may last (2, 4, 8); empty when members can't pause. */
     pauseWeeks: number[];

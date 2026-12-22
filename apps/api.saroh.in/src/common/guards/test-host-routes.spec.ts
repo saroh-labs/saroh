@@ -76,6 +76,7 @@ const REFUSED = [
     "POST public/site-accounts/batches/:id/join",
     "POST public/site-accounts/batches/:id/waitlist",
     "POST public/site-accounts/batches/:id/leave",
+    "POST public/site-accounts/batches/:id/take",
     // The customer's account.
     "PATCH public/site-accounts/me",
     "PATCH public/site-accounts/me/name",
@@ -152,6 +153,7 @@ const REFUSED = [
     "POST public/site-accounts/me/plan/:ref/cancel",
     "POST public/site-accounts/me/plan/:ref/pause",
     "POST public/site-accounts/me/plan/:ref/pay",
+    "POST public/site-accounts/me/plan/:ref/renew",
     "POST public/site-accounts/me/plan/:ref/resume",
     "POST public/site-accounts/me/packs/:ref/buy",
     "POST public/site-accounts/me/autopay/plans/:ref",

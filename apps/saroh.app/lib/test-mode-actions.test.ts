@@ -75,6 +75,8 @@ const READS = new Set([
     "linkTimes",
     "visitTimes",
     "packPayment",
+    // What Renew now comes to (DEC-316); the renew itself is a write.
+    "renewPlanQuote",
     "planJoinStanding",
     "readAutopay",
     "readPaid",
@@ -158,6 +160,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
     resumePlan: () => plan.resumePlan("sub_1"),
     cancelPlan: () => plan.cancelPlan("sub_1"),
     payPlanNow: () => plan.payPlanNow("sub_1"),
+    renewPlan: () => plan.renewPlan("sub_1"),
     buyPack: () => plan.buyPack("pack_1", KEY),
     joinPlan: () => plan.joinPlan("plan_1", KEY),
     startPlanAutopay: () => plan.startPlanAutopay("sub_1", "UPI", KEY),

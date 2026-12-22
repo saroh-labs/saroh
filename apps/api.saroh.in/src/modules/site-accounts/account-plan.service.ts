@@ -25,12 +25,16 @@ import {
 import { nextAutopayCharge } from "../subscriptions/next-autopay-charge";
 import { paymentsOffered } from "../subscriptions/public-plans.service";
 import { membersCanPause } from "../subscriptions/subscription-settings";
-import type { CustomerScope } from "../subscriptions/subscriptions.service";
+import type {
+    CustomerScope,
+    RenewQuote,
+} from "../subscriptions/subscriptions.service";
 import { SubscriptionsService } from "../subscriptions/subscriptions.service";
 import { membershipMonth } from "./account-home-reads";
 import { block } from "./account-home.service";
 import { PAY_DIRECT } from "./account-invoices.controller";
 import type {
+    AccountEndedPlan,
     AccountPack,
     AccountPlanChange,
     AccountPlanTab,
@@ -118,6 +122,10 @@ export class AccountPlanService {
         const autopayMethods = await this.autopayMethods(member, subscriptions);
         return {
             subscriptions,
+            ended:
+                shows.membership && shows.payOnline
+                    ? await this.ended(member, subscriptions)
+                    : [],
             packs,
             pauseWeeks: pausing ? [...PAUSE_WEEKS] : [],
             autopayMethods,
@@ -265,6 +273,11 @@ export class AccountPlanService {
                         payNow,
                         membersCanPause: pausing,
                     }),
+                    // Ending: Renew now pays the next period by its link.
+                    canRenew:
+                        online &&
+                        row.status === "ACTIVE" &&
+                        row.cancelAtPeriodEnd,
                     autopay: line
                         ? {
                               state: line.state,
@@ -288,6 +301,63 @@ export class AccountPlanService {
                 };
             }),
         );
+    }
+
+    /**
+     * Ended memberships the member may start again: the plan still on sale,
+     * and not one they are on now. Only while payment is taken online.
+     */
+    private async ended(
+        member: CustomerScope,
+        live: Awaited<ReturnType<AccountPlanService["tab"]>>["subscriptions"],
+    ): Promise<AccountEndedPlan[]> {
+        if (!live.ok) return [];
+        if (!(await takesPaymentOnline(prisma, member.organizationId))) {
+            return [];
+        }
+        const rows = await prisma.customerSubscription.findMany({
+            where: {
+                organizationId: member.organizationId,
+                contactId: member.contactId,
+                status: "CANCELLED",
+                plan: { status: "ACTIVE" },
+            },
+            orderBy: { updatedAt: "desc" },
+            take: PLAN_ROWS,
+            select: {
+                id: true,
+                planId: true,
+                timezone: true,
+                cancelledAt: true,
+                updatedAt: true,
+                plan: { select: { name: true } },
+            },
+        });
+        const on = new Set(
+            (
+                await prisma.customerSubscription.findMany({
+                    where: {
+                        organizationId: member.organizationId,
+                        contactId: member.contactId,
+                        status: { in: ["ACTIVE", "PAUSED"] },
+                    },
+                    select: { planId: true },
+                })
+            ).map((r) => r.planId),
+        );
+        const seen = new Set<string>();
+        const out: AccountEndedPlan[] = [];
+        for (const r of rows) {
+            if (on.has(r.planId) || seen.has(r.planId)) continue;
+            seen.add(r.planId);
+            out.push({
+                ref: r.id,
+                name: r.plan.name,
+                endedOn: (r.cancelledAt ?? r.updatedAt).toISOString(),
+                timezone: r.timezone,
+            });
+        }
+        return out.slice(0, 3);
     }
 
     /**
@@ -393,6 +463,37 @@ export class AccountPlanService {
             (invoiceId) => this.chargePending(member.organizationId, invoiceId),
         );
         return { url: await payLinkUrlFor(member.organizationId, token) };
+    }
+
+    /** What Renew now would do, for the member's confirm. */
+    async renewQuote(member: CustomerScope, id: string): Promise<RenewQuote> {
+        await this.membershipShown(member);
+        return this.subscriptions.renewQuoteForCustomer(member, id);
+    }
+
+    /**
+     * Renew now from the account: the renewal invoice is made through the
+     * subscription's own path, and the member pays it by its pay link (the
+     * site sends them there). Pressed twice, nothing new is made. A business
+     * that takes no payment online is asked directly (409).
+     */
+    async renew(
+        member: CustomerScope,
+        id: string,
+    ): Promise<{ url: string | null }> {
+        const shows = await this.membershipShown(member);
+        if (
+            !shows.payOnline ||
+            !(await takesPaymentOnline(prisma, member.organizationId))
+        ) {
+            throw new ConflictException(PAY_DIRECT);
+        }
+        const done = await this.subscriptions.renewForCustomer(member, id);
+        return {
+            url: done.token
+                ? await payLinkUrlFor(member.organizationId, done.token)
+                : null,
+        };
     }
 
     private async changed(
