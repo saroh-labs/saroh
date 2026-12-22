@@ -30,11 +30,8 @@ import {
     crumbsUnderSell,
     initials,
     kindOf,
-    leadLine,
     owedLine,
-    sinceLine,
     tabsFor,
-    tagFor,
 } from "@/lib/customer-workspace/view";
 
 import {
@@ -54,12 +51,17 @@ import { useCustomerSave } from "@/lib/customers/use-customers";
 import { cameFrom } from "@/lib/nav/use-nav-pathname";
 import { InvoicesTab, SubscriptionsTab } from "./billing-tabs";
 import { BookingsTab } from "./bookings-tab";
-import { Header, Tabs } from "./header";
+import { EDIT_OFF, Header } from "./header";
 import { MessagesTab } from "./messages-tab";
 import { Notes } from "./notes";
 import { DuplicateNotice, PartialNotice, PossibleMatch } from "./notices";
 import { OrdersTab } from "./orders-tab";
 
+import type { ChipKey, SheetKey } from "@/lib/customer-workspace/person-chips";
+import {
+    fromTabQuery,
+    headerBadges,
+} from "@/lib/customer-workspace/person-chips";
 import { Overview } from "./overview";
 import type { PackSale } from "./packs-tab";
 import { useCustomerPacks } from "./packs-tab";
@@ -69,23 +71,21 @@ import { PersonActions, PersonAll } from "./person-all";
 import { ReviewsTab } from "./reviews-tab";
 
 /**
- * Customer Detail (plan 2026-09-23-003, U18), after "Saroh Customer Detail":
- * who they are, then tabs by business kind — a shop's Orders, Subscriptions
- * and Invoices; a bookings business's Bookings, Membership and Invoices —
- * and the notes the team keeps. Rendered from one read rooted on the contact.
+ * One customer page (DEC-316, FD-VG9-*), on Customer Detail's one read
+ * rooted on the contact: the status header with its actions top right and
+ * ⋯ More (Details, Edit details, merge, remove), the strip, then filter
+ * chips over one timeline beside the side panel (`PersonAll`).
  *
- * The tab lives in the address (`?tab=`), changed in place so switching is
- * instant and a link opens the same tab.
- *
- * The person page (`/contacts/<id>`, #869) adds its own tabs — Leads,
- * Enquiries, Courses — drawn on the server and handed in as `extra`, the
- * actions some tabs offer (Subscribe, New invoice) and what Overview adds
- * (Company, Came from).
+ * Nothing the old tabs held is lost: each list (orders, bookings, packs,
+ * the membership, invoices, notes) opens whole in a side sheet from its
+ * chip's "See all"; Leads, Enquiries, Courses and Reviews are chips that
+ * show their list in the feed's place; Messages opens in a side sheet from
+ * the Message action. The chip, or the list open over it, lives in `?tab=`
+ * (`fromTabQuery`), so old links land where they did.
  */
 export function CustomerDetailScreen({
     d,
-    initialTab,
-    bizName,
+    tabQuery,
     sells,
     canWrite,
     canMerge,
@@ -116,8 +116,8 @@ export function CustomerDetailScreen({
     canSubs = false,
 }: {
     d: CustomerDetail;
-    initialTab: TabKey;
-    bizName: string | null;
+    /** `?tab=` as it came: a chip, or an old tab's list to open (`fromTabQuery`). */
+    tabQuery?: string;
     /** The business sells (Commerce on): the crumbs say Sell › Customers. */
     sells: boolean;
     /** `contact:write`: edit, link, delete, add notes. */
@@ -185,7 +185,9 @@ export function CustomerDetailScreen({
     const now = new Date(nowIso);
     const kind = kindOf(d);
     const tabs = withPersonTabs(tabsFor(d, thread, reviews), extra);
-    const [tab, setTab] = useState<TabKey>(initialTab);
+    const [landed] = useState(() => fromTabQuery(tabQuery, tabs));
+    const [chip, setChip] = useState<ChipKey>(landed.chip);
+    const [sheet, setSheet] = useState<SheetKey | null>(landed.sheet);
     const [orderFilter, setOrderFilter] = useState<OrderFilter>("all");
     const [stopping, setStopping] = useState(false);
     const [details, setDetails] = useState(false);
@@ -221,12 +223,21 @@ export function CustomerDetailScreen({
         nowIso,
     });
 
-    const go = (key: TabKey) => {
-        setTab(key);
+    // The chip, or the list open over it, lives in `?tab=`, changed in
+    // place so a link opens the same view.
+    const keep = (key: string) => {
         const url = new URL(window.location.href);
-        if (key === "over") url.searchParams.delete("tab");
+        if (key === "all") url.searchParams.delete("tab");
         else url.searchParams.set("tab", key);
         window.history.replaceState(null, "", url.pathname + url.search);
+    };
+    const go = (key: ChipKey) => {
+        setChip(key);
+        keep(key);
+    };
+    const open = (key: SheetKey | null) => {
+        setSheet(key);
+        keep(key ?? chip);
     };
 
     async function stop() {
@@ -248,7 +259,7 @@ export function CustomerDetailScreen({
         });
     }
 
-    const panel = () => {
+    const panel = (tab: TabKey) => {
         const own = extra.find((t) => t.key === tab);
         if (own) return own.panel;
         switch (tab) {
@@ -339,29 +350,7 @@ export function CustomerDetailScreen({
                     <Failed what="Notes" />
                 );
             default:
-                return (
-                    <PersonAll
-                        d={d}
-                        acts={personActs}
-                        visitsOn={visitsOn}
-                        canWrite={canWrite}
-                        removed={removed}
-                        noteRef={noteRef}
-                        first={first}
-                        now={now}
-                        attention={
-                            d.attention !== undefined ? (
-                                <AttentionCard
-                                    state={attention}
-                                    canWrite={canWrite}
-                                    userId={userId}
-                                    timeZone={d.timezone}
-                                    now={now}
-                                />
-                            ) : null
-                        }
-                    />
-                );
+                return null;
         }
     };
 
@@ -372,7 +361,8 @@ export function CustomerDetailScreen({
         canPay: canRecordPayment,
         canSubs,
         canCheckIn,
-        onMessage: tabs.some((t) => t.key === "msg") ? () => go("msg") : null,
+        onMessage: tabs.some((t) => t.key === "msg") ? () => open("msg") : null,
+        unread: thread && thread !== "failed" ? thread.unread : 0,
         sellMembership: actions.sub ?? null,
         onSellPack: packs.onSell ?? null,
     };
@@ -399,11 +389,11 @@ export function CustomerDetailScreen({
                     onOrders={(f) => {
                         setOrderFilter(f);
                         setDetails(false);
-                        go("ord");
+                        open("ord");
                     }}
                     onBookings={() => {
                         setDetails(false);
-                        go("bk");
+                        open("bk");
                     }}
                     onSellPack={packs.onSell}
                 />
@@ -423,8 +413,7 @@ export function CustomerDetailScreen({
                     }
                     name={name}
                     initials={initials(name)}
-                    tag={tagFor(d)}
-                    since={sinceLine(d, bizName, now)}
+                    badges={headerBadges(d, now)}
                     email={d.contact.email}
                     phone={d.contact.phone}
                     signsIn={
@@ -437,20 +426,25 @@ export function CustomerDetailScreen({
                     onEdit={more.edit}
                     menu={[
                         { label: "Details", go: () => setDetails(true) },
+                        {
+                            label: "Edit details",
+                            go: more.edit,
+                            ...(canWrite ? {} : { disabled: EDIT_OFF }),
+                        },
                         ...more.menu,
                     ]}
-                    starts={[]}
                     unnamed={
                         !d.contact.firstName?.trim() &&
                         !d.contact.lastName?.trim()
                     }
-                    lead={<LeadLine d={d} now={now} />}
-                />
-                <PersonActions
-                    d={d}
-                    acts={personActs}
-                    removed={removed}
-                    noteRef={noteRef}
+                    actions={
+                        <PersonActions
+                            d={d}
+                            acts={personActs}
+                            removed={removed}
+                            noteRef={noteRef}
+                        />
+                    }
                 />
                 {dataRequest ? (
                     <RequestBanner
@@ -486,30 +480,81 @@ export function CustomerDetailScreen({
                         canSensitive={canSensitive}
                     />
                 ) : null}
-                <Tabs tabs={tabs} value={tab} onChange={go} />
             </div>
-            <div
-                id={`panel-${tab}`}
-                role="tabpanel"
-                aria-labelledby={`tab-${tab}`}
-                className="px-[26px] pb-[30px] pt-5"
-            >
+            <div className="px-[26px] pb-[30px] pt-2">
                 <PartialNotice first={first} missing={pageMissing(d)} />
-                {!dataRequest && (tab === "over" || tab === "ord") ? (
+                {!dataRequest && (chip === "all" || chip === "orders") ? (
                     <PossibleMatch
                         matches={d.possibleMatches ?? []}
                         canLink={canWrite}
                         onLink={more.link}
                     />
                 ) : null}
-                {actions[tab] ? (
-                    <div className="mb-3 flex flex-wrap justify-end gap-2">
-                        {actions[tab]}
-                    </div>
-                ) : null}
-                {panel()}
+                <PersonAll
+                    d={d}
+                    acts={personActs}
+                    visitsOn={visitsOn}
+                    canWrite={canWrite}
+                    removed={removed}
+                    noteRef={noteRef}
+                    now={now}
+                    tabs={tabs}
+                    chip={chip}
+                    onChip={go}
+                    onSeeAll={open}
+                    chipPanel={
+                        chip === "lead" ||
+                        chip === "enq" ||
+                        chip === "crs" ||
+                        chip === "rev" ? (
+                            <>
+                                {actions[chip] ? (
+                                    <div className="mb-3 flex flex-wrap justify-end gap-2">
+                                        {actions[chip]}
+                                    </div>
+                                ) : null}
+                                {panel(chip)}
+                            </>
+                        ) : null
+                    }
+                    attention={
+                        d.attention !== undefined ? (
+                            <AttentionCard
+                                state={attention}
+                                canWrite={canWrite}
+                                userId={userId}
+                                timeZone={d.timezone}
+                                now={now}
+                            />
+                        ) : null
+                    }
+                />
             </div>
 
+            {/* An old tab's full list (orders, bookings, packs, the
+                membership, invoices, notes) and the Messages thread, in a
+                side sheet over the page (DEC-316). */}
+            <QuickLook
+                open={sheet !== null}
+                onOpenChange={(o) => {
+                    if (!o) open(null);
+                }}
+                title={tabs.find((t) => t.key === sheet)?.label ?? ""}
+                subtitle={name}
+                description={`${tabs.find((t) => t.key === sheet)?.label ?? ""} of ${name}`}
+                wide
+            >
+                {sheet ? (
+                    <div id={`panel-${sheet}`}>
+                        {actions[sheet] ? (
+                            <div className="mb-3 flex flex-wrap justify-end gap-2">
+                                {actions[sheet]}
+                            </div>
+                        ) : null}
+                        {panel(sheet)}
+                    </div>
+                ) : null}
+            </QuickLook>
             {detailsSheet}
             {more.dialogs}
             {packs.dialogs}
@@ -522,28 +567,6 @@ export function CustomerDetailScreen({
                 />
             ) : null}
         </>
-    );
-}
-
-/**
- * What they owe and how they buy, in one line under the header (DEC-276):
- * "Owes ₹2,150 on 2 invoices · 1 open order · last bought 21 Nov". Only
- * what this viewer reads; nothing when there is nothing to say.
- */
-function LeadLine({ d, now }: { d: CustomerDetail; now: Date }) {
-    const line = leadLine(d, now);
-    if (!line) return null;
-    return (
-        <p
-            data-ph-mask=""
-            className="mb-3 rounded-xl border border-border bg-card px-4 py-3 text-[13.5px]"
-        >
-            {line.owes ? (
-                <span className="font-semibold">{line.owes}</span>
-            ) : null}
-            {line.owes && line.rest ? " · " : null}
-            {line.rest}
-        </p>
     );
 }
 

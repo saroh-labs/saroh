@@ -257,7 +257,6 @@ export default async function PersonPage({
                 skeleton={<Loading />}
                 ask={{ customerId: contactId }}
                 tab={query.tab}
-                bizName={organization.name}
                 sells={sells}
                 // Contacts, the person page's own list; Sell › Customers
                 // only where Contacts is off and they buy (#858).
