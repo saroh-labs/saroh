@@ -1163,7 +1163,7 @@ const club: TemplateFixture = {
     visit: {
         address:
             "Northfield House, Road No. 36, Jubilee Hills, Hyderabad 500033.",
-        phone: "+91 98XXX XXXXX",
+        phone: "98XXX XXXXX",
         hours: CLUB_HOURS,
     },
 };
