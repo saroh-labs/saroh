@@ -437,7 +437,8 @@ export function actionTools(d: ActionTools): McpTool[] {
             contract: inviteTeamMemberTool,
             capability: "member:invite",
             hints: REACHES_OUT,
-            // From Ask AI and from Claude or ChatGPT alike (DEC-308, amended 20 Dec).
+            // From Ask AI and from Claude or ChatGPT alike (DEC-308, amended 20 Dec);
+            // an AI app's is sent from Team in Saroh, never by confirm_change (22 Dec).
             draft: {
                 kind: "invitation",
                 note: "They get an email to join, as a Member.",

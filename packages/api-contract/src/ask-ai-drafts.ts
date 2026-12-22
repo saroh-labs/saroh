@@ -136,6 +136,12 @@ export const askAiDraftCard = z.object({
     basedOn: z.string().nullable().optional(),
     /** Confirmed or failed: what the write did (absent on older drafts). */
     outcome: askAiDraftOutcome.nullable().optional(),
+    /**
+     * Finished in the Saroh app, not on the card (owner, 22 Dec): an AI
+     * app's team invite. The app path to open (`/settings/people?invite=…`);
+     * the card links there and has no Confirm.
+     */
+    finishIn: z.string().nullable().optional(),
 });
 export type AskAiDraftCard = z.infer<typeof askAiDraftCard>;
 
@@ -187,6 +193,26 @@ export const askAiHandOff = z.object({
     card: askAiDraftCard,
 });
 export type AskAiHandOff = z.infer<typeof askAiHandOff>;
+
+/**
+ * An AI app's team invite as Team's invite sheet starts from it (owner,
+ * 22 Dec): `GET …/drafts/:draftId/invite`. Only the person's own, waiting
+ * draft in the business they have open, while they are Owner or Admin.
+ */
+export const askAiAppInvite = z.object({
+    email: z.string(),
+    role: z.string(),
+    /** The AI app's name, when Saroh knows it. */
+    appName: z.string().nullable(),
+});
+export type AskAiAppInvite = z.infer<typeof askAiAppInvite>;
+
+/** `POST …/drafts/:draftId/invite-sent`: the invite Send invite made, to close the draft. */
+export const askAiInviteSentBody = z.strictObject({
+    invitationId: z.string().min(1).max(64),
+    emailed: z.boolean(),
+});
+export type AskAiInviteSentBody = z.infer<typeof askAiInviteSentBody>;
 
 /** A blog draft as the editor starts it: the body is the editor's HTML. */
 export const askAiDraftContent = z.object({

@@ -8,6 +8,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import type {
+    AskAiAppInvite,
     AskAiBookBody,
     AskAiConfirmBody,
     AskAiDraftCard,
@@ -17,11 +18,13 @@ import type {
     AskAiDraftRefusal,
     AskAiDraftResult,
     AskAiHandOff,
+    AskAiInviteSentBody,
 } from "@saroh/api-contract";
 import type { AskAiDraft, AskAiDraftStatus, Prisma } from "@saroh/database";
 import { outsideOrgContext, prisma, runInOrgContext } from "@saroh/database";
 import { DateTime } from "luxon";
 
+import { appBaseOf } from "../../../common/app-url";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import {
     MODULE_LOCKED,
@@ -50,6 +53,7 @@ import { siteIdOf } from "../../mcp/tools/site.tools";
 import { when } from "../../mcp/tools/v1-bridge";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
 import { assertWorkspaceWrite } from "../../organizations/organization-lifecycle.gate";
+import { BUILT_IN_LABEL } from "../../organizations/organization-roles.service";
 import { sanitizeRichHtml } from "../../sites/sanitize";
 import type { AskAiRefusal } from "../access/ask-ai-access";
 import { AskAiAccess } from "../access/ask-ai-access";
@@ -342,6 +346,26 @@ export class DraftsService {
         body: AskAiConfirmBody,
     ): Promise<AskAiDraftResult> {
         const found = await this.find(call.ctx, draftId, call.connection.id);
+        // An invite gives access to the business, so the person sends it
+        // in Saroh themselves (owner, 22 Dec): a model calling this sends
+        // nothing. The draft stays waiting for Team's Send invite.
+        if (
+            found.row.tool === APP_INVITE_TOOL &&
+            takeable(found.row) &&
+            Date.now() < found.row.expiresAt.getTime()
+        ) {
+            const words = await finishInSarohWords(
+                call.ctx.organizationId,
+                found.row.id,
+            );
+            return {
+                outcome: "refused",
+                card: found.kept.card,
+                words,
+                canUndo: false,
+                open: null,
+            };
+        }
         return this.confirmFound(found, body, (tool) =>
             this.appGate(call, tool),
         );
@@ -779,6 +803,133 @@ export class DraftsService {
     }
 
     /**
+     * An AI app's team invite for Team's invite sheet (owner, 22 Dec): the
+     * asker's own, waiting and not run out, in the business they have
+     * open, while they are Owner or Admin; any other is a 404. Reading it
+     * changes nothing.
+     */
+    async appInvite(
+        ctx: OrganizationContext,
+        draftId: string,
+    ): Promise<AskAiAppInvite> {
+        const { row, kept } = await this.waitingAppInvite(ctx, draftId);
+        const email = kept.input.email;
+        return {
+            email: typeof email === "string" ? email : "",
+            role: "MEMBER",
+            appName: await this.appNameOf(row),
+        };
+    }
+
+    /**
+     * Team's Send invite made the invite (through the normal members
+     * invite): the draft is closed as confirmed, once, with what was sent.
+     * The invitation must be this person's, in this business, made after
+     * the draft; anything else is a 404.
+     */
+    async appInviteSent(
+        ctx: OrganizationContext,
+        draftId: string,
+        body: AskAiInviteSentBody,
+    ): Promise<{ closed: true }> {
+        const { row, kept } = await this.waitingAppInvite(ctx, draftId);
+        const org = ctx.organizationId;
+        const invitation = await asBusiness(org, () =>
+            prisma.organizationInvitation.findFirst({
+                where: {
+                    id: body.invitationId,
+                    organizationId: org,
+                    invitedByUserId: ctx.userId,
+                    status: "PENDING",
+                    createdAt: { gte: row.createdAt },
+                },
+                select: { email: true, role: true },
+            }),
+        );
+        if (!invitation) throw new NotFoundException("That draft isn't here");
+        const role = await asBusiness(org, () =>
+            prisma.organizationRole.findFirst({
+                where: { organizationId: org, key: invitation.role },
+                select: { label: true },
+            }),
+        );
+        const label =
+            role?.label ??
+            (BUILT_IN_LABEL as Record<string, string | undefined>)[
+                invitation.role
+            ] ??
+            invitation.role;
+        const words = `Invited ${invitation.email} as ${label}. ${body.emailed ? "The email was sent." : "The email was not sent."}`;
+        const outcome = outcomeOf({
+            words,
+            values: [
+                {
+                    label: "Email",
+                    value: body.emailed ? "Sent" : "Not sent",
+                    kind: "text",
+                },
+            ],
+        });
+        const card: AskAiDraftCard = {
+            ...kept.card,
+            status: "confirmed",
+            outcome,
+        };
+        const result: AskAiDraftResult = {
+            outcome: "done",
+            card,
+            words,
+            canUndo: false,
+            open: null,
+        };
+        const closed = await this.move(row, "DRAFTED", {
+            status: "CONFIRMED",
+            confirmedAt: new Date(),
+            ...sealed(row, { ...kept, card, result }),
+        });
+        if (!closed) throw new NotFoundException("That draft isn't here");
+        return { closed: true };
+    }
+
+    private async waitingAppInvite(ctx: OrganizationContext, draftId: string) {
+        const row = await asBusiness(ctx.organizationId, () =>
+            prisma.askAiDraft.findFirst({
+                where: {
+                    id: draftId,
+                    organizationId: ctx.organizationId,
+                    userId: ctx.userId,
+                    connectionId: { not: null },
+                    tool: APP_INVITE_TOOL,
+                    status: "DRAFTED",
+                    expiresAt: { gt: new Date() },
+                },
+            }),
+        );
+        // Owners and admins only, as on the AI app's draft, whatever a
+        // custom role was granted.
+        if (!row || (ctx.role !== "OWNER" && ctx.role !== "ADMIN")) {
+            throw new NotFoundException("That draft isn't here");
+        }
+        return { row, kept: openRow<DraftBody>(row) };
+    }
+
+    /** The AI app's name, from what its connection last did here. */
+    private async appNameOf(row: AskAiDraft): Promise<string | null> {
+        const seen = await asBusiness(row.organizationId, () =>
+            prisma.mcpActivity.findFirst({
+                where: {
+                    organizationId: row.organizationId,
+                    connectionId: row.connectionId,
+                },
+                orderBy: { createdAt: "desc" },
+                select: { clientName: true },
+            }),
+        );
+        const name = seen?.clientName.trim();
+        return name && name !== "AI app" ? name : null;
+    }
+
+    /**
      * The asker's own blog draft, not saved, not refused and not run out,
      * with the website it goes on; any other is a 404.
      */
@@ -946,6 +1097,12 @@ export class DraftsService {
                       checks: (d.checks ?? []).map(({ key: _, ...c }) => c),
                       basedOn: d.basedOn ?? d.spec.basedOn ?? null,
                   }
+                : {}),
+            // An AI app's invite is sent from Team, never from its card (owner, 22 Dec).
+            ...(!d.refusal &&
+            d.tool.name === APP_INVITE_TOOL &&
+            d.asker.connection.kind !== "app"
+                ? { finishIn: teamInvitePath(d.id) }
                 : {}),
         };
         const row = {
@@ -1636,4 +1793,20 @@ function refusedResult(
         canUndo: false,
         open: null,
     };
+}
+
+/** The tool whose AI-app drafts are finished in Team (owner, 22 Dec). */
+export const APP_INVITE_TOOL = "invite_team_member";
+
+/** Team's invite sheet, opened on an AI app's invite draft: its id only, never the address. */
+export const teamInvitePath = (draftId: string) =>
+    `/settings/people?invite=${encodeURIComponent(draftId)}`;
+
+/** What an AI app is told for an invite it can't send itself. */
+export async function finishInSarohWords(
+    organizationId: string,
+    draftId: string,
+): Promise<string> {
+    const link = `${await appBaseOf(organizationId)}${teamInvitePath(draftId)}`;
+    return `Finish this invite in Saroh: open ${link}, check the email and role, and press Send invite. Nothing is sent until then.`;
 }

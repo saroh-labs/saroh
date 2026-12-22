@@ -308,6 +308,39 @@ describe("a write is a confirm card (DEC-308)", () => {
         expect(onConfirm).toHaveBeenCalledWith({});
     });
 
+    it("an AI app's team invite links to Saroh, with no Confirm (owner, 22 Dec)", () => {
+        render(
+            <DraftConfirmCard
+                card={draft({
+                    tool: "invite_team_member",
+                    kind: "invitation",
+                    action: "create",
+                    targetId: null,
+                    targetName: "priya@example.com",
+                    fields: [
+                        {
+                            field: "email",
+                            label: "Email",
+                            old: null,
+                            new: "priya@example.com",
+                        },
+                    ],
+                    note: null,
+                    finishIn: "/settings/people?invite=d1",
+                })}
+                onConfirm={vi.fn()}
+            />,
+        );
+        const open = screen.getByRole("link", { name: "Open in Saroh" });
+        expect(open.getAttribute("href")).toBe("/settings/people?invite=d1");
+        expect(screen.queryAllByRole("button")).toEqual([]);
+        expect(
+            screen.getByText(
+                "Nothing is sent until you press Send invite in Saroh.",
+            ),
+        ).toBeTruthy();
+    });
+
     it("a website change from an AI app: Apply to the draft, opened in the editor", () => {
         const onConfirm = vi.fn();
         render(
