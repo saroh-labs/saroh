@@ -15,6 +15,8 @@ export interface LookKit {
     labelOnly?: boolean;
     /** The strip of classes runs off the screen's edge, said over. */
     stripRuns?: boolean;
+    /** A section opens on its own small label, when it has one (Club's). */
+    labels?: boolean;
 }
 
 /** Ironworks', the pilot: the names the components are written in. */
@@ -26,6 +28,7 @@ export const LOOK_KITS: Partial<Record<SiteLookId, LookKit>> = {
     ring: { p: "rg", rounds: true, stripRuns: true },
     // Flow: a section's marker is its own small label, or nothing.
     flow: { p: "fl", rounds: true, labelOnly: true },
+    club: { p: "cl", labels: true },
 };
 
 /** The pilot's class names (`iw`, `iw-head`) under the look's own prefix. */

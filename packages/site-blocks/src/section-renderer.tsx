@@ -73,7 +73,9 @@ import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { clubSection } from "./looks/club";
 import { flowSection } from "./looks/flow";
+import type { IronworksContext } from "./looks/ironworks";
 import { ironworksSection } from "./looks/ironworks";
 import { ringSection } from "./looks/ring";
 import type { ModulePageTopContent } from "./module-page-top";
@@ -125,6 +127,23 @@ export default function SectionRenderer(
         block
     );
 }
+
+/** The gym looks that draw their own sections (`looks/`, DEC-317). */
+const OWN_SECTIONS: Partial<
+    Record<
+        SiteLookId,
+        (
+            type: string,
+            content: unknown,
+            ctx: IronworksContext,
+        ) => React.ReactNode | undefined
+    >
+> = {
+    ironworks: ironworksSection,
+    ring: ringSection,
+    flow: flowSection,
+    club: clubSection,
+};
 
 function SectionBlock({
     section,
@@ -308,8 +327,11 @@ function SectionBlock({
     // so it draws exactly as before.
     const site: LookProps = { look: lookOf(look), isOwnerPreview };
     const content = withLookVariant(section, site.look);
-    if (dress === "ironworks") {
-        const own = ironworksSection(section.type, content, {
+    // A gym look's own sections (`looks/<look>`, DEC-317); undefined from
+    // one: the house block below draws the section.
+    const ownSection = dress ? OWN_SECTIONS[dress] : undefined;
+    if (ownSection) {
+        const own = ownSection(section.type, content, {
             apiUrl: apiUrl ?? DEFAULT_API_URL,
             siteId,
             bookHref,
@@ -326,32 +348,6 @@ function SectionBlock({
             credit,
             stripIds,
         });
-        if (own !== undefined) return own;
-    }
-    // Ring's and Flow's own sections (`looks/ring`, `looks/flow`), handed
-    // the same.
-    if (dress === "ring" || dress === "flow") {
-        const own = (dress === "ring" ? ringSection : flowSection)(
-            section.type,
-            content,
-            {
-                apiUrl: apiUrl ?? DEFAULT_API_URL,
-                siteId,
-                bookHref,
-                askHref,
-                reach,
-                siteName,
-                first,
-                heroLevel,
-                now,
-                services: fixtures?.services,
-                today: fixtures?.today,
-                timetable: fixtures?.timetable,
-                visit: fixtures?.visit,
-                credit,
-                stripIds,
-            },
-        );
         if (own !== undefined) return own;
     }
     switch (section.type) {

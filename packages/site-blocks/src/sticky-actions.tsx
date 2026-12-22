@@ -9,7 +9,7 @@ import { useBookReturnFocus } from "./booking-flow/book-return";
 import { BarNextFree } from "./live/next-free";
 import type { DockTab } from "./look-chrome";
 import { lookHasBookBar } from "./look-chrome";
-import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "./look-ring";
 import { SiteDock } from "./site-dock";
 import type { SiteHeaderAction } from "./site-header-menu";
 import { useCurrentPath } from "./site-header-menu";

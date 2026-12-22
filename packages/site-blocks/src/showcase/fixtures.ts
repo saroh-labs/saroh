@@ -75,6 +75,8 @@ export interface TemplateFixture {
     slots?: { startAt: string; endAt: string }[];
     posts?: PostFixture[];
     plans?: PublicPlan[];
+    /** A Plans section's rows of what each plan includes, by plan id. */
+    planIncludes?: { label: string; cells: { id: string }[] }[];
     packs?: PublicPack[];
     products?: ProductFixture[];
     /** The footer's line, in place of the template's line for the owner. */
@@ -1136,16 +1138,238 @@ const pulse = gymLook(
     ],
     "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai 400050.",
 );
-const club = gymLook(
+/**
+ * Club's render is its board's sample (`FD-VT-Club-*.dc.html`), as
+ * Ironworks' is: the same three floors, week, batches, memberships, packs
+ * and hours. The board's Monday falls on FIXTURE_DAY.
+ */
+const CLUB_WEEK: [
+    time: string,
+    name: string,
+    coach: string,
+    minutes: number,
+    places: number,
+][][] = [
+    [
+        ["06:00", "Strength Foundations", "Karthik Reddy", 45, 6],
+        ["07:00", "Reformer", "Ananya Iyer", 50, 3],
+        ["08:30", "Mobility and Breath", "Elliot Shaw", 40, 10],
+        ["18:30", "Conditioning", "Karthik Reddy", 45, 0],
+        ["19:30", "Contrast Therapy", "Recovery team", 60, 8],
+    ],
+    [
+        ["06:30", "Barbell Club", "Karthik Reddy", 60, 4],
+        ["13:00", "Lunch Reformer", "Ananya Iyer", 45, 0],
+        ["18:00", "Engine", "Farah Siddiqui", 45, 7],
+        ["20:00", "Sauna and Breath", "Dev Malhotra", 45, 3],
+    ],
+    [
+        ["06:00", "Strength Foundations", "Karthik Reddy", 45, 5],
+        ["07:00", "Reformer", "Ananya Iyer", 50, 2],
+        ["12:30", "Mobility and Breath", "Elliot Shaw", 40, 9],
+        ["19:00", "Conditioning", "Farah Siddiqui", 45, 0],
+        ["20:00", "Contrast Therapy", "Recovery team", 60, 6],
+    ],
+    [
+        ["06:30", "Barbell Club", "Karthik Reddy", 60, 3],
+        ["13:00", "Lunch Reformer", "Ananya Iyer", 45, 4],
+        ["18:00", "Engine", "Farah Siddiqui", 45, 0],
+        ["19:30", "Sauna and Breath", "Dev Malhotra", 45, 8],
+    ],
+    [
+        ["07:00", "Strength Foundations", "Karthik Reddy", 45, 8],
+        ["09:00", "Reformer", "Ananya Iyer", 50, 0],
+        ["18:00", "Contrast Therapy", "Recovery team", 60, 5],
+    ],
+    [
+        ["08:00", "Strength Saturday", "Karthik Reddy", 75, 0],
+        ["09:30", "Reformer", "Ananya Iyer", 50, 3],
+        ["11:00", "Long Mobility", "Elliot Shaw", 60, 10],
+        ["16:00", "Contrast Therapy", "Recovery team", 60, 7],
+    ],
+    [
+        ["09:00", "Long Mobility", "Elliot Shaw", 75, 6],
+        ["10:30", "Open Floor Coaching", "Farah Siddiqui", 60, 9],
+        ["17:00", "Sauna and Breath", "Dev Malhotra", 45, 0],
+    ],
+];
+
+function clubTimetable(): PublicTimetable {
+    const sessions: TimetableSession[] = CLUB_WEEK.flatMap((day, i) => {
+        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        return day.map(([time, name, coach, minutes, places]) => ({
+            serviceId: `club-${name.toLowerCase().replace(/\W+/g, "-")}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            startAt: istInstant(date, time),
+            date,
+            time,
+            staffName: coach,
+            placesLeft: places,
+            capacity: 12,
+        }));
+    });
+    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+}
+
+const CLUB_HOURS = week({
+    MON: ["05:30", "23:00"],
+    TUE: ["05:30", "23:00"],
+    WED: ["05:30", "23:00"],
+    THU: ["05:30", "23:00"],
+    FRI: ["05:30", "23:00"],
+    SAT: ["06:00", "22:00"],
+    SUN: ["06:00", "21:00"],
+});
+
+const CLUB_PLANS: [
+    id: string,
+    name: string,
+    description: string,
+    month: string,
+    quarter: string,
+][] = [
+    [
+        "off-peak",
+        "Off-peak",
+        "Weekdays 10 am to 5 pm, weekends all day",
+        "4500.00",
+        "12600.00",
+    ],
+    [
+        "club-and-recovery",
+        "Club and Recovery",
+        "Everything, every hour we are open",
+        "9500.00",
+        "26600.00",
+    ],
+    ["club", "Club", "Every hour we are open", "6500.00", "18200.00"],
+];
+
+/** The board's ticks under each plan: a row, and the plans it is in. */
+const CLUB_INCLUDES: [label: string, plans: string[]][] = [
+    ["Strength floors and classes", ["off-peak", "club"]],
+    ["All floors and every class", ["club-and-recovery"]],
+    ["Sauna and cold plunge, daily", ["club-and-recovery"]],
+    ["Book classes 3 days ahead", ["off-peak"]],
+    ["Book classes 5 days ahead", ["club"]],
+    ["Book classes 7 days ahead", ["club-and-recovery"]],
+    ["Two guest passes a year", ["off-peak"]],
+    ["Recovery suite on weekends", ["club"]],
+    ["Monthly session with a coach", ["club-and-recovery"]],
+];
+
+const clubBase = gymLook(
     "club",
     [
         ["Strength", "Platforms, racks and a coach on the floor from 5:30 am."],
-        ["Recovery", "Sauna, two cold plunges and a quiet room."],
+        ["Recovery", "Finnish sauna, two cold plunges and a quiet room."],
         ["Classes", "Reformer, mobility and conditioning in small groups."],
-        ["Personal training", "One to one, with a written plan."],
     ],
     "Northfield House, Road No. 36, Jubilee Hills, Hyderabad 500033.",
 );
+
+const club: TemplateFixture = {
+    ...clubBase,
+    context: { ...clubBase.context, contactEmail: "concierge@example.com" },
+    timetable: clubTimetable(),
+    today: {
+        timezone: FIXTURE_TIME_ZONE,
+        date: FIXTURE_DAY,
+        appointments: true,
+        classes: true,
+        items: clubTimetable()
+            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .map((s) => ({
+                kind: "class" as const,
+                serviceId: s.serviceId,
+                serviceName: s.serviceName,
+                durationMinutes: s.durationMinutes,
+                startAt: s.startAt,
+                date: s.date,
+                time: s.time,
+                staffName: s.staffName,
+                placesLeft: s.placesLeft,
+            })),
+        hours: CLUB_HOURS,
+        closedDates: [],
+    },
+    batches: {
+        timezone: FIXTURE_TIME_ZONE,
+        packs: "NEXT",
+        skipHours: 2,
+        batches: (
+            [
+                ["morning", "Morning strength", 390, [1, 2, 3, 4, 5], 0, 5],
+                ["lunch", "Lunch reformer", 780, [2, 4], 2, 2],
+                ["sunday", "Long mobility", 540, [0], 1, 9],
+            ] as const
+        ).map(([id, name, startMinute, days, coach, placesLeft]) => ({
+            ...ironworksBatch(
+                id,
+                name,
+                startMinute,
+                [...days],
+                ["Karthik Reddy", "Elliot Shaw", "Ananya Iyer"][coach] ?? "",
+                placesLeft,
+            ),
+            serviceId: `club-${id}`,
+        })),
+    },
+    plans: (["MONTH", "QUARTER"] as const).flatMap((interval) =>
+        CLUB_PLANS.map(([id, name, description, month, quarter]) => ({
+            id: `club-${id}${interval === "MONTH" ? "" : "-quarter"}`,
+            name,
+            description,
+            price: interval === "MONTH" ? month : quarter,
+            currency: "INR",
+            interval,
+            mostChosen: id === "club-and-recovery",
+        })),
+    ),
+    planIncludes: CLUB_INCLUDES.map(([label, plans]) => ({
+        label,
+        cells: plans.flatMap((id) => [
+            { id: `club-${id}` },
+            { id: `club-${id}-quarter` },
+        ]),
+    })),
+    packs: (
+        [
+            ["ten", "Ten classes", "Any class, any day", 10, "CLASSES"],
+            [
+                "recovery",
+                "Five recovery visits",
+                "Sauna and cold plunge",
+                5,
+                "CLASSES",
+            ],
+            [
+                "coached",
+                "Six coached sessions",
+                "One to one with a coach",
+                6,
+                "ONE_TO_ONE",
+            ],
+        ] as const
+    ).map(([id, name, description, credits, kind]) => ({
+        id: `club-pack-${id}`,
+        name,
+        description,
+        credits,
+        validityDays: 90,
+        price: `${credits * 650}.00`,
+        currency: "INR",
+        kind,
+        singlePrice: null,
+    })),
+    visit: {
+        address:
+            "Northfield House, Road No. 36, Jubilee Hills, Hyderabad 500033.",
+        phone: "98XXX XXXXX",
+        hours: CLUB_HOURS,
+    },
+};
 
 // ---------------------------------------------------------------------------
 // Dietician — "Dr Priya Nair" (Dietician.spec.md)

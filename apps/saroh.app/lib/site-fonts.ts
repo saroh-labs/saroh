@@ -553,7 +553,7 @@ const figtreeExt = localFont({
 /*
  * The gym looks' own faces (DEC-317): Ironworks' Archivo keeps its width
  * axis (its board narrows it to 62%), so its faces declare the stretch
- * range; Club's Instrument Serif is upright, one weight. The other gym
+ * range; Club's Instrument Serif is one weight, upright and italic. The other gym
  * looks set faces already loaded above.
  */
 const archivoWide = localFont({
@@ -585,7 +585,17 @@ const archivoWideExt = localFont({
     ],
 });
 const instrumentSerif = localFont({
-    src: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin.woff2",
+    // Its italic too: the board's starred words are set in it.
+    src: [
+        {
+            path: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin.woff2",
+            style: "normal",
+        },
+        {
+            path: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-Italic-latin.woff2",
+            style: "italic",
+        },
+    ],
     weight: "400",
     display: "swap",
     preload: false,
@@ -598,7 +608,17 @@ const instrumentSerif = localFont({
     ],
 });
 const instrumentSerifExt = localFont({
-    src: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin-ext.woff2",
+    // Its italic too: the board's starred words are set in it.
+    src: [
+        {
+            path: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-latin-ext.woff2",
+            style: "normal",
+        },
+        {
+            path: "../../../packages/site-blocks/fonts/instrumentserif/InstrumentSerif-Italic-latin-ext.woff2",
+            style: "italic",
+        },
+    ],
     weight: "400",
     display: "swap",
     preload: false,

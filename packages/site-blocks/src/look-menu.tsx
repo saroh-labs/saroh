@@ -14,8 +14,8 @@ import { phoneText } from "./lib/phone";
 import { useScrollLock } from "./lib/sheet-shell";
 import type { SiteSession } from "./look-chrome";
 import { CHROME_WORD_DEFAULTS } from "./look-chrome";
-import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
 import { LookIcon } from "./look-icons";
+import { LOOK_EASE, LOOK_RING } from "./look-ring";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
 import {
     isCurrent,

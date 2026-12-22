@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 import {
     ACCOUNT_TAB_HREF,
     currentTab,

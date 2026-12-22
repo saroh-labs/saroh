@@ -30,6 +30,16 @@ export const useKit = () => useContext(KitContext);
  */
 export function Round({ content }: { content: unknown }) {
     const kit = useKit();
+    const label = sectionFrameOf(content).eyebrow;
+    if (kit.labels) {
+        // The label and its rule alone: Club's board counts nothing.
+        return label ? (
+            <div className={cx(kit, "iw-rnd")}>
+                <span className="lb">{label}</span>
+                <i aria-hidden="true" />
+            </div>
+        ) : null;
+    }
     if (!kit.rounds) return null;
     if (kit.labelOnly && !sectionFrameOf(content).eyebrow) return null;
     return (

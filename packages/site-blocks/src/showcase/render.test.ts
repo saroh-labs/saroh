@@ -460,6 +460,8 @@ const VISITOR_LINES = new Set([
     // Ring breaks its batches' heading where its board does.
     "Your corner,",
     "Your first visit is on us. Come and train, *then decide*.",
+    // Club's board sets the full stop in the italic.
+    "Your first visit is on us. Come and train, *then decide.*",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",
     "Your first class is free. Pick a time that suits you.",

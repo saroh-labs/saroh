@@ -2,6 +2,7 @@ import type { GymLookId, SiteLookId } from "@saroh/block-contract";
 import { isGymLook, LOOKS } from "@saroh/block-contract";
 
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
+import { CLUB_CSS, clubChrome, clubRoot } from "./looks/club/styles";
 import { FLOW_CSS, flowChrome, flowRoot } from "./looks/flow/styles";
 import {
     IRONWORKS_CSS,
@@ -654,17 +655,21 @@ ${
     // Flow's too (`looks/flow`); the house's pieces inside its ink
     // batches (an opened batch, a sheet) read the inverse band there.
     const flow = look === "flow";
+    // Club draws its own too (`looks/club`).
+    const club = look === "club";
     const own = iron
         ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
         : flow
           ? `${flowRoot(at)}${flowChrome(at)}
             ${at} .fl.fl-batches {${BAND_TOKENS.inverse}
             }${FLOW_CSS}`
-          : "";
+          : club
+            ? `${clubRoot(at)}${clubChrome(at)}${CLUB_CSS}`
+            : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
     const house =
-        iron || flow || look === "ring"
+        iron || flow || club || look === "ring"
             ? ""
             : `${first}${closing}${hero}${photos}`;
     // Ring draws its own sections too (`looks/ring`), after everything.
