@@ -14,8 +14,13 @@ export const PLACES_LEFT = ["ALWAYS", "FEW", "NEVER"] as const;
 export const PACKS = ["NEXT", "SINGLES"] as const;
 export const SKIP_HOURS = [2, 6, 12, 24] as const;
 export const AHEAD_WEEKS = [2, 4] as const;
+/** When a place frees up: hold it for the next person (OFFER) or add them (AUTO). */
+export const FREED_PLACE = ["OFFER", "AUTO"] as const;
+/** How long a freed place is held for the person it is offered to. */
+export const OFFER_HOLD_HOURS = 12;
 
 export type PlacesLeft = (typeof PLACES_LEFT)[number];
+export type FreedPlace = (typeof FREED_PLACE)[number];
 
 export interface BatchRules {
     placesLeft: PlacesLeft;
@@ -26,6 +31,7 @@ export interface BatchRules {
     singlesFill: boolean;
     skipHours: number;
     aheadWeeks: number;
+    freedPlace: FreedPlace;
 }
 
 /** The boards' Recommended picks (FD-VG6-4-Settings). */
@@ -38,6 +44,7 @@ export const RECOMMENDED: BatchRules = {
     singlesFill: true,
     skipHours: 12,
     aheadWeeks: 2,
+    freedPlace: "OFFER",
 };
 
 /** "5 or fewer" (FEW): places left show from this many down. */
@@ -64,6 +71,7 @@ export function rulesOf(row: BatchSettings | null): BatchRules {
         aheadWeeks: (AHEAD_WEEKS as readonly number[]).includes(row.aheadWeeks)
             ? row.aheadWeeks
             : RECOMMENDED.aheadWeeks,
+        freedPlace: oneOf(FREED_PLACE, row.freedPlace),
     };
 }
 
@@ -107,6 +115,10 @@ export function checkedChange(
         }
         out.aheadWeeks = change.aheadWeeks;
     }
+    if (change.freedPlace !== undefined) {
+        if (!FREED_PLACE.includes(change.freedPlace)) bad("freedPlace");
+        out.freedPlace = change.freedPlace;
+    }
     for (const key of [
         "dropInPrice",
         "pickDays",
@@ -118,11 +130,12 @@ export function checkedChange(
     return out;
 }
 
-/** The three a batch may set for itself; null keeps the business's. */
+/** What a batch may set for itself; null keeps the business's. */
 export interface BatchOwn {
     placesLeft: string | null;
     pickDays: boolean | null;
     approval: boolean | null;
+    freedPlace: string | null;
 }
 
 export function batchRules(rules: BatchRules, own: BatchOwn): BatchRules {
@@ -134,6 +147,10 @@ export function batchRules(rules: BatchRules, own: BatchOwn): BatchRules {
                 : oneOf(PLACES_LEFT, own.placesLeft),
         pickDays: own.pickDays ?? rules.pickDays,
         approval: own.approval ?? rules.approval,
+        freedPlace:
+            own.freedPlace === null
+                ? rules.freedPlace
+                : oneOf(FREED_PLACE, own.freedPlace),
     };
 }
 

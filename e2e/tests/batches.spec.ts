@@ -59,6 +59,12 @@ test.describe("Batches", () => {
         await expect(
             page.getByRole("switch", { name: /You approve each join/ }),
         ).not.toBeChecked();
+        // A freed place is emailed and held 12 hours (DEC-315).
+        await expect(
+            page.getByRole("radio", {
+                name: /Email the next person and hold it for 12 hours/,
+            }),
+        ).toBeChecked();
     });
 
     test("a Member reads batch settings, and can't change them", async ({
@@ -73,6 +79,11 @@ test.describe("Batches", () => {
         ).toBeVisible();
         await expect(
             page.getByRole("switch", { name: /Members can pick their days/ }),
+        ).toBeDisabled();
+        await expect(
+            page.getByRole("radio", {
+                name: /Add the next person straight away/,
+            }),
         ).toBeDisabled();
     });
 });

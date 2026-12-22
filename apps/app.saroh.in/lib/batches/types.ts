@@ -4,11 +4,14 @@
  */
 
 export type PlacesLeft = "ALWAYS" | "FEW" | "NEVER";
+/** When a place frees up: email and hold it 12 hours, or add the next straight away. */
+export type FreedPlace = "OFFER" | "AUTO";
 
 export interface BatchOwn {
     placesLeft: string | null;
     pickDays: boolean | null;
     approval: boolean | null;
+    freedPlace: string | null;
 }
 
 export interface BatchRow {
@@ -80,7 +83,14 @@ export interface BatchDetail {
         paidWith: string | null;
         email: string | null;
     }[];
-    waiting: { id: string; contactId: string; name: string; since: string }[];
+    waiting: {
+        id: string;
+        contactId: string;
+        name: string;
+        since: string;
+        /** A freed place emailed to them, held until then; null waiting. */
+        heldUntil: string | null;
+    }[];
     weeks: { week: string; average: number }[];
     canEdit: boolean;
 }
@@ -102,6 +112,7 @@ export interface BatchInput {
     placesLeft?: string | null;
     pickDays?: boolean | null;
     approval?: boolean | null;
+    freedPlace?: string | null;
 }
 
 export interface BatchRules {
@@ -113,6 +124,7 @@ export interface BatchRules {
     singlesFill: boolean;
     skipHours: number;
     aheadWeeks: number;
+    freedPlace: FreedPlace;
 }
 
 export interface BatchSettingsView extends BatchRules {

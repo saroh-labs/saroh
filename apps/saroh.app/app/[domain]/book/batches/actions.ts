@@ -91,3 +91,43 @@ export async function joinBatch(
         isBatchJoined,
     );
 }
+
+/** Take the batch place held for the member (BATCH_PLACE_OFFER, DEC-315). */
+export async function takeBatchPlace(
+    batchId: unknown,
+): Promise<BookingResult<{ booked: number }>> {
+    if (!(await siteOrigin())) {
+        return { ok: false, status: 403, message: TROUBLE };
+    }
+    if (await testMode()) {
+        return {
+            ok: false,
+            status: 409,
+            message: TEST_RELEASE_MESSAGE,
+            reason: TEST_RELEASE_REASON,
+        };
+    }
+    if (typeof batchId !== "string" || !ID.test(batchId)) {
+        return { ok: false, status: 400, message: TROUBLE };
+    }
+    const call = await accountFetch(`batches/${batchId}/take`, {
+        method: "POST",
+    });
+    if (!call) {
+        return {
+            ok: false,
+            status: 401,
+            message: "Sign in to take your place.",
+            reason: "signed-out",
+        };
+    }
+    if (!call.ok) return OFFLINE_RESULT;
+    return resultOf(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        (v): v is { booked: number } =>
+            typeof v === "object" &&
+            v !== null &&
+            typeof (v as { booked?: unknown }).booked === "number",
+    );
+}

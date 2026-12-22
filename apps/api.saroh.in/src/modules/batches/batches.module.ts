@@ -9,6 +9,7 @@ import { JobsModule } from "../jobs/jobs.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { SiteAccountsModule } from "../site-accounts/site-accounts.module";
 import { BATCH_BOOK_TYPE, BatchBookHandler } from "./batch-book";
+import { BATCH_OFFER_TYPE, BatchOfferHandler } from "./batch-offer";
 import {
     AccountBatchesController,
     BatchesController,
@@ -33,7 +34,12 @@ const CHAIN_CHECK_MS = 15 * 60_000;
         PublicBatchesController,
         AccountBatchesController,
     ],
-    providers: [BatchesService, MemberBatchesService, BatchBookHandler],
+    providers: [
+        BatchesService,
+        MemberBatchesService,
+        BatchBookHandler,
+        BatchOfferHandler,
+    ],
     exports: [BatchesService],
 })
 export class BatchesModule implements OnModuleInit, OnModuleDestroy {
@@ -42,10 +48,12 @@ export class BatchesModule implements OnModuleInit, OnModuleDestroy {
     constructor(
         private readonly registry: JobHandlerRegistry,
         private readonly book: BatchBookHandler,
+        private readonly offer: BatchOfferHandler,
     ) {}
 
     async onModuleInit(): Promise<void> {
         this.registry.register(BATCH_BOOK_TYPE, this.book.handle);
+        this.registry.register(BATCH_OFFER_TYPE, this.offer.handle);
         if (env.NODE_ENV === "test") return;
         await this.book.schedule(new Date());
         this.chainCheck = setInterval(() => {

@@ -5,6 +5,10 @@ import type { SignInOptions } from "@saroh/site-blocks";
 import { ACCOUNT_TAB_HREF, AccountBookingsTab } from "@saroh/site-blocks";
 
 import {
+    batchStanding,
+    takeBatchPlace,
+} from "@/app/[domain]/book/batches/actions";
+import {
     getAccount,
     getBookings,
     getCourses,
@@ -68,7 +72,7 @@ export default async function AccountBookingsPage({
     if (!tab) notFound();
 
     const site = await getAccountSite(domain);
-    const [bookings, waitlist, courses, options, doors, where] =
+    const [bookings, waitlist, courses, options, doors, where, batches] =
         await Promise.all([
             getBookings(),
             // Their places in a class's line, and their courses (DEC-142).
@@ -80,6 +84,8 @@ export default async function AccountBookingsPage({
             accountDoors(site?.siteId),
             // Each row's "where" (U13); never blocks the page.
             businessPlace(site?.siteId).catch(() => null),
+            // A batch place held for them (DEC-315); never blocks the page.
+            batchStanding().catch(() => null),
         ]);
     const move = one(query.move);
     const cancel = one(query.cancel);
@@ -107,6 +113,10 @@ export default async function AccountBookingsPage({
             waitlist={waitlist}
             courses={courses}
             leaveLine={leaveLine}
+            batchHeld={{
+                standing: batches?.ok ? batches.value : null,
+                take: takeBatchPlace,
+            }}
             now={new Date().toISOString()}
             where={where}
             bookHref={doors.bookHref}

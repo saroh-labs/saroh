@@ -41,6 +41,8 @@ export interface CustomerNotifyPayload {
     orderEventId?: string;
     /** The place in line a freed place is offered to (A12). */
     waitlistEntryId?: string;
+    /** The batch place held for the next in line (DEC-315). */
+    batchEnrollmentId?: string;
     /** The enquiry a "we got your message" answers (U15). */
     submissionId?: string;
     /** The membership a MEMBERSHIP_* notice is about (U11). */

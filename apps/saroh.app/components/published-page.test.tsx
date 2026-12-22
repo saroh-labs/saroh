@@ -31,6 +31,7 @@ vi.mock("@/app/[domain]/book/actions", () => ({
 vi.mock("@/app/[domain]/book/batches/actions", () => ({
     batchStanding: vi.fn(),
     joinBatch: vi.fn(),
+    takeBatchPlace: vi.fn(),
 }));
 vi.mock("@/app/[domain]/account/plan/actions", () => ({
     buyPack: vi.fn(),

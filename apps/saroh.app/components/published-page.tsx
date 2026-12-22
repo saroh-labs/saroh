@@ -25,7 +25,11 @@ import {
 } from "@/app/[domain]/account/plan/actions";
 import { SIGN_IN_API } from "@/app/[domain]/account/sign-in-api";
 import { bookSignedIn, creditFor } from "@/app/[domain]/book/actions";
-import { batchStanding, joinBatch } from "@/app/[domain]/book/batches/actions";
+import {
+    batchStanding,
+    joinBatch,
+    takeBatchPlace,
+} from "@/app/[domain]/book/batches/actions";
 import { accountAreaOn } from "@/lib/account-area";
 import { publicApiUrl } from "@/lib/api-url";
 import { getSignedInCustomer } from "@/lib/customer-session";
@@ -262,6 +266,7 @@ async function batchesActions(
         signIn: SIGN_IN_API,
         standing: batchStanding,
         join: joinBatch,
+        take: takeBatchPlace,
         credit: creditFor,
         book: bookSignedIn,
         membershipsHref: !plansPage

@@ -69,6 +69,7 @@ const LABELS: Record<string, string> = {
     cancelSentence: "What was cancelled",
     money: "What happens to the money",
     heldUntil: "Held until",
+    batch: "Batch",
     reason: "Their reason, when given",
     course: "Course",
     span: "The sessions, in short",
@@ -286,6 +287,23 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             { label: "Held until", detail: "heldUntil" },
         ],
         button: { label: "Book your place before then" },
+    },
+    BATCH_PLACE_OFFER: {
+        heading: [t("A place opened up")],
+        subject: [t("A place opened in "), d("batch")],
+        preview: [t("It's held for you until "), d("heldUntil"), t(".")],
+        sentence: [
+            t("A place opened in "),
+            d("batch"),
+            t(". It's held for you until "),
+            d("heldUntil"),
+            t("."),
+        ],
+        chips: [
+            { label: "Batch", detail: "batch" },
+            { label: "Held until", detail: "heldUntil" },
+        ],
+        button: { label: "Take your place before then" },
     },
     WAITLIST_CLASS_CANCELLED: {
         heading: [t("Your class is cancelled")],
@@ -827,6 +845,13 @@ function caseWords(vars: NoticeVars): Record<string, string> {
                 heldUntil: noticeWhen(w.heldUntil, w.timeZone),
             };
         }
+        case "BATCH_PLACE_OFFER": {
+            const b = vars.batchOffer;
+            return {
+                batch: b.batch,
+                heldUntil: noticeWhen(b.heldUntil, b.timeZone),
+            };
+        }
         case "WAITLIST_CLASS_CANCELLED": {
             const w = vars.waitlist;
             return {
@@ -1079,6 +1104,18 @@ export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
         case "WAITLIST_OFFER":
         case "WAITLIST_CLASS_CANCELLED":
             return { kind, waitlist };
+        case "BATCH_PLACE_OFFER":
+            return {
+                kind,
+                batchOffer: {
+                    business,
+                    firstName,
+                    batch: "Morning strength",
+                    heldUntil: days(s.now, 1),
+                    timeZone,
+                    link: `${SITE}/account/bookings`,
+                },
+            };
         case "BOOKING_REMINDER":
         case "BOOKING_REMINDER_SOON": {
             const soon = kind === "BOOKING_REMINDER_SOON";

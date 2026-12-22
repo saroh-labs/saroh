@@ -16,6 +16,7 @@ import type {
     BatchOwn,
     BatchRules,
     BatchSettingsView,
+    FreedPlace,
     PlacesLeft,
 } from "@/lib/batches/types";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/lib/batches/use-batches";
 import {
     daysText,
+    FREED_PLACE_OPTIONS,
     PLACES_LEFT_OPTIONS,
     RECOMMENDED_BATCH,
     timeText,
@@ -48,6 +50,7 @@ function rulesOf(v: BatchRules): BatchRules {
         singlesFill: v.singlesFill,
         skipHours: v.skipHours,
         aheadWeeks: v.aheadWeeks,
+        freedPlace: v.freedPlace,
     };
 }
 
@@ -321,6 +324,37 @@ export function BatchSettingsScreen() {
                         booked one class at a time.
                     </span>
                 </SwitchRow>
+                <div className="space-y-2 px-4 py-3">
+                    <span data-ph-unmask="" className="block font-medium">
+                        When a place frees up
+                    </span>
+                    <RadioCards<FreedPlace>
+                        label="When a place frees up"
+                        value={rules.freedPlace}
+                        disabled={!canEdit}
+                        onChange={(v) =>
+                            void change(
+                                { freedPlace: v },
+                                v === "OFFER"
+                                    ? "Freed places are emailed and held 12 hours."
+                                    : "Freed places go to the next person straight away.",
+                            )
+                        }
+                        options={FREED_PLACE_OPTIONS.map((o) => ({
+                            value: o.value,
+                            label:
+                                o.value === R.freedPlace ? (
+                                    <span className="flex flex-wrap items-center gap-2">
+                                        {o.label}
+                                        <Rec on />
+                                    </span>
+                                ) : (
+                                    o.label
+                                ),
+                            note: o.note,
+                        }))}
+                    />
+                </div>
             </Group>
             <Group n={3} title="Skipping and booking ahead">
                 <div className="space-y-2 px-4 py-3">
@@ -495,7 +529,8 @@ function hasOwn(own: BatchOwn): boolean {
     return (
         own.placesLeft !== null ||
         own.pickDays !== null ||
-        own.approval !== null
+        own.approval !== null ||
+        own.freedPlace !== null
     );
 }
 
@@ -595,7 +630,7 @@ function Preview({
     );
 }
 
-/** One batch's own settings: places left, picking days and approval. */
+/** One batch's own settings: places left, picking days, approval and a freed place. */
 function OwnSheet({
     batch,
     rules,
@@ -642,6 +677,7 @@ function OwnSheet({
         placesLeft: (own.placesLeft ?? rules.placesLeft) as PlacesLeft,
         pickDays: own.pickDays ?? rules.pickDays,
         approval: own.approval ?? rules.approval,
+        freedPlace: (own.freedPlace ?? rules.freedPlace) as FreedPlace,
     };
     return (
         <FormSheet
@@ -665,11 +701,13 @@ function OwnSheet({
                                       placesLeft: null,
                                       pickDays: null,
                                       approval: null,
+                                      freedPlace: null,
                                   }
                                 : {
                                       placesLeft: rules.placesLeft,
                                       pickDays: rules.pickDays,
                                       approval: rules.approval,
+                                      freedPlace: rules.freedPlace,
                                   },
                             on
                                 ? "Uses the business settings."
@@ -746,6 +784,25 @@ function OwnSheet({
                             Good for a batch with a trial or a level check.
                         </span>
                     </SwitchRow>
+                    <div className="space-y-2 py-2">
+                        <span data-ph-unmask="" className="block font-medium">
+                            When a place frees up
+                        </span>
+                        <RadioCards<FreedPlace>
+                            label="When a place frees up"
+                            value={eff.freedPlace}
+                            disabled={business || !canEdit}
+                            onChange={(v) =>
+                                void put(
+                                    { ...own, freedPlace: v },
+                                    "When a place frees up changed.",
+                                )
+                            }
+                            options={FREED_PLACE_OPTIONS.map((o) => ({
+                                ...o,
+                            }))}
+                        />
+                    </div>
                 </div>
                 <p data-ph-unmask="" className="text-sm text-muted-foreground">
                     Prices, packs, skipping and booking ahead stay the same for

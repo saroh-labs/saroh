@@ -32,6 +32,7 @@ import {
     capWords,
     daysText,
     doneWords,
+    heldUntilWords,
     inFilter,
     isPublicBatches,
     joinLabel,
@@ -39,6 +40,7 @@ import {
     payRow,
     startChoices,
     timeText,
+    waitlistWords,
     weekLetters,
 } from "./model";
 
@@ -173,6 +175,8 @@ export function BatchesSection({
 
     const signIn = useSignInFirst(actions);
     const [standing, setStanding] = useState<Standing>({ kind: "none" });
+    const [taking, setTaking] = useState(false);
+    const [takeProblem, setTakeProblem] = useState<string | null>(null);
     const who = signIn.customer;
     useEffect(() => {
         if (!actions || !who) return;
@@ -331,6 +335,31 @@ export function BatchesSection({
     const open = data.batches.find((b) => b.id === openId) ?? null;
     const openIncluded = open ? membershipOf(open.id) : null;
     const openJoined = open ? (mine(open.id)?.joined ?? null) : null;
+    const openHeld = open ? (mine(open.id)?.offeredUntil ?? null) : null;
+
+    function refresh() {
+        void fetchBatches().then((n) => n.kind === "ready" && setLoad(n));
+        if (actions && who) {
+            void actions.standing().then(
+                (r) =>
+                    r.ok &&
+                    setStanding({
+                        kind: "ready",
+                        data: r.value,
+                    }),
+            );
+        }
+    }
+
+    async function takePlace(batchId: string) {
+        if (!actions?.take || taking) return;
+        setTaking(true);
+        setTakeProblem(null);
+        const r = await actions.take(batchId);
+        setTaking(false);
+        if (r.ok) refresh();
+        else setTakeProblem(r.message);
+    }
 
     const priceOf = (b: PublicBatch) =>
         lookPriceWords({
@@ -414,8 +443,35 @@ export function BatchesSection({
                         You&apos;re in: {daysText(openJoined.days)}.
                     </p>
                 ) : null}
+                {openHeld ? (
+                    <div role="status" className="grid gap-1 text-[15px]">
+                        <p className="font-semibold">
+                            A place is held for you until{" "}
+                            {heldUntilWords(openHeld, data.timezone)}.
+                        </p>
+                        <p className="text-site-body">
+                            Take it and your classes are booked. If you
+                            don&apos;t, it goes to the next person.
+                        </p>
+                        {takeProblem ? (
+                            <p role="alert" className="font-semibold">
+                                {takeProblem}
+                            </p>
+                        ) : null}
+                    </div>
+                ) : null}
                 <div className="flex flex-wrap gap-3 pt-2">
-                    {openJoined ? null : (
+                    {openHeld && actions?.take ? (
+                        <button
+                            type="button"
+                            className={button(look, "fill")}
+                            aria-disabled={taking}
+                            onClick={() => void takePlace(open.id)}
+                        >
+                            {taking ? "Taking your place…" : "Take my place"}
+                        </button>
+                    ) : null}
+                    {openJoined || openHeld ? null : (
                         <button
                             type="button"
                             className={button(look, "fill")}
@@ -606,21 +662,7 @@ export function BatchesSection({
                     actions={actions}
                     bookHref={bookHref}
                     now={pinned}
-                    onJoined={() => {
-                        void fetchBatches().then(
-                            (n) => n.kind === "ready" && setLoad(n),
-                        );
-                        if (actions && who) {
-                            void actions.standing().then(
-                                (r) =>
-                                    r.ok &&
-                                    setStanding({
-                                        kind: "ready",
-                                        data: r.value,
-                                    }),
-                            );
-                        }
-                    }}
+                    onJoined={refresh}
                 />
             ) : null}
         </>,
@@ -842,9 +884,8 @@ function JoinSheet({
                         {timeText(batch.startMinute)}.
                     </p>
                     <p className="text-site-body">
-                        You&apos;re number {phase.joined.position ?? 1} in line.
-                        When a place opens it&apos;s yours, and your classes are
-                        booked.
+                        You&apos;re number {phase.joined.position ?? 1} in line.{" "}
+                        {waitlistWords(batch)}
                     </p>
                     <button
                         type="button"
@@ -1087,8 +1128,7 @@ function JoinSheet({
                 </p>
                 <p className="text-[19px] font-semibold">This batch is full</p>
                 <p className="text-site-body">
-                    Join the waitlist. When a place opens it&apos;s yours, and
-                    your classes are booked.
+                    Join the waitlist. {waitlistWords(batch)}
                 </p>
                 {phase.kind === "failed" ? (
                     <p role="alert" className="font-semibold">

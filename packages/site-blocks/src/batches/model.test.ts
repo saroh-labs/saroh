@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
     capWords,
     daysText,
+    heldUntilWords,
     inFilter,
     joinLabel,
     lengthText,
     payRow,
     startChoices,
     timeText,
+    waitlistWords,
     weekLetters,
 } from "./model";
 
@@ -93,5 +95,22 @@ describe("batch words (DEC-315)", () => {
             sub: "Unlimited classes · renews 1 Jan",
             tag: "Included",
         });
+    });
+});
+
+describe("a freed place (DEC-315)", () => {
+    it("says the hold, or the straight-away place, as the business chose", () => {
+        expect(waitlistWords({})).toContain(
+            "email you and hold it for 12 hours",
+        );
+        expect(waitlistWords({ freedPlace: "AUTO" })).toBe(
+            "When a place opens it's yours, and your classes are booked.",
+        );
+    });
+
+    it("says until when, in the class's zone", () => {
+        expect(heldUntilWords("2026-12-23T13:00:00Z", "Asia/Kolkata")).toBe(
+            "Wed 23 Dec, 6:30 pm",
+        );
     });
 });

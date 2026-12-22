@@ -3995,6 +3995,7 @@ yearly offer price
 - The site shows each batch once as a card (places left, days, time); joining is one sheet. The app adds a Batches tab under Bookings; existing bookings stay as they are.
 - A membership plan says which classes it includes (none, every class, or chosen classes and batches). A plan that includes classes with no monthly limit is unlimited: its bookings are "Included in your membership". This fixes unlimited memberships being skipped at booking. Plans are not backfilled without the owner's go.
 - Defaults (settings): places left always shown, drop-in price shown to visitors, members can pick their days, joins don't need approval, class packs pay for the next classes, free to skip until 12 hours before.
+- When a place frees up (owner, 21 Dec 2026: "should be set by the merchant, default can be show"): a Batch setting, per-batch override like the others. Recommended: email the next person (BATCH_PLACE_OFFER, editable in Emails) and hold the place for 12 hours; they take it from their account's Bookings, and when the hold ends unanswered the `batches.offer` job offers it to the next person. Or: add the next person straight away, as before.
 
 ## DEC-316 One customer page, and what members see in their account
 

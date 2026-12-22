@@ -34,6 +34,8 @@ export const NOTICE_TEMPLATES = [
     "ORDER_READY",
     "ORDER_HANDED_OVER",
     "WAITLIST_OFFER",
+    // A freed place in a batch, held 12 hours for the next in line (DEC-315).
+    "BATCH_PLACE_OFFER",
     // "We got your message" to someone who sent an enquiry (DEC-174 U15,
     // #1146): email only, behind the ENQUIRY_REPLY switch.
     "ENQUIRY_RECEIVED",

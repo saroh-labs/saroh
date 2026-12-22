@@ -134,6 +134,7 @@ const WRITES: Record<string, () => Promise<unknown>> = {
             },
             false,
         ),
+    takeBatchPlace: () => batches.takeBatchPlace("bat_1"),
     signOut: () => account.signOut(),
     signOutEverywhere: () => account.signOutEverywhere(),
     moveBooking: () => bookings.moveBooking("bkg_1", AT),

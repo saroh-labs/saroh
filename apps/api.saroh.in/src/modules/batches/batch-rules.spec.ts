@@ -19,6 +19,8 @@ describe("batch rules (DEC-315)", () => {
             packs: "NEXT",
             skipHours: 12,
             aheadWeeks: 2,
+            // A freed place is emailed and held 12 hours (Recommended).
+            freedPlace: "OFFER",
         });
     });
 
@@ -27,16 +29,30 @@ describe("batch rules (DEC-315)", () => {
             placesLeft: "NEVER",
             pickDays: null,
             approval: true,
+            freedPlace: null,
         });
         expect(r.placesLeft).toBe("NEVER");
         expect(r.pickDays).toBe(true);
         expect(r.approval).toBe(true);
+        expect(r.freedPlace).toBe("OFFER");
+        expect(
+            batchRules(RECOMMENDED, {
+                placesLeft: null,
+                pickDays: null,
+                approval: null,
+                freedPlace: "AUTO",
+            }).freedPlace,
+        ).toBe("AUTO");
     });
 
     it("refuses what isn't a choice", () => {
         expect(() => checkedChange({ skipHours: 5 })).toThrow();
         expect(() => checkedChange({ placesLeft: "SOME" as never })).toThrow();
         expect(checkedChange({ aheadWeeks: 4 })).toEqual({ aheadWeeks: 4 });
+        expect(() => checkedChange({ freedPlace: "LATER" as never })).toThrow();
+        expect(checkedChange({ freedPlace: "AUTO" })).toEqual({
+            freedPlace: "AUTO",
+        });
     });
 
     it("places left: full always said, quiet otherwise as chosen", () => {
