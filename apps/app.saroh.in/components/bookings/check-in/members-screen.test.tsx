@@ -71,4 +71,13 @@ describe("What members see", () => {
         html = draw();
         expect(html).toContain("Ask Vikram if something should change.");
     });
+
+    it("goes back to Check-in on a phone, where the desk has the strips", () => {
+        data = make();
+        const html = draw();
+        expect(html).toContain('min-[760px]:hidden" href="/bookings/check-in"');
+        expect(html).toContain(
+            '<div class="max-[759px]:hidden"><div data-tab-strip',
+        );
+    });
 });

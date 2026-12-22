@@ -103,4 +103,29 @@ test.describe("Check-in", () => {
         ).toBeVisible();
         await expect(page.getByText("Old code")).toHaveCount(0);
     });
+
+    test("on a phone, Today has the poster and New booking, and What members see goes back to Check-in", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openNorthwindAs(page, "admin");
+        await page.goto("/bookings/today");
+        await expect(
+            page.getByRole("link", { name: "Check-in poster" }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("link", { name: "New booking" }),
+        ).toHaveAttribute("href", "/bookings?new=1");
+        // Today, Calendar and List stay one tap away.
+        await expect(
+            page.getByRole("link", { name: "Calendar" }),
+        ).toBeVisible();
+        await page.goto("/bookings/check-in/members");
+        await expect(
+            page.getByRole("link", { name: "Check-in" }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("navigation", { name: "Bookings setup" }),
+        ).toBeHidden();
+    });
 });

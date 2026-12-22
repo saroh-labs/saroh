@@ -10,7 +10,14 @@ import { IntentLink as Link } from "@saroh/ui/intent-link";
 import { Notice } from "@saroh/ui/notice";
 import { PageHeader } from "@saroh/ui/page-header";
 import { showError, showUndo } from "@saroh/ui/toast";
-import { AlertTriangle, Check, QrCode, RotateCcw, Search } from "lucide-react";
+import {
+    AlertTriangle,
+    Check,
+    Plus,
+    QrCode,
+    RotateCcw,
+    Search,
+} from "lucide-react";
 import { useState } from "react";
 
 import { BookingsModeSwitch } from "@/components/bookings/all-bookings/bookings-view-switch";
@@ -64,11 +71,20 @@ export function TodayScreen() {
             title="Bookings"
             meta={<BookingsModeSwitch current="today" />}
             actions={
-                <IconButton
-                    label="Check-in poster"
-                    icon={<QrCode />}
-                    href="/bookings/check-in/members"
-                />
+                <>
+                    <IconButton
+                        label="Check-in poster"
+                        icon={<QrCode />}
+                        href="/bookings/check-in/members"
+                    />
+                    {/* FD-VG2-3-Today-Flow: + is New booking, as on Calendar. */}
+                    <IconButton
+                        label="New booking"
+                        icon={<Plus />}
+                        variant="default"
+                        href="/bookings?new=1"
+                    />
+                </>
             }
         />
     );
