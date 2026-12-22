@@ -139,6 +139,14 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
                 "Palak Pitroda",
                 "palak_pitroda",
             ),
+            photo(
+                "photo-1786389865984-1c3ae7b362b7",
+                "fEMDebOEq5I",
+                1912,
+                "A power rack and bench by a wall of dumbbells, plates leaning against the frame",
+                "Brett Jordan",
+                "brett_jordan",
+            ),
         ],
         closing: photo(
             "photo-1521804906057-1df8fdb718b7",
@@ -259,6 +267,14 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
                 "Red boxing gloves and headgear dropped on the canvas of a dark ring",
                 "Matthew Payne",
                 "matthewapayne",
+            ),
+            photo(
+                "photo-1692731753575-6c1405e2479b",
+                "aD7LBLrNP4E",
+                2400,
+                "A black heavy bag hanging in front of thick ropes, a red bag behind it",
+                "Jason Leung",
+                "ninjason",
             ),
         ],
         closing: photo(
@@ -492,6 +508,14 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
                 "A dance class mid-step on a wooden floor in front of a mirrored wall",
                 "Danielle Cerullo",
                 "dncerullo",
+            ),
+            photo(
+                "photo-1758600435460-1d064a069c27",
+                "8K8WxSx3JOI",
+                900,
+                "A woman in headphones dances alone in front of a bright painted wall",
+                "Vitaly Gariev",
+                "silverkblack",
             ),
         ],
         closing: photo(

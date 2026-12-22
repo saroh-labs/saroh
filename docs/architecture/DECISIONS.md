@@ -4033,6 +4033,7 @@ yearly offer price
 - Every field is added beside the rest, so an older site reads what it always did. None is a marketing claim of Saroh's: they are the business's own words on its own site.
 - Migration: `SubscriptionPlan.features`, `SubscriptionPlan.highlighted`, `Service.level` (CHECKed), `Service.category`; additive, nothing backfilled.
 - App-only for now, not Ask AI or MCP actions: they dress a site the owner is looking at. The `update_service` tool does not take level or discipline yet.
+- Added 22 Dec 2026: **a batch** may carry a short description in the business's own words, typed on the batch's sheet. The public batches read serves it and the gym looks show it on the batch's card. Migration `20270325090900_batch_description` (`ClassBatch.description`, 140 characters at most); additive, nothing backfilled.
 
 ## DEC-319 A sign-in links the member to the customer its code proves
 
