@@ -1,9 +1,9 @@
 "use client";
 
 import type { SiteLookId } from "@saroh/block-contract";
-import { PageSections, SiteHeader, SiteThemeScope } from "@saroh/site-blocks";
+import { PageSections, SiteThemeScope } from "@saroh/site-blocks";
 import type { TemplateRender } from "@saroh/site-blocks/showcase";
-import { TemplateFooter } from "@saroh/site-blocks/showcase";
+import { TemplateFooter, TemplateHeader } from "@saroh/site-blocks/showcase";
 import type { ReactNode } from "react";
 import { Component } from "react";
 
@@ -41,14 +41,7 @@ export function TemplatePage({
                 {...marker}
                 className="bg-[hsl(var(--site-bg))] font-site-body text-[hsl(var(--site-fg))]"
             >
-                <SiteHeader
-                    look={look}
-                    name={render.name}
-                    navigation={render.navigation}
-                    chrome={render.chrome}
-                    action={render.action}
-                    shopServes={render.shopServes}
-                />
+                <TemplateHeader render={render} look={look} />
                 <PageSections
                     sections={render.sections}
                     siteName={render.name}

@@ -7,7 +7,6 @@ import {
     lookScope,
     PageSections,
     SiteChromeFrame,
-    SiteHeader,
     SiteTheme,
 } from "@saroh/site-blocks";
 
@@ -16,7 +15,11 @@ import { SITE_FACES } from "@/lib/site-fonts";
 import { templateRendersAllowed } from "@/lib/template-renders/guard";
 import { templateProfileOf } from "@/lib/template-renders/profile";
 import { rootDomain } from "@/lib/test-release";
-import { TemplateFooter, templateRender } from "@saroh/site-blocks/showcase";
+import {
+    TemplateFooter,
+    TemplateHeader,
+    templateRender,
+} from "@saroh/site-blocks/showcase";
 
 /**
  * A gallery template drawn for its sample business (industry templates U14):
@@ -91,16 +94,7 @@ export default async function TemplateRenderPage({
             />
             <SiteChromeFrame
                 account={false}
-                header={
-                    <SiteHeader
-                        look={look}
-                        name={render.name}
-                        navigation={render.navigation}
-                        chrome={render.chrome}
-                        action={render.action}
-                        shopServes={render.shopServes}
-                    />
-                }
+                header={<TemplateHeader render={render} look={look} />}
                 footer={<TemplateFooter render={render} look={look} />}
             >
                 <PageSections
