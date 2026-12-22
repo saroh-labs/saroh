@@ -1517,6 +1517,14 @@ export class SubscriptionsService {
                         id,
                         actor,
                     );
+                    // A member renews only one that is ending (DEC-316, review
+                    // L8); a second press of theirs finds its invoice above.
+                    // Only the member's path scopes by contact.
+                    if (scope.contactId && !sub.cancelAtPeriodEnd && !live) {
+                        throw new ConflictException(
+                            "Your membership renews on its own. Renew now is for one that's ending.",
+                        );
+                    }
                     if (sub.cancelAtPeriodEnd) {
                         await tx.customerSubscription.update({
                             where: { id },

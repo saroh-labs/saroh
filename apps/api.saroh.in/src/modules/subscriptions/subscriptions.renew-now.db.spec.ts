@@ -17,7 +17,11 @@ jest.mock("../../env", () => ({
     },
 }));
 
-import { ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+} from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import { renewalHarness } from "../../../test/fixtures/renewal-notices";
@@ -178,5 +182,22 @@ describe("Renew now from the member's account", () => {
         await expect(
             h.subscriptions.renewForCustomer(stranger, who.subscriptionId),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("refuses a membership that renews on its own: nothing is invoiced (review L8)", async () => {
+        const biz = await h.business();
+        const who = await h.member(biz);
+        const me = await account(biz.owner.organizationId, who.contactId);
+        const before = await prisma.invoice.count({
+            where: { subscriptionId: who.subscriptionId },
+        });
+        await expect(
+            h.subscriptions.renewForCustomer(me, who.subscriptionId),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(
+            await prisma.invoice.count({
+                where: { subscriptionId: who.subscriptionId },
+            }),
+        ).toBe(before);
     });
 });
