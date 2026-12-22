@@ -80,7 +80,8 @@ export interface GymLookWords {
     batches?: { heading: string; intro: string };
     classes: { heading: string; intro: string };
     timetable: { heading: string; intro: string };
-    memberships: { heading: string; intro: string };
+    /** `nav`: the menu's word for them, where the board says its own. */
+    memberships: { heading: string; intro: string; nav?: string };
     coaches: string;
     numbers: string;
     room: string;
@@ -109,8 +110,12 @@ interface GymLookSpec {
     placesFrom?: number;
     /** The small label over a section's heading, where the board has one (Pulse). */
     eyebrows?: Readonly<Partial<Record<string, string>>>;
+    /** The header's main button in the board's words ("Book a free class"). */
+    actionWord?: string;
     /** The numbers before the memberships, where the board counts them there (Ring). */
     numbersBeforePlans?: boolean;
+    /** How many coaches the board draws, where it is fewer than four (Ring's three). */
+    coachCount?: number;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -133,6 +138,7 @@ function coaches(
     ctx: TemplateContext,
     brief: string,
     photos: readonly GymLookPhoto[],
+    count = 4,
 ) {
     const people = [
         {
@@ -160,7 +166,7 @@ function coaches(
         image: image(ctx, photos[i]),
         imageBrief: brief,
     }));
-    const [first, ...rest] = people;
+    const [first, ...rest] = people.slice(0, count);
     return { ...first, people: rest };
 }
 
@@ -329,7 +335,7 @@ function home(spec: GymLookSpec): TemplatePage {
             content: (ctx: TemplateContext) => ({
                 variant: "default",
                 anchor: "membership",
-                navLabel: "Membership",
+                navLabel: words.memberships.nav ?? "Membership",
                 title: words.memberships.heading,
                 intro: words.memberships.intro,
                 highlight: "none",
@@ -343,7 +349,7 @@ function home(spec: GymLookSpec): TemplatePage {
             content: {
                 variant: "default",
                 anchor: "membership",
-                navLabel: "Membership",
+                navLabel: words.memberships.nav ?? "Membership",
                 title: words.memberships.heading,
             },
         },
@@ -355,7 +361,12 @@ function home(spec: GymLookSpec): TemplatePage {
                 anchor: "coaches",
                 navLabel: "Coaches",
                 title: words.coaches,
-                ...coaches(ctx, words.briefs.coach, photos.coaches),
+                ...coaches(
+                    ctx,
+                    words.briefs.coach,
+                    photos.coaches,
+                    spec.coachCount,
+                ),
             }),
         },
         {
@@ -516,9 +527,15 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
                 name: spec.name,
                 style: {
                     ...spec.style,
-                    chrome: spec.headerOverPhoto
-                        ? { ...CHROME, header: "overPhoto" }
-                        : CHROME,
+                    chrome: {
+                        ...CHROME,
+                        ...(spec.headerOverPhoto
+                            ? { header: "overPhoto" as const }
+                            : {}),
+                        ...(spec.actionWord
+                            ? { words: { action: spec.actionWord } }
+                            : {}),
+                    },
                 },
             },
         ],
@@ -576,6 +593,7 @@ export const ironworksTemplate = gymLookTemplate({
     id: "ironworks",
     coachesRoster: true,
     headerOverPhoto: true,
+    actionWord: "Book a free class",
     weekLink: "Full week timetable",
     // Its board says every class's places (the contract's most, 10).
     placesFrom: 10,
@@ -618,6 +636,7 @@ export const ironworksTemplate = gymLookTemplate({
         memberships: {
             heading: "Memberships",
             intro: "Every way in, and what it costs.",
+            nav: "Memberships",
         },
         coaches: "The coaches",
         numbers: "In numbers",
@@ -682,6 +701,10 @@ export const ringTemplate = gymLookTemplate({
     weekLink: "Full week timetable",
     placesFrom: 10,
     numbersBeforePlans: true,
+    // Its board: three coaches in a row, and the header's button in the
+    // opening's words.
+    coachCount: 3,
+    actionWord: "Book a free class",
     words: {
         hero: {
             heading: "Hands up.\n*Chin down.*",
@@ -714,6 +737,7 @@ export const ringTemplate = gymLookTemplate({
         memberships: {
             heading: "Memberships",
             intro: "Every way in, and what it costs.",
+            nav: "Memberships",
         },
         coaches: "In your\ncorner",
         numbers: "In numbers",
@@ -875,6 +899,7 @@ function flowBoard(template: TemplateManifest): TemplateManifest {
 const flowBase = gymLookTemplate({
     id: "flow",
     headerOverPhoto: true,
+    actionWord: "Book a free class",
     // Its board says every class's places (the contract's most, 10).
     placesFrom: 10,
     name: "Flow",
@@ -973,6 +998,8 @@ export const pulseTemplate = gymLookTemplate({
     headerOverPhoto: true,
     // Its board says every class's places (the contract's most, 10).
     placesFrom: 10,
+    // Its board's header button says the opening's words.
+    actionWord: "Book a free class",
     // Its board labels most sections over their headings.
     eyebrows: {
         classes: "Classes",
@@ -987,6 +1014,7 @@ export const pulseTemplate = gymLookTemplate({
     // in the words; Pulse sets them pre-line).
     words: {
         hero: {
+            eyebrow: "Dance · Zumba · HIIT",
             heading: "Move to\nthe beat.",
             line: "Classes all week on one big floor. Come as you are, leave out of breath and grinning.",
             brief: "A dancer mid-jump in a bright white room",
@@ -1007,7 +1035,8 @@ export const pulseTemplate = gymLookTemplate({
         },
         timetable: {
             heading: "Timetable",
-            intro: "Book your spot. Members book free.",
+            // Its board sets no line under the heading: the filter sits there.
+            intro: "",
         },
         batches: {
             heading: "Same time,\nsame crew.",
@@ -1087,6 +1116,12 @@ const CLUB_BUTTONS: Readonly<Record<string, string>> = {
     packs: "Buy",
 };
 
+/** Its menu's words: the floors are "The club", the week "Classes". */
+const CLUB_NAV: Readonly<Record<string, string>> = {
+    servicesList: "The club",
+    timetable: "Classes",
+};
+
 function clubContent(
     type: string,
     content: Record<string, unknown>,
@@ -1098,6 +1133,9 @@ function clubContent(
         ...content,
         ...(eyebrow ? { eyebrow } : {}),
         ...(button ? { buttonLabel: button } : {}),
+        ...(CLUB_NAV[type] && content.navLabel
+            ? { navLabel: CLUB_NAV[type] }
+            : {}),
         ...(type === "hero" && content.secondaryCta && ctx && plansOn(ctx)
             ? {
                   secondaryCta: {
@@ -1167,7 +1205,7 @@ export const clubTemplate = clubBoard(
             },
             classes: {
                 heading: "One club,\n*three floors.*",
-                intro: "Most members use all of it in a week. Your membership covers each one.",
+                intro: "Most members use all three in a week. Your membership covers each one.",
             },
             timetable: {
                 heading: "The *timetable.*",
@@ -1253,6 +1291,10 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             /** The hero's small label and the visit's second line, where the board has them. */
             eyebrow?: string;
             visitLine?: string;
+            /** The memberships' line as the board words it. */
+            membershipsIntro?: string;
+            /** The room's line beside its heading, where the board has one. */
+            roomIntro?: string;
             /**
              * What each sample membership includes, where a board ticks it
              * off: a line, and the sample plans (by id) that have it.
@@ -1272,6 +1314,11 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
     >
 > = {
     ironworks: {
+        visitLine:
+            "Parking at the back. Two minutes from Huda City Centre metro.",
+        membershipsIntro:
+            "Billed monthly. Pause for up to a month a year. Cancel with 30 days' notice.",
+        roomIntro: "4,000 sq ft · 8 platforms · 14 racks",
         footer: "Plot 18, Sector 44, Gurugram",
         place: "Coached barbell training in Sector 44, Gurugram. Every level, from your first deadlift to your first meet.",
         coaches: [
@@ -1336,10 +1383,13 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
     },
     ring: {
-        footer: "14, 12th Main, Indiranagar, Bengaluru",
+        // Said after the name's own line in Ring's footer ("Boxing Co. · …").
+        footer: "Indiranagar, Bengaluru",
         place: "Classes for first-timers and fighters, six days a week. Gloves and wraps on us for your first session.",
         eyebrow: "Boxing · Kickboxing · MMA · Indiranagar",
         visitLine: "Above the cycle shop. Five minutes from Indiranagar metro.",
+        membershipsIntro:
+            "Billed monthly. Freeze for up to a month a year. Cancel any time with 30 days' notice.",
         coaches: [
             {
                 name: "Ayesha Khan",
@@ -1355,11 +1405,6 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
                 name: "Daniel Thomas",
                 role: "Fight fit · Strength coach, keeps the bag room honest",
                 bio: "Fight fit, Mon, Wed and Thu. Morning strength batch.",
-            },
-            {
-                name: "Sana Mirza",
-                role: "Pad work · Sharp feet, sharper corrections",
-                bio: "Pad work and the Friday fight night drills.",
             },
         ],
         numbers: [
@@ -1480,7 +1525,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
     },
     pulse: {
-        footer: "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai",
+        footer: "Dance, Zumba and HIIT in Bandra West, Mumbai.",
         place: "Forty classes a week on one big sprung floor. Come as you are, leave out of breath and grinning.",
         coaches: [
             {
@@ -1544,7 +1589,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
     },
     club: {
-        footer: "Road No. 36, Jubilee Hills, Hyderabad",
+        footer: "Strength, classes and recovery.",
         place: "Three floors in Jubilee Hills for strength, classes and recovery. Coached, calm and never crowded.",
         coaches: [
             {
@@ -1590,7 +1635,8 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
         quotes: [
             {
-                quote: "The best hour of my day, and the sauna after it.",
+                // Its board sets the second half in the italic.
+                quote: "The best hour of my day, *and the sauna after it.*",
                 name: "Nikhil",
                 role: "Club and Recovery member",
             },

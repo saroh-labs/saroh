@@ -100,8 +100,12 @@ describe("a gym look's dress (DEC-317)", () => {
         const css = dressRules(":root", "flow");
         // Only the full-bleed closing call loses its corners, as the board.
         expect(css).not.toContain('[class*="rounded"]');
-        // Its name's small line is capitals, as its board's; nothing else.
-        const rest = css.replace(/\[data-site-wordmark-tag\] \{[^}]*\}/g, "");
+        // Its name's small line and its footer's column labels are
+        // capitals, as its board's; nothing else.
+        const rest = css.replace(
+            /(\[data-site-wordmark-tag\]|\.fl-foot-h) \{[^}]*\}/g,
+            "",
+        );
         expect(rest).not.toContain("text-transform: uppercase;");
         expect(css).toContain("translateY(-4px)");
     });

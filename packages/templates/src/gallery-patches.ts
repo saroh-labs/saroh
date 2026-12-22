@@ -305,6 +305,30 @@ function gymLookPatches(
                 items: mergeItems(content.items, sample.questions),
             }),
         },
+        ...(sample.roomIntro
+            ? [
+                  {
+                      page: "/",
+                      type: "gallery" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          intro: sample.roomIntro,
+                      }),
+                  },
+              ]
+            : []),
+        ...(sample.membershipsIntro
+            ? [
+                  {
+                      page: "/",
+                      type: "plans" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          intro: sample.membershipsIntro,
+                      }),
+                  },
+              ]
+            : []),
         ...(sample.includes
             ? [
                   {

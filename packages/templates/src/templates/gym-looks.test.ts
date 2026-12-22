@@ -181,7 +181,11 @@ describe("the five gym templates (DEC-317)", () => {
                     ).image?.src,
                 );
             }
-            expect(srcs).toHaveLength(1 + 4 + photos.room.length + 1);
+            // Ring's board draws three coaches: its fourth photo waits for
+            // an owner's fourth coach.
+            expect(srcs).toHaveLength(
+                1 + (id === "ring" ? 3 : 4) + photos.room.length + 1,
+            );
             for (const src of srcs) {
                 expect(src).toMatch(
                     /^https:\/\/media\.example\.test\/demo\/photo-[0-9a-f-]+\.jpg$/,

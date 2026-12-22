@@ -3626,17 +3626,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/look-header-parts.tsx",
-                "packages/site-blocks/src/site-header-menu.tsx"
-            ],
-            "windows": [
-                "b521876379a1",
-                "705bdc9c641e"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/shop/bag-stepper.tsx",
                 "packages/site-blocks/src/shop/look-add-to-bag.tsx"
             ],

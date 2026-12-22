@@ -8,6 +8,7 @@ import {
     DIETICIAN_GALLERY_SAMPLE,
     GYM_GALLERY_SAMPLE,
     GYM_LOOK_GALLERY_SAMPLES,
+    GYM_LOOK_PHOTOS,
     PRANA_GALLERY_SAMPLE,
     SALON_GALLERY_SAMPLE,
     STUDIO_GALLERY_SAMPLE,
@@ -19,6 +20,7 @@ import type { PublicToday, PublicTodayItem } from "../blocks/on-today";
 import type { PublicPack } from "../blocks/packs";
 import type { PublicPlan } from "../blocks/plans";
 import type { PublicService } from "../blocks/services-list";
+import { mediaBaseOf } from "../lib/image-sizes";
 import type { OpeningHoursDay } from "../lib/opening-hours";
 import type { PublicVisit } from "../lib/public-visit";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
@@ -530,6 +532,43 @@ const IRONWORKS_WEEK: [
     ],
 ];
 
+/** Each sample class's discipline and level, as the board's rows say them (DEC-318). */
+const IRONWORKS_CLASSES: Partial<
+    Record<string, [category: string, level: TimetableSession["level"]]>
+> = {
+    "Barbell basics": ["Powerlifting", "BEGINNER"],
+    "Powerlifting squad": ["Powerlifting", "INTERMEDIATE"],
+    "Lunch strength": ["Strength", "ALL_LEVELS"],
+    "Deadlift clinic": ["Powerlifting", "ALL_LEVELS"],
+    "Olympic lifting": ["Olympic lifting", "INTERMEDIATE"],
+    "Open gym hour": ["Open gym", "ALL_LEVELS"],
+    "Bench press lab": ["Powerlifting", "INTERMEDIATE"],
+    "Snatch technique": ["Olympic lifting", "INTERMEDIATE"],
+    "Evening powerlifting": ["Powerlifting", "INTERMEDIATE"],
+    "Clean and jerk": ["Olympic lifting", "INTERMEDIATE"],
+    "Friday max-out": ["Powerlifting", "ADVANCED"],
+    "Mock meet": ["Powerlifting", "ADVANCED"],
+    "Weekend platform": ["Olympic lifting", "ALL_LEVELS"],
+    "Strength for runners": ["Strength", "BEGINNER"],
+};
+
+/** The sample coaches, in the template's photo order. */
+const IRONWORKS_COACHES = ["Vikram S.", "Meera K.", "Arjun R.", "Harpreet S."];
+
+/**
+ * A sample coach's photo: the look's own coach photograph on the build's
+ * media host; null without one (tests, a build with no host), where the
+ * initial is drawn.
+ */
+function coachPhoto(
+    look: keyof typeof GYM_LOOK_PHOTOS,
+    index: number,
+): string | null {
+    const base = mediaBaseOf(process.env.NEXT_PUBLIC_SITE_MEDIA_URL);
+    const key = GYM_LOOK_PHOTOS[look].coaches[index]?.key;
+    return base && key ? `${base.replace(/\/+$/, "")}/${key}` : null;
+}
+
 function ironworksTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = IRONWORKS_WEEK.flatMap((day, i) => {
         const date = GYM_WEEK[i] ?? FIXTURE_DAY;
@@ -543,6 +582,12 @@ function ironworksTimetable(): PublicTimetable {
             staffName: coach,
             placesLeft: places,
             capacity: 14,
+            category: IRONWORKS_CLASSES[name]?.[0] ?? null,
+            level: IRONWORKS_CLASSES[name]?.[1] ?? null,
+            staffPhotoUrl: coachPhoto(
+                "ironworks",
+                IRONWORKS_COACHES.indexOf(coach),
+            ),
         }));
     });
     return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
@@ -587,6 +632,26 @@ const ironworksBase = gymLook(
     ],
     "Plot 18, Sector 44, Gurugram, Haryana 122003",
 );
+
+/** What each sample membership includes, as the board's cards tick it (DEC-318). */
+const IRONWORKS_FEATURES: Record<string, string[]> = {
+    "open-gym": [
+        "Racks, platforms and plates",
+        "6 am to 10 pm, every day",
+        "One coach check-in a month",
+    ],
+    coached: [
+        "Everything in Open gym",
+        "Unlimited coached classes",
+        "Your own programme, reviewed monthly",
+        "Join any batch",
+    ],
+    "meet-prep": [
+        "Everything in Coached strength",
+        "Weekly one-to-one with your coach",
+        "Meet day handling",
+    ],
+};
 
 const ironworks: TemplateFixture = {
     ...ironworksBase,
@@ -652,6 +717,7 @@ const ironworks: TemplateFixture = {
             currency: "INR",
             interval: "MONTH",
             mostChosen: false,
+            features: IRONWORKS_FEATURES["open-gym"],
         },
         {
             id: "ironworks-coached",
@@ -661,6 +727,8 @@ const ironworks: TemplateFixture = {
             currency: "INR",
             interval: "MONTH",
             mostChosen: true,
+            highlighted: true,
+            features: IRONWORKS_FEATURES.coached,
         },
         {
             id: "ironworks-meet-prep",
@@ -670,6 +738,7 @@ const ironworks: TemplateFixture = {
             currency: "INR",
             interval: "MONTH",
             mostChosen: false,
+            features: IRONWORKS_FEATURES["meet-prep"],
         },
         // The board's Quarterly: the same three, billed every 3 months.
         ...[
@@ -699,6 +768,8 @@ const ironworks: TemplateFixture = {
             currency: "INR",
             interval: "QUARTER",
             mostChosen: id === "coached",
+            highlighted: id === "coached",
+            features: IRONWORKS_FEATURES[String(id)],
         })),
     ],
     packs: [
@@ -717,7 +788,8 @@ const ironworks: TemplateFixture = {
         singlePrice: null,
     })),
     visit: {
-        address: "Plot 18, Sector 44, Gurugram, Haryana 122003",
+        // Two lines, as the board sets it.
+        address: "Plot 18, Sector 44\nGurugram, Haryana 122003",
         phone: null,
         hours: IRONWORKS_HOURS,
     },
@@ -763,6 +835,24 @@ const RING_WEEK: typeof IRONWORKS_WEEK = [
     [["09:00", "Open mat", "Ravi K.", 120, 15]],
 ];
 
+/** The board's coaches, in the order of the look's coach photos. */
+const RING_COACHES = ["Ayesha K.", "Ravi K.", "Daniel T."];
+
+/** The board's four disciplines, by the first word a class says of one. */
+const RING_DISCIPLINES: [words: RegExp, discipline: string][] = [
+    [/kickboxing|muay thai/i, "Kickboxing"],
+    [/mma|open mat|fight team/i, "MMA"],
+    [/fight fit/i, "Fight fit"],
+];
+
+/** The board's levels: its beginners' classes, and the ones it asks more of. */
+const ringLevel = (name: string): TimetableSession["level"] =>
+    /fundamentals/i.test(name)
+        ? "BEGINNER"
+        : /mma|sparring|clinch|fight team/i.test(name)
+          ? "INTERMEDIATE"
+          : "ALL_LEVELS";
+
 function ringTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = RING_WEEK.flatMap((day, i) => {
         const date = GYM_WEEK[i] ?? FIXTURE_DAY;
@@ -776,6 +866,11 @@ function ringTimetable(): PublicTimetable {
             staffName: coach,
             placesLeft: places,
             capacity: 16,
+            level: ringLevel(name),
+            staffPhotoUrl: coachPhoto("ring", RING_COACHES.indexOf(coach)),
+            category:
+                RING_DISCIPLINES.find(([words]) => words.test(name))?.[1] ??
+                "Boxing",
         }));
     });
     return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
@@ -793,14 +888,43 @@ const RING_HOURS = week({
 const RING_ADDRESS =
     "14, 12th Main, HAL 2nd Stage\nIndiranagar, Bengaluru 560038";
 
-const RING_PLANS: [id: string, name: string, line: string][] = [
+const RING_PLANS: [
+    id: string,
+    name: string,
+    line: string,
+    features: string[],
+][] = [
     [
         "fundamentals",
         "Fundamentals",
         "Three classes a week to learn the basics.",
+        [
+            "3 classes a week",
+            "Boxing and Fight fit",
+            "Gloves and wraps to borrow",
+        ],
     ],
-    ["unlimited", "Unlimited", "Every class on the timetable, every day."],
-    ["fight-team", "Fight team", "For members who want to compete."],
+    [
+        "unlimited",
+        "Unlimited",
+        "Every class on the timetable, every day.",
+        [
+            "Unlimited classes",
+            "All four disciplines",
+            "Join any batch",
+            "Open mat on Sundays",
+        ],
+    ],
+    [
+        "fight-team",
+        "Fight team",
+        "For members who want to compete.",
+        [
+            "Everything in Unlimited",
+            "Coached sparring rounds",
+            "Fight camp before bouts",
+        ],
+    ],
 ];
 
 const ringBase = gymLook(
@@ -834,7 +958,8 @@ const FLOW_WEEK: [
         ["07:45", "Vinyasa Flow", "vinyasa", "Tara", 60, 3],
         ["09:30", "Reformer Pilates", "reformer-pilates", "Kavya", 50, 0],
         ["18:00", "Slow Flow", "hatha", "Meera", 60, 9],
-        ["19:30", "Yin and breath", "yin-and-breath", "Tara", 75, 12],
+        // The board says 12; a site says a class's places up to ten.
+        ["19:30", "Yin and breath", "yin-and-breath", "Tara", 75, 10],
     ],
     [
         ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 8],
@@ -875,19 +1000,33 @@ const FLOW_WEEK: [
     ],
 ];
 
-const FLOW_CLASS = {
+/** The board's filter chips: a discipline in a word. */
+const FLOW_CHIP = {
     hatha: "Hatha",
     vinyasa: "Vinyasa",
-    "reformer-pilates": "Reformer pilates",
-    "yin-and-breath": "Yin and breath",
+    "reformer-pilates": "Reformer",
+    "yin-and-breath": "Yin",
 } as const;
+
+/** The hours the board marks for some experience, or for beginners. */
+const FLOW_LEVEL: Record<string, "INTERMEDIATE" | "BEGINNER"> = {
+    "Vinyasa Flow": "INTERMEDIATE",
+    "Power Vinyasa": "INTERMEDIATE",
+    "Weekend Vinyasa": "INTERMEDIATE",
+    "Slow Flow": "BEGINNER",
+    "Beginners Hatha": "BEGINNER",
+    "Reformer basics": "BEGINNER",
+};
 
 function flowTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = FLOW_WEEK.flatMap((day, i) => {
         const date = GYM_WEEK[i] ?? FIXTURE_DAY;
-        return day.map(([time, , kind, teacher, minutes, places]) => ({
+        return day.map(([time, name, kind, teacher, minutes, places]) => ({
             serviceId: `flow-${kind}`,
-            serviceName: FLOW_CLASS[kind],
+            // The board's own title for the hour, under its discipline.
+            serviceName: name,
+            category: FLOW_CHIP[kind],
+            level: FLOW_LEVEL[name] ?? ("ALL_LEVELS" as const),
             durationMinutes: minutes,
             startAt: istInstant(date, time),
             date,
@@ -915,6 +1054,26 @@ const FLOW_PLANS: [id: string, name: string, line: string, best: boolean][] = [
     ["unlimited", "Unlimited", "Every class, every day", true],
     ["mornings", "Mornings", "Any class before 10 am", false],
 ];
+
+/** What each plan's card ticks, as the board lists them (DEC-318). */
+const FLOW_FEATURES: Record<string, string[]> = {
+    eight: [
+        "Book up to a week ahead",
+        "Reformer included",
+        "Pause once a year",
+    ],
+    unlimited: [
+        "Book two weeks ahead",
+        "Reformer included",
+        "Bring a friend once a month",
+        "Pause once a year",
+    ],
+    mornings: [
+        "Book up to a week ahead",
+        "Hatha and vinyasa",
+        "Pause once a year",
+    ],
+};
 
 const ring: TemplateFixture = {
     ...ringBase,
@@ -974,6 +1133,7 @@ const ring: TemplateFixture = {
                 placesLeft,
             ),
             serviceId: `ring-${id}`,
+            staffPhotoUrl: coachPhoto("ring", RING_COACHES.indexOf(staffName)),
         })),
     },
     plans: (
@@ -983,7 +1143,7 @@ const ring: TemplateFixture = {
             ["QUARTER", ["8100.00", "12000.00", "16200.00"]],
         ] as const
     ).flatMap(([interval, prices]) =>
-        RING_PLANS.map(([id, name, description], i) => ({
+        RING_PLANS.map(([id, name, description, features], i) => ({
             id: `ring-${id}${interval === "MONTH" ? "" : "-quarter"}`,
             name,
             description,
@@ -991,6 +1151,8 @@ const ring: TemplateFixture = {
             currency: "INR",
             interval,
             mostChosen: id === "unlimited",
+            features,
+            highlighted: id === "unlimited",
         })),
     ),
     packs: (
@@ -1089,6 +1251,9 @@ const flow: TemplateFixture = {
             currency: "INR",
             interval: "MONTH",
             mostChosen,
+            // The business's own pick and what the plan includes.
+            highlighted: mostChosen,
+            features: FLOW_FEATURES[id] ?? [],
         })),
         // The board's Quarterly: the same three, billed every 3 months.
         ...FLOW_PLANS.map(([id, name, description, mostChosen], i) => ({
@@ -1099,6 +1264,9 @@ const flow: TemplateFixture = {
             currency: "INR",
             interval: "QUARTER",
             mostChosen,
+            // The business's own pick and what the plan includes.
+            highlighted: mostChosen,
+            features: FLOW_FEATURES[id] ?? [],
         })),
     ],
     packs: [
@@ -1177,6 +1345,27 @@ const PULSE_WEEK: [
     ],
 ];
 
+/** The sample coaches, in the template's photo order. */
+const PULSE_COACHES = ["Riya Menon", "Kabir Shah", "Anaya Rao", "Dev Patil"];
+
+/** A class's discipline, as the board's filter says them (DEC-318). */
+function pulseStyle(name: string): string {
+    return /hiit|cardio/i.test(name)
+        ? "HIIT"
+        : /zumba/i.test(name)
+          ? "Zumba"
+          : "Dance";
+}
+
+/** A class's level, as the board's rows say them. */
+function pulseLevel(name: string): TimetableSession["level"] {
+    return /beginner|zumba|foundations/i.test(name)
+        ? "BEGINNER"
+        : /choreo/i.test(name)
+          ? "INTERMEDIATE"
+          : "ALL_LEVELS";
+}
+
 function pulseTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = PULSE_WEEK.flatMap((day, i) => {
         const date = GYM_WEEK[i] ?? FIXTURE_DAY;
@@ -1190,6 +1379,9 @@ function pulseTimetable(): PublicTimetable {
             staffName: coach,
             placesLeft: places,
             capacity: 16,
+            category: pulseStyle(name),
+            level: pulseLevel(name),
+            staffPhotoUrl: coachPhoto("pulse", PULSE_COACHES.indexOf(coach)),
         }));
     });
     return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
@@ -1326,6 +1518,12 @@ const pulse: TemplateFixture = {
             days: [...days],
             startMinute,
             staffName,
+            category: pulseStyle(name),
+            level: pulseLevel(name),
+            staffPhotoUrl: coachPhoto(
+                "pulse",
+                PULSE_COACHES.indexOf(staffName),
+            ),
             places: 16,
             placesLeft: null,
             full: false,
@@ -1340,7 +1538,7 @@ const pulse: TemplateFixture = {
     },
     // The board's Monthly and Quarterly: the same three, billed either way.
     plans: (["MONTH", "QUARTER"] as const).flatMap((interval) =>
-        PULSE_PLANS.map(([id, name, line, month, quarter]) => ({
+        PULSE_PLANS.map(([id, name, line, month, quarter, ticks]) => ({
             id: `pulse-${id}${interval === "QUARTER" ? "-quarter" : ""}`,
             name,
             description: line,
@@ -1348,6 +1546,9 @@ const pulse: TemplateFixture = {
             currency: "INR",
             interval,
             mostChosen: id === "regular",
+            // The business's own pick and what each plan includes (DEC-318).
+            highlighted: id === "regular",
+            features: ticks,
         })),
     ),
     // A row a tick, in the cards' order: one that two cards share comes last.
@@ -1444,6 +1645,22 @@ const CLUB_WEEK: [
     ],
 ];
 
+/** The board's three disciplines, by class (its "Show" filter). */
+const CLUB_DISCIPLINE: Record<string, string> = {
+    "Strength Foundations": "Strength",
+    Reformer: "Classes",
+    "Mobility and Breath": "Classes",
+    Conditioning: "Strength",
+    "Contrast Therapy": "Recovery",
+    "Barbell Club": "Strength",
+    "Lunch Reformer": "Classes",
+    Engine: "Classes",
+    "Sauna and Breath": "Recovery",
+    "Strength Saturday": "Strength",
+    "Long Mobility": "Classes",
+    "Open Floor Coaching": "Strength",
+};
+
 function clubTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = CLUB_WEEK.flatMap((day, i) => {
         const date = GYM_WEEK[i] ?? FIXTURE_DAY;
@@ -1457,6 +1674,7 @@ function clubTimetable(): PublicTimetable {
             staffName: coach,
             placesLeft: places,
             capacity: 12,
+            category: CLUB_DISCIPLINE[name] ?? null,
         }));
     });
     return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
@@ -1574,16 +1792,14 @@ const club: TemplateFixture = {
             price: interval === "MONTH" ? month : quarter,
             currency: "INR",
             interval,
-            mostChosen: id === "club-and-recovery",
+            mostChosen: false,
+            // The business's own pick and what each plan includes (DEC-318).
+            highlighted: id === "club-and-recovery",
+            features: CLUB_INCLUDES.filter(([, plans]) =>
+                plans.includes(id),
+            ).map(([label]) => label),
         })),
     ),
-    planIncludes: CLUB_INCLUDES.map(([label, plans]) => ({
-        label,
-        cells: plans.flatMap((id) => [
-            { id: `club-${id}` },
-            { id: `club-${id}-quarter` },
-        ]),
-    })),
     packs: (
         [
             ["ten", "Ten classes", "Any class, any day", 10, "CLASSES"],
@@ -2214,8 +2430,11 @@ function withContact(fixture: TemplateFixture): TemplateFixture {
                 : [],
             social: [
                 { network: "whatsapp", url: "https://wa.me/919800000000" },
-                { network: "instagram", url: "https://instagram.com/" },
-                { network: "youtube", url: "https://youtube.com/" },
+                {
+                    network: "instagram",
+                    url: "https://www.instagram.com/example",
+                },
+                { network: "youtube", url: "https://www.youtube.com/@example" },
             ],
             timeZone: FIXTURE_TIME_ZONE,
         },
