@@ -11,7 +11,7 @@ import {
     SALON_GALLERY_SAMPLE,
     templatePlaceholderIn,
 } from "@saroh/templates";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openState } from "../lib/opening-hours";
 
 import { briefImage, wrapBrief } from "./brief-image";
@@ -84,6 +84,9 @@ function dataFor(
     }
 }
 
+// The build's media host, where a template's own photos are (DEC-317).
+vi.stubEnv("NEXT_PUBLIC_SITE_MEDIA_URL", "https://media.example.test");
+
 describe("templateRenderIndex", () => {
     it("lists the gallery's templates, each with its pages and colourways", () => {
         expect(index.map((t) => t.id)).toEqual(
@@ -147,10 +150,10 @@ describe("templateRender", () => {
                     expect(c.image).toBeTruthy();
                 }
             }
-            // The only outside address is a template's own photo on Saroh's media host.
+            // The only outside address is a template's own photo on the build's media host.
             expect(
                 json.replace(
-                    /https:\/\/media\.saroh\.io\/demo\/photo-[^"]*/g,
+                    /https:\/\/media\.example\.test\/demo\/photo-[^"]*/g,
                     "",
                 ),
             ).not.toMatch(/https?:\/\/(?!schema)/);

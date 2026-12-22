@@ -44,6 +44,7 @@ import type { PacksFeed } from "../blocks/packs";
 import type { PlansFeed } from "../blocks/plans";
 import type { ProductGridFeed } from "../blocks/product-grid";
 import type { PublicService } from "../blocks/service-words";
+import { mediaBaseOf } from "../lib/image-sizes";
 import type { PublicVisit } from "../lib/public-visit";
 import type { ShopListingCard } from "../product/shop-listing";
 import type { BusinessReach } from "../reach-links";
@@ -104,6 +105,15 @@ export function pageFileName(path: string): string {
  */
 export function sampleEmail(host: string): string {
     return `${host.split(".")[0]}@example.com`;
+}
+
+/**
+ * The build's public media address (`NEXT_PUBLIC_SITE_MEDIA_URL`), read as
+ * written so Next inlines it; unset (tests, `next dev`, a build without
+ * it): a template's own photos are drawn as their briefs.
+ */
+function showcaseMediaBase(): string | undefined {
+    return mediaBaseOf(process.env.NEXT_PUBLIC_SITE_MEDIA_URL) ?? undefined;
 }
 
 /** The sample business's profile, as `instantiateTemplate` reads it. */
@@ -342,7 +352,13 @@ export function templateRender(
     const sample = renderSample(templateId, profileId);
     if (!sample) return null;
     const { template, fixture, profile } = sample;
-    const context = business?.context ?? sample.context;
+    // A template's own photos on this build's media host (as `siteImage`
+    // reads it); a business's context brings its own from the API.
+    const mediaBase = showcaseMediaBase();
+    const context: TemplateContext = {
+        ...(mediaBase ? { mediaBase } : {}),
+        ...(business?.context ?? sample.context),
+    };
     const name = business?.context.organizationName ?? sample.name;
     const preset = templateStylePreset(template, styleId ?? profile?.styleId);
     if (preset === null) return null;

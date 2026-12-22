@@ -94,17 +94,25 @@ interface GymLookSpec {
     style: TemplateStyle;
 }
 
-/** A template photo as a block's image. */
-const image = (p: GymLookPhoto) => ({
-    src: p.url,
-    alt: p.alt,
-    width: p.width,
-    height: p.height,
-    ...(p.focus ? { focus: p.focus } : {}),
-});
+/** A template photo as a block's image, on the deployment's media host;
+ * none where the context has no host (the slot keeps its brief). */
+const image = (ctx: TemplateContext, p: GymLookPhoto) =>
+    ctx.mediaBase
+        ? {
+              src: `${ctx.mediaBase.replace(/\/+$/, "")}/${p.key}`,
+              alt: p.alt,
+              width: p.width,
+              height: p.height,
+              ...(p.focus ? { focus: p.focus } : {}),
+          }
+        : undefined;
 
 /** The coaches, as placeholders the owner writes over (never invented). */
-function coaches(brief: string, photos: readonly GymLookPhoto[]) {
+function coaches(
+    ctx: TemplateContext,
+    brief: string,
+    photos: readonly GymLookPhoto[],
+) {
     const people = [
         {
             name: "Your head coach",
@@ -128,7 +136,7 @@ function coaches(brief: string, photos: readonly GymLookPhoto[]) {
         },
     ].map((p, i) => ({
         ...p,
-        image: image(photos[i]),
+        image: image(ctx, photos[i]),
         imageBrief: brief,
     }));
     const [first, ...rest] = people;
@@ -201,7 +209,7 @@ function home(spec: GymLookSpec): TemplatePage {
                               },
                           }
                         : {}),
-                    image: image(photos.hero),
+                    image: image(ctx, photos.hero),
                     imageBrief: words.hero.brief,
                 };
             },
@@ -297,13 +305,13 @@ function home(spec: GymLookSpec): TemplatePage {
         {
             type: "person",
             contractVersion: 1,
-            content: {
+            content: (ctx: TemplateContext) => ({
                 variant: "team",
                 anchor: "coaches",
                 navLabel: "Coaches",
                 title: words.coaches,
-                ...coaches(words.briefs.coach, photos.coaches),
-            },
+                ...coaches(ctx, words.briefs.coach, photos.coaches),
+            }),
         },
         {
             type: "features",
@@ -317,12 +325,12 @@ function home(spec: GymLookSpec): TemplatePage {
         {
             type: "gallery",
             contractVersion: 2,
-            content: {
+            content: (ctx: TemplateContext) => ({
                 variant: "lookbook",
                 title: words.room,
-                images: photos.room.map(image),
+                images: photos.room.flatMap((p) => image(ctx, p) ?? []),
                 imageBrief: words.briefs.room,
-            },
+            }),
         },
         {
             type: "testimonials",
@@ -379,7 +387,7 @@ function home(spec: GymLookSpec): TemplatePage {
                     label: go.label,
                     action: { kind: "url", href: go.href },
                     style: "primary",
-                    image: image(photos.closing),
+                    image: image(ctx, photos.closing),
                     imageBrief: words.briefs.closing,
                 };
             },

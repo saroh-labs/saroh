@@ -24,6 +24,7 @@ const EVERYTHING: TemplateContext = {
     hasClasses: true,
     hasPlace: true,
     hasHours: true,
+    mediaBase: "https://media.example.test",
 };
 const NOTHING: TemplateContext = { organizationName: "Sample Gym" };
 
@@ -161,11 +162,25 @@ describe("the five gym templates (DEC-317)", () => {
             expect(srcs).toHaveLength(1 + 4 + photos.room.length + 1);
             for (const src of srcs) {
                 expect(src).toMatch(
-                    /^https:\/\/media\.saroh\.io\/demo\/photo-[0-9a-f-]+\.jpg$/,
+                    /^https:\/\/media\.example\.test\/demo\/photo-[0-9a-f-]+\.jpg$/,
                 );
             }
             expect(content("cta").imageBrief).toBeTruthy();
             expect(content("gallery").imageBrief).toBeTruthy();
+        },
+    );
+
+    it.each(GYM_LOOK_IDS)(
+        "%s keeps only the briefs where the deployment has no media host",
+        (id) => {
+            const template = getTemplate(id);
+            if (!template) throw new Error(id);
+            const { mediaBase: _, ...noHost } = EVERYTHING;
+            const text = JSON.stringify(
+                instantiateTemplate(template, noHost).pages,
+            );
+            expect(text).not.toContain("/demo/photo-");
+            expect(text).toContain("imageBrief");
         },
     );
 
@@ -176,7 +191,7 @@ describe("the five gym templates (DEC-317)", () => {
             ...p.room,
             p.closing,
         ]);
-        expect(new Set(all.map((p) => p.url)).size).toBe(all.length);
+        expect(new Set(all.map((p) => p.key)).size).toBe(all.length);
         for (const p of all) {
             expect(p.alt.length).toBeGreaterThan(20);
             expect(p.creditName).toBeTruthy();

@@ -72,6 +72,7 @@ describe("Classic's pages are pinned", () => {
             organizationName: "Sample Business",
             modules: ["WEBSITE", ...(t.uses ?? [])],
             contactEmail: "sample@example.com",
+            mediaBase: "https://media.example.test",
         });
         for (const page of built.pages) {
             it(`${t.id} ${page.path}`, () => {

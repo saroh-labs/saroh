@@ -2,8 +2,8 @@ import type { GymLookId } from "@saroh/block-contract";
 
 /**
  * The five gym templates' photographs (DEC-317): free-licence Unsplash
- * images, hot-linked and credited to their photographers, as the showcase
- * seeds do (`packages/database/src/seed/showcase/shiksha-photos.ts`). Never
+ * images, copied to Saroh's media bucket and credited to their
+ * photographers, as the showcase seeds do (`packages/database/src/seed/showcase/shiksha-photos.ts`). Never
  * Unsplash+; each was looked at before it was chosen, no brand or logo to
  * speak of and no child in the frame, and no photo is in two looks. The
  * alt text says what is in the frame; the coaches are people training or
@@ -12,7 +12,8 @@ import type { GymLookId } from "@saroh/block-contract";
  * An image carries no credit field, so the credits live here as data.
  */
 export interface GymLookPhoto {
-    url: string;
+    /** Its key on the deployment's media host (`TemplateContext.mediaBase`). */
+    key: string;
     alt: string;
     width: number;
     height: number;
@@ -34,8 +35,9 @@ export interface GymLookPhotos {
 }
 
 /** An Unsplash photo at 1600 px wide, its height to scale, copied to
- * Saroh's media host (as the seeds' demo photos are) so visitors never load
- * it from Unsplash. */
+ * Saroh's media bucket under `demo/` (as the seeds' demo photos are) so
+ * visitors never load it from Unsplash. Each deployment's own bucket holds
+ * the copies; the address is made where the template is laid down. */
 function photo(
     id: string,
     slug: string,
@@ -46,7 +48,7 @@ function photo(
     focus?: { x: number; y: number },
 ): GymLookPhoto {
     return {
-        url: `https://media.saroh.io/demo/${id}.jpg`,
+        key: `demo/${id}.jpg`,
         alt,
         width: 1600,
         height,

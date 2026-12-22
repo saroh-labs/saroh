@@ -83,6 +83,8 @@ export function withProfileWords(
             context[key] = value;
         }
     }
+    // The deployment's media host, for a template's own photos.
+    if (own.mediaBase) context.mediaBase = own.mediaBase;
     // Its own services, where the profile lists any.
     if (own.serviceIds?.length && context.serviceIds?.length) {
         context.serviceIds = own.serviceIds;

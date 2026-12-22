@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
+import { editionProfile } from "@saroh/edition";
 import type { InstantiatedPage, TemplateContext } from "@saroh/templates";
 import {
     BUSINESS_LINE_MAX_NAMES,
@@ -12,6 +13,7 @@ import {
     TEMPLATE_NOT_OFFERED,
 } from "@saroh/templates";
 
+import { env } from "../../env";
 import { NOT_SAMPLE } from "../bookings/sample-services";
 import type { ModuleKey } from "../capabilities/module-registry";
 import { moduleRolledOut } from "../capabilities/module-registry";
@@ -160,6 +162,7 @@ export async function buildTemplateContext(
         select: {
             name: true,
             trade: true,
+            edition: true,
             businessProfile: {
                 select: {
                     legalName: true,
@@ -227,6 +230,9 @@ export async function buildTemplateContext(
     const place = await businessPlace(db, organizationId, profile);
     const area = businessArea(profile?.city) ?? undefined;
     const trade = tradeRead(org.trade);
+    const mediaBase = templateMediaBase(
+        editionProfile(org.edition).ownMediaBucket,
+    );
     const description = composeBusinessLine({
         offers: books
             ? services.slice(0, LINE_NAMES).map((s) => s.name)
@@ -249,7 +255,22 @@ export async function buildTemplateContext(
         hasHours: place.hours,
         // The trade's words on a template's main button (DEC-216).
         ...(trade ? { trade } : {}),
+        ...(mediaBase ? { mediaBase } : {}),
     };
+}
+
+/**
+ * The public address of the bucket the business's uploads go to (DEC-247),
+ * where a template's own photos are copied too; unset locally and in CI.
+ */
+export function templateMediaBase(
+    ownBucket: boolean,
+    main = env.R2_PUBLIC_BASE_URL,
+    // Global's bucket only while it exists, as `createGlobalObjectStorage`.
+    global = env.R2_GLOBAL_BUCKET ? env.R2_GLOBAL_PUBLIC_BASE_URL : undefined,
+): string | undefined {
+    const base = ownBucket && global ? global : main;
+    return base ? base.replace(/\/+$/, "") : undefined;
 }
 
 /**
