@@ -10,9 +10,11 @@ import { FailedState } from "@saroh/ui/data-state";
 import { Input } from "@saroh/ui/input";
 import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
+import { Notice } from "@saroh/ui/notice";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
@@ -78,10 +80,13 @@ export function CheckInMembersScreen() {
     const renew = useNewPoster();
     const [renewing, setRenewing] = useState(false);
     const [tab, setTab] = useState<"poster" | "scan">("poster");
-    const [look, setLook] = useState<CheckInLook | null>(null);
+    const data = query.data;
+    // From the read when it is already there, so nothing flashes.
+    const [look, setLook] = useState<CheckInLook | null>(
+        data?.settings.look ?? null,
+    );
     const ids = useId();
     const faces = useSiteFaces();
-    const data = query.data;
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         if (data) setLook(data.settings.look);
@@ -678,7 +683,24 @@ export function CheckInMembersScreen() {
 
     return frame(
         <div className="min-w-0 space-y-5">
-            {canEdit ? null : <ReadOnlyLine />}
+            {/* One message at a time: a poster that leads nowhere comes first. */}
+            {data.siteLive === false ? (
+                <Notice
+                    tone="warning"
+                    data-ph-unmask=""
+                    data-site-unpublished=""
+                    action={
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/sites">Publish your website</Link>
+                        </Button>
+                    }
+                >
+                    Your website isn’t published yet, so the poster’s link finds
+                    no page. Publish it for the poster to work.
+                </Notice>
+            ) : canEdit ? null : (
+                <ReadOnlyLine />
+            )}
             <Segmented
                 label="What members see"
                 value={tab}
