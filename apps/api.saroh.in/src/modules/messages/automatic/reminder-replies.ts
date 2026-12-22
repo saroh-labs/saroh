@@ -54,6 +54,9 @@ export async function applyReminderReply(
     const sent = await tx.conversationMessage.findFirst({
         where: {
             organizationId: p.organizationId,
+            // Only a reminder sent in this thread: a wamid from another
+            // chat never marks someone else's seat (review L4).
+            conversationId: p.conversationId,
             externalId: p.contextId,
             direction: "OUT",
             source: "NOTICE",
