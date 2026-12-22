@@ -12,6 +12,7 @@ import {
     said,
 } from "../blocks/look-front";
 import { lookPriceWords } from "../blocks/service-words";
+import { zoneName } from "../booking-flow/flow-helpers";
 import type { OfferedCredit } from "../booking-flow/model";
 import { focusRing, quietFill } from "../booking-flow/styles";
 import { clockValue } from "../lib/clock";
@@ -639,7 +640,7 @@ export function BatchesSection({
                     })}
             </ul>
             <p className="text-site-muted text-[13px]">
-                Times are in {data.timezone.replace(/_/g, " ")}.
+                Times are in {zoneName(data.timezone)}.
             </p>
         </div>
     );
