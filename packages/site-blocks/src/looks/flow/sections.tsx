@@ -5,7 +5,6 @@ import type {
     RenderedFaq,
     RenderedFeatures,
     RenderedGallery,
-    RenderedHours,
     RenderedPerson,
     RenderedServicesList,
     RenderedTestimonials,
@@ -20,15 +19,14 @@ import { EditableText } from "../../editable-text";
 import { Emphasised } from "../../lib/emphasis";
 import type { OpeningHoursDay, Weekday } from "../../lib/opening-hours";
 import { weekdayIn } from "../../lib/opening-hours";
-import type { PublicVisit } from "../../lib/public-visit";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import { isPublicTimetable } from "../../lib/timetable-read";
 import { usePublicVisit } from "../../lib/use-public-visit";
 import { cn } from "../../lib/utils";
 import { useLiveRead } from "../../live/use-live-read";
-import type { BusinessReach } from "../../reach-links";
 import { SiteLink } from "../../site-link";
 import { clockWords, useServices } from "../ironworks/data";
+import type { IronworksVisit } from "../ironworks/sections";
 import { coachesOf } from "../ironworks/sections";
 import {
     Arrow,
@@ -600,15 +598,8 @@ export function FlowClosing({ content }: { content: RenderedCtaSection }) {
 
 /* 11 — Visit (Visit us, Map; or Hours) --------------------------------- */
 
-const SHORT: Record<Weekday, string> = {
-    MON: "Mon",
-    TUE: "Tue",
-    WED: "Wed",
-    THU: "Thu",
-    FRI: "Fri",
-    SAT: "Sat",
-    SUN: "Sun",
-};
+/** "MON" as the board says a day: "Mon". */
+const short = (day: Weekday) => day.charAt(0) + day.slice(1).toLowerCase();
 
 /** "06:00" as the board's table says it: "6:00 am". */
 const hourWords = (clock: string) => clockWords(clock);
@@ -632,13 +623,13 @@ export function hoursRuns(
         const last = runs.at(-1);
         if (last?.hours === hours) {
             last.to = d.day;
-            last.days = `${SHORT[last.from]} to ${SHORT[d.day]}`;
+            last.days = `${short(last.from)} to ${short(d.day)}`;
             last.today ||= d.day === today;
         } else {
             runs.push({
                 from: d.day,
                 to: d.day,
-                days: SHORT[d.day],
+                days: short(d.day),
                 hours,
                 today: d.day === today,
             });
@@ -655,15 +646,7 @@ export function FlowVisit({
     now,
     reach,
     name,
-}: {
-    content: RenderedVisitUs | RenderedHours;
-    siteId?: string | null;
-    apiUrl: string;
-    visit?: PublicVisit;
-    now?: Date;
-    reach?: BusinessReach | null;
-    name?: string | null;
-}) {
+}: Parameters<typeof IronworksVisit>[0]) {
     const v = content as RenderedVisitUs;
     const { state } = usePublicVisit({
         siteId,

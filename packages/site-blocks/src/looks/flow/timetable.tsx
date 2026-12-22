@@ -17,6 +17,7 @@ import type {
     TimetableSession,
 } from "../../lib/timetable-read";
 import {
+    dayLabel,
     isPublicTimetable,
     placesFromOf,
     sessionHref,
@@ -26,26 +27,13 @@ import { showsCount } from "../../live/live-state";
 import { refreshLiveRead, useLiveRead } from "../../live/use-live-read";
 import { SiteLink } from "../../site-link";
 import { clockParts } from "../ironworks/data";
+import type { IronworksTimetable } from "../ironworks/timetable";
 import { Arrow, Head, Tick, said } from "./parts";
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const LONG = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-] as const;
-
+/** "Tue", "Tuesday" and "13" for a date, from the house's day label. */
 function dayParts(date: string): { dn: string; long: string; num: string } {
-    const d = new Date(`${date}T12:00:00Z`);
-    return {
-        dn: WEEKDAY[d.getUTCDay()] ?? "",
-        long: LONG[d.getUTCDay()] ?? "",
-        num: String(d.getUTCDate()),
-    };
+    const [dn = "", num = ""] = dayLabel(date).split(" ");
+    return { dn, long: dayLabel(date, true).split(" ").at(0) ?? dn, num };
 }
 
 function parse(body: unknown): PublicTimetable | undefined {
@@ -69,15 +57,9 @@ export function FlowTimetable({
     bookHref,
     credit,
     now,
-}: {
-    content: RenderedTimetable;
-    timetable?: PublicTimetable;
+}: Parameters<typeof IronworksTimetable>[0] & {
     /** The page's classes, given in a render: a filter chip's name. */
     services?: PublicService[];
-    siteId?: string | null;
-    apiUrl: string;
-    bookHref?: string;
-    credit?: CreditFor;
     now?: Date;
 }) {
     const url =

@@ -723,7 +723,9 @@ function flowBoard(template: TemplateManifest): TemplateManifest {
         content: (ctx: TemplateContext) => {
             const content = (
                 typeof section.content === "function"
-                    ? section.content(ctx)
+                    ? (section.content as (ctx: TemplateContext) => unknown)(
+                          ctx,
+                      )
                     : section.content
             ) as Words;
             return { ...content, ...more(content, ctx) };
@@ -804,96 +806,96 @@ function flowBoard(template: TemplateManifest): TemplateManifest {
     };
 }
 
-export const flowTemplate = flowBoard(
-    gymLookTemplate({
-        id: "flow",
-        headerOverPhoto: true,
-        // Its board says every class's places (the contract's most, 10).
-        placesFrom: 10,
-        name: "Flow",
-        description:
-            "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
-        sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
-        words: {
-            hero: {
-                heading: "Come as\nyou are.\n*Leave lighter.*",
-                line: "Small classes and unhurried teachers, in a quiet room.",
-                eyebrow: "Yoga · Pilates · Breathwork",
-                brief: "The studio in morning light, mats laid out, nobody posing",
-            },
-            firstClass: {
-                eyebrow: "Your first class",
-                heading: "Your first class\n*is on us.*",
-                intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
-                steps: [
-                    "Pick any beginner class",
-                    "Arrive ten minutes early",
-                    "Stay for chai",
-                ],
-            },
-            classes: {
-                heading: "Four ways *in.*",
-                // Its board says the classes without a line over them.
-                intro: "",
-            },
-            timetable: {
-                heading: "Find your *hour.*",
-                intro: "",
-            },
-            batches: {
-                heading: "Same time,\n*every week.*",
-                intro: "A fixed slot, the same teacher and the same faces. The easiest way to keep coming back.",
-            },
-            memberships: {
-                heading: "Practise *often.*",
-                intro: "Cancel any time from your account.",
-            },
-            coaches: "The people *in the room.*",
-            numbers: "In numbers",
-            room: "The studio",
-            members: "From the mat",
-            visit: "Come and\n*find us.*",
-            questions: "Before *you come.*",
-            closing: {
-                heading: "Roll out a mat\n*with us.*",
-                text: "Your first class is free. Pick a time that suits you this week.",
-            },
-            briefs: {
-                coach: "The teacher mid-class, kneeling beside a student, soft light",
-                room: "Mats and blocks by a tall window, early light on the floor",
-                closing:
-                    "A student resting on a mat at the end of class, eyes closed",
-                classes: "One student holding a pose, soft window light",
-            },
+const flowBase = gymLookTemplate({
+    id: "flow",
+    headerOverPhoto: true,
+    // Its board says every class's places (the contract's most, 10).
+    placesFrom: 10,
+    name: "Flow",
+    description:
+        "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
+    sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
+    words: {
+        hero: {
+            heading: "Come as\nyou are.\n*Leave lighter.*",
+            line: "Small classes and unhurried teachers, in a quiet room.",
+            eyebrow: "Yoga · Pilates · Breathwork",
+            brief: "The studio in morning light, mats laid out, nobody posing",
         },
-        style: {
-            colours: {
-                pageGround: "bone",
-                text: "ink",
-                accent: "clay",
-                heroBackground: "shadow",
-                ctaBand: "clay",
-                footer: "ink",
-            },
-            palette: {
-                bg: "#F8F3EB",
-                surface: "#FFFFFF",
-                fg: "#1F1B16",
-                body: "#4A4038",
-                muted: "#5A5048",
-                border: "#D8CBB6",
-                accent: "#A94A28",
-                accentFg: "#FFFFFF",
-                heroBg: "#1F1B16",
-                heroFg: "#F8F3EB",
-                ctaBg: "#A94A28",
-                ctaFg: "#FFFFFF",
-                footerBg: "#1F1B16",
-                footerFg: "#F1E9DC",
-            },
+        firstClass: {
+            eyebrow: "Your first class",
+            heading: "Your first class\n*is on us.*",
+            intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
+            steps: [
+                "Pick any beginner class",
+                "Arrive ten minutes early",
+                "Stay for chai",
+            ],
         },
-    }),
-);
+        classes: {
+            heading: "Four ways *in.*",
+            // Its board says the classes without a line over them.
+            intro: "",
+        },
+        timetable: {
+            heading: "Find your *hour.*",
+            intro: "",
+        },
+        batches: {
+            heading: "Same time,\n*every week.*",
+            intro: "A fixed slot, the same teacher and the same faces. The easiest way to keep coming back.",
+        },
+        memberships: {
+            heading: "Practise *often.*",
+            intro: "Cancel any time from your account.",
+        },
+        coaches: "The people *in the room.*",
+        numbers: "In numbers",
+        room: "The studio",
+        members: "From the mat",
+        visit: "Come and\n*find us.*",
+        questions: "Before *you come.*",
+        closing: {
+            heading: "Roll out a mat\n*with us.*",
+            text: "Your first class is free. Pick a time that suits you this week.",
+        },
+        briefs: {
+            coach: "The teacher mid-class, kneeling beside a student, soft light",
+            room: "Mats and blocks by a tall window, early light on the floor",
+            closing:
+                "A student resting on a mat at the end of class, eyes closed",
+            classes: "One student holding a pose, soft window light",
+        },
+    },
+    style: {
+        colours: {
+            pageGround: "bone",
+            text: "ink",
+            accent: "clay",
+            heroBackground: "shadow",
+            ctaBand: "clay",
+            footer: "ink",
+        },
+        palette: {
+            bg: "#F8F3EB",
+            surface: "#FFFFFF",
+            fg: "#1F1B16",
+            body: "#4A4038",
+            muted: "#5A5048",
+            border: "#D8CBB6",
+            accent: "#A94A28",
+            accentFg: "#FFFFFF",
+            heroBg: "#1F1B16",
+            heroFg: "#F8F3EB",
+            ctaBg: "#A94A28",
+            ctaFg: "#FFFFFF",
+            footerBg: "#1F1B16",
+            footerFg: "#F1E9DC",
+        },
+    },
+});
+
+export const flowTemplate = flowBoard(flowBase);
 
 export const pulseTemplate = gymLookTemplate({
     id: "pulse",

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { cn } from "../../lib/utils";
+import type { IwBatchCard, IwPack, IwPlan } from "../ironworks/prices";
+import { INTERVAL_WORD, validity } from "../ironworks/prices";
 import { Head, Tick, cols, said } from "./parts";
 
 /**
@@ -14,21 +16,10 @@ import { Head, Tick, cols, said } from "./parts";
  * is the block's own, handed in as a node.
  */
 
-const INTERVAL_WORD: Record<string, string> = {
-    WEEK: "Weekly",
-    MONTH: "Monthly",
-    QUARTER: "Quarterly",
-    HALF_YEAR: "Half-yearly",
-    YEAR: "Yearly",
-};
-
-export interface FlPlan {
-    id: string;
-    name: string;
-    description: string | null;
-    interval: string;
-    mostChosen: boolean;
-}
+/** A plan, a pack and a batch's card, as the pilot's pieces take them. */
+export type FlPlan = IwPlan;
+export type FlPack = IwPack & { description?: string | null };
+export type FlBatchCard = IwBatchCard;
 
 /** The plans in the board's three round cards; the most chosen inked. */
 export function FlowPlans<P extends FlPlan>({
@@ -165,21 +156,6 @@ export function FlowPlans<P extends FlPlan>({
     );
 }
 
-export interface FlPack {
-    id: string;
-    name: string;
-    description?: string | null;
-    validityDays: number;
-}
-
-/** "Use within 45 days", "Use within 6 months". */
-function validity(days: number): string {
-    if (days > 0 && days % 30 === 0 && days >= 120) {
-        return `Use within ${days / 30} months`;
-    }
-    return `Use within ${days} ${days === 1 ? "day" : "days"}`;
-}
-
 /** The packs as one round strip: its name panel, then a cell a pack. */
 export function FlowPacks<P extends FlPack>({
     title,
@@ -237,17 +213,6 @@ export function FlowPacks<P extends FlPack>({
             </section>
         </>
     );
-}
-
-export interface FlBatchCard {
-    id: string;
-    days: string;
-    places: string | null;
-    time: string;
-    name: string;
-    meta: string;
-    join: ReactNode;
-    one: ReactNode;
 }
 
 /** The batches' head: the label and heading left, its line right. */

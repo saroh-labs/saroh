@@ -1,14 +1,13 @@
 "use client";
 
-import type { RenderedHero } from "@saroh/block-contract";
 import { sectionFrameOf } from "@saroh/block-contract";
 
-import type { PublicToday } from "../../blocks/on-today";
 import { todayHref } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { SiteLink } from "../../site-link";
 import { clockWords, useNextClass, useServices } from "../ironworks/data";
+import type { IronworksHero } from "../ironworks/hero";
 import { Arrow, Clock, FlImg, photoOf, said } from "./parts";
 
 /**
@@ -29,19 +28,7 @@ export function FlowHero({
     now,
     stripIds,
     services,
-}: {
-    content: RenderedHero;
-    level: 1 | 2;
-    priority: boolean;
-    bookHref?: string;
-    siteId?: string | null;
-    apiUrl: string;
-    today?: PublicToday;
-    now?: Date;
-    /** The classes the page lists, for the strip; absent, no strip. */
-    stripIds?: readonly string[];
-    services?: PublicService[];
-}) {
+}: Parameters<typeof IronworksHero>[0]) {
     const image = photoOf(content.image);
     const eyebrow = sectionFrameOf(content).eyebrow;
     const line = said(content.subheading);
@@ -137,26 +124,22 @@ export function FlowHero({
 }
 
 /** The classes in a still italic row, a dot between (the board's strip). */
-function Strip({
-    ids,
-    services,
-    siteId,
-    apiUrl,
-}: {
+function Strip(p: {
     ids: readonly string[];
     services?: PublicService[];
     siteId?: string | null;
     apiUrl: string;
 }) {
-    const read = useServices({ ids, given: services, siteId, apiUrl });
+    const read = useServices({ ...p, given: p.services });
     if (read.status !== "ready" || read.data.length < 2) return null;
-    const names = read.data.slice(0, 5).map((s) => s.name);
     return (
         <div className="fl fl-strip" aria-hidden="true">
-            {names.flatMap((name, i) => [
-                ...(i > 0 ? [<span key={`d${i}`}>·</span>] : []),
-                <span key={name}>{name}</span>,
-            ])}
+            {read.data
+                .slice(0, 5)
+                .flatMap((s, i) => [
+                    ...(i > 0 ? [<span key={`d${i}`}>·</span>] : []),
+                    <span key={s.id}>{s.name}</span>,
+                ])}
         </div>
     );
 }

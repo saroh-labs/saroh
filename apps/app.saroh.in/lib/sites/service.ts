@@ -207,6 +207,9 @@ export interface FeaturesContent {
     note?: string;
     /** One button under the points (U2). */
     button?: CtaValue;
+    /** A photo beside the Steps, where a look draws one (Flow, DEC-317). */
+    image?: ImageValue;
+    imageBrief?: string;
 }
 
 /** One question in an FAQ section (mirror of the section contract). */

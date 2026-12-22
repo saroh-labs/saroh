@@ -11,31 +11,20 @@ import { Emphasised } from "../../lib/emphasis";
 export { IwImg as FlImg, photoOf, said } from "../ironworks/parts";
 
 /** The board's line icons: 1.8 wide, round ends. */
-function Svg({
-    size,
-    width = 1.8,
-    children,
-}: {
-    size: number;
-    width?: number;
-    children: ReactNode;
-}) {
-    return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={width}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
-            {children}
-        </svg>
-    );
-}
+const LINE = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+} as const;
+
+const Svg = (p: { size: number; width?: number; children: ReactNode }) => (
+    <svg width={p.size} height={p.size} strokeWidth={p.width ?? 1.8} {...LINE}>
+        {p.children}
+    </svg>
+);
 
 export const Arrow = ({ size = 18 }: { size?: number }) => (
     <Svg size={size}>
@@ -86,19 +75,13 @@ export const Directions = () => (
  * (`EditableText` stars only the field named "heading"; a section's
  * "title" is one too).
  */
-export function Words({
-    field,
-    children,
-}: {
-    field: string;
-    children: string;
-}) {
+export function Words(props: { field: string; children: string }) {
     const editing = useContext(EditableTextContext) !== null;
-    return editing || field === "heading" ? (
-        <EditableText field={field}>{children}</EditableText>
+    return editing || props.field === "heading" ? (
+        <EditableText {...props} />
     ) : (
-        <FieldText field={field}>
-            <Emphasised text={children} />
+        <FieldText field={props.field}>
+            <Emphasised text={props.children} />
         </FieldText>
     );
 }

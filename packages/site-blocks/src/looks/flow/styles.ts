@@ -13,10 +13,12 @@
  * ink or clay), whatever its place on the page.
  *
  * The desk board is 1440 wide and the phone board 390: below 1024px the
- * phone's sizes and stacking apply. Motion follows the board's, only under
- * `prefers-reduced-motion: no-preference`, and never hides content: an
- * entrance moves or scales (no fade, nothing waits for a scroll, no number
- * counts up).
+ * phone's sizes and stacking apply. Motion follows the board's moves on
+ * the gym looks' own scale (`--site-motion-*`, DEC-317: 480ms at most, so
+ * the board's twelve-second drift over the hero is a short settle), only
+ * under `prefers-reduced-motion: no-preference`, and never hides content:
+ * an entrance moves or scales (no fade, nothing waits for a scroll, no
+ * number counts up).
  */
 
 /** Written at the root, where `--site-*` are the palette's own. */
@@ -428,19 +430,19 @@ const RULES = `
 .fl-close p{font-size:20px;max-width:520px}
 
 @media (prefers-reduced-motion: no-preference){
-.fl :is(.fl-btn,.fl-btn2,.fl-chip,.fl-seg button){transition:background-color .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
+.fl :is(.fl-btn,.fl-btn2,.fl-chip,.fl-seg button){transition:background-color var(--site-motion-base),color var(--site-motion-base),border-color var(--site-motion-base),transform var(--site-motion-fast),box-shadow var(--site-motion-base)}
 .fl :is(.fl-btn,.fl-btn2,.fl-chip,.fl-seg button):active{transform:scale(.98)}
-.fl .fl-ul{transition:background-size .3s}
-.fl .fl-tile img{transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.fl .fl-ul{transition:background-size var(--site-motion-slow)}
+.fl .fl-tile img{transition:transform var(--site-motion-slow) var(--site-ease)}
 .fl .fl-tile:hover img{transform:scale(1.04)}
-.fl .fl-lift{transition:transform .25s,box-shadow .25s,border-color .25s,background-color .25s}
+.fl .fl-lift{transition:transform var(--site-motion-base),box-shadow var(--site-motion-base),border-color var(--site-motion-base),background-color var(--site-motion-base)}
 .fl .fl-lift:hover{transform:translateY(-6px);box-shadow:0 22px 44px color-mix(in srgb,var(--fl-ink) 14%,transparent)}
-.fl .fl-row{transition:background-color .2s}
-.fl .fl-chev svg{transition:rotate .3s cubic-bezier(.2,.7,.2,1)}
-.fl .fl-kb{animation:fl-kb 12s cubic-bezier(.2,.6,.2,1) both}
-.fl .fl-rise{animation:fl-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.fl .fl-row{transition:background-color var(--site-motion-base)}
+.fl .fl-chev svg{transition:rotate var(--site-motion-slow) var(--site-ease)}
+.fl .fl-kb{animation:fl-kb calc(var(--site-motion-slow)*1.5) var(--site-ease) both}
+.fl .fl-rise{animation:fl-rise calc(var(--site-motion-slow)*1.5) var(--site-ease) backwards}
 }
-@keyframes fl-kb{from{transform:scale(1.12)}}
+@keyframes fl-kb{from{transform:scale(1.04)}}
 @keyframes fl-rise{from{transform:translateY(.25em)}}
 
 ${PHONE}{

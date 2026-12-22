@@ -15,7 +15,7 @@ import { Tick, said } from "./parts";
  * is the block's own, handed in as a node.
  */
 
-const INTERVAL_WORD: Record<string, string> = {
+export const INTERVAL_WORD: Record<string, string> = {
     WEEK: "Weekly",
     MONTH: "Monthly",
     QUARTER: "Quarterly",
