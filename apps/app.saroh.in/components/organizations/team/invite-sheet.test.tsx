@@ -15,7 +15,12 @@ import type { Role, RoleCatalogue } from "@/lib/organizations/roles";
 import { InviteSheet } from "./invite-sheet";
 import { roleBook } from "./role-book";
 import type { PreparedInvite } from "./use-prepared-invite";
-import { NOT_WAITING, usePreparedInvite } from "./use-prepared-invite";
+import {
+    NOT_WAITING,
+    NOT_YOUR_ROLE,
+    OTHER_BUSINESS,
+    usePreparedInvite,
+} from "./use-prepared-invite";
 
 const actions = vi.hoisted(() => ({
     inviteMember: vi.fn(),
@@ -172,8 +177,14 @@ describe("Team's invite sheet from an AI app's invite", () => {
 });
 
 describe("usePreparedInvite", () => {
-    function Probe({ open }: { open: () => void }) {
-        const [prepared] = usePreparedInvite(true, open);
+    function Probe({
+        open,
+        enabled = true,
+    }: {
+        open: () => void;
+        enabled?: boolean;
+    }) {
+        const [prepared] = usePreparedInvite(enabled, open);
         return <p data-email={prepared?.email ?? ""} />;
     }
 
@@ -200,7 +211,7 @@ describe("usePreparedInvite", () => {
         expect(toast.showInfo).not.toHaveBeenCalled();
     });
 
-    it("a draft that isn't waiting opens the plain sheet with one notice", async () => {
+    it("a draft that isn't waiting says so and opens nothing", async () => {
         search = new URLSearchParams("invite=gone");
         actions.readPreparedInvite.mockResolvedValue(null);
         const open = vi.fn();
@@ -209,7 +220,52 @@ describe("usePreparedInvite", () => {
             await Promise.resolve();
         });
         expect(toast.showInfo).toHaveBeenCalledWith(NOT_WAITING);
-        expect(open).toHaveBeenCalled();
-        expect(host.querySelector("p")?.dataset.email).toBe("");
+        // No empty sheet: an email typed there could go to the wrong place.
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    it("a link for another business says to switch, reads nothing and keeps the link", async () => {
+        search = new URLSearchParams("invite=d2&business=org2");
+        window.history.replaceState(
+            null,
+            "",
+            "/settings/people?invite=d2&business=org2",
+        );
+        const open = vi.fn();
+        await act(async () => {
+            root.render(<Probe open={open} />);
+            await Promise.resolve();
+        });
+        expect(toast.showInfo).toHaveBeenCalledWith(OTHER_BUSINESS);
+        expect(actions.readPreparedInvite).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
+        expect(window.location.search).toBe("?invite=d2&business=org2");
+    });
+
+    it("a role that can't send it is told why, with or without invite rights", async () => {
+        const open = vi.fn();
+        // No invite rights at all: nothing is read.
+        search = new URLSearchParams("invite=d3&business=org1");
+        window.history.replaceState(
+            null,
+            "",
+            "/settings/people?invite=d3&business=org1",
+        );
+        await act(async () => {
+            root.render(<Probe open={open} enabled={false} />);
+            await Promise.resolve();
+        });
+        expect(toast.showInfo).toHaveBeenLastCalledWith(NOT_YOUR_ROLE);
+        expect(actions.readPreparedInvite).not.toHaveBeenCalled();
+        expect(window.location.search).toBe("");
+        // A custom role with invite rights: the API says it's the role.
+        search = new URLSearchParams("invite=d4");
+        actions.readPreparedInvite.mockResolvedValue("role");
+        await act(async () => {
+            root.render(<Probe open={open} />);
+            await Promise.resolve();
+        });
+        expect(toast.showInfo).toHaveBeenLastCalledWith(NOT_YOUR_ROLE);
+        expect(open).not.toHaveBeenCalled();
     });
 });

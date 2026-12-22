@@ -58,7 +58,6 @@ export async function inviteMember(
             // the end of the business's day and can't send anything.
             await closePreparedInviteApi(draftId, {
                 invitationId: res.data.id,
-                emailed: res.data.emailed !== false,
             });
         }
         return res;
@@ -69,10 +68,14 @@ export async function inviteMember(
     return res;
 }
 
-/** The AI app's prepared invite for Team's sheet; null when it isn't waiting. */
+/**
+ * The AI app's prepared invite for Team's sheet; `"role"` when this
+ * person's role can't send it; null when it isn't waiting.
+ */
 export async function readPreparedInvite(draftId: string, orgId: string) {
     const res = await writeAsOrg(orgId, () => readPreparedInviteApi(draftId));
-    return res && "email" in res ? res : null;
+    if (res === "role") return res;
+    return res && typeof res === "object" && "email" in res ? res : null;
 }
 
 /** Revalidates the layout: someone's role decides what their rail shows. */

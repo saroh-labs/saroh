@@ -859,17 +859,10 @@ export class DraftsService {
                 invitation.role
             ] ??
             invitation.role;
-        const words = `Invited ${invitation.email} as ${label}. ${body.emailed ? "The email was sent." : "The email was not sent."}`;
-        const outcome = outcomeOf({
-            words,
-            values: [
-                {
-                    label: "Email",
-                    value: body.emailed ? "Sent" : "Not sent",
-                    kind: "text",
-                },
-            ],
-        });
+        // Whether its email left isn't said: only the browser knows, and
+        // the AI app's card must not repeat what Saroh can't vouch for.
+        const words = `Invited ${invitation.email} as ${label}, from Team in Saroh.`;
+        const outcome = outcomeOf({ words });
         const card: AskAiDraftCard = {
             ...kept.card,
             status: "confirmed",
@@ -905,10 +898,11 @@ export class DraftsService {
                 },
             }),
         );
+        if (!row) throw new NotFoundException("That draft isn't here");
         // Owners and admins only, as on the AI app's draft, whatever a
-        // custom role was granted.
-        if (!row || (ctx.role !== "OWNER" && ctx.role !== "ADMIN")) {
-            throw new NotFoundException("That draft isn't here");
+        // custom role was granted. Said plainly: the draft is their own.
+        if (ctx.role !== "OWNER" && ctx.role !== "ADMIN") {
+            throw new ForbiddenException(APP_INVITE_ROLE);
         }
         return { row, kept: openRow<DraftBody>(row) };
     }
@@ -1102,7 +1096,7 @@ export class DraftsService {
             ...(!d.refusal &&
             d.tool.name === APP_INVITE_TOOL &&
             d.asker.connection.kind !== "app"
-                ? { finishIn: teamInvitePath(d.id) }
+                ? { finishIn: teamInvitePath(d.id, org) }
                 : {}),
         };
         const row = {
@@ -1795,18 +1789,25 @@ function refusedResult(
     };
 }
 
+/** Said to the draft's own author when their role can't send it. */
+export const APP_INVITE_ROLE = "Only an owner or admin can send this invite.";
+
 /** The tool whose AI-app drafts are finished in Team (owner, 22 Dec). */
 export const APP_INVITE_TOOL = "invite_team_member";
 
-/** Team's invite sheet, opened on an AI app's invite draft: its id only, never the address. */
-export const teamInvitePath = (draftId: string) =>
-    `/settings/people?invite=${encodeURIComponent(draftId)}`;
+/**
+ * Team's invite sheet, opened on an AI app's invite draft: the draft's id
+ * and its business's, never the address. The business is there so Team
+ * can say "switch to it" to someone who has another one open.
+ */
+export const teamInvitePath = (draftId: string, organizationId: string) =>
+    `/settings/people?invite=${encodeURIComponent(draftId)}&business=${encodeURIComponent(organizationId)}`;
 
 /** What an AI app is told for an invite it can't send itself. */
 export async function finishInSarohWords(
     organizationId: string,
     draftId: string,
 ): Promise<string> {
-    const link = `${await appBaseOf(organizationId)}${teamInvitePath(draftId)}`;
+    const link = `${await appBaseOf(organizationId)}${teamInvitePath(draftId, organizationId)}`;
     return `Finish this invite in Saroh: open ${link}, check the email and role, and press Send invite. Nothing is sent until then.`;
 }

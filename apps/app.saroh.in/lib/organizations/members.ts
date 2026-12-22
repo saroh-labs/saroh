@@ -1,7 +1,4 @@
-import type {
-    AskAiAppInvite,
-    AskAiInviteSentBody,
-} from "@saroh/api-contract";
+import type { AskAiAppInvite, AskAiInviteSentBody } from "@saroh/api-contract";
 
 import type { ApiResult } from "@/lib/api/failure";
 import { toFailure } from "@/lib/api/failure";
@@ -98,19 +95,20 @@ export interface InviteMemberInput {
 
 /**
  * A team invite an AI app prepared (owner, 22 Dec), as Team's invite sheet
- * starts from it; null when it can't be read: run out, sent, not this
- * person's, or the API didn't answer. Never throws: the sheet then opens
- * empty and says so.
+ * starts from it; `"role"` when it is theirs but their role can't send it
+ * (owners and admins only); null when it can't be read: run out, sent, not
+ * this person's, or the API didn't answer. Never throws.
  */
 export async function readPreparedInvite(
     draftId: string,
-): Promise<AskAiAppInvite | null> {
+): Promise<AskAiAppInvite | "role" | null> {
     try {
         const base = await orgBase();
         if (!base) return null;
         const res = await apiFetch(
             `${base}/ask-ai/drafts/${encodeURIComponent(draftId)}/invite`,
         );
+        if (res.status === 403) return "role";
         return res.ok ? ((await res.json()) as AskAiAppInvite) : null;
     } catch {
         return null;

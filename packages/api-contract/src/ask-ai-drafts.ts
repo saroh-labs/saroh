@@ -210,7 +210,6 @@ export type AskAiAppInvite = z.infer<typeof askAiAppInvite>;
 /** `POST …/drafts/:draftId/invite-sent`: the invite Send invite made, to close the draft. */
 export const askAiInviteSentBody = z.strictObject({
     invitationId: z.string().min(1).max(64),
-    emailed: z.boolean(),
 });
 export type AskAiInviteSentBody = z.infer<typeof askAiInviteSentBody>;
 

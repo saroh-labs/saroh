@@ -220,7 +220,7 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
             const drafted = await call(as, "invite_team_member", { email });
             expect(drafted.isError).toBeFalsy();
             const id = draftIdOf(drafted);
-            const link = `/settings/people?invite=${id}`;
+            const link = `/settings/people?invite=${id}&business=${org.id}`;
             expect(textOf(drafted)).toContain("Nothing is sent yet");
             expect(textOf(drafted)).toContain('"Member"');
             expect(textOf(drafted)).toContain(link);
@@ -261,7 +261,6 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
             await expect(
                 drafts.appInviteSent(person, id, {
                     invitationId: invited.id,
-                    emailed: true,
                 }),
             ).resolves.toEqual({ closed: true });
             expect(await statusOf(id)).toBe("CONFIRMED");
@@ -269,7 +268,6 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
             await expect(
                 drafts.appInviteSent(person, id, {
                     invitationId: invited.id,
-                    emailed: true,
                 }),
             ).rejects.toMatchObject({ status: 404 });
             await expect(drafts.appInvite(person, id)).rejects.toMatchObject({
@@ -278,7 +276,8 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
             const again = await confirm(as, id);
             expect(again.structuredContent).toMatchObject({
                 outcome: "done",
-                words: `This was already saved. Invited ${email} as Member. The email was sent.`,
+                // Never whether its email left: Saroh can't vouch for it.
+                words: `This was already saved. Invited ${email} as Member, from Team in Saroh.`,
             });
             expect(await invitations(org.id)).toEqual([
                 { email, role: "MEMBER", status: "PENDING" },
@@ -287,7 +286,7 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
         },
     );
 
-    it("Team's read is the drafter's own, waiting, Owner or Admin only; else a 404", async () => {
+    it("Team's read is the drafter's own and waiting, else a 404; their own with a lesser role is told why", async () => {
         const { org } = await business();
         const as = await connect(org.id, "ADMIN");
         const draftOf = async () =>
@@ -329,7 +328,6 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
         await expect(
             drafts.appInviteSent(person, id, {
                 invitationId: theirs.id,
-                emailed: true,
             }),
         ).rejects.toMatchObject({ status: 404 });
         // Run out.
@@ -344,7 +342,13 @@ describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => 
             where: { organizationId: org.id, userId: person.userId },
             data: { role: "MEMBER" },
         });
-        await gone(await personOf(as));
+        // Their own draft, so they're told why (never anyone else's).
+        await expect(
+            drafts.appInvite(await personOf(as), id),
+        ).rejects.toMatchObject({
+            status: 403,
+            message: "Only an owner or admin can send this invite.",
+        });
         expect(await statusOf(id)).toBe("DRAFTED");
     });
 
