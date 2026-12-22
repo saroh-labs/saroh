@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { focusRing } from "../booking-flow/styles";
+import { isCheckInPath } from "../check-in/check-in-scan";
 import { cn } from "../lib/utils";
 import { trimTrailingSlashes } from "../url-path";
 import { currentTab } from "./hrefs";
@@ -129,10 +130,16 @@ export function SiteChromeFrame({
     account,
     look,
     accountLayout = false,
+    checkInBar = null,
     children,
 }: {
     header: ReactNode;
     footer: ReactNode;
+    /**
+     * The scan page and the tablet draw this bar alone, with no menu,
+     * footer or sticky bar (FD-VG2-2): nothing to tap away to.
+     */
+    checkInBar?: ReactNode;
     account: boolean;
     /** The site's look; absent is Classic. */
     look?: LookId;
@@ -144,6 +151,14 @@ export function SiteChromeFrame({
     children: ReactNode;
 }) {
     const pathname = usePathname();
+    if (isCheckInPath(pathname)) {
+        return (
+            <>
+                {checkInBar}
+                <div>{children}</div>
+            </>
+        );
+    }
     const inAccount =
         !look && !accountLayout && account && isAccountPath(pathname);
     return (

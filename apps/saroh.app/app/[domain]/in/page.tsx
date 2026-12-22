@@ -16,6 +16,7 @@ import {
     readScanPreview,
     scanKeysOf,
 } from "@/lib/check-in";
+import { pricesPageHref } from "@/lib/module-pages";
 import { signInOptionsFor } from "@/lib/sign-in";
 
 import { signOut } from "../account/actions";
@@ -24,7 +25,8 @@ import { checkInNow } from "./actions";
 
 /**
  * The desk poster's scan page (DEC-313, FD-VG2-2-Scan-Flow), in the
- * business's own look under its header — never Saroh's. Signed out: the
+ * business's own look under its name alone (no menu, footer or sticky
+ * bar) — never Saroh's. Signed out: the
  * site's own sign-in, a code to the phone or email; after that, this
  * phone remembers them (the site session). Signed in: one tap.
  *
@@ -77,6 +79,10 @@ export default async function CheckInPage({
             first={preview}
             keys={keys}
             api={{ checkIn: checkInNow, signOut }}
+            // "See memberships" for someone who isn't a member yet.
+            membershipsHref={
+                site ? pricesPageHref(site.snapshot.pages, site.modules) : null
+            }
         />
     );
 }

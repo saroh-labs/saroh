@@ -6,6 +6,7 @@ import { accountOf } from "@saroh/block-contract";
 import type { SiteContact, SiteSession } from "@saroh/site-blocks";
 import {
     AccountEntry,
+    CheckInBar,
     chromeAction,
     chromeOf,
     footerLookOf,
@@ -501,6 +502,14 @@ export default async function SiteLayout({
                         // its header and footer (DEC-172, U12).
                         look={look}
                         accountLayout={accountLayout}
+                        // The scan page and the tablet: the business's
+                        // name alone, in its look (FD-VG2-2).
+                        checkInBar={
+                            <CheckInBar
+                                name={snapshot.site.name}
+                                logo={resolved.icon}
+                            />
+                        }
                         header={
                             <SiteHeader
                                 name={snapshot.site.name}

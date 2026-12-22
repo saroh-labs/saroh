@@ -776,10 +776,12 @@ export type { TestReleaseRefusal } from "./test-release/words";
 
 // The desk poster's scan page and the tablet (DEC-313).
 export {
+    CheckInBar,
     CheckInMessage,
     CheckInScan,
     CheckInSignInFrame,
     CheckInTablet,
+    isCheckInPath,
 } from "./check-in/check-in-scan";
 export type {
     CheckInResult,

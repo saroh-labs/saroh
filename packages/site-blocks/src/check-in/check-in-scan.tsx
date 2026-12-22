@@ -132,6 +132,18 @@ export function CheckInMessage({
     );
 }
 
+/**
+ * "You checked in at 6:52 am for Barbell basics. No need to scan again
+ * today." (FD-VG2-2), "for a gym visit" when no class was marked.
+ */
+export function alreadyWords(
+    when: string | null,
+    c: { name: string } | null,
+): string {
+    const what = c ? c.name : "a gym visit";
+    return `You checked in${when ? ` at ${when}` : ""} for ${what}. No need to scan again today.`;
+}
+
 /** "starts in 8 min", "starts now", "started 5 min ago" (FD-VG2-2). */
 export function startsWords(startAt: string, now: Date): string {
     const min = Math.round(
@@ -205,9 +217,12 @@ export function CheckInScan({
     first,
     keys,
     api,
+    membershipsHref = null,
 }: {
     first: ScanAnswer;
     keys: ScanKeys;
+    /** The site's page selling memberships; null when it sells none. */
+    membershipsHref?: string | null;
     api: {
         checkIn: (
             input: ScanKeys & { choice?: string },
@@ -304,6 +319,11 @@ export function CheckInScan({
                 <Link href="/book" className={PRIMARY}>
                     Book a class
                 </Link>
+                {membershipsHref ? (
+                    <Link href={membershipsHref} className={SECONDARY}>
+                        See memberships
+                    </Link>
+                ) : null}
                 <p className="text-site-muted text-[15px]">
                     Member under another email or number?{" "}
                     <button
@@ -345,10 +365,11 @@ export function CheckInScan({
         return (
             <Frame eyebrow="Check in" heading="Already in">
                 <p aria-live="polite" className="text-site-body">
-                    You checked in at {when}
-                    {answer.class ? ` for ${answer.class.name}` : ""}. No need
-                    to scan again today.
+                    {alreadyWords(when, answer.class)}
                 </p>
+                <Link href="/account" className={SECONDARY}>
+                    Done
+                </Link>
             </Frame>
         );
     }
@@ -491,15 +512,13 @@ export function CheckInScan({
             >
                 Check in
             </button>
-            {name ? (
-                <button
-                    type="button"
-                    className={`${LINK} self-center`}
-                    onClick={() => void another()}
-                >
-                    Not {name}? Use another email or number
-                </button>
-            ) : null}
+            <button
+                type="button"
+                className={`${LINK} self-center`}
+                onClick={() => void another()}
+            >
+                Not {name ?? "you"}? Use another email or number
+            </button>
         </Frame>
     );
 }
@@ -547,4 +566,45 @@ export function CheckInTablet({ host, code }: { host: string; code: string }) {
             </svg>
         </main>
     );
+}
+
+/**
+ * The bar over the scan page and the tablet (FD-VG2-2): the business's
+ * mark and name and "Check in", with no menu, link or button, so the
+ * tablet at the desk has nothing to tap away to. In the site's look.
+ */
+export function CheckInBar({
+    name,
+    logo = null,
+}: {
+    name: string;
+    logo?: { url: string } | null;
+}) {
+    const mark = logo?.url.trim() ? logo.url.trim() : null;
+    return (
+        <header className="bg-site-bg border-site-border text-site-fg border-b">
+            <div className="mx-auto flex min-h-14 w-full max-w-[960px] items-center gap-3 px-5">
+                {mark ? (
+                    <img
+                        src={mark}
+                        alt=""
+                        width={32}
+                        height={32}
+                        className="h-8 w-auto max-w-[7.5rem] shrink-0 rounded-[min(var(--site-radius),8px)] object-contain"
+                    />
+                ) : null}
+                <span className="font-site-heading min-w-0 flex-1 truncate text-lg font-bold uppercase tracking-[-0.01em]">
+                    {name}
+                </span>
+                <span className="text-site-fg shrink-0 text-[12px] font-bold uppercase tracking-[0.14em]">
+                    Check in
+                </span>
+            </div>
+        </header>
+    );
+}
+
+/** The scan page and the tablet: `/in` and under it. */
+export function isCheckInPath(pathname: string): boolean {
+    return pathname === "/in" || pathname.startsWith("/in/");
 }
