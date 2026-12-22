@@ -942,6 +942,7 @@ export function LookTimetableNote({
     title,
     lede,
     failed = false,
+    empty = false,
     onRetry,
     children,
 }: {
@@ -951,6 +952,8 @@ export function LookTimetableNote({
     title: string;
     lede: string | null;
     failed?: boolean;
+    /** A week with no classes, said in the section's own words. */
+    empty?: boolean;
     onRetry?: () => void;
     children: React.ReactNode;
 }) {
@@ -974,8 +977,10 @@ export function LookTimetableNote({
                 </div>
                 <div
                     role={failed ? "alert" : "status"}
-                    aria-busy={failed ? undefined : true}
-                    data-live-state={failed ? "failed" : "loading"}
+                    aria-busy={failed || empty ? undefined : true}
+                    data-live-state={
+                        failed ? "failed" : empty ? "empty" : "loading"
+                    }
                     className="border-site-border text-site-body grid min-h-[240px] content-start justify-items-start gap-3 border-t pt-6 text-[15px]"
                 >
                     <p>{children}</p>

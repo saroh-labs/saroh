@@ -446,7 +446,19 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
                           when: classesOn,
                           sections: [
                               pageTop("Timetable"),
-                              { ...timetable, when: undefined },
+                              {
+                                  ...timetable,
+                                  when: undefined,
+                                  // Said, not blank, with no classes yet.
+                                  content: {
+                                      ...(timetable.content as Record<
+                                          string,
+                                          unknown
+                                      >),
+                                      emptyText:
+                                          "No classes on the timetable this week. Ask us when the next one is.",
+                                  },
+                              },
                           ],
                       },
                   ]

@@ -1554,7 +1554,9 @@ const timetableV1 = z.object({
      * ABSENT meaning the layout's default: `bookLabel` ("Book"),
      * `waitlistLabel` ("Join waitlist"), `weekLinkLabel` ("The whole
      * week", the Today layout's link) and `emptyText` ("No more classes
-     * this week.", the Today layout with nothing left).
+     * this week.", the Today layout with nothing left). Every layout says
+     * `emptyText`, when given, in place of drawing nothing for a week with
+     * no classes at all (a Timetable page's own section, DEC-317).
      */
     bookLabel: buttonLabel,
     waitlistLabel: buttonLabel,

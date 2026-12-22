@@ -249,7 +249,20 @@ function LiveLookTimetable({
         );
     }
     const { week, days } = shownWeek(content, read.data);
-    if (week.sessions.length === 0) return null;
+    if (week.sessions.length === 0) {
+        const empty = said(content.emptyText);
+        return empty ? (
+            <LookTimetableNote
+                content={content}
+                look={look}
+                title={title}
+                lede={said(content.intro)}
+                empty
+            >
+                {empty}
+            </LookTimetableNote>
+        ) : null;
+    }
     const counts = showsCount(read.status);
     const show = {
         trainer: content.showTrainer !== false,
@@ -403,7 +416,26 @@ function TimetableBlock({
     const look = resolveVariant("timetable", content);
     // Monday to Friday only (template polish): the weekend left off.
     const { week, days } = shownWeek(content, state.timetable);
-    if (week.sessions.length === 0) return null;
+    if (week.sessions.length === 0) {
+        // A Timetable page's own section says so, never a blank page.
+        const empty = said(content.emptyText);
+        if (!empty) return null;
+        return siteLook ? (
+            <LookTimetableNote
+                content={content}
+                look={siteLook}
+                title={title}
+                lede={intro}
+                empty
+            >
+                {empty}
+            </LookTimetableNote>
+        ) : (
+            <Frame title={title} intro={intro}>
+                <Note>{empty}</Note>
+            </Frame>
+        );
+    }
     const accent = look === "accent";
     const placesFrom = placesFromOf(content);
     const show: Show = {
