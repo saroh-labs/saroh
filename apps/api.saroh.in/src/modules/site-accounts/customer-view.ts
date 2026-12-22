@@ -317,6 +317,8 @@ export interface AccountEndedPlan {
 
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /** False: the business hides memberships from members (DEC-316). */
+    membership: boolean;
     /**
      * Memberships that ended whose plan is still on sale, and that they are
      * not on again: each with Renew now when the business takes payment

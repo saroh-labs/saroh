@@ -256,6 +256,8 @@ export interface AccountRenewQuote {
 /** The Plan tab (A8): each part read on its own. */
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
+    /** False: the business hides memberships; no membership card at all. Absent (older API): shown. */
+    membership?: boolean;
     /** Ended memberships they may renew; absent or empty: none. */
     ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;

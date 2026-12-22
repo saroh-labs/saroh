@@ -215,56 +215,60 @@ export function PlanTab({
     const canBuy = shop !== null && shop.onSale.packs.length > 0;
     const showPacks = !packs.ok || packs.value.length > 0 || canBuy;
     const held = packs.ok ? packs.value : [];
-    const membershipCards = !plans.ok ? (
-        <AccountCard labelledBy="plan-membership" title="Membership">
-            <Unavailable what="Your plan" />
-        </AccountCard>
-    ) : plans.value.length === 0 && endedCards.length > 0 ? (
-        endedCards
-    ) : plans.value.length === 0 ? (
-        <AccountCard
-            labelledBy="plan-membership"
-            title="No plan yet"
-            lead={`You're not on a plan with ${account.businessName}.`}
-            actions={
-                plansHref ? (
-                    <a href={plansHref} className={buttonClasses(true)}>
-                        See plans
-                    </a>
-                ) : undefined
-            }
-        />
-    ) : (
-        plans.value.map((plan, i) => (
-            <PlanCard
-                key={plan.ref}
-                id={`plan-${i}`}
-                plan={plan}
-                busy={busy?.ref === plan.ref ? busy.what : null}
-                disabled={busy !== null}
-                onPayNow={() => void payNow(plan)}
-                onPause={() => {
-                    setSaid(null);
-                    setOpen({ kind: "pause", plan });
-                }}
-                onResume={() => void resume(plan)}
-                onRenew={onRenew && plan.canRenew ? () => onRenew(plan) : null}
-                onCancel={() => {
-                    setSaid(null);
-                    setOpen({ kind: "cancel", plan });
-                }}
-                onAutopay={
-                    autopayMethods.length > 0
-                        ? () => {
-                              setSaid(null);
-                              setProblem(null);
-                              setOpen({ kind: "autopay", plan });
-                          }
-                        : null
+    // Hidden by the business (DEC-316): never "No plan yet" to a member.
+    const membershipCards =
+        tab.membership === false ? null : !plans.ok ? (
+            <AccountCard labelledBy="plan-membership" title="Membership">
+                <Unavailable what="Your plan" />
+            </AccountCard>
+        ) : plans.value.length === 0 && endedCards.length > 0 ? (
+            endedCards
+        ) : plans.value.length === 0 ? (
+            <AccountCard
+                labelledBy="plan-membership"
+                title="No plan yet"
+                lead={`You're not on a plan with ${account.businessName}.`}
+                actions={
+                    plansHref ? (
+                        <a href={plansHref} className={buttonClasses(true)}>
+                            See plans
+                        </a>
+                    ) : undefined
                 }
             />
-        ))
-    );
+        ) : (
+            plans.value.map((plan, i) => (
+                <PlanCard
+                    key={plan.ref}
+                    id={`plan-${i}`}
+                    plan={plan}
+                    busy={busy?.ref === plan.ref ? busy.what : null}
+                    disabled={busy !== null}
+                    onPayNow={() => void payNow(plan)}
+                    onPause={() => {
+                        setSaid(null);
+                        setOpen({ kind: "pause", plan });
+                    }}
+                    onResume={() => void resume(plan)}
+                    onRenew={
+                        onRenew && plan.canRenew ? () => onRenew(plan) : null
+                    }
+                    onCancel={() => {
+                        setSaid(null);
+                        setOpen({ kind: "cancel", plan });
+                    }}
+                    onAutopay={
+                        autopayMethods.length > 0
+                            ? () => {
+                                  setSaid(null);
+                                  setProblem(null);
+                                  setOpen({ kind: "autopay", plan });
+                              }
+                            : null
+                    }
+                />
+            ))
+        );
     const bookable = bookHref && held.some((p) => p.live) ? bookHref : null;
     const packsCard = showPacks ? (
         <section

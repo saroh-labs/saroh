@@ -122,6 +122,7 @@ export class AccountPlanService {
         const autopayMethods = await this.autopayMethods(member, subscriptions);
         return {
             subscriptions,
+            membership: shows.membership,
             ended: shows.membership
                 ? await this.ended(member, subscriptions, shows.payOnline)
                 : [],

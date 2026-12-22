@@ -258,8 +258,9 @@ export class AccountHomeService {
             ]);
         // A pack on sale online (A11) opens the Plan tab too, where it is
         // bought; read only when nothing else has opened it.
+        // Plans on sale open it only where memberships are shown (DEC-316).
         const plans =
-            livePlans > 0 ||
+            (shows.membership && livePlans > 0) ||
             ownPlan > 0 ||
             ownPacks > 0 ||
             (await this.packsOnSale(organizationId));

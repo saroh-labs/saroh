@@ -424,6 +424,9 @@ export function planTabResult(v: unknown): AccountPlanTab | null {
             (x): x is AccountPack[] => Array.isArray(x) && x.every(isPack),
         ),
         pauseWeeks: v.pauseWeeks,
+        ...(typeof v.membership === "boolean"
+            ? { membership: v.membership }
+            : {}),
         // Ended memberships to renew (DEC-316); none from an older API.
         ...(Array.isArray(v.ended)
             ? {
