@@ -674,7 +674,14 @@ export function NewBookingFlow({
                                     membership && !free
                                         ? {
                                               title: `Use ${first}'s membership`,
-                                              note: membershipOffer(membership),
+                                              note: membershipOffer(
+                                                  membership,
+                                                  {
+                                                      startAt: startAt ?? "",
+                                                      zone,
+                                                      now,
+                                                  },
+                                              ),
                                               on: useMember,
                                               onChange: setUseMember,
                                           }

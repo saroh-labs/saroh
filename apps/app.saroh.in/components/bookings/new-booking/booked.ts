@@ -81,7 +81,7 @@ export function bookedOf(input: {
                         sub:
                             pay.left === null
                                 ? "Included, nothing to pay"
-                                : `${pay.left} left this month after this. Cancelling gives it back.`,
+                                : `${pay.left} left ${classMonthWords(startAt, zone, input.now)} after this. Cancelling gives it back.`,
                     }
                   : pay.kind === "pack"
                     ? {
@@ -124,14 +124,37 @@ export function bookedOf(input: {
 }
 
 /**
+ * "this month", or "in January" for a class in another month: a
+ * membership's classes are counted in the class's own month (DEC-315).
+ */
+export function classMonthWords(
+    startAt: string,
+    zone: string,
+    now: number,
+): string {
+    const at = Date.parse(startAt);
+    if (Number.isNaN(at)) return "this month";
+    const month = (ms: number, year: boolean) =>
+        new Intl.DateTimeFormat("en-GB", {
+            timeZone: zone,
+            month: "long",
+            ...(year ? { year: "numeric" } : {}),
+        }).format(ms);
+    return month(at, true) === month(now, true)
+        ? "this month"
+        : `in ${month(at, false)}`;
+}
+
+/**
  * The membership row's note (DEC-315), as the site words it: "Monthly
  * unlimited · Included in their membership" or "8 classes a month · 3
- * left this month, 2 after this. Cancelling gives it back."
+ * left this month, 2 after this. Cancelling gives it back." — "in
+ * January" for a class next month.
  */
-export function membershipOffer(m: {
-    name: string;
-    left: number | null;
-}): string {
+export function membershipOffer(
+    m: { name: string; left: number | null },
+    when: { startAt: string; zone: string; now: number },
+): string {
     if (m.left === null) return `${m.name} · Included in their membership`;
-    return `${m.name} · ${m.left} left this month, ${m.left - 1} after this. Cancelling gives it back.`;
+    return `${m.name} · ${m.left} left ${classMonthWords(when.startAt, when.zone, when.now)}, ${m.left - 1} after this. Cancelling gives it back.`;
 }
