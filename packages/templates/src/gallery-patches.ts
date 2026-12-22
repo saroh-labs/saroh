@@ -320,7 +320,9 @@ const CLUB_PATCHES: readonly GallerySectionPatch[] = [
         page,
         type: "person",
         patch: (content: Record<string, unknown>) => {
-            const people = Array.isArray(content.people) ? content.people : [];
+            const people: unknown[] = Array.isArray(content.people)
+                ? content.people
+                : [];
             return {
                 ...content,
                 people: [

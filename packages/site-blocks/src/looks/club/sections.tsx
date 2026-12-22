@@ -544,7 +544,7 @@ export function hourRows(
             ? "Closed"
             : `${clockWords(d.open)} to ${clockWords(d.close)}`;
         const last = rows.at(-1);
-        if (last && last.hours === hours) {
+        if (last?.hours === hours) {
             last.to = day;
             last.today ||= day === today;
         } else {

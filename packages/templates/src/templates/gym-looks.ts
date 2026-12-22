@@ -7,6 +7,7 @@ import type {
     TemplateSection,
     TemplateStyle,
 } from "../manifest";
+import { isContentBuilder } from "../manifest";
 import type { GymLookPhoto } from "./gym-look-photos";
 import { GYM_LOOK_PHOTOS } from "./gym-look-photos";
 import { starterBooks, starterLine, starterServiceIds } from "./starter-v4";
@@ -906,18 +907,17 @@ function clubBoard(manifest: TemplateManifest): TemplateManifest {
                 const { content } = s;
                 return {
                     ...s,
-                    content:
-                        typeof content === "function"
-                            ? (ctx: TemplateContext) =>
-                                  clubContent(
-                                      s.type,
-                                      content(ctx) as Record<string, unknown>,
-                                      ctx,
-                                  )
-                            : clubContent(
+                    content: isContentBuilder(content)
+                        ? (ctx: TemplateContext) =>
+                              clubContent(
                                   s.type,
-                                  content as Record<string, unknown>,
-                              ),
+                                  content(ctx) as Record<string, unknown>,
+                                  ctx,
+                              )
+                        : clubContent(
+                              s.type,
+                              content as Record<string, unknown>,
+                          ),
                 };
             }),
         })),
