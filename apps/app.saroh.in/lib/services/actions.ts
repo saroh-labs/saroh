@@ -25,6 +25,7 @@ import {
     keepAllSamples as keepAllSamplesApi,
     keepService as keepServiceApi,
     listAvailability as listAvailabilityApi,
+    readMembershipCredit as readMembershipCreditApi,
     readReassignCandidates as readReassignCandidatesApi,
     readServicesForPicker,
     reassignBooking as reassignBookingApi,
@@ -52,6 +53,15 @@ export async function bookByHand(
 ) {
     const write = () => bookByHandApi(serviceId, input);
     return orgId ? writeAsOrg(orgId, write) : write();
+}
+
+/** The membership a class booked by hand can use (DEC-315). */
+export async function membershipCreditFor(
+    serviceId: string,
+    contactId: string,
+    startAt: string,
+) {
+    return readMembershipCreditApi(serviceId, contactId, startAt);
 }
 
 /** Book the next visit of a treatment (E10), against its order. */

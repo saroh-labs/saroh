@@ -240,6 +240,23 @@ export class BookingsController {
         return this.bookings.listBookings(ctx, serviceId);
     }
 
+    /** The membership a class booked by hand can use (DEC-315). */
+    @Get(":serviceId/membership-credit")
+    @RequireModule("APPOINTMENTS")
+    membershipCredit(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("serviceId") serviceId: string,
+        @Query("contactId") contactId?: string,
+        @Query("startAt") startAt?: string,
+    ) {
+        return this.bookings.deskMembershipCredit(
+            ctx,
+            serviceId,
+            contactId ?? "",
+            startAt ?? "",
+        );
+    }
+
     /** A booking made by the merchant for someone (#384). */
     @Post(":serviceId/bookings")
     @RequireModule("APPOINTMENTS")
