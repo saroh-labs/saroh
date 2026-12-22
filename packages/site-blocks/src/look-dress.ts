@@ -7,6 +7,7 @@ import {
     ironworksChrome,
     ironworksRoot,
 } from "./looks/ironworks/styles";
+import { PULSE_CSS, pulseChrome, pulseRoot } from "./looks/pulse/styles";
 
 /**
  * A band's colours, as a section marked with it takes them; also what a
@@ -655,8 +656,13 @@ ${
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
     const house = iron ? "" : `${first}${closing}${hero}${photos}`;
+    // Pulse draws its own sections too (`looks/pulse`).
+    const pulseOwn =
+        look === "pulse"
+            ? `${pulseRoot(at)}${pulseChrome(at)}${PULSE_CSS}`
+            : "";
 
-    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
+    return `${chrome}${buttons}${look === "pulse" ? "" : house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}${pulseOwn}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

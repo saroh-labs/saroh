@@ -444,6 +444,10 @@ export function templateRender(
         if (s.type === "cta" && action && typeof content.href !== "string") {
             content.href = ctaHref(action, () => undefined);
         }
+        // The sample's plans tick off what the board's cards do.
+        if (s.type === "plans" && fixture?.planIncludes && !business) {
+            content.includes = fixture.planIncludes;
+        }
         // The business's staff, address and town in the samples' places,
         // as "Fill in my details" puts them in (DEC-182).
         const own = business

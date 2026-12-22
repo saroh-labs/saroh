@@ -106,6 +106,8 @@ interface GymLookSpec {
     weekLink?: string;
     /** Places left said from this many down, where the board says more. */
     placesFrom?: number;
+    /** The small label over a section's heading, where the board has one (Pulse). */
+    eyebrows?: Readonly<Record<string, string>>;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -433,7 +435,40 @@ function home(spec: GymLookSpec): TemplatePage {
             },
         },
     ];
-    return { path: "/", title: "Home", isHome: true, inMenu: true, sections };
+    return {
+        path: "/",
+        title: "Home",
+        isHome: true,
+        inMenu: true,
+        sections: withEyebrows(sections, spec.eyebrows),
+    };
+}
+
+/**
+ * A look's small labels over its headings (Pulse's board): by the
+ * section's anchor, or its type where it has none. A section that words
+ * its own eyebrow keeps it.
+ */
+function withEyebrows(
+    sections: TemplateSection[],
+    eyebrows: GymLookSpec["eyebrows"],
+): TemplateSection[] {
+    if (!eyebrows) return sections;
+    const label = (type: string, content: unknown) => {
+        const c = content as { anchor?: string; eyebrow?: string };
+        const eyebrow = c.eyebrow ?? eyebrows[c.anchor ?? type];
+        return eyebrow ? { ...c, eyebrow } : content;
+    };
+    return sections.map((s) => {
+        const { content } = s;
+        return {
+            ...s,
+            content:
+                typeof content === "function"
+                    ? (ctx: TemplateContext) => label(s.type, content(ctx))
+                    : label(s.type, content),
+        } as TemplateSection;
+    });
 }
 
 /** The page's h1 for a page that goes straight to its list. */
@@ -738,7 +773,7 @@ export const flowTemplate = gymLookTemplate({
         room: "The studio",
         members: "From the mat",
         visit: "Find the studio.",
-        questions: "Before you come.",
+        questions: "Before\nyou\ncome.",
         closing: {
             heading: "Roll out a mat *with us*.",
             text: "Your first class is free. Pick a time that suits you this week.",
@@ -786,14 +821,30 @@ export const pulseTemplate = gymLookTemplate({
         "For a dance, Zumba or HIIT studio: loud colour and heavy capitals, with the week's classes, memberships, the instructors and the first class free.",
     sample: { name: "Pulse Dance Studio", host: "pulsedance.saroh.app" },
     firstClassBand: "inverse",
+    headerOverPhoto: true,
+    // Its board says every class's places (the contract's most, 10).
+    placesFrom: 10,
+    // Its board labels most sections over their headings.
+    eyebrows: {
+        classes: "Classes",
+        timetable: "This week",
+        batches: "Batches",
+        membership: "Memberships",
+        coaches: "Coaches",
+        visit: "Visit",
+        faq: "Questions",
+    },
+    // Its display headings break where the board breaks them (a new line
+    // in the words; Pulse sets them pre-line).
     words: {
         hero: {
-            heading: "Move to the beat.",
+            heading: "Move to\nthe beat.",
             line: "Classes all week on one big floor. Come as you are, leave out of breath and grinning.",
             brief: "A dancer mid-jump in a bright white room",
         },
         firstClass: {
-            heading: "Your first class is on us.",
+            eyebrow: "New here",
+            heading: "Your first\nclass\n*is on us.*",
             intro: "Pick any class this week. Just turn up and move.",
             steps: [
                 "Any style, any level",
@@ -802,25 +853,29 @@ export const pulseTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "Find your move.",
+            heading: "Find your\nmove.",
             intro: "Every style, one floor. Tap a style to see when it runs this week.",
         },
         timetable: {
             heading: "Timetable",
             intro: "Book your spot. Members book free.",
         },
+        batches: {
+            heading: "Same time,\nsame crew.",
+            intro: "Join a batch and keep your spot every week. Missed a day? Swap into any other class.",
+        },
         memberships: {
             heading: "Pick your pace.",
             intro: "Pause or cancel from your account.",
         },
-        coaches: "The people who set the beat.",
+        coaches: "The people\nwho set the beat.",
         numbers: "In numbers",
         room: "On the floor",
         members: "Members",
-        visit: "Find the floor.",
+        visit: "Find the\nfloor.",
         questions: "Before you come.",
         closing: {
-            heading: "See you on the floor.",
+            heading: "See you\non the floor.",
             text: "Your first class is free. Pick a time that suits you.",
         },
         briefs: {
@@ -1160,7 +1215,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
     },
     pulse: {
         footer: "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai",
-        place: "Forty classes a week on one big sprung floor in Bandra West. Come as you are, leave out of breath and grinning.",
+        place: "Forty classes a week on one big sprung floor. Come as you are, leave out of breath and grinning.",
         coaches: [
             {
                 name: "Riya Menon",
@@ -1184,40 +1239,40 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             },
         ],
         numbers: [
-            { value: "40+", title: "Classes a week" },
-            { value: "9", title: "Coaches on the floor" },
-            { value: "6 AM", title: "To 10 pm, every day" },
-            { value: "1", title: "Big sprung floor" },
+            { value: "40+", title: "classes a week" },
+            { value: "9", title: "coaches on the floor" },
+            { value: "6 am", title: "to 10 pm, every day" },
+            { value: "1", title: "big sprung floor" },
         ],
         quotes: [
             {
                 quote: "I came for one Zumba class with my sister. That was a year ago. Now we book the 8 am together every Saturday.",
-                name: "Tanvi",
-                role: "Member, Zumba morning",
+                name: "Priya",
+                role: "Member, Zumba Morning",
             },
             {
-                quote: "The HIIT batch is the only thing that gets me out of bed at 6.",
-                name: "Zoya",
-                role: "Member, morning HIIT",
+                quote: "The HIIT batch is the only thing that gets me out of bed at 6. Kabir knows everyone by name.",
+                name: "Arjun",
+                role: "Member, Morning HIIT",
             },
             {
-                quote: "I had two left feet. Riya broke the routine down until I could dance the whole song at my cousin's wedding.",
+                quote: "I had two left feet. Riya broke the routine down until I could dance the whole song at my cousin’s wedding.",
                 name: "Meher",
-                role: "Member, Bollywood beginners",
+                role: "Member, Bollywood Beginners",
             },
         ],
         questions: [
             {
-                question: "What do I wear to class?",
+                question: "What should I bring to my first class?",
                 answer: "Water, a small towel and clean trainers you have not worn outside. We have lockers, changing rooms and a water station.",
             },
             {
                 question: "I have never danced before. Is that okay?",
-                answer: "Yes. Every class starts slow and the coach breaks each move down. Stand at the back for your first one if you like.",
+                answer: "Yes. Classes marked Beginner start from the first count, and coaches show an easier option for every move.",
             },
             {
-                question: "How do I cancel a booking?",
-                answer: "From your account, up to two hours before class.",
+                question: "Can I cancel a booking?",
+                answer: "Cancel up to 4 hours before class and your place goes back to you. Later than that, it counts as used.",
             },
         ],
     },

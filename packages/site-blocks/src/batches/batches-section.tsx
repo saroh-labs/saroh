@@ -5,6 +5,7 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
+import { sectionFrameOf } from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -29,6 +30,7 @@ import {
     IronworksBatchCards,
     IronworksBatchesHead,
 } from "../looks/ironworks/prices";
+import { PulseBatchCards, PulseBatchesHead } from "../looks/pulse/prices";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -244,6 +246,7 @@ export function BatchesSection({
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
     const iron = dress === "ironworks";
+    const pulse = dress === "pulse";
     const frame = (body: React.ReactNode) =>
         iron ? (
             <section
@@ -253,6 +256,22 @@ export function BatchesSection({
             >
                 <div className="iw-in">
                     <IronworksBatchesHead
+                        title={title}
+                        intro={said(content.intro)}
+                    />
+                    {body}
+                </div>
+                {signIn.sheet}
+            </section>
+        ) : pulse ? (
+            <section
+                data-site-batches=""
+                className="pz pz-batches"
+                aria-label="Batches"
+            >
+                <div className="pz-in">
+                    <PulseBatchesHead
+                        eyebrow={sectionFrameOf(content).eyebrow}
                         title={title}
                         intro={said(content.intro)}
                     />
@@ -495,6 +514,58 @@ export function BatchesSection({
         </>
     );
 
+    // Pulse (DEC-317): the board's dark cards; See dates opens the batch.
+    const pulseList = pulse ? (
+        <>
+            {plan ? (
+                <p className="pz-bnote">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
+            <PulseBatchCards
+                cards={data.batches.map((b) => ({
+                    id: b.id,
+                    days: daysText(b.days),
+                    places: b.full ? "Full" : null,
+                    time: timeText(b.startMinute),
+                    name: b.name,
+                    meta: [
+                        b.staffName ? `With ${b.staffName}.` : null,
+                        `${lengthText(b.durationMinutes)} a class.`,
+                        b.full ? null : placesWords(b),
+                    ]
+                        .filter(Boolean)
+                        .join(" "),
+                    join: (
+                        <button
+                            type="button"
+                            className="pz-btn pz-sm pz-bp"
+                            onClick={() => join(b)}
+                        >
+                            {b.full
+                                ? "Join the waitlist"
+                                : membershipOf(b.id)
+                                  ? "Join with my membership"
+                                  : signedOut && actions
+                                    ? "Sign in to join"
+                                    : "Join this batch"}
+                        </button>
+                    ),
+                    one: (
+                        <button
+                            type="button"
+                            className="pz-btn pz-sm pz-bo"
+                            onClick={() => show(b.id)}
+                        >
+                            See dates
+                        </button>
+                    ),
+                }))}
+            />
+        </>
+    ) : null;
+
     const body = open ? (
         <div className="grid gap-5">
             <button
@@ -702,6 +773,8 @@ export function BatchesSection({
         </div>
     ) : iron ? (
         ironList
+    ) : pulse ? (
+        pulseList
     ) : (
         <div className="grid gap-4">
             {plan ? (

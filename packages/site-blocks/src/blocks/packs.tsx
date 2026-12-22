@@ -11,6 +11,7 @@ import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { IronworksPacks } from "../looks/ironworks/prices";
+import { PulsePacks } from "../looks/pulse/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
@@ -455,6 +456,58 @@ function PackCards({
                 }
                 action={(pack) => {
                     const classes = "iw-btn iw-bo";
+                    const words = said(content.buttonLabel) ?? "Buy pack";
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (buys) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => buy(pack)}
+                                aria-label={`${words}: ${pack.name}`}
+                                className={classes}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.askHref && !stopped ? (
+                        <SiteLink
+                            href={askAboutHref(feed.askHref, pack.name, "pack")}
+                            aria-label={`${label}: ${pack.name}`}
+                            className={classes}
+                        >
+                            {label}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
+
+    // Pulse (DEC-317): the board's ruled strip a pack, the same Buy and sheets.
+    if (dress === "pulse") {
+        return (
+            <PulsePacks
+                title={plansOnPage ? "Class pack" : title}
+                packs={feed.packs}
+                alone={!plansOnPage}
+                price={(pack) =>
+                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                }
+                action={(pack) => {
+                    const classes = "pz-btn pz-sm pz-bp";
                     const words = said(content.buttonLabel) ?? "Buy pack";
                     if (canvas) return <span className={classes}>{words}</span>;
                     if (buys) {
