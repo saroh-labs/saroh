@@ -1,5 +1,7 @@
 import { Transform, Type } from "class-transformer";
 import {
+    ArrayMaxSize,
+    IsArray,
     IsBoolean,
     IsIn,
     IsInt,
@@ -21,6 +23,7 @@ import type { AutopayChargeTiming } from "./autopay-timing";
 import { AUTOPAY_CHARGE_TIMINGS } from "./autopay-timing";
 import type { Interval } from "./periods";
 import { INTERVALS } from "./periods";
+import { PLAN_FEATURE_LENGTH, PLAN_FEATURES_MAX } from "./plan-site-card";
 
 /** The most of a plan's events one page reads (D2). */
 export const PLAN_EVENTS_PAGE_MAX = 100;
@@ -307,6 +310,28 @@ export class PlanChargeTimingDto {
         message: "Pick when autopay charges, or use the business setting",
     })
     autopayChargeTiming!: AutopayChargeTiming | null;
+}
+
+/**
+ * A plan's card on the business's site (DEC-318): its feature lines and
+ * "Most members pick this". Only what is sent changes.
+ */
+export class PlanSiteCardDto {
+    @IsOptional()
+    @IsArray()
+    @ArrayMaxSize(PLAN_FEATURES_MAX, {
+        message: `${PLAN_FEATURES_MAX} lines is the most`,
+    })
+    @IsString({ each: true })
+    @MaxLength(PLAN_FEATURE_LENGTH, {
+        each: true,
+        message: `Keep each line to ${PLAN_FEATURE_LENGTH} characters`,
+    })
+    features?: string[];
+
+    @IsOptional()
+    @IsBoolean()
+    highlighted?: boolean;
 }
 
 export class ListSubscriptionsQueryDto {

@@ -36,6 +36,8 @@ import {
     loadStaffing,
     toAvailabilityService,
 } from "./booking-slots";
+import type { ServiceLevel } from "./class-level";
+import { levelOf } from "./class-level";
 import { businessClosedOn } from "./closed-days";
 import { nobodyTaking, pausedDiaryIds, splitPaused } from "./diary-paused";
 import type { BookingLocationType, LocationType } from "./dto";
@@ -66,6 +68,9 @@ export interface PublicService {
     name: string;
     description: string | null;
     durationMinutes: number;
+    /** A class's level and discipline (DEC-318); null: not said. */
+    level: ServiceLevel | null;
+    category: string | null;
     /** The price the business typed. */
     priceCents: number | null;
     currency: string | null;
@@ -215,6 +220,9 @@ export interface PublicBookingPage {
         name: string;
         description: string | null;
         durationMinutes: number;
+        /** A class's level and discipline (DEC-318); null: not said. */
+        level: ServiceLevel | null;
+        category: string | null;
         kind: "one" | "class";
         capacity: number;
         /** The price the business typed. */
@@ -615,6 +623,8 @@ export async function bookingPageFor(
                       name: true,
                       description: true,
                       durationMinutes: true,
+                      level: true,
+                      category: true,
                       capacity: true,
                       priceCents: true,
                       currency: true,
@@ -669,6 +679,8 @@ export async function bookingPageFor(
             name: svc.name,
             description: svc.description,
             durationMinutes: svc.durationMinutes,
+            level: levelOf(svc.level),
+            category: svc.category,
             kind: svc.capacity > 1 ? "class" : "one",
             capacity: svc.capacity,
             priceCents: svc.priceCents,
@@ -765,6 +777,8 @@ export async function publicServices(
             name: true,
             description: true,
             durationMinutes: true,
+            level: true,
+            category: true,
             priceCents: true,
             currency: true,
             gstRate: true,
@@ -786,6 +800,8 @@ export async function publicServices(
                 name: row.name,
                 description: row.description,
                 durationMinutes: row.durationMinutes,
+                level: levelOf(row.level),
+                category: row.category,
                 priceCents: row.priceCents,
                 currency: row.currency,
                 gst: serviceCharge(

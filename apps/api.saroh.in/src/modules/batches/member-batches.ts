@@ -13,6 +13,8 @@ import { appointmentsOpen } from "../bookings/appointments-open";
 import { cancelFoundBooking } from "../bookings/booking-cancel";
 import type { PublicCredit } from "../bookings/booking-credit";
 import { membershipCredit, packCredit } from "../bookings/booking-credit";
+import type { ServiceLevel } from "../bookings/class-level";
+import { levelOf } from "../bookings/class-level";
 import { offeredOnSite } from "../bookings/public-booking-page";
 import type { PublicTimetableService } from "../bookings/public-timetable";
 import { serviceCharge } from "../bookings/service-price";
@@ -52,6 +54,11 @@ export interface PublicBatch {
     days: number[];
     startMinute: number;
     staffName: string | null;
+    /** The coach's profile photo (DEC-318); null for none. */
+    staffPhotoUrl: string | null;
+    /** The class's level and discipline (DEC-318); null: not said. */
+    level: ServiceLevel | null;
+    category: string | null;
     places: number;
     /** Places left as shown: null when the business keeps it quiet; 0 Full. */
     placesLeft: number | null;
@@ -161,7 +168,7 @@ export class MemberBatchesService {
                 orderBy: { startMinute: "asc" },
                 include: {
                     service: true,
-                    staff: { select: { name: true } },
+                    staff: { select: { id: true, name: true } },
                     rules: { select: { dayOfWeek: true } },
                     _count: {
                         select: {
@@ -183,6 +190,12 @@ export class MemberBatchesService {
             };
         }
         const { rules, batches, terms } = read;
+        const photos = await runInOrgContext(org, () =>
+            timetable.staffPhotos(
+                org,
+                batches.flatMap((b) => b.staff?.id ?? []),
+            ),
+        );
         const week = await timetable
             .read(
                 siteId,
@@ -213,6 +226,9 @@ export class MemberBatchesService {
                     days,
                     startMinute: b.startMinute,
                     staffName: b.staff?.name ?? null,
+                    staffPhotoUrl: (b.staff && photos.get(b.staff.id)) || null,
+                    level: levelOf(b.service.level),
+                    category: b.service.category,
                     places: b.places,
                     placesLeft: placesShown(left, own.placesLeft),
                     full: left <= 0,

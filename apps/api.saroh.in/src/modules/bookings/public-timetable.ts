@@ -11,9 +11,12 @@ import { DateTime } from "luxon";
 import { LiveReadCache } from "../../common/live-read-cache";
 import type { GstOnPrice } from "../invoices/gst-price";
 import { loadPriceTerms } from "../invoices/price-terms";
+import { MediaService } from "../media/media.service";
 import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import { appointmentsOpen } from "./appointments-open";
+import type { ServiceLevel } from "./class-level";
+import { levelOf } from "./class-level";
 import type { PublicDays } from "./public-booking-page";
 import { offeredOnSite, publicDays } from "./public-booking-page";
 import { secondsUntil } from "./public-today";
@@ -65,6 +68,14 @@ export interface TimetableSession {
     time: string;
     /** Who takes it, by display name only (ADR-008). */
     staffName: string | null;
+    /**
+     * Their profile photo's public address (DEC-318), the one Our team
+     * shows; null for none, or a class nobody is named on.
+     */
+    staffPhotoUrl: string | null;
+    /** The class's level and discipline (DEC-318); null: not said. */
+    level: ServiceLevel | null;
+    category: string | null;
     /** Places left; 0 is Full. */
     placesLeft: number;
     /** How many the class takes, for "nearly full". */
@@ -94,6 +105,8 @@ interface ClassRow {
     name: string;
     description: string | null;
     durationMinutes: number;
+    level: ServiceLevel | null;
+    category: string | null;
     priceCents: number | null;
     currency: string | null;
     gst: GstOnPrice | null;
@@ -136,6 +149,8 @@ export function timetableIds(raw: unknown): string[] {
 export function timetableRows(
     service: ClassRow,
     days: PublicDays,
+    /** Each person's photo address, by staff id. */
+    photos: ReadonlyMap<string, string> = new Map(),
 ): TimetableSession[] {
     return days.days.flatMap((day) =>
         day.starts.map((start) => {
@@ -151,6 +166,10 @@ export function timetableRows(
                 date: local.toISODate() ?? day.date,
                 time: local.toFormat("HH:mm"),
                 staffName: start.staffName,
+                staffPhotoUrl:
+                    (start.staffId && photos.get(start.staffId)) || null,
+                level: service.level,
+                category: service.category,
                 placesLeft: Math.max(0, start.placesLeft ?? 0),
                 capacity: days.capacity,
                 priceCents: service.priceCents,
@@ -196,6 +215,8 @@ export class PublicTimetableService {
         private readonly kept: LiveReadCache<PublicTimetable> = new LiveReadCache(
             TIMETABLE_KEPT_MS,
         ),
+        // Coaches' photos (DEC-318); absent where a test builds this by hand.
+        @Optional() private readonly media?: MediaService,
     ) {}
 
     /**
@@ -246,6 +267,38 @@ export class PublicTimetableService {
         );
     }
 
+    /**
+     * The public address of each person's profile photo, by staff id: only
+     * a READY library image storage can serve. The same photo Our team
+     * shows; a person with none is left out.
+     */
+    async staffPhotos(
+        organizationId: string,
+        staffIds: readonly string[],
+    ): Promise<Map<string, string>> {
+        const media = this.media;
+        const ids = [...new Set(staffIds)];
+        if (!media || ids.length === 0) return new Map();
+        const rows = await prisma.staffMember.findMany({
+            where: { organizationId, id: { in: ids }, status: "ACTIVE" },
+            select: {
+                id: true,
+                photoMedia: {
+                    select: { key: true, bucket: true, status: true },
+                },
+            },
+        });
+        const out = new Map<string, string>();
+        for (const row of rows) {
+            const url =
+                row.photoMedia?.status === "READY"
+                    ? media.urlOf(row.photoMedia)
+                    : null;
+            if (url) out.set(row.id, url);
+        }
+        return out;
+    }
+
     private async workOut(
         siteId: string,
         serviceIds: readonly string[],
@@ -282,6 +335,8 @@ export class PublicTimetableService {
                           name: true,
                           description: true,
                           durationMinutes: true,
+                          level: true,
+                          category: true,
                           priceCents: true,
                           currency: true,
                           gstRate: true,
@@ -299,6 +354,8 @@ export class PublicTimetableService {
                 name: row.name,
                 description: row.description,
                 durationMinutes: row.durationMinutes,
+                level: levelOf(row.level),
+                category: row.category,
                 priceCents: row.priceCents,
                 currency: row.currency,
                 gst: terms ? serviceCharge(row, terms).gst : null,
@@ -308,18 +365,25 @@ export class PublicTimetableService {
             // leaves the timetable without it, not without the week. The
             // business's own reads are made once for every class.
             const once = onceReads();
-            const rows = (
-                await Promise.all(
-                    classes.map((service) =>
-                        publicDays(service.id, now, TIMETABLE_DAYS, {
-                            once,
-                        }).then(
-                            (week) => timetableRows(service, week),
-                            () => [] as TimetableSession[],
-                        ),
+            const weeks = await Promise.all(
+                classes.map((service) =>
+                    publicDays(service.id, now, TIMETABLE_DAYS, { once }).then(
+                        (week) => ({ service, week }),
+                        () => null,
                     ),
-                )
-            ).flat();
+                ),
+            );
+            const photos = await this.staffPhotos(
+                organizationId,
+                weeks.flatMap((w) =>
+                    (w?.week.days ?? []).flatMap((d) =>
+                        d.starts.flatMap((s) => s.staffId ?? []),
+                    ),
+                ),
+            );
+            const rows = weeks.flatMap((w) =>
+                w ? timetableRows(w.service, w.week, photos) : [],
+            );
 
             return { timezone: zone, days, sessions: sortSessions(rows) };
         });

@@ -11,6 +11,7 @@ import type {
 import type { BookResult, OfferedCredit } from "../booking-flow/model";
 import { clockParts, clockWords, timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
+import type { ClassLevel } from "../lib/timetable-read";
 import { MONTHS } from "../lib/timetable-read";
 
 /*
@@ -30,6 +31,10 @@ export interface PublicBatch {
     days: number[];
     startMinute: number;
     staffName: string | null;
+    /** The coach's photo, the class's level and discipline (DEC-318). Absent from an older API. */
+    staffPhotoUrl?: string | null;
+    level?: ClassLevel | null;
+    category?: string | null;
     places: number;
     /** Places left as the business shows them: null kept quiet, 0 Full. */
     placesLeft: number | null;

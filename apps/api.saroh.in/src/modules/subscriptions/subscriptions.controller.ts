@@ -38,6 +38,7 @@ import {
     PlanChargeTimingDto,
     PlanDraftDto,
     PlanInputDto,
+    PlanSiteCardDto,
     RetryPaymentDto,
     SkipCollectionDto,
     SubscribeDto,
@@ -185,6 +186,21 @@ export class SubscriptionPlansController {
             id,
             dto.autopayChargeTiming,
         );
+    }
+
+    /**
+     * The plan's card on the business's site (DEC-318): its feature lines
+     * and "Most members pick this". Straight onto the plan, not its draft.
+     */
+    @Patch(":planId/site-card")
+    @RequireModule("PAYMENTS")
+    @IgnoreModuleReadiness()
+    setSiteCard(
+        @OrgContext() ctx: OrganizationContext,
+        @Param("planId") id: string,
+        @Body() dto: PlanSiteCardDto,
+    ) {
+        return this.subscriptions.setPlanSiteCard(ctx, id, dto);
     }
 
     /**

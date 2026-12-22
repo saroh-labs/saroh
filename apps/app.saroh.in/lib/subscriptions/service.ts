@@ -5,6 +5,7 @@ import { toFailure } from "@/lib/api/failure";
 import type { GstOnPrice } from "@/lib/gst/on-price";
 import type { CappedList } from "@/lib/lists/capped";
 import { withLive } from "@/lib/lists/capped";
+import type { PlanSiteCard } from "./site-card";
 
 import type {
     AutopayChargeTiming,
@@ -690,6 +691,19 @@ export function setPlanChargeTiming(
         "PATCH",
         { autopayChargeTiming: timing },
         "Couldn't save when autopay charges for this plan. Try again.",
+    );
+}
+
+/** A plan's card on the business's site (DEC-318). */
+export function setPlanSiteCard(
+    planId: string,
+    card: Partial<PlanSiteCard>,
+): Promise<ApiResult<PlanSiteCard>> {
+    return send<PlanSiteCard>(
+        `${plan(planId)}/site-card`,
+        "PATCH",
+        card,
+        "Couldn't save what your website says about this plan. Try again.",
     );
 }
 

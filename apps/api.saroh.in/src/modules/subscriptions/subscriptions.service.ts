@@ -68,6 +68,7 @@ import type {
     PauseWeeks,
     PlanDraftDto,
     PlanInputDto,
+    PlanSiteCardDto,
     SkipCollectionDto,
     SubscribeDto,
     SubscriptionSettingsDto,
@@ -96,6 +97,8 @@ import {
 import type { PlanEventsPage } from "./plan-events";
 import { listPlanEvents, planActor } from "./plan-events";
 import { assertPlanOnSale, PLAN_DRAFT } from "./plan-on-sale";
+import type { PlanSiteCard } from "./plan-site-card";
+import { setPlanSiteCard } from "./plan-site-card";
 import { createPlanRow, setPlanStatusRow, updatePlanRow } from "./plan-writes";
 import type { PlanView } from "./plans";
 import { planViews, readPlan } from "./plans";
@@ -2172,6 +2175,16 @@ export class SubscriptionsService {
         });
         if (count === 0) notFound("Plan");
         return readPlan(ctx.organizationId, planId);
+    }
+
+    /** A plan's card on the business's site (DEC-318). */
+    async setPlanSiteCard(
+        ctx: OrganizationContext,
+        planId: string,
+        dto: PlanSiteCardDto,
+    ): Promise<PlanSiteCard> {
+        authorize(ctx, "subscription:write");
+        return setPlanSiteCard(ctx.organizationId, planId, dto);
     }
 
     /** Whether autopay can charge for this business (D13B's setting shows). */

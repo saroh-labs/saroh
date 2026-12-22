@@ -84,6 +84,7 @@ import {
     toAvailabilityService,
     withPlacesLeft,
 } from "./booking-slots";
+import { categoryOf } from "./class-level";
 import { assertDepositOnPlan } from "./deposit-plan";
 import type { TakeDeskPaymentDto } from "./desk-pay.dto";
 import type { DeskMethod } from "./desk-take";
@@ -473,6 +474,8 @@ export class BookingsService {
                     depositMode,
                     showOnBookingPage: dto.showOnBookingPage ?? true,
                     bookableByTeam: dto.bookableByTeam ?? true,
+                    level: dto.level ?? null,
+                    category: categoryOf(dto.category),
                 },
             });
             await recordPrices(
@@ -645,6 +648,10 @@ export class BookingsService {
         }
         if (dto.bookableByTeam !== undefined) {
             data.bookableByTeam = dto.bookableByTeam;
+        }
+        if (dto.level !== undefined) data.level = dto.level;
+        if (dto.category !== undefined) {
+            data.category = categoryOf(dto.category);
         }
         if (service.isSample) {
             // The first edit of a trade starter's sample keeps it (DEC-189):
