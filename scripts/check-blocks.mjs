@@ -274,6 +274,12 @@ const SITE_LAYER_ALLOWED = new Set([
     // It draws no block; a card from the business is the package's own
     // classes (POST_EMBED_CARD).
     "apps/app.saroh.in/components/sites/posts/editor/writing-surface.tsx",
+    // The check-in poster and the scan page's preview (DEC-313: "in the
+    // business's look, never Saroh's"): a printed sheet and a sketch of a
+    // Saroh page on the business's site, in its palette. Neither draws a
+    // block; the live scan page is the package's own (`CheckInScan`).
+    "apps/app.saroh.in/components/bookings/check-in/poster-art.tsx",
+    "apps/app.saroh.in/components/bookings/check-in/scan-page-preview.tsx",
     "apps/app.saroh.in/components/sites/posts/phone/phone-surface.tsx",
     // A reviewer reads the same post on that page ground (U17): the
     // writing surface's read-only twin, in the site's ink.

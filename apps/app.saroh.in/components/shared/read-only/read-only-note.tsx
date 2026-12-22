@@ -4,7 +4,7 @@ import { Notice } from "@saroh/ui/notice";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 
-import { ownerNameRead } from "@/lib/organizations/owner-name";
+import { ownerNameRead } from "@/lib/organizations/queries";
 import { useOrgId } from "@/lib/query/org";
 
 /**

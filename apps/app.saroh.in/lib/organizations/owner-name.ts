@@ -1,10 +1,7 @@
-import { defineRead } from "@/lib/query/define-read";
-import { domainKey } from "@/lib/query/keys";
-
 /**
  * Who a read-only screen tells Staff to ask (the gyms boards: "Ask Vikram
- * if something should change"): the owner's first name. Client-safe; the
- * service is in `owner-name-access.ts`.
+ * if something should change"): the owner's first name. Client-safe; the read is
+ * in `queries.ts`, its service in `owner-name-access.ts`.
  */
 export interface OwnerName {
     /** The owner's first name; null when there is none to say. */
@@ -24,9 +21,3 @@ export function ownerFirstName(
     );
     return owner?.name?.trim().split(/\s+/)[0] ?? null;
 }
-
-export const ownerNameRead = defineRead<OwnerName>()({
-    key: (orgId) => domainKey("team", orgId, "owner-name"),
-    route: { path: "/api/settings/owner", params: {} },
-    tier: "settings",
-});

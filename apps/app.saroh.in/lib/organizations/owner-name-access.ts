@@ -4,7 +4,8 @@ import type { ServerRead } from "@/lib/query/route";
 
 import { listMembers } from "./members";
 import type { OwnerName } from "./owner-name";
-import { ownerFirstName, ownerNameRead } from "./owner-name";
+import { ownerFirstName } from "./owner-name";
+import { ownerNameRead } from "./queries";
 
 type NoAsk = Parameters<typeof ownerNameRead.options>[1];
 
