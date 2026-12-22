@@ -7,9 +7,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { PageSections } from "../../section-renderer";
+import { FIXTURE_NOW } from "../../showcase/fixtures";
 import { templateRender } from "../../showcase/render";
+import { RingFooter } from "./footer";
+import { RingHeader } from "./header";
 import { ringSection } from "./index";
 import { RING_CSS, ringRoot } from "./styles";
+import { RING_WORDS } from "./words";
 
 /** The Ring home page as its render draws it, from the board's sample. */
 function home(): string {
@@ -208,5 +212,146 @@ describe("Ring's motion and contrast (DEC-317)", () => {
         );
         // On bone the focus ring is the ink, where the red would not show.
         expect(RING_CSS).toContain("--focus:var(--rg-ink)");
+    });
+});
+
+describe("Ring's sample is its board's (DEC-317, DEC-318)", () => {
+    const html = home();
+
+    it("draws the board's three coaches, each plan's own lines and the business's pick", () => {
+        expect(html.match(/class="rg-slab"/g)).toHaveLength(3);
+        expect(html).toContain("Gloves and wraps to borrow");
+        expect(html).toContain("Open mat on Sundays");
+        expect(html).toContain("Most members pick this");
+        expect(html).toContain("Drop in without a membership.");
+    });
+
+    it("filters the week by discipline and says each class's level", () => {
+        for (const chip of ["Boxing", "Kickboxing", "MMA", "Fight fit"]) {
+            expect(html).toContain(`>${chip}</button>`);
+        }
+        expect(html).not.toContain(">Boxing fundamentals</button>");
+        expect(html).toMatch(/Beginner · 60 min|60 min · Beginner/);
+    });
+});
+
+describe("Ring's own words", () => {
+    it("lists three days with commas, a run and a pair as the batches do", () => {
+        expect(RING_WORDS.days?.([1, 3, 5])).toBe("Mon, Wed, Fri");
+        expect(RING_WORDS.days?.([1, 2, 3, 4, 5])).toBe("Mon to Fri");
+        expect(RING_WORDS.days?.([6, 0])).toBe("Sat and Sun");
+    });
+
+    it("puts the time in the bar's label and the places in its line", () => {
+        expect(RING_WORDS.barLabelAt?.("19:00")).toBe("Next class · 7 pm");
+        expect(RING_WORDS.barLabelAt?.("06:30")).toBe("Next class · 6:30 am");
+        expect(RING_WORDS.barLine("Boxing fundamentals", "19:00", 5)).toBe(
+            "Boxing fundamentals · 5 left",
+        );
+        expect(RING_WORDS.barLine("Open mat", "09:00", null)).toBe("Open mat");
+    });
+
+    it("names the map's pin by the name's mark", () => {
+        expect(RING_WORDS.mapName("Southpaw Boxing Co.")).toBe("Southpaw");
+        expect(RING_WORDS.mapName("Jab")).toBe("Jab");
+    });
+});
+
+describe("Ring's own header and footer (board 1, board 14)", () => {
+    const render = templateRender("ring", "ring", "/");
+    if (!render) throw new Error("no ring render");
+
+    it("draws the header: the initial in its disc, the name split, the menu, the main button", () => {
+        const html = renderToStaticMarkup(
+            <RingHeader
+                name="Southpaw Boxing Co."
+                homeHref="/"
+                items={[{ label: "Classes", href: "/classes" }]}
+                action={{ label: "Book a free class", href: "/book" }}
+                logo={null}
+                account={<button type="button">Sign in</button>}
+                menu={<button type="button" data-site-menu-button="" />}
+                basePath=""
+            />,
+        );
+        expect(html).toContain("data-site-header");
+        expect(html).toContain('aria-label="Southpaw Boxing Co., home"');
+        expect(html).toContain(
+            '<span class="rg-hd-disc" aria-hidden="true">S</span>',
+        );
+        expect(html).toContain(
+            'Southpaw<br/><span class="rg-hd-tag">Boxing Co.</span>',
+        );
+        expect(html).toContain(">Classes</a>");
+        expect(html).toContain("data-site-header-action");
+        expect(html).toContain("Book a free class");
+        expect(html).toContain("data-site-menu-button");
+    });
+
+    it("draws the business's own mark in place of the disc", () => {
+        const html = renderToStaticMarkup(
+            <RingHeader
+                name="Jab"
+                homeHref="/"
+                items={[]}
+                action={null}
+                logo="https://example.com/mark.png"
+                menu={null}
+                basePath=""
+            />,
+        );
+        expect(html).toContain("data-site-logo");
+        expect(html).not.toContain("rg-hd-disc");
+        expect(html).not.toContain("rg-hd-tag");
+    });
+
+    it("draws the footer: Visit linked, the menu less the jump to Visit, where to follow, and what a footer keeps", () => {
+        const html = renderToStaticMarkup(
+            <RingFooter
+                name={render.name}
+                line="Indiranagar, Bengaluru"
+                block={null}
+                contact={render.contact}
+                session={null}
+                basePath=""
+                navigation={[
+                    { label: "Classes", href: "/#classes" },
+                    { label: "Visit", href: "/#visit" },
+                ]}
+                policies={[{ label: "Privacy", href: "/privacy" }]}
+                action={null}
+                now={new Date(FIXTURE_NOW)}
+                closing={<a href="https://example.com">Made with Saroh</a>}
+                cookieChoices={false}
+                owner={<span>Sold by Sample Pvt Ltd</span>}
+            />,
+        );
+        expect(html).toContain("data-site-footer");
+        expect(html).toContain('id="site-visit"');
+        expect(html).toContain(">Southpaw</span>");
+        expect(html).toContain("Boxing Co. · Indiranagar, Bengaluru");
+        // The address on its own lines, each to the map; the phone; the email.
+        expect(html).toContain(
+            "https://www.google.com/maps/search/?api=1&amp;query=14%2C%2012th%20Main",
+        );
+        expect(html).toContain(">Indiranagar, Bengaluru 560038</a>");
+        expect(html).toContain('href="tel:98"');
+        expect(html).toContain('href="mailto:hello@example.com"');
+        expect(html).toContain(">Classes</a>");
+        expect(html).not.toContain(">Visit</a>");
+        expect(html).toContain(">Instagram</a>");
+        expect(html).toContain(">YouTube</a>");
+        expect(html).not.toContain(">WhatsApp</a>");
+        expect(html).toContain("© 2026 Southpaw Boxing Co.");
+        expect(html).toContain("Made with Saroh");
+        expect(html).toContain(">Privacy</a>");
+        expect(html).toContain("Sold by Sample Pvt Ltd");
+    });
+
+    it("keeps the phone bar off a desk and hides nothing a board does not", () => {
+        expect(RING_CSS).toContain(
+            "@media (max-width:699.98px){.rg.rg.rg-bar{display:flex}}",
+        );
+        expect(RING_CSS).toContain("@media (pointer:coarse)");
     });
 });

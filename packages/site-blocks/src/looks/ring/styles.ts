@@ -22,8 +22,6 @@ import { LOOKS } from "@saroh/block-contract";
 
 import { stripRun, stripSlide } from "../strip";
 
-import { overPhotoInk } from "../ironworks/styles";
-
 /** Written at the root, where `--site-*` are the palette's own. */
 export function ringRoot(at: string): string {
     return `
@@ -60,116 +58,70 @@ const M = LOOKS.ring.motion;
  * footer's name as the board's, its column heads in the red.
  */
 export function ringChrome(at: string): string {
-    const h = `${at} [data-site-header]`;
-    const f = `${at} [data-site-footer]`;
+    const m = `${at} [data-site-menu-panel]`;
     return `
-            ${h}[data-site-header-layout="overPhoto"] {
-                background: transparent;
-                background-image: linear-gradient(180deg, color-mix(in srgb, var(--rg-ink) 85%, transparent), transparent);
-                border-bottom: 0;
-            }
-${overPhotoInk(h)}
-            ${h} [aria-label$=", home"] {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-            }
-            ${h} [aria-label$=", home"]::before {
-                content: "";
-                flex: none;
-                width: 30px;
-                height: 30px;
-                border-radius: 999px;
-                background: var(--rg-red);
-            }
-            ${h} [data-site-wordmark] {
-                font-size: 24px;
-                line-height: 0.9;
-                font-variation-settings: "opsz" 96;
-            }
-            ${h} [data-site-wordmark-tag] {
-                margin-top: 0;
-                font-family: var(--site-font-heading);
-                font-stretch: 75%;
-                font-weight: 800;
-                font-size: 13px;
-                letter-spacing: 0.12em;
-            }
-            ${h} nav a {
-                font-weight: 600 !important;
-                letter-spacing: 0.04em;
-            }
-            ${h} [data-site-header-action] {
-                height: auto;
-                min-height: 52px;
-                padding: 0 24px;
-                border: 2px solid var(--rg-red);
-                border-radius: 999px;
+            /* The phone menu (board 14's sheet): the red, the name left and
+               its close right, the pages set huge over hairlines, then the
+               main button in ink. It serves up to the desk's menu row. */
+            ${m} {
                 background: var(--rg-red);
                 color: var(--rg-red-fg);
+                padding: 14px 20px 28px;
+                --site-fg: 0 0% 100%;
+                --site-body: 0 0% 100%;
+                --site-muted: 0 0% 100%;
+                --site-border: 0 0% 100%;
+            }
+            ${m} > div:first-child {
+                flex-direction: row-reverse;
+                padding: 0;
+            }
+            ${m} > div:first-child > span {
+                display: none;
+            }
+            ${m} > div:first-child > button {
+                width: 44px;
+                height: 44px;
+                border: 1.5px solid currentColor;
+            }
+            ${m} > div:first-child > a {
+                font: 800 30px/0.88 var(--site-font-heading);
+                font-stretch: 75%;
+                letter-spacing: -0.02em;
+                text-transform: uppercase;
+            }
+            ${m} > nav {
+                margin-top: 40px;
+                padding: 0;
+                border-top: 0;
+            }
+            ${m} > nav a {
+                padding: 10px 0;
+                border-bottom: 2px solid rgb(255 255 255 / 0.35);
+                font: 800 64px/0.88 var(--site-font-heading);
+                font-stretch: 75%;
+                letter-spacing: -0.02em;
+                text-transform: uppercase;
+            }
+            ${m} > nav a svg {
+                display: none;
+            }
+            ${m} > div:not(:first-child) {
+                padding-inline: 0;
+            }
+            ${m} > div:last-child > a {
+                min-height: 52px;
+                border: 2px solid var(--rg-ink);
+                border-radius: 999px;
+                background: var(--rg-ink);
+                color: #fff;
                 font: 800 15px/1 var(--site-font-body);
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
             }
-            ${h} [data-site-header-action]:hover {
-                background: color-mix(in srgb, var(--rg-red) 78%, #000);
-                border-color: color-mix(in srgb, var(--rg-red) 78%, #000);
-            }
-            ${h} [data-site-menu-button] {
-                width: 48px;
-                height: 48px;
-                border-radius: 999px;
-                background: transparent;
-                color: hsl(var(--site-fg));
-                border: 1.5px solid color-mix(in srgb, hsl(var(--site-fg)) 60%, transparent);
-            }
-            @media (min-width: 1024px) {
-                ${h}[data-site-header-layout="overPhoto"] {
-                    background-image: none;
-                }
-                ${h} > div {
-                    padding: 20px 72px;
-                }
-                ${h} [aria-label$=", home"] {
-                    gap: 12px;
-                }
-                ${h} [aria-label$=", home"]::before {
-                    width: 44px;
-                    height: 44px;
-                }
-                ${h} [data-site-wordmark] {
-                    font-size: 34px;
-                    line-height: 0.85;
-                }
-                ${h} [data-site-wordmark-tag] {
-                    font-size: 15px;
-                    letter-spacing: 0.14em;
-                }
-                ${h} nav {
-                    gap: 32px;
-                }
-            }
-            ${f} [data-site-footer-name] {
-                font-size: clamp(72px, 7.8vw, 112px);
-                line-height: 0.88;
-                font-variation-settings: "opsz" 96;
-            }
-            ${f} [data-site-wordmark-tag] {
-                margin-top: 12px;
-                font-size: 12px;
-                letter-spacing: 0.16em;
-            }
-            ${f} :is(h2, h3) {
-                color: var(--rg-hot);
-            }
-            @media (min-width: 1024px) {
-                ${f} {
-                    padding-top: 80px;
-                    padding-bottom: 48px;
-                }
-                ${f} > div {
-                    max-width: none;
-                    padding-inline: 72px;
+            @media (min-width: 700px) and (max-width: 1023.98px) {
+                ${m} {
+                    display: flex;
                 }
             }`;
 }
@@ -229,6 +181,7 @@ const RULES = `
 .rg .rg-sk{background:color-mix(in srgb,var(--fgc) 10%,transparent)}
 .rg .rg-arrowlink{font:800 14px/1 ${BODY};letter-spacing:.12em;text-transform:uppercase;display:inline-flex;gap:8px;align-items:center;min-height:44px}
 .rg .rg-face{width:52px;height:52px;border-radius:999px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--fgc);color:var(--bgc);font:800 22px/1 var(--site-font-heading);font-stretch:75%;text-transform:uppercase}
+.rg img.rg-face{padding:0;filter:grayscale(1)}
 
 /* The round marker: its word, the count outlined, a rule to the edge. */
 .rg .rg-rnd{display:flex;align-items:center;gap:14px;counter-increment:rg-round}
@@ -380,9 +333,11 @@ const RULES = `
 .rg-coaches button.rg-coach{cursor:pointer}
 .rg-coaches .rg-coach .rg-pbox{display:block;height:540px}
 .rg-coaches .rg-coach img{object-position:50% 30%}
+.rg-coaches li:nth-child(2) .rg-coach img{object-position:50% 25%}
+.rg-coaches li:nth-child(3) .rg-coach img{object-position:45% 30%}
 .rg-coaches .rg-slab{display:block;background:var(--rg-red);color:var(--rg-red-fg);padding:20px 24px;margin:-48px 0 0 28px;position:relative;z-index:4}
 .rg-coaches .rg-slab .d{font-size:64px;display:block}
-.rg-coaches .rg-slab>span:last-child{display:block;font-size:15px;line-height:1.2;font-weight:600;margin-top:6px}
+.rg-coaches .rg-slab>span:last-child{display:block;font-size:15px;line-height:17px;font-weight:600;margin-top:6px}
 .rg-coaches .rg-cgo{margin-top:56px;display:flex;gap:12px}
 
 /* 9 The gym */
@@ -393,6 +348,11 @@ const RULES = `
 .rg-room .rg-rgrid::after{content:'';position:absolute;right:-72px;top:380px;width:420px;height:500px;background:var(--rg-ink)}
 .rg-room .rg-rgrid>li{position:absolute;z-index:1}
 .rg-room .rg-rgrid img{object-position:50% 40%}
+.rg-room .rg-rgrid li:nth-child(3) img{object-position:60% 40%}
+.rg-room .rg-rgrid li:nth-child(4) img{object-position:50% 30%}
+.rg-classes .rg-tile img{object-position:50% 30%}
+.rg-classes .rg-tile:nth-child(3) img{object-position:45% 40%}
+.rg-classes .rg-tile:nth-child(4) img{object-position:50% 35%}
 .rg-room .rg-rgrid>li:nth-child(1){left:0;top:0;width:49.383%;height:520px}
 .rg-room .rg-rgrid>li:nth-child(2){left:52.469%;top:0;width:47.531%;height:330px}
 .rg-room .rg-rgrid>li:nth-child(3){left:52.469%;top:370px;width:23.148%;height:420px}
@@ -420,7 +380,7 @@ const RULES = `
 .rg-visit table{border-collapse:collapse;width:100%;font-size:16px}
 .rg-visit caption{text-align:left;padding-bottom:10px}
 .rg-visit td{padding:10px 14px;border-top:1px solid color-mix(in srgb,var(--fgc) 16%,var(--bgc))}
-.rg-visit td+td{text-align:right}
+.rg-visit td+td{text-align:right;font-variant-numeric:normal}
 .rg-visit tr[aria-current] td{background:var(--fgc);color:var(--bgc);font-weight:800}
 .rg-visit tr[aria-current] td:first-child{border-radius:999px 0 0 999px}
 .rg-visit tr[aria-current] td:last-child{border-radius:0 999px 999px 0}
@@ -595,7 +555,7 @@ ${PHONE}{
 .rg-coaches .rg-coach .rg-pbox{height:300px}
 .rg-coaches .rg-slab{padding:14px 16px;margin:-28px 0 0;width:calc(100% - 24px)}
 .rg-coaches .rg-slab .d{font-size:44px}
-.rg-coaches .rg-slab>span:last-child{font-size:14px;margin-top:4px}
+.rg-coaches .rg-slab>span:last-child{font-size:14px;line-height:16px;margin-top:4px}
 .rg-coaches .rg-cgo{margin-top:32px;flex-direction:column}
 
 .rg-room .rg-head{margin:0 0 28px}
@@ -644,12 +604,74 @@ ${PHONE}{
 }
 `;
 
+/** The account's mark before Sign in, as the board draws it. */
+const USER = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")`;
+
+/** Ring's own header, footer and phone bar (`./header`, `./footer`, `../bar`). */
+const CHROME = `
+/* The header (board 1): over the opening photo where a page opens on one. */
+.rg.rg-hd{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 72px;z-index:30;color:var(--rg-bone)}
+body:has([data-site-first-hero]) .rg.rg-hd{position:absolute;top:0;left:0;right:0;background:transparent}
+.rg-hd .rg-hd-name{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;min-height:44px}
+.rg-hd .rg-hd-disc{flex:none;width:44px;height:44px;border-radius:999px;background:var(--rg-red);color:var(--rg-red-fg);display:flex;align-items:center;justify-content:center;font:800 22px/1 var(--site-font-heading);text-transform:uppercase}
+.rg-hd .rg-hd-name img{flex:none;width:auto;height:44px;max-width:120px;object-fit:contain;border-radius:8px}
+.rg-hd .rg-hd-name .d{font-size:34px;line-height:.85}
+.rg-hd .rg-hd-tag{font-size:15px;letter-spacing:.14em}
+.rg-hd .rg-hd-nav{display:flex;gap:32px;font:600 15px/1 ${BODY};letter-spacing:.04em;text-transform:uppercase}
+.rg-hd .rg-hd-nav a{padding:14px 0 6px;color:inherit;white-space:nowrap}
+.rg-hd .rg-hd-nav a[aria-current=page]{background-size:100% 2px}
+.rg-hd .rg-hd-go{display:flex;align-items:center;gap:22px}
+.rg-hd .rg-hd-acct :is(button,a){display:flex;gap:8px;align-items:center;height:auto;min-height:44px;padding:0;border-radius:0;background:none;color:inherit;font:700 15px/1 ${BODY};text-decoration:none}
+.rg-hd .rg-hd-acct button::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:${USER} center/contain no-repeat;mask:${USER} center/contain no-repeat}
+.rg-hd [data-site-menu-button]{display:none}
+/* The footer (board 14). */
+.rg.rg-foot{padding:80px 72px 48px}
+.rg-foot .rg-foot-grid{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:48px}
+.rg-foot .rg-foot-lead{display:flex;flex-direction:column;gap:12px}
+.rg-foot .rg-foot-lead .d{font-size:112px}
+.rg-foot .rg-foot-grid>:not(.rg-foot-lead) .lb{color:var(--rg-hot)}
+.rg-foot h2.lb{margin:0;display:block;line-height:25.5px}
+.rg-foot ul{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:2px}
+.rg-foot ul+ul,.rg-foot nav+ul{margin-top:2px}
+.rg-foot ul a{display:inline-flex;align-items:center;min-height:36px;font-size:16px;color:inherit}
+.rg-foot .rg-foot-end{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;font-size:13px;margin:40px 0 0;border-top:1px solid var(--rg-line);padding-top:20px}
+.rg-foot .rg-foot-end :is(a,button){color:inherit}
+.rg-foot .rg-foot-owner{font-size:13px;margin-top:8px}
+/* A finger gets 44px on the links the board draws at 36. */
+@media (pointer:coarse){.rg-foot ul a,.rg-hd .rg-hd-nav a{min-height:44px}.rg-hd .rg-hd-nav a{display:inline-flex;align-items:center}}
+/* The phone's bar (board 14): the next class beside Book, in a pill. */
+.rg.rg-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));align-items:center;gap:12px;padding:8px 8px 8px 22px;background:var(--rg-ink);color:var(--rg-bone);border:1.5px solid var(--rg-line);border-radius:999px;box-shadow:0 10px 30px rgb(0 0 0 / .5)}
+.rg-bar .rg-bar-next{flex:1;min-width:0}
+.rg-bar .rg-bar-next{font:400 17px/1.5 ${BODY}}
+.rg-bar .rg-bar-next .lb{font-size:10px;color:var(--rg-hot)}
+.rg-bar .rg-bar-next p{margin:3px 0 0;font:700 14px/1.25 ${BODY};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-bar .rg-btn{flex:none}
+.rg-bar .rg-btn:only-child{flex:1}
+@media (max-width:699.98px){.rg.rg-bar{display:flex}}
+${PHONE}{
+.rg.rg-hd{padding:12px 20px}
+body:has([data-site-first-hero]) .rg.rg-hd{background:linear-gradient(180deg,color-mix(in srgb,var(--rg-ink) 85%,transparent),transparent)}
+.rg-hd .rg-hd-name{gap:8px}
+.rg-hd .rg-hd-disc{width:30px;height:30px;font-size:15px}
+.rg-hd .rg-hd-name img{height:30px}
+.rg-hd .rg-hd-name .d{font-size:24px;line-height:.9}
+.rg-hd .rg-hd-tag{font-size:13px;letter-spacing:.12em}
+.rg-hd .rg-hd-nav,.rg-hd [data-site-header-action]{display:none}
+.rg-hd .rg-hd-go{gap:4px}
+.rg-hd .rg-hd-acct :is(button,a){padding:0 10px;font-size:14px}
+.rg-hd .rg-hd-acct button::before{content:none}
+.rg-hd [data-site-menu-button]{display:inline-flex;width:48px;height:48px;border-radius:999px;background:transparent;color:inherit;border:1.5px solid color-mix(in srgb,var(--rg-bone) 60%,transparent)}
+.rg.rg-foot{padding:56px 20px 120px}
+.rg-foot .rg-foot-grid{display:flex;flex-direction:column;gap:32px}
+.rg-foot .rg-foot-lead .d{font-size:72px}
+}
+`;
+
 /**
  * The sheet, every selector led by \`.rg.rg\` (a section's own class, twice):
  * it outranks the look's dress rules for the house blocks
  * (\`:root [data-site-section] h2\`), which it replaces here.
  */
-export const RING_CSS = RULES.replace(/\.rg(?![-\w])/g, ".rg.rg").replace(
-    /(^|[\n},])(\s*)\.rg-/g,
-    "$1$2.rg.rg.rg-",
-);
+export const RING_CSS = (RULES + CHROME)
+    .replace(/\.rg(?![-\w])/g, ".rg.rg")
+    .replace(/(^|[\n},])(\s*)\.rg-/g, "$1$2.rg.rg.rg-");
