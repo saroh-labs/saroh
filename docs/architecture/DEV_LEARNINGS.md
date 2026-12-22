@@ -12,6 +12,29 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Tests — the quick gate ran no site-blocks tests for a templates change
+
+**Symptom**: 21 Dec 2026, the gym batch changed the Pulse hero's crop in
+`@saroh/templates`; `pnpm prepush` passed, and the security review found a
+site-blocks render test (classic-pin) failing on the same tree.
+**Cause**: the quick gate runs each affected package's Vitest with
+`--changed=<commit>`, which runs only the tests whose import graph holds a
+changed file. site-blocks reads `@saroh/templates` through its built dist,
+never its `src`, so a templates source change is in no site-blocks test's
+graph and the suite ran nothing (`--passWithNoTests`). Turbo did pick
+site-blocks as affected; Vitest then filtered every test out. Vitest's
+`forceRerunTriggers` globs also miss in a worktree with `**` patterns:
+picomatch's `**` skips dot folders such as `.claude/worktrees`.
+**Fix**: `packages/site-blocks/vitest.config.ts` adds templates' `src` to
+`forceRerunTriggers`, as an absolute path, so a change there reruns the whole
+suite under `--changed`. It is not a map in `scripts/prepush.sh`: the gate
+passes one `--changed` to every package through one Turbo run, so the
+dependency has to live in the consumer's Vitest config.
+**Rule**: a package whose tests read another workspace package's built
+output names that package's `src` in its `forceRerunTriggers` (absolute).
+
+---
+
 ## Release — the API shipped with every plan locked
 
 **Symptom**: 7 Dec 2026, a day after the API and webhooks were released
