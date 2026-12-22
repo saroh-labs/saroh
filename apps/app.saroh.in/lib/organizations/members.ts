@@ -108,7 +108,15 @@ export async function readPreparedInvite(
         const res = await apiFetch(
             `${base}/ask-ai/drafts/${encodeURIComponent(draftId)}/invite`,
         );
-        if (res.status === 403) return "role";
+        // Only the API's own role refusal: any other 403 isn't about the role.
+        if (res.status === 403) {
+            const said = (await res.json().catch(() => null)) as {
+                error?: { message?: string };
+                message?: string;
+            } | null;
+            const words = said?.error?.message ?? said?.message ?? "";
+            return words.startsWith("Only an owner or admin") ? "role" : null;
+        }
         return res.ok ? ((await res.json()) as AskAiAppInvite) : null;
     } catch {
         return null;
