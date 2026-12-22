@@ -41,6 +41,16 @@ export function ironworksRoot(at: string): string {
 
 const PHONE = "@media (max-width: 1023.98px)";
 
+/** A header over the opening photo with no wash: the photo, and the board's rule under it. */
+export function bareOverPhoto(header: string, rule: string): string {
+    return `
+            ${header}[data-site-header-layout="overPhoto"] {
+                background: transparent;
+                background-image: none;
+                border-bottom: ${rule};
+            }`;
+}
+
 /** A header over the opening photo reads in the page's own ink, edge to edge. */
 export function overPhotoInk(header: string): string {
     return `

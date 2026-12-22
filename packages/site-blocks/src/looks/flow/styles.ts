@@ -1,3 +1,5 @@
+import { bareOverPhoto } from "../ironworks/styles";
+
 /**
  * Flow's own sheet (DEC-317, owner 22 Dec 2026: "match the designs with
  * the built ones"): the board's CSS (`FD-VT-Flow-Desk/Phone.dc.html`)
@@ -57,12 +59,7 @@ const PHONE = "@media (max-width: 1023.98px)";
 export function flowChrome(at: string): string {
     const h = `${at} [data-site-header]`;
     const f = `${at} [data-site-footer]`;
-    return `
-            ${h}[data-site-header-layout="overPhoto"] {
-                background: transparent;
-                background-image: none;
-                border-bottom: 0;
-            }
+    return `${bareOverPhoto(h, "0")}
             ${h}[data-site-header-layout="overPhoto"] > div {
                 --site-fg: var(--site-band-paper);
                 --site-body: var(--site-band-paper);

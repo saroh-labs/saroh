@@ -126,6 +126,17 @@ function zoneFormat(timeZone: string): Intl.DateTimeFormat {
     });
 }
 
+/** A weekday's full name, as a week's table says it. */
+export const LONG_DAY: Record<Weekday, string> = {
+    MON: "Monday",
+    TUE: "Tuesday",
+    WED: "Wednesday",
+    THU: "Thursday",
+    FRI: "Friday",
+    SAT: "Saturday",
+    SUN: "Sunday",
+};
+
 /**
  * Today's weekday on the business's wall clock: the day a week of hours
  * marks as today. The same clock `openState` reads, so the two never

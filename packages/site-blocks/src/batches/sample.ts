@@ -1,7 +1,7 @@
 import type { PublicBatch, PublicBatches } from "./model";
 
-/** A made-up gym's four batches (the boards'), for the catalog and gallery. */
-function batch(
+/** A made-up batch: twelve places, no price, open to single sessions. */
+export function sampleBatch(
     id: string,
     name: string,
     startMinute: number,
@@ -32,13 +32,14 @@ function batch(
     };
 }
 
+/** A made-up gym's four batches (the boards'), for the catalog and gallery. */
 export const SAMPLE_BATCHES: PublicBatches = {
     // Times are the batches' own minutes; no class dates are drawn.
     timezone: "UTC",
     packs: "NEXT",
     skipHours: 12,
     batches: [
-        batch(
+        sampleBatch(
             "morning",
             "Morning strength",
             390,
@@ -47,8 +48,16 @@ export const SAMPLE_BATCHES: PublicBatches = {
             60,
             4,
         ),
-        batch("lunch", "Lunch HIIT", 780, [1, 3, 5], "Coach Arjun", 45, 2),
-        batch(
+        sampleBatch(
+            "lunch",
+            "Lunch HIIT",
+            780,
+            [1, 3, 5],
+            "Coach Arjun",
+            45,
+            2,
+        ),
+        sampleBatch(
             "evening",
             "Evening powerlifting",
             1140,
@@ -57,7 +66,7 @@ export const SAMPLE_BATCHES: PublicBatches = {
             60,
             0,
         ),
-        batch(
+        sampleBatch(
             "weekend",
             "Weekend mobility",
             540,

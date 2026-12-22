@@ -7,6 +7,7 @@ import type { SignedInCustomer } from "../account/api";
 import { SignInSheet } from "../account/sign-in-sheet";
 import { focusRing } from "../booking-flow/styles";
 import { cn } from "../lib/utils";
+import { NotTakingOrders } from "../shop/not-taking-orders";
 import { useTestRelease } from "../test-release/context";
 import { TestReleaseStopSheet } from "../test-release/test-release-stop";
 import type { PricesActions } from "./api";
@@ -93,6 +94,28 @@ export function useSignInFirst(
             </>
         ) : null,
     };
+}
+
+/**
+ * What a list of prices says over itself: a join or purchase just made,
+ * that the business is not taking orders, then the section's own sheets.
+ */
+export function priceNotes(
+    done: string | null,
+    /** Null: no account to point at, so nothing is said of `done`. */
+    prices: PricesActions | null,
+    stopped: boolean,
+    sheets?: ReactNode,
+): ReactNode {
+    return (
+        <>
+            {done && prices ? (
+                <PricesDone message={done} accountHref={prices.accountHref} />
+            ) : null}
+            {stopped ? <NotTakingOrders /> : null}
+            {sheets}
+        </>
+    );
 }
 
 /**

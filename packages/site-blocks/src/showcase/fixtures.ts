@@ -13,7 +13,7 @@ import {
     STUDIO_GALLERY_SAMPLE,
 } from "@saroh/templates";
 import type { PublicBatch, PublicBatches } from "../batches/model";
-import { SAMPLE_BATCHES } from "../batches/sample";
+import { SAMPLE_BATCHES, sampleBatch } from "../batches/sample";
 import type { JournalPost } from "../blocks/journal";
 import type { PublicToday, PublicTodayItem } from "../blocks/on-today";
 import type { PublicPack } from "../blocks/packs";
@@ -558,6 +558,7 @@ const IRONWORKS_HOURS = week({
     SUN: ["08:00", "14:00"],
 });
 
+/** A gym look's sample batch: an hour, on fixed days, in its own classes. */
 function ironworksBatch(
     id: string,
     name: string,
@@ -567,24 +568,9 @@ function ironworksBatch(
     placesLeft: number,
 ): PublicBatch {
     return {
-        id,
-        name,
+        ...sampleBatch(id, name, startMinute, days, staffName, 60, placesLeft),
         serviceId: `ironworks-${id}`,
-        serviceName: name,
-        durationMinutes: 60,
-        days,
-        startMinute,
-        staffName,
-        places: 12,
-        placesLeft,
-        full: placesLeft === 0,
-        priceCents: null,
-        currency: "INR",
-        gst: null,
         pickDays: false,
-        approval: false,
-        openForSingles: true,
-        singles: [],
     };
 }
 

@@ -15,7 +15,7 @@ import { cx, LOOK_KITS } from "../looks/kit";
 import { KitScope } from "../looks/kit-scope";
 import { LOOK_PIECES } from "../looks/pieces";
 import type { PricesActions } from "../prices/api";
-import { PricesDone, useSignInFirst } from "../prices/flow";
+import { priceNotes, PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
 import {
     packBrowsePrice,
@@ -136,21 +136,10 @@ type LoadState =
     | { kind: "off" }
     | { kind: "error" };
 
-export default function PacksSection({
-    content,
-    feed,
-    prices = null,
-    siteId,
-    apiUrl = DEFAULT_API_URL,
-    look,
-    dress,
-    plansOnPage = false,
-    bare = false,
-    rows = false,
-}: LookProps & {
+/** How the packs are laid out, the same for the section and its cards. */
+interface PackCardOptions {
     /** A gym look that lays the packs out itself (Ironworks, DEC-317). */
     dress?: SiteLookId;
-    content: RenderedPacks;
     /**
      * Classic, under the plans' columns (DEC-295): only the packs' rows,
      * no section or title of their own. Draws nothing while none is on sale.
@@ -167,19 +156,33 @@ export default function PacksSection({
      * used before a pack (as the booking page spends them). Absent: false.
      */
     plansOnPage?: boolean;
-    /** The packs, read by the page that serves the site. */
-    feed?: PacksFeed;
     /** Buy's actions, from the live site when the account area is on. */
     prices?: PricesActions | null;
-    /**
-     * The site, when the block reads its packs itself (the editor's canvas).
-     * Null: a live render that could not tell, so nothing is drawn.
-     * Undefined: no site at all; the block says what will show.
-     */
-    siteId?: string | null;
-    /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
-    apiUrl?: string;
-}) {
+    /** The site's look (DEC-172, U7); absent is Classic. */
+    look?: LookId;
+}
+
+export default function PacksSection({
+    content,
+    feed,
+    siteId,
+    apiUrl = DEFAULT_API_URL,
+    ...cards
+}: LookProps &
+    PackCardOptions & {
+        content: RenderedPacks;
+        /** The packs, read by the page that serves the site. */
+        feed?: PacksFeed;
+        /**
+         * The site, when the block reads its packs itself (the editor's canvas).
+         * Null: a live render that could not tell, so nothing is drawn.
+         * Undefined: no site at all; the block says what will show.
+         */
+        siteId?: string | null;
+        /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
+        apiUrl?: string;
+    }) {
+    const { look, rows = false } = cards;
     const reads = feed === undefined && typeof siteId === "string";
     const [state, setState] = useState<LoadState>({ kind: "loading" });
 
@@ -220,16 +223,11 @@ export default function PacksSection({
     if (feed) {
         return (
             <PackCards
+                {...cards}
                 content={content}
                 title={title}
                 feed={feed}
-                prices={prices}
                 apiUrl={apiUrl}
-                look={look}
-                dress={dress}
-                plansOnPage={plansOnPage}
-                bare={bare}
-                rows={rows}
             />
         );
     }
@@ -295,10 +293,10 @@ export default function PacksSection({
                 askHref: null,
             }}
             canvas
-            look={look}
-            dress={dress}
-            plansOnPage={plansOnPage}
-            rows={rows}
+            {...cards}
+            // The canvas buys nothing and draws the whole section.
+            prices={null}
+            bare={false}
         />
     );
 }
@@ -371,32 +369,22 @@ function PackCards({
     content,
     title,
     feed,
-    prices = null,
     canvas = false,
     apiUrl,
+    prices = null,
     look,
     dress,
     plansOnPage = false,
     bare = false,
     rows = false,
-}: {
-    dress?: SiteLookId;
+}: PackCardOptions & {
     content: RenderedPacks;
     title: string;
-    /** Rows under Classic's plans (`PacksSection`'s `rows`). */
-    rows?: boolean;
     feed: PacksFeed;
-    prices?: PricesActions | null;
     /** Where a checkout's return is posted (P1). */
     apiUrl?: string;
     /** Drawn in the editor: the button shows its words but goes nowhere. */
     canvas?: boolean;
-    /** The site's look (DEC-172, U7); absent is Classic. */
-    look?: LookId;
-    /** The page also lists plans on sale (U7). */
-    plansOnPage?: boolean;
-    /** Only the cards, for the plans' row (`PacksSection`'s `bare`). */
-    bare?: boolean;
 }) {
     // Not taking orders (#800): nothing to click that cannot work, not even
     // "Ask about this pack".
@@ -491,18 +479,7 @@ function PackCards({
                             </SiteLink>
                         ) : null;
                     }}
-                    notes={
-                        <>
-                            {done && prices ? (
-                                <PricesDone
-                                    message={done}
-                                    accountHref={prices.accountHref}
-                                />
-                            ) : null}
-                            {stopped ? <NotTakingOrders /> : null}
-                            {sheets}
-                        </>
-                    }
+                    notes={priceNotes(done, prices, stopped, sheets)}
                 />
             </KitScope>
         );
@@ -671,17 +648,7 @@ function PackCards({
                 </li>
             );
         });
-        const notes = (
-            <>
-                {done && prices ? (
-                    <PricesDone
-                        message={done}
-                        accountHref={prices.accountHref}
-                    />
-                ) : null}
-                {stopped ? <NotTakingOrders /> : null}
-            </>
-        );
+        const notes = priceNotes(done, prices, stopped);
         if (bare) {
             return (
                 <>

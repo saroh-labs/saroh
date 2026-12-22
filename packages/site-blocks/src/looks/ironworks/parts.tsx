@@ -6,6 +6,7 @@ import { useContext } from "react";
 import { EditableText, EditableTextContext } from "../../editable-text";
 import { FieldText } from "../../field-styles";
 import { Emphasised } from "../../lib/emphasis";
+import { StrokeSvg } from "../../lib/stroke-svg";
 
 import type { ImagePlace } from "../../lib/site-image";
 import { siteImage } from "../../lib/site-image";
@@ -90,6 +91,7 @@ export function said(value: unknown): string | null {
     return t === "" ? null : t;
 }
 
+/** A gym look's mark: the shared frame at the boards' 2px stroke. */
 function Svg({
     size,
     width = 2,
@@ -100,19 +102,9 @@ function Svg({
     children: ReactNode;
 }) {
     return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={width}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-        >
+        <StrokeSvg size={size} width={width}>
             {children}
-        </svg>
+        </StrokeSvg>
     );
 }
 
@@ -168,5 +160,37 @@ export function Face({ name }: { name: string }) {
         <span className={cx(kit, "iw-face")} aria-hidden="true">
             {name.trim().charAt(0)}
         </span>
+    );
+}
+
+/** A section head: the heading left, its line right (desk). */
+export function SectionHead({
+    heading,
+    headingField,
+    intro,
+    introField = "intro",
+}: {
+    heading: string | null;
+    headingField: string;
+    intro: string | null;
+    introField?: string;
+}) {
+    const kit = useKit();
+    if (!heading && !intro) return null;
+    return (
+        <div className={cx(kit, "iw-head")}>
+            {heading ? (
+                <h2 className={cx(kit, "d iw-h2")}>
+                    <StarText field={headingField} text={heading} />
+                </h2>
+            ) : (
+                <span />
+            )}
+            {intro ? (
+                <p className="mk">
+                    <EditableText field={introField}>{intro}</EditableText>
+                </p>
+            ) : null}
+        </div>
     );
 }

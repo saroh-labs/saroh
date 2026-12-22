@@ -1,5 +1,7 @@
 import { LOOKS } from "@saroh/block-contract";
 
+import { bareOverPhoto } from "../ironworks/styles";
+
 /**
  * Club's own sheet (DEC-317, owner 22 Dec 2026: "match the designs with
  * the built ones"): the board's CSS (`FD-VT-Club-Desk/Phone.dc.html`)
@@ -56,12 +58,7 @@ const PHONE = "@media (max-width: 1023.98px)";
 export function clubChrome(at: string): string {
     const h = `${at} [data-site-header]`;
     const f = `${at} [data-site-footer]`;
-    return `
-            ${h}[data-site-header-layout="overPhoto"] {
-                background: transparent;
-                background-image: none;
-                border-bottom: 1px solid color-mix(in srgb, var(--cl-hero-fg) 25%, transparent);
-            }
+    return `${bareOverPhoto(h, "1px solid color-mix(in srgb, var(--cl-hero-fg) 25%, transparent)")}
             ${h} > div {
                 max-width: none;
                 padding: 16px 14px 16px 20px;

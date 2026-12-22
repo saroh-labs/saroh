@@ -9,6 +9,7 @@ import {
     ironworksChrome,
     ironworksRoot,
 } from "./looks/ironworks/styles";
+import { LOOK_KITS } from "./looks/kit";
 import { PULSE_CSS, pulseChrome, pulseRoot } from "./looks/pulse/styles";
 import { RING_CSS, ringChrome, ringRoot } from "./looks/ring/styles";
 
@@ -669,10 +670,7 @@ ${
             : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house =
-        iron || flow || club || look === "ring" || look === "pulse"
-            ? ""
-            : `${first}${closing}${hero}${photos}`;
+    const house = LOOK_KITS[look] ? "" : `${first}${closing}${hero}${photos}`;
     // Ring draws its own sections too (`looks/ring`), after everything.
     const ring =
         look === "ring" ? `${ringRoot(at)}${ringChrome(at)}${RING_CSS}` : "";

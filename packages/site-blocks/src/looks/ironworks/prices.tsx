@@ -8,7 +8,7 @@ import { EditableText } from "../../editable-text";
 import { cn } from "../../lib/utils";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
-import { said, StarText, Tick } from "./parts";
+import { said, SectionHead, StarText, Tick } from "./parts";
 
 /**
  * Ironworks' memberships, class packs and batches (boards 5 and 6), drawn
@@ -275,20 +275,10 @@ export function IronworksBatchesHead({
     title: string;
     intro: string | null;
 }) {
-    const kit = useKit();
     return (
         <>
             <Round content={content} />
-            <div className={cx(kit, "iw-head")}>
-                <h2 className={cx(kit, "d iw-h2")}>
-                    <StarText field="title" text={title} />
-                </h2>
-                {intro ? (
-                    <p className="mk">
-                        <EditableText field="intro">{intro}</EditableText>
-                    </p>
-                ) : null}
-            </div>
+            <SectionHead heading={title} headingField="title" intro={intro} />
         </>
     );
 }

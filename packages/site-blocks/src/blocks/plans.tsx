@@ -30,7 +30,7 @@ import { cx, LOOK_KITS } from "../looks/kit";
 import { KitScope } from "../looks/kit-scope";
 import { LOOK_PIECES } from "../looks/pieces";
 import type { PricesActions } from "../prices/api";
-import { PricesDone, useSignInFirst } from "../prices/flow";
+import { priceNotes, PricesDone, useSignInFirst } from "../prices/flow";
 import type { JoinablePlan } from "../prices/join-sheet";
 import { JoinSheet } from "../prices/join-sheet";
 import {
@@ -651,18 +651,7 @@ function PlanCards({
                             </SiteLink>
                         ) : null;
                     }}
-                    notes={
-                        <>
-                            {done && prices ? (
-                                <PricesDone
-                                    message={done}
-                                    accountHref={prices.accountHref}
-                                />
-                            ) : null}
-                            {stopped ? <NotTakingOrders /> : null}
-                            {sheets}
-                        </>
-                    }
+                    notes={priceNotes(done, prices, stopped, sheets)}
                 />
             </KitScope>
         );
@@ -824,17 +813,7 @@ function PlanCards({
                 }}
             />
         );
-        const notes = (
-            <>
-                {done && prices ? (
-                    <PricesDone
-                        message={done}
-                        accountHref={prices.accountHref}
-                    />
-                ) : null}
-                {stopped ? <NotTakingOrders /> : null}
-            </>
-        );
+        const notes = priceNotes(done, prices, stopped);
         return look ? (
             <PriceFrame
                 content={content}

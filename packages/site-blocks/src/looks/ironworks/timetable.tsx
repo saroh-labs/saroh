@@ -9,7 +9,6 @@ import {
     waitlistHref,
 } from "../../blocks/timetable-look";
 import type { CreditFor } from "../../booking-flow/api";
-import { EditableText } from "../../editable-text";
 import type {
     PublicTimetable,
     TimetableSession,
@@ -26,7 +25,7 @@ import { SiteLink } from "../../site-link";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
 import { clockParts } from "./data";
-import { Arrow, Face, said, StarText } from "./parts";
+import { Arrow, Face, said, SectionHead } from "./parts";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -81,16 +80,7 @@ export function IronworksTimetable({
     const title = said(content.title) ?? "This week";
     const intro = said(content.intro);
     const head = (
-        <div className={cx(kit, "iw-head")}>
-            <h2 className={cx(kit, "d iw-h2")}>
-                <StarText field="title" text={title} />
-            </h2>
-            {intro ? (
-                <p className="mk">
-                    <EditableText field="intro">{intro}</EditableText>
-                </p>
-            ) : null}
-        </div>
+        <SectionHead heading={title} headingField="title" intro={intro} />
     );
     const frame = (body: React.ReactNode) => (
         <section className={cx(kit, "iw iw-pad iw-tt")} aria-label="Timetable">

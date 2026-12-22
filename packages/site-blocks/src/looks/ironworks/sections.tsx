@@ -17,8 +17,8 @@ import { useState } from "react";
 import { Lightbox } from "../../blocks/lightbox";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
-import type { OpeningHoursDay, Weekday } from "../../lib/opening-hours";
-import { clockText, weekdayIn } from "../../lib/opening-hours";
+import type { OpeningHoursDay } from "../../lib/opening-hours";
+import { clockText, LONG_DAY, weekdayIn } from "../../lib/opening-hours";
 import type { PublicVisit } from "../../lib/public-visit";
 import { usePublicVisit } from "../../lib/use-public-visit";
 import type { BusinessReach } from "../../reach-links";
@@ -35,43 +35,12 @@ import {
     photoOf,
     Pin,
     said,
+    SectionHead,
     StarText,
     Tick,
 } from "./parts";
 
 const eyebrowOf = (content: unknown) => sectionFrameOf(content).eyebrow;
-
-/** A section head: the heading left, its line right (desk). */
-function Head({
-    heading,
-    headingField,
-    intro,
-    introField = "intro",
-}: {
-    heading: string | null;
-    headingField: string;
-    intro: string | null;
-    introField?: string;
-}) {
-    const kit = useKit();
-    if (!heading && !intro) return null;
-    return (
-        <div className={cx(kit, "iw-head")}>
-            {heading ? (
-                <h2 className={cx(kit, "d iw-h2")}>
-                    <StarText field={headingField} text={heading} />
-                </h2>
-            ) : (
-                <span />
-            )}
-            {intro ? (
-                <p className="mk">
-                    <EditableText field={introField}>{intro}</EditableText>
-                </p>
-            ) : null}
-        </div>
-    );
-}
 
 /* 2 — First class free (Features, Steps) ------------------------------ */
 
@@ -200,7 +169,7 @@ export function IronworksClasses({
         >
             <div className={cx(kit, "iw-in")}>
                 <Round content={content} />
-                <Head
+                <SectionHead
                     heading={said(content.heading)}
                     headingField="heading"
                     intro={said(content.intro)}
@@ -427,7 +396,11 @@ export function IronworksRoom({ content }: { content: RenderedGallery }) {
     return (
         <section className={cx(kit, "iw iw-pad iw-room")} aria-label="Gallery">
             <div className={cx(kit, "iw-in")}>
-                <Head heading={title} headingField="title" intro={intro} />
+                <SectionHead
+                    heading={title}
+                    headingField="title"
+                    intro={intro}
+                />
                 <ul className={cx(kit, "iw-rgrid")}>
                     {photos.slice(0, 5).map((p, i) => (
                         <li key={i}>
@@ -658,16 +631,6 @@ export function IronworksClosing({ content, reach }: LookClosingProps) {
 
 /* 11 — Find us (Visit us, Map; or Hours) ------------------------------- */
 
-const DAY_NAMES: Record<Weekday, string> = {
-    MON: "Monday",
-    TUE: "Tuesday",
-    WED: "Wednesday",
-    THU: "Thursday",
-    FRI: "Friday",
-    SAT: "Saturday",
-    SUN: "Sunday",
-};
-
 /** "6 am – 10 pm", as the board's table says it. */
 function hoursWords(d: OpeningHoursDay): string {
     if (d.closed) return "Closed";
@@ -775,7 +738,7 @@ export function IronworksVisit(props: LookVisitProps) {
                                             }
                                         >
                                             <td>
-                                                {DAY_NAMES[d.day]}
+                                                {LONG_DAY[d.day]}
                                                 {d.day === today
                                                     ? kit.words.todayMark
                                                     : ""}

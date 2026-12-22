@@ -2833,18 +2833,6 @@
         {
             "lines": 8,
             "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "a74d61ea55e0",
-                "d7564dcfba28",
-                "5f103d0391e1"
-            ]
-        },
-        {
-            "lines": 8,
-            "files": [
                 "packages/site-blocks/src/blocks/product-grid-lead.tsx",
                 "packages/site-blocks/src/blocks/product-grid-plates.tsx"
             ],
@@ -3569,40 +3557,6 @@
         {
             "lines": 7,
             "files": [
-                "packages/site-blocks/src/blocks/feature-icon.tsx",
-                "packages/site-blocks/src/look-icons.tsx"
-            ],
-            "windows": [
-                "6ceaf9e802f9",
-                "a57de748c16a"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/hours.tsx",
-                "packages/site-blocks/src/blocks/visit-us-map.tsx"
-            ],
-            "windows": [
-                "deee8824960a",
-                "cee60e020b03"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/journal.tsx",
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "15e0eaf52fa2",
-                "5ad2a22c65fa"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
                 "packages/site-blocks/src/blocks/journal.tsx",
                 "packages/site-blocks/src/blocks/packs.tsx",
                 "packages/site-blocks/src/blocks/plans.tsx",
@@ -3634,28 +3588,6 @@
             "windows": [
                 "fdfc2ecd5474",
                 "c29aed92003d"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "2ecd71b90c95",
-                "a4ed30972823"
-            ]
-        },
-        {
-            "lines": 7,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "d1c23c18aab8",
-                "ace9de615198"
             ]
         },
         {
@@ -5461,11 +5393,32 @@
             "files": [
                 "packages/site-blocks/src/blocks/journal.tsx",
                 "packages/site-blocks/src/blocks/packs.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "5ad2a22c65fa"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/packs.tsx",
                 "packages/site-blocks/src/blocks/plans.tsx",
                 "packages/site-blocks/src/blocks/product-grid.tsx"
             ],
             "windows": [
                 "f0af3739cad4"
+            ]
+        },
+        {
+            "lines": 6,
+            "files": [
+                "packages/site-blocks/src/blocks/journal.tsx",
+                "packages/site-blocks/src/blocks/plans.tsx"
+            ],
+            "windows": [
+                "15e0eaf52fa2"
             ]
         },
         {
@@ -5486,26 +5439,6 @@
             ],
             "windows": [
                 "8ba6d7d435e6"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "2f051bca0854"
-            ]
-        },
-        {
-            "lines": 6,
-            "files": [
-                "packages/site-blocks/src/blocks/packs.tsx",
-                "packages/site-blocks/src/blocks/plans.tsx"
-            ],
-            "windows": [
-                "821693930b8d"
             ]
         },
         {
