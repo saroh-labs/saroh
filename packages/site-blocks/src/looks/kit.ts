@@ -2,10 +2,10 @@ import type { SiteLookId } from "@saroh/block-contract";
 
 import { CLUB_WORDS } from "./club/words";
 import { FLOW_WORDS } from "./flow/words";
+import { IRON_WORDS } from "./ironworks/words";
 import { PULSE_WORDS } from "./pulse/words";
 import { RING_WORDS } from "./ring/words";
 import type { LookWords } from "./words";
-import { WORDS } from "./words";
 
 export { clock12, WORDS } from "./words";
 export type { LookWords } from "./words";
@@ -41,7 +41,7 @@ export interface LookKit {
 }
 
 /** Ironworks', the pilot: the names the components are written in. */
-export const IRON: LookKit = { p: "iw", words: WORDS };
+export const IRON: LookKit = { p: "iw", words: IRON_WORDS };
 
 /** The looks that draw their own sections; a new one is a row here. */
 export const LOOK_KITS: Partial<Record<SiteLookId, LookKit>> = {

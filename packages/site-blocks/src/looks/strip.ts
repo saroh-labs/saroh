@@ -9,7 +9,7 @@
  * loop here and nowhere else.
  */
 export const stripRun = (p: string): string => `
-.${p}-strip-run{flex:none;display:flex;align-items:center;min-width:100%}
+.${p}.${p}-strip .${p}-strip-run{flex:none;display:flex;align-items:center;min-width:100%}
 .${p}-strip-run a{color:inherit;text-decoration:none}
 .${p}-strip-run a:focus-visible{outline:2px solid currentColor;outline-offset:4px}`;
 

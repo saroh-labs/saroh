@@ -1,11 +1,19 @@
 import type { SiteLookId } from "@saroh/block-contract";
 
+import {
+    ClubBatchCards,
+    ClubBatchesHead,
+    ClubPacks,
+    ClubPlans,
+} from "./club/prices";
+import { FlowBatchCards } from "./flow/batches";
 import type {
     IronworksBatchCards,
     IronworksBatchesHead,
     IronworksPacks,
     IronworksPlans,
 } from "./ironworks/prices";
+import { PulseBatchCards, PulsePacks } from "./pulse/prices";
 
 /**
  * The plans, class packs and batches a look lays out its own way (DEC-317).
@@ -22,4 +30,13 @@ export interface LookPieces {
     BatchCards?: typeof IronworksBatchCards;
 }
 
-export const LOOK_PIECES: Partial<Record<SiteLookId, LookPieces>> = {};
+export const LOOK_PIECES: Partial<Record<SiteLookId, LookPieces>> = {
+    flow: { BatchCards: FlowBatchCards },
+    club: {
+        Plans: ClubPlans,
+        Packs: ClubPacks,
+        BatchesHead: ClubBatchesHead,
+        BatchCards: ClubBatchCards,
+    },
+    pulse: { Packs: PulsePacks, BatchCards: PulseBatchCards },
+};

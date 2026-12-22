@@ -1,8 +1,11 @@
 import type { SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 
 import type { SiteSession } from "../look-chrome";
+import { chromeAction, headerLookOf } from "../look-chrome";
 import { SiteHeader } from "../site-chrome";
 import { SiteFooter } from "../site-footer";
+import { StickyActions } from "../sticky-actions";
 import { FIXTURE_NOW } from "./fixtures";
 import type { TemplateRender } from "./render";
 import { SampleAccountEntry } from "./sample-account";
@@ -37,18 +40,31 @@ export function TemplateFooter({
     look?: SiteLookId | null;
     signedIn?: boolean;
 }) {
+    // A gym look's phone bar (DEC-317), on the sample's own day.
+    const barLook = isGymLook(look) ? headerLookOf(look, render.chrome) : null;
     return (
-        <SiteFooter
-            look={look}
-            chrome={render.chrome}
-            action={render.action}
-            navigation={render.navigation}
-            footer={render.footer}
-            name={render.name}
-            contact={render.contact}
-            session={sessionOf(render, signedIn)}
-            now={render.contact ? new Date(FIXTURE_NOW) : undefined}
-        />
+        <>
+            <SiteFooter
+                look={look}
+                chrome={render.chrome}
+                action={render.action}
+                navigation={render.navigation}
+                footer={render.footer}
+                name={render.name}
+                contact={render.contact}
+                session={sessionOf(render, signedIn)}
+                now={render.contact ? new Date(FIXTURE_NOW) : undefined}
+            />
+            {barLook && isGymLook(look) ? (
+                <StickyActions
+                    look={barLook}
+                    dress={look}
+                    action={chromeAction(render.action, render.chrome)}
+                    today={render.fixtures.today}
+                    now={new Date(FIXTURE_NOW)}
+                />
+            ) : null}
+        </>
     );
 }
 

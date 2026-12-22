@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { accountOf } from "@saroh/block-contract";
+import { accountOf, isGymLook } from "@saroh/block-contract";
 import type { SiteContact, SiteSession } from "@saroh/site-blocks";
 import {
     AccountEntry,
@@ -601,6 +601,11 @@ export default async function SiteLayout({
                                 {barLook ? (
                                     <StickyActions
                                         look={barLook}
+                                        // A gym look's own bar: the next
+                                        // class beside Book (DEC-317).
+                                        dress={
+                                            isGymLook(dress) ? dress : undefined
+                                        }
                                         // The merchant's words for it (`chrome.words`).
                                         action={chromeAction(action, chrome)}
                                         // Next free beside Book, read in the

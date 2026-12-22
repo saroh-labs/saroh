@@ -236,6 +236,11 @@ export function openState(
     return null;
 }
 
+/** "9 pm", "8:30 am": the door's time with a space, as a footer or a table says it. */
+export function clockSpaced(clock: string): string {
+    return clockText(clock).replace(/(am|pm)$/, " $1");
+}
+
 /** "9pm", "8:30am", "12pm" — a time the way a shop door says it. */
 export function clockText(clock: string): string {
     const total = minutes(clock);

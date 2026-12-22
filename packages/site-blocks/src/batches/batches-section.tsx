@@ -483,7 +483,13 @@ export function BatchesSection({
                         ),
                         name: b.name,
                         meta: [
-                            ...(b.staffName ? [words.coach(b.staffName)] : []),
+                            ...(b.staffName
+                                ? [
+                                      (words.batchCoach ?? words.coach)(
+                                          b.staffName,
+                                      ),
+                                  ]
+                                : []),
                             lengthText(b.durationMinutes),
                         ],
                         join: (

@@ -450,7 +450,8 @@ function PackCards({
                     }
                     action={(pack) => {
                         const classes = cx(kit, "iw-btn iw-bo");
-                        const words = said(content.buttonLabel) ?? "Buy pack";
+                        const words =
+                            said(content.buttonLabel) ?? kit.words.packBuy;
                         if (canvas)
                             return <span className={classes}>{words}</span>;
                         if (buys) {

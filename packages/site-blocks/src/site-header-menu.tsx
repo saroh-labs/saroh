@@ -260,20 +260,35 @@ export function PhonePageRow({
             data-site-phone-row=""
             className={`flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
         >
-            {items.map((item) => (
-                <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={
-                        isCurrent(item.href, current) ? "page" : undefined
-                    }
-                    className={`text-site-body hover:text-site-fg aria-[current=page]:text-site-fg focus-visible:ring-site-fg inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm text-[15px] font-semibold decoration-1 underline-offset-[6px] hover:underline focus-visible:outline-none focus-visible:ring-2 active:opacity-70 aria-[current=page]:underline ${MOVES}`}
-                >
-                    {item.label}
-                </Link>
-            ))}
+            <NavLinks
+                items={items}
+                current={current}
+                className={`text-site-body hover:text-site-fg aria-[current=page]:text-site-fg focus-visible:ring-site-fg inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm text-[15px] font-semibold decoration-1 underline-offset-[6px] hover:underline focus-visible:outline-none focus-visible:ring-2 active:opacity-70 aria-[current=page]:underline ${MOVES}`}
+            />
         </nav>
     );
+}
+
+/** A menu's entries as links, the page you are on marked as current. */
+export function NavLinks({
+    items,
+    current,
+    className,
+}: {
+    items: readonly SiteNavItem[];
+    current: string | null;
+    className: string;
+}) {
+    return items.map((item) => (
+        <Link
+            key={item.href}
+            href={item.href}
+            aria-current={isCurrent(item.href, current) ? "page" : undefined}
+            className={className}
+        >
+            {item.label}
+        </Link>
+    ));
 }
 
 /**

@@ -263,6 +263,7 @@ export function LookHeader({
             side={centred || minimal ? "start" : "end"}
             desk={minimal}
             words={words}
+            dress={dress}
         />
     );
     const nameLink = (
@@ -315,6 +316,7 @@ export function LookHeader({
             {bag ? <span className={SLOT}>{bag}</span> : null}
             {account && !minimal ? (
                 <span
+                    {...(dress ? { "data-site-header-account": "" } : {})}
                     // Folio and Quiet keep Sign in in the phone menu, as
                     // their boards draw it; Live keeps it in the row.
                     className={`${SLOT} ${look === "live" ? "" : "max-[699px]:[&>*]:hidden"}`}

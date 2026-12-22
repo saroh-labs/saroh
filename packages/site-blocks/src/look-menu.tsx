@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChromeWords, LookId } from "@saroh/block-contract";
+import type { ChromeWords, LookId, SiteLookId } from "@saroh/block-contract";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { KeyboardEvent } from "react";
@@ -16,6 +16,7 @@ import type { SiteSession } from "./look-chrome";
 import { CHROME_WORD_DEFAULTS } from "./look-chrome";
 import { LookIcon } from "./look-icons";
 import { LOOK_EASE, LOOK_RING } from "./look-ring";
+import { Wordmark } from "./look-wordmark";
 import type { SiteHeaderAction, SiteNavItem } from "./site-header-menu";
 import {
     isCurrent,
@@ -105,8 +106,11 @@ export function LookMenu({
     side = "end",
     desk = false,
     words,
+    dress,
 }: {
     look: LookId;
+    /** The gym look the site is dressed in (DEC-317): the name as its mark. */
+    dress?: SiteLookId;
     /** The merchant's words (`chrome.words`); absent, today's. */
     words?: ChromeWords;
     name: string;
@@ -253,7 +257,7 @@ export function LookMenu({
                                       onClick={choose(homeHref)}
                                       className={`font-site-heading inline-flex min-h-11 min-w-0 items-center truncate text-2xl ${LOOK_RING}`}
                                   >
-                                      {name}
+                                      <Wordmark name={name} dress={dress} />
                                   </Link>
                                   <span
                                       aria-hidden="true"
