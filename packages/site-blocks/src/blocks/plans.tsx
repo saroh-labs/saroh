@@ -6,6 +6,7 @@ import type {
     LookId,
     RenderedPacks,
     RenderedPlans,
+    SiteLookId,
 } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 
@@ -24,6 +25,7 @@ import {
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
+import { IronworksPlans } from "../looks/ironworks/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { JoinablePlan } from "../prices/join-sheet";
@@ -170,6 +172,8 @@ export function plansShow(content: RenderedPlans): "plans" | "packs" | "both" {
 }
 
 type PlansProps = LookProps & {
+    /** A gym look that lays the plans out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     content: RenderedPlans;
     beside?: React.ReactNode;
     feed?: PlansFeed;
@@ -209,12 +213,21 @@ export default function PlansSection(props: PlansProps) {
             prices={props.prices}
             apiUrl={props.apiUrl}
             look={props.look}
+            dress={props.dress}
             plansOnPage={!noPlans}
             // A live page that read plans but no packs draws none.
             siteId={feed !== undefined && packs === undefined ? null : siteId}
         />
     );
     if (show === "packs") return packsBlock;
+    if (props.dress === "ironworks" && !noPlans) {
+        return (
+            <>
+                <PlansOnly {...props} quietWhenNone packsFollow />
+                {packsBlock}
+            </>
+        );
+    }
     // Classic draws the packs as rows under the plans' columns, in the
     // plans' own section (DEC-295, board FTS-Plans A). A look keeps its
     // own columns.
@@ -256,11 +269,16 @@ function PlansOnly({
     siteId,
     apiUrl = DEFAULT_API_URL,
     look,
+    dress,
+    packsFollow = false,
     beside = null,
     quietWhenNone = false,
     after = null,
     alone = null,
 }: LookProps & {
+    dress?: SiteLookId;
+    /** Ironworks: the packs strip follows in the same band. */
+    packsFollow?: boolean;
     /** Classic's pack row, under the plans' columns (DEC-295). */
     after?: React.ReactNode;
     /**
@@ -343,6 +361,8 @@ function PlansOnly({
                 prices={prices}
                 apiUrl={apiUrl}
                 look={look}
+                dress={dress}
+                packsFollow={packsFollow}
                 beside={beside}
                 after={after}
             />
@@ -431,6 +451,8 @@ function PlansOnly({
             }}
             canvas
             look={look}
+            dress={dress}
+            packsFollow={packsFollow}
             after={after}
         />
     );
@@ -485,9 +507,13 @@ function PlanCards({
     canvas = false,
     apiUrl,
     look,
+    dress,
+    packsFollow = false,
     beside = null,
     after = null,
 }: {
+    dress?: SiteLookId;
+    packsFollow?: boolean;
     content: RenderedPlans;
     title: string;
     feed: PlansFeed;
@@ -555,6 +581,75 @@ function PlanCards({
             ) : null}
         </>
     ) : null;
+
+    // Ironworks (DEC-317): the board's three columns, the most chosen
+    // inked; the same Join, sheets and notes.
+    if (dress === "ironworks") {
+        return (
+            <IronworksPlans
+                title={title}
+                intro={said(content.intro)}
+                plans={feed.plans}
+                packsFollow={packsFollow}
+                price={(plan) => {
+                    if (!showPrices) return null;
+                    const { money, plusGst } = planMoney(plan, paying);
+                    const per = planEvery(plan) ? planPeriod(plan) : null;
+                    return {
+                        money,
+                        per: per ? `${per}${plusGst ? " + GST" : ""}` : null,
+                        gst: paying
+                            ? gstUnderWords(plan.gst, plan.currency)
+                            : null,
+                    };
+                }}
+                ticks={(plan) => includedIn(content, plan.id)}
+                action={(plan, highlighted) => {
+                    const classes = `iw-btn ${highlighted ? "iw-bv" : "iw-bo"} iw-wide`;
+                    const words =
+                        said(content.buttonLabel) ??
+                        `Join ${plan.name.toLowerCase()}`;
+                    const primary = highlighted
+                        ? { "data-site-primary": "" }
+                        : {};
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (joins) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => join(plan)}
+                                className={classes}
+                                {...primary}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.joinHref && !stopped ? (
+                        <SiteLink
+                            href={joinHref(feed.joinHref, plan.name)}
+                            className={classes}
+                            {...primary}
+                        >
+                            {words}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
 
     // Club (5 Dec layouts): one plan featured beside the photo, the rest
     // as lines under it, each with its own button.

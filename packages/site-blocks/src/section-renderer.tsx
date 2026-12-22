@@ -36,6 +36,7 @@ import {
     sectionStylesOf,
 } from "@saroh/block-contract";
 
+import { DEFAULT_API_URL } from "./api-url";
 import type { BatchActions } from "./batches/model";
 import BookingSection from "./blocks/booking";
 import ContactSection from "./blocks/contact";
@@ -72,6 +73,7 @@ import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { ironworksSection } from "./looks/ironworks";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
 import type { PricesActions } from "./prices/api";
@@ -153,7 +155,16 @@ function SectionBlock({
     bagSite = null,
     packsHref = null,
     heroGround = "page",
+    dress,
+    stripIds,
 }: LookProps & {
+    /**
+     * The gym look itself (DEC-317), where it draws sections of its own
+     * (`looks/ironworks`): Ironworks' board, not the house block dressed.
+     */
+    dress?: SiteLookId;
+    /** The page's classes, for an Ironworks opening hero's strip. */
+    stripIds?: readonly string[];
     section: Section;
     /**
      * Whose colours wash a full-bleed hero's photo: the page's ink, or the
@@ -295,6 +306,26 @@ function SectionBlock({
     // so it draws exactly as before.
     const site: LookProps = { look: lookOf(look), isOwnerPreview };
     const content = withLookVariant(section, site.look);
+    if (dress === "ironworks") {
+        const own = ironworksSection(section.type, content, {
+            apiUrl: apiUrl ?? DEFAULT_API_URL,
+            siteId,
+            bookHref,
+            askHref,
+            reach,
+            siteName,
+            first,
+            heroLevel,
+            now,
+            services: fixtures?.services,
+            today: fixtures?.today,
+            timetable: fixtures?.timetable,
+            visit: fixtures?.visit,
+            credit,
+            stripIds,
+        });
+        if (own !== undefined) return own;
+    }
     switch (section.type) {
         case "hero":
             return (
@@ -426,6 +457,7 @@ function SectionBlock({
             return (
                 <PlansSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedPlans}
                     feed={plans}
                     packs={packs}
@@ -439,6 +471,7 @@ function SectionBlock({
             return (
                 <PacksSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedPacks}
                     plansOnPage={(plans?.plans.length ?? 0) > 0}
                     feed={packs}
@@ -468,6 +501,7 @@ function SectionBlock({
             return (
                 <TimetableSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedTimetable}
                     apiUrl={apiUrl}
                     siteId={siteId}
@@ -765,6 +799,14 @@ export function PageSections({
     // Under a look, the page's first hero carries its way in and one proof
     // line from the page's own testimonials (U6). Classic gets neither.
     const lookId = lookOf(look);
+    // Ironworks' opening strip names the classes the page lists.
+    const stripIds =
+        look === "ironworks"
+            ? (
+                  sections.find((s) => s.type === "servicesList")?.content as
+                      { serviceIds?: string[] } | undefined
+              )?.serviceIds
+            : undefined;
     const proof = lookId ? pageProof(sections) : null;
     const opener = lookId
         ? sections.findIndex(
@@ -847,6 +889,8 @@ export function PageSections({
                         siteName={siteName}
                         look={lookId}
                         heroGround={isGymLook(look) ? "hero" : "page"}
+                        dress={isGymLook(look) ? look : undefined}
+                        stripIds={i === 0 ? stripIds : undefined}
                         isOwnerPreview={isOwnerPreview}
                         credit={credit}
                         batches={batches}

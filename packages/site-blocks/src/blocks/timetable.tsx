@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { LookId, RenderedTimetable } from "@saroh/block-contract";
+import type {
+    LookId,
+    RenderedTimetable,
+    SiteLookId,
+} from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
@@ -116,6 +120,8 @@ function wordsOf(content: RenderedTimetable): {
 }
 
 type TimetableProps = LookProps & {
+    /** A gym look that lays the batches out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     /**
      * Under a look, the signed-in customer's class credit, read in the
      * browser with their session (the booking page's own read), so a row
@@ -155,6 +161,7 @@ export default function TimetableSection(props: TimetableProps) {
             <BatchesSection
                 content={props.content}
                 look={props.look}
+                dress={props.dress}
                 siteId={props.siteId}
                 apiUrl={props.apiUrl}
                 bookHref={props.bookHref}

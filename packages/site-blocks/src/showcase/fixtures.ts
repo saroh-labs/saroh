@@ -12,7 +12,7 @@ import {
     SALON_GALLERY_SAMPLE,
     STUDIO_GALLERY_SAMPLE,
 } from "@saroh/templates";
-import type { PublicBatches } from "../batches/model";
+import type { PublicBatch, PublicBatches } from "../batches/model";
 import { SAMPLE_BATCHES } from "../batches/sample";
 import type { JournalPost } from "../blocks/journal";
 import type { PublicToday, PublicTodayItem } from "../blocks/on-today";
@@ -466,16 +466,266 @@ function gymLook(
     };
 }
 
-const ironworks = gymLook(
+/**
+ * Ironworks' render is its board's sample (`FD-VT-Ironworks-*.dc.html`):
+ * the same classes, week, batches, memberships, packs and hours, so a
+ * capture beside the board differs only where the design does. The
+ * board's Monday falls on FIXTURE_DAY.
+ */
+const IRONWORKS_WEEK: [
+    time: string,
+    name: string,
+    coach: string,
+    minutes: number,
+    places: number,
+][][] = [
+    [
+        ["06:30", "Barbell basics", "Vikram S.", 60, 4],
+        ["07:30", "Powerlifting squad", "Meera K.", 90, 9],
+        ["12:30", "Lunch strength", "Arjun R.", 45, 6],
+        ["18:00", "Deadlift clinic", "Meera K.", 75, 0],
+        ["19:30", "Olympic lifting", "Harpreet S.", 60, 3],
+    ],
+    [
+        ["06:30", "Barbell basics", "Vikram S.", 60, 5],
+        ["09:00", "Open gym hour", "Arjun R.", 60, 12],
+        ["18:30", "Bench press lab", "Meera K.", 60, 0],
+        ["20:00", "Snatch technique", "Harpreet S.", 60, 2],
+    ],
+    [
+        ["06:30", "Barbell basics", "Vikram S.", 60, 3],
+        ["07:30", "Powerlifting squad", "Meera K.", 90, 7],
+        ["13:00", "Lunch strength", "Arjun R.", 45, 8],
+        ["19:00", "Evening powerlifting", "Meera K.", 90, 1],
+    ],
+    [
+        ["06:30", "Barbell basics", "Vikram S.", 60, 6],
+        ["12:30", "Lunch strength", "Arjun R.", 45, 0],
+        ["18:00", "Clean and jerk", "Harpreet S.", 75, 4],
+        ["20:00", "Open gym hour", "Arjun R.", 60, 10],
+    ],
+    [
+        ["06:30", "Barbell basics", "Vikram S.", 60, 2],
+        ["19:00", "Evening powerlifting", "Meera K.", 90, 5],
+        ["20:30", "Friday max-out", "Vikram S.", 90, 0],
+    ],
+    [
+        ["08:00", "Mock meet", "Meera K.", 120, 6],
+        ["09:00", "Weekend platform", "Harpreet S.", 60, 5],
+        ["11:00", "Strength for runners", "Arjun R.", 60, 9],
+    ],
+    [
+        ["09:00", "Weekend platform", "Harpreet S.", 60, 4],
+        ["10:30", "Open gym hour", "Arjun R.", 90, 14],
+    ],
+];
+
+function ironworksTimetable(): PublicTimetable {
+    const sessions: TimetableSession[] = IRONWORKS_WEEK.flatMap((day, i) => {
+        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        return day.map(([time, name, coach, minutes, places]) => ({
+            serviceId: `ironworks-${name.toLowerCase().replace(/\W+/g, "-")}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            startAt: istInstant(date, time),
+            date,
+            time,
+            staffName: coach,
+            placesLeft: places,
+            capacity: 14,
+        }));
+    });
+    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+}
+
+const IRONWORKS_HOURS = week({
+    MON: ["06:00", "22:00"],
+    TUE: ["06:00", "22:00"],
+    WED: ["06:00", "22:00"],
+    THU: ["06:00", "22:00"],
+    FRI: ["06:00", "22:00"],
+    SAT: ["07:00", "20:00"],
+    SUN: ["08:00", "14:00"],
+});
+
+function ironworksBatch(
+    id: string,
+    name: string,
+    startMinute: number,
+    days: number[],
+    staffName: string,
+    placesLeft: number,
+): PublicBatch {
+    return {
+        id,
+        name,
+        serviceId: `ironworks-${id}`,
+        serviceName: name,
+        durationMinutes: 60,
+        days,
+        startMinute,
+        staffName,
+        places: 12,
+        placesLeft,
+        full: placesLeft === 0,
+        priceCents: null,
+        currency: "INR",
+        gst: null,
+        pickDays: false,
+        approval: false,
+        openForSingles: true,
+        singles: [],
+    };
+}
+
+const ironworksBase = gymLook(
     "ironworks",
     [
         ["Powerlifting", "Squat, bench, deadlift. Coached to your best total."],
-        ["Strength", "Barbell and kettlebell work for every sport and age."],
+        [
+            "Strength",
+            "Barbell and kettlebell work for every sport and every age.",
+        ],
         ["Olympic lifting", "Snatch and clean and jerk, from the bar up."],
-        ["Open gym", "Racks, platforms and bumper plates, all day."],
+        ["Open gym", "Racks, platforms and bumper plates, 6 am to 10 pm."],
     ],
-    "Plot 18, Sector 44, Gurugram, Haryana 122003. Parking at the back.",
+    "Plot 18, Sector 44, Gurugram, Haryana 122003",
 );
+
+const ironworks: TemplateFixture = {
+    ...ironworksBase,
+    timetable: ironworksTimetable(),
+    today: {
+        timezone: FIXTURE_TIME_ZONE,
+        date: FIXTURE_DAY,
+        appointments: true,
+        classes: true,
+        items: ironworksTimetable()
+            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .map((s) => ({
+                kind: "class" as const,
+                serviceId: s.serviceId,
+                serviceName: s.serviceName,
+                durationMinutes: s.durationMinutes,
+                startAt: s.startAt,
+                date: s.date,
+                time: s.time,
+                staffName: s.staffName,
+                placesLeft: s.placesLeft,
+            })),
+        hours: IRONWORKS_HOURS,
+        closedDates: [],
+    },
+    batches: {
+        timezone: FIXTURE_TIME_ZONE,
+        packs: "NEXT",
+        skipHours: 12,
+        batches: [
+            ironworksBatch(
+                "morning",
+                "Morning strength",
+                390,
+                [1, 2, 3, 4, 5],
+                "Vikram S.",
+                4,
+            ),
+            ironworksBatch(
+                "evening",
+                "Evening powerlifting",
+                1140,
+                [1, 3, 5],
+                "Meera K.",
+                7,
+            ),
+            ironworksBatch(
+                "weekend",
+                "Weekend platform",
+                540,
+                [6, 0],
+                "Harpreet S.",
+                5,
+            ),
+        ],
+    },
+    plans: [
+        {
+            id: "ironworks-open-gym",
+            name: "Open gym",
+            description: "Train on your own, any time we are open.",
+            price: "2500.00",
+            currency: "INR",
+            interval: "MONTH",
+            mostChosen: false,
+        },
+        {
+            id: "ironworks-coached",
+            name: "Coached strength",
+            description: "Small-group coaching with a written plan.",
+            price: "4500.00",
+            currency: "INR",
+            interval: "MONTH",
+            mostChosen: true,
+        },
+        {
+            id: "ironworks-meet-prep",
+            name: "Meet prep",
+            description: "For lifters training toward a competition.",
+            price: "6500.00",
+            currency: "INR",
+            interval: "MONTH",
+            mostChosen: false,
+        },
+        // The board's Quarterly: the same three, billed every 3 months.
+        ...[
+            [
+                "open-gym",
+                "Open gym",
+                "Train on your own, any time we are open.",
+                "7000.00",
+            ],
+            [
+                "coached",
+                "Coached strength",
+                "Small-group coaching with a written plan.",
+                "12600.00",
+            ],
+            [
+                "meet-prep",
+                "Meet prep",
+                "For lifters training toward a competition.",
+                "18000.00",
+            ],
+        ].map(([id, name, description, price]) => ({
+            id: `ironworks-${id}-quarter`,
+            name: String(name),
+            description: String(description),
+            price: String(price),
+            currency: "INR",
+            interval: "QUARTER",
+            mostChosen: id === "coached",
+        })),
+    ],
+    packs: [
+        ["5", "5 classes", 5, 45, "2000.00"],
+        ["10", "10 classes", 10, 90, "3800.00"],
+        ["20", "20 classes", 20, 180, "7000.00"],
+    ].map(([id, name, credits, days, price]) => ({
+        id: `ironworks-pack-${id}`,
+        name: String(name),
+        description: null,
+        credits: Number(credits),
+        validityDays: Number(days),
+        price: String(price),
+        currency: "INR",
+        kind: "CLASSES",
+        singlePrice: null,
+    })),
+    visit: {
+        address: "Plot 18, Sector 44, Gurugram, Haryana 122003",
+        phone: null,
+        hours: IRONWORKS_HOURS,
+    },
+};
 const ring = gymLook(
     "ring",
     [

@@ -67,8 +67,16 @@ function action(ctx: TemplateContext): { label: string; href: string } {
 
 /** One look's words, where the boards differ. */
 export interface GymLookWords {
-    hero: { heading: string; line: string; brief: string };
-    firstClass: { heading: string; intro: string; steps: readonly string[] };
+    /** `eyebrow`: the small label over the headline, where the board has one. */
+    hero: { heading: string; line: string; brief: string; eyebrow?: string };
+    firstClass: {
+        heading: string;
+        intro: string;
+        steps: readonly string[];
+        eyebrow?: string;
+    };
+    /** The batches' heading and line, where the board words them. */
+    batches?: { heading: string; intro: string };
     classes: { heading: string; intro: string };
     timetable: { heading: string; intro: string };
     memberships: { heading: string; intro: string };
@@ -92,6 +100,12 @@ interface GymLookSpec {
     firstClassBand?: "inverse" | "accent";
     /** The coaches as names beside one big photo, where the board draws it. */
     coachesRoster?: boolean;
+    /** The header over the opening photo, as the board draws it. */
+    headerOverPhoto?: boolean;
+    /** The timetable's link to its own page, where the board has one. */
+    weekLink?: string;
+    /** Places left said from this many down, where the board says more. */
+    placesFrom?: number;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -190,6 +204,7 @@ const QUOTES = [
 
 /** The Home page, top to bottom in the boards' order. */
 function home(spec: GymLookSpec): TemplatePage {
+    const weekLink = spec.weekLink ? { weekLinkLabel: spec.weekLink } : {};
     const { words } = spec;
     const photos = GYM_LOOK_PHOTOS[spec.id];
     const sections: TemplateSection[] = [
@@ -200,6 +215,9 @@ function home(spec: GymLookSpec): TemplatePage {
                 const go = action(ctx);
                 return {
                     variant: "fullBleed",
+                    ...(words.hero.eyebrow
+                        ? { eyebrow: words.hero.eyebrow }
+                        : {}),
                     heading: words.hero.heading,
                     subheading: starterLine(ctx) ?? words.hero.line,
                     cta: { ...go, style: "primary" },
@@ -224,6 +242,9 @@ function home(spec: GymLookSpec): TemplatePage {
                 return {
                     variant: "steps",
                     anchor: "first-class",
+                    ...(words.firstClass.eyebrow
+                        ? { eyebrow: words.firstClass.eyebrow }
+                        : {}),
                     ...(spec.firstClassBand
                         ? { band: spec.firstClassBand }
                         : {}),
@@ -279,7 +300,8 @@ function home(spec: GymLookSpec): TemplatePage {
                 intro: words.timetable.intro,
                 showTrainer: true,
                 showPlacesLeft: true,
-                placesFrom: 2,
+                placesFrom: spec.placesFrom ?? 2,
+                ...weekLink,
             },
         },
         {
@@ -289,8 +311,10 @@ function home(spec: GymLookSpec): TemplatePage {
             content: {
                 variant: "batches",
                 anchor: "batches",
-                title: "Same time, same crew",
-                intro: "Join a batch once and your place is kept every week. Or book a single class.",
+                title: words.batches?.heading ?? "Same time, same crew",
+                intro:
+                    words.batches?.intro ??
+                    "Join a batch once and your place is kept every week. Or book a single class.",
             },
         },
         {
@@ -442,7 +466,12 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
             {
                 id: spec.id,
                 name: spec.name,
-                style: { ...spec.style, chrome: CHROME },
+                style: {
+                    ...spec.style,
+                    chrome: spec.headerOverPhoto
+                        ? { ...CHROME, header: "overPhoto" }
+                        : CHROME,
+                },
             },
         ],
         footer: { lineFrom: starterLine, layout: "left" },
@@ -473,6 +502,8 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
                                       >),
                                       emptyText:
                                           "No classes on the timetable this week. Ask us when the next one is.",
+                                      // The page itself: no link to it.
+                                      weekLinkLabel: undefined,
                                   },
                               },
                           ],
@@ -496,6 +527,12 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
 export const ironworksTemplate = gymLookTemplate({
     id: "ironworks",
     coachesRoster: true,
+    headerOverPhoto: true,
+    weekLink: "Full week timetable",
+    // Its board says every class's places (the contract's most, 10).
+    placesFrom: 10,
+    // Its display headings break where the board breaks them (a new line
+    // in the words; Ironworks sets them pre-line, every other look as one).
     name: "Ironworks",
     description:
         "For a strength gym or lifting club: raw and loud, square and condensed, with the week's coached sessions, memberships, the coaches and the first class free.",
@@ -506,9 +543,11 @@ export const ironworksTemplate = gymLookTemplate({
             heading: "Built under the bar.",
             line: "Coached strength training for every level, from your first deadlift to your first meet.",
             brief: "A lifter setting up a heavy deadlift in a dark gym",
+            eyebrow: "Powerlifting · Strength · Open gym",
         },
         firstClass: {
-            heading: "First class free.",
+            eyebrow: "New here",
+            heading: "First class\nfree.",
             intro: "One coached session with a coach beside you. We check how you move, set your starting weights and show you round.",
             steps: [
                 "Any level, any age over 16",
@@ -517,12 +556,16 @@ export const ironworksTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "Four ways to get strong",
+            heading: "Four ways\nto get strong",
             intro: "Pick one or mix them. Every membership opens all four.",
         },
         timetable: {
-            heading: "This week on the floor",
+            heading: "This week\non the floor",
             intro: "Book a place in a coached session. Members book free; guests pay at the door.",
+        },
+        batches: {
+            heading: "Same time,\nsame crew",
+            intro: "Join a batch and your place is held every session. Use your membership.",
         },
         memberships: {
             heading: "Memberships",
@@ -533,9 +576,9 @@ export const ironworksTemplate = gymLookTemplate({
         room: "The room",
         members: "Members",
         visit: "Find us",
-        questions: "Before you come",
+        questions: "Before\nyou come",
         closing: {
-            heading: "Your first session is on us.",
+            heading: "Your first\nsession\nis on us.",
             text: "Book a free class, or ask us anything first.",
         },
         briefs: {
@@ -931,23 +974,23 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         coaches: [
             {
                 name: "Vikram Sethi",
-                role: "Head coach",
-                bio: "Powerlifting, eleven years under the bar.",
+                role: "Head coach · Powerlifting, 11 years under the bar",
+                bio: "Vikram coaches the morning batch and Barbell basics. He has taken 40 members to their first meet.",
             },
             {
                 name: "Meera Kapoor",
-                role: "Strength",
-                bio: "National-level deadlifter, teaches beginners best.",
+                role: "Strength · National-level deadlifter, teaches beginners best",
+                bio: "Meera runs the powerlifting squad and the deadlift clinic. Ask her about your hip hinge.",
             },
             {
                 name: "Arjun Rao",
-                role: "Conditioning",
-                bio: "Builds engines for footballers and runners.",
+                role: "Conditioning · Builds engines for footballers and runners",
+                bio: "Arjun programmes lunch strength and the open gym hours. He writes every member a starting plan.",
             },
             {
                 name: "Harpreet Singh",
-                role: "Olympic lifting",
-                bio: "Former state champion, patient with technique.",
+                role: "Olympic lifting · Former state champion, patient with technique",
+                bio: "Harpreet coaches snatch and clean and jerk from the bar up, and runs the weekend platform.",
             },
         ],
         numbers: [
@@ -979,6 +1022,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
                 answer: "Yes. Most members started with Barbell basics. Your free class sets your starting point, and a coach is with you every session until you are ready for open gym.",
             },
             {
+                // Not the template's own question, so no sample word stays on a site.
                 question: "What do I bring on day one?",
                 answer: "Flat shoes, water and a towel. We have belts, chalk and lockers.",
             },

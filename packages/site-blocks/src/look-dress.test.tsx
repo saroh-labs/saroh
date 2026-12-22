@@ -178,7 +178,11 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
     // call's (a headline, large text, needs 3:1 and sits higher).
     const LEAST = 0.72;
 
-    it.each(GYM_LOOK_TEMPLATES.map((t) => [t.id, t] as const))(
+    it.each(
+        GYM_LOOK_TEMPLATES.filter((t) => t.id !== "ironworks").map(
+            (t) => [t.id, t] as const,
+        ),
+    )(
         "%s's hero ink over its wash, on a white or a black photo",
         (id, template) => {
             const palette = template.styles?.[0]?.style.palette;

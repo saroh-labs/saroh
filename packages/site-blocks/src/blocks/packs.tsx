@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { LookId, RenderedPacks } from "@saroh/block-contract";
+import type { LookId, RenderedPacks, SiteLookId } from "@saroh/block-contract";
 
 import { BuyPackSheet } from "../account/buy-pack-sheet";
 import type { AccountPackOnSale } from "../account/packs-api";
@@ -10,6 +10,7 @@ import { DEFAULT_API_URL } from "../api-url";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { IronworksPacks } from "../looks/ironworks/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
@@ -139,10 +140,13 @@ export default function PacksSection({
     siteId,
     apiUrl = DEFAULT_API_URL,
     look,
+    dress,
     plansOnPage = false,
     bare = false,
     rows = false,
 }: LookProps & {
+    /** A gym look that lays the packs out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     content: RenderedPacks;
     /**
      * Classic, under the plans' columns (DEC-295): only the packs' rows,
@@ -219,6 +223,7 @@ export default function PacksSection({
                 prices={prices}
                 apiUrl={apiUrl}
                 look={look}
+                dress={dress}
                 plansOnPage={plansOnPage}
                 bare={bare}
                 rows={rows}
@@ -288,6 +293,7 @@ export default function PacksSection({
             }}
             canvas
             look={look}
+            dress={dress}
             plansOnPage={plansOnPage}
             rows={rows}
         />
@@ -366,10 +372,12 @@ function PackCards({
     canvas = false,
     apiUrl,
     look,
+    dress,
     plansOnPage = false,
     bare = false,
     rows = false,
 }: {
+    dress?: SiteLookId;
     content: RenderedPacks;
     title: string;
     /** Rows under Classic's plans (`PacksSection`'s `rows`). */
@@ -433,6 +441,59 @@ function PackCards({
             ) : null}
         </>
     ) : null;
+
+    // Ironworks (DEC-317): the board's ruled strip, the same Buy and sheets.
+    if (dress === "ironworks") {
+        return (
+            <IronworksPacks
+                title={plansOnPage ? PACKS_TITLE : title}
+                line={plansOnPage ? "No membership needed." : null}
+                packs={feed.packs}
+                alone={!plansOnPage}
+                price={(pack) =>
+                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                }
+                action={(pack) => {
+                    const classes = "iw-btn iw-bo";
+                    const words = said(content.buttonLabel) ?? "Buy pack";
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (buys) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => buy(pack)}
+                                aria-label={`${words}: ${pack.name}`}
+                                className={classes}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.askHref && !stopped ? (
+                        <SiteLink
+                            href={askAboutHref(feed.askHref, pack.name, "pack")}
+                            aria-label={`${label}: ${pack.name}`}
+                            className={classes}
+                        >
+                            {label}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
 
     // Under Classic's plans (DEC-295, board FTS-Plans A): a row a pack, in
     // the plans' section, its name and line, the price large and an

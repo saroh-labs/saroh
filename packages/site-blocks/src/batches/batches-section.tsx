@@ -1,6 +1,10 @@
 "use client";
 
-import type { LookId, RenderedTimetable } from "@saroh/block-contract";
+import type {
+    LookId,
+    RenderedTimetable,
+    SiteLookId,
+} from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -21,6 +25,10 @@ import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
+import {
+    IronworksBatchCards,
+    IronworksBatchesHead,
+} from "../looks/ironworks/prices";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -129,6 +137,8 @@ function Letters({ days }: { days: number[] }) {
 export interface BatchesSectionProps {
     content: RenderedTimetable;
     look?: LookId;
+    /** A gym look that lays the batches out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     siteId?: string | null;
     apiUrl?: string;
     bookHref?: string;
@@ -142,6 +152,7 @@ export interface BatchesSectionProps {
 export function BatchesSection({
     content,
     look,
+    dress,
     siteId,
     apiUrl = DEFAULT_API_URL,
     bookHref = "/book",
@@ -232,28 +243,45 @@ export function BatchesSection({
         ? FRONT_TYPE[look].h2
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
-    const frame = (body: React.ReactNode) => (
-        <section
-            data-site-batches=""
-            className="text-site-fg w-full py-[var(--site-section-padding)]"
-        >
-            <div className="max-w-site-content mx-auto w-full px-[var(--site-page-margin,20px)]">
-                <div className="grid gap-3 pb-6">
-                    {look ? (
-                        <LookEyebrow content={content} look={look} />
-                    ) : null}
-                    <h2 data-site-title="" className={h2}>
-                        <Emphasised text={title} />
-                    </h2>
-                    <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
-                        {intro}
-                    </p>
+    const iron = dress === "ironworks";
+    const frame = (body: React.ReactNode) =>
+        iron ? (
+            <section
+                data-site-batches=""
+                className="iw iw-pad iw-batches"
+                aria-label="Batches"
+            >
+                <div className="iw-in">
+                    <IronworksBatchesHead
+                        title={title}
+                        intro={said(content.intro)}
+                    />
+                    {body}
                 </div>
-                {body}
-            </div>
-            {signIn.sheet}
-        </section>
-    );
+                {signIn.sheet}
+            </section>
+        ) : (
+            <section
+                data-site-batches=""
+                className="text-site-fg w-full py-[var(--site-section-padding)]"
+            >
+                <div className="max-w-site-content mx-auto w-full px-[var(--site-page-margin,20px)]">
+                    <div className="grid gap-3 pb-6">
+                        {look ? (
+                            <LookEyebrow content={content} look={look} />
+                        ) : null}
+                        <h2 data-site-title="" className={h2}>
+                            <Emphasised text={title} />
+                        </h2>
+                        <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
+                            {intro}
+                        </p>
+                    </div>
+                    {body}
+                </div>
+                {signIn.sheet}
+            </section>
+        );
 
     if (!given && siteId === undefined) {
         return frame(
@@ -410,6 +438,62 @@ export function BatchesSection({
             setSheet("week");
         }, `the member signs in here and joins ${b.name}`);
     };
+
+    const ironList = (
+        <>
+            {plan ? (
+                <p className="iw-bnote">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
+            <IronworksBatchCards
+                cards={data.batches.map((b) => {
+                    const included = membershipOf(b.id);
+                    return {
+                        id: b.id,
+                        days: daysText(b.days),
+                        places: b.full ? "Full" : placesWords(b),
+                        time: timeText(b.startMinute),
+                        name: b.name,
+                        meta: [
+                            b.staffName ? `Coach ${b.staffName}` : null,
+                            lengthText(b.durationMinutes),
+                        ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        join: (
+                            <button
+                                type="button"
+                                className="iw-btn iw-bv iw-wide"
+                                onClick={() => join(b)}
+                            >
+                                {b.full
+                                    ? "Join the waitlist"
+                                    : included
+                                      ? "Join with my membership"
+                                      : signedOut && actions
+                                        ? "Sign in to join"
+                                        : "Join this batch"}
+                            </button>
+                        ),
+                        one: b.openForSingles ? (
+                            <button
+                                type="button"
+                                className="iw-one iw-ul"
+                                onClick={() => {
+                                    show(b.id);
+                                    setSheet("one");
+                                }}
+                            >
+                                Or book one session
+                            </button>
+                        ) : null,
+                    };
+                })}
+            />
+        </>
+    );
 
     const body = open ? (
         <div className="grid gap-5">
@@ -616,6 +700,8 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
+    ) : iron ? (
+        ironList
     ) : (
         <div className="grid gap-4">
             {plan ? (

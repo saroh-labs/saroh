@@ -452,6 +452,8 @@ const VISITOR_LINES = new Set([
     "Your first class is on us.",
     "Your first class *is on us*.",
     "Your first session is on us.",
+    // Ironworks breaks its closing line where its board does.
+    "Your first",
     "Your first visit is on us. Come and train, *then decide*.",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",

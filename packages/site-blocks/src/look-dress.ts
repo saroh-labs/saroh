@@ -2,6 +2,11 @@ import type { GymLookId, SiteLookId } from "@saroh/block-contract";
 import { isGymLook, LOOKS } from "@saroh/block-contract";
 
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
+import {
+    IRONWORKS_CSS,
+    ironworksChrome,
+    ironworksRoot,
+} from "./looks/ironworks/styles";
 
 /**
  * A band's colours, as a section marked with it takes them; also what a
@@ -549,6 +554,11 @@ ${
                     ? `
                 --site-accent-text: var(--site-band-paper);`
                     : ""
+            }${
+                look === "ironworks"
+                    ? `
+                --iw-g: 1;`
+                    : ""
             }
                 background-color: hsl(var(--site-bg));
                 color: hsl(var(--site-body));
@@ -636,7 +646,17 @@ ${
             }`
         : "";
 
-    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}`;
+    // Ironworks draws its own sections (`looks/ironworks`): their sheet,
+    // and the palette taken at the root for them.
+    const iron = look === "ironworks";
+    const own = iron
+        ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
+        : "";
+    // Its own sections replace the house blocks these dress (the first
+    // class, the closing photo, the hero, the photos' filter).
+    const house = iron ? "" : `${first}${closing}${hero}${photos}`;
+
+    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */
