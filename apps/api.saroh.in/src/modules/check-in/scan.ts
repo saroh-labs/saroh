@@ -82,14 +82,21 @@ type Tx = Prisma.TransactionClient;
 
 /** Whether the poster or the tablet that sent them is good. */
 export function wayOf(
-    settings: Pick<CheckInSettingsValue, "poster" | "kiosk" | "posterKey">,
+    settings: Pick<CheckInSettingsValue, "poster" | "kiosk" | "posterKey"> & {
+        organizationId: string;
+    },
     input: ScanInput,
     now: number,
 ): "QR" | "KIOSK" | "off" | "old" {
     if (!settings.poster && !settings.kiosk) return "off";
     if (input.t) {
         if (!settings.kiosk) return "off";
-        return tabletCodeGood(settings.posterKey, input.t, now)
+        return tabletCodeGood(
+            settings.organizationId,
+            settings.posterKey,
+            input.t,
+            now,
+        )
             ? "KIOSK"
             : "old";
     }
@@ -228,6 +235,7 @@ export async function scan(
                   ...RECOMMENDED,
                   ...pickRules(r.settings),
                   posterKey: r.settings.posterKey,
+                  organizationId: who.organizationId,
               }
             : null;
         const page = lookOf(r.settings?.look).scanPage;

@@ -80,7 +80,11 @@ export class PublicCheckInController {
         });
         const page = lookOf(row?.look).scanPage;
         if (!row) return { state: "old", business: site.businessName, page };
-        const way = wayOf(settingsOf(row), q, Date.now());
+        const way = wayOf(
+            { ...settingsOf(row), organizationId: row.organizationId },
+            q,
+            Date.now(),
+        );
         return {
             state: way === "off" || way === "old" ? way : "ok",
             business: site.businessName,
@@ -111,11 +115,18 @@ export class PublicCheckInController {
             business: site.businessName,
             changesInMs: tabletCodeChangesIn(now),
         };
-        if (!row || !sameSecret(q.key, tabletKeyOf(row.posterKey))) {
+        if (
+            !row ||
+            !sameSecret(q.key, tabletKeyOf(row.organizationId, row.posterKey))
+        ) {
             return { ...base, state: "old", code: null };
         }
         if (!row.kiosk) return { ...base, state: "off", code: null };
-        return { ...base, state: "ok", code: tabletCode(row.posterKey, now) };
+        return {
+            ...base,
+            state: "ok",
+            code: tabletCode(row.organizationId, row.posterKey, now),
+        };
     }
 
     /** Signed in: what a tap on Check in would do. Saves nothing. */

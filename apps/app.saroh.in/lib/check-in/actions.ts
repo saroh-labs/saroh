@@ -6,6 +6,7 @@ import type { CheckInChange, HandCheckIn } from "./service";
 import {
     checkInByHand,
     markBooking,
+    newCheckInPoster,
     removeVisit,
     saveCheckInSettings,
 } from "./service";
@@ -18,6 +19,10 @@ import {
 
 export async function saveCheckIn(change: CheckInChange, orgId: string) {
     return writeAsOrg(orgId, () => saveCheckInSettings(change));
+}
+
+export async function newPoster(_input: null, orgId: string) {
+    return writeAsOrg(orgId, () => newCheckInPoster());
 }
 
 export async function markPresent(

@@ -49,6 +49,15 @@ export class CheckInController {
         return this.checkIn.updateSettings(ctx, dto);
     }
 
+    /** "Print a new poster": old posters and the tablet link stop working. */
+    @Post("settings/new-poster")
+    @HttpCode(200)
+    newPoster(
+        @OrgContext() ctx: OrganizationContext,
+    ): Promise<CheckInSettingsView> {
+        return this.checkIn.newPoster(ctx);
+    }
+
     @Get("today")
     today(@OrgContext() ctx: OrganizationContext): Promise<CheckInToday> {
         return this.checkIn.today(ctx);

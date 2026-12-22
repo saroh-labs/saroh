@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { createHmac } from "node:crypto";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { lookOf, parseLook, RECOMMENDED_LOOK } from "./check-in-look";
@@ -7,6 +8,7 @@ import {
     RECOMMENDED,
     tabletCode,
     tabletCodeGood,
+    tabletKeyOf,
 } from "./check-in-settings";
 import { handMarkRefusal } from "./hand-mark";
 import { inWindow, wayOf } from "./scan";
@@ -124,13 +126,18 @@ describe("the scan", () => {
     });
 
     it("takes the poster's key, or a fresh tablet code, with that way on", () => {
-        const s = { poster: true, kiosk: false, posterKey: "key-1" };
+        const s = {
+            poster: true,
+            kiosk: false,
+            posterKey: "key-1",
+            organizationId: "org_1",
+        };
         expect(wayOf(s, { k: "key-1" }, NOW.getTime())).toBe("QR");
         expect(wayOf(s, { k: "key-0" }, NOW.getTime())).toBe("old");
         expect(
             wayOf({ ...s, poster: false }, { k: "key-1" }, NOW.getTime()),
         ).toBe("off");
-        const t = tabletCode("key-1", NOW.getTime());
+        const t = tabletCode("org_1", "key-1", NOW.getTime());
         expect(wayOf(s, { t }, NOW.getTime())).toBe("off");
         expect(wayOf({ ...s, kiosk: true }, { t }, NOW.getTime())).toBe(
             "KIOSK",
@@ -138,12 +145,30 @@ describe("the scan", () => {
     });
 
     it("a tablet code is good for ten minutes", () => {
-        const t = tabletCode("key-1", NOW.getTime());
-        expect(tabletCodeGood("key-1", t, NOW.getTime() + 9 * 60_000)).toBe(
-            true,
+        const t = tabletCode("org_1", "key-1", NOW.getTime());
+        const good = (at: number) => tabletCodeGood("org_1", "key-1", t, at);
+        expect(good(NOW.getTime() + 9 * 60_000)).toBe(true);
+        expect(good(NOW.getTime() + 11 * 60_000)).toBe(false);
+    });
+
+    it("a tablet's key and codes are not made from the printed poster key alone (review M2)", () => {
+        const at = NOW.getTime();
+        const step = String(Math.floor(at / 60_000));
+        const fromPoster = (what: string) =>
+            createHmac("sha256", "key-1").update(what).digest("base64url");
+        expect(tabletKeyOf("org_1", "key-1")).not.toBe(
+            fromPoster("tablet").slice(0, 16),
         );
-        expect(tabletCodeGood("key-1", t, NOW.getTime() + 11 * 60_000)).toBe(
-            false,
+        expect(tabletCode("org_1", "key-1", at)).not.toBe(
+            fromPoster(`t:${step}`).slice(0, 10),
+        );
+        // Another business with the same poster key gets other codes.
+        expect(tabletCode("org_2", "key-1", at)).not.toBe(
+            tabletCode("org_1", "key-1", at),
+        );
+        // A new poster key retires the old tablet link.
+        expect(tabletKeyOf("org_1", "key-2")).not.toBe(
+            tabletKeyOf("org_1", "key-1"),
         );
     });
 });

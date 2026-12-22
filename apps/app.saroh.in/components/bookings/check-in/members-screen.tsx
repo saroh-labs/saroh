@@ -4,6 +4,7 @@ import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
 import { SwitchRow } from "@saroh/ui/check-row";
 import { RadioCards } from "@saroh/ui/choice-group";
+import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
 import { copyText } from "@saroh/ui/copy-button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Input } from "@saroh/ui/input";
@@ -11,6 +12,7 @@ import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
+import { RefreshCw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
@@ -18,6 +20,7 @@ import { failed } from "@/lib/api/run-action";
 import type { CheckInLook, CheckInRules } from "@/lib/check-in/types";
 import {
     useCheckInSettings,
+    useNewPoster,
     useSaveCheckIn,
 } from "@/lib/check-in/use-check-in";
 import { LOOK_LIMITS, RECOMMENDED_LOOK } from "@/lib/check-in/words";
@@ -71,6 +74,8 @@ const SCAN_ROWS: readonly {
 export function CheckInMembersScreen() {
     const query = useCheckInSettings();
     const save = useSaveCheckIn();
+    const renew = useNewPoster();
+    const [renewing, setRenewing] = useState(false);
     const [tab, setTab] = useState<"poster" | "scan">("poster");
     const [look, setLook] = useState<CheckInLook | null>(null);
     const ids = useId();
@@ -466,6 +471,37 @@ export function CheckInMembersScreen() {
                             </Button>
                         </>
                     )}
+                    <Button
+                        variant="ghost"
+                        disabled={!canEdit}
+                        onClick={() => setRenewing(true)}
+                    >
+                        Print a new poster
+                    </Button>
+                    <ConfirmDialog
+                        open={renewing}
+                        onOpenChange={setRenewing}
+                        icon={RefreshCw}
+                        title="Print a new poster?"
+                        description="Every poster printed before this stops working: scanning one says it's an old poster. The tablet link changes too. This can't be undone, so print the new poster and put it up straight away."
+                        confirmLabel="Make a new poster"
+                        keepLabel="Keep the current poster"
+                        onConfirm={async () => {
+                            const res = await renew.mutateAsync(null);
+                            if (res === undefined || failed(res)) {
+                                return {
+                                    ok: false,
+                                    error:
+                                        res && "error" in res
+                                            ? String(res.error)
+                                            : SAVE_FAILED,
+                                };
+                            }
+                            showSuccess(
+                                "New poster made. Print it now: the old ones no longer work.",
+                            );
+                        }}
+                    />
                     <p
                         data-ph-unmask=""
                         className="w-full text-sm text-muted-foreground"

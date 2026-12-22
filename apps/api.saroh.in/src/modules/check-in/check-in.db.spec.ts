@@ -12,7 +12,7 @@ import { prisma } from "@saroh/database";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { BookingsService } from "../bookings/bookings.service";
 import { CheckInService } from "./check-in.service";
-import { scan } from "./scan";
+import { scan, wayOf } from "./scan";
 
 const checkIn = new CheckInService(new BookingsService());
 const tag = `${process.pid}-${Date.now()}`;
@@ -128,6 +128,20 @@ describe("settings", () => {
             checkIn.updateSettings(staff, { windowBefore: 60 }),
         ).rejects.toBeInstanceOf(ForbiddenException);
         await checkIn.updateSettings(owner, { windowBefore: 60 });
+    });
+
+    it("Print a new poster: owner only, old posters and the tablet link stop working (review M2)", async () => {
+        const before = await checkIn.settings(owner);
+        await expect(checkIn.newPoster(staff)).rejects.toBeInstanceOf(
+            ForbiddenException,
+        );
+        const after = await checkIn.newPoster(owner);
+        expect(after.posterKey).not.toBe(before.posterKey);
+        expect(after.tabletKey).not.toBe(before.tabletKey);
+        const s = { ...after, organizationId: orgId };
+        expect(wayOf(s, { k: before.posterKey }, Date.now())).toBe("old");
+        expect(wayOf(s, { k: after.posterKey }, Date.now())).toBe("QR");
+        key = after.posterKey;
     });
 
     it("refuses the last way off", async () => {

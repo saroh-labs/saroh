@@ -7,7 +7,13 @@ import { contactsKeys } from "@/lib/contacts/queries";
 import { useOrgId } from "@/lib/query/org";
 import { useActionMutation } from "@/lib/query/use-action-mutation";
 
-import { checkInPerson, markPresent, saveCheckIn, undoVisit } from "./actions";
+import {
+    checkInPerson,
+    markPresent,
+    newPoster,
+    saveCheckIn,
+    undoVisit,
+} from "./actions";
 import {
     checkInKeys,
     checkInSettingsRead,
@@ -49,6 +55,13 @@ export function useContactVisits(contactId: string, all: boolean) {
 export function useSaveCheckIn() {
     const orgId = useOrgId();
     return useActionMutation(saveCheckIn, {
+        invalidates: [checkInKeys(orgId)],
+    });
+}
+
+export function useNewPoster() {
+    const orgId = useOrgId();
+    return useActionMutation(newPoster, {
         invalidates: [checkInKeys(orgId)],
     });
 }

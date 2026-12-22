@@ -25,7 +25,9 @@ import {
     applyChange,
     ensureSettings,
     loadRules,
+    newPosterKey,
     RECOMMENDED,
+    settingsOf,
     tabletKeyOf,
 } from "./check-in-settings";
 import type { CheckInToday, VisitsOfContact } from "./check-in-views";
@@ -111,13 +113,28 @@ export class CheckInService {
         });
     }
 
+    /**
+     * "Print a new poster": a new key, so every poster printed before it
+     * shows the old-poster page, and the tablet's link changes with it.
+     * There is no undo: the old key is gone.
+     */
+    async newPoster(ctx: OrganizationContext): Promise<CheckInSettingsView> {
+        requireBookingPower(ctx, "service:write", SETTINGS_REFUSAL);
+        await ensureSettings(prisma, ctx.organizationId);
+        const row = await prisma.checkInSettings.update({
+            where: { organizationId: ctx.organizationId },
+            data: { posterKey: newPosterKey() },
+        });
+        return this.view(ctx, settingsOf(row));
+    }
+
     private view(
         ctx: OrganizationContext,
         s: CheckInSettingsValue,
     ): CheckInSettingsView {
         return {
             ...s,
-            tabletKey: tabletKeyOf(s.posterKey),
+            tabletKey: tabletKeyOf(ctx.organizationId, s.posterKey),
             canEdit: allows(ctx, "service:write"),
         };
     }

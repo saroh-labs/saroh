@@ -2,6 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import type { CheckInSettings, Prisma } from "@saroh/database";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { siteCodeSecret } from "../site-accounts/site-secrets";
 import type { CheckInLook } from "./check-in-look";
 import { lookOf } from "./check-in-look";
 
@@ -166,16 +167,34 @@ function hmac(key: string, what: string): string {
     return createHmac("sha256", key).update(what).digest("base64url");
 }
 
-/** The tablet page's own key, made from the poster's. */
-export function tabletKeyOf(posterKey: string): string {
-    return hmac(posterKey, "tablet").slice(0, 16);
+/*
+ * The tablet's secret is keyed by a server secret (the one signed booking
+ * links use), never by the poster's key alone: that key is printed in the
+ * poster's QR, so anyone with a photo of it could make the tablet's codes
+ * (review M2). The poster's key is the nonce: "Print a new poster" retires
+ * the tablet's link and codes with it.
+ */
+function tabletSecret(organizationId: string, posterKey: string): string {
+    return hmac(
+        siteCodeSecret(),
+        `check-in-tablet:${organizationId}:${posterKey}`,
+    );
 }
 
-export function tabletCode(posterKey: string, now: number): string {
-    return hmac(posterKey, `t:${Math.floor(now / TABLET_STEP_MS)}`).slice(
-        0,
-        10,
-    );
+/** The tablet page's own key (never printed). */
+export function tabletKeyOf(organizationId: string, posterKey: string): string {
+    return hmac(tabletSecret(organizationId, posterKey), "tablet").slice(0, 16);
+}
+
+export function tabletCode(
+    organizationId: string,
+    posterKey: string,
+    now: number,
+): string {
+    return hmac(
+        tabletSecret(organizationId, posterKey),
+        `t:${Math.floor(now / TABLET_STEP_MS)}`,
+    ).slice(0, 10);
 }
 
 /** Milliseconds until the tablet's code changes. */
@@ -190,12 +209,14 @@ export function sameSecret(a: string, b: string): boolean {
 }
 
 export function tabletCodeGood(
+    organizationId: string,
     posterKey: string,
     code: string,
     now: number,
 ): boolean {
     for (let i = 0; i < TABLET_GOOD_FOR_STEPS; i++) {
-        if (sameSecret(tabletCode(posterKey, now - i * TABLET_STEP_MS), code)) {
+        const at = now - i * TABLET_STEP_MS;
+        if (sameSecret(tabletCode(organizationId, posterKey, at), code)) {
             return true;
         }
     }

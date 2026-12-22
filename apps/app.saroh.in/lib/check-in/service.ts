@@ -57,6 +57,16 @@ export function saveCheckInSettings(
     );
 }
 
+/** "Print a new poster": a new key; posters printed before stop working. */
+export function newCheckInPoster(): Promise<CrmResult<CheckInSettingsView>> {
+    return mutate<CheckInSettingsView>(
+        "/check-in/settings/new-poster",
+        "POST",
+        {},
+        "Couldn't make a new poster. Try again.",
+    );
+}
+
 export function markBooking(
     bookingId: string,
     outcome: "ATTENDED" | "NO_SHOW" | null,
