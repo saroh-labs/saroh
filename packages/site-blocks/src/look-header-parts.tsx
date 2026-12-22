@@ -134,6 +134,10 @@ export function LookNavRow({
     const items = useShownInPageItems(all);
     if (items.length === 0) return null;
     const style = NAV[look];
+    // Kept apart, space first, so the class sorter cannot glue it to the
+    // look's last class: run together, Live's current-page text colour was
+    // lost and the page you are on read fg on fg (22 Dec review).
+    const bigRule = big ? " !text-[16px] !font-medium" : "";
     return (
         <div
             className={`hidden min-w-0 min-[700px]:flex ${look === "quiet" || start ? "min-[700px]:justify-start" : "min-[700px]:justify-center"}`}
@@ -149,7 +153,7 @@ export function LookNavRow({
                         aria-current={
                             isCurrent(item.href, current) ? "page" : undefined
                         }
-                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link}${big ? "!text-[16px] !font-medium" : ""} ${LOOK_RING} ${LOOK_EASE}`}
+                        className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap ${style.link}${bigRule} ${LOOK_RING} ${LOOK_EASE}`}
                     >
                         {item.label}
                     </Link>
