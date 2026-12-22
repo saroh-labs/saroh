@@ -41,7 +41,7 @@ export function usePreparedInvite(
         taken.current = draftId;
         const url = new URL(window.location.href);
         url.searchParams.delete(INVITE_PARAM);
-        window.history.replaceState(window.history.state, "", url);
+        window.history.replaceState(null, "", url);
         void readPreparedInvite(draftId, orgId)
             .catch(() => null)
             .then((found) => {

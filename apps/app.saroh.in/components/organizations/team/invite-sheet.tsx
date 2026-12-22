@@ -214,7 +214,7 @@ export function InviteSheet({
 
     // What the chosen role can do, by the permission list's own names.
     const can = prepared
-        ? extraLabels([...book.grantsOf(role)], book.catalogue)
+        ? extraLabels(Array.from(book.grantsOf(role)), book.catalogue)
         : [];
 
     const errorText =

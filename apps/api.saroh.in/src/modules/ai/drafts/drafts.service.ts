@@ -855,7 +855,9 @@ export class DraftsService {
         );
         const label =
             role?.label ??
-            BUILT_IN_LABEL[invitation.role as keyof typeof BUILT_IN_LABEL] ??
+            (BUILT_IN_LABEL as Record<string, string | undefined>)[
+                invitation.role
+            ] ??
             invitation.role;
         const words = `Invited ${invitation.email} as ${label}. ${body.emailed ? "The email was sent." : "The email was not sent."}`;
         const outcome = outcomeOf({
@@ -923,7 +925,7 @@ export class DraftsService {
                 select: { clientName: true },
             }),
         );
-        const name = seen?.clientName?.trim();
+        const name = seen?.clientName.trim();
         return name && name !== "AI app" ? name : null;
     }
 

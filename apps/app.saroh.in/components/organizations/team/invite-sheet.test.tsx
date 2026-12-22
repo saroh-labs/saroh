@@ -125,7 +125,7 @@ describe("Team's invite sheet from an AI app's invite", () => {
     it("starts filled in, says who prepared it and what the role can do", () => {
         act(() => root.render(<Sheet prepared={PREPARED} />));
         expect(emailInput()?.value).toBe("priya@example.com");
-        const text = document.body.textContent ?? "";
+        const text = document.body.textContent;
         expect(text).toContain("Claude prepared this invite. Check it, then send.");
         expect(text).toContain("Member can: See orders.");
     });
@@ -157,6 +157,7 @@ describe("Team's invite sheet from an AI app's invite", () => {
             form?.dispatchEvent(
                 new Event("submit", { bubbles: true, cancelable: true }),
             );
+            await Promise.resolve();
         });
         expect(actions.inviteMember).toHaveBeenCalledWith(
             { email: "priya@example.com", role: "MEMBER" },
@@ -182,7 +183,10 @@ describe("usePreparedInvite", () => {
             appName: "Claude",
         });
         const open = vi.fn();
-        await act(async () => root.render(<Probe open={open} />));
+        await act(async () => {
+            root.render(<Probe open={open} />);
+            await Promise.resolve();
+        });
         expect(actions.readPreparedInvite).toHaveBeenCalledTimes(1);
         expect(actions.readPreparedInvite).toHaveBeenCalledWith("d1", "org1");
         expect(window.location.search).toBe("");
@@ -197,7 +201,10 @@ describe("usePreparedInvite", () => {
         search = new URLSearchParams("invite=gone");
         actions.readPreparedInvite.mockResolvedValue(null);
         const open = vi.fn();
-        await act(async () => root.render(<Probe open={open} />));
+        await act(async () => {
+            root.render(<Probe open={open} />);
+            await Promise.resolve();
+        });
         expect(toast.showInfo).toHaveBeenCalledWith(NOT_WAITING);
         expect(open).toHaveBeenCalled();
         expect(host.querySelector("p")?.dataset.email).toBe("");
