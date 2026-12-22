@@ -247,6 +247,8 @@ export {
     gymTemplateV1,
 } from "./templates/gym";
 // The five gym looks' templates (DEC-317).
+export { GYM_LOOK_PHOTOS } from "./templates/gym-look-photos";
+export type { GymLookPhoto, GymLookPhotos } from "./templates/gym-look-photos";
 export {
     GYM_LOOK_GALLERY_SAMPLES,
     GYM_LOOK_TEMPLATES,

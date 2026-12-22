@@ -14,6 +14,7 @@ import {
     templatesForNewSites,
 } from "../registry";
 import { tradeOf } from "../suggest";
+import { GYM_LOOK_PHOTOS } from "./gym-look-photos";
 import { GYM_LOOK_GALLERY_SAMPLES, GYM_LOOK_TEMPLATES } from "./gym-looks";
 
 const EVERYTHING: TemplateContext = {
@@ -132,4 +133,55 @@ describe("the five gym templates (DEC-317)", () => {
             expect(text).toContain("A placeholder.");
         },
     );
+
+    it.each(GYM_LOOK_IDS)(
+        "%s fills every photo slot with a credited Unsplash photo, brief kept",
+        (id) => {
+            const template = getTemplate(id);
+            if (!template) throw new Error(id);
+            const home = instantiateTemplate(template, EVERYTHING).pages.find(
+                (p) => p.isHome,
+            );
+            const content = (type: string) =>
+                home?.sections.find((s) => s.type === type)?.content as {
+                    image?: { src: string };
+                    imageBrief?: string;
+                    images?: { src: string }[];
+                    people?: { image?: { src: string } }[];
+                };
+            const person = content("person");
+            const srcs = [
+                content("hero").image?.src,
+                person.image?.src,
+                ...(person.people ?? []).map((p) => p.image?.src),
+                ...(content("gallery").images ?? []).map((i) => i.src),
+                content("cta").image?.src,
+            ].filter(Boolean);
+            const photos = GYM_LOOK_PHOTOS[id];
+            expect(srcs).toHaveLength(
+                (photos.hero ? 1 : 0) + 4 + photos.room.length + 1,
+            );
+            for (const src of srcs) {
+                expect(src).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
+            }
+            expect(content("cta").imageBrief).toBeTruthy();
+            expect(content("gallery").imageBrief).toBeTruthy();
+        },
+    );
+
+    it("uses no photo twice, and credits every photographer", () => {
+        const all = Object.values(GYM_LOOK_PHOTOS).flatMap((p) => [
+            ...(p.hero ? [p.hero] : []),
+            ...p.coaches,
+            ...p.room,
+            p.closing,
+        ]);
+        expect(new Set(all.map((p) => p.url)).size).toBe(all.length);
+        for (const p of all) {
+            expect(p.alt.length).toBeGreaterThan(20);
+            expect(p.creditName).toBeTruthy();
+            expect(p.creditUrl).toMatch(/^https:\/\/unsplash\.com\/@/);
+            expect(p.page).toMatch(/^https:\/\/unsplash\.com\/photos\//);
+        }
+    });
 });

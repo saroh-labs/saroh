@@ -7,6 +7,8 @@ import type {
     TemplateSection,
     TemplateStyle,
 } from "../manifest";
+import type { GymLookPhoto } from "./gym-look-photos";
+import { GYM_LOOK_PHOTOS } from "./gym-look-photos";
 import { starterBooks, starterLine, starterServiceIds } from "./starter-v4";
 
 /**
@@ -24,8 +26,9 @@ import { starterBooks, starterLine, starterServiceIds } from "./starter-v4";
  * answers to its questions) starts as a placeholder that says what to
  * write, so nothing invented reaches a live site (KTD-6); the boards'
  * sample words are drawn only in the gallery (`GYM_LOOK_GALLERY_SAMPLES`).
- * The photos are briefs: the editor shows what each slot should hold, a
- * live site draws nothing until the owner adds a picture (DEC-295).
+ * Every photo slot starts with a free-licence Unsplash photo
+ * (`gym-look-photos.ts`, credited there), its brief kept beside it as the
+ * editor's hint for the owner's own picture.
  *
  * Parts that read a module appear only while it is on: classes and the
  * timetable with Appointments, memberships with Payments, packs with Class
@@ -92,8 +95,16 @@ interface GymLookSpec {
     style: TemplateStyle;
 }
 
+/** A template photo as a block's image. */
+const image = (p: GymLookPhoto) => ({
+    src: p.url,
+    alt: p.alt,
+    width: p.width,
+    height: p.height,
+});
+
 /** The coaches, as placeholders the owner writes over (never invented). */
-function coaches(brief: string) {
+function coaches(brief: string, photos: readonly GymLookPhoto[]) {
     const people = [
         {
             name: "Your head coach",
@@ -115,7 +126,11 @@ function coaches(brief: string) {
             role: "What they coach",
             bio: "A placeholder. If you coach alone, keep only the first and make it you.",
         },
-    ].map((p) => ({ ...p, imageBrief: brief }));
+    ].map((p, i) => ({
+        ...p,
+        image: image(photos[i]),
+        imageBrief: brief,
+    }));
     const [first, ...rest] = people;
     return { ...first, people: rest };
 }
@@ -166,6 +181,7 @@ const QUOTES = [
 /** The Home page, top to bottom in the boards' order. */
 function home(spec: GymLookSpec): TemplatePage {
     const { words } = spec;
+    const photos = GYM_LOOK_PHOTOS[spec.id];
     const sections: TemplateSection[] = [
         {
             type: "hero",
@@ -187,7 +203,12 @@ function home(spec: GymLookSpec): TemplatePage {
                         : {}),
                     ...(spec.hero === "answer"
                         ? { panel: { kind: "today" }, answerRow: true }
-                        : { imageBrief: words.hero.brief }),
+                        : {
+                              ...(photos.hero
+                                  ? { image: image(photos.hero) }
+                                  : {}),
+                              imageBrief: words.hero.brief,
+                          }),
                 };
             },
         },
@@ -287,7 +308,7 @@ function home(spec: GymLookSpec): TemplatePage {
                 anchor: "coaches",
                 navLabel: "Coaches",
                 title: words.coaches,
-                ...coaches(words.briefs.coach),
+                ...coaches(words.briefs.coach, photos.coaches),
             },
         },
         {
@@ -305,7 +326,7 @@ function home(spec: GymLookSpec): TemplatePage {
             content: {
                 variant: "lookbook",
                 title: words.room,
-                images: [],
+                images: photos.room.map(image),
                 imageBrief: words.briefs.room,
             },
         },
@@ -364,6 +385,7 @@ function home(spec: GymLookSpec): TemplatePage {
                     label: go.label,
                     action: { kind: "url", href: go.href },
                     style: "primary",
+                    image: image(photos.closing),
                     imageBrief: words.briefs.closing,
                 };
             },
