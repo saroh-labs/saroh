@@ -189,17 +189,20 @@ describe("hidden modules (DEC-068)", () => {
     const flagsOn = { isEnabled: jest.fn().mockResolvedValue(true) };
     const flagsOff = { isEnabled: jest.fn().mockResolvedValue(false) };
 
-    // Automations until it has a screen; class packs on no plan (DEC-099).
-    it("hides Automations and class packs, and nothing else", () => {
+    // Automations until it has a screen. Class packs is offered again
+    // (DEC-320, which ends DEC-099's hiding).
+    it("hides Automations, and nothing else", () => {
         expect(MODULES.filter((m) => m.hidden).map((m) => m.key)).toEqual([
-            "CLASS_PACKS",
             "AUTOMATIONS",
         ]);
     });
 
-    it("reads class packs as not rolled out whatever its flag says (DEC-099)", async () => {
+    it("reads class packs by its rollout flag again (DEC-320)", async () => {
         await expect(
             moduleRolledOut(flagsOn, "CLASS_PACKS", "org_1"),
+        ).resolves.toBe(true);
+        await expect(
+            moduleRolledOut(flagsOff, "CLASS_PACKS", "org_1"),
         ).resolves.toBe(false);
     });
 

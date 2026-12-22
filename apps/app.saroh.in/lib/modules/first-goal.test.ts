@@ -309,13 +309,14 @@ describe("startWithGoal: a gym turns on what a gym needs (DEC-311)", () => {
         mod("COURSES", { dependencies: ["APPOINTMENTS"] }),
         mod("MESSAGES"),
     ];
-    // Class packs isn't offered on any plan yet (DEC-099), so the app skips
-    // it like any module Saroh hasn't released.
+    // Class packs is offered again (DEC-320), so a gym's setup turns it
+    // on with the rest, after the Bookings it needs.
     const BUNDLE_ON = [
         "CRM",
         "WEBSITE",
         "APPOINTMENTS",
         "PAYMENTS",
+        "CLASS_PACKS",
         "COMMERCE",
         "EMAILS",
     ];
@@ -388,7 +389,7 @@ describe("startWithGoal: a gym turns on what a gym needs (DEC-311)", () => {
         });
         expect(await startWithGoal(d, GOAL_LATER, "BUSINESS", "GYM")).toEqual({
             href: "/",
-            turnedOn: ["WEBSITE", "APPOINTMENTS"],
+            turnedOn: ["WEBSITE", "APPOINTMENTS", "CLASS_PACKS"],
         });
     });
 
@@ -413,7 +414,13 @@ describe("startWithGoal: a gym turns on what a gym needs (DEC-311)", () => {
         expect(await startWithGoal(d, "COMMERCE", "BUSINESS", "GYM")).toEqual({
             href: "/commerce/products/new",
             said: "Website and Payments didn't turn on. You can turn them on from Settings › Modules.",
-            turnedOn: ["CRM", "APPOINTMENTS", "COMMERCE", "EMAILS"],
+            turnedOn: [
+                "CRM",
+                "APPOINTMENTS",
+                "CLASS_PACKS",
+                "COMMERCE",
+                "EMAILS",
+            ],
         });
     });
 

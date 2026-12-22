@@ -159,6 +159,7 @@ const CASES = [
             "discard",
             "remove",
             "setChargeTiming",
+            "setSiteCard",
             "update",
             "archive",
             "restore",

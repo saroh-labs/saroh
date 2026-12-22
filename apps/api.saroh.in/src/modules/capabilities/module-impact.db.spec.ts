@@ -6,10 +6,9 @@
  *   pay-now hold still holding), not past, cancelled or lapsed ones, and
  *   none of another business's;
  * - Courses, on and needing it, goes with it and is named;
- * - Class packs isn't offered (DEC-099): a business that had it on keeps its
- *   setting and packs, but it is never named as going with Appointments nor
- *   there to ask about; its line still counts purchases with classes and
- *   time left, for when it is offered again;
+ * - Class packs is offered again (DEC-320): on and needing Appointments, it
+ *   goes with it and is named, and its line counts purchases with classes
+ *   and time left;
  * - a viewer without `booking:read` is told what stops without a number;
  * - a module Saroh hasn't rolled out is not there to ask about (DEC-057);
  * - the Commerce blocker still refuses, and still names its count.
@@ -202,13 +201,14 @@ beforeAll(async () => {
 });
 
 describe("module turn-off impact (F13)", () => {
-    it("Appointments names its 3 upcoming bookings, and Courses going with it, never Class packs (DEC-099)", async () => {
+    it("Appointments names its 3 upcoming bookings, and Courses and Class packs going with it (DEC-320)", async () => {
         const view = await lifecycle.impact(owner(studio), "APPOINTMENTS");
         expect(view.enabled).toBe(true);
-        // Class packs is on for this business, but isn't offered, so it
-        // isn't named (DEC-099, DEC-057).
-        expect(view.goesWith).toEqual(["COURSES"]);
-        expect(view.items.map((i) => i.moduleKey)).not.toContain("CLASS_PACKS");
+        expect([...view.goesWith].sort()).toEqual(["CLASS_PACKS", "COURSES"]);
+        expect(
+            view.items.find((i) => i.code === "CLASS_PACKS_CREDITS_LEFT")
+                ?.count,
+        ).toBe(1);
         const bookings = view.items.find(
             (i) => i.code === "APPOINTMENTS_UPCOMING_BOOKINGS",
         );
@@ -219,7 +219,7 @@ describe("module turn-off impact (F13)", () => {
         expect(view.blockers).toEqual([]);
     });
 
-    it("Class packs' line still counts purchases with classes and time left (data kept, DEC-099)", async () => {
+    it("Class packs' line counts purchases with classes and time left", async () => {
         const items = await readiness.deactivationImpact("CLASS_PACKS", {
             organizationId: studio,
             may: () => true,
@@ -264,17 +264,24 @@ describe("module turn-off impact (F13)", () => {
             ).rejects.toMatchObject({ status: 404 });
             // Nor is it named as going with Appointments.
             const view = await lifecycle.impact(owner(studio), "APPOINTMENTS");
-            expect(view.goesWith).toEqual([]);
+            expect(view.goesWith).toEqual(["CLASS_PACKS"]);
             expect(view.items.map((i) => i.moduleKey)).not.toContain("COURSES");
         } finally {
             await rollOut(["MODULE_COURSES"], true);
         }
     });
 
-    it("Class packs isn't there to ask about even with its flag on (DEC-099)", async () => {
-        await expect(
-            lifecycle.impact(owner(studio), "CLASS_PACKS"),
-        ).rejects.toMatchObject({ status: 404 });
+    it("Class packs is there to ask about with its flag on, and not with it off (DEC-320)", async () => {
+        const view = await lifecycle.impact(owner(studio), "CLASS_PACKS");
+        expect(view.enabled).toBe(true);
+        await rollOut(["MODULE_CLASS_PACKS"], false);
+        try {
+            await expect(
+                lifecycle.impact(owner(studio), "CLASS_PACKS"),
+            ).rejects.toMatchObject({ status: 404 });
+        } finally {
+            await rollOut(["MODULE_CLASS_PACKS"], true);
+        }
     });
 
     it("Commerce's open orders still block, and the confirm says how many", async () => {
