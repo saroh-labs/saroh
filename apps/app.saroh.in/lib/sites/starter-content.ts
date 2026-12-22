@@ -141,6 +141,14 @@ export const STARTER_FILL_LABEL = "Fill in my details";
 export const STARTER_FILL_HINT =
     "Your staff, address and town go in where the sample has its own. The rest stays a sample to replace.";
 
+/**
+ * Under the choice when switching template (DEC-216): on, the pages start
+ * as a new site's do, with the business's own details and placeholders
+ * where it has none, never the gallery's sample words (KTD-6).
+ */
+export const TEMPLATE_FILL_HINT =
+    "Your name, services and hours go in, and placeholders where Saroh has nothing yet, as on a new site. Off: the template's sample words, to replace.";
+
 /** Each kind of detail, as a sentence names it. */
 const FILLED_WORDS: Record<FilledKind, string> = {
     team: "staff",

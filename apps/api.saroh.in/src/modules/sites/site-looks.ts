@@ -3,6 +3,7 @@ import { prisma } from "@saroh/database";
 import type { SiteLookId } from "@saroh/templates";
 import {
     defaultLookForTemplate,
+    isGymLook,
     isLookOffered,
     LOOK_NOT_OFFERED,
     parseLook,
@@ -25,7 +26,8 @@ import type { SiteStyle } from "./site-style";
  *   clearing it back to Classic, are always accepted, so turning the flag off never locks an
  *   owner out of Website › Style;
  * - a new site starts in its template's look only while the flag is on
- *   ({@link newSiteLook}).
+ *   ({@link newSiteLook}), except a gym look's own template, which always
+ *   carries its look, and so does switching to one ({@link templateOwnLook}).
  *
  * The renderer needs no flag: it draws what the publication says, and a
  * publication only carries a look this API accepted.
@@ -124,13 +126,28 @@ function everyLookOffered(): boolean {
 }
 
 /**
- * The look a new site made from `templateId` starts in: its industry
- * default while `SITE_LOOKS` is on for the business, else none (Classic).
+ * The look a template always carries, flag or not: a gym look's own
+ * template (DEC-317, owner 22 Dec: the gym looks must be usable, so they
+ * carry their look without the `SITE_LOOKS` switch). Undefined for every
+ * other template, whose look stays behind the flag.
+ */
+export function templateOwnLook(templateId: string): SiteLookId | undefined {
+    const look = defaultLookForTemplate(templateId);
+    return isGymLook(look) ? look : undefined;
+}
+
+/**
+ * The look a new site made from `templateId` starts in: a gym look's
+ * template its own look always ({@link templateOwnLook}); any other its
+ * industry default while `SITE_LOOKS` is on for the business, else none
+ * (Classic).
  */
 export async function newSiteLook(
     organizationId: string,
     templateId: string,
 ): Promise<SiteLookId | undefined> {
+    const own = templateOwnLook(templateId);
+    if (own) return own;
     if (!(await looksRolloutOn(organizationId))) return undefined;
     const look = defaultLookForTemplate(templateId);
     // A hidden look is never a new site's (DEC-295): Quiet is the one offered.

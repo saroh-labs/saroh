@@ -156,10 +156,18 @@ export async function assertStyleChoicesAllowed(
     siteId: string,
     next: SiteStyle,
     now: Date = new Date(),
+    /**
+     * The template the site is switching to (DEC-216) and its colourway,
+     * in place of its recorded ones: a site switched to it is in it.
+     */
+    switchingTo?: { template: SiteTemplate; styleId: string | null },
 ): Promise<void> {
-    const site = await readSite(organizationId, siteId);
-    if (!site) return;
-    const template = recordedTemplate(site);
+    const found = await readSite(organizationId, siteId);
+    if (!found) return;
+    const site = switchingTo
+        ? { ...found, templateStyleId: switchingTo.styleId }
+        : found;
+    const template = switchingTo?.template ?? recordedTemplate(site);
     const stored = storedStyle(site.style);
     const parts = (lists: FreeStyles, liveLook?: SiteLookId) =>
         paidStyleParts(next, {

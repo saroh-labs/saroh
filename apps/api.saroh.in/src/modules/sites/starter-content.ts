@@ -35,7 +35,7 @@ import { lockSite } from "./live-pointer";
 import { sanitizeSectionContent } from "./sanitize";
 import { assertSiteInOrg } from "./site-access";
 import { newSectionKey, planTemplateStyle } from "./site-create";
-import { assertLookAllowed } from "./site-looks";
+import { assertLookAllowed, templateOwnLook } from "./site-looks";
 import type { SiteStyle } from "./site-style";
 import { defaultSiteStyle, parseSiteStyle } from "./site-style";
 import { assertStyleChoicesAllowed } from "./site-style-free";
@@ -245,7 +245,9 @@ export async function copyStarterContent(
     authorize(ctx, "site:update");
     authorize(ctx, "section:write");
     await assertSiteInOrg(ctx, siteId);
-    const look = lookOf(choice);
+    // A gym look's template carries its own look, flag or not (DEC-317).
+    const carried = chosen ? templateOwnLook(chosen.templateId) : undefined;
+    const look = carried ?? lookOf(choice);
     const template = chosen
         ? getTemplate(chosen.templateId)
         : lookShowcaseTemplate(look);
@@ -267,9 +269,21 @@ export async function copyStarterContent(
         : undefined;
     const kept = withLook(current?.style, look);
     const style = colourway ? withColourway(kept, colourway.value) : kept;
-    await assertSiteLookOffered(ctx.organizationId, siteId, style);
-    await assertLookAllowed(ctx.organizationId, siteId, style);
-    await assertStyleChoicesAllowed(ctx.organizationId, siteId, style);
+    // A switch's colours are the NEW template's colourway, checked against it.
+    await assertSiteLookOffered(
+        ctx.organizationId,
+        siteId,
+        style,
+        chosen ? template : undefined,
+    );
+    if (!carried) await assertLookAllowed(ctx.organizationId, siteId, style);
+    await assertStyleChoicesAllowed(
+        ctx.organizationId,
+        siteId,
+        style,
+        new Date(),
+        chosen ? { template, styleId: chosen.styleId ?? null } : undefined,
+    );
 
     return prisma.$transaction(async (tx) => {
         await lockSite(tx, siteId);
@@ -290,7 +304,10 @@ export async function copyStarterContent(
         const built = instantiateTemplate(template, context);
         // A look's board pages are its showcase's alone (DEC-182).
         const made = chosen ? built : withLookShowcase(look, built);
-        const copied = withGallerySamples(template.id, made);
+        // Switching template with "Fill in my details" starts as a new site
+        // does, on placeholders, never the gallery's sample words (KTD-6).
+        const copied =
+            chosen && fill ? made : withGallerySamples(template.id, made);
         const facts = fill
             ? await businessFacts(tx, ctx.organizationId, context.area)
             : null;
@@ -519,7 +536,7 @@ export async function copyStarterContent(
                     siteId,
                     template: template.id,
                     templateName: template.name,
-                    look: choice,
+                    look: look ?? "classic",
                     pagesReplaced: plan.replace.length,
                     pagesCreated: plan.create.length,
                     filled: [...filled],

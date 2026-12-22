@@ -15,8 +15,8 @@ import { PaidRefusal } from "@/components/sites/looks/paid-refusal";
 import type { StarterContentActions } from "@/components/sites/looks/starter-content-actions";
 import type { SitePage, Template } from "@/lib/sites/service";
 import {
-    STARTER_FILL_HINT,
     STARTER_FILL_LABEL,
+    TEMPLATE_FILL_HINT,
     templateConfirmText,
     templatePlanFor,
 } from "@/lib/sites/starter-content";
@@ -311,7 +311,7 @@ function TemplateConfirm({
                     onChange={setFill}
                     disabled={busy}
                     label={STARTER_FILL_LABEL}
-                    hint={STARTER_FILL_HINT}
+                    hint={TEMPLATE_FILL_HINT}
                 />
                 {colourway ? (
                     <Choice
