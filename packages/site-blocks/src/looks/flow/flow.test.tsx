@@ -57,7 +57,8 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
         // each with its next time from the week.
         expect(html).toContain("fl-strip");
         expect(html).toContain("Reformer pilates");
-        expect(html).toContain("Next: Today 6:00 pm");
+        // Drawn on the board's Monday at 6:05: the 6:30 is still to come.
+        expect(html).toContain("Next: Today 6:30 am");
         // The week: a row a session, Book to the booking page on it.
         // titled as the hour is, filtered by its discipline, its level in
         // the board's words after how long it runs.
@@ -84,7 +85,7 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Tue · Thu · Sat");
         expect(html).toMatch(/fl-one-end"><button[^>]*aria-expanded="false"/);
         // The next class to book, from the day's read.
-        expect(html).toContain("Next: Slow Flow, 6:00 pm · 9 places");
+        expect(html).toContain("Next: Sunrise Hatha, 6:30 am · 6 places");
         // The hours, neighbouring days said once, today marked.
         expect(html).toMatch(/aria-current="date"><span>Mon to Fri/);
     });

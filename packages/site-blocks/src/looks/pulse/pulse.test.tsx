@@ -63,6 +63,10 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen raised) and the pack.
         expect(html).toContain("Morning HIIT");
+        // The board's one line: the coach, then the batch's own words.
+        expect(html).toContain(
+            "With Kabir Shah. Five mornings, one crew. Same spot on the floor every day.",
+        );
         // The business's own pick (DEC-318), tagged in the board's words.
         expect(html).toContain("Most picked");
         expect(html).toContain("Bring a friend once a month");
@@ -87,9 +91,8 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
     });
 
     it("lays out batches, the pack, Visit and the closing as its board", () => {
-        // A batch: the time in two sizes, who it is with, both actions.
+        // A batch: the time in two sizes, both actions (its line is above).
         expect(html).toMatch(/pz-btime">6:30<small>am<\/small>/);
-        expect(html).toContain("With Kabir Shah · 45 min");
         expect(html.match(/>See dates</g)).toHaveLength(3);
         // The pack says what it is for, under one label.
         expect(html).toContain('<p class="lb">Class pack</p>');

@@ -140,6 +140,10 @@ ${overPhotoInk(h)}
                 background: var(--iw-ink);
                 color: var(--iw-lime);
             }
+            /* The board's phone header says the line without the town. */
+            ${h} [data-site-wordmark-town] {
+                display: none;
+            }
             @media (min-width: 1024px) {
                 ${h} > div {
                     padding: 18px 64px;
@@ -156,6 +160,9 @@ ${overPhotoInk(h)}
                     margin-top: 0;
                     font-size: 11px;
                     letter-spacing: 0.24em;
+                }
+                ${h} [data-site-wordmark-town] {
+                    display: inline;
                 }
                 ${h} nav {
                     gap: 32px;
@@ -421,6 +428,7 @@ ${stripRun("iw")}
 .iw-batches .iw-btop>span:last-child{font:700 14px/1 var(--site-font-body)}
 .iw-batches .iw-btime{font-size:104px}
 .iw-batches h3{font:800 24px/1.15 var(--site-font-body);text-transform:uppercase}
+.iw-batches .iw-bdesc{font-size:15px;margin-top:4px}
 .iw-batches .iw-bmeta{font-size:15px;margin-top:4px}
 .iw-batches .iw-bmeta span+span::before{content:" · "}
 .iw-batches .iw-one{font:600 14px/1 var(--site-font-body);align-self:center;min-height:44px;display:flex;align-items:center;background-color:transparent;border:0;color:inherit;cursor:pointer;padding:0}

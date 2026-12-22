@@ -163,6 +163,8 @@ export interface LookDisplay {
     wordmark: {
         split: boolean | "last";
         style: "display" | "spaced" | "italic";
+        /** The line ends on the business's town, where its address has one. */
+        town?: boolean;
     };
     /** The first class free's points as ticks (else numbered, Flow's board). */
     ticks: boolean;
@@ -412,7 +414,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             first: { desk: 200, phone: 96 },
             closing: { desk: 200, phone: 92 },
             numbers: { desk: 180, phone: 96 },
-            wordmark: { split: true, style: "display" },
+            wordmark: { split: true, style: "display", town: true },
             ticks: true,
             grounds: { band: "inverse", from: "even" },
             emphasis: "accent",
@@ -470,7 +472,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             first: { desk: 176, phone: 104 },
             closing: { desk: 216, phone: 84 },
             numbers: { desk: 200, phone: 104 },
-            wordmark: { split: true, style: "display" },
+            wordmark: { split: true, style: "display", town: true },
             ticks: true,
             grounds: { band: "inverse", from: "even" },
             emphasis: "outline",
@@ -528,7 +530,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             first: { desk: 72, phone: 44 },
             closing: { desk: 140, phone: 58 },
             numbers: { desk: 150, phone: 72 },
-            wordmark: { split: "last", style: "italic" },
+            wordmark: { split: "last", style: "italic", town: true },
             ticks: false,
             grounds: { band: "surface", from: "odd" },
             emphasis: "accent",
@@ -642,7 +644,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             first: { desk: 64, phone: 40 },
             closing: { desk: 152, phone: 64 },
             numbers: { desk: 168, phone: 72 },
-            wordmark: { split: true, style: "spaced" },
+            wordmark: { split: true, style: "spaced", town: true },
             ticks: true,
             grounds: { band: "surface", from: "even" },
             emphasis: "italic",

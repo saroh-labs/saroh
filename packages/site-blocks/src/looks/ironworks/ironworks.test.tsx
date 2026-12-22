@@ -290,3 +290,28 @@ describe("Ironworks' motion and contrast (DEC-317)", () => {
         expect(IRONWORKS_CSS).toContain("var(--iw-ink) 72%,transparent) 42%");
     });
 });
+
+describe("a signed-in sample member (a render's ?signed=1)", () => {
+    it("tags the class their membership pays for, in the look's words, and joins batches with it; a visitor sees neither", () => {
+        const render = templateRender("ironworks", "ironworks", "/");
+        const page = (signedIn: boolean) =>
+            renderToStaticMarkup(
+                <PageSections
+                    sections={render?.sections ?? []}
+                    fixtures={
+                        signedIn
+                            ? { ...render?.fixtures, member: render?.member }
+                            : render?.fixtures
+                    }
+                    look="ironworks"
+                />,
+            );
+        const member = page(true);
+        expect(member).toContain("Included in your membership");
+        expect(member).toContain("Join with my membership");
+        const visitor = page(false);
+        expect(visitor).not.toContain("Included in your membership");
+        expect(visitor).not.toContain("Join with my membership");
+        expect(visitor).toContain("Join this batch");
+    });
+});

@@ -266,3 +266,8 @@ export function weekCounts(
         filling: sessions.filter((s) => fills(s, placesFrom)).length,
     };
 }
+
+/** What pays for a class, as the house says it on its row. */
+export function paidWithWords(kind: "MEMBERSHIP" | "PACK"): string {
+    return kind === "PACK" ? "1 pack class" : "In your membership";
+}

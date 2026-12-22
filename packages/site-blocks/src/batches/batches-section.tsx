@@ -25,6 +25,7 @@ import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
+import { useSampleMember } from "../live/sample-member";
 import {
     IronworksBatchCards,
     IronworksBatchesHead,
@@ -194,7 +195,11 @@ export function BatchesSection({
     }, [given, siteId, fetchBatches]);
 
     const signIn = useSignInFirst(actions);
-    const [standing, setStanding] = useState<Standing>({ kind: "none" });
+    // A render's sample member, given: their standing without a read.
+    const member = useSampleMember();
+    const [standing, setStanding] = useState<Standing>(
+        member ? { kind: "ready", data: member.batches } : { kind: "none" },
+    );
     const [taking, setTaking] = useState(false);
     // Leave (DEC-315): asked once in place, then done.
     const [leaving, setLeaving] = useState<"ask" | "busy" | null>(null);
@@ -380,7 +385,7 @@ export function BatchesSection({
             : null;
     const membershipOf = (id: string) =>
         mine(id)?.pays.find((p) => p.kind === "MEMBERSHIP") ?? null;
-    const signedOut = !who;
+    const signedOut = !who && !member;
     const plan =
         !signedOut && standing.kind === "ready"
             ? signedInPlan(standing.data)
@@ -504,7 +509,7 @@ export function BatchesSection({
                                 {b.full
                                     ? "Join the waitlist"
                                     : included
-                                      ? "Join with my membership"
+                                      ? words.joinIncluded
                                       : signedOut && actions
                                         ? "Sign in to join"
                                         : "Join this batch"}

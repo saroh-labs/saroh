@@ -31,6 +31,8 @@ export interface LookHeaderProps {
     menu: ReactNode;
     basePath: string;
     words?: ChromeWords;
+    /** The business's town, where the look's board sets it by the name. */
+    town?: string | null;
 }
 
 /**

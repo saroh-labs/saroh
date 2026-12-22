@@ -323,6 +323,11 @@ export function IronworksBatchCards({
                         <span className={cx(kit, "d iw-btime")}>{c.time}</span>
                         <div>
                             <h3>{c.name}</h3>
+                            {said(c.batch.description) ? (
+                                <p className={cx(kit, "mk iw-bdesc")}>
+                                    {c.batch.description}
+                                </p>
+                            ) : null}
                             <p className={cx(kit, "mk iw-bmeta")}>
                                 {c.meta.map((m) => (
                                     <span key={m}>{m}</span>

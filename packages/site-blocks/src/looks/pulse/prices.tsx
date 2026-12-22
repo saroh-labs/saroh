@@ -31,14 +31,24 @@ export function PulseBatchCards({ cards }: { cards: readonly IwBatchCard[] }) {
                             <Time t={t} ap={ap} className="pz-btime" />
                             <h3>{c.name}</h3>
                             <p className="pz-bmeta">
-                                {[
-                                    c.batch.staffName
-                                        ? `With ${c.batch.staffName}`
-                                        : null,
-                                    `${c.batch.durationMinutes} min`,
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
+                                {said(c.batch.description)
+                                    ? // The board's one line: who, then the batch's own words.
+                                      [
+                                          c.batch.staffName
+                                              ? `With ${c.batch.staffName}.`
+                                              : null,
+                                          c.batch.description,
+                                      ]
+                                          .filter(Boolean)
+                                          .join(" ")
+                                    : [
+                                          c.batch.staffName
+                                              ? `With ${c.batch.staffName}`
+                                              : null,
+                                          `${c.batch.durationMinutes} min`,
+                                      ]
+                                          .filter(Boolean)
+                                          .join(" · ")}
                             </p>
                             <div className="pz-bgo">
                                 {c.join}

@@ -23,6 +23,9 @@ function batchDays(days: readonly number[]): string {
  */
 export const IRON_WORDS: LookWords = {
     ...WORDS,
+    // A member's class, as the board tags it.
+    paidWith: (kind) =>
+        kind === "PACK" ? "1 pack class" : "Included in your membership",
     days: batchDays,
     // The map's pin names the mark alone: "Ironworks".
     mapName: (name) => name.trim().split(/\s+/)[0] ?? name,

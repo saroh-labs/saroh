@@ -15,7 +15,7 @@ import { LookActionLink, LookNavRow } from "./look-header-parts";
 import type { LookMenuFacts } from "./look-menu";
 import { LookMenu } from "./look-menu";
 import { LOOK_RING } from "./look-ring";
-import { Wordmark } from "./look-wordmark";
+import { Wordmark, wordmarkTown } from "./look-wordmark";
 import { LOOK_CHROME } from "./looks/chrome";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
@@ -250,6 +250,8 @@ export function LookHeader({
         words?.visitUs,
     );
     const facts = lookMenuFacts(contact);
+    // The town after the name's line, where the look's board has it.
+    const town = wordmarkTown(dress, contact);
     const menu = (
         <LookMenu
             look={look}
@@ -264,6 +266,7 @@ export function LookHeader({
             desk={minimal}
             words={words}
             dress={dress}
+            town={town}
         />
     );
     const nameLink = (
@@ -287,7 +290,7 @@ export function LookHeader({
                 />
             ) : null}
             <span className="truncate">
-                <Wordmark name={name} dress={dress} />
+                <Wordmark name={name} dress={dress} town={town} />
             </span>
         </Link>
     );
@@ -306,6 +309,7 @@ export function LookHeader({
                 menu={menu}
                 basePath={basePath}
                 words={words}
+                town={town}
             />
         );
     }

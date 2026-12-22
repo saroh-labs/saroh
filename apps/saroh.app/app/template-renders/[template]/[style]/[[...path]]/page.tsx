@@ -120,7 +120,13 @@ export default async function TemplateRenderPage({
                     plans={render.plans}
                     packs={render.packs}
                     productGrids={render.productGrids}
-                    fixtures={render.fixtures}
+                    // Signed in, the sample's member: what a membership
+                    // pays for, as the boards draw it.
+                    fixtures={
+                        signedIn && render.member
+                            ? { ...render.fixtures, member: render.member }
+                            : render.fixtures
+                    }
                     frontDoor={render.frontDoor}
                     reach={render.reach}
                     look={look}

@@ -124,17 +124,36 @@ function withoutPin(part: string): string {
 }
 
 /**
+ * What an Indian address ends on after its town: the country, or a state
+ * or territory that is not itself a town ("Gurugram, Haryana 122003").
+ * Delhi, Chandigarh and Puducherry are towns too, so they stay.
+ */
+const AFTER_TOWN = new Set(
+    `india|andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|jammu and kashmir|ladakh`.split(
+        "|",
+    ),
+);
+
+/**
  * The town in a one-line or several-line address: its last part that is
- * not a pin code, without a trailing pin ("Bandra West, Mumbai 400050" →
- * "Mumbai"). Null when there is none.
+ * not a pin code, a state or the country, without a trailing pin ("Bandra
+ * West, Mumbai 400050" → "Mumbai"; "Sector 44, Gurugram, Haryana 122003" →
+ * "Gurugram"). Null when there is none.
  */
 export function townOf(address: string | null | undefined): string | null {
     if (!address) return null;
     const parts = address
         .split(/[\n,]/)
-        .map((p) => withoutPin(p).trim())
+        // A sentence's full stop is not the town's.
+        .map((p) => withoutPin(p.replace(/\.\s*$/, "")).trim())
         .filter((p) => p !== "");
-    return parts.length > 1 ? parts[parts.length - 1] : null;
+    while (
+        parts.length > 2 &&
+        AFTER_TOWN.has((parts.at(-1) ?? "").toLowerCase())
+    ) {
+        parts.pop();
+    }
+    return parts.length > 1 ? (parts.at(-1) ?? null) : null;
 }
 
 function hash(text: string): string {

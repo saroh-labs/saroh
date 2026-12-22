@@ -20,6 +20,7 @@ import {
 import { showsCount } from "../live/live-state";
 import { refreshLiveRead, useLiveRead } from "../live/use-live-read";
 import { said } from "./ironworks/parts";
+import { useKit } from "./kit-scope";
 import { clock12 } from "./words";
 
 /**
@@ -112,9 +113,10 @@ export function useWeekView({
         0,
         days.findIndex((d) => week.sessions.some((s) => s.date === d)),
     );
+    const kit = useKit();
     const [day, setDay] = useState(firstWithClass);
     const [only, setOnly] = useState<string | null>(null);
-    const paidWith = usePaidWith(credit, week.sessions);
+    const paidWith = usePaidWith(credit, week.sessions, kit.words.paidWith);
     // The chips are the disciplines where a class names one (DEC-318),
     // else the classes' own names.
     const disciplines = disciplinesOf(week.sessions);

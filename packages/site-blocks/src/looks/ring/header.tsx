@@ -29,6 +29,7 @@ export function RingHeader({
     account,
     menu,
     basePath,
+    town,
 }: LookHeaderProps) {
     const current = useCurrentPath();
     const items = useShownInPageItems(all);
@@ -62,7 +63,12 @@ export function RingHeader({
                     {rest.length > 0 ? (
                         <>
                             <br />
-                            <span className="rg-hd-tag">{rest.join(" ")}</span>
+                            <span className="rg-hd-tag">
+                                {rest.join(" ")}
+                                {town ? (
+                                    <span data-site-wordmark-town="">{` · ${town}`}</span>
+                                ) : null}
+                            </span>
                         </>
                     ) : null}
                 </span>

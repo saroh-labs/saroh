@@ -365,21 +365,31 @@ describe("templateRender", () => {
         ).toBe(FIXTURE_DAY);
         for (const t of galleryTemplates()) {
             const render = templateRender(t.id, undefined, "/");
-            expect(render?.fixtures.now).toBe(FIXTURE_NOW);
+            // The gym looks are drawn on their boards' own morning, a
+            // Monday the 21st (DEC-317); every other sample at the one.
+            const at = new Date(render?.fixtures.now ?? "");
+            const day = new Intl.DateTimeFormat("en-CA", {
+                timeZone: FIXTURE_TIME_ZONE,
+            }).format(at);
+            if (isGymLook(t.id)) {
+                expect(day, t.id).toBe("2026-12-21");
+            } else {
+                expect(render?.fixtures.now, t.id).toBe(FIXTURE_NOW);
+            }
             const { visit, today } = render?.fixtures ?? {};
             // Every sample with hours is open then, so the open line and
             // Open today never disagree.
             for (const hours of [visit?.hours, today?.hours]) {
                 if (!hours) continue;
                 expect(
-                    openState(hours, now, FIXTURE_TIME_ZONE)?.open,
+                    openState(hours, at, FIXTURE_TIME_ZONE)?.open,
                     t.id,
                 ).toBe(true);
             }
-            if (today) expect(today.date, t.id).toBe(FIXTURE_DAY);
+            if (today) expect(today.date, t.id).toBe(day);
             // A timetable's seven days start today, as the live read's do.
             const timetable = render?.fixtures.timetable;
-            if (timetable) expect(timetable.days[0], t.id).toBe(FIXTURE_DAY);
+            if (timetable) expect(timetable.days[0], t.id).toBe(day);
         }
     });
 

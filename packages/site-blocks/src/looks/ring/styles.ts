@@ -275,6 +275,7 @@ const RULES = `
 .rg-batches .rg-btop>span:last-child{font:700 14px/1 ${BODY}}
 .rg-batches .rg-btime{font-size:100px}
 .rg-batches h3{font:800 23px/1.15 ${BODY};text-transform:uppercase}
+.rg-batches .rg-bdesc{font-size:15px;margin-top:4px}
 .rg-batches .rg-bmeta{font-size:15px;margin-top:18px;display:flex;flex-direction:column;gap:6px;color:inherit}
 .rg-batches .rg-bmeta span{display:flex;gap:8px;align-items:center}
 .rg-batches .rg-bmeta span::before{content:'';width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
@@ -656,6 +657,7 @@ body:has([data-site-first-hero]) .rg.rg-hd{background:linear-gradient(180deg,col
 .rg-hd .rg-hd-name img{height:30px}
 .rg-hd .rg-hd-name .d{font-size:24px;line-height:.9}
 .rg-hd .rg-hd-tag{font-size:13px;letter-spacing:.12em}
+.rg-hd [data-site-wordmark-town]{display:none}
 .rg-hd .rg-hd-nav,.rg-hd [data-site-header-action]{display:none}
 .rg-hd .rg-hd-go{gap:4px}
 .rg-hd .rg-hd-acct :is(button,a){padding:0 10px;font-size:14px}

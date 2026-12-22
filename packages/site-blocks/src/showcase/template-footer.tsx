@@ -53,7 +53,11 @@ export function TemplateFooter({
                 name={render.name}
                 contact={render.contact}
                 session={sessionOf(render, signedIn)}
-                now={render.contact ? new Date(FIXTURE_NOW) : undefined}
+                now={
+                    render.contact
+                        ? new Date(render.fixtures.now ?? FIXTURE_NOW)
+                        : undefined
+                }
             />
             {barLook && isGymLook(look) ? (
                 <StickyActions
@@ -61,7 +65,7 @@ export function TemplateFooter({
                     dress={look}
                     action={chromeAction(render.action, render.chrome)}
                     today={render.fixtures.today}
-                    now={new Date(FIXTURE_NOW)}
+                    now={new Date(render.fixtures.now ?? FIXTURE_NOW)}
                 />
             ) : null}
         </>

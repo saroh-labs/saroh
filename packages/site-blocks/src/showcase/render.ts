@@ -46,6 +46,7 @@ import type { ProductGridFeed } from "../blocks/product-grid";
 import type { PublicService } from "../blocks/service-words";
 import { mediaBaseOf } from "../lib/image-sizes";
 import type { PublicVisit } from "../lib/public-visit";
+import type { SampleMember } from "../live/sample-member";
 import type { ShopListingCard } from "../product/shop-listing";
 import type { BusinessReach } from "../reach-links";
 import { reachOf } from "../reach-links";
@@ -198,6 +199,11 @@ export interface TemplateRender {
     packs?: PacksFeed;
     productGrids: (ProductGridFeed | undefined)[];
     fixtures: SiteFixtures;
+    /**
+     * The sample's signed-in member, for a render asked to draw one
+     * (`fixtures.member`); absent from a business's own render.
+     */
+    member?: SampleMember;
 }
 
 /**
@@ -564,6 +570,7 @@ export function templateRender(
                   }
                 : undefined,
         ),
+        member: sampleDay?.member,
         fixtures: {
             services: ownServices.length > 0 ? ownServices : fixture?.services,
             visit: business
@@ -582,7 +589,7 @@ export function templateRender(
             today: sampleDay?.today,
             slots: sampleDay?.slots,
             // A fixed weekday morning, not the clock (`fixtures.ts`).
-            now: FIXTURE_NOW,
+            now: sampleDay?.now ?? FIXTURE_NOW,
         },
     };
 }

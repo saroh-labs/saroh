@@ -7,7 +7,7 @@ import { CookieChoicesButton } from "../../consent-banner";
 import { FooterSessionLinks } from "../../footer-session-links";
 import { phoneText } from "../../lib/phone";
 import { VISIT_US_ID } from "../../look-chrome";
-import { Wordmark } from "../../look-wordmark";
+import { Wordmark, wordmarkTown } from "../../look-wordmark";
 import { addressDirectionsHref, shownContact } from "../../site-footer-contact";
 import type { LookFooterProps } from "../chrome-types";
 import { cx, IRON, LOOK_KITS } from "../kit";
@@ -64,7 +64,11 @@ export function ColumnsFooter({
                     {lead ?? (
                         <>
                             <p className="d" data-site-footer-name="">
-                                <Wordmark name={name} dress={dress} />
+                                <Wordmark
+                                    name={name}
+                                    dress={dress}
+                                    town={wordmarkTown(dress, contact)}
+                                />
                             </p>
                             {line ? <p className="mk">{line}</p> : null}
                         </>

@@ -24,6 +24,7 @@ import { mediaBaseOf } from "../lib/image-sizes";
 import type { OpeningHoursDay } from "../lib/opening-hours";
 import type { PublicVisit } from "../lib/public-visit";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
+import type { SampleMember } from "../live/sample-member";
 import type { SiteContact } from "../site-footer-contact";
 
 /**
@@ -89,6 +90,13 @@ export interface TemplateFixture {
      * draw them). Never a real number: the masked placeholder.
      */
     contact?: SiteContact;
+    /**
+     * The sample member a signed-in render is drawn for (`?signed=1`):
+     * what their membership pays for, and their standing in the batches.
+     */
+    member?: SampleMember;
+    /** The moment this sample is drawn at; absent, {@link FIXTURE_NOW}. */
+    now?: string;
     /** The footer's line, in place of the template's line for the owner. */
     footer?: string;
 }
@@ -445,6 +453,25 @@ const gym: TemplateFixture = {
     footer: GYM_GALLERY_SAMPLE.footer,
 };
 
+/**
+ * The gym looks' own day (DEC-317): the Monday their boards are drawn on,
+ * the 21st, early, before the first class, so the week's tabs, the next
+ * class and "Today" in the hours read as each board's. Every other
+ * sample keeps {@link FIXTURE_DAY}.
+ */
+const LOOK_DAY = "2026-12-21";
+/** 6:05 in India on that Monday: the doors open, the 6:30 still to come. */
+const LOOK_NOW = `${LOOK_DAY}T00:35:00.000Z`;
+const LOOK_WEEK = [
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+];
+
 // ---------------------------------------------------------------------------
 // The five gym looks (DEC-317): the Gym's week, plans and packs, each with
 // its board's four classes and its own address.
@@ -482,7 +509,7 @@ function gymLook(
  * Ironworks' render is its board's sample (`FD-VT-Ironworks-*.dc.html`):
  * the same classes, week, batches, memberships, packs and hours, so a
  * capture beside the board differs only where the design does. The
- * board's Monday falls on FIXTURE_DAY.
+ * board's Monday falls on LOOK_DAY.
  */
 const IRONWORKS_WEEK: [
     time: string,
@@ -571,7 +598,7 @@ function coachPhoto(
 
 function ironworksTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = IRONWORKS_WEEK.flatMap((day, i) => {
-        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        const date = LOOK_WEEK[i] ?? LOOK_DAY;
         return day.map(([time, name, coach, minutes, places]) => ({
             serviceId: `ironworks-${name.toLowerCase().replace(/\W+/g, "-")}`,
             serviceName: name,
@@ -590,7 +617,7 @@ function ironworksTimetable(): PublicTimetable {
             ),
         }));
     });
-    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+    return { timezone: FIXTURE_TIME_ZONE, days: LOOK_WEEK, sessions };
 }
 
 const IRONWORKS_HOURS = week({
@@ -658,11 +685,11 @@ const ironworks: TemplateFixture = {
     timetable: ironworksTimetable(),
     today: {
         timezone: FIXTURE_TIME_ZONE,
-        date: FIXTURE_DAY,
+        date: LOOK_DAY,
         appointments: true,
         classes: true,
         items: ironworksTimetable()
-            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .sessions.filter((s) => s.date === LOOK_DAY)
             .map((s) => ({
                 kind: "class" as const,
                 serviceId: s.serviceId,
@@ -797,7 +824,7 @@ const ironworks: TemplateFixture = {
 /**
  * Ring's render is its board's sample (`FD-VT-Ring-*.dc.html`), as
  * Ironworks' is its own: the same classes, week, batches, memberships,
- * packs and hours. The board's Monday falls on FIXTURE_DAY.
+ * packs and hours. The board's Monday falls on LOOK_DAY.
  */
 const RING_WEEK: typeof IRONWORKS_WEEK = [
     [
@@ -855,7 +882,7 @@ const ringLevel = (name: string): TimetableSession["level"] =>
 
 function ringTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = RING_WEEK.flatMap((day, i) => {
-        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        const date = LOOK_WEEK[i] ?? LOOK_DAY;
         return day.map(([time, name, coach, minutes, places]) => ({
             serviceId: `ring-${name.toLowerCase().replace(/\W+/g, "-")}`,
             serviceName: name,
@@ -873,7 +900,7 @@ function ringTimetable(): PublicTimetable {
                 "Boxing",
         }));
     });
-    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+    return { timezone: FIXTURE_TIME_ZONE, days: LOOK_WEEK, sessions };
 }
 
 const RING_HOURS = week({
@@ -1020,7 +1047,7 @@ const FLOW_LEVEL: Record<string, "INTERMEDIATE" | "BEGINNER"> = {
 
 function flowTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = FLOW_WEEK.flatMap((day, i) => {
-        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        const date = LOOK_WEEK[i] ?? LOOK_DAY;
         return day.map(([time, name, kind, teacher, minutes, places]) => ({
             serviceId: `flow-${kind}`,
             // The board's own title for the hour, under its discipline.
@@ -1036,7 +1063,7 @@ function flowTimetable(): PublicTimetable {
             capacity: 14,
         }));
     });
-    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+    return { timezone: FIXTURE_TIME_ZONE, days: LOOK_WEEK, sessions };
 }
 
 const FLOW_HOURS = week({
@@ -1080,11 +1107,11 @@ const ring: TemplateFixture = {
     timetable: ringTimetable(),
     today: {
         timezone: FIXTURE_TIME_ZONE,
-        date: FIXTURE_DAY,
+        date: LOOK_DAY,
         appointments: true,
         classes: true,
         items: ringTimetable()
-            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .sessions.filter((s) => s.date === LOOK_DAY)
             .map((s) => ({
                 kind: "class" as const,
                 serviceId: s.serviceId,
@@ -1112,6 +1139,7 @@ const ring: TemplateFixture = {
                     [1, 2, 3, 4, 5],
                     "Daniel T.",
                     6,
+                    "Fight fit conditioning before work.",
                 ],
                 [
                     "after-work",
@@ -1120,10 +1148,19 @@ const ring: TemplateFixture = {
                     [1, 3, 5],
                     "Ayesha K.",
                     5,
+                    "Fundamentals, same group every week.",
                 ],
-                ["weekend", "Weekend fight team", 480, [6, 0], "Ravi K.", 2],
+                [
+                    "weekend",
+                    "Weekend fight team",
+                    480,
+                    [6, 0],
+                    "Ravi K.",
+                    2,
+                    "Sparring rounds for experienced members.",
+                ],
             ] as const
-        ).map(([id, name, startMinute, days, staffName, placesLeft]) => ({
+        ).map(([id, name, startMinute, days, staffName, placesLeft, line]) => ({
             ...ironworksBatch(
                 id,
                 name,
@@ -1133,6 +1170,8 @@ const ring: TemplateFixture = {
                 placesLeft,
             ),
             serviceId: `ring-${id}`,
+            // The board's line under each batch's name.
+            description: line,
             staffPhotoUrl: coachPhoto("ring", RING_COACHES.indexOf(staffName)),
         })),
     },
@@ -1189,11 +1228,11 @@ const flow: TemplateFixture = {
     timetable: flowTimetable(),
     today: {
         timezone: FIXTURE_TIME_ZONE,
-        date: FIXTURE_DAY,
+        date: LOOK_DAY,
         appointments: true,
         classes: true,
         items: flowTimetable()
-            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .sessions.filter((s) => s.date === LOOK_DAY)
             .map((s) => ({
                 kind: "class" as const,
                 serviceId: s.serviceId,
@@ -1294,7 +1333,7 @@ const flow: TemplateFixture = {
  * Pulse's render is its board's sample (`FD-VT-Pulse-*.dc.html`): the same
  * styles, week, batches, memberships, pack and hours, so a capture beside
  * the board differs only where the design does. The board's Monday falls
- * on FIXTURE_DAY.
+ * on LOOK_DAY.
  */
 const PULSE_WEEK: [
     time: string,
@@ -1368,7 +1407,7 @@ function pulseLevel(name: string): TimetableSession["level"] {
 
 function pulseTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = PULSE_WEEK.flatMap((day, i) => {
-        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        const date = LOOK_WEEK[i] ?? LOOK_DAY;
         return day.map(([time, name, coach, minutes, places]) => ({
             serviceId: `pulse-${name.toLowerCase().replace(/\W+/g, "-")}`,
             serviceName: name,
@@ -1384,7 +1423,7 @@ function pulseTimetable(): PublicTimetable {
             staffPhotoUrl: coachPhoto("pulse", PULSE_COACHES.indexOf(coach)),
         }));
     });
-    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+    return { timezone: FIXTURE_TIME_ZONE, days: LOOK_WEEK, sessions };
 }
 
 const PULSE_HOURS = week({
@@ -1465,12 +1504,12 @@ const pulse: TemplateFixture = {
     timetable: pulseTimetable(),
     today: {
         timezone: FIXTURE_TIME_ZONE,
-        date: FIXTURE_DAY,
+        date: LOOK_DAY,
         appointments: true,
         classes: true,
         // The board's next class to book is the evening's Hip-hop Choreo.
         items: pulseTimetable()
-            .sessions.filter((s) => s.date === FIXTURE_DAY && s.time >= "19:00")
+            .sessions.filter((s) => s.date === LOOK_DAY && s.time >= "19:00")
             .map((s) => ({
                 kind: "class" as const,
                 serviceId: s.serviceId,
@@ -1498,6 +1537,7 @@ const pulse: TemplateFixture = {
                     [1, 2, 3, 4, 5],
                     "Kabir Shah",
                     45,
+                    "Five mornings, one crew. Same spot on the floor every day.",
                 ],
                 [
                     "bollywood-beginners",
@@ -1506,12 +1546,23 @@ const pulse: TemplateFixture = {
                     [2, 4],
                     "Riya Menon",
                     60,
+                    "Learn one full song routine a month, from the first count.",
                 ],
-                ["kids-hip-hop", "Kids Hip-hop", 660, [6, 0], "Dev Patil", 60],
+                [
+                    "kids-hip-hop",
+                    "Kids Hip-hop",
+                    660,
+                    [6, 0],
+                    "Dev Patil",
+                    60,
+                    "Ages 8 to 14. Moves, music and a show at the end of term.",
+                ],
             ] as const
-        ).map(([id, name, startMinute, days, staffName, minutes]) => ({
+        ).map(([id, name, startMinute, days, staffName, minutes, line]) => ({
             id,
             name,
+            // The board's line under each batch's name, after its coach.
+            description: line,
             serviceId: `pulse-${id}`,
             serviceName: name,
             durationMinutes: minutes,
@@ -1592,7 +1643,7 @@ const pulse: TemplateFixture = {
 /**
  * Club's render is its board's sample (`FD-VT-Club-*.dc.html`), as
  * Ironworks' is: the same three floors, week, batches, memberships, packs
- * and hours. The board's Monday falls on FIXTURE_DAY.
+ * and hours. The board's Monday falls on LOOK_DAY.
  */
 const CLUB_WEEK: [
     time: string,
@@ -1663,7 +1714,7 @@ const CLUB_DISCIPLINE: Record<string, string> = {
 
 function clubTimetable(): PublicTimetable {
     const sessions: TimetableSession[] = CLUB_WEEK.flatMap((day, i) => {
-        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        const date = LOOK_WEEK[i] ?? LOOK_DAY;
         return day.map(([time, name, coach, minutes, places]) => ({
             serviceId: `club-${name.toLowerCase().replace(/\W+/g, "-")}`,
             serviceName: name,
@@ -1677,7 +1728,7 @@ function clubTimetable(): PublicTimetable {
             category: CLUB_DISCIPLINE[name] ?? null,
         }));
     });
-    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+    return { timezone: FIXTURE_TIME_ZONE, days: LOOK_WEEK, sessions };
 }
 
 const CLUB_HOURS = week({
@@ -1743,11 +1794,11 @@ const club: TemplateFixture = {
     timetable: clubTimetable(),
     today: {
         timezone: FIXTURE_TIME_ZONE,
-        date: FIXTURE_DAY,
+        date: LOOK_DAY,
         appointments: true,
         classes: true,
         items: clubTimetable()
-            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .sessions.filter((s) => s.date === LOOK_DAY)
             .map((s) => ({
                 kind: "class" as const,
                 serviceId: s.serviceId,
@@ -2416,11 +2467,43 @@ export const SAMPLE_PHONE = "98XXX XXXXX";
  * masked phone, WhatsApp, an example.com email, Instagram and YouTube,
  * and the place its Visit section reads, with its hours.
  */
-function withContact(fixture: TemplateFixture): TemplateFixture {
+function withContact(
+    fixture: TemplateFixture,
+    /** The class the board tags as in the sample member's membership. */
+    memberClass: string,
+    /** The moment it is drawn at, where its board's is not the others'. */
+    now: string = LOOK_NOW,
+): TemplateFixture {
     const visit = fixture.visit;
+    // The sample member (a signed-in render, as the boards draw one): on
+    // the plan the business raises, which pays for that class and takes
+    // them into every batch.
+    const plan = fixture.plans?.find((p) => p.highlighted === true);
+    const membership = {
+        kind: "MEMBERSHIP" as const,
+        id: "sample-membership",
+        name: plan?.name ?? "Membership",
+        left: null,
+        allowance: null,
+        resetsOn: "2027-01-01",
+    };
     return {
         ...fixture,
         visit: visit ? { ...visit, phone: SAMPLE_PHONE } : visit,
+        now,
+        member: {
+            paid: { [memberClass]: "MEMBERSHIP" },
+            batches: {
+                batches: (fixture.batches?.batches ?? []).map((b) => ({
+                    batchId: b.id,
+                    pays: [membership],
+                    joined: null,
+                    position: null,
+                })),
+                ended: null,
+                plans: [],
+            },
+        },
         contact: {
             phone: SAMPLE_PHONE,
             email: fixture.context?.contactEmail ?? "hello@example.com",
@@ -2447,11 +2530,16 @@ export const TEMPLATE_FIXTURES: Readonly<
     bakery,
     ceramics,
     gym,
-    ironworks: withContact(ironworks),
-    ring: withContact(ring),
-    flow: withContact(flow),
-    pulse: withContact(pulse),
-    club: withContact(club),
+    ironworks: withContact(ironworks, "ironworks-powerlifting-squad"),
+    ring: withContact(ring, "ring-boxing-fundamentals"),
+    flow: withContact(flow, "flow-hatha"),
+    pulse: withContact(pulse, "pulse-zumba-morning"),
+    // Club opens at 5:30 and its board's next class is the 06:00: 5:45.
+    club: withContact(
+        club,
+        "club-mobility-and-breath",
+        `${LOOK_DAY}T00:15:00.000Z`,
+    ),
     dietician,
     blogs,
     studio,

@@ -9,6 +9,9 @@ import { WORDS } from "../words";
  */
 export const CLUB_WORDS: LookWords = {
     ...WORDS,
+    // A member's class, as the board tags it.
+    paidWith: (kind) =>
+        kind === "PACK" ? "1 pack class" : "Included in your membership",
     // A coach is named plainly.
     coach: (name) => name,
     // One day a week is said whole: "Sundays".

@@ -388,7 +388,9 @@ describe("a gym look's header and footer (DEC-317)", () => {
             footer("ironworks").container.querySelector(
                 "[data-site-footer-name] [data-site-wordmark-tag]",
             )?.textContent,
-        ).toBe("Lane");
+            // The line, then the town of the business's address, as
+            // the board's footer says it.
+        ).toBe("Lane · Pune");
     });
 
     it("leaves the frame look's split header as it was", () => {

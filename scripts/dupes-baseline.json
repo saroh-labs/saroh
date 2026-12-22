@@ -1401,22 +1401,6 @@
         {
             "lines": 12,
             "files": [
-                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
-                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
-            ],
-            "windows": [
-                "f973849317ba",
-                "231b153e967d",
-                "d8393a006d7b",
-                "9d558cd926f2",
-                "e412113e76b2",
-                "23b11b4122ef",
-                "9bf60354ef9a"
-            ]
-        },
-        {
-            "lines": 12,
-            "files": [
                 "apps/app.saroh.in/components/sites/versions/legacy/site-versions.tsx",
                 "apps/app.saroh.in/components/sites/versions/site-versions.tsx"
             ],
@@ -2496,6 +2480,18 @@
                 "59d70b50c46b",
                 "ea68248fb355",
                 "36bdd107f64e"
+            ]
+        },
+        {
+            "lines": 8,
+            "files": [
+                "apps/app.saroh.in/components/sites/templates/template-page.tsx",
+                "apps/saroh.app/app/template-renders/[template]/[style]/[[...path]]/page.tsx"
+            ],
+            "windows": [
+                "f973849317ba",
+                "231b153e967d",
+                "d8393a006d7b"
             ]
         },
         {

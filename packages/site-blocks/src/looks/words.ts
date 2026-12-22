@@ -1,4 +1,5 @@
 import type { ClassLevel } from "../lib/timetable-read";
+import { paidWithWords } from "../lib/timetable-read";
 
 /**
  * A gym look's fixed phrases (DEC-317): what a section says that the
@@ -55,6 +56,10 @@ export interface LookWords {
     seeClasses: string;
     stillWondering: string;
     askUs: string;
+    /** On a class a signed-in member's membership or pack pays for. */
+    paidWith: (kind: "MEMBERSHIP" | "PACK") => string;
+    /** A batch's Join for a member whose membership includes it. */
+    joinIncluded: string;
     /** The first class's tick list, the members', the questions' labels. */
     questionsLabel: string | null;
     /** The phone's bar (`bar.tsx`): its label, the next class, its button. */
@@ -108,6 +113,8 @@ export const WORDS: LookWords = {
     seeClasses: "See classes",
     stillWondering: "Still wondering?",
     askUs: "Ask us",
+    paidWith: paidWithWords,
+    joinIncluded: "Join with my membership",
     questionsLabel: null,
     barLabel: "Next class",
     barLabelAt: null,

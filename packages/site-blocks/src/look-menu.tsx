@@ -107,10 +107,13 @@ export function LookMenu({
     desk = false,
     words,
     dress,
+    town,
 }: {
     look: LookId;
     /** The gym look the site is dressed in (DEC-317): the name as its mark. */
     dress?: SiteLookId;
+    /** The town after the name's line, where the look's board has it. */
+    town?: string | null;
     /** The merchant's words (`chrome.words`); absent, today's. */
     words?: ChromeWords;
     name: string;
@@ -257,7 +260,11 @@ export function LookMenu({
                                       onClick={choose(homeHref)}
                                       className={`font-site-heading inline-flex min-h-11 min-w-0 items-center truncate text-2xl ${LOOK_RING}`}
                                   >
-                                      <Wordmark name={name} dress={dress} />
+                                      <Wordmark
+                                          name={name}
+                                          dress={dress}
+                                          town={town}
+                                      />
                                   </Link>
                                   <span
                                       aria-hidden="true"

@@ -70,11 +70,15 @@ describe("Ring draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen inked) and the packs.
         expect(html).toContain("After-work boxing");
+        // A batch's own line under its name, where it has one.
+        expect(html).toContain(
+            '<p class="mk rg-bdesc">Fundamentals, same group every week.</p>',
+        );
         expect(html).toContain("Most members pick this");
         expect(html).toContain("Use within 45 days");
-        // The next class with a place, from the day's read: the 6 pm is
-        // full, so the 7 pm.
-        expect(html).toContain("Next: Boxing fundamentals · Book");
+        // The next class with a place, from the day's read at the
+        // board's 6:05: the 6:30.
+        expect(html).toContain("Next: Fight fit · Book");
     });
 
     it("counts its rounds on the page and keeps the board's line breaks", () => {

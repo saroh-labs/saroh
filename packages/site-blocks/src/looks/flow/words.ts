@@ -16,6 +16,9 @@ const LEVEL: Record<ClassLevel, string> = {
  */
 export const FLOW_WORDS: LookWords = {
     ...WORDS,
+    // A member's class, as the board tags it.
+    paidWith: (kind) =>
+        kind === "PACK" ? "1 pack class" : "Included in your membership",
     // How long, then who it suits, in the board's words.
     classMeta: (minutes, level) =>
         [`${minutes} min`, level ? LEVEL[level] : null]

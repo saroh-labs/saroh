@@ -496,6 +496,7 @@ const RULES = `
 .fl-batches .fl-btop span:last-child:not(.lb){font-weight:600;color:var(--fl-tint);font-size:14px;order:4}
 .fl-batches .fl-bcard h3{font-family:var(--site-font-heading);font-weight:300;letter-spacing:-.025em;font-size:min(40px,2.78vw);line-height:1.05;order:1}
 .fl-batches .fl-btime{font-size:min(84px,5.84vw);line-height:.9;font-style:italic;order:2}
+.fl-batches .fl-bdesc{color:var(--fl-dmut);font-size:15px;order:3}
 .fl-batches .fl-bmeta{color:var(--fl-dmut);order:3}
 .fl-batches .fl-bmeta span+span::before{content:" · "}
 .fl-batches .fl-bcard>.fl-btn{margin-top:6px;order:5}
@@ -691,6 +692,7 @@ ${PHONE}{
 .fl-batches .fl-bcard{border:0;border-top:1px solid var(--fl-dline);border-radius:0;padding:22px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:end;text-align:left}
 .fl-batches .fl-btop .lb{grid-column:1/3;grid-row:1}
 .fl-batches .fl-bcard h3{font-size:28px;line-height:1.1;grid-column:1;grid-row:2}
+.fl-batches .fl-bdesc{font-size:14px;grid-column:1/-1}
 .fl-batches .fl-bmeta{font-size:14px;grid-column:1;grid-row:3;margin-top:-2px}
 .fl-batches .fl-btop span:last-child:not(.lb){grid-column:1;grid-row:4;margin-top:-2px}
 .fl-batches .fl-btime{font-size:38px;white-space:nowrap;grid-column:2;grid-row:2/5}

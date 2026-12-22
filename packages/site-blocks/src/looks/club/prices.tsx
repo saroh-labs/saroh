@@ -220,6 +220,9 @@ export function ClubBatchCards({
                         {said(c.batch.staffName) ? (
                             <p className="cl-bmeta">{c.batch.staffName}</p>
                         ) : null}
+                        {said(c.batch.description) ? (
+                            <p className="cl-bmeta">{c.batch.description}</p>
+                        ) : null}
                         {c.places ? (
                             <p className="cl-bplaces">{c.places}</p>
                         ) : null}

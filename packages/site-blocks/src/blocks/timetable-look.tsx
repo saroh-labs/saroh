@@ -9,9 +9,10 @@ import type { CreditFor } from "../booking-flow/api";
 import { clockWords } from "../lib/clock";
 import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
-import { dayLabel, sessionHref } from "../lib/timetable-read";
+import { dayLabel, paidWithWords, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
 import { placesLeftWords } from "../live/live-words";
+import { useSampleMember } from "../live/sample-member";
 import {
     FRONT_RING,
     FRONT_TYPE,
@@ -139,13 +140,17 @@ export function sessionPrice(s: TimetableSession): string | null {
 export function usePaidWith(
     credit: CreditFor | undefined,
     sessions: readonly TimetableSession[],
+    /** A look's own words for the tag; absent, the house's. */
+    tag: (kind: "MEMBERSHIP" | "PACK") => string = paidWithWords,
 ): Record<string, string> {
     const [words, setWords] = useState<Record<string, string>>({});
+    // A render's sample member, given: nothing is asked.
+    const given = useSampleMember();
     const key = sessions
         .map((s) => `${s.serviceId}@${s.startAt}:${s.placesLeft > 0 ? 1 : 0}`)
         .join("|");
     useEffect(() => {
-        if (!credit) return;
+        if (!credit || given) return;
         const first = new Map<string, TimetableSession>();
         for (const s of sessions) {
             if (s.placesLeft > 0 && !first.has(s.serviceId)) {
@@ -161,13 +166,8 @@ export function usePaidWith(
                 }).catch(() => null);
                 const offered = answer?.ok ? answer.value.credit : null;
                 if (!offered) return null;
-                const said: [string, string] = [
-                    s.serviceId,
-                    offered.kind === "PACK"
-                        ? "1 pack class"
-                        : "In your membership",
-                ];
-                return said;
+                const pair: [string, string] = [s.serviceId, tag(offered.kind)];
+                return pair;
             }),
         ).then((found) => {
             if (!active) return;
@@ -182,6 +182,11 @@ export function usePaidWith(
         // classes asks nothing again.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [credit, key]);
+    if (given) {
+        return Object.fromEntries(
+            Object.entries(given.paid).map(([id, kind]) => [id, tag(kind)]),
+        );
+    }
     return words;
 }
 

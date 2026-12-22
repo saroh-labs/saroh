@@ -11,6 +11,9 @@ const shortClock = (time: string) => clock12(time).replace(":00", "");
 
 export const RING_WORDS: LookWords = {
     ...WORDS,
+    // A member's class, as the board tags it.
+    paidWith: (kind) =>
+        kind === "PACK" ? "1 pack class" : "Included in your membership",
     waitLine: "We message you when a place opens.",
     waitLinePhone: "Full · We message you when a place opens.",
     packsLine: "Drop in without a membership.",

@@ -71,6 +71,7 @@ import type { CreditFor } from "./booking-flow/api";
 import { ownedKinds, sectionStyleRules } from "./component-theme";
 import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
+import { SampleMemberScope } from "./live/sample-member";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
 import { clubSection } from "./looks/club";
@@ -121,7 +122,16 @@ export default function SectionRenderer(
     props: React.ComponentProps<typeof SectionBlock>,
 ) {
     const fieldStyles = fieldStylesOf(props.section.content);
-    const block = <SectionBlock {...props} />;
+    // A render's signed-in sample member, for the sections that say what
+    // a membership pays for (`live/sample-member.tsx`).
+    const member = props.fixtures?.member;
+    const block = member ? (
+        <SampleMemberScope member={member}>
+            <SectionBlock {...props} />
+        </SampleMemberScope>
+    ) : (
+        <SectionBlock {...props} />
+    );
     return fieldStyles ? (
         <FieldStylesProvider styles={fieldStyles}>{block}</FieldStylesProvider>
     ) : (
