@@ -4,7 +4,7 @@ import { Undo2 } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../../../lib/utils";
-import { Button } from "../button";
+import { Button, buttonVariants } from "../button";
 import { CopyButton } from "../copy-button";
 import { Input } from "../input";
 import {
@@ -282,6 +282,29 @@ export function DraftConfirmCard({
     const refused = card.status === "refused" ? card.refusal : null;
     const missing = new Set(card.missing.map((m) => m.field));
     const ready = card.missing.every((m) => (typed[m.field] ?? "").trim());
+    // An AI app's team invite is sent from Saroh itself (owner, 22 Dec):
+    // a link to Team's invite sheet, never a Confirm.
+    const finishIn = open && !saving ? (card.finishIn ?? null) : null;
+    if (finishIn) {
+        return (
+            <ConfirmCard
+                title={`${words.tag} · ${card.targetName}`}
+                state={draftState(card, words.state, saving)}
+                note={card.note}
+                footnote="Nothing is sent until you press Send invite in Saroh."
+                actions={
+                    <Link
+                        href={finishIn}
+                        className={buttonVariants({ size: "sm" })}
+                    >
+                        Open in Saroh
+                    </Link>
+                }
+            >
+                <AiFacts rows={draftFacts(card, missing)} />
+            </ConfirmCard>
+        );
+    }
     return (
         <ConfirmCard
             title={`${words.tag} · ${card.targetName}`}

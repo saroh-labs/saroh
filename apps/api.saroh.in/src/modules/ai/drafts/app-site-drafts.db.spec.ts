@@ -200,9 +200,18 @@ const heroOf = async (pageId: string) => {
     return version.sections[0];
 };
 
-describe("a team invite from an AI app (DEC-308, amended 20 Dec)", () => {
+describe("a team invite from an AI app (DEC-308, amended 20 and 22 Dec)", () => {
+    const members = new OrganizationMembersService(new AuditService());
+    const personOf = (as: McpCall) =>
+        new OrganizationContextService().resolve(
+            as.ctx.userId,
+            as.ctx.organizationId,
+        );
+    const statusOf = async (id: string) =>
+        (await prisma.askAiDraft.findUniqueOrThrow({ where: { id } })).status;
+
     it.each<Role>(["OWNER", "ADMIN"])(
-        "%s: drafts as a Member, invites only on Confirm, once",
+        "%s: confirm_change sends nothing; Send invite in Saroh does, and closes the draft once",
         async (role) => {
             const { org } = await business();
             const as = await connect(org.id, role);
@@ -210,35 +219,134 @@ describe("a team invite from an AI app (DEC-308, amended 20 Dec)", () => {
 
             const drafted = await call(as, "invite_team_member", { email });
             expect(drafted.isError).toBeFalsy();
-            expect(textOf(drafted)).toContain("Nothing is saved yet");
+            const id = draftIdOf(drafted);
+            const link = `/settings/people?invite=${id}`;
+            expect(textOf(drafted)).toContain("Nothing is sent yet");
             expect(textOf(drafted)).toContain('"Member"');
-            expect(textOf(drafted)).toContain('reply "confirm"');
+            expect(textOf(drafted)).toContain(link);
+            expect(textOf(drafted)).not.toContain('reply "confirm"');
+            expect(drafted._meta?.["saroh/card"]?.card.data.finishIn).toBe(
+                link,
+            );
+
+            // The model calling Confirm itself sends nothing (owner, 22 Dec).
+            for (let i = 0; i < 2; i++) {
+                const answer = await confirm(as, id);
+                expect(answer.structuredContent).toMatchObject({
+                    outcome: "refused",
+                    words: expect.stringContaining(
+                        "Finish this invite in Saroh",
+                    ),
+                });
+                expect(textOf(answer)).toContain(link);
+            }
             expect(await invitations(org.id)).toEqual([]);
             expect(sendOrganizationInvitationEmail).not.toHaveBeenCalled();
+            expect(await statusOf(id)).toBe("DRAFTED");
 
-            const first = await confirm(as, draftIdOf(drafted));
-            expect(first.structuredContent).toMatchObject({ outcome: "done" });
+            // Team reads it, and reading marks nothing.
+            const person = await personOf(as);
+            expect(await drafts.appInvite(person, id)).toMatchObject({
+                email,
+                role: "MEMBER",
+            });
+            expect(await statusOf(id)).toBe("DRAFTED");
+
+            // Send invite goes through the normal members invite.
+            const invited = await members.invite(person, {
+                email,
+                role: "MEMBER",
+            });
+            expect(sendOrganizationInvitationEmail).toHaveBeenCalledTimes(1);
+            await expect(
+                drafts.appInviteSent(person, id, {
+                    invitationId: invited.id,
+                    emailed: true,
+                }),
+            ).resolves.toEqual({ closed: true });
+            expect(await statusOf(id)).toBe("CONFIRMED");
+            // Once: a second close, or a read, finds nothing waiting.
+            await expect(
+                drafts.appInviteSent(person, id, {
+                    invitationId: invited.id,
+                    emailed: true,
+                }),
+            ).rejects.toMatchObject({ status: 404 });
+            await expect(drafts.appInvite(person, id)).rejects.toMatchObject({
+                status: 404,
+            });
+            const again = await confirm(as, id);
+            expect(again.structuredContent).toMatchObject({
+                outcome: "done",
+                words: `This was already saved. Invited ${email} as Member. The email was sent.`,
+            });
             expect(await invitations(org.id)).toEqual([
                 { email, role: "MEMBER", status: "PENDING" },
             ]);
-            const again = await confirm(as, draftIdOf(drafted));
-            // The stored answer again, run nothing.
-            expect(again.structuredContent).toMatchObject({
-                outcome: "done",
-                words: expect.stringMatching(/^This was already saved\./),
-            });
             expect(sendOrganizationInvitationEmail).toHaveBeenCalledTimes(1);
-            // It counts as an AI app's change for the owners' daily notice.
-            const jobs = await prisma.job.findMany({
-                where: { organizationId: org.id, type: "team.alert" },
-            });
-            expect(
-                jobs.some(
-                    (j) => (j.payload as { event?: string }).event === "ai",
-                ),
-            ).toBe(true);
         },
     );
+
+    it("Team's read is the drafter's own, waiting, Owner or Admin only; else a 404", async () => {
+        const { org } = await business();
+        const as = await connect(org.id, "ADMIN");
+        const draftOf = async () =>
+            draftIdOf(
+                await call(as, "invite_team_member", {
+                    email: `${uniq("v")}@example.com`,
+                }),
+            );
+        const id = await draftOf();
+        const person = await personOf(as);
+        const gone = (ctx: typeof person, draftId = id) =>
+            expect(drafts.appInvite(ctx, draftId)).rejects.toMatchObject({
+                status: 404,
+            });
+
+        // Another admin of the same business.
+        const other = await personOf(await connect(org.id, "ADMIN"));
+        await gone(other);
+        // The same person in another business they belong to.
+        const elsewhere = await business();
+        await prisma.membership.create({
+            data: {
+                organizationId: elsewhere.org.id,
+                userId: person.userId,
+                role: "OWNER",
+            },
+        });
+        await gone(
+            await new OrganizationContextService().resolve(
+                person.userId,
+                elsewhere.org.id,
+            ),
+        );
+        // Someone else's invitation doesn't close it.
+        const theirs = await members.invite(other, {
+            email: `${uniq("w")}@example.com`,
+            role: "MEMBER",
+        });
+        await expect(
+            drafts.appInviteSent(person, id, {
+                invitationId: theirs.id,
+                emailed: true,
+            }),
+        ).rejects.toMatchObject({ status: 404 });
+        // Run out.
+        const late = await draftOf();
+        await prisma.askAiDraft.update({
+            where: { id: late },
+            data: { expiresAt: new Date(Date.now() - 1000) },
+        });
+        await gone(person, late);
+        // No longer an Owner or Admin.
+        await prisma.membership.updateMany({
+            where: { organizationId: org.id, userId: person.userId },
+            data: { role: "MEMBER" },
+        });
+        await gone(await personOf(as));
+        expect(await statusOf(id)).toBe("DRAFTED");
+    });
 
     it.each<Role>(["MEMBER", "REVIEWER", "staff"])(
         "%s: refused, nothing drafted or sent",
@@ -263,7 +371,7 @@ describe("a team invite from an AI app (DEC-308, amended 20 Dec)", () => {
         },
     );
 
-    it("re-checks role and scope on Confirm", async () => {
+    it("confirm_change never invites, whatever the role or scope", async () => {
         const { org } = await business();
         const admin = await connect(org.id, "ADMIN");
         const one = await call(admin, "invite_team_member", {

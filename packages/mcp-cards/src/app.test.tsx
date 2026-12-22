@@ -168,6 +168,34 @@ describe("CardsApp", () => {
             "Nothing was saved.",
         );
     });
+
+    it("a team invite opens Saroh's Team instead of confirming (owner, 22 Dec)", () => {
+        const host = fakeHost();
+        render(
+            <CardsApp
+                host={host}
+                initial={{
+                    appBase: APP,
+                    card: {
+                        kind: "draft",
+                        data: {
+                            ...draft,
+                            tool: "invite_team_member",
+                            kind: "invitation",
+                            action: "create",
+                            finishIn: "/settings/people?invite=d_1",
+                        },
+                    },
+                }}
+            />,
+        );
+        expect(screen.queryByRole("button")).toBeNull();
+        fireEvent.click(screen.getByRole("link", { name: "Open in Saroh" }));
+        expect(host.openLink).toHaveBeenCalledWith(
+            `${APP}/settings/people?invite=d_1`,
+        );
+        expect(host.callTool).not.toHaveBeenCalled();
+    });
 });
 
 describe("connect", () => {

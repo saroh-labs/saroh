@@ -129,6 +129,8 @@ export interface AiDraftData {
     }[];
     /** Confirmed or failed: what the write did, stored with the draft. */
     outcome?: AiDraftOutcome | null;
+    /** Finished in the Saroh app at this path (an AI app's invite): no Confirm. */
+    finishIn?: string | null;
 }
 
 /** What a draft's write did (`askAiDraftOutcome`): its words, counts and values. */

@@ -1,3 +1,8 @@
+import type {
+    AskAiAppInvite,
+    AskAiInviteSentBody,
+} from "@saroh/api-contract";
+
 import type { ApiResult } from "@/lib/api/failure";
 import { toFailure } from "@/lib/api/failure";
 import type { CrmResult } from "@/lib/api/http";
@@ -78,6 +83,8 @@ export interface OrganizationInvitation {
      * login and holds a seat (#868): Team doesn't count the invite again.
      */
     countedOnDiary?: boolean;
+    /** On an invite's own answer: whether its email left. */
+    emailed?: boolean;
 }
 
 export interface InviteMemberInput {
@@ -87,6 +94,40 @@ export interface InviteMemberInput {
     siteIds?: string[];
     /** The person on the diary this gives a login to (#868). */
     staffId?: string;
+}
+
+/**
+ * A team invite an AI app prepared (owner, 22 Dec), as Team's invite sheet
+ * starts from it; null when it can't be read: run out, sent, not this
+ * person's, or the API didn't answer. Never throws: the sheet then opens
+ * empty and says so.
+ */
+export async function readPreparedInvite(
+    draftId: string,
+): Promise<AskAiAppInvite | null> {
+    try {
+        const base = await orgBase();
+        if (!base) return null;
+        const res = await apiFetch(
+            `${base}/ask-ai/drafts/${encodeURIComponent(draftId)}/invite`,
+        );
+        return res.ok ? ((await res.json()) as AskAiAppInvite) : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Send invite made it: the AI app's draft is closed, once. */
+export async function closePreparedInvite(
+    draftId: string,
+    body: AskAiInviteSentBody,
+): Promise<CrmResult<{ closed: true }>> {
+    return mutate(
+        `/ask-ai/drafts/${encodeURIComponent(draftId)}/invite-sent`,
+        "POST",
+        body,
+        "The AI app's draft wasn't closed.",
+    );
 }
 
 /** Everyone in the active organization. */
