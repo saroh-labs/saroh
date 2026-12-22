@@ -39,8 +39,11 @@ const CARD =
     "grid min-w-0 content-start gap-3 rounded-xl border border-border bg-card p-4";
 const HEADING =
     "font-display text-[17px] font-semibold leading-[1.25] tracking-[-0.02em]";
+// Smaller on a narrow phone, where two cards share a row, and never wider
+// than its card: a large total (₹1,11,11,700) wraps before it pushes Home
+// sideways.
 const FIGURE =
-    "font-display text-[28px] font-semibold leading-none tabular-nums tracking-[-0.03em]";
+    "max-w-full font-display text-[clamp(20px,6.5vw,28px)] font-semibold leading-none tabular-nums tracking-[-0.03em] [overflow-wrap:anywhere]";
 
 /** The money card's state: the read failed, nothing yet, or the week. */
 export function MoneyWeekCard({
