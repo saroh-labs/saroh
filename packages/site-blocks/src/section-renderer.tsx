@@ -73,6 +73,7 @@ import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { clubSection } from "./looks/club";
 import { ironworksSection } from "./looks/ironworks";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
@@ -323,6 +324,26 @@ function SectionBlock({
             visit: fixtures?.visit,
             credit,
             stripIds,
+        });
+        if (own !== undefined) return own;
+    }
+    // Club's own sections (`looks/club`), handed what Ironworks' are.
+    if (dress === "club") {
+        const own = clubSection(section.type, content, {
+            apiUrl: apiUrl ?? DEFAULT_API_URL,
+            siteId,
+            bookHref,
+            askHref,
+            reach,
+            siteName,
+            first,
+            heroLevel,
+            now,
+            services: fixtures?.services,
+            today: fixtures?.today,
+            timetable: fixtures?.timetable,
+            visit: fixtures?.visit,
+            credit,
         });
         if (own !== undefined) return own;
     }

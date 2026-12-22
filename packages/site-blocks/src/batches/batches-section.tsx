@@ -5,6 +5,7 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
+import { sectionFrameOf } from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -25,6 +26,7 @@ import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
+import { ClubBatchCards, ClubBatchesHead } from "../looks/club/prices";
 import {
     IronworksBatchCards,
     IronworksBatchesHead,
@@ -244,8 +246,24 @@ export function BatchesSection({
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
     const iron = dress === "ironworks";
+    const club = dress === "club";
     const frame = (body: React.ReactNode) =>
-        iron ? (
+        club ? (
+            // Club (DEC-317): its board's ink band.
+            <section
+                data-site-batches=""
+                className="cl cl-s cl-dark cl-batches"
+                aria-label="Batches"
+            >
+                <ClubBatchesHead
+                    eyebrow={sectionFrameOf(content).eyebrow}
+                    title={title}
+                    intro={said(content.intro)}
+                />
+                {body}
+                {signIn.sheet}
+            </section>
+        ) : iron ? (
             <section
                 data-site-batches=""
                 className="iw iw-pad iw-batches"
@@ -495,6 +513,64 @@ export function BatchesSection({
         </>
     );
 
+    // Club (DEC-317): the board's ruled columns, the same Join and sheets.
+    const clubList = club ? (
+        <>
+            {plan ? (
+                <p className="cl-bnote">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
+            <ClubBatchCards
+                cards={data.batches.map((b) => {
+                    const included = membershipOf(b.id);
+                    return {
+                        id: b.id,
+                        days: daysText(b.days),
+                        places: b.full
+                            ? "Full"
+                            : b.placesLeft === null
+                              ? null
+                              : `${b.placesLeft} ${b.placesLeft === 1 ? "place" : "places"} in this batch`,
+                        time: timeText(b.startMinute),
+                        name: b.name,
+                        meta: [b.staffName, lengthText(b.durationMinutes)]
+                            .filter(Boolean)
+                            .join(" · "),
+                        join: (
+                            <button
+                                type="button"
+                                className="cl-btn"
+                                onClick={() => join(b)}
+                            >
+                                {b.full
+                                    ? "Join the waitlist"
+                                    : included
+                                      ? "Join with my membership"
+                                      : signedOut && actions
+                                        ? "Sign in to join"
+                                        : "Join this batch"}
+                            </button>
+                        ),
+                        one: b.openForSingles ? (
+                            <button
+                                type="button"
+                                className="cl-one cl-ul"
+                                onClick={() => {
+                                    show(b.id);
+                                    setSheet("one");
+                                }}
+                            >
+                                Or book one session
+                            </button>
+                        ) : null,
+                    };
+                })}
+            />
+        </>
+    ) : null;
+
     const body = open ? (
         <div className="grid gap-5">
             <button
@@ -700,6 +776,8 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
+    ) : club ? (
+        clubList
     ) : iron ? (
         ironList
     ) : (

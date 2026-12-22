@@ -10,6 +10,7 @@ import { DEFAULT_API_URL } from "../api-url";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { ClubPacks } from "../looks/club/prices";
 import { IronworksPacks } from "../looks/ironworks/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
@@ -441,6 +442,59 @@ function PackCards({
             ) : null}
         </>
     ) : null;
+
+    // Club (DEC-317): the board's ruled strip, the same Buy and sheets.
+    if (dress === "club") {
+        return (
+            <ClubPacks
+                title={plansOnPage ? "Packs" : title}
+                line={plansOnPage ? "Without a membership" : null}
+                packs={feed.packs}
+                alone={!plansOnPage}
+                price={(pack) =>
+                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                }
+                action={(pack) => {
+                    const classes = "cl-btn2 cl-sm";
+                    const words = said(content.buttonLabel) ?? "Buy";
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (buys) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => buy(pack)}
+                                aria-label={`${words}: ${pack.name}`}
+                                className={classes}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.askHref && !stopped ? (
+                        <SiteLink
+                            href={askAboutHref(feed.askHref, pack.name, "pack")}
+                            aria-label={`${label}: ${pack.name}`}
+                            className={classes}
+                        >
+                            {label}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
 
     // Ironworks (DEC-317): the board's ruled strip, the same Buy and sheets.
     if (dress === "ironworks") {

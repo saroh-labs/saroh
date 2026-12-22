@@ -296,6 +296,44 @@ function gymLookPatches(
     ];
 }
 
+/**
+ * Club's board also words its first visit, a fifth coach and its address
+ * (DEC-317, 22 Dec 2026), so its render is its board's.
+ */
+const CLUB_SAMPLE = GYM_LOOK_GALLERY_SAMPLES.club;
+const CLUB_PATCHES: readonly GallerySectionPatch[] = [
+    ...gymLookPatches(CLUB_SAMPLE),
+    {
+        page: "/",
+        type: "features",
+        patch: (content) => ({
+            ...content,
+            items: (CLUB_SAMPLE.steps ?? []).map((title) => ({ title })),
+        }),
+    },
+    ...["/", "/coaches"].map((page) => ({
+        page,
+        type: "person",
+        patch: (content: Record<string, unknown>) => {
+            const people = Array.isArray(content.people) ? content.people : [];
+            return {
+                ...content,
+                people: [
+                    ...people,
+                    ...CLUB_SAMPLE.coaches
+                        .slice(1 + people.length)
+                        .map((c) => ({ ...c })),
+                ],
+            };
+        },
+    })),
+    {
+        page: "/",
+        type: "visitUs",
+        patch: (content) => ({ ...content, ...CLUB_SAMPLE.visit }),
+    },
+];
+
 const DIETICIAN_PATCHES: readonly GallerySectionPatch[] = [
     {
         // The template's own gallery sample (KTD-6), note and all.
@@ -555,6 +593,7 @@ export const GALLERY_PATCHES: Readonly<
             gymLookPatches(sample),
         ]),
     ),
+    club: CLUB_PATCHES,
 };
 
 /** Which of a page's sections of its type the one at `index` is, from 0. */

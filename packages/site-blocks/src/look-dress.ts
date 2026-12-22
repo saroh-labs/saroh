@@ -2,6 +2,7 @@ import type { GymLookId, SiteLookId } from "@saroh/block-contract";
 import { isGymLook, LOOKS } from "@saroh/block-contract";
 
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
+import { CLUB_CSS, clubChrome, clubRoot } from "./looks/club/styles";
 import {
     IRONWORKS_CSS,
     ironworksChrome,
@@ -649,12 +650,16 @@ ${
     // Ironworks draws its own sections (`looks/ironworks`): their sheet,
     // and the palette taken at the root for them.
     const iron = look === "ironworks";
+    // Club draws its own too (`looks/club`).
+    const club = look === "club";
     const own = iron
         ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
-        : "";
+        : club
+          ? `${clubRoot(at)}${clubChrome(at)}${CLUB_CSS}`
+          : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house = iron ? "" : `${first}${closing}${hero}${photos}`;
+    const house = iron || club ? "" : `${first}${closing}${hero}${photos}`;
 
     return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
 }

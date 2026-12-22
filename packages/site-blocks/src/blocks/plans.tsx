@@ -8,7 +8,7 @@ import type {
     RenderedPlans,
     SiteLookId,
 } from "@saroh/block-contract";
-import { resolveVariant } from "@saroh/block-contract";
+import { resolveVariant, sectionFrameOf } from "@saroh/block-contract";
 
 import { DEFAULT_API_URL } from "../api-url";
 import type { AutopayMethod } from "../autopay/api";
@@ -25,6 +25,7 @@ import {
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
+import { ClubPlans } from "../looks/club/prices";
 import { IronworksPlans } from "../looks/ironworks/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
@@ -220,6 +221,15 @@ export default function PlansSection(props: PlansProps) {
         />
     );
     if (show === "packs") return packsBlock;
+    // Club (DEC-317): its plans, then its packs strip in the same band.
+    if (props.dress === "club" && !noPlans) {
+        return (
+            <>
+                <PlansOnly {...props} quietWhenNone packsFollow />
+                {packsBlock}
+            </>
+        );
+    }
     if (props.dress === "ironworks" && !noPlans) {
         return (
             <>
@@ -581,6 +591,77 @@ function PlanCards({
             ) : null}
         </>
     ) : null;
+
+    // Club (DEC-317): the board's three ruled columns, the most chosen on
+    // the green; the same Join, sheets and notes.
+    if (dress === "club") {
+        return (
+            <ClubPlans
+                eyebrow={sectionFrameOf(content).eyebrow}
+                title={title}
+                intro={said(content.intro)}
+                plans={feed.plans}
+                packsFollow={packsFollow}
+                price={(plan) => {
+                    if (!showPrices) return null;
+                    const { money, plusGst } = planMoney(plan, paying);
+                    const per = planEvery(plan) ? planPeriod(plan) : null;
+                    return {
+                        money,
+                        per: per ? `${per}${plusGst ? " + GST" : ""}` : null,
+                        gst: paying
+                            ? gstUnderWords(plan.gst, plan.currency)
+                            : null,
+                    };
+                }}
+                ticks={(plan) => includedIn(content, plan.id)}
+                action={(plan, highlighted) => {
+                    const classes = highlighted ? "cl-btn2" : "cl-btn";
+                    const words = said(content.buttonLabel) ?? "Join";
+                    const label = `${words}: ${plan.name}`;
+                    const primary = highlighted
+                        ? { "data-site-primary": "" }
+                        : {};
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (joins) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => join(plan)}
+                                aria-label={label}
+                                className={classes}
+                                {...primary}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.joinHref && !stopped ? (
+                        <SiteLink
+                            href={joinHref(feed.joinHref, plan.name)}
+                            aria-label={label}
+                            className={classes}
+                            {...primary}
+                        >
+                            {words}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
 
     // Ironworks (DEC-317): the board's three columns, the most chosen
     // inked; the same Join, sheets and notes.

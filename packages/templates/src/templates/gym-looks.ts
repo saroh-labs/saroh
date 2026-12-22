@@ -859,86 +859,163 @@ export const pulseTemplate = gymLookTemplate({
     },
 });
 
-export const clubTemplate = gymLookTemplate({
-    id: "club",
-    coachesRoster: true,
-    name: "Club",
-    description:
-        "For a premium club or personal training studio: quiet luxury, a fine serif and plenty of room, with the timetable, memberships, the coaches and a first visit free.",
-    sample: { name: "Northfield Club", host: "northfield.saroh.app" },
-    words: {
-        hero: {
-            heading: "Train well. *Recover* better.",
-            line: "Strength, classes and recovery. Coached, calm and never crowded.",
-            brief: "The training floor at dawn, empty, light through tall windows",
+/**
+ * What Club's board draws that the shared Home does not word (DEC-317, 22
+ * Dec 2026): a small label over each section's heading, and the hero's
+ * second button to the memberships.
+ */
+const CLUB_LABELS: Readonly<Record<string, string>> = {
+    "features:steps": "First visit",
+    "timetable:days": "This week",
+    "timetable:batches": "Standing sessions",
+    "plans:default": "Membership",
+    "packs:default": "Membership",
+    "person:roster": "Coaches",
+    "visitUs:map": "Visit",
+    "hours:undefined": "Visit",
+    "faq:split": "Questions",
+};
+
+function clubContent(
+    type: string,
+    content: Record<string, unknown>,
+    ctx?: TemplateContext,
+): Record<string, unknown> {
+    const eyebrow = CLUB_LABELS[`${type}:${String(content.variant)}`];
+    return {
+        ...content,
+        ...(eyebrow ? { eyebrow } : {}),
+        ...(type === "hero" && content.secondaryCta && ctx && plansOn(ctx)
+            ? {
+                  secondaryCta: {
+                      label: "See membership",
+                      href: "#membership",
+                  },
+              }
+            : {}),
+    };
+}
+
+/** Club's template with its board's labels on every page's sections. */
+function clubBoard(manifest: TemplateManifest): TemplateManifest {
+    return {
+        ...manifest,
+        pages: manifest.pages.map((page) => ({
+            ...page,
+            sections: page.sections.map((s) => {
+                const { content } = s;
+                return {
+                    ...s,
+                    content:
+                        typeof content === "function"
+                            ? (ctx: TemplateContext) =>
+                                  clubContent(
+                                      s.type,
+                                      content(ctx) as Record<string, unknown>,
+                                      ctx,
+                                  )
+                            : clubContent(
+                                  s.type,
+                                  content as Record<string, unknown>,
+                              ),
+                };
+            }),
+        })),
+    };
+}
+
+export const clubTemplate = clubBoard(
+    gymLookTemplate({
+        id: "club",
+        coachesRoster: true,
+        headerOverPhoto: true,
+        // Its board says every class's places (the contract's most, 10).
+        placesFrom: 10,
+        // Its headings break where the board breaks them (a new line in the
+        // words, which Club's own sections keep).
+        name: "Club",
+        description:
+            "For a premium club or personal training studio: quiet luxury, a fine serif and plenty of room, with the timetable, memberships, the coaches and a first visit free.",
+        sample: { name: "Northfield Club", host: "northfield.saroh.app" },
+        words: {
+            hero: {
+                heading: "Train well.\n*Recover* better.",
+                line: "Strength, classes and recovery. Coached, calm and never crowded.",
+                brief: "The training floor at dawn, empty, light through tall windows",
+            },
+            firstClass: {
+                heading:
+                    "Your first visit is on us. Come and train, *then decide.*",
+                intro: "One free visit per person, booked online",
+                steps: [
+                    "A coach walks you round",
+                    "Train a session or take any class",
+                    "Stay for the recovery room after",
+                ],
+            },
+            classes: {
+                heading: "One club,\n*three floors.*",
+                intro: "Most members use all of it in a week. Your membership covers each one.",
+            },
+            timetable: {
+                heading: "The *timetable.*",
+                // Its board runs the days beside the heading, with no line.
+                intro: "",
+            },
+            batches: {
+                heading: "Same slot,\n*every week.*",
+                intro: "Keep your place in a small group that meets at the same time with the same coach.",
+            },
+            memberships: {
+                heading: "Choose *your club.*",
+                intro: "Monthly. Pause or cancel from your account whenever you need to.",
+            },
+            coaches: "People who *know your name.*",
+            numbers: "In numbers",
+            room: "Inside the club",
+            members: "Members",
+            visit: "Visit\n*the club.*",
+            questions: "Good to *know.*",
+            closing: {
+                heading: "Come and see\n*the club.*",
+                text: "Your first visit is free, with a coach and the recovery room after.",
+            },
+            briefs: {
+                coach: "The coach seated on a bench between sets, looking up",
+                room: "A long row of machines by floor-to-ceiling windows",
+                closing: "A quiet lounge corner with towels folded, warm light",
+                classes:
+                    "One member mid-session on the floor, the rest of the club soft behind",
+            },
         },
-        firstClass: {
-            heading:
-                "Your first visit is on us. Come and train, *then decide*.",
-            intro: "One free visit, booked online.",
-            steps: [
-                "A coach walks you round",
-                "Train a session or take any class",
-                "Stay for the recovery room after",
-            ],
+        style: {
+            colours: {
+                pageGround: "bone",
+                text: "ink",
+                accent: "moss",
+                heroBackground: "shadow",
+                ctaBand: "graphite",
+                footer: "ink",
+            },
+            palette: {
+                bg: "#F3F0E8",
+                surface: "#FBFAF6",
+                fg: "#0F0F0E",
+                body: "#3A3A36",
+                muted: "#57534A",
+                border: "#D6D1C4",
+                accent: "#1F4D3A",
+                accentFg: "#FFFFFF",
+                heroBg: "#0F0F0E",
+                heroFg: "#FBFAF6",
+                ctaBg: "#1F4D3A",
+                ctaFg: "#FFFFFF",
+                footerBg: "#0F0F0E",
+                footerFg: "#F3F0E8",
+            },
         },
-        classes: {
-            heading: "One club, *three floors*.",
-            intro: "Most members use all of it in a week. Your membership covers each one.",
-        },
-        timetable: {
-            heading: "The *timetable*.",
-            intro: "Book from your account. Members book free.",
-        },
-        memberships: {
-            heading: "Choose *your club*.",
-            intro: "Monthly. Pause or cancel from your account whenever you need to.",
-        },
-        coaches: "People who *know your name*.",
-        numbers: "In numbers",
-        room: "Inside the club",
-        members: "Members",
-        visit: "Visit the club.",
-        questions: "Good to know.",
-        closing: {
-            heading: "Come and see *the club*.",
-            text: "Your first visit is free, with a coach and the recovery room after.",
-        },
-        briefs: {
-            coach: "The coach seated on a bench between sets, looking up",
-            room: "A long row of machines by floor-to-ceiling windows",
-            closing: "A quiet lounge corner with towels folded, warm light",
-            classes:
-                "One member mid-session on the floor, the rest of the club soft behind",
-        },
-    },
-    style: {
-        colours: {
-            pageGround: "bone",
-            text: "ink",
-            accent: "moss",
-            heroBackground: "shadow",
-            ctaBand: "graphite",
-            footer: "ink",
-        },
-        palette: {
-            bg: "#F3F0E8",
-            surface: "#FBFAF6",
-            fg: "#0F0F0E",
-            body: "#3A3A36",
-            muted: "#57534A",
-            border: "#D6D1C4",
-            accent: "#1F4D3A",
-            accentFg: "#FFFFFF",
-            heroBg: "#0F0F0E",
-            heroFg: "#FBFAF6",
-            ctaBg: "#1F4D3A",
-            ctaFg: "#FFFFFF",
-            footerBg: "#0F0F0E",
-            footerFg: "#F3F0E8",
-        },
-    },
-});
+    }),
+);
 
 /** The five, in the order the picker offers them. */
 export const GYM_LOOK_TEMPLATES: readonly TemplateManifest[] = [
@@ -965,6 +1042,9 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             numbers: readonly { value: string; title: string }[];
             quotes: readonly { quote: string; name: string; role: string }[];
             questions: readonly { question: string; answer: string }[];
+            /** Club's board: its first visit's points and its address. */
+            steps?: readonly string[];
+            visit?: { title: string; extraLine: string };
         }
     >
 > = {
@@ -1233,19 +1313,33 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             {
                 name: "Elliot Shaw",
                 role: "Mobility",
-                bio: "Fixes the hips everyone else ignores.",
+                bio: "Hips, shoulders and the long Sunday session.",
             },
             {
                 name: "Ananya Iyer",
                 role: "Reformer",
-                bio: "Small groups, exact cues.",
+                bio: "Teaches small groups and the lunch batch.",
             },
             {
                 name: "Farah Siddiqui",
                 role: "Conditioning",
-                bio: "Builds fitness that lasts past January.",
+                bio: "Runs Engine and the evening floor.",
+            },
+            {
+                name: "Dev Malhotra",
+                role: "Recovery",
+                bio: "Sauna, cold plunge and breathwork.",
             },
         ],
+        steps: [
+            "A coach walks you round all three floors",
+            "Train a session or take any class",
+            "Sauna and cold plunge after, on us",
+        ],
+        visit: {
+            title: "Road No. 36,\n*Jubilee Hills.*",
+            extraLine: "Valet parking at the gate.",
+        },
         numbers: [
             { value: "3", title: "Floors: strength, studio, recovery" },
             { value: "18", title: "Coaches on the team" },
@@ -1254,19 +1348,19 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
         quotes: [
             {
-                quote: "The best hour of my day, and the sauna after it.",
+                quote: "The best hour of my day, *and the sauna after it.*",
                 name: "Nikhil",
                 role: "Club and Recovery member",
             },
             {
                 quote: "I lift on Tuesday, take reformer on Thursday and sit in the sauna every day in between.",
                 name: "Meghna",
-                role: "Club member",
+                role: "Member since 2021",
             },
             {
                 quote: "Coaches remember what you did last week. That alone keeps me honest.",
-                name: "Ishaan",
-                role: "Off-peak member",
+                name: "Arjun",
+                role: "Member since 2023",
             },
         ],
         questions: [
@@ -1276,11 +1370,11 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             },
             {
                 question: "Do I need to book the sauna and cold plunge?",
-                answer: "No. Walk in whenever the recovery floor is open. Towels are on us.",
+                answer: "Members on Club and Recovery walk in. Everyone else books a recovery slot from the timetable.",
             },
             {
-                question: "How do I pause my membership?",
-                answer: "From your account, for up to two months a year.",
+                question: "Can I pause my membership?",
+                answer: "Yes, from your account. Travel, injury or a busy month at work all count.",
             },
         ],
     },
