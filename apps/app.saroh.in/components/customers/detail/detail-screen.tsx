@@ -1,6 +1,7 @@
 "use client";
 
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 
@@ -355,6 +356,7 @@ export function CustomerDetailScreen({
     };
 
     const removed = isRemovedContact(d.contact);
+    const router = useRouter();
     const personActs: PersonActs = {
         bookHref: starts.find((x) => x.label === "New booking")?.href ?? null,
         orderHref: starts.find((x) => x.label === "New order")?.href ?? null,
@@ -431,6 +433,18 @@ export function CustomerDetailScreen({
                             go: more.edit,
                             ...(canWrite ? {} : { disabled: EDIT_OFF }),
                         },
+                        // On a phone New order leaves the four tiles (FD-VG9-1A) for here.
+                        ...(d.bookings !== undefined && personActs.orderHref
+                            ? [
+                                  {
+                                      label: "New order",
+                                      go: () =>
+                                          router.push(
+                                              personActs.orderHref ?? "",
+                                          ),
+                                  },
+                              ]
+                            : []),
                         ...more.menu,
                     ]}
                     unnamed={

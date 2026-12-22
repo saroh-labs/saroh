@@ -178,6 +178,8 @@ export function PersonActions({
                             label="New order"
                             icon={ShoppingBag}
                             href={acts.orderHref}
+                            // Four tiles on a phone, as FD-VG9-1A draws; New order is in More there.
+                            deskOnly
                         />,
                     ]
                   : []),
@@ -206,7 +208,7 @@ export function PersonActions({
             <div
                 className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
                 style={{
-                    gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${books && acts.orderHref ? items.length - 1 : items.length}, minmax(0, 1fr))`,
                 }}
             >
                 {items}
@@ -234,6 +236,7 @@ function Action({
     label,
     icon: Icon,
     primary = false,
+    deskOnly = false,
     count = 0,
     href = null,
     off = null,
@@ -243,6 +246,8 @@ function Action({
     icon: LucideIcon;
     /** The filled one: Check in, or New order where nothing is booked. */
     primary?: boolean;
+    /** Hidden on a phone, where it sits in More instead. */
+    deskOnly?: boolean;
     /** Unread messages, on Message. */
     count?: number;
     href?: string | null;
@@ -251,7 +256,8 @@ function Action({
 }) {
     // A tile on the phone (icon over the word), a button on the desk.
     const cls =
-        "relative h-16 w-full flex-col gap-1 whitespace-normal px-1 text-[12.5px] leading-tight sm:h-9 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-[13px]";
+        "relative h-auto min-h-16 w-full flex-col justify-start gap-1 whitespace-normal px-1 py-2.5 text-[12.5px] leading-tight sm:h-9 sm:justify-center sm:pt-0 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-[13px]" +
+        (deskOnly ? " hidden sm:inline-flex" : "");
     const variant = primary ? "default" : "outline";
     const inner = (
         <>
