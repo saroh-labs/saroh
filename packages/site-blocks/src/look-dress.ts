@@ -24,6 +24,9 @@ export function dressRules(at: string, look: SiteLookId | undefined): string {
     const { components, display, hover, motion, tokens } = LOOKS[look];
     if (!display || !hover) return "";
     const px = (n: number) => `${n}px`;
+    // The boards' headings at 390px wide, held in proportion to the screen
+    // until they reach the desk's size.
+    const phoneVw = (n: number) => `${+((n / 390) * 100).toFixed(2)}vw`;
     const stretch =
         display.stretch === undefined
             ? ""
@@ -56,7 +59,10 @@ export function dressRules(at: string, look: SiteLookId | undefined): string {
                 line-height: ${display.leading};
             }${square}
             ${at} [data-site-section] h1:not(.sr-only) {
-                font-size: clamp(2.75rem, 10vw + 0.5rem, ${px(display.heroSize)});
+                font-size: clamp(2.75rem, ${phoneVw(display.heroPhone)}, ${px(display.heroSize)});
+            }
+            ${at} [data-site-section] h2 {
+                font-size: clamp(2rem, ${phoneVw(display.sectionPhone)}, ${px(display.sectionSize)});
             }`;
 
     const button =

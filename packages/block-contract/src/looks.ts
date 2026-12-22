@@ -138,6 +138,12 @@ export interface LookDisplay {
     tracking: number;
     /** The first hero's heading on a desk, in px (a phone scales it down). */
     heroSize: number;
+    /** The first hero's heading on a 390px phone, in px, as its board draws it. */
+    heroPhone: number;
+    /** A section's heading on a desk, in px, as its board draws it. */
+    sectionSize: number;
+    /** A section's heading on a 390px phone, in px. */
+    sectionPhone: number;
 }
 
 export interface SiteLook {
@@ -363,6 +369,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             leading: 0.86,
             tracking: -0.005,
             heroSize: 152,
+            heroPhone: 112,
+            sectionSize: 116,
+            sectionPhone: 64,
         },
         hover: {
             card: "offset",
@@ -411,6 +420,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             leading: 0.88,
             tracking: -0.02,
             heroSize: 136,
+            heroPhone: 96,
+            sectionSize: 128,
+            sectionPhone: 64,
         },
         hover: {
             card: "lift",
@@ -458,6 +470,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             leading: 1,
             tracking: -0.03,
             heroSize: 120,
+            heroPhone: 66,
+            sectionSize: 96,
+            sectionPhone: 48,
         },
         hover: {
             card: "lift",
@@ -506,6 +521,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             leading: 0.9,
             tracking: -0.035,
             heroSize: 120,
+            heroPhone: 78,
+            sectionSize: 96,
+            sectionPhone: 58,
         },
         hover: {
             card: "lift",
@@ -553,6 +571,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             leading: 0.98,
             tracking: -0.025,
             heroSize: 128,
+            heroPhone: 72,
+            sectionSize: 104,
+            sectionPhone: 50,
         },
         hover: {
             card: "none",

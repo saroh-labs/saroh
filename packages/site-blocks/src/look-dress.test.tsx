@@ -51,6 +51,9 @@ describe("a gym look's dress (DEC-317)", () => {
         const display = LOOKS[id].display;
         expect(css).toContain(`font-weight: ${display?.weight};`);
         expect(css).toContain(`${display?.heroSize}px`);
+        // A section's heading at its board's size, desk and phone (22 Dec).
+        expect(css).toContain(`${display?.sectionSize}px`);
+        expect(css).not.toContain("NaN");
         if (display?.stretch) {
             expect(css).toContain(`font-stretch: ${display.stretch}%;`);
         }
