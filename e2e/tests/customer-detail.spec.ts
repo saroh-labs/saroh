@@ -536,7 +536,11 @@ test.describe("customer detail on a 375px phone", () => {
     }) => {
         await signIn(page, RYE);
         await page.goto(`/customers/${PRIYA}?tab=notes`);
+        // The Notes list opens over the page; closed, the chips are under it.
+        const notes = page.getByRole("dialog", { name: "Notes" });
+        await expect(notes).toBeVisible();
         await page.keyboard.press("Escape");
+        await expect(notes).toBeHidden();
         const list = page.getByRole("radiogroup", { name: "Show" });
         const all = chip(page, /^All/);
         await expect(all).toBeVisible();
