@@ -3,9 +3,11 @@ import { couldntLoad } from "@saroh/ui/lib/state-copy";
 
 import { PosterArt, scanLink } from "@/components/bookings/check-in/poster-art";
 import { PrintOnOpen } from "@/components/bookings/check-in/print-on-open";
+import { readPosterBrand } from "@/lib/check-in/brand";
 import { organizationName } from "@/lib/check-in/org-name";
 import { readCheckInSettings } from "@/lib/check-in/service";
 import { readWebAddressLinks } from "@/lib/sites/share-links-read";
+import { SITE_FACES } from "@/lib/sites/site-fonts";
 
 /**
  * The desk poster on its own, sized to its paper (DEC-313): Print opens the
@@ -19,11 +21,12 @@ export default async function CheckInPosterPage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [sp, settings, links, business] = await Promise.all([
+    const [sp, settings, links, business, brand] = await Promise.all([
         searchParams,
         readCheckInSettings().catch(() => null),
         readWebAddressLinks(),
         organizationName(),
+        readPosterBrand(),
     ]);
     if (!settings || !links) {
         return (
@@ -49,6 +52,8 @@ export default async function CheckInPosterPage({
                     business={business}
                     link={scanLink(links.origin, settings.posterKey)}
                     origin={links.origin}
+                    brand={brand}
+                    faces={SITE_FACES}
                     className="[print-color-adjust:exact]"
                 />
             </div>

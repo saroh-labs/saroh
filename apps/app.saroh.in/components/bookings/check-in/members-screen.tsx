@@ -16,6 +16,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { useSiteFaces } from "@/components/sites/looks/site-faces";
 import { failed } from "@/lib/api/run-action";
 import type { CheckInLook, CheckInRules } from "@/lib/check-in/types";
 import {
@@ -79,6 +80,7 @@ export function CheckInMembersScreen() {
     const [tab, setTab] = useState<"poster" | "scan">("poster");
     const [look, setLook] = useState<CheckInLook | null>(null);
     const ids = useId();
+    const faces = useSiteFaces();
     const data = query.data;
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -114,6 +116,7 @@ export function CheckInMembersScreen() {
         );
     }
     const { settings, origin, business } = data;
+    const brand = data.brand ?? null;
     const canEdit = settings.canEdit;
     const kiosk = look.poster.style === "kiosk";
     const link = origin ? scanLink(origin, settings.posterKey) : null;
@@ -372,6 +375,21 @@ export function CheckInMembersScreen() {
                                     `Name ${look.poster.showLogo ? "hidden" : "shown"}.`,
                                 ),
                             )}
+                            {look.poster.style === "brand" && brand?.photoUrl
+                                ? sw(
+                                      look.poster.showPhoto,
+                                      "Photo",
+                                      "The top photo from your website",
+                                      () =>
+                                          poster(
+                                              {
+                                                  showPhoto:
+                                                      !look.poster.showPhoto,
+                                              },
+                                              `Photo ${look.poster.showPhoto ? "hidden" : "shown"}.`,
+                                          ),
+                                  )
+                                : null}
                             {sw(
                                 look.poster.showAddress,
                                 "Web address",
@@ -535,6 +553,8 @@ export function CheckInMembersScreen() {
                     business={business}
                     link={link}
                     origin={origin}
+                    brand={brand}
+                    faces={faces}
                     className={
                         look.poster.size === "A5" && !kiosk
                             ? "mx-auto max-w-[75%]"
@@ -648,7 +668,11 @@ export function CheckInMembersScreen() {
                     what to do next, whatever you pick here.
                 </p>
             </div>
-            <ScanPagePreview page={look.scanPage} business={business} />
+            <ScanPagePreview
+                page={look.scanPage}
+                business={business}
+                brand={brand}
+            />
         </div>
     );
 
