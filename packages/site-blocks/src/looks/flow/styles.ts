@@ -335,6 +335,7 @@ const RULES = `
 .fl-plans .fl-hi .fl-ticks svg{color:var(--fl-tint)}
 .fl-plans .fl-pgo{margin-top:auto;display:flex;flex-direction:column}
 .fl-plans .fl-hi .fl-btn2{color:var(--fl-paper);border-color:var(--fl-paper)}
+.fl-plans .fl-hi :is(a,button):focus-visible{outline-color:var(--fl-paper)}
 .fl-packsec .fl-packs{background:var(--fl-paper);border-radius:22px;display:grid;grid-template-columns:230px repeat(var(--n,3),minmax(0,1fr));align-items:center}
 .fl.fl-packsec:not(.fl-after-plans) .fl-packs{margin-top:0}
 .fl-packsec .fl-packs-head{padding:22px 28px}
