@@ -316,7 +316,7 @@ export const GYM_LOOK_PHOTOS: Readonly<Record<GymLookId, GymLookPhotos>> = {
             "A dancer caught mid-jump, one knee up, against a bright white wall",
             "Karsten Winegeart",
             "_karsten",
-            { x: 50, y: 30 },
+            { x: 50, y: 8 },
         ),
         coaches: [
             photo(
