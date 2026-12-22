@@ -105,7 +105,10 @@ export function PulsePlans<P extends IwPlan>({
                         return (
                             <li
                                 key={plan.id}
-                                className={cn("pz-pcard pz-lift", hi && "pz-hi")}
+                                className={cn(
+                                    "pz-pcard pz-lift",
+                                    hi && "pz-hi",
+                                )}
                             >
                                 {hi ? (
                                     <span className="pz-tag">Most picked</span>

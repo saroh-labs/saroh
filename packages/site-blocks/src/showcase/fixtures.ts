@@ -925,8 +925,22 @@ const pulse: TemplateFixture = {
         skipHours: 12,
         batches: (
             [
-                ["morning-hiit", "Morning HIIT", 390, [1, 2, 3, 4, 5], "Kabir Shah", 45],
-                ["bollywood-beginners", "Bollywood Beginners", 1080, [2, 4], "Riya Menon", 60],
+                [
+                    "morning-hiit",
+                    "Morning HIIT",
+                    390,
+                    [1, 2, 3, 4, 5],
+                    "Kabir Shah",
+                    45,
+                ],
+                [
+                    "bollywood-beginners",
+                    "Bollywood Beginners",
+                    1080,
+                    [2, 4],
+                    "Riya Menon",
+                    60,
+                ],
                 ["kids-hip-hop", "Kids Hip-hop", 660, [6, 0], "Dev Patil", 60],
             ] as const
         ).map(([id, name, startMinute, days, staffName, minutes]) => ({
@@ -976,13 +990,13 @@ const pulse: TemplateFixture = {
         }))
         .sort((a, b) => a.at - b.at)
         .map(({ label }) => ({
-        label,
-        cells: PULSE_PLANS.filter(([, , , , , ticks]) =>
-            ticks.includes(label),
-        ).flatMap(([id]) => [
-            { id: `pulse-${id}` },
-            { id: `pulse-${id}-quarter` },
-        ]),
+            label,
+            cells: PULSE_PLANS.filter(([, , , , , ticks]) =>
+                ticks.includes(label),
+            ).flatMap(([id]) => [
+                { id: `pulse-${id}` },
+                { id: `pulse-${id}-quarter` },
+            ]),
         })),
     packs: [
         {
