@@ -560,7 +560,8 @@ ${
     // the boards draw it (Ironworks' lime, Ring's red, on the chalk): the
     // fill and its words are the palette's checked pair, links and marks
     // stay the band's ink (`--site-accent-text`). A button's accent focus
-    // ring would vanish into a lime fill on chalk, so there it is the ink.
+    // ring would vanish into a lime fill on chalk, so there it is the ink;
+    // Ironworks' board also edges its lime fill in the ink there.
     const keepAccent =
         g?.band === "inverse"
             ? perWidth(
@@ -571,6 +572,13 @@ ${
             }
             ${at} :is([data-site-band="inverse"], ${band}) :is(a, button):focus-visible {
                 --tw-ring-color: hsl(var(--site-fg));
+            }${
+                look === "ironworks"
+                    ? `
+            ${at} :is([data-site-band="inverse"], ${band}) ${FILLED}:not(:focus-visible) {
+                box-shadow: inset 0 0 0 2px hsl(var(--site-fg));
+            }`
+                    : ""
             }`,
               )
             : "";
