@@ -70,6 +70,10 @@ export const NOTICE_KINDS = {
     // A customer asked to remove their data (DEC-172): the customer, when
     // the request names one; else the Customers requests list.
     "customer.data-request": "customer-request",
+    // A site sign-in matched more than one customer and linked none
+    // (DEC-319): the oldest of them, to check and merge. Written by
+    // `site-accounts/account-linking.service.ts`.
+    "customer.same-person": "customer-request",
     // A Member asked to change their own booking rules (#1038): Hours and
     // time off on that person, where the request is reviewed.
     "hours.rule-request": "hours",

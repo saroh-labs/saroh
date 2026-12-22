@@ -11,14 +11,14 @@ import { stampConfirmedEmail } from "./confirmation-stamp";
 import { emailReason } from "./customer-emails/reasons";
 import { businessEmailBrand, frameBusinessEmail } from "./email-frame";
 import { emailSender } from "./email-sender";
+import type { StopKind } from "./email-stop";
 import {
     emailStopSecret,
+    isStopKind,
     stopHeaders,
     stopLinks,
     stopToken,
 } from "./email-stop";
-import type { NoticeKind } from "./notice-settings";
-import { isNoticeKind } from "./notice-settings";
 import { commsProviderWorks, flagCommsProvider } from "./provider-keys";
 import type {
     CommsAttachment,
@@ -74,7 +74,7 @@ export interface MessageSendPayload {
      * The switch a switchable email sits behind (DEC-305): it goes with a
      * "Stop these emails" link and `List-Unsubscribe` headers for it.
      */
-    stop?: NoticeKind;
+    stop?: StopKind;
 }
 
 /** The sealed "How to pay us" lines, opened: strings only, or none. */
@@ -253,7 +253,7 @@ export class MessageSendHandler {
         // bare email, so what the app shows is unchanged.
         let text: string | undefined;
         const stopAt =
-            message.channel === "EMAIL" && isNoticeKind(stop)
+            message.channel === "EMAIL" && isStopKind(stop)
                 ? this.stopAt(message, stop)
                 : null;
         if (message.channel === "EMAIL" && message.template) {
@@ -339,7 +339,7 @@ export class MessageSendHandler {
      */
     private stopAt(
         message: Pick<Message, "id" | "organizationId">,
-        kind: NoticeKind,
+        kind: StopKind,
     ): ReturnType<typeof stopLinks> | null {
         const secret = emailStopSecret();
         if (!secret) {

@@ -37,6 +37,12 @@ export function hashSessionToken(token: string): string {
 export interface SessionIssued {
     token: string;
     expiresAt: string;
+    /**
+     * This sign-in linked them to a customer the business already had
+     * (DEC-319), so the site says once "We found your membership at …":
+     * `membership` when they are on one, else `details`. Absent otherwise.
+     */
+    found?: "membership" | "details";
 }
 
 /** The signed-in customer as the site may show them: an allow-list. */

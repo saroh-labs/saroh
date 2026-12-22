@@ -11,6 +11,7 @@ import type {
     MeetAccess,
     ReassignCalendarNote,
 } from "@/lib/google-calendar/types";
+import type { ServiceLevel } from "./class-level";
 
 /**
  * Bookable Services data access for app.saroh.in (S4-003). Org-scoped Service
@@ -54,6 +55,12 @@ export interface ServiceGst {
 
 /** A bookable Service (mirror of the api's Service row, JSON-serialized). */
 export interface Service extends SharedService {
+    /**
+     * A class's level and discipline, shown on the site's timetable
+     * (DEC-318); null: not said. Absent from an older API.
+     */
+    level?: ServiceLevel | null;
+    category?: string | null;
     organizationId: string;
     siteId: string | null;
     priceCents: number | null;
@@ -301,6 +308,9 @@ export interface CreateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** A class's level and discipline (DEC-318); null clears. */
+    level?: ServiceLevel | null;
+    category?: string | null;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */
@@ -328,6 +338,9 @@ export interface UpdateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** A class's level and discipline (DEC-318); null clears. */
+    level?: ServiceLevel | null;
+    category?: string | null;
 }
 
 /** One availability window to persist (no id — position is not meaningful). */

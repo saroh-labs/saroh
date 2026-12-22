@@ -4,10 +4,14 @@ import { Injectable } from "@nestjs/common";
 import type { CustomerAccount, Prisma } from "@saroh/database";
 
 import {
+    isReservedContactEmail,
     reservedAccountEmail,
     reservedPhoneEmail,
 } from "../contacts/contact-email";
+import { normalisePhone } from "../customer-workspace/duplicates";
 import { resolveContact } from "../customer-workspace/resolve-contact";
+import { noticeOf } from "../notifications/notice-target";
+import { contactsWithPhone } from "../orders/walk-in-customer";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import {
     CustomerAccountRepository,
@@ -24,22 +28,34 @@ import {
  * `unlink-plan.ts`). C9 routes the contact through `resolveContact`
  * (`resolveLinkTarget`, below).
  *
- * The rule, for a verified email `e` in one business:
+ * The rule, for an email `e` just proved by its code in one business
+ * (DEC-319 amends DEC-049: the code is the proof, so the contact's own
+ * stamp is no longer asked for):
  * - an ACTIVE account holds `e` → sign in to it;
  * - a MERGED account holds `e` → no session; the answer names the
  *   survivor's email, masked, and nothing is created;
  * - a BLOCKED account holds `e` → no session;
- * - no account, and no contact holds `e` → a new contact with `e`, stamped
- *   verified by the code, and an account on it;
- * - no account, and the contact holding `e` is verified with no live
- *   account → an account on that contact;
- * - no account, and the contact holding `e` is unverified or already has an
- *   account under another email → a separate contact with the reserved
- *   placeholder email, and an account on it. Staff see the pair in
- *   suggestions (C2) and merge it; nothing here joins them.
+ * - no account, and exactly one contact holds `e`, with no live account →
+ *   an account on that contact, at once, stamped verified; the answer
+ *   says they were found (`found`);
+ * - no account, no contact holds `e`, and the sign-in carries a phone
+ *   proved by its own code that exactly one contact has, with no live
+ *   account → an account on that contact (`found`);
+ * - more than one contact holds `e`, or has the proved phone → never a
+ *   guess: a separate (or new) contact, and a notice for whoever may merge
+ *   customers (`customer.same-person`);
+ * - the one contact already has an account under another email, or staff
+ *   said "This isn't them" of this pair → a separate contact with the
+ *   reserved placeholder email. Staff see the pair in suggestions (C2);
+ * - otherwise → a new contact with `e`, stamped verified by the code.
+ *
+ * Never on a name, never on an email or phone that was only typed, and
+ * never a merge: an account that proves a phone after it has a contact of
+ * its own (`addPhone`) is left where it is, and staff are told.
  *
  * A business whose customers may sign up by phone alone (DEC-196) makes a
- * phone-only account instead (`linkOrCreateByPhone`).
+ * phone-only account instead (`linkOrCreateByPhone`), on the one contact
+ * with that phone when there is exactly one.
  *
  * The contact holding `e` is locked (`FOR UPDATE`) before deciding, so two
  * first sign-ins for one email cannot both link it. Two first sign-ins for
@@ -48,7 +64,16 @@ import {
  * it finds the winner's account.
  */
 export type SignInIdentity =
-    | { kind: "signed-in"; account: CustomerAccount }
+    | {
+          kind: "signed-in";
+          account: CustomerAccount;
+          /**
+           * This sign-in linked them to a customer the business already
+           * had (DEC-319): one with a membership now, or with only their
+           * details. Absent for a new customer and for a later sign-in.
+           */
+          found?: FoundAs;
+      }
     | { kind: "merged"; maskedEmail: string }
     | { kind: "blocked" };
 
@@ -76,6 +101,11 @@ export function maskSignIn(account: {
     return account.phoneE164 ? maskPhone(account.phoneE164) : "…";
 }
 
+export type FoundAs = "membership" | "details";
+
+/** The staff notice for more than one match (DEC-319). */
+export const SAME_PERSON_NOTICE = "customer.same-person" as const;
+
 const MAX_MERGE_HOPS = 5;
 
 /**
@@ -94,6 +124,23 @@ export async function resolveLinkTarget(
     return resolved.id;
 }
 
+/** What the site says it found: a membership they are on, else details. */
+async function foundAs(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    contactId: string,
+): Promise<FoundAs> {
+    const member = await tx.customerSubscription.findFirst({
+        where: {
+            organizationId,
+            contactId,
+            status: { in: ["ACTIVE", "PAUSED"] },
+        },
+        select: { id: true },
+    });
+    return member ? "membership" : "details";
+}
+
 @Injectable()
 export class AccountLinkingService {
     constructor(private readonly accounts: CustomerAccountRepository) {}
@@ -103,6 +150,8 @@ export class AccountLinkingService {
         organizationId: string,
         rawEmail: string,
         now: Date,
+        /** A phone this same sign-in proved by its own code (DEC-196). */
+        provedPhoneE164?: string | null,
     ): Promise<SignInIdentity> {
         const email = normaliseAccountEmail(rawEmail);
         const existing = await this.accounts.findLiveByEmail(
@@ -113,13 +162,37 @@ export class AccountLinkingService {
         if (existing) return this.signInTo(tx, existing, now);
 
         const holders = await tx.$queryRaw<
-            { id: string; emailVerifiedAt: Date | null }[]
-        >`SELECT id, "emailVerifiedAt" FROM "Contact"
+            { id: string }[]
+        >`SELECT id FROM "Contact"
           WHERE "organizationId" = ${organizationId} AND lower(email) = ${email}
           ORDER BY "createdAt" ASC
           FOR UPDATE`;
 
         if (holders.length === 0) {
+            // No contact has the email: the phone they proved may find them.
+            const byPhone = provedPhoneE164
+                ? await this.phoneHolder(tx, organizationId, provedPhoneE164)
+                : null;
+            if (byPhone?.one) {
+                const held = await tx.contact.findUniqueOrThrow({
+                    where: { id: byPhone.one },
+                    select: { email: true },
+                });
+                // A contact kept by its phone alone takes the proved email.
+                if (isReservedContactEmail(held.email)) {
+                    await tx.contact.update({
+                        where: { id: byPhone.one },
+                        data: {
+                            email,
+                            emailVerifiedAt: now,
+                            emailVerifiedVia: "SIGN_IN_CODE",
+                        },
+                    });
+                }
+                return this.open(tx, organizationId, byPhone.one, email, now, {
+                    found: true,
+                });
+            }
             const contact = await tx.contact.create({
                 data: {
                     organizationId,
@@ -135,30 +208,49 @@ export class AccountLinkingService {
                 type: "customer.created",
                 id: contact.id,
             });
+            if (byPhone?.several && provedPhoneE164) {
+                await this.tellStaff(
+                    tx,
+                    organizationId,
+                    byPhone.several,
+                    maskPhone(provedPhoneE164),
+                );
+            }
             return this.open(tx, organizationId, contact.id, email, now);
         }
 
-        const holder = holders.length === 1 ? holders[0] : undefined;
-        const target = holder?.emailVerifiedAt
-            ? await resolveLinkTarget(tx, holder.id)
-            : null;
-        if (target) {
-            const taken = await this.accounts.findLiveForContact(
+        // Exactly one contact holds it: theirs, by the code just entered.
+        const target =
+            holders.length === 1
+                ? await resolveLinkTarget(tx, holders[0].id)
+                : null;
+        if (
+            target &&
+            !(await this.accounts.findLiveForContact(
                 organizationId,
                 target,
                 tx,
+            )) &&
+            !(await this.split(tx, organizationId, target, { email }))
+        ) {
+            await tx.contact.update({
+                where: { id: target },
+                data: {
+                    emailVerifiedAt: now,
+                    emailVerifiedVia: "SIGN_IN_CODE",
+                },
+            });
+            return this.open(tx, organizationId, target, email, now, {
+                found: true,
+            });
+        }
+        if (holders.length > 1) {
+            await this.tellStaff(
+                tx,
+                organizationId,
+                holders[0].id,
+                maskEmail(email),
             );
-            if (!taken) {
-                // The code proves the inbox again: the stamp says so now.
-                await tx.contact.update({
-                    where: { id: target },
-                    data: {
-                        emailVerifiedAt: now,
-                        emailVerifiedVia: "SIGN_IN_CODE",
-                    },
-                });
-                return this.open(tx, organizationId, target, email, now);
-            }
         }
 
         // A separate contact: it cannot hold the email, so it carries the
@@ -184,14 +276,95 @@ export class AccountLinkingService {
     }
 
     /**
+     * The one contact a proved phone links to (DEC-319), or the oldest of
+     * several for the staff notice; null for none, for one that already
+     * signs in as someone, and for a pair staff split. Phones compare as
+     * `duplicates.ts` `normalisePhone`; never a removed or merged contact
+     * (`contactsWithPhone`, which holds each FOR SHARE against a merge).
+     */
+    private async phoneHolder(
+        tx: Prisma.TransactionClient,
+        organizationId: string,
+        phoneE164: string,
+    ): Promise<{ one?: string; several?: string } | null> {
+        const key = normalisePhone(phoneE164);
+        if (!key) return null;
+        const holders = await contactsWithPhone(tx, organizationId, key);
+        if (holders.length === 0) return null;
+        if (holders.length > 1) return { several: holders[0].id };
+        const id = holders[0].id;
+        if (await this.accounts.findLiveForContact(organizationId, id, tx)) {
+            return null;
+        }
+        if (await this.split(tx, organizationId, id, { phoneE164 })) {
+            return null;
+        }
+        return { one: id };
+    }
+
+    /**
+     * Whether staff said "This isn't them" of this contact and an account
+     * with this email or phone: a pair staff split stays split.
+     */
+    private async split(
+        tx: Prisma.TransactionClient,
+        organizationId: string,
+        contactId: string,
+        who: { email?: string; phoneE164?: string },
+    ): Promise<boolean> {
+        const row = await tx.customerAccount.findFirst({
+            where: {
+                organizationId,
+                unlinkedFromContactId: contactId,
+                ...(who.email
+                    ? { email: who.email }
+                    : { phoneE164: who.phoneE164 }),
+            },
+            select: { id: true },
+        });
+        return row !== null;
+    }
+
+    /**
+     * Tell whoever may merge customers that a sign-in matched more than
+     * one of them (DEC-319): nothing was linked. One unread notice per
+     * customer; `what` is masked, never the whole email or number.
+     */
+    private async tellStaff(
+        tx: Prisma.TransactionClient,
+        organizationId: string,
+        contactId: string,
+        what: string,
+    ): Promise<void> {
+        const waiting = await tx.notification.findFirst({
+            where: {
+                organizationId,
+                type: SAME_PERSON_NOTICE,
+                contactId,
+                readAt: null,
+            },
+            select: { id: true },
+        });
+        if (waiting) return;
+        await tx.notification.create({
+            data: {
+                organizationId,
+                ...noticeOf(SAME_PERSON_NOTICE, { contactId }),
+                title: "Two customers may be the same person",
+                body: `Someone signed in on your website with ${what}, which more than one customer has. Nothing was linked. Check them, and merge them if they are the same person.`,
+            },
+            select: { id: true },
+        });
+    }
+
+    /**
      * Who a phone just proved by WhatsApp code is, for a business whose
      * customers may sign up by phone alone (DEC-196). The live account
      * holding the phone signs in as an email's would (merged, blocked);
-     * with none, a new contact kept by the phone, with the reserved
-     * `phone+…@phone.invalid` placeholder for an email, and a phone-only
-     * account on it. Never an existing contact with that phone: its number
-     * was typed by someone, never proved, so joining them is staff's merge
-     * (C2's suggestions pair them), as for an unverified email.
+     * with none, the one contact that has this phone takes a phone-only
+     * account (DEC-319: the code proves the number); with several, or none,
+     * a new contact kept by the phone, with the reserved
+     * `phone+…@phone.invalid` placeholder for an email.
      *
      * Two first sign-ins for one phone race on the account's unique phone:
      * the loser's transaction fails with P2002 and the caller runs it again.
@@ -208,6 +381,33 @@ export class AccountLinkingService {
             tx,
         );
         if (existing) return this.signInTo(tx, existing, now);
+        // The one contact with this phone, now that its code proves it
+        // (DEC-319); several are left for staff.
+        const holder = await this.phoneHolder(tx, organizationId, phoneE164);
+        if (holder?.one) {
+            const account = await this.accounts.createByPhone(
+                {
+                    organizationId,
+                    contactId: holder.one,
+                    phoneE164,
+                    verifiedAt: now,
+                },
+                tx,
+            );
+            return {
+                kind: "signed-in",
+                account,
+                found: await foundAs(tx, organizationId, holder.one),
+            };
+        }
+        if (holder?.several) {
+            await this.tellStaff(
+                tx,
+                organizationId,
+                holder.several,
+                maskPhone(phoneE164),
+            );
+        }
         const contact = await tx.contact.create({
             data: {
                 organizationId,
@@ -260,6 +460,27 @@ export class AccountLinkingService {
             where: { id: accountId, organizationId },
             data: { phoneE164, phoneVerifiedAt: now },
         });
+        // Another customer has this number (DEC-319): the account has a
+        // contact of its own by now, and joining two is a merge, which is
+        // staff's. They are told once.
+        const key = normalisePhone(phoneE164);
+        const own = await tx.customerAccount.findFirst({
+            where: { id: accountId, organizationId },
+            select: { contactId: true },
+        });
+        const other = key
+            ? (await contactsWithPhone(tx, organizationId, key)).find(
+                  (c) => c.id !== own?.contactId,
+              )
+            : undefined;
+        if (other) {
+            await this.tellStaff(
+                tx,
+                organizationId,
+                other.id,
+                maskPhone(phoneE164),
+            );
+        }
     }
 
     private async open(
@@ -268,12 +489,20 @@ export class AccountLinkingService {
         contactId: string,
         email: string,
         now: Date,
+        /** The contact was the business's already (DEC-319). */
+        as: { found?: boolean } = {},
     ): Promise<SignInIdentity> {
         const account = await this.accounts.create(
             { organizationId, contactId, email, verifiedAt: now },
             tx,
         );
-        return { kind: "signed-in", account };
+        return as.found
+            ? {
+                  kind: "signed-in",
+                  account,
+                  found: await foundAs(tx, organizationId, contactId),
+              }
+            : { kind: "signed-in", account };
     }
 
     private async signInTo(

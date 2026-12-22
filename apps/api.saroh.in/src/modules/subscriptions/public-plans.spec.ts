@@ -11,11 +11,18 @@ const row = (
     id: string,
     price: string,
     members = 0,
-    over: { name?: string; description?: string | null } = {},
+    over: {
+        name?: string;
+        description?: string | null;
+        features?: string[];
+        highlighted?: boolean;
+    } = {},
 ) => ({
     id,
     name: over.name ?? id,
     description: over.description ?? null,
+    features: over.features,
+    highlighted: over.highlighted,
     price,
     currency: "INR",
     interval: "MONTH",
@@ -59,7 +66,11 @@ describe("orderPlans (G9)", () => {
 
     it("serves money as a two-place string and never the member count", () => {
         const [plan] = orderPlans([
-            row("monthly", "1200", 5, { description: "  " }),
+            row("monthly", "1200", 5, {
+                description: "  ",
+                features: ["Gym floor", "Everything in Open gym"],
+                highlighted: true,
+            }),
         ]);
         expect(plan).toEqual({
             id: "monthly",
@@ -69,6 +80,10 @@ describe("orderPlans (G9)", () => {
             currency: "INR",
             interval: "MONTH",
             mostChosen: true,
+            // The business's own lines and its "Most members pick this"
+            // (DEC-318).
+            features: ["Gym floor", "Everything in Open gym"],
+            highlighted: true,
             // No rate on the plan: nothing is said about GST.
             gst: null,
         });

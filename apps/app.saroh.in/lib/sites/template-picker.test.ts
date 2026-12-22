@@ -165,9 +165,9 @@ describe("what a card says", () => {
         expect(offReason(of("bakery"), states)).toBe(
             "Uses Sell: turn it on to use this",
         );
-        // Class packs aren't offered (DEC-099), so they are never named.
+        // Class packs is offered again (DEC-320), so it is named with the rest.
         expect(offReason(of("gym"), states)).toBe(
-            "Uses Payments: turn it on to use this",
+            "Uses Payments and Class packs: turn them on to use this",
         );
         // Contacts off holds nothing back: enquiries still arrive.
         expect(offReason(of("developer"), states)).toBeNull();

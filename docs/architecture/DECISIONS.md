@@ -518,7 +518,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-049 A site account links to an existing contact only when that contact's email is verified
 
-**Status: Accepted — 2026-09-27** — amends DEC-037 and [ADR-011](./adr/ADR-011-customer-accounts-on-merchant-sites.md) "An account is a Contact" · round-2 plan A (A4)
+**Status: Accepted — 2026-09-27** — amends DEC-037 and [ADR-011](./adr/ADR-011-customer-accounts-on-merchant-sites.md) "An account is a Contact" · round-2 plan A (A4) · **amended by DEC-319 (2026-12-22)**: the sign-in code is the proof, so the one contact holding the email is linked at once, verified or not
 
 - Context: DEC-037 linked a first sign-in to the one contact with the same email. A contact's email is typed by staff, imported, or entered by anyone in today's anonymous booking page or a form, so nobody has proven it. Whoever reads a mistyped, shared or recycled inbox would have opened that contact's bookings, invoices, plan and, at a clinic, treatment history. And because a contact's email is required and unique per business, the old "zero or several matches → a new contact with that email" branch could not be built.
 - Decision: **a site account links to an existing contact only when that contact's email is verified.** Verified means it was proven before: by an earlier sign-in code for it, or by a confirmation of an online order or booking the contact made with it, sent to that address through the business's email provider. Staff confirming a merge that keeps the account's email also verifies it; a staff edit of the email, or "This isn't them", clears it. Otherwise the online customer gets a **separate contact**, and the pair is suggested for staff to merge (DEC-042). **The verified email lives on the account; the separate contact cannot take it** (the email is unique per business), so its email field holds a reserved, undeliverable placeholder (`account+<contactId>@account.invalid`, from the same family a merge's tombstone and privacy removal use, all built and recognised by one helper plan A owns), until staff merge the two. A new email that no contact holds makes a contact with that email, verified.
@@ -1150,7 +1150,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-097 Possible duplicate contacts are offered to staff to merge, never merged automatically
 
-**Status: Accepted — 2026-10-07** · user · keeps DEC-049 · from the UX audit (UX-013)
+**Status: Accepted — 2026-10-07** · user · keeps DEC-049 · from the UX audit (UX-013) · DEC-049 is amended by DEC-319 (2026-12-22); "never merged automatically" stands
 
 - Context: a customer signing in on a merchant site gets a separate contact unless the existing contact's email was already verified (DEC-049). The audit saw duplicates as a bug.
 - Decision: DEC-049 stands, for safety: a shared or mistyped inbox must not open someone else's history. Staff see "This may be the same person" with a merge action on both contacts, and merging is their choice (ADR-011: nothing merges silently).
@@ -1166,7 +1166,7 @@ Unless an entry says otherwise, its status is **Proposed — requires audit revi
 
 ## DEC-099 Custom roles are a Pro feature; class packs aren't offered yet
 
-**Status: Accepted — 2026-10-07** · user · from the UX audit
+**Status: Accepted — 2026-10-07** · user · from the UX audit · **amended by DEC-320 (2026-12-22)**: class packs are offered again; the Custom roles rule stands
 
 - Decision:
     - Custom roles are included on Pro only. Free and Grow can't create them or give a role permissions beyond the built-in ones (taking permissions away is never blocked).
@@ -4018,3 +4018,54 @@ yearly offer price
 - Photos (owner, 22 Dec 2026: "we should get the photos from unsplash for free"): each look's photo slots start with free-licence Unsplash photos (never Unsplash+), copied to Saroh's media host (`media.saroh.io/demo/`, owner 22 Dec: "we can copy those images", so visitors never load them from Unsplash) and credited to their photographers in `packages/templates/src/templates/gym-look-photos.ts`; each slot keeps its brief as the editor's hint. For these looks this replaces DEC-295's "a live site draws nothing until the owner adds a picture".
 - All five open on the full-bleed photo hero, as the boards draw them (22 Dec 2026). Under a gym look its wash is the hero's own colours (`--site-hero-bg` under `--site-hero-fg`), not the page's ink, which on the dark gym pages laid a pale fog over the photo; Classic and the other looks are unchanged (classic-pin). Ironworks, Ring and Pulse lose the Answer hero's next-class panel for it.
 - Owner asked the gym looks be usable (22 Dec 2026); they carry their look without the SITE_LOOKS switch: a site made from, or switched to, a gym look's template is in that look whatever the flag says (`templateOwnLook`, `site-looks.ts`); the other looks keep the flag.
+- The discipline strip (owner, 22 Dec 2026: "this should scroll automatically"): the strip of disciplines scrolls on its own, pauses on hover and on keyboard focus, and stands still under prefers-reduced-motion.
+- Owner, 22 Dec 2026: "gym templates are custom components that match the boards exactly". Each gym look draws its sections with its own components (`packages/site-blocks/src/looks/`), built to the Final designs boards, on the same public reads; they are not the shared blocks restyled.
+
+## DEC-318 Data the gym sites draw
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026: "yes") · under DEC-317
+
+- Context: the gym boards draw things Saroh kept nowhere: a list of what each membership includes, a "Most members pick this" mark, a class's level and discipline, and the coach's photo beside a class.
+- Decision: the business types them once, where it already edits that record, and the public reads serve them.
+    - **A membership plan** carries up to 8 short lines of what it includes (80 characters each) and one "Most members pick this" mark per business: marking a plan takes the mark off any other. Edited in the plan editor's "On your website" section and saved straight onto the plan with Undo, not through its draft, as "Classes it includes" is: they change no price and no terms. The public plans read serves `features` and `highlighted`; `mostChosen` stays the member count's fact, and the two are never mixed.
+    - **A class** (a service more than one person books) carries a level (Beginner, Intermediate, Advanced, All levels, or not said) and a discipline in the business's own words (40 characters, "Strength"). Edited with "What to tell customers" in the service editor. The services, booking page, timetable and batches reads serve `level` and `category`. Services had no category before this; a one-to-one has neither.
+    - **A coach's photo** is the profile photo Team already keeps (`StaffMember.photoMediaId`, 23 Nov 2026): no new field. The timetable and batches reads serve its public address as `staffPhotoUrl`, beside the display name (ADR-008: never more than the name and the photo they chose to show). Our team sections already read the same photo.
+- Every field is added beside the rest, so an older site reads what it always did. None is a marketing claim of Saroh's: they are the business's own words on its own site.
+- Migration: `SubscriptionPlan.features`, `SubscriptionPlan.highlighted`, `Service.level` (CHECKed), `Service.category`; additive, nothing backfilled.
+- App-only for now, not Ask AI or MCP actions: they dress a site the owner is looking at. The `update_service` tool does not take level or discipline yet.
+
+## DEC-319 A sign-in links the member to the customer its code proves
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026) · amends DEC-049 (and DEC-097's "keeps DEC-049"); DEC-316's linking rules for store customers are unchanged
+
+- Context: DEC-049 linked a site account to an existing contact only when that contact's email had been verified before. At launch no contact is, so every member a gym already knew appeared twice after their first sign-in and saw none of their membership until staff merged the pair.
+- Decision (owner, on linking a member to their record at sign-in: "yes, if it already has their email, we can ask them to verify details and link?"): **the sign-in code is the verification.** The member has just proved the inbox, so:
+    - **Exactly one contact of the business holds that email**, and nobody signs in on it yet: the account is made on that contact at once, its email stamped verified, and the answer carries `found` so the site says one line, once: "We found your membership at ‹business›" (or "your details", when they are on no membership).
+    - **No contact holds the email, and they also proved a phone by its own code** (the WhatsApp sign-in, DEC-196): exactly one contact with that phone, with nobody signing in on it, takes the account. The contact keeps its own email unless that was a placeholder. A business that lets customers sign up by phone alone links the same way.
+    - **More than one match** (two contacts with the email, or with the phone): nothing is linked. The sign-in gets a contact of its own, and whoever may merge customers gets one notice ("Two customers may be the same person", `customer.same-person`), naming the email or number masked, to review and merge.
+    - **Never by name**, never on an email or a phone that was only typed, and never a merge: an account that already has a contact of its own and then proves a phone another customer has stays where it is, and staff are told.
+    - A pair staff split with "This isn't them" stays split, whatever a later code proves. A contact that already signs in under another email is not taken over: the sign-in gets a separate contact, as before, and the pair is suggested.
+- What DEC-049 feared stands as a known cost: whoever can read a mistyped, shared or recycled inbox can now open that contact's bookings and membership by signing in. The owner accepts it for the member finding their own record; "This isn't them" remains staff's undo, and the proof is always a code sent by the business to that address or number. Everything is inside one business: a customer of another business with the same email or phone is never found.
+- Rules: `apps/api.saroh.in/src/modules/site-accounts/account-linking.service.ts` (`linkOrCreate`, `linkOrCreateByPhone`, `addPhone`); the line is `NameAsk` in `packages/site-blocks/src/account/name-ask.tsx`.
+- No migration.
+
+## DEC-320 Class packs are offered again
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026: "yes") · amends DEC-099 · follows DEC-311
+
+- Context: DEC-099 hid Class packs from every business ("not offered on any plan for now"), as Automations is hidden (DEC-068). A gym's setup (DEC-311) is meant to turn Class packs on, and with the module hidden it was skipped without a word.
+- Decision: **Class packs is a module like any other again.** It leaves the not-offered list in the API's registry and in the app, so it shows wherever Saroh has rolled it out (`MODULE_CLASS_PACKS`) and the business's plan includes it, and a gym's setup turns it on. Automations stays hidden. DEC-099's Custom roles rule is unchanged.
+- What the owner sets, in the admin console, not in the repo: the live catalogue's **Class packs** row on each plan that should include it (the sample catalogue has it on the paid plans, 05-P-02), and the `MODULE_CLASS_PACKS` rollout flag in each environment. Nothing about prices or limits is in the code.
+- Marketing is unchanged by this decision: pages, screenshots and claims that left packs out (4 Nov 2026) stay as they are until the owner says to put them back.
+- The browser specs for the packs list and pack page were skipped while packs were hidden and have not been walked on the stack since; they stay skipped until walked.
+
+## DEC-321 Check-in emails: the gym chooses, and so does the member
+
+**Status: Accepted — 2026-12-22** · owner (22 Dec 2026) · under DEC-313
+
+- Decision (owner): "do we really need to send emails? I don't think it would be a great idea to send emails to members on check in, it will only increase the cost of emails for the gym owner, we can let them control whether they want to send or not, and also the customer should have the control whether they want to receive or not, this way, it becomes easier for them to manage costs, and we won't spam the customer too".
+- **The gym's control is unchanged, and off by default.** "Email to the member after check-in" stays No email (Recommended), Only when something is wrong, or After every check-in (DEC-313).
+- **The member's control is new.** The "After a check-in" email carries "Stop these emails" in its footer and the one-click header, the same stop as "Stop reminder emails" (DEC-305), and the member's account on the site has a switch, "Email me after I check in", shown where the gym sends these emails or the member stopped them earlier. A member who stopped them gets none, whatever the gym chose; only the member turns them back on. The stop is theirs for that business alone.
+- **A check-in the team makes by hand emails nobody**: not the member, not the owner. Only a member's own scan can.
+- Rules: `site-accounts/notices/check-in.ts` (`stopKind`), `communications/email-stop.ts` (`STOP_ONLY_KINDS`: a stop with no switch among the business's notices, since Check-in settings are the gym's switch), `site-accounts/account-details-reads.ts` (`readNotices`, `writeNotices`).
+- No migration: the stop is an `EmailStop` row of kind `CHECK_IN`.

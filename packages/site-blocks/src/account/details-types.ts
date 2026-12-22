@@ -65,6 +65,11 @@ export interface AccountCourse {
 export interface AccountNotices {
     /** The business may email them. */
     email: boolean;
+    /**
+     * They get the email after a check-in (DEC-321). Present only where it
+     * means something: the business sends them, or they stopped them.
+     */
+    checkIn?: boolean;
 }
 
 export type AccountChange =

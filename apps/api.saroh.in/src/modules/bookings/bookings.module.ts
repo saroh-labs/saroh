@@ -7,6 +7,7 @@ import { AnalyticsCoreModule } from "../analytics/analytics-core.module";
 import { CapabilitiesModule } from "../capabilities/capabilities.module";
 import { JobHandlerRegistry } from "../jobs/job-handler.registry";
 import { JobsModule } from "../jobs/jobs.module";
+import { MediaStorageModule } from "../media/media-storage.module";
 import { OrganizationsModule } from "../organizations/organizations.module";
 import { PaymentsModule } from "../payments/payments.module";
 import { AccountBookingsTabController } from "../site-accounts/account-bookings-tab.controller";
@@ -70,6 +71,8 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         AnalyticsCoreModule,
         CapabilitiesModule,
         JobsModule,
+        // Coaches' photos on the public timetable (DEC-318).
+        MediaStorageModule,
         // Sends a cancel's refund of money paid online (E8).
         PaymentsModule,
         // The customer session guard for signed-in booking (A9), the

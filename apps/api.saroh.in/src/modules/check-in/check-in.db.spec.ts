@@ -13,7 +13,11 @@ import * as email from "../../common/email";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { BookingsService } from "../bookings/bookings.service";
 import { loadNotice, noticeSentence } from "../site-accounts/notices";
-import { CheckInOwnerHandler, CheckInSummaryHandler } from "./check-in-notices";
+import {
+    CHECK_IN_OWNER_TYPE,
+    CheckInOwnerHandler,
+    CheckInSummaryHandler,
+} from "./check-in-notices";
 import { CheckInService } from "./check-in.service";
 import { scan, wayOf } from "./scan";
 
@@ -356,6 +360,28 @@ describe("the emails a check-in sends (Check-in settings)", () => {
         expect(noticeSentence(subject!.vars)).toMatch(
             /^You checked in at Ironworks at /,
         );
+    });
+
+    it("a check-in staff make by hand emails nobody, even with both emails on (DEC-321)", async () => {
+        await checkIn.updateSettings(owner, {
+            memberEmail: "EVERY",
+            ownerNotice: "EACH",
+        });
+        const ended = await person("Zoya", "CANCELLED");
+        const before = {
+            member: (await jobs("customer.notify")).length,
+            owner: (await jobs(CHECK_IN_OWNER_TYPE)).length,
+        };
+
+        const made = await checkIn.checkInByHand(
+            staff,
+            { contactId: ended.contactId },
+            NOW,
+        );
+
+        expect(made.visitId).toBeTruthy();
+        expect((await jobs("customer.notify")).length).toBe(before.member);
+        expect((await jobs(CHECK_IN_OWNER_TYPE)).length).toBe(before.owner);
     });
 
     it("emails the owner each time, once per visit", async () => {

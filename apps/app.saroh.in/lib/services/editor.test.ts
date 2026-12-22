@@ -96,6 +96,8 @@ describe("draftOf", () => {
             name: "Personal training",
             description: "One-to-one, built around your goals.",
             kind: "one",
+            level: "",
+            category: "",
             minutes: "60",
             gap: "15",
             visits: "3",
@@ -350,6 +352,9 @@ describe("serviceInput", () => {
         expect(input).toEqual({
             name: "Personal training",
             description: "One-to-one, built around your goals.",
+            // A one-to-one says no level or discipline (DEC-318).
+            level: null,
+            category: null,
             durationMinutes: 60,
             bufferBeforeMinutes: 5,
             bufferAfterMinutes: 15,

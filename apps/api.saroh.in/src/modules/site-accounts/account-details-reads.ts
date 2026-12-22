@@ -2,6 +2,11 @@ import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
 import { businessTimezone } from "../bookings/staff-availability";
+import { contactNoticeAddress } from "../communications/contact-address";
+import {
+    stopped as isStopped,
+    stopAddress,
+} from "../communications/email-stop";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { chargesUnderWay } from "../payments/charge-under-way";
 import { takesPaymentOnline } from "../subscriptions/member-invoices";
@@ -226,51 +231,106 @@ export async function readCourses(
 /** Where a consent the customer set themselves says it came from. */
 export const ACCOUNT_CONSENT_SOURCE = "site-account";
 
+const CHECK_IN_STOP = "CHECK_IN";
+
+/**
+ * Their check-in emails (DEC-321): the address those go to, whether they
+ * stopped them (the same `EmailStop` the footer's "Stop these emails"
+ * writes), and whether the business sends them at all.
+ */
+async function checkInEmails(ctx: Ctx) {
+    const [address, settings] = await Promise.all([
+        contactNoticeAddress(prisma, ctx.organizationId, ctx.contactId),
+        prisma.checkInSettings.findUnique({
+            where: { organizationId: ctx.organizationId },
+            select: { memberEmail: true },
+        }),
+    ]);
+    if (!address) return null;
+    const stopped = await isStopped(
+        prisma,
+        ctx.organizationId,
+        address,
+        CHECK_IN_STOP,
+    );
+    const sends = settings !== null && settings.memberEmail !== "NONE";
+    return { address, stopped, shown: sends || stopped };
+}
+
 export async function readNotices(ctx: Ctx): Promise<AccountNotices> {
-    const consent = await prisma.consent.findFirst({
-        where: {
-            organizationId: ctx.organizationId,
-            contactId: ctx.contactId,
-            channel: "EMAIL",
-        },
-        select: { status: true },
-    });
-    return noticesView(consent);
+    const [consent, checkIn] = await Promise.all([
+        prisma.consent.findFirst({
+            where: {
+                organizationId: ctx.organizationId,
+                contactId: ctx.contactId,
+                channel: "EMAIL",
+            },
+            select: { status: true },
+        }),
+        checkInEmails(ctx),
+    ]);
+    return noticesView(consent, checkIn?.shown ? checkIn : null);
 }
 
 /**
- * The customer says whether the business may email them: the one consent
- * row every send already checks, for their own contact only. No new kind
- * of consent.
+ * The customer's own choices about email, for their own contact only:
+ * whether the business may email them at all (the one consent row every
+ * send already checks), and whether they get the email after a check-in
+ * (the stop every check-in email already checks, DEC-321). Only what is
+ * sent changes.
  */
 export async function writeNotices(
     ctx: Ctx,
-    email: boolean,
+    choice: { email?: boolean; checkIn?: boolean },
 ): Promise<AccountNotices> {
-    const status = email ? "GRANTED" : "REVOKED";
-    const consent = await prisma.consent.upsert({
-        where: {
-            contactId_channel: { contactId: ctx.contactId, channel: "EMAIL" },
-        },
-        create: {
-            organizationId: ctx.organizationId,
-            contactId: ctx.contactId,
-            channel: "EMAIL",
-            status,
-            source: ACCOUNT_CONSENT_SOURCE,
-        },
-        update: { status, source: ACCOUNT_CONSENT_SOURCE },
-        select: { status: true },
-    });
-    return noticesView(consent);
+    if (choice.email !== undefined) {
+        const status = choice.email ? "GRANTED" : "REVOKED";
+        await prisma.consent.upsert({
+            where: {
+                contactId_channel: {
+                    contactId: ctx.contactId,
+                    channel: "EMAIL",
+                },
+            },
+            create: {
+                organizationId: ctx.organizationId,
+                contactId: ctx.contactId,
+                channel: "EMAIL",
+                status,
+                source: ACCOUNT_CONSENT_SOURCE,
+            },
+            update: { status, source: ACCOUNT_CONSENT_SOURCE },
+            select: { id: true },
+        });
+    }
+    if (choice.checkIn !== undefined) {
+        const mail = await checkInEmails(ctx);
+        if (mail) {
+            const key = {
+                organizationId: ctx.organizationId,
+                address: stopAddress(mail.address),
+                kind: CHECK_IN_STOP,
+            };
+            if (choice.checkIn) {
+                await prisma.emailStop.deleteMany({ where: key });
+            } else {
+                await prisma.emailStop.createMany({
+                    data: [key],
+                    skipDuplicates: true,
+                });
+            }
+        }
+    }
+    return readNotices(ctx);
 }
 
 // ---- A first sign-in that staff haven't linked yet ---------------------------
 
 /**
- * Whether this account stands on a separate contact because another
- * contact already held its email unverified (DEC-049): the contact's own
- * email is then the reserved placeholder. Until staff merge the pair
+ * Whether this account stands on a separate contact because the contact
+ * holding its email already signs in as someone else, or several hold it
+ * (DEC-049 as DEC-319 amends it): the contact's own email is then the
+ * reserved placeholder. Until staff merge the pair
  * (DEC-055), earlier orders and bookings aren't on the account, and an
  * empty Home says so rather than "nothing yet".
  */

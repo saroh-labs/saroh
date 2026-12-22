@@ -10,6 +10,7 @@ import type { PlanValues } from "./plan-drafts";
 import * as drafts from "./plan-drafts";
 import type { PauseChoice, SubscribeInput } from "./service";
 import * as api from "./service";
+import type { PlanSiteCard } from "./site-card";
 
 /** Thin: the API decides who may, and what a subscription may become. */
 
@@ -73,6 +74,14 @@ export async function setPlanChargeTiming(
     orgId?: string,
 ) {
     return write(orgId, () => api.setPlanChargeTiming(planId, timing));
+}
+/** A plan's card on the business's site (DEC-318). */
+export async function setPlanSiteCard(
+    planId: string,
+    card: Partial<PlanSiteCard>,
+    orgId?: string,
+) {
+    return write(orgId, () => api.setPlanSiteCard(planId, card));
 }
 /**
  * Retry a failed renewal: a new payment link (F4's Retry by payment link), or a new

@@ -148,16 +148,15 @@ test.describe("customer detail", () => {
 
         // An old address opens its list.
         await page.goto(`/customers/${PRIYA}?tab=inv`);
+        const invoices = page.getByRole("dialog", { name: "Invoices" });
+        await expect(invoices.getByText(/^Order #\d+/).first()).toBeVisible();
+        // Under the sheet, on the chip it belongs to.
+        await page.keyboard.press("Escape");
+        await expect(invoices).toBeHidden();
         await expect(chip(page, /^Invoices/)).toHaveAttribute(
             "aria-checked",
             "true",
         );
-        await expect(
-            page
-                .getByRole("dialog", { name: "Invoices" })
-                .getByText(/^Order #\d+/)
-                .first(),
-        ).toBeVisible();
     });
 
     test("the store customer's page opens the linked person", async ({
@@ -244,7 +243,7 @@ test.describe("customer detail", () => {
         await note.getByRole("button", { name: "Delete" }).click();
         await expect(page.getByText(text)).toHaveCount(0);
         await page.getByRole("button", { name: "Undo" }).last().click();
-        await expect(page.getByText(text)).toBeVisible();
+        await expect(note).toBeVisible();
 
         await page
             .getByRole("article")
@@ -537,7 +536,11 @@ test.describe("customer detail on a 375px phone", () => {
     }) => {
         await signIn(page, RYE);
         await page.goto(`/customers/${PRIYA}?tab=notes`);
+        // The Notes list opens over the page; closed, the chips are under it.
+        const notes = page.getByRole("dialog", { name: "Notes" });
+        await expect(notes).toBeVisible();
         await page.keyboard.press("Escape");
+        await expect(notes).toBeHidden();
         const list = page.getByRole("radiogroup", { name: "Show" });
         const all = chip(page, /^All/);
         await expect(all).toBeVisible();
@@ -594,7 +597,10 @@ test.describe("customer detail on a 375px phone", () => {
             row.getByText("Returning", { exact: true }),
         ).toBeInViewport();
         expect(await noSideways(page)).toBe(true);
-        await expectNothingHiddenSideways(page);
+        // The chips are one row that scrolls (FD-VG9-2A), its own test above.
+        await expectNothingHiddenSideways(page, {
+            allow: ['[role="radiogroup"]'],
+        });
     });
 
     test("More actions is the ⋯ button, and Delete says why it's off", async ({

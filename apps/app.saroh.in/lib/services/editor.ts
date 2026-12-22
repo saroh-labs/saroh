@@ -24,6 +24,7 @@ import { GST_RATE_NEEDED, rateOption } from "@/lib/invoices/gst";
 import type { BookingPayment } from "@/lib/staff/types";
 import { absentText } from "@saroh/ui/lib/absent";
 
+import type { ServiceLevel } from "./class-level";
 import type { HoursRow } from "./hours-draft";
 import { hoursProblems, sameHours } from "./hours-draft";
 import type {
@@ -56,6 +57,12 @@ export interface ServiceDraft {
     name: string;
     description: string;
     kind: ServiceKind;
+    /**
+     * A class's level ("" is not said) and discipline, for the site's
+     * timetable (DEC-318). A one-to-one has neither.
+     */
+    level: ServiceLevel | "";
+    category: string;
     // Time, and where
     minutes: string;
     gap: string;
@@ -184,6 +191,8 @@ export function draftOf(
             name: "",
             description: "",
             kind: "one",
+            level: "",
+            category: "",
             minutes: "60",
             gap: "15",
             visits: "1",
@@ -212,6 +221,8 @@ export function draftOf(
         name: service.name,
         description: service.description ?? "",
         kind: isClass ? "class" : "one",
+        level: service.level ?? "",
+        category: service.category ?? "",
         minutes: String(service.durationMinutes),
         gap: String(service.bufferAfterMinutes),
         visits: String(isClass ? 1 : Math.max(1, service.visits)),
@@ -442,6 +453,9 @@ export function serviceInput(
     return {
         name: draft.name.trim(),
         description: draft.description.trim(),
+        // Only a class says them; a class made one-to-one drops them.
+        level: draft.kind === "class" ? draft.level || null : null,
+        category: draft.kind === "class" ? draft.category.trim() || null : null,
         durationMinutes: wholeNumber(draft.minutes),
         bufferBeforeMinutes: wholeNumber(draft.bufferBefore),
         bufferAfterMinutes: wholeNumber(draft.gap),
@@ -493,7 +507,10 @@ export const HOURS_SECTION = "When it can be booked";
 
 /** The editor's parts, as the leave dialog names them (U16). */
 const SECTIONS: [string, (keyof ServiceDraft)[]][] = [
-    ["What it is", ["name", "description", "kind", "places"]],
+    [
+        "What it is",
+        ["name", "description", "kind", "places", "level", "category"],
+    ],
     [
         "Time and place",
         [

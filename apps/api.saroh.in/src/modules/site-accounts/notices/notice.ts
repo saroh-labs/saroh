@@ -1,7 +1,10 @@
 import type { Prisma } from "@saroh/database";
 
 import { dayWords, isTimeZone, timeWords } from "../../../common/words-format";
-import type { NoticeKind as NoticeSettingKind } from "../../communications/notice-settings";
+import type {
+    NoticeKind as NoticeSettingKind,
+    StopKind,
+} from "../../communications/notice-settings";
 import type { NoticeTemplate } from "../../communications/transactional";
 import type { TransactionalRecipient } from "../../communications/transactional-recipient";
 import type { CustomerNotifyPayload } from "../customer-notify-queue";
@@ -81,7 +84,7 @@ export interface NoticeDefinition<V extends NoticeVarsBase> {
      * The stop its email's footer offers when it isn't the row's own (one
      * "Stop reminder emails" for both reminders, DEC-305).
      */
-    stopKind?: NoticeSettingKind;
+    stopKind?: StopKind;
     /** Read what it is about now; null: nobody is told. */
     load(
         tx: Tx,

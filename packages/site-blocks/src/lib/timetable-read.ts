@@ -8,6 +8,42 @@
 
 import type { GstOnPrice } from "./gst-price";
 
+/** A class's level as the reads serve it (DEC-318); null: not said. */
+export type ClassLevel =
+    "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | "ALL_LEVELS";
+
+const LEVEL_WORDS: Record<ClassLevel, string> = {
+    BEGINNER: "Beginner",
+    INTERMEDIATE: "Intermediate",
+    ADVANCED: "Advanced",
+    ALL_LEVELS: "All levels",
+};
+
+/** "Beginner", "All levels"; null for none or a level this build doesn't know. */
+export function levelWords(level: unknown): string | null {
+    return typeof level === "string" && level in LEVEL_WORDS
+        ? LEVEL_WORDS[level as ClassLevel]
+        : null;
+}
+
+/**
+ * The disciplines a list of classes names, in first-seen order, for the
+ * timetable's filter chips (DEC-318). Compared without case; shown as first
+ * typed.
+ */
+export function disciplinesOf(
+    rows: readonly { category?: string | null }[],
+): string[] {
+    const seen = new Map<string, string>();
+    for (const row of rows) {
+        const name = row.category?.trim();
+        if (name && !seen.has(name.toLowerCase())) {
+            seen.set(name.toLowerCase(), name);
+        }
+    }
+    return Array.from(seen.values());
+}
+
 /** One class session, as the public read returns it. */
 export interface TimetableSession {
     serviceId: string;
@@ -21,6 +57,15 @@ export interface TimetableSession {
     /** `HH:MM` in the business's zone. */
     time: string;
     staffName: string | null;
+    /**
+     * The coach's profile photo (DEC-318): a public address, null for none.
+     * Absent from an older API.
+     */
+    staffPhotoUrl?: string | null;
+    /** The class's level; words through `levelWords`. Absent from an older API. */
+    level?: ClassLevel | null;
+    /** The class's discipline, e.g. "Strength". Absent from an older API. */
+    category?: string | null;
     placesLeft: number;
     capacity: number;
     /**

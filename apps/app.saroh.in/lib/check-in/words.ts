@@ -107,7 +107,7 @@ export const CHOICES: Record<ChoiceKey, ChoiceSheet> = {
     },
     memberEmail: {
         title: "Email to the member after check-in",
-        intro: "What the member gets after they scan.",
+        intro: "What the member gets after they scan. A check-in your team makes by hand sends none, and a member can stop these emails from the email itself or their account.",
         recommended: "NONE",
         options: [
             {

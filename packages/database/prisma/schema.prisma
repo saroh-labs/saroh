@@ -6160,6 +6160,14 @@ model Service {
   // or edits it, which clears this and shows it.
   isSample          Boolean @default(false)
 
+  // What a class is, for a site's timetable (DEC-318). Its level: BEGINNER |
+  // INTERMEDIATE | ADVANCED | ALL_LEVELS, CHECKed; null: not said. Its
+  // discipline in the business's own words ("Strength", "Powerlifting"),
+  // at most 40 characters, held in the API; the timetable's chips filter
+  // by it.
+  level    String?
+  category String?
+
   // The order lines that bill it: a treatment sold as an order (E9).
   orderItems OrderItem[]
 
@@ -7814,6 +7822,13 @@ model SubscriptionPlan {
 
   // A membership's classes a month (U3). Null: as many as they like.
   classesPerMonth Int?
+
+  // What the plan's card says on the business's site (DEC-318): up to 8
+  // short lines ("Everything in Open gym"), and the one plan of the
+  // business marked "Most members pick this". Saved straight onto the
+  // plan, not through its draft; the API keeps at most one highlighted.
+  features    String[] @default([])
+  highlighted Boolean  @default(false)
 
   // Which classes the plan includes (DEC-315): NONE | ALL | CHOSEN (the
   // classes and batches in `classAccess`), CHECKed. Null: a plan from before

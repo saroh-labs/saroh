@@ -11,7 +11,9 @@ import { defineNotice, firstWord } from "./notice";
  * wrong (their membership has ended), as the business chose. Queued with
  * the visit (`check-in/check-in-notices.ts`), once per visit, and read
  * again when it runs: a visit undone since tells nobody. The business's own
- * words and look (DEC-309); no switch of its own, the setting is its switch.
+ * words and look (DEC-309); no switch of its own among the business's
+ * notices, the Check-in setting is its switch. The member has their own
+ * (DEC-321): the footer's "Stop these emails", or their account.
  */
 
 export interface CheckInVars {
@@ -39,6 +41,10 @@ export function endedWords(ended: string | null): string {
 
 export const checkInNotice = defineNotice<CheckInNotice>({
     setting: null,
+    // The member's own stop (DEC-321): "Stop these emails" in the footer
+    // and the switch in their account. Stopped, they get none, whatever
+    // the business's Check-in settings say.
+    stopKind: "CHECK_IN",
     load: async (tx, organizationId, payload) => {
         if (!payload.visitId) return null;
         const v = await tx.visit.findFirst({

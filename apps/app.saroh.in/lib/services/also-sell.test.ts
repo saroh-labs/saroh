@@ -27,8 +27,8 @@ const off = (key: string, over: Partial<ModuleView> = {}) =>
     });
 
 describe("Also sell (E12)", () => {
-    // Class packs aren't offered on any plan for now (DEC-099).
-    it("offers Courses as the business has it, never Class packs", () => {
+    // Class packs is offered again (DEC-320).
+    it("offers Courses and Class packs as the business has them", () => {
         const features = alsoSellFeatures([
             view("APPOINTMENTS"),
             view("COURSES"),
@@ -36,6 +36,7 @@ describe("Also sell (E12)", () => {
         ]);
         expect(features?.map((f) => [f.key, f.label, f.on])).toEqual([
             ["COURSES", "Courses", true],
+            ["CLASS_PACKS", "Class packs", false],
         ]);
     });
 
