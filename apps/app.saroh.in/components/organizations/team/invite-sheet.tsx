@@ -8,6 +8,7 @@ import {
     CALENDAR_ONLY_ROLE,
     roleAfterDiaryPick,
 } from "@/lib/organizations/calendar-only";
+import { extraLabels } from "@/lib/organizations/extras";
 import type { InviteValues } from "@/lib/organizations/invitations";
 import { inviteSchema } from "@/lib/organizations/invitations";
 import { inviteMember } from "@/lib/organizations/member-actions";
@@ -15,7 +16,6 @@ import type {
     OrganizationInvitation,
     OrganizationMember,
 } from "@/lib/organizations/members";
-import { extraLabels } from "@/lib/organizations/extras";
 import { useSettingsSave } from "@/lib/settings/use-settings";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckRow } from "@saroh/ui/check-row";
@@ -345,12 +345,19 @@ export function InviteSheet({
                                 }
                             />
                             {prepared && can.length ? (
-                                <p
+                                <div
                                     data-ph-unmask=""
-                                    className="text-[12px] leading-[1.45] text-muted-foreground"
+                                    className="grid gap-1.5 rounded-[9px] border border-border bg-card px-3 py-2.5"
                                 >
-                                    {book.labelOf(role)} can: {can.join(", ")}.
-                                </p>
+                                    <p className="text-[12.5px] font-medium">
+                                        What a {book.labelOf(role)} can do
+                                    </p>
+                                    <ul className="grid list-disc gap-0.5 pl-4 text-[12px] leading-[1.45] text-muted-foreground">
+                                        {can.map((c) => (
+                                            <li key={c}>{c}</li>
+                                        ))}
+                                    </ul>
+                                </div>
                             ) : null}
                         </FormItem>
                     )}

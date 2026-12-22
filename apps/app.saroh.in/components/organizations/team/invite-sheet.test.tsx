@@ -126,8 +126,11 @@ describe("Team's invite sheet from an AI app's invite", () => {
         act(() => root.render(<Sheet prepared={PREPARED} />));
         expect(emailInput()?.value).toBe("priya@example.com");
         const text = document.body.textContent;
-        expect(text).toContain("Claude prepared this invite. Check it, then send.");
-        expect(text).toContain("Member can: See orders.");
+        expect(text).toContain(
+            "Claude prepared this invite. Check it, then send.",
+        );
+        expect(text).toContain("What a Member can do");
+        expect(text).toContain("See orders");
     });
 
     it("says An AI app when the app's name isn't known", () => {
@@ -143,7 +146,7 @@ describe("Team's invite sheet from an AI app's invite", () => {
         act(() => root.render(<Sheet prepared={null} />));
         expect(emailInput()?.value).toBe("");
         expect(document.body.textContent).not.toContain("prepared this invite");
-        expect(document.body.textContent).not.toContain("Member can:");
+        expect(document.body.textContent).not.toContain("What a Member can do");
     });
 
     it("Send invite sends through the normal invite, naming the draft to close", async () => {
