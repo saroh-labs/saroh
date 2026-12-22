@@ -177,7 +177,9 @@ export function MakeBatchSheet({
                 <Input
                     value={d.name}
                     maxLength={80}
-                    placeholder={cls ? `Morning ${cls.name.toLowerCase()}` : ""}
+                    placeholder={
+                        cls ? suggestedName(cls.name, d.startMinute) : ""
+                    }
                     onChange={(e) => set({ name: e.target.value })}
                 />
             </Field>
@@ -385,3 +387,17 @@ function firstDate(days: number[], zone: string): string | null {
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "Evening HIIT class": the part of the day, then the class, its acronyms kept. */
+function suggestedName(name: string, startMinute: number): string {
+    const part =
+        startMinute < 12 * 60
+            ? "Morning"
+            : startMinute < 17 * 60
+              ? "Afternoon"
+              : "Evening";
+    const rest = /^[A-Z]{2}/.test(name)
+        ? name
+        : name.charAt(0).toLowerCase() + name.slice(1);
+    return `${part} ${rest}`;
+}

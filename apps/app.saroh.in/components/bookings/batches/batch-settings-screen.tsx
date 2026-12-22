@@ -208,7 +208,7 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 text-base">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                             Show the drop-in price to visitors
                             <Rec on={rules.dropInPrice === R.dropInPrice} />
@@ -235,7 +235,7 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 text-base">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                             Members can pick their days
                             <Rec on={rules.pickDays === R.pickDays} />
@@ -260,7 +260,7 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 text-base">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                             You approve each join
                             <Rec
@@ -318,7 +318,7 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 text-base">
                         <span className="flex flex-wrap items-center gap-2 font-medium">
                             Single classes fill free places
                             <Rec on={rules.singlesFill === R.singlesFill} />
@@ -460,7 +460,7 @@ export function BatchSettingsScreen() {
                                         onClick={() => setOpen(b.id)}
                                         className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                                     >
-                                        <span className="min-w-0 flex-1">
+                                        <span className="min-w-0 flex-1 text-base">
                                             <span
                                                 className="block font-medium"
                                                 data-ph-mask=""
@@ -599,7 +599,7 @@ function Preview({
                                 {who === "member"
                                     ? "Included in your membership"
                                     : rules.dropInPrice
-                                      ? "Drop in [price] · members join free"
+                                      ? "Drop in at the class's price · members join free"
                                       : "Members join free"}
                             </p>
                             <p
@@ -723,7 +723,7 @@ function OwnSheet({
                         )
                     }
                 >
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 text-base">
                         <span data-ph-unmask="" className="block font-medium">
                             Use the business settings
                         </span>
@@ -769,7 +769,7 @@ function OwnSheet({
                             )
                         }
                     >
-                        <span className="min-w-0 flex-1">
+                        <span className="min-w-0 flex-1 text-base">
                             <span
                                 data-ph-unmask=""
                                 className="block font-medium"
@@ -789,7 +789,7 @@ function OwnSheet({
                             )
                         }
                     >
-                        <span className="min-w-0 flex-1">
+                        <span className="min-w-0 flex-1 text-base">
                             <span
                                 data-ph-unmask=""
                                 className="block font-medium"

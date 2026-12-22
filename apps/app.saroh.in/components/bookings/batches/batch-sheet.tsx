@@ -101,7 +101,7 @@ export function BatchSheet({
                                 Loading the batch
                             </SheetDescription>
                         </SheetHeader>
-                        <div className="space-y-3 px-4">
+                        <div className="space-y-3">
                             <Skeleton className="h-6 w-1/2" />
                             <Skeleton className="h-24 w-full" />
                             <Skeleton className="h-40 w-full" />
@@ -136,7 +136,7 @@ export function BatchSheet({
                                 ) : null}
                             </div>
                         </SheetHeader>
-                        <div className="space-y-4 px-4 pb-6">
+                        <div className="space-y-4 pb-6">
                             <div className="flex flex-wrap gap-2 text-sm">
                                 {b.plans.length > 0 ? (
                                     <span data-ph-mask="">
