@@ -15,6 +15,7 @@ import { useEffect, useId, useState } from "react";
 
 import { failed } from "@/lib/api/run-action";
 import type { BatchCheck, BatchesView } from "@/lib/batches/types";
+import { BATCH_DESCRIPTION_MAX } from "@/lib/batches/types";
 import {
     useChangeBatch,
     useCheckBatch,
@@ -34,6 +35,7 @@ import { formatDate } from "@/lib/format/datetime";
 export interface MakeDraft {
     serviceId: string;
     name: string;
+    description: string;
     days: number[];
     startMinute: number;
     staffId: string | null;
@@ -103,6 +105,8 @@ export function MakeBatchSheet({
         setError(null);
         const body = {
             name: d.name.trim() !== "" ? d.name.trim() : (cls?.name ?? ""),
+            // Blank is none: the API keeps null.
+            description: d.description.trim(),
             days: d.days,
             staffId: d.staffId,
             places: d.places,
@@ -183,6 +187,17 @@ export function MakeBatchSheet({
                         cls ? suggestedName(cls.name, d.startMinute) : ""
                     }
                     onChange={(e) => set({ name: e.target.value })}
+                />
+            </Field>
+            <Field
+                label="Description"
+                optional
+                hint={`One or two lines under the batch's name on your site. ${d.description.trim().length}/${BATCH_DESCRIPTION_MAX}`}
+            >
+                <Input
+                    value={d.description}
+                    maxLength={BATCH_DESCRIPTION_MAX}
+                    onChange={(e) => set({ description: e.target.value })}
                 />
             </Field>
             <Field label="From class">

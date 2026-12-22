@@ -9,7 +9,11 @@
  *
  * Runs in the integration project (TEST_DATABASE_URL).
  */
-import { ConflictException, ForbiddenException } from "@nestjs/common";
+import {
+    BadRequestException,
+    ConflictException,
+    ForbiddenException,
+} from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import { giveBusinessDetails } from "../../../test/business-details";
@@ -264,6 +268,27 @@ describe("who may make and change batches", () => {
         const s = await batches.updateSettings(admin, { skipHours: 6 });
         expect(s.skipHours).toBe(6);
         await batches.updateSettings(admin, { skipHours: 12 });
+        // Its short line: none at first, trimmed when said, gone when
+        // blanked, refused when too long or from Staff.
+        expect(made.description).toBeNull();
+        const said = await batches.update(admin, made.id, {
+            description: "  Five mornings, one crew.  ",
+        });
+        expect(said.description).toBe("Five mornings, one crew.");
+        expect(
+            (await prisma.classBatch.findUnique({ where: { id: made.id } }))
+                ?.description,
+        ).toBe("Five mornings, one crew.");
+        await expect(
+            batches.update(owner, made.id, { description: "x".repeat(141) }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+            batches.update(staff, made.id, { description: "Mine" }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(
+            (await batches.update(owner, made.id, { description: " " }))
+                .description,
+        ).toBeNull();
         await batches.remove(owner, made.id);
     });
 });

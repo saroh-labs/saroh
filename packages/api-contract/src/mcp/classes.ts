@@ -131,6 +131,8 @@ export const listBatchesTool = {
             z.object({
                 batch_id: z.string(),
                 name: untrustedText,
+                /** Its short line on the site's cards; null: none said. */
+                description: untrustedText.nullable(),
                 class: untrustedText,
                 days: z.string(),
                 time: z.string(),

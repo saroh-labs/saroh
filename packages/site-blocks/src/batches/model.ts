@@ -24,6 +24,8 @@ import { MONTHS } from "../lib/timetable-read";
 export interface PublicBatch {
     id: string;
     name: string;
+    /** The batch's own short line, under its name. Absent from an older API. */
+    description?: string | null;
     serviceId: string;
     serviceName: string;
     durationMinutes: number;

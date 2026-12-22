@@ -16,6 +16,7 @@ import {
 import { CLASS_ACCESS } from "../subscriptions/class-access";
 import {
     AHEAD_WEEKS,
+    BATCH_DESCRIPTION_MAX,
     FREED_PLACE,
     PACKS,
     PLACES_LEFT,
@@ -26,6 +27,11 @@ import {
 export class BatchDto {
     @IsOptional() @IsString() @MaxLength(64) serviceId?: string;
     @IsOptional() @IsString() @MaxLength(80) name?: string;
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsString()
+    @MaxLength(BATCH_DESCRIPTION_MAX)
+    description?: string | null;
     @IsOptional()
     @IsArray()
     @ArrayMaxSize(7)

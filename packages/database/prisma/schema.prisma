@@ -12045,6 +12045,9 @@ model ClassBatch {
   service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
 
   name        String
+  // Its own short line on the site's batch cards, 140 characters at most,
+  // CHECKed; null: none said.
+  description String?
   // The coach; null: the class's own.
   staffId     String?
   staff       StaffMember? @relation(fields: [staffId], references: [id], onDelete: SetNull)

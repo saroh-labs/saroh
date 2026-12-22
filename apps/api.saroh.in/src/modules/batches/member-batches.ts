@@ -48,6 +48,8 @@ import {
 export interface PublicBatch {
     id: string;
     name: string;
+    /** The batch's own short line; null: none said. */
+    description: string | null;
     serviceId: string;
     serviceName: string;
     durationMinutes: number;
@@ -220,6 +222,7 @@ export class MemberBatchesService {
                 return {
                     id: b.id,
                     name: b.name,
+                    description: b.description,
                     serviceId: b.serviceId,
                     serviceName: b.service.name,
                     durationMinutes: b.service.durationMinutes,

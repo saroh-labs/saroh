@@ -1,4 +1,6 @@
 import {
+    BATCH_DESCRIPTION_MAX,
+    batchDescription,
     batchRules,
     checkedChange,
     classesAMonth,
@@ -7,6 +9,23 @@ import {
     RECOMMENDED,
     rulesOf,
 } from "./batch-rules";
+
+describe("a batch's short line", () => {
+    it("is trimmed, none when blank, and refused past a card's two lines", () => {
+        expect(batchDescription("  Five mornings, one crew.  ")).toBe(
+            "Five mornings, one crew.",
+        );
+        expect(batchDescription("   ")).toBeNull();
+        expect(batchDescription(null)).toBeNull();
+        expect(batchDescription(undefined)).toBeNull();
+        expect(
+            batchDescription("x".repeat(BATCH_DESCRIPTION_MAX)),
+        ).toHaveLength(BATCH_DESCRIPTION_MAX);
+        expect(
+            batchDescription("x".repeat(BATCH_DESCRIPTION_MAX + 1)),
+        ).toBeUndefined();
+    });
+});
 
 describe("batch rules (DEC-315)", () => {
     it("no row is the Recommended setup", () => {

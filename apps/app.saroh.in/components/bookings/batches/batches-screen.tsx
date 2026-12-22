@@ -193,6 +193,7 @@ function blank(view: BatchesView): MakeDraft {
     return {
         serviceId: cls?.id ?? "",
         name: "",
+        description: "",
         days: [1, 2, 3, 4, 5],
         startMinute: 390,
         staffId: null,
@@ -206,6 +207,7 @@ function draftOf(b: BatchRow): MakeDraft {
     return {
         serviceId: b.serviceId,
         name: b.name,
+        description: b.description ?? "",
         days: b.days,
         startMinute: b.startMinute,
         staffId: b.staffId,

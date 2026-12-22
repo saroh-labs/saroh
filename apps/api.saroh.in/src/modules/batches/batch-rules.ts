@@ -16,6 +16,21 @@ export const SKIP_HOURS = [2, 6, 12, 24] as const;
 export const AHEAD_WEEKS = [2, 4] as const;
 /** When a place frees up: hold it for the next person (OFFER) or add them (AUTO). */
 export const FREED_PLACE = ["OFFER", "AUTO"] as const;
+/** A batch's own short line on the site's cards: two lines of a card. */
+export const BATCH_DESCRIPTION_MAX = 140;
+
+/**
+ * A batch's description as kept: trimmed, blank is none. `undefined`: longer
+ * than a card holds, which the caller refuses.
+ */
+export function batchDescription(
+    value: string | null | undefined,
+): string | null | undefined {
+    const said = (value ?? "").trim();
+    if (said.length > BATCH_DESCRIPTION_MAX) return undefined;
+    return said === "" ? null : said;
+}
+
 /** How long a freed place is held for the person it is offered to. */
 export const OFFER_HOLD_HOURS = 12;
 

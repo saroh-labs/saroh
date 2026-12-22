@@ -21,6 +21,8 @@ import { bookEnrollment } from "./batch-book";
 import { placeFreed } from "./batch-offer";
 import type { BatchOwn, BatchRules } from "./batch-rules";
 import {
+    BATCH_DESCRIPTION_MAX,
+    batchDescription,
     checkedChange,
     dayOf,
     FREED_PLACE,
@@ -54,6 +56,8 @@ export interface BatchPlanTick {
 export interface BatchRow {
     id: string;
     name: string;
+    /** Its own short line on the site's cards; null: none said. */
+    description: string | null;
     serviceId: string;
     serviceName: string;
     durationMinutes: number;
@@ -139,6 +143,7 @@ export interface BatchCheck {
 export interface BatchInput {
     serviceId?: string;
     name?: string;
+    description?: string | null;
     days?: number[];
     startMinute?: number;
     staffId?: string | null;
@@ -436,6 +441,7 @@ export class BatchesService {
                     organizationId: ctx.organizationId,
                     serviceId: service.id,
                     name,
+                    description: checkedDescription(input.description),
                     staffId,
                     startMinute,
                     endMinute: startMinute + service.durationMinutes,
@@ -468,6 +474,9 @@ export class BatchesService {
         const batch = await this.own(ctx, id);
         const data: Prisma.ClassBatchUpdateInput = { ...ownOf(input) };
         if (input.name !== undefined) data.name = checkedName(input.name);
+        if (input.description !== undefined) {
+            data.description = checkedDescription(input.description);
+        }
         if (input.places !== undefined) {
             data.places = checkedPlaces(input.places, batch.service.capacity);
         }
@@ -950,6 +959,7 @@ export class BatchesService {
             out.push({
                 id: b.id,
                 name: b.name,
+                description: b.description,
                 serviceId: b.serviceId,
                 serviceName: b.service.name,
                 durationMinutes: b.service.durationMinutes,
@@ -1111,6 +1121,17 @@ function checkedName(name: string | undefined): string {
         });
     }
     return n;
+}
+
+function checkedDescription(value: string | null | undefined): string | null {
+    const said = batchDescription(value);
+    if (said === undefined) {
+        throw new BadRequestException({
+            message: `Keep the description to ${BATCH_DESCRIPTION_MAX} characters.`,
+            field: "description",
+        });
+    }
+    return said;
 }
 
 function checkedDays(days: number[]): number[] {

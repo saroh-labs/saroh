@@ -481,6 +481,8 @@ export async function batchesRead(ctx: OrganizationContext) {
         batches: view.batches.map((b) => ({
             batch_id: b.id,
             name: untrusted(b.name),
+            description:
+                b.description === null ? null : untrusted(b.description),
             class: untrusted(b.serviceName),
             days: b.days.map((d) => DAY[d]).join(", "),
             time: `${String(Math.floor(b.startMinute / 60)).padStart(2, "0")}:${String(b.startMinute % 60).padStart(2, "0")}`,

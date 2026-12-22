@@ -14,9 +14,14 @@ export interface BatchOwn {
     freedPlace: string | null;
 }
 
+/** A batch's short line on the site's cards: the API's limit. */
+export const BATCH_DESCRIPTION_MAX = 140;
+
 export interface BatchRow {
     id: string;
     name: string;
+    /** Its own short line on the site's cards; null: none said. */
+    description: string | null;
     serviceId: string;
     serviceName: string;
     durationMinutes: number;
@@ -103,6 +108,7 @@ export interface BatchCheck {
 export interface BatchInput {
     serviceId?: string;
     name?: string;
+    description?: string | null;
     days?: number[];
     startMinute?: number;
     staffId?: string | null;
