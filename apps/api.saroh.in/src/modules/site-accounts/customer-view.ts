@@ -311,14 +311,16 @@ export interface AccountEndedPlan {
     name: string;
     endedOn: string;
     timezone: string;
+    /** Renew now is offered: the business takes payment online here. */
+    renew: boolean;
 }
 
 export interface AccountPlanTab {
     subscriptions: Block<AccountSubscription[]>;
     /**
      * Memberships that ended whose plan is still on sale, and that they are
-     * not on again: each with Renew now, when the business takes payment
-     * online. Absent from an older API.
+     * not on again: each with Renew now when the business takes payment
+     * online, else to renew at the desk. Absent from an older API.
      */
     ended?: AccountEndedPlan[];
     packs: Block<AccountPack[]>;

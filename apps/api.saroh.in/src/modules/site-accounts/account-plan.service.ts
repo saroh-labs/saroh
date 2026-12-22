@@ -122,10 +122,9 @@ export class AccountPlanService {
         const autopayMethods = await this.autopayMethods(member, subscriptions);
         return {
             subscriptions,
-            ended:
-                shows.membership && shows.payOnline
-                    ? await this.ended(member, subscriptions)
-                    : [],
+            ended: shows.membership
+                ? await this.ended(member, subscriptions, shows.payOnline)
+                : [],
             packs,
             pauseWeeks: pausing ? [...PAUSE_WEEKS] : [],
             autopayMethods,
@@ -305,16 +304,19 @@ export class AccountPlanService {
 
     /**
      * Ended memberships the member may start again: the plan still on sale,
-     * and not one they are on now. Only while payment is taken online.
+     * and not one they are on now. Renew now only while payment is taken
+     * online; otherwise the card still says it ended (the scan page sends
+     * an ended member here), and they renew at the desk.
      */
     private async ended(
         member: CustomerScope,
         live: Awaited<ReturnType<AccountPlanService["tab"]>>["subscriptions"],
+        payOnline: boolean,
     ): Promise<AccountEndedPlan[]> {
         if (!live.ok) return [];
-        if (!(await takesPaymentOnline(prisma, member.organizationId))) {
-            return [];
-        }
+        const renew =
+            payOnline &&
+            (await takesPaymentOnline(prisma, member.organizationId));
         const rows = await prisma.customerSubscription.findMany({
             where: {
                 organizationId: member.organizationId,
@@ -355,6 +357,7 @@ export class AccountPlanService {
                 name: r.plan.name,
                 endedOn: (r.cancelledAt ?? r.updatedAt).toISOString(),
                 timezone: r.timezone,
+                renew,
             });
         }
         return out.slice(0, 3);

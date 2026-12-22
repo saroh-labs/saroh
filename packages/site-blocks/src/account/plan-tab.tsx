@@ -9,6 +9,7 @@ import { useState } from "react";
 import { destructiveAlertClasses } from "../alert";
 import { autopayCheckLine, autopayStateLine } from "../autopay/words";
 import { quietFill } from "../booking-flow/styles";
+import { payInPersonWords } from "../lib/pay-in-person";
 import { cn } from "../lib/utils";
 import { AutopaySheet } from "./autopay-sheet";
 import { BuyPackSheet } from "./buy-pack-sheet";
@@ -182,26 +183,33 @@ export function PlanTab({
               setOpen({ kind: "renew", plan });
           }
         : null;
-    const endedCards = renewing
-        ? (tab.ended ?? []).map((e) => (
-              <AccountCard
-                  key={e.ref}
-                  labelledBy={`plan-ended-${e.ref}`}
-                  title={e.name}
-                  lead={`Ended ${accountDate(e.endedOn, e.timezone)}.`}
-                  actions={
-                      <button
-                          type="button"
-                          className={buttonClasses(true)}
-                          disabled={busy !== null}
-                          onClick={() => onRenew?.(e)}
-                      >
-                          Renew now
-                      </button>
-                  }
-              />
-          ))
-        : [];
+    const endedCards = (tab.ended ?? []).map((e) => {
+        const online = renewing !== null && e.renew !== false;
+        return (
+            <AccountCard
+                key={e.ref}
+                labelledBy={`plan-ended-${e.ref}`}
+                title={e.name}
+                lead={
+                    online
+                        ? `Ended ${accountDate(e.endedOn, e.timezone)}.`
+                        : `Ended ${accountDate(e.endedOn, e.timezone)}. Renew ${payInPersonWords()}.`
+                }
+                actions={
+                    online ? (
+                        <button
+                            type="button"
+                            className={buttonClasses(true)}
+                            disabled={busy !== null}
+                            onClick={() => onRenew?.(e)}
+                        >
+                            Renew now
+                        </button>
+                    ) : undefined
+                }
+            />
+        );
+    });
     // Autopay only where the provider takes it and the site can start it.
     const autopayMethods = api.startAutopay ? (tab.autopayMethods ?? []) : [];
     const canBuy = shop !== null && shop.onSale.packs.length > 0;

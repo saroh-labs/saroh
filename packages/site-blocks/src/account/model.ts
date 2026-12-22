@@ -237,6 +237,8 @@ export interface AccountEndedPlan {
     name: string;
     endedOn: string;
     timezone: string;
+    /** False: no Renew now here, they renew at the desk. Absent (older API): offered. */
+    renew?: boolean;
 }
 
 /** What "Renew now" would do, for the member's confirm. */
