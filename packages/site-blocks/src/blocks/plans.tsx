@@ -713,9 +713,9 @@ function PlanCards({
                             />
                         ) : null}
                         {stopped ? <NotTakingOrders /> : null}
-                        {sheets}
                     </>
                 }
+                sheets={sheets}
             />
         );
     }

@@ -542,9 +542,9 @@ function PackCards({
                             />
                         ) : null}
                         {stopped ? <NotTakingOrders /> : null}
-                        {sheets}
                     </>
                 }
+                sheets={sheets}
             />
         );
     }

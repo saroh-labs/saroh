@@ -247,21 +247,25 @@ export function BatchesSection({
 
     const iron = dress === "ironworks";
     const flow = dress === "flow";
-    const frame = (body: React.ReactNode) =>
-        flow ? (
-            <section
-                data-site-batches=""
-                className="fl fl-s fl-dark fl-batches"
-                aria-label="Batches"
-            >
-                <FlowBatchesHead
-                    eyebrow={sectionFrameOf(content).eyebrow}
-                    title={title}
-                    intro={said(content.intro)}
-                />
-                {body}
+    // `house`: a batch opened, which the house's own frame draws (Flow's
+    // ink section is its board's cards; the detail is the house's piece).
+    const frame = (body: React.ReactNode, house = false) =>
+        flow && !house ? (
+            <>
+                <section
+                    data-site-batches=""
+                    className="fl fl-s fl-dark fl-batches"
+                    aria-label="Batches"
+                >
+                    <FlowBatchesHead
+                        eyebrow={sectionFrameOf(content).eyebrow}
+                        title={title}
+                        intro={said(content.intro)}
+                    />
+                    {body}
+                </section>
                 {signIn.sheet}
-            </section>
+            </>
         ) : iron ? (
             <section
                 data-site-batches=""
@@ -919,6 +923,7 @@ export function BatchesSection({
                 />
             ) : null}
         </>,
+        Boolean(open),
     );
 }
 

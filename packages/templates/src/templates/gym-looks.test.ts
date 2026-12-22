@@ -159,6 +159,16 @@ describe("the five gym templates (DEC-317)", () => {
                 content("cta").image?.src,
             ].filter(Boolean);
             const photos = GYM_LOOK_PHOTOS[id];
+            // Flow's board draws three teachers; the fourth's photo sits
+            // beside its first class.
+            if (id === "flow") {
+                srcs.push(
+                    (
+                        home?.sections.find((s) => s.type === "features")
+                            ?.content as { image?: { src: string } }
+                    ).image?.src,
+                );
+            }
             expect(srcs).toHaveLength(1 + 4 + photos.room.length + 1);
             for (const src of srcs) {
                 expect(src).toMatch(

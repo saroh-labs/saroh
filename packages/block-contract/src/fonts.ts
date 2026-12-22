@@ -321,7 +321,6 @@ export const FONT_PAIRS = [
         // sets its headings in (the Classic pairs' file has neither).
         heading: lookFace("flow:heading", "Fraunces", SERIF_FALLBACK, [], {
             styles: WITH_ITALIC,
-            subsets: WITH_RUPEE,
             axes: ["opsz"],
         }),
         body: face("Inter Tight", SYSTEM_FONT_STACK),

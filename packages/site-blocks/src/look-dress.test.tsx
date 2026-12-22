@@ -101,7 +101,9 @@ describe("a gym look's dress (DEC-317)", () => {
         const css = dressRules(":root", "flow");
         // Only the full-bleed closing call loses its corners, as the board.
         expect(css).not.toContain('[class*="rounded"]');
-        expect(css).not.toContain("text-transform: uppercase;");
+        // Its name's small line is capitals, as its board's; nothing else.
+        const rest = css.replace(/\[data-site-wordmark-tag\] \{[^}]*\}/g, "");
+        expect(rest).not.toContain("text-transform: uppercase;");
         expect(css).toContain("translateY(-4px)");
     });
 
@@ -179,9 +181,11 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
     const LEAST = 0.72;
 
     it.each(
-        GYM_LOOK_TEMPLATES.filter((t) => t.id !== "ironworks").map(
-            (t) => [t.id, t] as const,
-        ),
+        // Ironworks and Flow draw their own openings (`looks/*`), each
+        // with its board's wash and its own check.
+        GYM_LOOK_TEMPLATES.filter(
+            (t) => t.id !== "ironworks" && t.id !== "flow",
+        ).map((t) => [t.id, t] as const),
     )(
         "%s's hero ink over its wash, on a white or a black photo",
         (id, template) => {

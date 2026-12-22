@@ -40,6 +40,7 @@ export function FlowPlans<P extends FlPlan>({
     ticks,
     action,
     notes,
+    sheets,
     packsFollow,
 }: {
     eyebrow?: string | null;
@@ -53,8 +54,10 @@ export function FlowPlans<P extends FlPlan>({
     ticks: (plan: P) => string[];
     /** The plan's button, the block's own Join. */
     action: (plan: P, highlighted: boolean) => ReactNode;
-    /** Joined and not-taking-orders notes, and the Join sheets. */
+    /** Joined and not-taking-orders notes, the house's own pieces. */
     notes?: ReactNode;
+    /** The Join sheets, drawn beside the section, never inside its sheet. */
+    sheets?: ReactNode;
     /** Packs are drawn right under, in the same band. */
     packsFollow?: boolean;
 }) {
@@ -66,86 +69,99 @@ export function FlowPlans<P extends FlPlan>({
             ? plans.filter((p) => p.interval === every)
             : plans;
     return (
-        <section
-            className={cn(
-                "fl fl-s fl-sand fl-plans",
-                packsFollow && "fl-has-packs",
-            )}
-            aria-label="Memberships"
-        >
-            <div className="fl-phead">
-                <Head eyebrow={eyebrow} field="title" heading={title} />
-                {intro ? <p className="mut">{intro}</p> : null}
-                {intervals.length > 1 ? (
-                    <div role="group" aria-label="Billing" className="fl-seg">
-                        {intervals.map((i) => (
-                            <button
-                                key={i}
-                                type="button"
-                                aria-pressed={i === every}
-                                onClick={() => setEvery(i)}
-                            >
-                                {INTERVAL_WORD[i] ?? i}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
-            </div>
-            {notes}
-            <ul className="fl-pcards" style={cols(shown.length, 3)}>
-                {shown.map((plan) => {
-                    const hi = plan.mostChosen;
-                    const p = price(plan);
-                    const list = ticks(plan);
-                    return (
-                        <li
-                            key={plan.id}
-                            className={cn("fl-pcard fl-lift", hi && "fl-hi")}
+        <>
+            {sheets}
+            <section
+                className={cn(
+                    "fl fl-s fl-sand fl-plans",
+                    packsFollow && "fl-has-packs",
+                )}
+                aria-label="Memberships"
+            >
+                <div className="fl-phead">
+                    <Head eyebrow={eyebrow} field="title" heading={title} />
+                    {intro ? <p className="mut">{intro}</p> : null}
+                    {intervals.length > 1 ? (
+                        <div
+                            role="group"
+                            aria-label="Billing"
+                            className="fl-seg"
                         >
-                            {hi ? (
-                                <span className="fl-badge">
-                                    Most members pick this
-                                </span>
-                            ) : null}
-                            <div>
-                                <h3 className="fr">{plan.name}</h3>
-                                {said(plan.description) ? (
-                                    <p className="fl-pline">
-                                        {plan.description}
-                                    </p>
+                            {intervals.map((i) => (
+                                <button
+                                    key={i}
+                                    type="button"
+                                    aria-pressed={i === every}
+                                    onClick={() => setEvery(i)}
+                                >
+                                    {INTERVAL_WORD[i] ?? i}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
+                {notes ? <div className="fl-house">{notes}</div> : null}
+                <ul className="fl-pcards" style={cols(shown.length, 3)}>
+                    {shown.map((plan) => {
+                        const hi = plan.mostChosen;
+                        const p = price(plan);
+                        const list = ticks(plan);
+                        return (
+                            <li
+                                key={plan.id}
+                                className={cn(
+                                    "fl-pcard fl-lift",
+                                    hi && "fl-hi",
+                                )}
+                            >
+                                {hi ? (
+                                    <span className="fl-badge">
+                                        Most members pick this
+                                    </span>
                                 ) : null}
-                            </div>
-                            {p ? (
                                 <div>
-                                    <p className="fl-price">
-                                        {p.money}
-                                        {p.per ? (
-                                            <span>{`/ ${p.per}`}</span>
-                                        ) : null}
-                                    </p>
-                                    {p.gst ? (
-                                        <p className="fl-gst" data-price-gst="">
-                                            {p.gst}
+                                    <h3 className="fr">{plan.name}</h3>
+                                    {said(plan.description) ? (
+                                        <p className="fl-pline">
+                                            {plan.description}
                                         </p>
                                     ) : null}
                                 </div>
-                            ) : null}
-                            {list.length > 0 ? (
-                                <ul className="fl-ticks">
-                                    {list.map((t) => (
-                                        <li key={t}>
-                                            <Tick />
-                                            <span>{t}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : null}
-                            <div className="fl-pgo">{action(plan, hi)}</div>
-                        </li>
-                    );
-                })}
-            </ul>
-        </section>
+                                {p ? (
+                                    <div>
+                                        <p className="fl-price">
+                                            {p.money}
+                                            {p.per ? (
+                                                <span>{`/ ${p.per}`}</span>
+                                            ) : null}
+                                        </p>
+                                        {p.gst ? (
+                                            <p
+                                                className="fl-gst"
+                                                data-price-gst=""
+                                            >
+                                                {p.gst}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                ) : null}
+                                {list.length > 0 ? (
+                                    <ul className="fl-ticks">
+                                        {list.map((t) => (
+                                            <li key={t}>
+                                                <Tick />
+                                                <span>{t}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+                                <div className="fl-pgo">{action(plan, hi)}</div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+        </>
     );
 }
 
@@ -172,6 +188,7 @@ export function FlowPacks<P extends FlPack>({
     price,
     action,
     notes,
+    sheets,
     alone,
 }: {
     title: string;
@@ -180,40 +197,45 @@ export function FlowPacks<P extends FlPack>({
     price: (pack: P) => string;
     action: (pack: P) => ReactNode;
     notes?: ReactNode;
+    /** The Buy sheets, drawn beside the section. */
+    sheets?: ReactNode;
     /** No plans on the page: the packs are the section. */
     alone: boolean;
 }) {
     return (
-        <section
-            className={cn(
-                "fl fl-s fl-sand fl-packsec",
-                !alone && "fl-after-plans",
-            )}
-            aria-label="Class packs"
-        >
-            {notes}
-            <div className="fl-packs" style={cols(packs.length, 4)}>
-                <div className="fl-packs-head">
-                    <h3 className="lb">{title}</h3>
-                    {line ? <p className="fr">{line}</p> : null}
-                </div>
-                {packs.map((pack) => (
-                    <div key={pack.id} className="fl-pack">
-                        <div>
-                            <p className="fr">{pack.name}</p>
-                            <p className="mut">
-                                {said(pack.description) ??
-                                    validity(pack.validityDays)}
-                            </p>
-                        </div>
-                        <div>
-                            <span className="fl-price">{price(pack)}</span>
-                            {action(pack)}
-                        </div>
+        <>
+            {sheets}
+            <section
+                className={cn(
+                    "fl fl-s fl-sand fl-packsec",
+                    !alone && "fl-after-plans",
+                )}
+                aria-label="Class packs"
+            >
+                {notes ? <div className="fl-house">{notes}</div> : null}
+                <div className="fl-packs" style={cols(packs.length, 4)}>
+                    <div className="fl-packs-head">
+                        <h3 className="lb">{title}</h3>
+                        {line ? <p className="fr">{line}</p> : null}
                     </div>
-                ))}
-            </div>
-        </section>
+                    {packs.map((pack) => (
+                        <div key={pack.id} className="fl-pack">
+                            <div>
+                                <p className="fr">{pack.name}</p>
+                                <p className="mut">
+                                    {said(pack.description) ??
+                                        validity(pack.validityDays)}
+                                </p>
+                            </div>
+                            <div>
+                                <span className="fl-price">{price(pack)}</span>
+                                {action(pack)}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
+        </>
     );
 }
 

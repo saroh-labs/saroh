@@ -157,7 +157,8 @@ export function nextWords(
     const at = now.toISOString();
     const next = week.sessions
         .filter((s) => s.serviceId === serviceId && s.startAt > at)
-        .sort((a, b) => a.startAt.localeCompare(b.startAt))[0];
+        .sort((a, b) => a.startAt.localeCompare(b.startAt))
+        .at(0);
     if (!next) return null;
     const dayIn = (d: Date) =>
         new Intl.DateTimeFormat("en-CA", { timeZone: week.timezone }).format(d);
@@ -391,7 +392,7 @@ export function FlowStudio({ content }: { content: RenderedGallery }) {
     const line = said(content.intro);
     const shown = photos.slice(0, 3);
     const pic = (i: number, sizes: string) => {
-        const p = shown[i];
+        const p = shown.at(i);
         return p ? (
             <button
                 type="button"
@@ -629,7 +630,7 @@ export function hoursRuns(
             ? "Closed"
             : `${hourWords(d.open)} to ${hourWords(d.close)}`;
         const last = runs.at(-1);
-        if (last && last.hours === hours) {
+        if (last?.hours === hours) {
             last.to = d.day;
             last.days = `${SHORT[last.from]} to ${SHORT[d.day]}`;
             last.today ||= d.day === today;

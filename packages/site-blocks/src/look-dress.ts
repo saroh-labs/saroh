@@ -650,15 +650,12 @@ ${
     // Ironworks draws its own sections (`looks/ironworks`): their sheet,
     // and the palette taken at the root for them.
     const iron = look === "ironworks";
-    // Flow's too (`looks/flow`); a house piece drawn inside its ink
-    // section (an open batch) reads the inverse band's colours there.
+    // Flow's too (`looks/flow`).
     const flow = look === "flow";
     const own = iron
         ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
         : flow
-          ? `${flowRoot(at)}${flowChrome(at)}
-            ${at} .fl.fl-dark {${BAND_TOKENS.inverse}
-            }${FLOW_CSS}`
+          ? `${flowRoot(at)}${flowChrome(at)}${FLOW_CSS}`
           : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).

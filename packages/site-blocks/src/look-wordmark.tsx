@@ -17,15 +17,14 @@ export function Wordmark({
 }) {
     const said = name.trim();
     const words = said.split(/\s+/);
-    if (
-        !isGymLook(dress) ||
-        !LOOKS[dress].display?.wordmark.split ||
-        words.length < 2
-    ) {
+    const split = isGymLook(dress)
+        ? LOOKS[dress].display?.wordmark.split
+        : false;
+    if (!split || words.length < 2) {
         return <>{said}</>;
     }
     // Flow's board: all but the last word is the mark ("Still Water").
-    const at = LOOKS[dress].display?.wordmark.split === "last" ? -1 : 1;
+    const at = split === "last" ? -1 : 1;
     return (
         <>
             <span data-site-wordmark="">{words.slice(0, at).join(" ")}</span>{" "}

@@ -190,7 +190,8 @@ describe("the looks' pairs", () => {
         },
         flow: {
             name: "Fraunces Light and Inter Tight",
-            heading: ["Fraunces", [], undefined, undefined],
+            // Its own copy: the optical size and the italic its board sets.
+            heading: ["Fraunces", [], ["normal", "italic"], ["opsz"]],
             body: ["Inter Tight", [], undefined, undefined],
         },
         pulse: {
