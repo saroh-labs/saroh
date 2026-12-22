@@ -9,7 +9,7 @@ import type {
     SignedInBookRequest,
 } from "../booking-flow/api";
 import type { BookResult, OfferedCredit } from "../booking-flow/model";
-import { clockWords, timeWords } from "../lib/clock";
+import { clockParts, clockWords, timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
 import { MONTHS } from "../lib/timetable-read";
 
@@ -390,16 +390,8 @@ export function heldUntilWords(iso: string, zone: string): string {
 
 /** Minutes past midnight of an instant in a zone. */
 function minuteIn(zone: string, at: Date): number {
-    const [h = 0, m = 0] = new Intl.DateTimeFormat("en-GB", {
-        timeZone: zone,
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-    })
-        .format(at)
-        .split(":")
-        .map(Number);
-    return h * 60 + m;
+    const { hour, minute } = clockParts(at, zone);
+    return hour * 60 + minute;
 }
 
 /**
