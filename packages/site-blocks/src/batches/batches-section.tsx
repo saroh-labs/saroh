@@ -29,7 +29,8 @@ import {
     IronworksBatchCards,
     IronworksBatchesHead,
 } from "../looks/ironworks/prices";
-import { RingBatchCards, RingBatchesHead } from "../looks/ring/prices";
+import { cx, IRON, LOOK_KITS } from "../looks/kit";
+import { KitScope } from "../looks/kit-scope";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -244,40 +245,28 @@ export function BatchesSection({
         ? FRONT_TYPE[look].h2
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
-    const iron = dress === "ironworks";
-    const ring = dress === "ring";
+    // A look that draws its own sections (Ironworks, Ring), and its kit.
+    const kit = dress ? LOOK_KITS[dress] : undefined;
+    const iron = kit !== undefined;
     const frame = (body: React.ReactNode) =>
-        ring ? (
-            <section
-                data-site-batches=""
-                className="rg rg-pad rg-batches"
-                aria-label="Batches"
-            >
-                <div className="rg-in">
-                    <RingBatchesHead
-                        content={content}
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
-                </div>
-                {signIn.sheet}
-            </section>
-        ) : iron ? (
-            <section
-                data-site-batches=""
-                className="iw iw-pad iw-batches"
-                aria-label="Batches"
-            >
-                <div className="iw-in">
-                    <IronworksBatchesHead
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
-                </div>
-                {signIn.sheet}
-            </section>
+        kit ? (
+            <KitScope kit={kit}>
+                <section
+                    data-site-batches=""
+                    className={cx(kit, "iw iw-pad iw-batches")}
+                    aria-label="Batches"
+                >
+                    <div className={cx(kit, "iw-in")}>
+                        <IronworksBatchesHead
+                            content={content}
+                            title={title}
+                            intro={said(content.intro)}
+                        />
+                        {body}
+                    </div>
+                    {signIn.sheet}
+                </section>
+            </KitScope>
         ) : (
             <section
                 data-site-batches=""
@@ -460,7 +449,7 @@ export function BatchesSection({
     const ironList = (
         <>
             {plan ? (
-                <p className="iw-bnote">
+                <p className={cx(kit ?? IRON, "iw-bnote")}>
                     Signed in · <strong>{plan.name}</strong>
                     {plan.words ? `, ${plan.words}` : null}
                 </p>
@@ -475,15 +464,16 @@ export function BatchesSection({
                         time: timeText(b.startMinute),
                         name: b.name,
                         meta: [
-                            b.staffName ? `Coach ${b.staffName}` : null,
+                            ...(b.staffName ? [`Coach ${b.staffName}`] : []),
                             lengthText(b.durationMinutes),
-                        ]
-                            .filter(Boolean)
-                            .join(" · "),
+                        ],
                         join: (
                             <button
                                 type="button"
-                                className="iw-btn iw-bv iw-wide"
+                                className={cx(
+                                    kit ?? IRON,
+                                    "iw-btn iw-bv iw-wide",
+                                )}
                                 onClick={() => join(b)}
                             >
                                 {b.full
@@ -498,60 +488,7 @@ export function BatchesSection({
                         one: b.openForSingles ? (
                             <button
                                 type="button"
-                                className="iw-one iw-ul"
-                                onClick={() => {
-                                    show(b.id);
-                                    setSheet("one");
-                                }}
-                            >
-                                Or book one session
-                            </button>
-                        ) : null,
-                    };
-                })}
-            />
-        </>
-    );
-
-    // Ring (DEC-317): the same cards and actions, its board's layout.
-    const ringList = (
-        <>
-            {plan ? (
-                <p className="rg-bnote">
-                    Signed in · <strong>{plan.name}</strong>
-                    {plan.words ? `, ${plan.words}` : null}
-                </p>
-            ) : null}
-            <RingBatchCards
-                cards={data.batches.map((b) => {
-                    const included = membershipOf(b.id);
-                    return {
-                        id: b.id,
-                        days: daysText(b.days),
-                        places: b.full ? "Full" : placesWords(b),
-                        time: timeText(b.startMinute),
-                        name: b.name,
-                        coach: b.staffName,
-                        length: lengthText(b.durationMinutes),
-                        join: (
-                            <button
-                                type="button"
-                                className="rg-btn rg-br rg-wide"
-                                onClick={() => join(b)}
-                            >
-                                {b.full
-                                    ? "Join the waitlist"
-                                    : included
-                                      ? "Join with my membership"
-                                      : signedOut && actions
-                                        ? "Sign in to join"
-                                        : "Join this batch"}
-                            </button>
-                        ),
-                        one: b.openForSingles ? (
-                            <button
-                                type="button"
-                                className="rg-one rg-ul"
+                                className={cx(kit ?? IRON, "iw-one iw-ul")}
                                 onClick={() => {
                                     show(b.id);
                                     setSheet("one");
@@ -771,8 +708,6 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
-    ) : ring ? (
-        ringList
     ) : iron ? (
         ironList
     ) : (

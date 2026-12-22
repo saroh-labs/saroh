@@ -11,7 +11,8 @@ import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { IronworksPacks } from "../looks/ironworks/prices";
-import { RingPacks } from "../looks/ring/prices";
+import { cx, LOOK_KITS } from "../looks/kit";
+import { KitScope } from "../looks/kit-scope";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
@@ -28,11 +29,11 @@ import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 import {
-    PriceFrame,
-    PriceParts,
     priceButton,
     priceColumn,
+    PriceFrame,
     priceList,
+    PriceParts,
 } from "./prices-look";
 
 /**
@@ -443,110 +444,65 @@ function PackCards({
         </>
     ) : null;
 
-    // Ironworks (DEC-317): the board's ruled strip, the same Buy and sheets.
-    if (dress === "ironworks") {
+    // A look that draws its own sections (Ironworks, Ring; DEC-317): its
+    // board's strip of packs, the same Buy and sheets.
+    const kit = dress && LOOK_KITS[dress];
+    if (kit) {
         return (
-            <IronworksPacks
-                title={plansOnPage ? PACKS_TITLE : title}
-                line={plansOnPage ? "No membership needed." : null}
-                packs={feed.packs}
-                alone={!plansOnPage}
-                price={(pack) =>
-                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
-                }
-                action={(pack) => {
-                    const classes = "iw-btn iw-bo";
-                    const words = said(content.buttonLabel) ?? "Buy pack";
-                    if (canvas) return <span className={classes}>{words}</span>;
-                    if (buys) {
-                        return (
-                            <button
-                                type="button"
-                                onClick={() => buy(pack)}
-                                aria-label={`${words}: ${pack.name}`}
+            <KitScope kit={kit}>
+                <IronworksPacks
+                    title={plansOnPage ? PACKS_TITLE : title}
+                    line={plansOnPage ? "No membership needed." : null}
+                    packs={feed.packs}
+                    alone={!plansOnPage}
+                    price={(pack) =>
+                        buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                    }
+                    action={(pack) => {
+                        const classes = cx(kit, "iw-btn iw-bo");
+                        const words = said(content.buttonLabel) ?? "Buy pack";
+                        if (canvas)
+                            return <span className={classes}>{words}</span>;
+                        if (buys) {
+                            return (
+                                <button
+                                    type="button"
+                                    onClick={() => buy(pack)}
+                                    aria-label={`${words}: ${pack.name}`}
+                                    className={classes}
+                                >
+                                    {words}
+                                </button>
+                            );
+                        }
+                        return feed.askHref && !stopped ? (
+                            <SiteLink
+                                href={askAboutHref(
+                                    feed.askHref,
+                                    pack.name,
+                                    "pack",
+                                )}
+                                aria-label={`${label}: ${pack.name}`}
                                 className={classes}
                             >
-                                {words}
-                            </button>
-                        );
+                                {label}
+                            </SiteLink>
+                        ) : null;
+                    }}
+                    notes={
+                        <>
+                            {done && prices ? (
+                                <PricesDone
+                                    message={done}
+                                    accountHref={prices.accountHref}
+                                />
+                            ) : null}
+                            {stopped ? <NotTakingOrders /> : null}
+                            {sheets}
+                        </>
                     }
-                    return feed.askHref && !stopped ? (
-                        <SiteLink
-                            href={askAboutHref(feed.askHref, pack.name, "pack")}
-                            aria-label={`${label}: ${pack.name}`}
-                            className={classes}
-                        >
-                            {label}
-                        </SiteLink>
-                    ) : null;
-                }}
-                notes={
-                    <>
-                        {done && prices ? (
-                            <PricesDone
-                                message={done}
-                                accountHref={prices.accountHref}
-                            />
-                        ) : null}
-                        {stopped ? <NotTakingOrders /> : null}
-                        {sheets}
-                    </>
-                }
-            />
-        );
-    }
-
-    // Ring (DEC-317): the board's inked pill, the same Buy and sheets.
-    if (dress === "ring") {
-        return (
-            <RingPacks
-                content={content}
-                title={plansOnPage ? PACKS_TITLE : title}
-                line={plansOnPage ? "Drop in without a membership." : null}
-                packs={feed.packs}
-                alone={!plansOnPage}
-                price={(pack) =>
-                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
-                }
-                action={(pack) => {
-                    const classes = "rg-btn rg-bo";
-                    const words = said(content.buttonLabel) ?? "Buy pack";
-                    if (canvas) return <span className={classes}>{words}</span>;
-                    if (buys) {
-                        return (
-                            <button
-                                type="button"
-                                onClick={() => buy(pack)}
-                                aria-label={`${words}: ${pack.name}`}
-                                className={classes}
-                            >
-                                {words}
-                            </button>
-                        );
-                    }
-                    return feed.askHref && !stopped ? (
-                        <SiteLink
-                            href={askAboutHref(feed.askHref, pack.name, "pack")}
-                            aria-label={`${label}: ${pack.name}`}
-                            className={classes}
-                        >
-                            {label}
-                        </SiteLink>
-                    ) : null;
-                }}
-                notes={
-                    <>
-                        {done && prices ? (
-                            <PricesDone
-                                message={done}
-                                accountHref={prices.accountHref}
-                            />
-                        ) : null}
-                        {stopped ? <NotTakingOrders /> : null}
-                        {sheets}
-                    </>
-                }
-            />
+                />
+            </KitScope>
         );
     }
 

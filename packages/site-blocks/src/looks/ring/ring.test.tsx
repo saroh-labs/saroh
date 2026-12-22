@@ -1,5 +1,8 @@
 import { contrastRatio } from "@saroh/block-contract";
 import { getTemplate } from "@saroh/templates";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -53,7 +56,7 @@ describe("Ring draws its board's sections (DEC-317, 22 Dec)", () => {
 
     it("binds the business's own data, not the board's words", () => {
         // The strip and the cards: the services read for the page.
-        expect(html).toContain("rg-ticker");
+        expect(html).toContain("rg-strip");
         expect(html).toContain("Kickboxing");
         // The week: a row a session, Book to the booking page on it.
         expect(html).toContain("Boxing fundamentals");
@@ -79,6 +82,18 @@ describe("Ring draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(RING_CSS).toContain("white-space:pre-line");
         // The starred words are marked for the red and the outline.
         expect(html).toMatch(/<em data-site-em[^>]*>.*Chin down\./);
+    });
+});
+
+describe("the looks' kit", () => {
+    it("is plain data a server component can read", () => {
+        // From a client module the server gets a reference, not the kit,
+        // and every Ring section fell back to the house block (22 Dec).
+        const source = readFileSync(
+            fileURLToPath(new URL("../kit.ts", import.meta.url)),
+            "utf8",
+        );
+        expect(source).not.toContain('"use client"');
     });
 });
 

@@ -5,7 +5,9 @@ import { useState } from "react";
 
 import { EditableText } from "../../editable-text";
 import { cn } from "../../lib/utils";
-import { Tick, said } from "./parts";
+import { cx } from "../kit";
+import { Round, useKit } from "../kit-scope";
+import { said, StarText, Tick } from "./parts";
 
 /**
  * Ironworks' memberships, class packs and batches (boards 5 and 6), drawn
@@ -33,6 +35,7 @@ export interface IwPlan {
 
 /** The plans in the board's three columns; the most chosen inked. */
 export function IronworksPlans<P extends IwPlan>({
+    content,
     title,
     intro,
     plans,
@@ -42,6 +45,8 @@ export function IronworksPlans<P extends IwPlan>({
     notes,
     packsFollow,
 }: {
+    /** The section's content, for a look's round marker over it. */
+    content?: unknown;
     title: string;
     intro: string | null;
     plans: readonly P[];
@@ -57,6 +62,7 @@ export function IronworksPlans<P extends IwPlan>({
     /** Packs are drawn right under, in the same band. */
     packsFollow?: boolean;
 }) {
+    const kit = useKit();
     // A Monthly/Quarterly switch only where both are on sale.
     const intervals = Array.from(new Set(plans.map((p) => p.interval)));
     const [every, setEvery] = useState(intervals[0] ?? "MONTH");
@@ -66,11 +72,15 @@ export function IronworksPlans<P extends IwPlan>({
             : plans;
     return (
         <section
-            className={cn("iw iw-pad iw-plans", packsFollow && "iw-has-packs")}
+            className={cx(
+                kit,
+                cn("iw iw-pad iw-plans", packsFollow && "iw-has-packs"),
+            )}
             aria-label="Memberships"
         >
-            <div className="iw-in">
-                <div className="iw-head">
+            <div className={cx(kit, "iw-in")}>
+                <Round content={content} />
+                <div className={cx(kit, "iw-head")}>
                     <div
                         style={{
                             display: "flex",
@@ -78,20 +88,20 @@ export function IronworksPlans<P extends IwPlan>({
                             gap: 18,
                         }}
                     >
-                        <h2 className="d iw-h2">
-                            <EditableText field="title">{title}</EditableText>
+                        <h2 className={cx(kit, "d iw-h2")}>
+                            <StarText field="title" text={title} />
                         </h2>
                         {intervals.length > 1 ? (
                             <div
                                 role="group"
                                 aria-label="Billing"
-                                className="iw-seg-group"
+                                className={cx(kit, "iw-seg-group")}
                             >
                                 {intervals.map((i) => (
                                     <button
                                         key={i}
                                         type="button"
-                                        className="iw-seg"
+                                        className={cx(kit, "iw-seg")}
                                         aria-pressed={i === every}
                                         onClick={() => setEvery(i)}
                                     >
@@ -108,7 +118,7 @@ export function IronworksPlans<P extends IwPlan>({
                     ) : null}
                 </div>
                 {notes}
-                <ul className="iw-pcards">
+                <ul className={cx(kit, "iw-pcards")}>
                     {shown.map((plan) => {
                         const hi = plan.mostChosen;
                         const p = price(plan);
@@ -116,9 +126,9 @@ export function IronworksPlans<P extends IwPlan>({
                         return (
                             <li
                                 key={plan.id}
-                                className={cn(
-                                    "iw-pcard iw-card",
-                                    hi && "iw-hi",
+                                className={cx(
+                                    kit,
+                                    cn("iw-pcard iw-card", hi && "iw-hi"),
                                 )}
                             >
                                 <span className="lb">
@@ -128,13 +138,13 @@ export function IronworksPlans<P extends IwPlan>({
                                 </span>
                                 <h3 className="d">{plan.name}</h3>
                                 {said(plan.description) ? (
-                                    <p className="iw-pline">
+                                    <p className={cx(kit, "iw-pline")}>
                                         {plan.description}
                                     </p>
                                 ) : null}
                                 {p ? (
                                     <>
-                                        <span className="iw-price">
+                                        <span className={cx(kit, "iw-price")}>
                                             <span className="d">{p.money}</span>
                                             {p.per ? (
                                                 <span>{`/ ${p.per}`}</span>
@@ -142,7 +152,7 @@ export function IronworksPlans<P extends IwPlan>({
                                         </span>
                                         {p.gst ? (
                                             <span
-                                                className="iw-gst"
+                                                className={cx(kit, "iw-gst")}
                                                 data-price-gst=""
                                             >
                                                 {p.gst}
@@ -150,7 +160,7 @@ export function IronworksPlans<P extends IwPlan>({
                                         ) : null}
                                     </>
                                 ) : null}
-                                <ul className="iw-ticks">
+                                <ul className={cx(kit, "iw-ticks")}>
                                     {list.map((t) => (
                                         <li key={t}>
                                             <Tick />
@@ -193,29 +203,32 @@ export function IronworksPacks<P extends IwPack>({
     /** No plans on the page: the packs are the section. */
     alone: boolean;
 }) {
+    const kit = useKit();
     return (
         <section
-            className={cn(
-                "iw iw-pad iw-plans iw-packsec",
-                !alone && "iw-after-plans",
+            className={cx(
+                kit,
+                cn("iw iw-pad iw-plans iw-packsec", !alone && "iw-after-plans"),
             )}
             aria-label="Class packs"
         >
-            <div className="iw-in">
+            <div className={cx(kit, "iw-in")}>
                 {notes}
-                <div className="iw-packs">
-                    <div className="iw-packs-head">
+                <div className={cx(kit, "iw-packs")}>
+                    <div className={cx(kit, "iw-packs-head")}>
                         <span className="d">{title}</span>
                         {line ? <span>{line}</span> : null}
                     </div>
                     {packs.map((pack) => (
-                        <div key={pack.id} className="iw-pack">
+                        <div key={pack.id} className={cx(kit, "iw-pack")}>
                             <div>
                                 <span className="d">{pack.name}</span>
                                 <p className="mk">
                                     {validity(pack.validityDays)}
                                 </p>
-                                <p className="iw-pack-price">{price(pack)}</p>
+                                <p className={cx(kit, "iw-pack-price")}>
+                                    {price(pack)}
+                                </p>
                             </div>
                             {action(pack)}
                         </div>
@@ -240,30 +253,37 @@ export interface IwBatchCard {
     places: string | null;
     time: string;
     name: string;
-    meta: string;
+    /** Who coaches it, then how long it runs: a look sets them in a line or two. */
+    meta: string[];
     join: ReactNode;
     one: ReactNode;
 }
 
 /** The batches' head: the big heading left, its line right. */
 export function IronworksBatchesHead({
+    content,
     title,
     intro,
 }: {
+    content?: unknown;
     title: string;
     intro: string | null;
 }) {
+    const kit = useKit();
     return (
-        <div className="iw-head">
-            <h2 className="d iw-h2">
-                <EditableText field="title">{title}</EditableText>
-            </h2>
-            {intro ? (
-                <p className="mk">
-                    <EditableText field="intro">{intro}</EditableText>
-                </p>
-            ) : null}
-        </div>
+        <>
+            <Round content={content} />
+            <div className={cx(kit, "iw-head")}>
+                <h2 className={cx(kit, "d iw-h2")}>
+                    <StarText field="title" text={title} />
+                </h2>
+                {intro ? (
+                    <p className="mk">
+                        <EditableText field="intro">{intro}</EditableText>
+                    </p>
+                ) : null}
+            </div>
+        </>
     );
 }
 
@@ -273,19 +293,24 @@ export function IronworksBatchCards({
 }: {
     cards: readonly IwBatchCard[];
 }) {
+    const kit = useKit();
     return (
-        <ul className="iw-cards">
+        <ul className={cx(kit, "iw-cards")}>
             {cards.map((c) => (
                 <li key={c.id}>
-                    <div className="iw-bcard iw-card">
-                        <div className="iw-btop">
+                    <div className={cx(kit, "iw-bcard iw-card")}>
+                        <div className={cx(kit, "iw-btop")}>
                             <span className="lb">{c.days}</span>
                             {c.places ? <span>{c.places}</span> : null}
                         </div>
-                        <span className="d iw-btime">{c.time}</span>
+                        <span className={cx(kit, "d iw-btime")}>{c.time}</span>
                         <div>
                             <h3>{c.name}</h3>
-                            <p className="mk iw-bmeta">{c.meta}</p>
+                            <p className={cx(kit, "mk iw-bmeta")}>
+                                {c.meta.map((m) => (
+                                    <span key={m}>{m}</span>
+                                ))}
+                            </p>
                         </div>
                         {c.join}
                         {c.one}
