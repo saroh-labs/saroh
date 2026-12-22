@@ -47,6 +47,21 @@ export function isNoticeKind(value: unknown): value is NoticeKind {
 }
 
 /**
+ * What a customer can stop: every switchable kind, and the email after a
+ * check-in (DEC-321), which has no switch among the business's notices
+ * (Check-in settings choose it) but which the member can stop all the same.
+ */
+export const STOP_ONLY_KINDS = ["CHECK_IN"] as const;
+export type StopKind = NoticeKind | (typeof STOP_ONLY_KINDS)[number];
+
+export function isStopKind(value: unknown): value is StopKind {
+    return (
+        isNoticeKind(value) ||
+        (STOP_ONLY_KINDS as readonly unknown[]).includes(value)
+    );
+}
+
+/**
  * The defaults: every kind on, except overdue reminders, which a business
  * chooses to send (D3 is opt-in). Code, not rows.
  */

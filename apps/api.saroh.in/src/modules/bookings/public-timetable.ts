@@ -166,8 +166,9 @@ export function timetableRows(
                 date: local.toISODate() ?? day.date,
                 time: local.toFormat("HH:mm"),
                 staffName: start.staffName,
-                staffPhotoUrl:
-                    (start.staffId && photos.get(start.staffId)) || null,
+                staffPhotoUrl: start.staffId
+                    ? (photos.get(start.staffId) ?? null)
+                    : null,
                 level: service.level,
                 category: service.category,
                 placesLeft: Math.max(0, start.placesLeft ?? 0),

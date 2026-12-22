@@ -5,8 +5,13 @@ import type { Prisma } from "@saroh/database";
 import { declaredNodeEnv, env } from "../../env";
 import { rendererBase } from "../sites/site-origin";
 import { EMAIL_GROUPS } from "./customer-emails/kinds";
-import type { NoticeKind } from "./notice-settings";
-import { isNoticeKind } from "./notice-settings";
+import type { StopKind } from "./notice-settings";
+import { isStopKind } from "./notice-settings";
+
+// Kept in `notice-settings.ts`, a leaf, so a notice's definition can name
+// its stop without importing this file's readers.
+export { isStopKind, STOP_ONLY_KINDS } from "./notice-settings";
+export type { StopKind } from "./notice-settings";
 
 /**
  * A customer stops one kind of switchable email from one business (DEC-305,
@@ -19,21 +24,6 @@ import { isNoticeKind } from "./notice-settings";
  * can't be made or changed (another business, another kind, another
  * message), so it can't be guessed either.
  */
-
-/**
- * What a customer can stop: every switchable kind, and the email after a
- * check-in (DEC-321), which has no switch among the business's notices
- * (Check-in settings choose it) but which the member can stop all the same.
- */
-export const STOP_ONLY_KINDS = ["CHECK_IN"] as const;
-export type StopKind = NoticeKind | (typeof STOP_ONLY_KINDS)[number];
-
-export function isStopKind(value: unknown): value is StopKind {
-    return (
-        isNoticeKind(value) ||
-        (STOP_ONLY_KINDS as readonly unknown[]).includes(value)
-    );
-}
 
 /** Why a Message was not sent: the customer stopped this kind. */
 export const STOPPED = "STOPPED";

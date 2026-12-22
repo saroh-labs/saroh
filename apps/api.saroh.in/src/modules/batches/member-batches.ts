@@ -226,7 +226,9 @@ export class MemberBatchesService {
                     days,
                     startMinute: b.startMinute,
                     staffName: b.staff?.name ?? null,
-                    staffPhotoUrl: (b.staff && photos.get(b.staff.id)) || null,
+                    staffPhotoUrl: b.staff
+                        ? (photos.get(b.staff.id) ?? null)
+                        : null,
                     level: levelOf(b.service.level),
                     category: b.service.category,
                     places: b.places,
