@@ -9,15 +9,20 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { NameResult, SignedInCustomer, SignInApi } from "./api";
-import { NameAsk } from "./name-ask";
+import { NameAsk, onScanPage } from "./name-ask";
 import { askNameOf } from "./name-step";
 import { SignInSheet } from "./sign-in-sheet";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+let pathname = "/";
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ refresh }),
+    usePathname: () => pathname,
+}));
 
 afterEach(() => {
     askNameOf(null);
+    pathname = "/";
     refresh.mockClear();
 });
 
@@ -142,6 +147,19 @@ describe("the name after a first sign-in", () => {
         expect(updateName).toHaveBeenCalledWith("Farah Khan");
         expect(refresh).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("never asks over the desk poster's scan page, which has its own Not you?", async () => {
+        pathname = "/in";
+        setup();
+        await signIn();
+        expect(
+            screen.queryByRole("dialog", { name: "What's your name?" }),
+        ).not.toBeInTheDocument();
+        expect(onScanPage("/in/tablet")).toBe(true);
+        expect(onScanPage("/in/")).toBe(true);
+        expect(onScanPage("/inside")).toBe(false);
+        expect(onScanPage("/classes/in-person")).toBe(false);
     });
 
     it("never asks a customer who has a name", async () => {
