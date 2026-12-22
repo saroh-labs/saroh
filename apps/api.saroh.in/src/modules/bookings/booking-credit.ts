@@ -60,7 +60,10 @@ export type PublicCredit =
            */
           left: number | null;
           allowance: number | null;
-          /** When that month's classes start again, in its own zone. */
+          /**
+           * When that month's classes start again, in its own zone; for
+           * an unlimited one, the day it renews.
+           */
           resetsOn: string;
       };
 
@@ -148,6 +151,7 @@ export async function membershipCredit(
         select: {
             id: true,
             timezone: true,
+            currentPeriodEnd: true,
             ...ALLOWANCE_SELECT,
             plan: {
                 select: {
@@ -174,8 +178,15 @@ export async function membershipCredit(
             name: sub.plan.name,
             resetsOn,
         };
-        // Includes classes with no monthly limit: unlimited (DEC-315).
-        if (allowance === null) return { ...base, left: null, allowance: null };
+        // Includes classes with no monthly limit: unlimited (DEC-315). No
+        // month resets, so the date is the renewal the member reads.
+        if (allowance === null) {
+            const renewsOn =
+                DateTime.fromJSDate(sub.currentPeriodEnd, {
+                    zone: sub.timezone,
+                }).toISODate() ?? resetsOn;
+            return { ...base, resetsOn: renewsOn, left: null, allowance: null };
+        }
         const used = await classesUsedInMonth(db, sub, startAt);
         if (used >= allowance) continue;
         return { ...base, left: allowance - used, allowance };
