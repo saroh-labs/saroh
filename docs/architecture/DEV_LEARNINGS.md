@@ -8034,3 +8034,18 @@ compares it with today's clock.
 **Fix**: the fixture expires in 2099.
 **Rule**: a date the code compares with now is relative to now or far ahead
 in a fixture, never a near fixed date.
+
+## 2026-12-22: The API's Docker build failed on a package's turbo inputs
+
+**Symptom**: after #1616 merged, "Build and deploy API" failed at
+`turbo run build --filter=@saroh/api` with `I/O error: Is a directory`.
+Every local gate had passed.
+**Cause**: `packages/mcp-cards/turbo.json` hashes inputs outside the package
+(`$TURBO_ROOT$/tooling/tailwind-config/**`). Locally turbo hashes from git,
+which skips `node_modules`; the Docker build has no `.git`, so turbo walks
+the folder and meets pnpm's `node_modules` links, which are folders.
+**Fix**: the outside globs exclude their `node_modules`.
+**Rule**: a turbo input outside a package excludes that folder's
+`node_modules`. To check a change to the API's build: `turbo prune
+@saroh/api --docker`, `pnpm install` in `out/full`, then
+`turbo run build --filter=@saroh/api` there.
