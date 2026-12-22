@@ -33,7 +33,9 @@ export interface GymLookPhotos {
     closing: GymLookPhoto;
 }
 
-/** An Unsplash photo at 1600 px wide, its height to scale. */
+/** An Unsplash photo at 1600 px wide, its height to scale, copied to
+ * Saroh's media host (as the seeds' demo photos are) so visitors never load
+ * it from Unsplash. */
 function photo(
     id: string,
     slug: string,
@@ -44,7 +46,7 @@ function photo(
     focus?: { x: number; y: number },
 ): GymLookPhoto {
     return {
-        url: `https://images.unsplash.com/${id}?w=1600&q=80&auto=format&fit=crop`,
+        url: `https://media.saroh.io/demo/${id}.jpg`,
         alt,
         width: 1600,
         height,

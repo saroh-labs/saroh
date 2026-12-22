@@ -160,7 +160,9 @@ describe("the five gym templates (DEC-317)", () => {
             const photos = GYM_LOOK_PHOTOS[id];
             expect(srcs).toHaveLength(1 + 4 + photos.room.length + 1);
             for (const src of srcs) {
-                expect(src).toMatch(/^https:\/\/images\.unsplash\.com\/photo-/);
+                expect(src).toMatch(
+                    /^https:\/\/media\.saroh\.io\/demo\/photo-[0-9a-f-]+\.jpg$/,
+                );
             }
             expect(content("cta").imageBrief).toBeTruthy();
             expect(content("gallery").imageBrief).toBeTruthy();

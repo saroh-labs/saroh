@@ -147,10 +147,10 @@ describe("templateRender", () => {
                     expect(c.image).toBeTruthy();
                 }
             }
-            // The only outside address is a template's own Unsplash photo.
+            // The only outside address is a template's own photo on Saroh's media host.
             expect(
                 json.replace(
-                    /https:\/\/images\.unsplash\.com\/photo-[^"]*/g,
+                    /https:\/\/media\.saroh\.io\/demo\/photo-[^"]*/g,
                     "",
                 ),
             ).not.toMatch(/https?:\/\/(?!schema)/);

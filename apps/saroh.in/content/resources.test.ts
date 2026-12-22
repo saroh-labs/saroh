@@ -114,10 +114,9 @@ describe("an unpublished page is in neither the nav nor the sitemap", () => {
         // the sub-processor list and Google's Limited Use (review 20 Nov),
         // and to 4 Dec with what Saroh reads from Google Calendar. Both moved
         // to 6 Dec with the AI apps and API release (U12). Privacy's moved
-        // to 10 Dec with Google Fonts served from the site itself (DEC-295),
-        // and to 22 Dec with Unsplash's stock photos (security review L7).
+        // to 10 Dec with Google Fonts served from the site itself (DEC-295).
         const termsBefore = at("2026-10-08T18:31:00Z");
-        const privacyAfter = at("2026-12-21T18:31:00Z");
+        const privacyAfter = at("2026-12-09T18:31:00Z");
         expect(shownLegal(legalBefore).map((p) => p.href)).toEqual([]);
         for (const href of ["/privacy", "/terms", "/refunds"]) {
             expect(indexedPaths("waitlist", legalBefore)).not.toContain(href);

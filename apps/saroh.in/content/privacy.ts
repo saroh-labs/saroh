@@ -37,10 +37,7 @@
  * owner 6 Dec; Ask AI conversations kept 90 days, 6 Dec, the owner said
  * yes, as the code deletes them; Google Fonts on businesses' websites
  * served from the website itself, never from Google, 10 Dec, DEC-295, the
- * owner said yes, NOT YET in the owner's doc; Unsplash, whose stock photos
- * some website designs start with and which visitors' browsers load from
- * Unsplash, 22 Dec, security review L7, NOT YET in the owner's doc: a
- * minimal factual addition for the owner to review).
+ * owner said yes, NOT YET in the owner's doc).
  * Published VERBATIM at
  * /privacy: do not reword it here. A change comes from the owner's text,
  * and moves `publishOn`, which is the "Last updated" date the page shows.
@@ -75,8 +72,6 @@ If your website uses analytics or advertising tools that you connect (such as Go
 Sites on Saroh also count visits for your business without cookies or personal data: which pages were opened, which page a booking was started or a question sent from, and where visits came from (Instagram, Google, WhatsApp, a link you made in Saroh, or typed in), kept only as totals. Nothing that identifies a visitor is stored, and nothing is counted when a browser asks not to be tracked.
 
 Fonts on your website may come from Google Fonts, but Saroh copies the font files to its own storage and serves them from your website itself, so your visitors' browsers never contact Google and no visitor data goes to Google.
-
-Some website designs start with stock photos from Unsplash. Until you replace them with your own photos, your visitors' browsers load those photos from Unsplash, which receives their IP address and browser details.
 
 ## What we collect
 
@@ -120,7 +115,6 @@ Every company that receives personal data from Saroh, what it gets and why. A ro
 | Google (Workspace) | What you write to us | Our mailboxes, when you write to us |
 | Hostinger | Everything stored in Saroh | Running our servers and database, in India |
 | Cloudflare | Photos and files you upload; visitors' IP addresses and browser details | Serving our websites and apps, storing uploaded files, network security and speed, and Turnstile, which checks a form is filled in by a person and not a bot |
-| Unsplash | Visitors' IP addresses and browser details | Showing the stock photos some website designs start with, until you replace them with your own |
 | Google Analytics | Pages visited on saroh.in, rough location and device | Visits to saroh.in |
 | PostHog | Errors, setup steps and recordings of use, as under What we collect | Finding and fixing errors in Saroh, seeing which setup steps businesses complete, and keeping the recordings of use. Stored in the EU |
 
