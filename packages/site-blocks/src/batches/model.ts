@@ -333,9 +333,18 @@ export function doneWords(input: {
     pay: OfferedCredit;
     businessName: string;
     zone: string;
+    now?: Date;
 }): { line: string; sub: string } {
     const { batch, joined } = input;
-    const line = `${batch.name}, ${daysText(input.days)} at ${timeText(batch.startMinute)}, from ${shortDate(input.startsOn)}.`;
+    const first = firstClassOn({
+        startsOn: input.startsOn,
+        days: input.days,
+        startMinute: batch.startMinute,
+        zone: input.zone,
+        now: input.now ?? new Date(),
+        full: joined.full,
+    });
+    const line = `${batch.name}, ${daysText(input.days)} at ${timeText(batch.startMinute)}, from ${shortDate(first)}.`;
     if (joined.status === "PENDING") {
         return {
             line,
@@ -377,4 +386,127 @@ export function heldUntilWords(iso: string, zone: string): string {
         timeZone: zone,
     }).format(new Date(iso));
     return `${day}, ${timeWords(iso, zone)}`;
+}
+
+/** Minutes past midnight of an instant in a zone. */
+function minuteIn(zone: string, at: Date): number {
+    const [h = 0, m = 0] = new Intl.DateTimeFormat("en-GB", {
+        timeZone: zone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+    })
+        .format(at)
+        .split(":")
+        .map(Number);
+    return h * 60 + m;
+}
+
+/**
+ * The first class a join books, `YYYY-MM-DD`: the first of its days on or
+ * after the start week's day, skipping today once its time has passed and
+ * any day that was full. "From 22 Dec" said the week, not the class.
+ */
+export function firstClassOn(input: {
+    startsOn: string;
+    days: readonly number[];
+    startMinute: number;
+    zone: string;
+    now: Date;
+    full?: readonly string[];
+}): string {
+    const today = todayIn(input.zone, input.now);
+    const fullDays = new Set(
+        (input.full ?? []).map((at) => todayIn(input.zone, new Date(at))),
+    );
+    const from = input.startsOn < today ? today : input.startsOn;
+    for (let i = 0; i < 21; i++) {
+        const day = plusDays(from, i);
+        const dow = new Date(`${day}T12:00:00Z`).getUTCDay();
+        if (!input.days.includes(dow) || fullDays.has(day)) continue;
+        if (
+            day === today &&
+            input.startMinute <= minuteIn(input.zone, input.now)
+        )
+            continue;
+        return day;
+    }
+    return input.startsOn;
+}
+
+/** "MO,WE,FR": the batch's days for a calendar's weekly rule. */
+const ICS_DAY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+
+/**
+ * The joined times as one weekly calendar entry (FD-VG6-2A "Add to my
+ * calendar"), from the first class, in the business's zone so it keeps
+ * its hour across a clock change.
+ */
+export function batchIcs(input: {
+    id: string;
+    name: string;
+    businessName: string;
+    days: readonly number[];
+    firstOn: string;
+    startMinute: number;
+    durationMinutes: number;
+    zone: string;
+    now?: Date;
+}): string {
+    const local = (minute: number) => {
+        const hh = String(Math.floor(minute / 60) % 24).padStart(2, "0");
+        const mm = String(minute % 60).padStart(2, "0");
+        return `${input.firstOn.replace(/-/g, "")}T${hh}${mm}00`;
+    };
+    const stamp = (input.now ?? new Date())
+        .toISOString()
+        .replace(/[-:]/g, "")
+        .replace(/\.\d{3}/, "");
+    const escape = (s: string) =>
+        s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,");
+    const byDay = mondayFirst(input.days)
+        .map((d) => ICS_DAY[d])
+        .join(",");
+    // A class past midnight is left to end at midnight: none do today.
+    const end = Math.min(
+        input.startMinute + input.durationMinutes,
+        24 * 60 - 1,
+    );
+    return [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Saroh//Batch//EN",
+        "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        `UID:batch-${input.id}-${input.firstOn}@bookings.saroh.app`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=${input.zone}:${local(input.startMinute)}`,
+        `DTEND;TZID=${input.zone}:${local(end)}`,
+        `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+        `SUMMARY:${escape(`${input.name} · ${input.businessName}`)}`,
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ].join("\r\n");
+}
+
+/**
+ * "Signed in · Coached strength, unlimited classes" (FD-VG6-1A): the
+ * membership the batches can be joined with, or null.
+ */
+export function signedInPlan(
+    data: MemberBatches,
+): { name: string; words: string | null } | null {
+    for (const b of data.batches) {
+        const m = b.pays.find((p) => p.kind === "MEMBERSHIP");
+        if (m?.kind !== "MEMBERSHIP") continue;
+        const words =
+            m.allowance === null
+                ? "unlimited classes"
+                : `${m.allowance} ${m.allowance === 1 ? "class" : "classes"} a month`;
+        // A plan named "Unlimited" isn't said twice.
+        const said = m.allowance === null && /unlimited/i.test(m.name);
+        return { name: m.name, words: said ? null : words };
+    }
+    return null;
 }

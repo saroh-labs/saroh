@@ -31,15 +31,18 @@ import type {
     PublicBatches,
 } from "./model";
 import {
+    batchIcs,
     capWords,
     daysText,
     doneWords,
+    firstClassOn,
     heldUntilWords,
     inFilter,
     isPublicBatches,
     joinLabel,
     lengthText,
     payRow,
+    signedInPlan,
     startChoices,
     timeText,
     waitlistWords,
@@ -338,6 +341,10 @@ export function BatchesSection({
     const membershipOf = (id: string) =>
         mine(id)?.pays.find((p) => p.kind === "MEMBERSHIP") ?? null;
     const signedOut = !who;
+    const plan =
+        !signedOut && standing.kind === "ready"
+            ? signedInPlan(standing.data)
+            : null;
     const open = data.batches.find((b) => b.id === openId) ?? null;
     const openIncluded = open ? membershipOf(open.id) : null;
     const openJoined = open ? (mine(open.id)?.joined ?? null) : null;
@@ -610,6 +617,12 @@ export function BatchesSection({
         </div>
     ) : (
         <div className="grid gap-4">
+            {plan ? (
+                <p className="border-site-border rounded-[var(--site-radius)] border p-4 text-[15px]">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
             {actions && signedOut ? (
                 <div className="border-site-border flex flex-wrap items-center justify-between gap-3 rounded-[var(--site-radius)] border p-4 text-[15px]">
                     <p>
@@ -945,7 +958,35 @@ function JoinSheet({
             pay: phase.pay,
             businessName: actions?.businessName ?? "The business",
             zone,
+            now,
         });
+        const addToCalendar = () => {
+            const ics = batchIcs({
+                id: batch.id,
+                name: batch.name,
+                businessName: actions?.businessName ?? "",
+                days: phase.days,
+                firstOn: firstClassOn({
+                    startsOn: phase.startsOn,
+                    days: phase.days,
+                    startMinute: batch.startMinute,
+                    zone,
+                    now,
+                    full: phase.joined.full,
+                }),
+                startMinute: batch.startMinute,
+                durationMinutes: batch.durationMinutes,
+                zone,
+            });
+            const url = URL.createObjectURL(
+                new Blob([ics], { type: "text/calendar;charset=utf-8" }),
+            );
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "batch.ics";
+            a.click();
+            URL.revokeObjectURL(url);
+        };
         content =
             phase.joined.status === "WAITING" ? (
                 <div role="status" className="mt-4 grid gap-2 text-[15px]">
@@ -971,9 +1012,18 @@ function JoinSheet({
                     <p className="text-[22px] font-semibold">You&apos;re in.</p>
                     <p>{words.line}</p>
                     <p className="text-site-body">{words.sub}</p>
+                    {phase.joined.status === "ACTIVE" ? (
+                        <button
+                            type="button"
+                            className={sheetButton(false)}
+                            onClick={addToCalendar}
+                        >
+                            Add to my calendar
+                        </button>
+                    ) : null}
                     <button
                         type="button"
-                        className={sheetButton(false)}
+                        className={sheetAltButton}
                         onClick={onClose}
                     >
                         Back to classes

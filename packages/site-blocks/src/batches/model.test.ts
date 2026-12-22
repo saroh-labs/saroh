@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    batchIcs,
     capWords,
     daysText,
+    doneWords,
+    firstClassOn,
     heldUntilWords,
     inFilter,
     joinLabel,
     lengthText,
     payRow,
+    signedInPlan,
     startChoices,
     timeText,
     waitlistWords,
@@ -112,5 +116,115 @@ describe("a freed place (DEC-315)", () => {
         expect(heldUntilWords("2026-12-23T13:00:00Z", "Asia/Kolkata")).toBe(
             "Wed 23 Dec, 6:30 pm",
         );
+    });
+});
+
+describe("after joining (FD-VG6-2A)", () => {
+    const zone = "Asia/Kolkata";
+    // Tue 22 Dec 2026, 8:40 pm in India.
+    const now = new Date("2026-12-22T15:10:00Z");
+
+    it("says the first class, not the start week's day", () => {
+        // A 6:30 pm batch Mon to Fri, joined this week on Tuesday evening.
+        expect(
+            firstClassOn({
+                startsOn: "2026-12-22",
+                days: [1, 2, 3, 4, 5],
+                startMinute: 18 * 60 + 30,
+                zone,
+                now,
+            }),
+        ).toBe("2026-12-23");
+        // Still to come today: today.
+        expect(
+            firstClassOn({
+                startsOn: "2026-12-22",
+                days: [2],
+                startMinute: 21 * 60,
+                zone,
+                now,
+            }),
+        ).toBe("2026-12-22");
+        // Mon and Thu from next week's Monday, Monday full.
+        expect(
+            firstClassOn({
+                startsOn: "2026-12-28",
+                days: [1, 4],
+                startMinute: 7 * 60,
+                zone,
+                now,
+                full: ["2026-12-28T01:30:00Z"],
+            }),
+        ).toBe("2026-12-31");
+        const words = doneWords({
+            batch: { name: "Morning strength", startMinute: 6 * 60 + 30 },
+            days: [1, 2, 3, 4, 5],
+            startsOn: "2026-12-22",
+            joined: { status: "ACTIVE", booked: 7, full: [], position: null },
+            pay: {
+                kind: "MEMBERSHIP",
+                id: "s",
+                name: "Unlimited",
+                left: null,
+                allowance: null,
+                resetsOn: "2027-01-05",
+            },
+            businessName: "Ironworks",
+            zone,
+            now,
+        });
+        expect(words.line).toContain("from 23 Dec.");
+    });
+
+    it("makes a weekly calendar entry in the business's zone", () => {
+        const ics = batchIcs({
+            id: "b1",
+            name: "Morning strength",
+            businessName: "Ironworks, Bandra",
+            days: [5, 1, 3],
+            firstOn: "2026-12-23",
+            startMinute: 6 * 60 + 30,
+            durationMinutes: 60,
+            zone,
+            now,
+        });
+        expect(ics).toContain("DTSTART;TZID=Asia/Kolkata:20261223T063000");
+        expect(ics).toContain("DTEND;TZID=Asia/Kolkata:20261223T073000");
+        expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR");
+        expect(ics).toContain("SUMMARY:Morning strength · Ironworks\\, Bandra");
+        expect(ics.split("\r\n").length).toBeGreaterThan(5);
+    });
+
+    it("names the membership they're signed in with", () => {
+        const pay = (allowance: number | null) => ({
+            batchId: "b",
+            pays: [
+                {
+                    kind: "MEMBERSHIP" as const,
+                    id: "s",
+                    name: "Coached strength",
+                    left: allowance,
+                    allowance,
+                    resetsOn: "2027-01-01",
+                },
+            ],
+            joined: null,
+            position: null,
+        });
+        expect(
+            signedInPlan({ batches: [pay(null)], ended: null, plans: [] }),
+        ).toEqual({ name: "Coached strength", words: "unlimited classes" });
+        expect(
+            signedInPlan({ batches: [pay(12)], ended: null, plans: [] })?.words,
+        ).toBe("12 classes a month");
+        expect(
+            signedInPlan({ batches: [], ended: null, plans: [] }),
+        ).toBeNull();
+        const unlimited = pay(null);
+        unlimited.pays[0].name = "Unlimited";
+        expect(
+            signedInPlan({ batches: [unlimited], ended: null, plans: [] })
+                ?.words,
+        ).toBeNull();
     });
 });
