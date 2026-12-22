@@ -259,7 +259,19 @@ function gymLookPatches(
         {
             page: "/",
             type: "hero",
-            patch: (content) => ({ ...content, subheading: sample.place }),
+            patch: (content) => ({
+                ...content,
+                subheading: sample.place,
+                ...(sample.eyebrow ? { eyebrow: sample.eyebrow } : {}),
+            }),
+        },
+        {
+            page: "/",
+            type: "visitUs",
+            patch: (content) =>
+                sample.visitLine
+                    ? { ...content, extraLine: sample.visitLine }
+                    : content,
         },
         ...["/", "/coaches"].map((page) => ({
             page,

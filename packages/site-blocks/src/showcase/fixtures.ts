@@ -726,7 +726,88 @@ const ironworks: TemplateFixture = {
         hours: IRONWORKS_HOURS,
     },
 };
-const ring = gymLook(
+/**
+ * Ring's render is its board's sample (`FD-VT-Ring-*.dc.html`), as
+ * Ironworks' is its own: the same classes, week, batches, memberships,
+ * packs and hours. The board's Monday falls on FIXTURE_DAY.
+ */
+const RING_WEEK: typeof IRONWORKS_WEEK = [
+    [
+        ["06:30", "Fight fit", "Daniel T.", 45, 8],
+        ["07:30", "Boxing fundamentals", "Ayesha K.", 60, 3],
+        ["18:00", "Kickboxing", "Ravi K.", 60, 0],
+        ["19:00", "Boxing fundamentals", "Ayesha K.", 60, 5],
+        ["20:15", "MMA", "Ravi K.", 90, 4],
+    ],
+    [
+        ["06:30", "Pad work", "Ayesha K.", 60, 6],
+        ["12:30", "Lunch fight fit", "Daniel T.", 45, 10],
+        ["19:00", "Muay Thai clinch", "Ravi K.", 60, 0],
+        ["20:15", "Sparring rounds", "Ayesha K.", 60, 2],
+    ],
+    [
+        ["06:30", "Fight fit", "Daniel T.", 45, 7],
+        ["07:30", "Boxing fundamentals", "Ayesha K.", 60, 4],
+        ["19:00", "MMA ground work", "Ravi K.", 90, 3],
+    ],
+    [
+        ["06:30", "Pad work", "Ayesha K.", 60, 0],
+        ["18:00", "Kickboxing", "Ravi K.", 60, 6],
+        ["19:30", "Fight fit", "Daniel T.", 45, 9],
+    ],
+    [
+        ["07:00", "Boxing fundamentals", "Ayesha K.", 60, 5],
+        ["18:30", "MMA", "Ravi K.", 90, 1],
+        ["20:00", "Friday fight night drills", "Ayesha K.", 60, 0],
+    ],
+    [
+        ["08:00", "Weekend fight team", "Ravi K.", 90, 2],
+        ["10:00", "Fight fit", "Daniel T.", 45, 12],
+    ],
+    [["09:00", "Open mat", "Ravi K.", 120, 15]],
+];
+
+function ringTimetable(): PublicTimetable {
+    const sessions: TimetableSession[] = RING_WEEK.flatMap((day, i) => {
+        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        return day.map(([time, name, coach, minutes, places]) => ({
+            serviceId: `ring-${name.toLowerCase().replace(/\W+/g, "-")}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            startAt: istInstant(date, time),
+            date,
+            time,
+            staffName: coach,
+            placesLeft: places,
+            capacity: 16,
+        }));
+    });
+    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+}
+
+const RING_HOURS = week({
+    MON: ["06:00", "22:00"],
+    TUE: ["06:00", "22:00"],
+    WED: ["06:00", "22:00"],
+    THU: ["06:00", "22:00"],
+    FRI: ["06:00", "22:00"],
+    SAT: ["07:00", "13:00"],
+});
+
+const RING_ADDRESS =
+    "14, 12th Main, HAL 2nd Stage\nIndiranagar, Bengaluru 560038";
+
+const RING_PLANS: [id: string, name: string, line: string][] = [
+    [
+        "fundamentals",
+        "Fundamentals",
+        "Three classes a week to learn the basics.",
+    ],
+    ["unlimited", "Unlimited", "Every class on the timetable, every day."],
+    ["fight-team", "Fight team", "For members who want to compete."],
+];
+
+const ringBase = gymLook(
     "ring",
     [
         ["Boxing", "Footwork, defence, combinations. The base for everything."],
@@ -734,8 +815,104 @@ const ring = gymLook(
         ["MMA", "Striking, wrestling and ground work in one class."],
         ["Fight fit", "Bag work and conditioning. No contact."],
     ],
-    "14, 12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038.",
+    RING_ADDRESS,
 );
+
+const ring: TemplateFixture = {
+    ...ringBase,
+    timetable: ringTimetable(),
+    today: {
+        timezone: FIXTURE_TIME_ZONE,
+        date: FIXTURE_DAY,
+        appointments: true,
+        classes: true,
+        items: ringTimetable()
+            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .map((s) => ({
+                kind: "class" as const,
+                serviceId: s.serviceId,
+                serviceName: s.serviceName,
+                durationMinutes: s.durationMinutes,
+                startAt: s.startAt,
+                date: s.date,
+                time: s.time,
+                staffName: s.staffName,
+                placesLeft: s.placesLeft,
+            })),
+        hours: RING_HOURS,
+        closedDates: [],
+    },
+    batches: {
+        timezone: FIXTURE_TIME_ZONE,
+        packs: "NEXT",
+        skipHours: 12,
+        batches: (
+            [
+                [
+                    "morning",
+                    "Morning strength",
+                    390,
+                    [1, 2, 3, 4, 5],
+                    "Daniel T.",
+                    6,
+                ],
+                [
+                    "after-work",
+                    "After-work boxing",
+                    1140,
+                    [1, 3, 5],
+                    "Ayesha K.",
+                    5,
+                ],
+                ["weekend", "Weekend fight team", 480, [6, 0], "Ravi K.", 2],
+            ] as const
+        ).map(([id, name, startMinute, days, staffName, placesLeft]) => ({
+            ...ironworksBatch(
+                id,
+                name,
+                startMinute,
+                [...days],
+                staffName,
+                placesLeft,
+            ),
+            serviceId: `ring-${id}`,
+        })),
+    },
+    plans: (
+        [
+            ["MONTH", ["3000.00", "4500.00", "6000.00"]],
+            // The board's Quarterly: the same three, billed every 3 months.
+            ["QUARTER", ["8100.00", "12000.00", "16200.00"]],
+        ] as const
+    ).flatMap(([interval, prices]) =>
+        RING_PLANS.map(([id, name, description], i) => ({
+            id: `ring-${id}${interval === "MONTH" ? "" : "-quarter"}`,
+            name,
+            description,
+            price: prices[i] ?? "0.00",
+            currency: "INR",
+            interval,
+            mostChosen: id === "unlimited",
+        })),
+    ),
+    packs: (
+        [
+            ["5", "5 classes", 5, 45, "2000.00"],
+            ["10", "10 classes", 10, 90, "3600.00"],
+        ] as const
+    ).map(([id, name, credits, validityDays, price]) => ({
+        id: `ring-pack-${id}`,
+        name,
+        description: null,
+        credits,
+        validityDays,
+        price,
+        currency: "INR",
+        kind: "CLASSES",
+        singlePrice: null,
+    })),
+    visit: { address: RING_ADDRESS, phone: null, hours: RING_HOURS },
+};
 const flow = gymLook(
     "flow",
     [

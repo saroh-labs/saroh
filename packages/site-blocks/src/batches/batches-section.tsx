@@ -29,6 +29,7 @@ import {
     IronworksBatchCards,
     IronworksBatchesHead,
 } from "../looks/ironworks/prices";
+import { RingBatchCards, RingBatchesHead } from "../looks/ring/prices";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -244,8 +245,25 @@ export function BatchesSection({
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
     const iron = dress === "ironworks";
+    const ring = dress === "ring";
     const frame = (body: React.ReactNode) =>
-        iron ? (
+        ring ? (
+            <section
+                data-site-batches=""
+                className="rg rg-pad rg-batches"
+                aria-label="Batches"
+            >
+                <div className="rg-in">
+                    <RingBatchesHead
+                        content={content}
+                        title={title}
+                        intro={said(content.intro)}
+                    />
+                    {body}
+                </div>
+                {signIn.sheet}
+            </section>
+        ) : iron ? (
             <section
                 data-site-batches=""
                 className="iw iw-pad iw-batches"
@@ -495,6 +513,59 @@ export function BatchesSection({
         </>
     );
 
+    // Ring (DEC-317): the same cards and actions, its board's layout.
+    const ringList = (
+        <>
+            {plan ? (
+                <p className="rg-bnote">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
+            <RingBatchCards
+                cards={data.batches.map((b) => {
+                    const included = membershipOf(b.id);
+                    return {
+                        id: b.id,
+                        days: daysText(b.days),
+                        places: b.full ? "Full" : placesWords(b),
+                        time: timeText(b.startMinute),
+                        name: b.name,
+                        coach: b.staffName,
+                        length: lengthText(b.durationMinutes),
+                        join: (
+                            <button
+                                type="button"
+                                className="rg-btn rg-br rg-wide"
+                                onClick={() => join(b)}
+                            >
+                                {b.full
+                                    ? "Join the waitlist"
+                                    : included
+                                      ? "Join with my membership"
+                                      : signedOut && actions
+                                        ? "Sign in to join"
+                                        : "Join this batch"}
+                            </button>
+                        ),
+                        one: b.openForSingles ? (
+                            <button
+                                type="button"
+                                className="rg-one rg-ul"
+                                onClick={() => {
+                                    show(b.id);
+                                    setSheet("one");
+                                }}
+                            >
+                                Or book one session
+                            </button>
+                        ) : null,
+                    };
+                })}
+            />
+        </>
+    );
+
     const body = open ? (
         <div className="grid gap-5">
             <button
@@ -700,6 +771,8 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
+    ) : ring ? (
+        ringList
     ) : iron ? (
         ironList
     ) : (

@@ -7,6 +7,7 @@ import {
     ironworksChrome,
     ironworksRoot,
 } from "./looks/ironworks/styles";
+import { RING_CSS, ringChrome, ringRoot } from "./looks/ring/styles";
 
 /**
  * A band's colours, as a section marked with it takes them; also what a
@@ -654,9 +655,13 @@ ${
         : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house = iron ? "" : `${first}${closing}${hero}${photos}`;
+    const house =
+        iron || look === "ring" ? "" : `${first}${closing}${hero}${photos}`;
+    // Ring draws its own sections too (`looks/ring`), after everything.
+    const ring =
+        look === "ring" ? `${ringRoot(at)}${ringChrome(at)}${RING_CSS}` : "";
 
-    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
+    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}${ring}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

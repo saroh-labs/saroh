@@ -74,6 +74,7 @@ import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
 import { ironworksSection } from "./looks/ironworks";
+import { ringSection } from "./looks/ring";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
 import type { PricesActions } from "./prices/api";
@@ -308,6 +309,27 @@ function SectionBlock({
     const content = withLookVariant(section, site.look);
     if (dress === "ironworks") {
         const own = ironworksSection(section.type, content, {
+            apiUrl: apiUrl ?? DEFAULT_API_URL,
+            siteId,
+            bookHref,
+            askHref,
+            reach,
+            siteName,
+            first,
+            heroLevel,
+            now,
+            services: fixtures?.services,
+            today: fixtures?.today,
+            timetable: fixtures?.timetable,
+            visit: fixtures?.visit,
+            credit,
+            stripIds,
+        });
+        if (own !== undefined) return own;
+    }
+    // Ring's own sections (`looks/ring`), handed the same.
+    if (dress === "ring") {
+        const own = ringSection(section.type, content, {
             apiUrl: apiUrl ?? DEFAULT_API_URL,
             siteId,
             bookHref,
@@ -801,7 +823,7 @@ export function PageSections({
     const lookId = lookOf(look);
     // Ironworks' opening strip names the classes the page lists.
     const stripIds =
-        look === "ironworks"
+        look === "ironworks" || look === "ring"
             ? (
                   sections.find((s) => s.type === "servicesList")?.content as
                       { serviceIds?: string[] } | undefined

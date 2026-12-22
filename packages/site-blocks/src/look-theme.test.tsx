@@ -424,8 +424,8 @@ describe("the look reaches every block", () => {
             image: { src: "https://example.com/a.jpg", alt: "" },
         });
         const gym = renderToStaticMarkup(
-            // Ironworks draws its own opening (looks/ironworks); Ring the house hero.
-            <PageSections sections={[photo]} look="ring" />,
+            // Ironworks and Ring draw their own opening (looks/); Club the house hero.
+            <PageSections sections={[photo]} look="club" />,
         );
         expect(gym).toContain('data-site-ground="hero"');
         expect(gym).toContain("from-site-hero-bg/85");

@@ -26,6 +26,7 @@ import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
 import { IronworksPlans } from "../looks/ironworks/prices";
+import { RingPlans } from "../looks/ring/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { JoinablePlan } from "../prices/join-sheet";
@@ -220,6 +221,15 @@ export default function PlansSection(props: PlansProps) {
         />
     );
     if (show === "packs") return packsBlock;
+    // Ring (DEC-317): its inked pill of packs follows its cards the same.
+    if (props.dress === "ring" && !noPlans) {
+        return (
+            <>
+                <PlansOnly {...props} quietWhenNone packsFollow />
+                {packsBlock}
+            </>
+        );
+    }
     if (props.dress === "ironworks" && !noPlans) {
         return (
             <>
@@ -606,6 +616,76 @@ function PlanCards({
                 ticks={(plan) => includedIn(content, plan.id)}
                 action={(plan, highlighted) => {
                     const classes = `iw-btn ${highlighted ? "iw-bv" : "iw-bo"} iw-wide`;
+                    const words =
+                        said(content.buttonLabel) ??
+                        `Join ${plan.name.toLowerCase()}`;
+                    const primary = highlighted
+                        ? { "data-site-primary": "" }
+                        : {};
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (joins) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => join(plan)}
+                                className={classes}
+                                {...primary}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.joinHref && !stopped ? (
+                        <SiteLink
+                            href={joinHref(feed.joinHref, plan.name)}
+                            className={classes}
+                            {...primary}
+                        >
+                            {words}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
+
+    // Ring (DEC-317): the board's white cards on bone, the most chosen
+    // inked; the same Join, sheets and notes.
+    if (dress === "ring") {
+        return (
+            <RingPlans
+                content={content}
+                title={title}
+                intro={said(content.intro)}
+                plans={feed.plans}
+                packsFollow={packsFollow}
+                price={(plan) => {
+                    if (!showPrices) return null;
+                    const { money, plusGst } = planMoney(plan, paying);
+                    const per = planEvery(plan) ? planPeriod(plan) : null;
+                    return {
+                        money,
+                        per: per ? `${per}${plusGst ? " + GST" : ""}` : null,
+                        gst: paying
+                            ? gstUnderWords(plan.gst, plan.currency)
+                            : null,
+                    };
+                }}
+                ticks={(plan) => includedIn(content, plan.id)}
+                action={(plan, highlighted) => {
+                    const classes = `rg-btn ${highlighted ? "rg-br" : "rg-bo"} rg-wide`;
                     const words =
                         said(content.buttonLabel) ??
                         `Join ${plan.name.toLowerCase()}`;

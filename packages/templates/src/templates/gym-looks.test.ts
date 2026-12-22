@@ -35,6 +35,14 @@ function types(ctx: TemplateContext, id: string): string[] {
     return (home?.sections ?? []).map((s) => s.type);
 }
 
+/** Ring's board counts its numbers before the memberships and coaches. */
+function asBoard(id: string, order: string[]): string[] {
+    if (id !== "ring") return order;
+    const rest = order.filter((t, i) => !(t === "features" && i > 1));
+    const at = rest.findIndex((t) => t === "plans" || t === "person");
+    return [...rest.slice(0, at), "features", ...rest.slice(at)];
+}
+
 describe("the five gym templates (DEC-317)", () => {
     it("are one per gym look, named after it, and offered to new sites", () => {
         expect(GYM_LOOK_TEMPLATES.map((t) => t.id)).toEqual([...GYM_LOOK_IDS]);
@@ -52,39 +60,43 @@ describe("the five gym templates (DEC-317)", () => {
     it.each(GYM_LOOK_IDS)(
         "%s lays down every board section with everything on",
         (id) => {
-            expect(types(EVERYTHING, id)).toEqual([
-                "hero",
-                "features",
-                "servicesList",
-                "timetable",
-                // The weekly batches (DEC-315): the timetable's batches look.
-                "timetable",
-                "plans",
-                "person",
-                "features",
-                "gallery",
-                "testimonials",
-                "visitUs",
-                "faq",
-                "cta",
-            ]);
+            expect(types(EVERYTHING, id)).toEqual(
+                asBoard(id, [
+                    "hero",
+                    "features",
+                    "servicesList",
+                    "timetable",
+                    // The weekly batches (DEC-315): the timetable's batches look.
+                    "timetable",
+                    "plans",
+                    "person",
+                    "features",
+                    "gallery",
+                    "testimonials",
+                    "visitUs",
+                    "faq",
+                    "cta",
+                ]),
+            );
         },
     );
 
     it.each(GYM_LOOK_IDS)(
         "%s lays down nothing that reads a module that is off",
         (id) => {
-            expect(types(NOTHING, id)).toEqual([
-                "hero",
-                "features",
-                "person",
-                "features",
-                "gallery",
-                "testimonials",
-                "hours",
-                "faq",
-                "cta",
-            ]);
+            expect(types(NOTHING, id)).toEqual(
+                asBoard(id, [
+                    "hero",
+                    "features",
+                    "person",
+                    "features",
+                    "gallery",
+                    "testimonials",
+                    "hours",
+                    "faq",
+                    "cta",
+                ]),
+            );
             const template = getTemplate(id);
             if (!template) throw new Error(id);
             const paths = instantiateTemplate(template, NOTHING).pages.map(
