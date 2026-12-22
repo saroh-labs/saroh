@@ -34,7 +34,7 @@ const draw = (p: CheckInLook["poster"], brand: PosterBrand | null) =>
     );
 
 const images = (html: string) =>
-    [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]);
+    Array.from(html.matchAll(/<img[^>]*src="([^"]+)"/g), (m) => m[1]);
 
 describe("PosterArt in the business's look (DEC-313)", () => {
     it("draws the brand poster in the site's colours, with its logo and hero photo", () => {

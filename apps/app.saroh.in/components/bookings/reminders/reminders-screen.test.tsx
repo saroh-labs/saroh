@@ -20,6 +20,9 @@ vi.mock("@/lib/modules/use-modules", () => ({
     useModulesScreen: () => ({ data: { modules: emails ? [emails] : [] } }),
 }));
 vi.mock("@/lib/bookings-reminders/actions", () => ({ saveReminders: vi.fn() }));
+vi.mock("@/lib/emails/use-emails", () => ({
+    useEmailDetail: () => ({ data: undefined }),
+}));
 
 const SETTINGS = {
     links: "LINK" as const,
