@@ -77,7 +77,7 @@ export function useNextClass({
     return nextClassOf(given ?? read.data, now);
 }
 
-/** The first class still to come in a today read; null for none. */
+/** The first class still to come today that has a place; null for none. */
 export function nextClassOf(
     today: PublicToday | undefined,
     now: Date = new Date(),
@@ -86,7 +86,10 @@ export function nextClassOf(
     const at = now.toISOString();
     return (
         today.items
-            .filter((i) => i.kind === "class" && i.startAt > at)
+            .filter(
+                (i) =>
+                    i.kind === "class" && i.startAt > at && i.placesLeft !== 0,
+            )
             .sort((a, b) => a.startAt.localeCompare(b.startAt))[0] ?? null
     );
 }

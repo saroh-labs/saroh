@@ -75,6 +75,7 @@ import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
 import { ironworksSection } from "./looks/ironworks";
 import { pulseSection } from "./looks/pulse";
+import { ringSection } from "./looks/ring";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
 import type { PricesActions } from "./prices/api";
@@ -327,9 +328,16 @@ function SectionBlock({
         });
         if (own !== undefined) return own;
     }
-    // Pulse's board, the same way (`looks/pulse`).
-    if (dress === "pulse") {
-        const own = pulseSection(section.type, content, {
+    // Ring's and Pulse's own sections (`looks/ring`, `looks/pulse`),
+    // handed the same.
+    const lookSection =
+        dress === "ring"
+            ? ringSection
+            : dress === "pulse"
+              ? pulseSection
+              : null;
+    if (lookSection) {
+        const own = lookSection(section.type, content, {
             apiUrl: apiUrl ?? DEFAULT_API_URL,
             siteId,
             bookHref,
@@ -823,7 +831,7 @@ export function PageSections({
     const lookId = lookOf(look);
     // Ironworks' opening strip names the classes the page lists.
     const stripIds =
-        look === "ironworks" || look === "pulse"
+        look === "ironworks" || look === "ring" || look === "pulse"
             ? (
                   sections.find((s) => s.type === "servicesList")?.content as
                       { serviceIds?: string[] } | undefined

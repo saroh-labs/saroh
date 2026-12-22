@@ -28,7 +28,7 @@ const RENDER =
 const SECTIONS = [
     "Welcome",
     "First class",
-    "Classes",
+    "Disciplines",
     "Timetable",
     "Batches",
     "Memberships",
@@ -71,9 +71,13 @@ test("Pulse draws its board's sections, and they answer", async ({ page }) => {
             .locator(`section.pz[aria-label="${label}"]`)
             .evaluate((el) => getComputedStyle(el).backgroundColor);
     const grounds = await Promise.all(
-        ["First class", "Classes", "Timetable", "Batches", "In numbers"].map(
-            ground,
-        ),
+        [
+            "First class",
+            "Disciplines",
+            "Timetable",
+            "Batches",
+            "In numbers",
+        ].map(ground),
     );
     expect(new Set(grounds).size).toBe(5);
 

@@ -3,11 +3,13 @@
 import type { RenderedHero } from "@saroh/block-contract";
 import { sectionFrameOf } from "@saroh/block-contract";
 
-import type { PublicToday } from "../../blocks/on-today";
+import type { PublicToday, PublicTodayItem } from "../../blocks/on-today";
 import { todayHref } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { SiteLink } from "../../site-link";
+import { cx } from "../kit";
+import { useKit } from "../kit-scope";
 import { clockWords, placesWords, useNextClass, useServices } from "./data";
 import { Arrow, Clock, IwImg, photoOf, said } from "./parts";
 
@@ -19,18 +21,8 @@ import { Arrow, Clock, IwImg, photoOf, said } from "./parts";
  * Under it on a desk, the classes named in a row (the board's strip),
  * still, never a loop.
  */
-export function IronworksHero({
-    content,
-    level,
-    priority,
-    bookHref,
-    siteId,
-    apiUrl,
-    today,
-    now,
-    stripIds,
-    services,
-}: {
+/** What a look's opening is drawn from. */
+export interface LookHeroProps {
     content: RenderedHero;
     level: 1 | 2;
     priority: boolean;
@@ -42,13 +34,23 @@ export function IronworksHero({
     /** The classes the page lists, for the strip; absent, no strip. */
     stripIds?: readonly string[];
     services?: PublicService[];
-}) {
+}
+
+export function IronworksHero({
+    content,
+    level,
+    priority,
+    bookHref,
+    siteId,
+    apiUrl,
+    today,
+    now,
+    stripIds,
+    services,
+}: LookHeroProps) {
     const image = photoOf(content.image);
-    const eyebrow = sectionFrameOf(content).eyebrow;
-    const line = said(content.subheading);
     const next = useNextClass({ given: today, siteId, apiUrl, now });
     const nextHref = next && bookHref ? todayHref(bookHref, next) : null;
-    const Heading = level === 1 ? "h1" : "h2";
     return (
         <>
             <section className="iw iw-hero" aria-label="Welcome">
@@ -62,53 +64,12 @@ export function IronworksHero({
                 ) : null}
                 <div className="iw-wash1" aria-hidden="true" />
                 <div className="iw-wash2" aria-hidden="true" />
-                <div className="iw-hero-body">
-                    {eyebrow ? <span className="lb">{eyebrow}</span> : null}
-                    <Heading className="d iw-w">
-                        <EditableText field="heading">
-                            {content.heading}
-                        </EditableText>
-                    </Heading>
-                    {line ? (
-                        <p className="iw-hero-line iw-fd">
-                            <EditableText field="subheading">
-                                {line}
-                            </EditableText>
-                        </p>
-                    ) : null}
-                    {content.cta || content.secondaryCta ? (
-                        <div className="iw-hero-go iw-fd">
-                            {content.cta ? (
-                                <SiteLink
-                                    href={content.cta.href}
-                                    className="iw-btn iw-bv iw-big"
-                                    data-site-primary=""
-                                >
-                                    {content.cta.label}
-                                    <Arrow />
-                                </SiteLink>
-                            ) : null}
-                            {content.secondaryCta ? (
-                                <SiteLink
-                                    href={content.secondaryCta.href}
-                                    className="iw-btn iw-bo iw-big"
-                                >
-                                    {content.secondaryCta.label}
-                                </SiteLink>
-                            ) : null}
-                        </div>
-                    ) : null}
-                    {next ? (
-                        <NextLink href={nextHref} className="iw-next-phone">
-                            <Clock />
-                            {`Next: ${next.serviceName} · ${clockWords(next.time)}${
-                                next.placesLeft !== null
-                                    ? ` · ${placesWords(next.placesLeft)}`
-                                    : ""
-                            }`}
-                        </NextLink>
-                    ) : null}
-                </div>
+                <HeroBody
+                    content={content}
+                    level={level}
+                    next={next}
+                    nextHref={nextHref}
+                />
                 {next ? (
                     <NextLink href={nextHref} className="iw-next iw-fd">
                         <span className="lb">
@@ -116,17 +77,10 @@ export function IronworksHero({
                         </span>
                         <span className="d">{clockWords(next.time)}</span>
                         <span className="iw-next-line">
-                            {[
-                                next.serviceName,
-                                next.staffName
-                                    ? `Coach ${next.staffName}`
-                                    : null,
-                                next.placesLeft !== null
-                                    ? placesWords(next.placesLeft)
-                                    : null,
-                            ]
-                                .filter(Boolean)
-                                .join(" · ")}
+                            {`${next.serviceName} · ${whoAndPlaces(next)}`.replace(
+                                / · $/,
+                                "",
+                            )}
                         </span>
                     </NextLink>
                 ) : null}
@@ -143,7 +97,84 @@ export function IronworksHero({
     );
 }
 
-function NextLink({
+/** "Coach Meera K. · 4 places left", with what the read gives. */
+export function whoAndPlaces(next: PublicTodayItem): string {
+    return [
+        next.staffName ? `Coach ${next.staffName}` : null,
+        next.placesLeft !== null ? placesWords(next.placesLeft) : null,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+}
+
+/**
+ * The opening's words, in the order every board sets them: the small
+ * label, the headline, its line, the two buttons, and on a phone the next
+ * class as a line under them.
+ */
+export function HeroBody({
+    content,
+    level,
+    next,
+    nextHref,
+}: {
+    content: RenderedHero;
+    level: 1 | 2;
+    next: PublicTodayItem | null;
+    nextHref: string | null;
+}) {
+    const kit = useKit();
+    const eyebrow = sectionFrameOf(content).eyebrow;
+    const line = said(content.subheading);
+    const Heading = level === 1 ? "h1" : "h2";
+    return (
+        <div className={cx(kit, "iw-hero-body")}>
+            {eyebrow ? <span className="lb">{eyebrow}</span> : null}
+            <Heading className={cx(kit, "d iw-w")}>
+                <EditableText field="heading">{content.heading}</EditableText>
+            </Heading>
+            {line ? (
+                <p className={cx(kit, "iw-hero-line iw-fd")}>
+                    <EditableText field="subheading">{line}</EditableText>
+                </p>
+            ) : null}
+            {content.cta || content.secondaryCta ? (
+                <div className={cx(kit, "iw-hero-go iw-fd")}>
+                    {content.cta ? (
+                        <SiteLink
+                            href={content.cta.href}
+                            className={cx(kit, "iw-btn iw-bv iw-big")}
+                            data-site-primary=""
+                        >
+                            {content.cta.label}
+                            <Arrow />
+                        </SiteLink>
+                    ) : null}
+                    {content.secondaryCta ? (
+                        <SiteLink
+                            href={content.secondaryCta.href}
+                            className={cx(kit, "iw-btn iw-bo iw-big")}
+                        >
+                            {content.secondaryCta.label}
+                        </SiteLink>
+                    ) : null}
+                </div>
+            ) : null}
+            {next ? (
+                <NextLink href={nextHref} className={cx(kit, "iw-next-phone")}>
+                    <Clock />
+                    {`Next: ${next.serviceName} · ${clockWords(next.time)}${
+                        next.placesLeft !== null
+                            ? ` · ${placesWords(next.placesLeft)}`
+                            : ""
+                    }`}
+                </NextLink>
+            ) : null}
+        </div>
+    );
+}
+
+export function NextLink({
     href,
     className,
     children,
@@ -161,8 +192,12 @@ function NextLink({
     );
 }
 
-/** The classes in a still row between square marks (desk only). */
-function Strip({
+/**
+ * The classes in a still row between the look's marks. Ironworks names up
+ * to four across the desk; a look whose strip runs off the edge (Ring)
+ * says them over until it does, a mark after each.
+ */
+export function Strip({
     ids,
     services,
     siteId,
@@ -173,16 +208,25 @@ function Strip({
     siteId?: string | null;
     apiUrl: string;
 }) {
+    const kit = useKit();
     const read = useServices({ ids, given: services, siteId, apiUrl });
     if (read.status !== "ready" || read.data.length < 2) return null;
-    const names = read.data.slice(0, 4).map((s) => s.name);
+    const all = read.data.map((s) => s.name);
+    const names = kit.stripRuns
+        ? Array.from(
+              { length: Math.max(12, all.length) },
+              (_, i) => all[i % all.length],
+          )
+        : all.slice(0, 4);
     return (
-        <div className="iw iw-strip" aria-hidden="true">
+        <div className={cx(kit, "iw iw-strip")} aria-hidden="true">
             {names.flatMap((name, i) => [
-                ...(i > 0 ? [<i key={`m${i}`} />] : []),
-                <span key={name} className="d">
+                <span key={`n${i}`} className="d">
                     {name}
                 </span>,
+                ...(i < names.length - 1 || kit.stripRuns
+                    ? [<i key={`m${i}`} />]
+                    : []),
             ])}
         </div>
     );

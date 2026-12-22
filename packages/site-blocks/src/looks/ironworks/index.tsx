@@ -20,7 +20,11 @@ import type { CreditFor } from "../../booking-flow/api";
 import type { PublicVisit } from "../../lib/public-visit";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import type { BusinessReach } from "../../reach-links";
+import type { LookKit } from "../kit";
+import { KitScope } from "../kit-scope";
+import type { LookHeroProps } from "./hero";
 import { IronworksHero } from "./hero";
+import type { LookCoachesProps } from "./sections";
 import {
     IronworksClasses,
     IronworksClosing,
@@ -71,7 +75,35 @@ export function ironworksSection(
     type: string,
     content: unknown,
     ctx: IronworksContext,
+    own?: LookOwn,
 ): ReactNode | undefined {
+    const node = sectionOf(type, content, ctx, own);
+    return node === undefined || !own ? (
+        node
+    ) : (
+        <KitScope kit={own.kit}>{node}</KitScope>
+    );
+}
+
+/**
+ * Another look drawn with these sections (Ring, `looks/ring`): its kit
+ * (its class names, its sheet behind them) and the pieces its board draws
+ * its own way.
+ */
+export interface LookOwn {
+    kit: LookKit;
+    Hero?: (props: LookHeroProps) => ReactNode;
+    Coaches?: (props: LookCoachesProps) => ReactNode;
+}
+
+function sectionOf(
+    type: string,
+    content: unknown,
+    ctx: IronworksContext,
+    own?: LookOwn,
+): ReactNode | undefined {
+    const Hero = own?.Hero ?? IronworksHero;
+    const Coaches = own?.Coaches ?? IronworksCoaches;
     const variant = (t: Parameters<typeof resolveVariant>[0]) =>
         resolveVariant(t, content, "live");
     switch (type) {
@@ -79,7 +111,7 @@ export function ironworksSection(
             const hero = content as RenderedHero;
             if (variant("hero") !== "fullBleed") return undefined;
             return (
-                <IronworksHero
+                <Hero
                     content={hero}
                     level={ctx.heroLevel}
                     priority={ctx.first}
@@ -129,7 +161,7 @@ export function ironworksSection(
             if (!p.people?.length && variant("person") !== "roster") {
                 return undefined;
             }
-            return <IronworksCoaches content={p} bookHref={ctx.bookHref} />;
+            return <Coaches content={p} bookHref={ctx.bookHref} />;
         }
         case "gallery":
             return <IronworksRoom content={content as RenderedGallery} />;

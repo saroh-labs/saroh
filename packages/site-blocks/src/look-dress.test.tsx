@@ -179,10 +179,9 @@ describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
     const LEAST = 0.72;
 
     it.each(
-        // Ironworks and Pulse draw their own openings (`looks/*`), each
-        // with its own contrast test.
         GYM_LOOK_TEMPLATES.filter(
-            (t) => t.id !== "ironworks" && t.id !== "pulse",
+            // These draw their own opening (looks/), tested there.
+            (t) => !["ironworks", "ring", "pulse"].includes(t.id),
         ).map((t) => [t.id, t] as const),
     )(
         "%s's hero ink over its wash, on a white or a black photo",

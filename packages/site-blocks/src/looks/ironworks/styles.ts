@@ -17,6 +17,8 @@
  * entrance moves or scales (no fade, nothing waits for a scroll).
  */
 
+import { LOOKS } from "@saroh/block-contract";
+
 /** Written at the root, where `--site-*` are the palette's own. */
 export function ironworksRoot(at: string): string {
     return `
@@ -37,6 +39,21 @@ export function ironworksRoot(at: string): string {
 
 const PHONE = "@media (max-width: 1023.98px)";
 
+/** A header over the opening photo reads in the page's own ink, edge to edge. */
+export function overPhotoInk(header: string): string {
+    return `
+            ${header}[data-site-header-layout="overPhoto"] > div {
+                --site-fg: var(--site-band-ink);
+                --site-body: var(--site-band-ink);
+                --site-border: var(--site-band-ink);
+                --site-surface: var(--site-band-paper);
+                max-width: none;
+            }`;
+}
+
+/** The gym looks' own motion (`LOOKS.<id>.motion`): how long a move may take. */
+const M = LOOKS.ironworks.motion;
+
 /**
  * The house header and footer (menu sheet, account, bag kept) in the
  * board's dress: over the photo with a hairline, not a wash; the name in
@@ -51,13 +68,7 @@ export function ironworksChrome(at: string): string {
                 background-image: none;
                 border-bottom: 1px solid color-mix(in srgb, var(--iw-chalk) 22%, transparent);
             }
-            ${h}[data-site-header-layout="overPhoto"] > div {
-                --site-fg: var(--site-band-ink);
-                --site-body: var(--site-band-ink);
-                --site-border: var(--site-band-ink);
-                --site-surface: var(--site-band-paper);
-                max-width: none;
-            }
+${overPhotoInk(h)}
             ${h} [data-site-wordmark] {
                 font-size: 30px;
                 line-height: 0.9;
@@ -255,6 +266,7 @@ const RULES = `
 .iw-batches .iw-btime{font-size:104px}
 .iw-batches h3{font:800 24px/1.15 var(--site-font-body);text-transform:uppercase}
 .iw-batches .iw-bmeta{font-size:15px;margin-top:4px}
+.iw-batches .iw-bmeta span+span::before{content:" · "}
 .iw-batches .iw-one{font:600 14px/1 var(--site-font-body);align-self:center;min-height:44px;display:flex;align-items:center;background-color:transparent;border:0;color:inherit;cursor:pointer;padding:0}
 .iw-batches .iw-bnote{margin-top:24px;font-size:15px}
 
@@ -382,24 +394,22 @@ const RULES = `
    a scroll. */
 @keyframes iw-rise{from{transform:translateY(.35em)}}
 @keyframes iw-lift{from{transform:translateY(8px)}}
-@keyframes iw-kb{from{transform:scale(1.12)}}
 @media (prefers-reduced-motion: no-preference){
-.iw .iw-w{animation:iw-rise .75s cubic-bezier(.2,.8,.2,1) both}
-.iw .iw-kb{animation:iw-kb 12s cubic-bezier(.2,.6,.3,1) both}
-.iw .iw-fd{animation:iw-lift .6s .2s ease-out both}
+.iw .iw-w{animation:iw-rise ${M.ceiling}ms cubic-bezier(.2,.8,.2,1) both}
+.iw .iw-fd{animation:iw-lift ${M.ceiling}ms .2s ease-out both}
 .iw .iw-btn{transition:background-color .18s,color .18s,transform .12s,box-shadow .18s}
 .iw .iw-btn:active{transform:scale(.98)}
-.iw .iw-ul{transition:background-size .25s ease}
+.iw .iw-ul{transition:background-size ${M.slow}ms ease}
 .iw .iw-card{transition:transform .18s,box-shadow .18s}
 .iw .iw-card:hover{transform:translate(-4px,-4px)}
 .iw .iw-tile .iw-go{transition:background-color .2s,color .2s,padding .2s}
-.iw .iw-tile img,.iw .iw-pic img{transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.iw .iw-tile img,.iw .iw-pic img{transition:transform ${M.ceiling}ms cubic-bezier(.2,.7,.2,1)}
 .iw .iw-tile:hover img,.iw .iw-pic:hover img{transform:scale(1.04)}
 .iw .iw-chip{transition:background-color .15s,color .15s}
 .iw-tt .iw-row{transition:background-color .15s}
 .iw-coaches .iw-cn .nm{transition:color .2s}
 .iw-faq summary{transition:padding .15s}
-.iw-faq summary svg{transition:scale .25s ease}
+.iw-faq summary svg{transition:scale ${M.slow}ms ease}
 }
 
 ${PHONE}{

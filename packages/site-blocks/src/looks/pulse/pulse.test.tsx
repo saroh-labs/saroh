@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { PageSections } from "../../section-renderer";
 import { templateRender } from "../../showcase/render";
 import { pulseSection } from "./index";
-import { hoursLines } from "./sections";
 import { PULSE_CSS } from "./styles";
 
 /** The Pulse home page as its render draws it, from the board's sample. */
@@ -32,7 +31,7 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
         const order = [
             "Welcome",
             "First class",
-            "Classes",
+            "Disciplines",
             "Timetable",
             "Batches",
             "Memberships",
@@ -47,7 +46,9 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
         ].map((label) => html.indexOf(`aria-label="${label}"`));
         expect(order.every((at) => at >= 0)).toBe(true);
         expect([...order].sort((a, b) => a - b)).toEqual(order);
-        expect(html).not.toContain('class="iw ');
+        // Ironworks' sections under Pulse's own names, and so its sheet.
+        expect(html).not.toMatch(/class="[^"]*\biw\b/);
+        expect(html).not.toContain("iw-");
     });
 
     it("binds the business's own data, not the board's words", () => {
@@ -61,14 +62,11 @@ describe("Pulse draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen raised) and the pack.
         expect(html).toContain("Morning HIIT");
-        expect(html).toContain("See dates");
-        expect(html).toContain("Most picked");
+        expect(html).toContain("Most members pick this");
         expect(html).toContain("Bring a friend once a month");
         expect(html).toContain("10-class pack");
         // The next class to book, from the day's read.
         expect(html).toContain("Hip-hop Choreo · 7:30 pm");
-        // The hours, days with the same hours as one line.
-        expect(html).toContain("Mon to Fri");
     });
 
     it("keeps the board's line breaks and its outlined words", () => {
@@ -163,30 +161,6 @@ describe("Pulse's empty and waiting states", () => {
     });
 });
 
-describe("Pulse's words", () => {
-    it("says the week's hours as the board's card does", () => {
-        const day = (d: string, open: string, close: string) => ({
-            day: d as "MON",
-            open,
-            close,
-            closed: false,
-        });
-        expect(
-            hoursLines([
-                day("MON", "06:00", "22:00"),
-                day("TUE", "06:00", "22:00"),
-                day("WED", "06:00", "22:00"),
-                day("SAT", "07:00", "21:00"),
-                { ...day("SUN", "00:00", "00:00"), closed: true },
-            ]).map((l) => `${l.label}: ${l.hours}`),
-        ).toEqual([
-            "Mon to Wed: 6:00 am to 10:00 pm",
-            "Saturday: 7:00 am to 9:00 pm",
-            "Sunday: Closed",
-        ]);
-    });
-});
-
 describe("Pulse's motion and contrast (DEC-317)", () => {
     it("moves only for a visitor who has not asked for less", () => {
         const outside = PULSE_CSS.replace(
@@ -194,9 +168,11 @@ describe("Pulse's motion and contrast (DEC-317)", () => {
             "",
         );
         expect(outside).not.toMatch(/transition|animation|@keyframes/);
+        // No move outlasts the gym looks' ceiling.
+        expect(PULSE_CSS).not.toMatch(/\d(\.\d+)?s[ ;,}]/);
         expect(outside).not.toMatch(/(?<!text-)transform:/);
         // An entrance never hides what it brings in, or waits for a scroll.
-        expect(PULSE_CSS).not.toContain("opacity:0");
+        expect(PULSE_CSS).not.toMatch(/opacity|visibility/);
         expect(PULSE_CSS).not.toContain("animation-timeline");
         expect(PULSE_CSS).not.toMatch(/animation:[^;}]*infinite/);
     });

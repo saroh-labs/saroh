@@ -5,7 +5,6 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
-import { sectionFrameOf } from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -30,7 +29,8 @@ import {
     IronworksBatchCards,
     IronworksBatchesHead,
 } from "../looks/ironworks/prices";
-import { PulseBatchCards, PulseBatchesHead } from "../looks/pulse/prices";
+import { cx, IRON, LOOK_KITS } from "../looks/kit";
+import { KitScope } from "../looks/kit-scope";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -245,40 +245,28 @@ export function BatchesSection({
         ? FRONT_TYPE[look].h2
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
-    const iron = dress === "ironworks";
-    const pulse = dress === "pulse";
+    // A look that draws its own sections (Ironworks, Ring), and its kit.
+    const kit = dress ? LOOK_KITS[dress] : undefined;
+    const iron = kit !== undefined;
     const frame = (body: React.ReactNode) =>
-        iron ? (
-            <section
-                data-site-batches=""
-                className="iw iw-pad iw-batches"
-                aria-label="Batches"
-            >
-                <div className="iw-in">
-                    <IronworksBatchesHead
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
-                </div>
-                {signIn.sheet}
-            </section>
-        ) : pulse ? (
-            <section
-                data-site-batches=""
-                className="pz pz-batches"
-                aria-label="Batches"
-            >
-                <div className="pz-in">
-                    <PulseBatchesHead
-                        eyebrow={sectionFrameOf(content).eyebrow}
-                        title={title}
-                        intro={said(content.intro)}
-                    />
-                    {body}
-                </div>
-                {signIn.sheet}
-            </section>
+        kit ? (
+            <KitScope kit={kit}>
+                <section
+                    data-site-batches=""
+                    className={cx(kit, "iw iw-pad iw-batches")}
+                    aria-label="Batches"
+                >
+                    <div className={cx(kit, "iw-in")}>
+                        <IronworksBatchesHead
+                            content={content}
+                            title={title}
+                            intro={said(content.intro)}
+                        />
+                        {body}
+                    </div>
+                    {signIn.sheet}
+                </section>
+            </KitScope>
         ) : (
             <section
                 data-site-batches=""
@@ -461,7 +449,7 @@ export function BatchesSection({
     const ironList = (
         <>
             {plan ? (
-                <p className="iw-bnote">
+                <p className={cx(kit ?? IRON, "iw-bnote")}>
                     Signed in · <strong>{plan.name}</strong>
                     {plan.words ? `, ${plan.words}` : null}
                 </p>
@@ -476,15 +464,16 @@ export function BatchesSection({
                         time: timeText(b.startMinute),
                         name: b.name,
                         meta: [
-                            b.staffName ? `Coach ${b.staffName}` : null,
+                            ...(b.staffName ? [`Coach ${b.staffName}`] : []),
                             lengthText(b.durationMinutes),
-                        ]
-                            .filter(Boolean)
-                            .join(" · "),
+                        ],
                         join: (
                             <button
                                 type="button"
-                                className="iw-btn iw-bv iw-wide"
+                                className={cx(
+                                    kit ?? IRON,
+                                    "iw-btn iw-bv iw-wide",
+                                )}
                                 onClick={() => join(b)}
                             >
                                 {b.full
@@ -499,7 +488,7 @@ export function BatchesSection({
                         one: b.openForSingles ? (
                             <button
                                 type="button"
-                                className="iw-one iw-ul"
+                                className={cx(kit ?? IRON, "iw-one iw-ul")}
                                 onClick={() => {
                                     show(b.id);
                                     setSheet("one");
@@ -513,58 +502,6 @@ export function BatchesSection({
             />
         </>
     );
-
-    // Pulse (DEC-317): the board's dark cards; See dates opens the batch.
-    const pulseList = pulse ? (
-        <>
-            {plan ? (
-                <p className="pz-bnote">
-                    Signed in · <strong>{plan.name}</strong>
-                    {plan.words ? `, ${plan.words}` : null}
-                </p>
-            ) : null}
-            <PulseBatchCards
-                cards={data.batches.map((b) => ({
-                    id: b.id,
-                    days: daysText(b.days),
-                    places: b.full ? "Full" : null,
-                    time: timeText(b.startMinute),
-                    name: b.name,
-                    meta: [
-                        b.staffName ? `With ${b.staffName}.` : null,
-                        `${lengthText(b.durationMinutes)} a class.`,
-                        b.full ? null : placesWords(b),
-                    ]
-                        .filter(Boolean)
-                        .join(" "),
-                    join: (
-                        <button
-                            type="button"
-                            className="pz-btn pz-sm pz-bp"
-                            onClick={() => join(b)}
-                        >
-                            {b.full
-                                ? "Join the waitlist"
-                                : membershipOf(b.id)
-                                  ? "Join with my membership"
-                                  : signedOut && actions
-                                    ? "Sign in to join"
-                                    : "Join this batch"}
-                        </button>
-                    ),
-                    one: (
-                        <button
-                            type="button"
-                            className="pz-btn pz-sm pz-bo"
-                            onClick={() => show(b.id)}
-                        >
-                            See dates
-                        </button>
-                    ),
-                }))}
-            />
-        </>
-    ) : null;
 
     const body = open ? (
         <div className="grid gap-5">
@@ -773,8 +710,6 @@ export function BatchesSection({
         </div>
     ) : iron ? (
         ironList
-    ) : pulse ? (
-        pulseList
     ) : (
         <div className="grid gap-4">
             {plan ? (

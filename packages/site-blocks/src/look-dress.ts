@@ -8,6 +8,7 @@ import {
     ironworksRoot,
 } from "./looks/ironworks/styles";
 import { PULSE_CSS, pulseChrome, pulseRoot } from "./looks/pulse/styles";
+import { RING_CSS, ringChrome, ringRoot } from "./looks/ring/styles";
 
 /**
  * A band's colours, as a section marked with it takes them; also what a
@@ -655,14 +656,20 @@ ${
         : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house = iron ? "" : `${first}${closing}${hero}${photos}`;
-    // Pulse draws its own sections too (`looks/pulse`).
+    const house =
+        iron || look === "ring" || look === "pulse"
+            ? ""
+            : `${first}${closing}${hero}${photos}`;
+    // Ring draws its own sections too (`looks/ring`), after everything.
+    const ring =
+        look === "ring" ? `${ringRoot(at)}${ringChrome(at)}${RING_CSS}` : "";
+    // And Pulse (`looks/pulse`).
     const pulseOwn =
         look === "pulse"
             ? `${pulseRoot(at)}${pulseChrome(at)}${PULSE_CSS}`
             : "";
 
-    return `${chrome}${buttons}${look === "pulse" ? "" : house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}${pulseOwn}`;
+    return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}${ring}${pulseOwn}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

@@ -73,15 +73,16 @@ describe("Ironworks draws its board's sections (DEC-317, 22 Dec)", () => {
     });
 
     it("leaves other looks' sections to the house blocks", () => {
-        const render = templateRender("ring", "ring", "/");
-        const ring = renderToStaticMarkup(
+        // Club: Ring draws its own too (`looks/ring`).
+        const render = templateRender("club", "club", "/");
+        const club = renderToStaticMarkup(
             <PageSections
                 sections={render?.sections ?? []}
                 fixtures={render?.fixtures}
-                look="ring"
+                look="club"
             />,
         );
-        expect(ring).not.toContain('class="iw ');
+        expect(club).not.toContain('class="iw ');
     });
 });
 
