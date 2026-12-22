@@ -31,6 +31,7 @@ import {
 import { FormSheet } from "@saroh/ui/form-sheet";
 import { Input } from "@saroh/ui/input";
 import { cn } from "@saroh/ui/lib/utils";
+import { Notice } from "@saroh/ui/notice";
 import { Check } from "lucide-react";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -234,14 +235,10 @@ export function InviteSheet({
                 onSubmit={(e) => void form.handleSubmit(submit)(e)}
             >
                 {prepared ? (
-                    <p
-                        data-ph-unmask=""
-                        role="status"
-                        className="rounded-[9px] bg-muted px-3 py-2 text-[12.5px] leading-[1.45]"
-                    >
+                    <Notice tone="neutral" data-ph-unmask="">
                         {prepared.appName ?? "An AI app"} prepared this invite.
                         Check it, then send.
-                    </p>
+                    </Notice>
                 ) : null}
 
                 <FormField
