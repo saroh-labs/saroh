@@ -10,6 +10,7 @@ import { DEFAULT_API_URL } from "../api-url";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { FlowPacks } from "../looks/flow/prices";
 import { IronworksPacks } from "../looks/ironworks/prices";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
@@ -456,6 +457,59 @@ function PackCards({
                 action={(pack) => {
                     const classes = "iw-btn iw-bo";
                     const words = said(content.buttonLabel) ?? "Buy pack";
+                    if (canvas) return <span className={classes}>{words}</span>;
+                    if (buys) {
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => buy(pack)}
+                                aria-label={`${words}: ${pack.name}`}
+                                className={classes}
+                            >
+                                {words}
+                            </button>
+                        );
+                    }
+                    return feed.askHref && !stopped ? (
+                        <SiteLink
+                            href={askAboutHref(feed.askHref, pack.name, "pack")}
+                            aria-label={`${label}: ${pack.name}`}
+                            className={classes}
+                        >
+                            {label}
+                        </SiteLink>
+                    ) : null;
+                }}
+                notes={
+                    <>
+                        {done && prices ? (
+                            <PricesDone
+                                message={done}
+                                accountHref={prices.accountHref}
+                            />
+                        ) : null}
+                        {stopped ? <NotTakingOrders /> : null}
+                        {sheets}
+                    </>
+                }
+            />
+        );
+    }
+
+    // Flow (DEC-317): the board's round strip, the same Buy and sheets.
+    if (dress === "flow") {
+        return (
+            <FlowPacks
+                title={plansOnPage ? PACKS_TITLE : title}
+                line={plansOnPage ? "Come when you can." : null}
+                packs={feed.packs}
+                alone={!plansOnPage}
+                price={(pack) =>
+                    buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                }
+                action={(pack) => {
+                    const classes = "fl-btn2";
+                    const words = said(content.buttonLabel) ?? "Buy";
                     if (canvas) return <span className={classes}>{words}</span>;
                     if (buys) {
                         return (

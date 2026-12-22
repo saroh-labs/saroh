@@ -700,84 +700,200 @@ export const ringTemplate = gymLookTemplate({
     },
 });
 
-export const flowTemplate = gymLookTemplate({
-    id: "flow",
-    name: "Flow",
-    description:
-        "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
-    sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
-    words: {
-        hero: {
-            heading: "Come as you are. *Leave lighter.*",
-            line: "Small classes and unhurried teachers, in a quiet room.",
-            brief: "The studio in morning light, mats laid out, nobody posing",
+/**
+ * What Flow's board draws that the shared Home does not say (DEC-317, 22
+ * Dec 2026), laid over its Home's sections: a small label over each
+ * heading, a line under each first-class step and a photo beside them,
+ * three teachers, and a caption among the studio's photos.
+ */
+const FLOW_STEP_LINES = [
+    "Morning or evening, any day of the week.",
+    "Mats, blocks and straps are here. Bring water.",
+    "Meet your teacher and ask anything.",
+] as const;
+
+function flowBoard(template: TemplateManifest): TemplateManifest {
+    const photos = GYM_LOOK_PHOTOS.flow;
+    type Words = Record<string, unknown>;
+    const over = (
+        section: TemplateSection,
+        more: (content: Words, ctx: TemplateContext) => Words,
+    ): TemplateSection => ({
+        ...section,
+        content: (ctx: TemplateContext) => {
+            const content = (
+                typeof section.content === "function"
+                    ? section.content(ctx)
+                    : section.content
+            ) as Words;
+            return { ...content, ...more(content, ctx) };
         },
-        firstClass: {
-            heading: "Your first class *is on us*.",
-            intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
-            steps: [
-                "Pick any beginner class",
-                "Arrive ten minutes early",
-                "Stay for tea and ask anything",
-            ],
+    });
+    const eyebrow = (words: string) => () => ({ eyebrow: words });
+    const board = (section: TemplateSection): TemplateSection => {
+        const variant =
+            typeof section.content === "function"
+                ? undefined
+                : (section.content as Words).variant;
+        switch (section.type) {
+            case "hero":
+                return over(section, (c) =>
+                    c.secondaryCta
+                        ? {
+                              secondaryCta: {
+                                  ...(c.secondaryCta as Words),
+                                  label: "See this week",
+                              },
+                          }
+                        : {},
+                );
+            case "features":
+                // The numbers band is written whole; the steps are built.
+                return variant === "band"
+                    ? section
+                    : over(section, (c, ctx) => ({
+                          items: (c.items as Words[]).map((item, i) => ({
+                              ...item,
+                              body: FLOW_STEP_LINES[i],
+                          })),
+                          note: "One free class per person",
+                          // The fourth teacher's photo: Flow draws three.
+                          image: image(ctx, photos.coaches[3]),
+                          imageBrief:
+                              "Someone sitting quietly on a mat in a calm, bright room",
+                      }));
+            case "servicesList":
+                return over(section, eyebrow("Classes"));
+            case "timetable":
+                return over(
+                    section,
+                    eyebrow(variant === "batches" ? "Batches" : "This week"),
+                );
+            case "plans":
+            case "packs":
+                return over(section, () => ({
+                    eyebrow: "Memberships",
+                    navLabel: "Memberships",
+                }));
+            case "person":
+                return over(section, (c) => ({
+                    eyebrow: "Teachers",
+                    navLabel: "Teachers",
+                    people: (c.people as unknown[]).slice(0, 2),
+                }));
+            case "gallery":
+                return over(section, () => ({
+                    intro: "Morning light, 7:10 am.",
+                }));
+            case "visitUs":
+            case "hours":
+                return over(section, eyebrow("Visit"));
+            case "faq":
+                return over(section, eyebrow("Questions"));
+            default:
+                return section;
+        }
+    };
+    return {
+        ...template,
+        pages: template.pages.map((page) =>
+            page.isHome
+                ? { ...page, sections: page.sections.map(board) }
+                : page,
+        ),
+    };
+}
+
+export const flowTemplate = flowBoard(
+    gymLookTemplate({
+        id: "flow",
+        headerOverPhoto: true,
+        // Its board says every class's places (the contract's most, 10).
+        placesFrom: 10,
+        name: "Flow",
+        description:
+            "For a yoga, pilates or breathwork studio: calm and warm, a light serif over soft photos, with the week's classes, memberships, the teachers and the first class free.",
+        sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
+        words: {
+            hero: {
+                heading: "Come as\nyou are.\n*Leave lighter.*",
+                line: "Small classes and unhurried teachers, in a quiet room.",
+                eyebrow: "Yoga · Pilates · Breathwork",
+                brief: "The studio in morning light, mats laid out, nobody posing",
+            },
+            firstClass: {
+                eyebrow: "Your first class",
+                heading: "Your first class\n*is on us.*",
+                intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
+                steps: [
+                    "Pick any beginner class",
+                    "Arrive ten minutes early",
+                    "Stay for chai",
+                ],
+            },
+            classes: {
+                heading: "Four ways *in.*",
+                // Its board says the classes without a line over them.
+                intro: "",
+            },
+            timetable: {
+                heading: "Find your *hour.*",
+                intro: "",
+            },
+            batches: {
+                heading: "Same time,\n*every week.*",
+                intro: "A fixed slot, the same teacher and the same faces. The easiest way to keep coming back.",
+            },
+            memberships: {
+                heading: "Practise *often.*",
+                intro: "Cancel any time from your account.",
+            },
+            coaches: "The people *in the room.*",
+            numbers: "In numbers",
+            room: "The studio",
+            members: "From the mat",
+            visit: "Come and\n*find us.*",
+            questions: "Before *you come.*",
+            closing: {
+                heading: "Roll out a mat\n*with us.*",
+                text: "Your first class is free. Pick a time that suits you this week.",
+            },
+            briefs: {
+                coach: "The teacher mid-class, kneeling beside a student, soft light",
+                room: "Mats and blocks by a tall window, early light on the floor",
+                closing:
+                    "A student resting on a mat at the end of class, eyes closed",
+                classes: "One student holding a pose, soft window light",
+            },
         },
-        classes: {
-            heading: "Four ways *in*.",
-            intro: "Every class is open to beginners; the teacher shows you the easier way.",
+        style: {
+            colours: {
+                pageGround: "bone",
+                text: "ink",
+                accent: "clay",
+                heroBackground: "shadow",
+                ctaBand: "clay",
+                footer: "ink",
+            },
+            palette: {
+                bg: "#F8F3EB",
+                surface: "#FFFFFF",
+                fg: "#1F1B16",
+                body: "#4A4038",
+                muted: "#5A5048",
+                border: "#D8CBB6",
+                accent: "#A94A28",
+                accentFg: "#FFFFFF",
+                heroBg: "#1F1B16",
+                heroFg: "#F8F3EB",
+                ctaBg: "#A94A28",
+                ctaFg: "#FFFFFF",
+                footerBg: "#1F1B16",
+                footerFg: "#F1E9DC",
+            },
         },
-        timetable: {
-            heading: "Find your *hour*.",
-            intro: "Book from your phone. Members book free.",
-        },
-        memberships: {
-            heading: "Practise *often*.",
-            intro: "Cancel any time from your account.",
-        },
-        coaches: "The people *in the room*.",
-        numbers: "In numbers",
-        room: "The studio",
-        members: "From the mat",
-        visit: "Find the studio.",
-        questions: "Before you come.",
-        closing: {
-            heading: "Roll out a mat *with us*.",
-            text: "Your first class is free. Pick a time that suits you this week.",
-        },
-        briefs: {
-            coach: "The teacher mid-class, kneeling beside a student, soft light",
-            room: "Mats and blocks by a tall window, early light on the floor",
-            closing:
-                "A student resting on a mat at the end of class, eyes closed",
-            classes: "One student holding a pose, soft window light",
-        },
-    },
-    style: {
-        colours: {
-            pageGround: "bone",
-            text: "ink",
-            accent: "clay",
-            heroBackground: "shadow",
-            ctaBand: "clay",
-            footer: "ink",
-        },
-        palette: {
-            bg: "#F8F3EB",
-            surface: "#FFFFFF",
-            fg: "#1F1B16",
-            body: "#4A4038",
-            muted: "#5A5048",
-            border: "#D8CBB6",
-            accent: "#A94A28",
-            accentFg: "#FFFFFF",
-            heroBg: "#1F1B16",
-            heroFg: "#F8F3EB",
-            ctaBg: "#A94A28",
-            ctaFg: "#FFFFFF",
-            footerBg: "#1F1B16",
-            footerFg: "#F1E9DC",
-        },
-    },
-});
+    }),
+);
 
 export const pulseTemplate = gymLookTemplate({
     id: "pulse",
@@ -961,6 +1077,13 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             /** The footer's line in a render, in place of the owner's. */
             footer: string;
             place: string;
+            /** The small label over the hero's headline, where a board has its own. */
+            eyebrow?: string;
+            /**
+             * What each sample membership includes, where a board ticks it
+             * off: a line, and the sample plans (by id) that have it.
+             */
+            includes?: readonly { label: string; plans: readonly string[] }[];
             coaches: readonly { name: string; role: string; bio: string }[];
             numbers: readonly { value: string; title: string }[];
             quotes: readonly { quote: string; name: string; role: string }[];
@@ -1096,51 +1219,67 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
     },
     flow: {
-        footer: "First floor, 14 Lane 6, Koregaon Park, Pune",
-        place: "Hatha, vinyasa and reformer pilates in a sunlit room above the lane in Koregaon Park. Small classes, unhurried teachers.",
+        footer: "Yoga and pilates in Koregaon Park.",
+        eyebrow: "Koregaon Park · Pune",
+        includes: (
+            [
+                ["Book up to a week ahead", ["eight", "mornings"]],
+                ["Book two weeks ahead", ["unlimited"]],
+                ["Reformer included", ["eight", "unlimited"]],
+                ["Hatha and vinyasa", ["mornings"]],
+                ["Bring a friend once a month", ["unlimited"]],
+                ["Pause once a year", ["eight", "unlimited", "mornings"]],
+            ] as const
+        ).map(([label, plans]) => ({
+            label,
+            // The render's sample plans, monthly and quarterly.
+            plans: plans.flatMap((id) => [`flow-${id}`, `flow-${id}-quarter`]),
+        })),
+        place: "Hatha, vinyasa and reformer pilates in a sunlit room above the lane. Small classes, unhurried teachers.",
         coaches: [
             {
                 name: "Meera Kulkarni",
-                role: "Hatha and yin",
+                role: "Teaches Hatha and Yin.",
                 bio: "Twenty years on the mat, ten teaching in Pune.",
             },
             {
                 name: "Kavya Shah",
-                role: "Reformer pilates",
+                role: "Leads reformer pilates.",
                 bio: "Former dancer, very particular about knees.",
             },
             {
                 name: "Tara Menon",
-                role: "Vinyasa and breathwork",
+                role: "Teaches vinyasa and breathwork.",
                 bio: "Calm voice, strong sequences.",
             },
             {
+                // On the Teachers page; Home draws three, as its board does.
                 name: "Ira Joshi",
-                role: "Beginners",
-                bio: "Teaches the slow class everyone comes back for.",
+                role: "Teaches beginners.",
+                bio: "The slow class everyone comes back for.",
             },
         ],
         numbers: [
-            { value: "9", title: "Teachers, all trained here" },
-            { value: "38", title: "Classes in a week" },
-            { value: "6:30", title: "First class, every morning" },
-            { value: "14", title: "Years in Koregaon Park" },
+            { value: "9", title: "teachers, all trained here" },
+            { value: "38", title: "classes every week" },
+            { value: "6:30", title: "first class, every morning" },
+            { value: "14", title: "years in Koregaon Park" },
         ],
         quotes: [
             {
-                quote: "I came for my back. I stayed for the six-thirty class and the people in it.",
-                name: "Nandini",
+                quote: "I came for my back. *I stayed for the six-thirty class* and the people in it.",
+                name: "Priya",
                 role: "Member since 2022",
             },
             {
                 quote: "Kavya fixes your form without ever making you feel watched.",
                 name: "Rohan",
-                role: "Morning member",
+                role: "member",
             },
             {
                 quote: "The one hour of my day nobody can reach me.",
                 name: "Anjali",
-                role: "Evening member",
+                role: "member",
             },
         ],
         questions: [
@@ -1150,11 +1289,11 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             },
             {
                 question: "I have never done yoga. Which class is for me?",
-                answer: "Start with Hatha or the beginners' slow flow. Tell the teacher it is your first time and they will show you the easier way.",
+                answer: "Sunrise Hatha or Slow Flow. Tell your teacher it is your first time and they will offer easier options all the way through.",
             },
             {
                 question: "Can I cancel a booking?",
-                answer: "Yes, up to two hours before class, from your account.",
+                answer: "Yes. Cancel from your account up to two hours before class and the class goes back to your membership or pack.",
             },
         ],
     },

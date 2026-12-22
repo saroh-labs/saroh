@@ -2,6 +2,7 @@ import type { GymLookId, SiteLookId } from "@saroh/block-contract";
 import { isGymLook, LOOKS } from "@saroh/block-contract";
 
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
+import { FLOW_CSS, flowChrome, flowRoot } from "./looks/flow/styles";
 import {
     IRONWORKS_CSS,
     ironworksChrome,
@@ -649,12 +650,19 @@ ${
     // Ironworks draws its own sections (`looks/ironworks`): their sheet,
     // and the palette taken at the root for them.
     const iron = look === "ironworks";
+    // Flow's too (`looks/flow`); a house piece drawn inside its ink
+    // section (an open batch) reads the inverse band's colours there.
+    const flow = look === "flow";
     const own = iron
         ? `${ironworksRoot(at)}${ironworksChrome(at)}${IRONWORKS_CSS}`
-        : "";
+        : flow
+          ? `${flowRoot(at)}${flowChrome(at)}
+            ${at} .fl.fl-dark {${BAND_TOKENS.inverse}
+            }${FLOW_CSS}`
+          : "";
     // Its own sections replace the house blocks these dress (the first
     // class, the closing photo, the hero, the photos' filter).
-    const house = iron ? "" : `${first}${closing}${hero}${photos}`;
+    const house = iron || flow ? "" : `${first}${closing}${hero}${photos}`;
 
     return `${chrome}${buttons}${house}${faces}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}${own}`;
 }

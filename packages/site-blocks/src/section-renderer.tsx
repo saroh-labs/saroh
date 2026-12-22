@@ -73,6 +73,7 @@ import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { flowSection } from "./looks/flow";
 import { ironworksSection } from "./looks/ironworks";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
@@ -308,6 +309,27 @@ function SectionBlock({
     const content = withLookVariant(section, site.look);
     if (dress === "ironworks") {
         const own = ironworksSection(section.type, content, {
+            apiUrl: apiUrl ?? DEFAULT_API_URL,
+            siteId,
+            bookHref,
+            askHref,
+            reach,
+            siteName,
+            first,
+            heroLevel,
+            now,
+            services: fixtures?.services,
+            today: fixtures?.today,
+            timetable: fixtures?.timetable,
+            visit: fixtures?.visit,
+            credit,
+            stripIds,
+        });
+        if (own !== undefined) return own;
+    }
+    // Flow (DEC-317): its own sections, from the same context.
+    if (dress === "flow") {
+        const own = flowSection(section.type, content, {
             apiUrl: apiUrl ?? DEFAULT_API_URL,
             siteId,
             bookHref,
@@ -801,7 +823,7 @@ export function PageSections({
     const lookId = lookOf(look);
     // Ironworks' opening strip names the classes the page lists.
     const stripIds =
-        look === "ironworks"
+        look === "ironworks" || look === "flow"
             ? (
                   sections.find((s) => s.type === "servicesList")?.content as
                       { serviceIds?: string[] } | undefined

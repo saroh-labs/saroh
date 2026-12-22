@@ -736,7 +736,102 @@ const ring = gymLook(
     ],
     "14, 12th Main, HAL 2nd Stage, Indiranagar, Bengaluru 560038.",
 );
-const flow = gymLook(
+/**
+ * Flow's render is its board's sample (`FD-VT-Flow-*.dc.html`): the same
+ * classes, week, batches, memberships, packs and hours, so a capture
+ * beside the board differs only where the design does. The board names a
+ * session apart from its class ("Sunrise Hatha" is Hatha); each is its
+ * class's here, so the filter chips are the page's four classes.
+ */
+const FLOW_WEEK: [
+    time: string,
+    name: string,
+    kind: "hatha" | "vinyasa" | "reformer-pilates" | "yin-and-breath",
+    teacher: string,
+    minutes: number,
+    places: number,
+][][] = [
+    [
+        ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 6],
+        ["07:45", "Vinyasa Flow", "vinyasa", "Tara", 60, 3],
+        ["09:30", "Reformer Pilates", "reformer-pilates", "Kavya", 50, 0],
+        ["18:00", "Slow Flow", "hatha", "Meera", 60, 9],
+        ["19:30", "Yin and breath", "yin-and-breath", "Tara", 75, 12],
+    ],
+    [
+        ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 8],
+        ["08:00", "Reformer basics", "reformer-pilates", "Kavya", 50, 3],
+        ["12:30", "Lunch Vinyasa", "vinyasa", "Tara", 45, 7],
+        ["18:30", "Power Vinyasa", "vinyasa", "Tara", 60, 0],
+        ["20:00", "Yin", "yin-and-breath", "Meera", 60, 10],
+    ],
+    [
+        ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 5],
+        ["09:30", "Reformer Pilates", "reformer-pilates", "Kavya", 50, 2],
+        ["18:00", "Slow Flow", "hatha", "Meera", 60, 0],
+        ["19:30", "Yin and breath", "yin-and-breath", "Tara", 75, 11],
+    ],
+    [
+        ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 7],
+        ["07:45", "Vinyasa Flow", "vinyasa", "Tara", 60, 3],
+        ["08:00", "Reformer basics", "reformer-pilates", "Kavya", 50, 0],
+        ["18:30", "Power Vinyasa", "vinyasa", "Tara", 60, 6],
+        ["20:00", "Yin", "yin-and-breath", "Meera", 60, 9],
+    ],
+    [
+        ["06:30", "Sunrise Hatha", "hatha", "Meera", 60, 4],
+        ["09:30", "Reformer Pilates", "reformer-pilates", "Kavya", 50, 5],
+        ["18:00", "Slow Flow", "hatha", "Meera", 60, 9],
+        ["19:30", "Yin and breath", "yin-and-breath", "Tara", 75, 0],
+    ],
+    [
+        ["08:00", "Weekend Vinyasa", "vinyasa", "Tara", 75, 0],
+        ["09:30", "Reformer Pilates", "reformer-pilates", "Kavya", 50, 3],
+        ["11:00", "Beginners Hatha", "hatha", "Meera", 60, 12],
+        ["17:00", "Yin and sound", "yin-and-breath", "Meera", 75, 8],
+    ],
+    [
+        ["08:00", "Slow Sunday Hatha", "hatha", "Meera", 75, 10],
+        ["09:30", "Reformer basics", "reformer-pilates", "Kavya", 50, 4],
+        ["10:30", "Long Yin", "yin-and-breath", "Tara", 90, 0],
+    ],
+];
+
+function flowTimetable(): PublicTimetable {
+    const sessions: TimetableSession[] = FLOW_WEEK.flatMap((day, i) => {
+        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        return day.map(([time, name, kind, teacher, minutes, places]) => ({
+            serviceId: `flow-${kind}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            startAt: istInstant(date, time),
+            date,
+            time,
+            staffName: teacher,
+            placesLeft: places,
+            capacity: 14,
+        }));
+    });
+    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+}
+
+const FLOW_HOURS = week({
+    MON: ["06:00", "21:00"],
+    TUE: ["06:00", "21:00"],
+    WED: ["06:00", "21:00"],
+    THU: ["06:00", "21:00"],
+    FRI: ["06:00", "21:00"],
+    SAT: ["07:00", "19:00"],
+    SUN: ["07:00", "12:00"],
+});
+
+const FLOW_PLANS: [id: string, name: string, line: string, best: boolean][] = [
+    ["eight", "Eight a month", "Eight classes, any style", false],
+    ["unlimited", "Unlimited", "Every class, every day", true],
+    ["mornings", "Mornings", "Any class before 10 am", false],
+];
+
+const flowBase = gymLook(
     "flow",
     [
         ["Hatha", "Hold, breathe, notice. Good for every body."],
@@ -744,8 +839,109 @@ const flow = gymLook(
         ["Reformer pilates", "Spring-loaded strength for the core."],
         ["Yin and breath", "Long, quiet holds to end the day."],
     ],
-    "First floor, 14 Lane 6, Koregaon Park, Pune 411001.",
+    "First floor, 14 Lane 6, Koregaon Park, Pune 411001",
 );
+
+const flow: TemplateFixture = {
+    ...flowBase,
+    timetable: flowTimetable(),
+    today: {
+        timezone: FIXTURE_TIME_ZONE,
+        date: FIXTURE_DAY,
+        appointments: true,
+        classes: true,
+        items: flowTimetable()
+            .sessions.filter((s) => s.date === FIXTURE_DAY)
+            .map((s) => ({
+                kind: "class" as const,
+                serviceId: s.serviceId,
+                serviceName: s.serviceName,
+                durationMinutes: s.durationMinutes,
+                startAt: s.startAt,
+                date: s.date,
+                time: s.time,
+                staffName: s.staffName,
+                placesLeft: s.placesLeft,
+            })),
+        hours: FLOW_HOURS,
+        closedDates: [],
+    },
+    batches: {
+        timezone: FIXTURE_TIME_ZONE,
+        packs: "NEXT",
+        skipHours: 2,
+        batches: [
+            ironworksBatch(
+                "flow-morning",
+                "Morning Hatha",
+                390,
+                [1, 2, 3, 4, 5],
+                "Meera",
+                8,
+            ),
+            {
+                ...ironworksBatch(
+                    "flow-reformer",
+                    "Reformer basics",
+                    480,
+                    [2, 4, 6],
+                    "Kavya",
+                    3,
+                ),
+                durationMinutes: 50,
+            },
+            ironworksBatch(
+                "flow-evening",
+                "Evening slow flow",
+                1080,
+                [1, 3, 5],
+                "Tara",
+                10,
+            ),
+        ],
+    },
+    plans: [
+        ...FLOW_PLANS.map(([id, name, description, mostChosen], i) => ({
+            id: `flow-${id}`,
+            name,
+            description,
+            price: ["3200.00", "4800.00", "2600.00"][i] ?? "0.00",
+            currency: "INR",
+            interval: "MONTH",
+            mostChosen,
+        })),
+        // The board's Quarterly: the same three, billed every 3 months.
+        ...FLOW_PLANS.map(([id, name, description, mostChosen], i) => ({
+            id: `flow-${id}-quarter`,
+            name,
+            description,
+            price: ["8700.00", "13000.00", "7000.00"][i] ?? "0.00",
+            currency: "INR",
+            interval: "QUARTER",
+            mostChosen,
+        })),
+    ],
+    packs: [
+        ["5", "5 classes", 5, 45, "2200.00", "Any class, any day"],
+        ["10", "10 classes", 10, 90, "4000.00", "Any class, any day"],
+        ["reformer", "Reformer 8", 8, 90, "4400.00", "Reformer pilates only"],
+    ].map(([id, name, credits, days, price, description]) => ({
+        id: `flow-pack-${id}`,
+        name: String(name),
+        description: String(description),
+        credits: Number(credits),
+        validityDays: Number(days),
+        price: String(price),
+        currency: "INR",
+        kind: "CLASSES",
+        singlePrice: null,
+    })),
+    visit: {
+        address: "First floor, 14 Lane 6, Koregaon Park, Pune 411001",
+        phone: null,
+        hours: FLOW_HOURS,
+    },
+};
 const pulse = gymLook(
     "pulse",
     [

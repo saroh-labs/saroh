@@ -24,10 +24,12 @@ export function Wordmark({
     ) {
         return <>{said}</>;
     }
+    // Flow's board: all but the last word is the mark ("Still Water").
+    const at = LOOKS[dress].display?.wordmark.split === "last" ? -1 : 1;
     return (
         <>
-            <span data-site-wordmark="">{words[0]}</span>{" "}
-            <span data-site-wordmark-tag="">{words.slice(1).join(" ")}</span>
+            <span data-site-wordmark="">{words.slice(0, at).join(" ")}</span>{" "}
+            <span data-site-wordmark-tag="">{words.slice(at).join(" ")}</span>
         </>
     );
 }

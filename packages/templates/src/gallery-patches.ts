@@ -259,7 +259,11 @@ function gymLookPatches(
         {
             page: "/",
             type: "hero",
-            patch: (content) => ({ ...content, subheading: sample.place }),
+            patch: (content) => ({
+                ...content,
+                subheading: sample.place,
+                ...(sample.eyebrow ? { eyebrow: sample.eyebrow } : {}),
+            }),
         },
         ...["/", "/coaches"].map((page) => ({
             page,
@@ -293,6 +297,21 @@ function gymLookPatches(
                 items: mergeItems(content.items, sample.questions),
             }),
         },
+        ...(sample.includes
+            ? [
+                  {
+                      page: "/",
+                      type: "plans" as const,
+                      patch: (content: Record<string, unknown>) => ({
+                          ...content,
+                          includes: sample.includes?.map((row) => ({
+                              label: row.label,
+                              cells: row.plans.map((id) => ({ id })),
+                          })),
+                      }),
+                  },
+              ]
+            : []),
     ];
 }
 

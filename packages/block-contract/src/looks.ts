@@ -155,7 +155,15 @@ export interface LookDisplay {
      * under it; `style`, the mark in the display face, in wide-tracked
      * capitals, or in the face's italic.
      */
-    wordmark: { split: boolean; style: "display" | "spaced" | "italic" };
+    /**
+     * `split`: the name's first word as the mark and the rest as its small
+     * line; `"last"` (Flow's board, "Still Water / YOGA"): all but the last
+     * word as the mark, the last as the line.
+     */
+    wordmark: {
+        split: boolean | "last";
+        style: "display" | "spaced" | "italic";
+    };
     /** The first class free's points as ticks (else numbered, Flow's board). */
     ticks: boolean;
     /**
@@ -520,7 +528,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             first: { desk: 72, phone: 44 },
             closing: { desk: 140, phone: 58 },
             numbers: { desk: 150, phone: 72 },
-            wordmark: { split: false, style: "italic" },
+            wordmark: { split: "last", style: "italic" },
             ticks: false,
             grounds: { band: "surface", from: "odd" },
             emphasis: "accent",

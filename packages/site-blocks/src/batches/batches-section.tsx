@@ -5,6 +5,7 @@ import type {
     RenderedTimetable,
     SiteLookId,
 } from "@saroh/block-contract";
+import { sectionFrameOf } from "@saroh/block-contract";
 import { useCallback, useEffect, useState } from "react";
 
 import { Sheet, sheetAltButton, sheetButton } from "../account/sheet";
@@ -25,6 +26,7 @@ import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
+import { FlowBatchCards, FlowBatchesHead } from "../looks/flow/prices";
 import {
     IronworksBatchCards,
     IronworksBatchesHead,
@@ -244,8 +246,23 @@ export function BatchesSection({
         : "text-site-fg font-site-heading text-[34px] font-semibold leading-tight sm:text-[46px]";
 
     const iron = dress === "ironworks";
+    const flow = dress === "flow";
     const frame = (body: React.ReactNode) =>
-        iron ? (
+        flow ? (
+            <section
+                data-site-batches=""
+                className="fl fl-s fl-dark fl-batches"
+                aria-label="Batches"
+            >
+                <FlowBatchesHead
+                    eyebrow={sectionFrameOf(content).eyebrow}
+                    title={title}
+                    intro={said(content.intro)}
+                />
+                {body}
+                {signIn.sheet}
+            </section>
+        ) : iron ? (
             <section
                 data-site-batches=""
                 className="iw iw-pad iw-batches"
@@ -495,6 +512,69 @@ export function BatchesSection({
         </>
     );
 
+    // Flow (DEC-317): the same batches and actions, on its board's cards.
+    const flowList = (
+        <>
+            {plan ? (
+                <p className="fl-bnote">
+                    Signed in · <strong>{plan.name}</strong>
+                    {plan.words ? `, ${plan.words}` : null}
+                </p>
+            ) : null}
+            <FlowBatchCards
+                cards={data.batches.map((b) => {
+                    const included = membershipOf(b.id);
+                    return {
+                        id: b.id,
+                        // The board's "Tue · Thu · Sat".
+                        days: daysText(b.days).replace(/,? and |, /g, " · "),
+                        places: b.full
+                            ? "Full"
+                            : (placesWords(b)?.replace(
+                                  " left",
+                                  " in this batch",
+                              ) ?? null),
+                        time: timeText(b.startMinute),
+                        name: b.name,
+                        meta: [
+                            b.staffName ? `With ${b.staffName}` : null,
+                            lengthText(b.durationMinutes),
+                        ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        join: (
+                            <button
+                                type="button"
+                                className="fl-btn"
+                                onClick={() => join(b)}
+                            >
+                                {b.full
+                                    ? "Join the waitlist"
+                                    : included
+                                      ? "Join with my membership"
+                                      : signedOut && actions
+                                        ? "Sign in to join"
+                                        : "Join this batch"}
+                            </button>
+                        ),
+                        one: b.openForSingles ? (
+                            <button
+                                type="button"
+                                className="fl-one fl-ul"
+                                onClick={() => {
+                                    show(b.id);
+                                    setSheet("one");
+                                }}
+                            >
+                                Or book one class
+                            </button>
+                        ) : null,
+                    };
+                })}
+            />
+        </>
+    );
+
     const body = open ? (
         <div className="grid gap-5">
             <button
@@ -700,6 +780,8 @@ export function BatchesSection({
                 </div>
             ) : null}
         </div>
+    ) : flow ? (
+        flowList
     ) : iron ? (
         ironList
     ) : (

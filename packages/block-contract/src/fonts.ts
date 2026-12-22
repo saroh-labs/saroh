@@ -283,9 +283,9 @@ export const FONT_PAIRS = [
      * board's Geist is Saroh's own face).
      * They reuse loaded faces where a board's family is already here:
      * Ring and Pulse set Live's Bricolage (its width axis, 75 to 100%),
-     * Flow the Fraunces every Classic pair loads. Two files are their own:
-     * Ironworks' Archivo with its width axis (its board narrows it to
-     * 62%), and Club's Instrument Serif, upright.
+     * Three are their own: Ironworks' Archivo with its width axis (its
+     * board narrows it to 62%), Club's Instrument Serif, upright, and
+     * Flow's Fraunces with its optical size and italic.
      */
     {
         key: "ironworks",
@@ -317,7 +317,13 @@ export const FONT_PAIRS = [
         key: "flow",
         name: "Fraunces Light and Inter Tight",
         look: true,
-        heading: face("Fraunces", SERIF_FALLBACK),
+        // Its own copy, with the optical size and a true italic its board
+        // sets its headings in (the Classic pairs' file has neither).
+        heading: lookFace("flow:heading", "Fraunces", SERIF_FALLBACK, [], {
+            styles: WITH_ITALIC,
+            subsets: WITH_RUPEE,
+            axes: ["opsz"],
+        }),
         body: face("Inter Tight", SYSTEM_FONT_STACK),
     },
     {

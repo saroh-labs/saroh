@@ -867,6 +867,13 @@ const featuresV1 = z.object({
      * none.
      */
     button: ctaSchemaV2.optional(),
+    /**
+     * A photo beside the steps, where a look's board draws one (Flow's
+     * first class, DEC-317). Optional, so it extends v1 in place. ABSENT,
+     * none; every other layout ignores it.
+     */
+    image: imageSchema.optional(),
+    imageBrief,
 });
 
 /**
