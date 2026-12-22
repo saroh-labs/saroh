@@ -640,7 +640,8 @@ ${PHONE}{
 .pz.pz-hero{height:740px}
 .pz-hero .pz-wash{background:linear-gradient(180deg,${INK(20)} 0%,${INK(35)} 35%,${INK(95)} 78%)}
 .pz-hero .pz-next,.pz-hero .pz-hero-body>.lb{display:none}
-.pz-hero .pz-next-phone{order:-1;display:inline-flex;align-items:center;gap:6px;min-height:36px;max-width:100%;margin-bottom:20px;padding:7px 11px;border-radius:999px;background:var(--pz-pink);color:var(--pz-pink-fg);font:700 12px/1.2 var(--site-font-body);letter-spacing:.08em;text-transform:uppercase}
+/* The board's 36px tag inside a 44px target: the clear border is the rest of the touch. */
+.pz-hero .pz-next-phone{order:-1;display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;margin:-4px 0 16px;padding:7px 11px;border:solid transparent;border-width:4px 0;background-clip:padding-box;border-radius:999px;background:var(--pz-pink);color:var(--pz-pink-fg);font:700 12px/1.2 var(--site-font-body);letter-spacing:.08em;text-transform:uppercase}
 .pz-hero .pz-next-phone svg{flex:none}
 .pz-hero .pz-hero-body{left:20px;right:20px;bottom:36px;max-width:none;align-items:stretch}
 .pz-hero .pz-hero-body>.pz-next-phone{align-self:flex-start}

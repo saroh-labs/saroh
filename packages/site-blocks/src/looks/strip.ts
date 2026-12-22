@@ -15,6 +15,7 @@ export const stripRun = (p: string): string => `
 
 /** The slide itself: inside the sheet's no-preference block, only there. */
 export const stripSlide = (p: string): string => `
-.${p}-strip-run{animation:40s linear infinite ${p}-strip-slide}
+/* Led by the strip, a section: Ring scopes a rule that starts at a part to the section's own classes. */
+.${p}-strip .${p}-strip-run{animation:40s linear infinite ${p}-strip-slide}
 .${p}-strip:hover .${p}-strip-run,.${p}-strip:focus-within .${p}-strip-run{animation-play-state:paused}
 @keyframes ${p}-strip-slide{to{transform:translateX(-100%)}}`;
