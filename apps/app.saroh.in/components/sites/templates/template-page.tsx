@@ -1,7 +1,5 @@
 "use client";
 
-import { lookFrame } from "@saroh/block-contract";
-
 import type { SiteLookId } from "@saroh/block-contract";
 import { PageSections, SiteHeader, SiteThemeScope } from "@saroh/site-blocks";
 import type { TemplateRender } from "@saroh/site-blocks/showcase";
@@ -44,7 +42,7 @@ export function TemplatePage({
                 className="bg-[hsl(var(--site-bg))] font-site-body text-[hsl(var(--site-fg))]"
             >
                 <SiteHeader
-                    look={lookFrame(look)}
+                    look={look}
                     name={render.name}
                     navigation={render.navigation}
                     chrome={render.chrome}
@@ -64,7 +62,7 @@ export function TemplatePage({
                     reach={render.reach}
                     look={look}
                 />
-                <TemplateFooter render={render} look={lookFrame(look)} />
+                <TemplateFooter render={render} look={look} />
             </div>
         </SiteThemeScope>
     );

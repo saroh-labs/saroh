@@ -144,6 +144,20 @@ export interface LookDisplay {
     sectionSize: number;
     /** A section's heading on a 390px phone, in px. */
     sectionPhone: number;
+    /** The first-class and closing headlines, larger than a section's, as the board sets them. */
+    first: LookLength;
+    closing: LookLength;
+    /** The numbers band's figures. */
+    numbers: LookLength;
+    /**
+     * How the business's name is set as a mark (header and footer):
+     * `split`, the first word as the mark and the rest a small spaced line
+     * under it; `style`, the mark in the display face, in wide-tracked
+     * capitals, or in the face's italic.
+     */
+    wordmark: { split: boolean; style: "display" | "spaced" | "italic" };
+    /** The first class free's points as ticks (else numbered, Flow's board). */
+    ticks: boolean;
 }
 
 export interface SiteLook {
@@ -368,10 +382,15 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             weight: 900,
             leading: 0.86,
             tracking: -0.005,
-            heroSize: 152,
+            heroSize: 196,
             heroPhone: 112,
             sectionSize: 116,
             sectionPhone: 64,
+            first: { desk: 200, phone: 96 },
+            closing: { desk: 200, phone: 92 },
+            numbers: { desk: 180, phone: 96 },
+            wordmark: { split: true, style: "display" },
+            ticks: true,
         },
         hover: {
             card: "offset",
@@ -419,10 +438,15 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             weight: 800,
             leading: 0.88,
             tracking: -0.02,
-            heroSize: 136,
+            heroSize: 200,
             heroPhone: 96,
             sectionSize: 128,
             sectionPhone: 64,
+            first: { desk: 176, phone: 104 },
+            closing: { desk: 216, phone: 84 },
+            numbers: { desk: 200, phone: 104 },
+            wordmark: { split: true, style: "display" },
+            ticks: true,
         },
         hover: {
             card: "lift",
@@ -469,10 +493,15 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             weight: 300,
             leading: 1,
             tracking: -0.03,
-            heroSize: 120,
+            heroSize: 176,
             heroPhone: 66,
             sectionSize: 96,
             sectionPhone: 48,
+            first: { desk: 72, phone: 44 },
+            closing: { desk: 140, phone: 58 },
+            numbers: { desk: 150, phone: 72 },
+            wordmark: { split: false, style: "italic" },
+            ticks: false,
         },
         hover: {
             card: "lift",
@@ -520,10 +549,15 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             weight: 800,
             leading: 0.9,
             tracking: -0.035,
-            heroSize: 120,
+            heroSize: 176,
             heroPhone: 78,
             sectionSize: 96,
             sectionPhone: 58,
+            first: { desk: 128, phone: 68 },
+            closing: { desk: 120, phone: 58 },
+            numbers: { desk: 112, phone: 58 },
+            wordmark: { split: false, style: "display" },
+            ticks: true,
         },
         hover: {
             card: "lift",
@@ -570,10 +604,15 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             weight: 400,
             leading: 0.98,
             tracking: -0.025,
-            heroSize: 128,
+            heroSize: 200,
             heroPhone: 72,
             sectionSize: 104,
             sectionPhone: 50,
+            first: { desk: 64, phone: 40 },
+            closing: { desk: 152, phone: 64 },
+            numbers: { desk: 168, phone: 72 },
+            wordmark: { split: true, style: "spaced" },
+            ticks: true,
         },
         hover: {
             card: "none",

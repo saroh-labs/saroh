@@ -1,4 +1,9 @@
-import type { ChromeFooter, ChromeWords, LookId } from "@saroh/block-contract";
+import type {
+    ChromeFooter,
+    ChromeWords,
+    GymLookId,
+    LookId,
+} from "@saroh/block-contract";
 import { mapLinkOrNull } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,6 +13,7 @@ import { FooterSessionLinks } from "./footer-session-links";
 import { phoneText } from "./lib/phone";
 import type { SiteSession } from "./look-chrome";
 import { CHROME_WORD_DEFAULTS, VISIT_US_ID } from "./look-chrome";
+import { Wordmark } from "./look-wordmark";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import {
@@ -113,8 +119,11 @@ export function LookFooter({
     navigation = [],
     policies = [],
     action = null,
+    dress,
 }: {
     look: LookId;
+    /** The gym look the site is dressed in (DEC-317): the name as its mark. */
+    dress?: GymLookId;
     /** The site's main action in today's footer (`SiteFooter`). */
     action?: { label: string; href: string } | null;
     /** The site's policy pages, linked in the closing row (`footerPolicies`). */
@@ -240,6 +249,7 @@ export function LookFooter({
             policies={policies}
             look={look}
             action={action}
+            dress={dress}
         />
     );
 }
@@ -559,7 +569,10 @@ export function BoardFooter({
     policies = [],
     look,
     action = null,
+    dress,
 }: {
+    /** The gym look the site is dressed in (DEC-317): the name as its mark. */
+    dress?: GymLookId;
     /**
      * The site's main action, Book, Order or Contact us (`SiteFooter`): an
      * outline in the footer's colours, the page's filled button staying
@@ -587,7 +600,7 @@ export function BoardFooter({
                 data-site-footer-name=""
                 className="font-site-heading m-0 text-balance text-[calc(1.75rem*var(--site-heading-scale,1))] leading-none tracking-[-0.01em] md:text-[calc(2rem*var(--site-heading-scale,1))]"
             >
-                {name.trim()}
+                <Wordmark name={name} dress={dress} />
             </p>
             {line ? (
                 <p className="text-site-footer-muted m-0 max-w-[30ch] text-[15px] leading-relaxed md:text-[17px]">

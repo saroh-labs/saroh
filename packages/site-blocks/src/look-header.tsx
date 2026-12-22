@@ -2,6 +2,7 @@ import type {
     ChromeAnnouncement,
     ChromeHeader,
     ChromeWords,
+    GymLookId,
     LookId,
 } from "@saroh/block-contract";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import { withVisitUs } from "./look-chrome";
 import { LOOK_RING, LookActionLink, LookNavRow } from "./look-header-parts";
 import type { LookMenuFacts } from "./look-menu";
 import { LookMenu } from "./look-menu";
+import { Wordmark } from "./look-wordmark";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import { hasFooterFacts, shownContact } from "./site-footer-contact";
@@ -196,8 +198,14 @@ export function LookHeader({
     layout,
     announcement,
     words,
+    dress,
 }: {
     look: LookId;
+    /**
+     * The gym look the site is dressed in (DEC-317): its name as the
+     * board's mark, and its main button filled from the first paint.
+     */
+    dress?: GymLookId;
     /** The merchant's words for the chrome (`chrome.words`); absent, today's. */
     words?: ChromeWords;
     /**
@@ -275,7 +283,9 @@ export function LookHeader({
                     className="rounded-site-s h-8 w-auto max-w-[7.5rem] shrink-0 object-contain"
                 />
             ) : null}
-            <span className="truncate">{name}</span>
+            <span className="truncate">
+                <Wordmark name={name} dress={dress} />
+            </span>
         </Link>
     );
     const actions = (
@@ -300,7 +310,11 @@ export function LookHeader({
                     phone={!layout}
                     // The announcement and minimal layouts' one main
                     // button is filled (FTT-Chrome C, D).
-                    filled={layout === "announcement" || minimal}
+                    filled={
+                        layout === "announcement" ||
+                        minimal ||
+                        dress !== undefined
+                    }
                 />
             ) : null}
             {centred || minimal ? null : menu}

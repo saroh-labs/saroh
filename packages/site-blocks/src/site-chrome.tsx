@@ -1,4 +1,5 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { SiteChrome, SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -132,10 +133,11 @@ export function SiteHeader({
     chrome?: SiteChrome | null;
     /**
      * The site's look (DEC-172, U5): Folio, Quiet or Live draw their own
-     * header, phone menu and main button (`look-header.tsx`). Absent, or
+     * header, phone menu and main button (`look-header.tsx`); a gym look
+     * (DEC-317) draws its frame's, dressed as its board. Absent, or
      * anything this build doesn't know, is Classic: this header, unchanged.
      */
-    look?: LookId | null;
+    look?: SiteLookId | null;
     /**
      * The business's public place and ways to reach it, as the footer
      * takes them: a look's phone menu says where to visit and today's
@@ -196,13 +198,17 @@ export function SiteHeader({
         // The split, centred and over-photo layouts (FTT-Chrome A, B, E)
         // draw no main button: its page stays in the menu instead. The
         // announcement and minimal layouts keep it (C, D).
+        // A gym look's board keeps its filled main button in every layout.
+        const dress = isGymLook(look) ? look : undefined;
         const inMenu =
+            dress === undefined &&
             chrome?.header !== undefined &&
             chrome.header !== "announcement" &&
             chrome.header !== "minimal";
         return (
             <LookHeader
                 look={drawn}
+                dress={dress}
                 layout={chrome?.header}
                 announcement={chrome?.announcement}
                 words={chrome?.words}

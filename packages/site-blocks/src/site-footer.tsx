@@ -1,4 +1,5 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { SiteChrome, SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
 import { CookieChoicesButton } from "./consent-banner";
@@ -192,7 +193,7 @@ export function SiteFooter({
      * footer (`look-footer.tsx`) with every fact this one has. Absent is
      * Classic, unchanged.
      */
-    look?: LookId | null;
+    look?: SiteLookId | null;
     /**
      * The site's main action, as the header has it (`sitePrimaryAction`):
      * Book, Order or Contact us. Today's footer draws it (owner, 10 Dec)
@@ -295,6 +296,7 @@ export function SiteFooter({
         return (
             <LookFooter
                 look={drawn}
+                dress={isGymLook(look) ? look : undefined}
                 layout={chrome?.footer}
                 navigation={navigation?.map((item) => ({
                     label: item.label,

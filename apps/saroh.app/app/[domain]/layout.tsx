@@ -9,6 +9,7 @@ import {
     chromeAction,
     chromeOf,
     footerLookOf,
+    fullLookOf,
     headerLookOf,
     lookOf,
     lookScope,
@@ -371,6 +372,8 @@ export default async function SiteLayout({
      * customer accounts.
      */
     const look = lookOf(snapshot.site.look);
+    // The look itself, a gym look included (DEC-317): the header and footer.
+    const dress = fullLookOf(snapshot.site.look);
     // The owner's header and footer layouts (KTD-6); none is today's. A
     // Classic site with one is drawn in a look's parts, with its one bar.
     const chrome = chromeOf(snapshot.site.style?.chrome);
@@ -517,8 +520,9 @@ export default async function SiteLayout({
                                 bag={bag}
                                 // Folio, Quiet or Live draw their own header
                                 // and phone menu (DEC-172, U5); absent is
-                                // Classic, unchanged.
-                                look={look}
+                                // Classic, unchanged. A gym look dresses its
+                                // frame's (DEC-317).
+                                look={dress}
                                 chrome={chrome}
                                 contact={siteContact}
                                 session={session}
@@ -527,7 +531,7 @@ export default async function SiteLayout({
                         footer={
                             <>
                                 <SiteFooter
-                                    look={look}
+                                    look={dress}
                                     chrome={chrome}
                                     // The menu again, for the footer layouts
                                     // that list the pages (band, line, address).

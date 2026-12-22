@@ -1,4 +1,4 @@
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import { SiteFooter } from "../site-footer";
 import type { TemplateRender } from "./render";
@@ -12,7 +12,7 @@ export function TemplateFooter({
     look,
 }: {
     render: TemplateRender;
-    look?: LookId | null;
+    look?: SiteLookId | null;
 }) {
     return (
         <SiteFooter

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { lookFrame } from "@saroh/block-contract";
 import {
     fullLookOf,
     lookScope,
@@ -94,7 +93,7 @@ export default async function TemplateRenderPage({
                 account={false}
                 header={
                     <SiteHeader
-                        look={lookFrame(look)}
+                        look={look}
                         name={render.name}
                         navigation={render.navigation}
                         chrome={render.chrome}
@@ -102,9 +101,7 @@ export default async function TemplateRenderPage({
                         shopServes={render.shopServes}
                     />
                 }
-                footer={
-                    <TemplateFooter render={render} look={lookFrame(look)} />
-                }
+                footer={<TemplateFooter render={render} look={look} />}
             >
                 <PageSections
                     sections={render.sections}

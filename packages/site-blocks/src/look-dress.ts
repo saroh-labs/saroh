@@ -1,4 +1,4 @@
-import type { SiteLookId } from "@saroh/block-contract";
+import type { GymLookId, SiteLookId } from "@saroh/block-contract";
 import { isGymLook, LOOKS } from "@saroh/block-contract";
 
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
@@ -152,5 +152,318 @@ export function dressRules(at: string, look: SiteLookId | undefined): string {
                 --site-accent-text: var(--site-band-accent-fg);
             }`;
 
-    return `${type}${bands}${underline}${moves}${entrance}`;
+    return `${type}${bands}${underline}${moves}${entrance}${boardRules(at, look)}`;
 }
+
+/** `clamp()` from a 390px phone's size up to the desk's. */
+function boardSize(size: { phone: number; desk: number }, floor = 2): string {
+    const vw = +((size.phone / 390) * 100).toFixed(2);
+    return `clamp(${floor}rem, ${vw}vw, ${size.desk}px)`;
+}
+
+/**
+ * The parts of a gym look's board that are layout, not type (DEC-317,
+ * the 22 Dec review): the header's mark, menu and filled main button, the
+ * first class free in two columns with a ticked list, the full-bleed
+ * closing call, the footer's big mark, the numbers, coaches and quotes in
+ * the display face, module page titles in it, and each look's photo
+ * treatment. Found by the marks the blocks already write, so every word
+ * stays the owner's and nothing changes for any other look.
+ *
+ * WORDS OVER A PHOTO READ AT 4.5:1. The hero's and the closing call's
+ * wash is the hero's own ground, at least 72% where the words sit, which
+ * holds the hero's ink at 4.5:1 over a white photo for every gym colourway
+ * (`look-dress.test.tsx`).
+ */
+function boardRules(at: string, look: GymLookId): string {
+    const look_ = LOOKS[look];
+    const display = look_.display;
+    if (!display) return "";
+    const caps = look_.components.headings === "caps";
+    const sec = "[data-site-section]";
+    const face = `
+                font-family: var(--site-font-heading);
+                font-weight: ${display.weight};${
+                    display.stretch === undefined
+                        ? ""
+                        : `
+                font-stretch: ${display.stretch}%;`
+                }
+                letter-spacing: ${display.tracking}em;${
+                    caps
+                        ? `
+                text-transform: uppercase;`
+                        : ""
+                }`;
+
+    // The header and footer: the name as the board's mark, the menu in
+    // the look's small type, never Live's pill band.
+    const wordmark =
+        display.wordmark.style === "spaced"
+            ? `
+                text-transform: uppercase;
+                letter-spacing: 0.32em;
+                font-weight: 500;`
+            : display.wordmark.style === "italic"
+              ? `
+                font-style: italic;
+                font-weight: 400;`
+              : face;
+    const chrome = `
+            ${at} [data-site-header] [aria-label$=", home"] {${wordmark}
+                line-height: 1;
+            }
+${
+    display.wordmark.split
+        ? `
+            ${at} :is([data-site-header], [data-site-footer]) [data-site-wordmark-tag] {
+                display: block;
+                margin-top: 4px;
+                font-family: var(--site-font-body);
+                font-style: normal;
+                font-stretch: 100%;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.24em;
+                text-transform: uppercase;
+            }`
+        : ""
+}
+            ${at} [data-site-header] nav {
+                background: transparent;
+                gap: 28px;
+            }
+            ${at} [data-site-header] nav a {
+                padding-inline: 0;
+                background: transparent !important;
+                color: hsl(var(--site-fg));
+                font-size: ${display.wordmark.style === "spaced" ? "12px" : "15px"} !important;
+                font-weight: ${caps ? 700 : 500} !important;${
+                    caps || display.wordmark.style === "spaced"
+                        ? `
+                text-transform: uppercase;`
+                        : ""
+                }${
+                    display.wordmark.style === "spaced"
+                        ? `
+                letter-spacing: 0.18em;`
+                        : ""
+                }
+            }
+            ${at} [data-site-header] nav a[aria-current="page"] {
+                box-shadow: inset 0 -2px 0 hsl(var(--site-accent));
+            }
+            ${at} [data-site-footer] [data-site-footer-name] {${wordmark}
+                font-size: ${display.wordmark.style === "spaced" ? "clamp(1.5rem, 6vw, 28px)" : boardSize({ phone: Math.round(display.sectionPhone * 0.8), desk: Math.round(display.sectionSize * 0.8) })};
+                line-height: 0.9;
+            }`;
+
+    // Buttons: the board's small heavy capitals, or Club's spaced ones.
+    const buttons =
+        caps || display.wordmark.style === "spaced"
+            ? `
+            ${at} :is(${sec}, [data-site-header]) ${BUTTON} {
+                text-transform: uppercase;
+                font-weight: 800;
+                font-size: 14px;
+                letter-spacing: ${display.wordmark.style === "spaced" ? "0.16em" : "0.03em"};
+            }`
+            : "";
+
+    // The first class free: the giant heading left, the words, a ticked
+    // list and the button right, from 900px up; a ticked list everywhere.
+    const first = `
+            ${at} #first-class h2 {
+                font-size: ${boardSize(display.first)};
+            }
+            ${at} #first-class ol {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0;
+                margin-top: 28px;
+                border-bottom: 1px solid hsl(var(--site-fg) / 0.35);
+            }
+${
+    display.ticks
+        ? `
+            ${at} #first-class ol > li {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 0;
+                border-top: 1px solid hsl(var(--site-fg) / 0.35);
+            }
+            ${at} #first-class ol > li > span[aria-hidden] {
+                display: none;
+            }
+            ${at} #first-class ol > li::before {
+                content: "";
+                flex: none;
+                width: 16px;
+                height: 16px;
+                background: currentColor;
+                -webkit-mask: ${TICK} center / contain no-repeat;
+                mask: ${TICK} center / contain no-repeat;
+            }
+            ${at} #first-class ol > li > h3 {
+                margin: 0;
+                font-family: var(--site-font-body);
+                font-size: 15px;
+                font-weight: 600;
+            }`
+        : `
+            ${at} #first-class ol > li {
+                display: grid;
+                grid-template-columns: 40px minmax(0, 1fr);
+                align-items: baseline;
+                padding: 16px 0;
+            }
+            ${at} #first-class ol > li > span[aria-hidden] {
+                font-size: 28px;
+            }
+            ${at} #first-class ol > li > h3 {
+                margin: 0;
+            }`
+}
+            @media (min-width: 900px) {
+                ${at} #first-class > section {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+                    column-gap: 64px;
+                    align-items: center;
+                }
+                ${at} #first-class > section > div:first-child,
+                ${at} #first-class > section > div:first-child > div {
+                    display: contents;
+                }
+                ${at} #first-class h2 {
+                    grid-column: 1;
+                    grid-row: 1 / span 3;
+                    margin: 0;
+                }
+                ${at} #first-class > section > div:first-child p,
+                ${at} #first-class ol,
+                ${at} #first-class > section > div:last-child {
+                    grid-column: 2;
+                }
+                ${at} #first-class > section > div:last-child {
+                    margin-top: 28px;
+                }
+            }`;
+
+    // The closing call: full bleed, the photo under the hero's own wash,
+    // the giant headline over it.
+    const closing = `
+            ${at} [data-cta-layout="photo"] {
+                max-width: none;
+                padding: 0;
+            }
+            ${at} [data-cta-layout="photo"] > div {
+                position: relative;
+                isolation: isolate;
+                display: grid;
+                min-height: min(80vh, 720px);
+                border: 0;
+                border-radius: 0;
+                background: hsl(var(--site-hero-bg));
+                color: hsl(var(--site-hero-fg));
+                --site-fg: var(--site-hero-fg);
+                --site-body: var(--site-hero-fg);
+            }
+            ${at} [data-cta-layout="photo"] > div > img {
+                position: absolute;
+                inset: 0;
+                z-index: -2;
+                height: 100%;
+                min-height: 0;
+                aspect-ratio: auto;
+            }
+            ${at} [data-cta-layout="photo"] > div::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                background: linear-gradient(to top, hsl(var(--site-hero-bg) / 0.92), hsl(var(--site-hero-bg) / 0.8) 60%, hsl(var(--site-hero-bg) / 0.72));
+            }
+            ${at} [data-cta-layout="photo"] > div > div {
+                justify-content: flex-end;
+                width: 100%;
+                max-width: var(--site-content-width, 1280px);
+                margin-inline: auto;
+                padding: calc(var(--site-section-padding) * 1.5) var(--site-page-margin);
+            }
+            ${at} [data-cta-layout="photo"] h2 {
+                font-size: ${boardSize(display.closing)};
+                line-height: ${display.leading};
+                max-width: 14ch;
+            }`;
+
+    // The hero: the wash is at least 72% where the words sit.
+    const pulse = look === "pulse";
+    const hero = `
+            ${at} [data-hero-look="fullBleed"] > div > div {
+                max-width: min(100%, 56rem);
+            }
+            ${at} [data-hero-look="fullBleed"] > div > div > p {
+                max-width: 46ch;
+            }
+            ${at} [data-hero-look="fullBleed"] > span[aria-hidden] {
+                background-image: linear-gradient(to top, hsl(var(--site-hero-bg) / 0.92), hsl(var(--site-hero-bg) / 0.78) 55%, hsl(var(--site-hero-bg) / ${pulse ? "0.6), hsl(var(--site-accent) / 0.55)" : "0.45)"});
+            }${
+                pulse
+                    ? `
+            @media (min-width: 900px) {
+                ${at} [data-hero-look="fullBleed"] > span[aria-hidden] {
+                    background-image: linear-gradient(to right, hsl(var(--site-hero-bg) / 0.92), hsl(var(--site-hero-bg) / 0.85) 65%, hsl(var(--site-accent) / 0.6));
+                }
+            }`
+                    : ""
+            }`;
+
+    // The numbers, the coaches and the members' words in the display face.
+    const faces = `
+            ${at} [data-features-band] ul {
+                column-gap: 24px;
+            }
+            ${at} [data-features-band] h3 {${face}
+                font-size: clamp(3rem, ${+((display.numbers.phone / 390) * 100).toFixed(2)}vw, min(${display.numbers.desk}px, 9.5vw));
+                line-height: 0.9;
+                overflow-wrap: break-word;
+            }
+            ${at} #coaches li h3 {${face}
+                font-size: ${boardSize({ phone: 32, desk: Math.round(display.sectionSize * 0.55) })};
+                line-height: 0.95;
+            }
+            ${at} #coaches li {
+                overflow: hidden;
+            }
+            ${at} [data-testimonials-lead] > div > figure:first-child blockquote {${face}
+                line-height: ${Math.max(display.leading, 1)};
+                font-size: ${boardSize({ phone: 32, desk: Math.round(display.sectionSize * 0.55) })};
+            }
+            ${at} h1:not([data-site-section] h1):not(.sr-only) {${face}
+                font-size: ${boardSize({ phone: display.sectionPhone, desk: display.sectionSize })};
+                line-height: ${display.leading};
+            }
+            @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+                ${at} #coaches li img {
+                    transition: transform ${look_.motion.slow}ms var(--site-ease);
+                }
+                ${at} #coaches li:hover img {
+                    transform: scale(1.04);
+                }
+            }`;
+
+    // Ironworks' photos are black and white, as its board's briefs say.
+    const photos =
+        look === "ironworks"
+            ? `
+            ${at} ${sec} img {
+                filter: grayscale(1) contrast(1.05);
+            }`
+            : "";
+
+    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}`;
+}
+
+/** A tick, as a mask the list's text colour fills. */
+const TICK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")`;

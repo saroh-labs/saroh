@@ -1,10 +1,13 @@
+import type { GymLookId } from "@saroh/block-contract";
 import {
+    contrastRatio,
     defaultSiteStyle,
     GYM_LOOK_IDS,
     LOOK_IDS,
     LOOKS,
     siteStyleVariables,
 } from "@saroh/block-contract";
+import { GYM_LOOK_TEMPLATES } from "@saroh/templates";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -96,7 +99,8 @@ describe("a gym look's dress (DEC-317)", () => {
 
     it("keeps Flow's soft corners and its words in their own case", () => {
         const css = dressRules(":root", "flow");
-        expect(css).not.toContain("border-radius: 0;");
+        // Only the full-bleed closing call loses its corners, as the board.
+        expect(css).not.toContain('[class*="rounded"]');
         expect(css).not.toContain("text-transform: uppercase;");
         expect(css).toContain("translateY(-4px)");
     });
@@ -153,4 +157,40 @@ describe("a gym look's sheet", () => {
         }
         expect(depth).toBe(0);
     });
+});
+
+/** `top` at `alpha` over `under`, as the browser blends a wash (sRGB). */
+function over(top: string, alpha: number, under: string): string {
+    const rgb = (hex: string) =>
+        [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [a, b] = [rgb(top), rgb(under)];
+    return `#${a
+        .map((c, i) =>
+            Math.round(alpha * c + (1 - alpha) * b[i])
+                .toString(16)
+                .padStart(2, "0"),
+        )
+        .join("")}`;
+}
+
+describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
+    // The least wash under small words: the hero's line and the closing
+    // call's (a headline, large text, needs 3:1 and sits higher).
+    const LEAST = 0.72;
+
+    it.each(GYM_LOOK_TEMPLATES.map((t) => [t.id, t] as const))(
+        "%s's hero ink over its wash, on a white or a black photo",
+        (id, template) => {
+            const palette = template.styles?.[0]?.style.palette;
+            if (!palette?.heroBg || !palette.heroFg) throw new Error(id);
+            const css = dressRules(":root", id as GymLookId);
+            expect(css).toContain(`hsl(var(--site-hero-bg) / ${LEAST}`);
+            for (const photo of ["#FFFFFF", "#000000"]) {
+                const ground = over(palette.heroBg, LEAST, photo);
+                // The hero's line is drawn at 90%.
+                const ink = over(palette.heroFg, 0.9, ground);
+                expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+            }
+        },
+    );
 });
