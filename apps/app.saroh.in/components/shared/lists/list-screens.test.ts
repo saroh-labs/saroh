@@ -255,8 +255,6 @@ describe("tabs are views; a status filter is a dropdown in the row", () => {
             "Levels, Log and Checks: three views of stock with different columns",
         "components/customers/data-requests/customers-tabs.tsx":
             "Customers, and their requests to remove their data (DEC-172)",
-        "components/customers/detail/header.tsx":
-            "a person's sections: Overview, Orders, Bookings and the rest",
         "components/invoices/share/share-sheet.tsx":
             "Share's ways: WhatsApp, Email, Link and PDF, each its own panel (INVShareA)",
         "components/insights/overview/insights-tabs.tsx":
