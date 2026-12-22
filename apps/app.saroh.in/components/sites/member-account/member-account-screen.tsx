@@ -5,12 +5,12 @@ import { SwitchRow } from "@saroh/ui/check-row";
 import { FailedState } from "@saroh/ui/data-state";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { cn } from "@saroh/ui/lib/utils";
-import { Notice } from "@saroh/ui/notice";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 import { runAction } from "@/lib/api/run-action";
 import { saveMemberAccount } from "@/lib/member-account/actions";
 import type {
@@ -96,10 +96,10 @@ function MemberAccountBody({ view }: { view: MemberAccountView }) {
     const settings = (
         <div className="flex min-w-0 flex-col gap-4">
             {!view.canChange ? (
-                <Notice tone="neutral" data-ph-unmask="">
-                    Only the owner and admins change these, because they change
-                    what every member sees. Ask the owner to change one.
-                </Notice>
+                <ReadOnlyNote
+                    why="Only the owner and admins change these, because they change what every member sees."
+                    ask="to change one."
+                />
             ) : null}
             <Group n={1} title="Shown to members">
                 <div className="divide-y divide-border">

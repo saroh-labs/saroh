@@ -2,6 +2,8 @@ import { PageHeader } from "@saroh/ui/page-header";
 import { TabStrip } from "@saroh/ui/tabs";
 
 import { BookingTabs } from "@/components/bookings/booking-tabs";
+import { DESK_ONLY, PhoneBack } from "@/components/bookings/phone-back";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 
 /**
  * Bookings › Check-in's frame (FD-VG2-5-Settings): Bookings' setup tabs,
@@ -18,7 +20,15 @@ export function CheckInFrame({
 }) {
     return (
         <div className="min-w-0 space-y-5">
-            <BookingTabs open="check-in" />
+            {/* A sub-page goes back on a phone (FD-VG2-5-Customise). The
+                settings keep the strip: it is how a phone reaches Batches
+                and Reminders. */}
+            {tab === "members" ? (
+                <PhoneBack href="/bookings/check-in" label="Check-in" />
+            ) : null}
+            <div className={tab === "members" ? DESK_ONLY : undefined}>
+                <BookingTabs open="check-in" />
+            </div>
             <PageHeader
                 holdsData={false}
                 breadcrumb={["Bookings"]}
@@ -26,6 +36,7 @@ export function CheckInFrame({
                 description={description}
             />
             <TabStrip
+                className={tab === "members" ? DESK_ONLY : undefined}
                 label="Check-in"
                 value={tab}
                 tabs={[
@@ -49,12 +60,6 @@ export function CheckInFrame({
 /** The one line Staff read at the top: why the controls are dimmed. */
 export function ReadOnlyLine() {
     return (
-        <p
-            data-ph-unmask=""
-            className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm"
-        >
-            Only the owner or an admin can change check-in settings. Ask them if
-            something should change.
-        </p>
+        <ReadOnlyNote why="Only the owner or an admin can change check-in settings." />
     );
 }

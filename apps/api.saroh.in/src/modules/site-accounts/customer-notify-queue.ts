@@ -43,6 +43,8 @@ export interface CustomerNotifyPayload {
     waitlistEntryId?: string;
     /** The batch place held for the next in line (DEC-315). */
     batchEnrollmentId?: string;
+    /** The check-in a CHECK_IN notice is about (DEC-313). */
+    visitId?: string;
     /** The enquiry a "we got your message" answers (U15). */
     submissionId?: string;
     /** The membership a MEMBERSHIP_* notice is about (U11). */

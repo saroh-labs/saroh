@@ -9,8 +9,11 @@
 import { ForbiddenException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
+import * as email from "../../common/email";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { BookingsService } from "../bookings/bookings.service";
+import { loadNotice, noticeSentence } from "../site-accounts/notices";
+import { CheckInOwnerHandler, CheckInSummaryHandler } from "./check-in-notices";
 import { CheckInService } from "./check-in.service";
 import { scan, wayOf } from "./scan";
 
@@ -263,5 +266,143 @@ describe("marking by hand", () => {
         expect(
             (await checkIn.visitsOf(owner, people.Neha, false, NOW)).total,
         ).toBe(0);
+    });
+});
+
+describe("the emails a check-in sends (Check-in settings)", () => {
+    const person = async (name: string, status: string | null) => {
+        const id = (
+            await prisma.contact.create({
+                data: {
+                    organizationId: orgId,
+                    firstName: name,
+                    email: `${name.toLowerCase()}-mail-${tag}@example.com`,
+                },
+            })
+        ).id;
+        if (status) {
+            const plan = await prisma.subscriptionPlan.findFirstOrThrow({
+                where: { organizationId: orgId },
+            });
+            await prisma.customerSubscription.create({
+                data: {
+                    organizationId: orgId,
+                    planId: plan.id,
+                    contactId: id,
+                    status,
+                    price: 1,
+                    currency: "INR",
+                    interval: "MONTH",
+                    timezone: "UTC",
+                    anchorAt: mins(-60 * 24 * 40),
+                    currentPeriodStart: mins(-60 * 24 * 10),
+                    currentPeriodEnd: mins(60 * 24 * 20),
+                    cancelledAt:
+                        status === "CANCELLED" ? mins(-60 * 24 * 9) : null,
+                },
+            });
+        }
+        return { organizationId: orgId, contactId: id };
+    };
+    const jobs = (type: string) =>
+        prisma.job.findMany({ where: { organizationId: orgId, type } });
+    const visitOf = (contactId: string) =>
+        prisma.visit.findFirstOrThrow({ where: { contactId } });
+    const job = (type: string, payload: object) =>
+        ({ id: "j", organizationId: orgId, type, payload }) as never;
+
+    afterEach(async () => {
+        jest.restoreAllMocks();
+        await checkIn.updateSettings(owner, {
+            memberEmail: "NONE",
+            ownerNotice: "APP",
+        });
+    });
+
+    it("emails the member only when something is wrong, or after every check-in", async () => {
+        await checkIn.updateSettings(owner, { memberEmail: "WRONG" });
+        const fine = await person("Ira", "ACTIVE");
+        await scan(fine, { k: key }, NOW, true);
+        const ended = await person("Kiran", "CANCELLED");
+        await scan(ended, { k: key }, NOW, true);
+        const told = (await jobs("customer.notify")).map(
+            (j) => (j.payload as { eventKey: string }).eventKey,
+        );
+        expect(told).toContain(
+            `check-in:${(await visitOf(ended.contactId)).id}`,
+        );
+        expect(told).not.toContain(
+            `check-in:${(await visitOf(fine.contactId)).id}`,
+        );
+
+        await checkIn.updateSettings(owner, { memberEmail: "EVERY" });
+        const every = await person("Rohan", "ACTIVE");
+        await scan(every, { k: key }, NOW, true);
+        const visit = await visitOf(every.contactId);
+        expect(
+            (await jobs("customer.notify")).map(
+                (j) => (j.payload as { eventKey: string }).eventKey,
+            ),
+        ).toContain(`check-in:${visit.id}`);
+        // The notice reads the visit again, in the business's words.
+        const subject = await prisma.$transaction((tx) =>
+            loadNotice(tx, orgId, {
+                kind: "CHECK_IN",
+                eventKey: `check-in:${visit.id}`,
+                visitId: visit.id,
+            }),
+        );
+        expect(subject?.contactId).toBe(every.contactId);
+        expect(noticeSentence(subject!.vars)).toMatch(
+            /^You checked in at Ironworks at /,
+        );
+    });
+
+    it("emails the owner each time, once per visit", async () => {
+        const sent = jest
+            .spyOn(email, "sendTeamAlertEmail")
+            .mockResolvedValue(undefined);
+        await checkIn.updateSettings(owner, { ownerNotice: "EACH" });
+        const ended = await person("Tara", "CANCELLED");
+        await scan(ended, { k: key }, NOW, true);
+        const visit = await visitOf(ended.contactId);
+        const queued = (await jobs("check-in.owner")).filter(
+            (j) => (j.payload as { visitId: string }).visitId === visit.id,
+        );
+        expect(queued).toHaveLength(1);
+        const handler = new CheckInOwnerHandler();
+        await handler.handle(job("check-in.owner", { visitId: visit.id }));
+        await handler.handle(job("check-in.owner", { visitId: visit.id }));
+        expect(sent).toHaveBeenCalledTimes(1);
+        expect(sent.mock.calls[0]?.[0]).toBe(
+            `checkin-owner-${tag}@example.com`,
+        );
+        expect(sent.mock.calls[0]?.[1].subject).toBe(
+            "Tara checked in with an ended membership",
+        );
+    });
+
+    it("sends one evening email listing the day's, never listing one twice", async () => {
+        const sent = jest
+            .spyOn(email, "sendTeamAlertEmail")
+            .mockResolvedValue(undefined);
+        await checkIn.updateSettings(owner, { ownerNotice: "DAILY" });
+        const a = await person("Uma", "CANCELLED");
+        const b = await person("Veer", "CANCELLED");
+        await scan(a, { k: key }, NOW, true);
+        await scan(b, { k: key }, NOW, true);
+        const waiting = (await jobs("check-in.summary")).filter(
+            (j) => j.status === "PENDING",
+        );
+        expect(waiting).toHaveLength(1);
+        expect(waiting[0]!.runAt.getTime()).toBeGreaterThanOrEqual(
+            NOW.getTime(),
+        );
+        const handler = new CheckInSummaryHandler();
+        await handler.handle(job("check-in.summary", {}));
+        await handler.handle(job("check-in.summary", {}));
+        expect(sent).toHaveBeenCalledTimes(1);
+        expect(sent.mock.calls[0]?.[1].body).toMatch(/Uma at .*Veer at /);
+        expect(sent.mock.calls[0]?.[1].body).not.toMatch(/Tara/);
     });
 });

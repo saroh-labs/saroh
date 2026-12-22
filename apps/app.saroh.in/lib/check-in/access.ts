@@ -1,6 +1,7 @@
 import "server-only";
 
 import { mayReadBookingsList } from "@/lib/bookings/access";
+import { readPosterBrand } from "@/lib/check-in/brand";
 import { organizationName } from "@/lib/check-in/org-name";
 import type { ServerRead } from "@/lib/query/route";
 import { readWebAddressLinks } from "@/lib/sites/share-links-read";
@@ -25,13 +26,20 @@ export const mayReadCheckIn = mayReadBookingsList;
 type NoAsk = Parameters<typeof checkInSettingsRead.options>[1];
 
 async function readSettings(): Promise<CheckInSettingsRead | null> {
-    const [settings, links, business] = await Promise.all([
+    const [settings, links, business, brand] = await Promise.all([
         readCheckInSettings(),
         readWebAddressLinks(),
         organizationName(),
+        readPosterBrand(),
     ]);
     if (!settings) return null;
-    return { settings, origin: links?.origin ?? null, business };
+    return {
+        settings,
+        origin: links?.origin ?? null,
+        business,
+        brand,
+        siteLive: links ? links.links.site !== null : null,
+    };
 }
 
 export const checkInSettingsServer: ServerRead<NoAsk, CheckInSettingsRead> = {

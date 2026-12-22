@@ -248,6 +248,18 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             link: "https://rye.saroh.app/account/bookings",
         },
     },
+    // After a check-in (DEC-313), with an ended membership.
+    CHECK_IN: {
+        kind: "CHECK_IN",
+        checkIn: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            at: AT,
+            timeZone: "Asia/Kolkata",
+            ended: "Monthly <plan>",
+            link: "https://rye.saroh.app/account",
+        },
+    },
     // Courses and classes (U17, #1148).
     COURSE_ENROLLED: {
         kind: "COURSE_ENROLLED",

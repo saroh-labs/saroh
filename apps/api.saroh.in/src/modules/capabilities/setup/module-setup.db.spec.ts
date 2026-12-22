@@ -596,6 +596,32 @@ describe("Website", () => {
         ]);
     });
 
+    it("starts a gym's site from Ironworks, with its classes and timetable (DEC-311)", async () => {
+        const ctx = await business("Iron Yard");
+        await prisma.organization.update({
+            where: { id: ctx.organizationId },
+            data: { trade: "gym" },
+        });
+        expect((await setup.defaults(ctx, "WEBSITE")).template).toEqual({
+            id: "ironworks",
+            name: "Ironworks",
+        });
+        await setup.enable(ctx, "CRM", {});
+        await setup.enable(ctx, "APPOINTMENTS", { trade: "GYM" });
+        const out = await setup.enable(ctx, "WEBSITE", {
+            siteName: "Iron Yard",
+            address: `iron-${seq}-${tag}`,
+        });
+        const site = await prisma.site.findUniqueOrThrow({
+            where: { id: out.created.siteId },
+            include: { pages: { select: { path: true } } },
+        });
+        expect(site.templateId).toBe("ironworks");
+        const paths = site.pages.map((p) => p.path);
+        expect(paths).toContain("/timetable");
+        expect(paths).not.toContain("/journal");
+    });
+
     it("an address in use fails the whole transaction: no site, no switch, no event — and suggests a free one", async () => {
         const other = await business("Other");
         const taken = `taken-${seq}-${tag}`;

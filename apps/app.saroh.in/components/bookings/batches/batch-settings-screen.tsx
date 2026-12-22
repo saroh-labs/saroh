@@ -33,6 +33,7 @@ import {
 } from "@/lib/batches/words";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 
 import { BatchesFrame } from "./batches-frame";
 
@@ -158,13 +159,10 @@ export function BatchSettingsScreen() {
     const settings = (
         <div className="min-w-0 space-y-6">
             {canEdit ? null : (
-                <p
-                    data-ph-unmask=""
-                    className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm"
-                >
-                    Only the owner and admins change these, because they change
-                    what every member sees. Ask them if something should change.
-                </p>
+                <ReadOnlyNote
+                    why="Only the owner and admins change these, because they change what every member sees."
+                    ask="to change one."
+                />
             )}
             <Group n={1} title="On your site">
                 <div className="space-y-2 px-4 py-3">

@@ -6,10 +6,13 @@ import { writeOutcomeInTx } from "../bookings/booking-outcome";
 import { businessTimezone } from "../bookings/staff-availability";
 import type { CheckInLook } from "./check-in-look";
 import { lookOf } from "./check-in-look";
+import { queueCheckInNotices } from "./check-in-notices";
 import type { CheckInSettingsValue } from "./check-in-settings";
 import {
     ENDED,
     MARKS,
+    MEMBER_EMAIL,
+    OWNER_NOTICE,
     pick,
     RECOMMENDED,
     sameSecret,
@@ -296,22 +299,46 @@ export async function scan(
         }
         const flag = ended ? "ENDED_MEMBERSHIP" : null;
         const actor = { organizationId: who.organizationId, userId: null };
+        let visitId: string | null;
         if (target) {
             await writeOutcomeInTx(tx, actor, target, "ATTENDED", {
                 how: way,
                 flag,
             });
+            visitId =
+                (
+                    await tx.visit.findUnique({
+                        where: { bookingId: target.id },
+                        select: { id: true },
+                    })
+                )?.id ?? null;
         } else {
-            await tx.visit.create({
-                data: {
+            visitId = (
+                await tx.visit.create({
+                    data: {
+                        organizationId: who.organizationId,
+                        contactId: who.contactId,
+                        at: now,
+                        how: way,
+                        flag,
+                    },
+                    select: { id: true },
+                })
+            ).id;
+        }
+        // The emails this check-in sends, as the business chose (DEC-313).
+        if (visitId) {
+            await queueCheckInNotices(
+                tx,
+                rules,
+                {
+                    id: visitId,
                     organizationId: who.organizationId,
-                    contactId: who.contactId,
-                    at: now,
-                    how: way,
-                    flag,
+                    flagged: flag !== null,
                 },
-                select: { id: true },
-            });
+                now,
+                r.zone,
+            );
         }
         return answer(state, {
             at: now.toISOString(),
@@ -328,6 +355,8 @@ function pickRules(row: {
     windowBefore: number;
     windowAfter: number;
     ended: string;
+    memberEmail: string;
+    ownerNotice: string;
 }) {
     return {
         poster: row.poster,
@@ -336,5 +365,7 @@ function pickRules(row: {
         windowBefore: row.windowBefore,
         windowAfter: row.windowAfter,
         ended: pick(ENDED, row.ended),
+        memberEmail: pick(MEMBER_EMAIL, row.memberEmail),
+        ownerNotice: pick(OWNER_NOTICE, row.ownerNotice),
     };
 }

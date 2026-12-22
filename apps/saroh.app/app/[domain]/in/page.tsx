@@ -43,7 +43,8 @@ export default async function CheckInPage({
     const look = lookOf(site?.snapshot.site.look);
 
     if (!keys.k && !keys.t) {
-        return <CheckInMessage kind="old" business={business} />;
+        // Opened with no key (typed or bookmarked): not an old poster.
+        return <CheckInMessage kind="none" business={business} />;
     }
     const preview = await readScanPreview(keys);
     if (preview === "failed") {

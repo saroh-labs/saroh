@@ -13,6 +13,7 @@ import { useBatches } from "@/lib/batches/use-batches";
 import { daysText, fillText, timeText } from "@/lib/batches/words";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 
 import { BatchSheet } from "./batch-sheet";
 import { BatchesFrame } from "./batches-frame";
@@ -92,13 +93,10 @@ export function BatchesScreen() {
     return frame(
         <div className="min-w-0 space-y-4">
             {canEdit ? null : (
-                <p
-                    data-ph-unmask=""
-                    className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm"
-                >
-                    Only the owner or an admin can make or change batches. You
-                    can see who joined.
-                </p>
+                <ReadOnlyNote
+                    why="Only the owner or an admin can make or change batches. You can see who joined."
+                    ask="to make or change one."
+                />
             )}
             {s && canEdit ? (
                 <Notice
