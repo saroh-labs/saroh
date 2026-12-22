@@ -7,6 +7,7 @@ import { useState } from "react";
 import { clockParts, timeWords } from "../lib/clock";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { qrPath } from "../pay-instructions/model";
+import { SiteLogoMark } from "../site-chrome";
 import type {
     CheckInResult,
     ScanAnswer,
@@ -584,15 +585,7 @@ export function CheckInBar({
     return (
         <header className="bg-site-bg border-site-border text-site-fg border-b">
             <div className="mx-auto flex min-h-14 w-full max-w-[960px] items-center gap-3 px-5">
-                {mark ? (
-                    <img
-                        src={mark}
-                        alt=""
-                        width={32}
-                        height={32}
-                        className="h-8 w-auto max-w-[7.5rem] shrink-0 rounded-[min(var(--site-radius),8px)] object-contain"
-                    />
-                ) : null}
+                {mark ? <SiteLogoMark src={mark} /> : null}
                 <span className="font-site-heading min-w-0 flex-1 truncate text-lg font-bold uppercase tracking-[-0.01em]">
                     {name}
                 </span>
