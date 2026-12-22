@@ -56,12 +56,30 @@ export interface CheckInSettingsView extends CheckInRules {
     canEdit: boolean;
 }
 
+/** The business's site look, for the poster and the scan page (DEC-313). */
+export interface PosterBrand {
+    /** The site's `--site-*` custom properties. */
+    variables: Record<string, string>;
+    /** The site's look (DEC-172); null is Classic. */
+    look: string | null;
+    logoUrl: string | null;
+    /** The home page hero's photo, for the poster's photo strip. */
+    photoUrl: string | null;
+}
+
 /** The settings screen's read: the settings and where the poster points. */
 export interface CheckInSettingsRead {
     settings: CheckInSettingsView;
     /** The site's address (`https://ironworks.saroh.app`), or null with no site. */
     origin: string | null;
     business: string;
+    /** The site's look; null with no site, or none this person can read. */
+    brand?: PosterBrand | null;
+    /**
+     * Whether the site is live: the poster's page is on it, so an
+     * unpublished site's poster finds nothing. Null when not known.
+     */
+    siteLive?: boolean | null;
 }
 
 export type Standing =

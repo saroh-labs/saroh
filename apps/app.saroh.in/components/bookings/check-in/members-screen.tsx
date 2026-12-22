@@ -8,14 +8,17 @@ import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
 import { copyText } from "@saroh/ui/copy-button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Input } from "@saroh/ui/input";
+import { IntentLink } from "@saroh/ui/intent-link";
 import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
+import { Notice } from "@saroh/ui/notice";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { useSiteFaces } from "@/components/sites/looks/site-faces";
 import { failed } from "@/lib/api/run-action";
 import type { CheckInLook, CheckInRules } from "@/lib/check-in/types";
 import {
@@ -77,9 +80,13 @@ export function CheckInMembersScreen() {
     const renew = useNewPoster();
     const [renewing, setRenewing] = useState(false);
     const [tab, setTab] = useState<"poster" | "scan">("poster");
-    const [look, setLook] = useState<CheckInLook | null>(null);
-    const ids = useId();
     const data = query.data;
+    // From the read when it is already there, so nothing flashes.
+    const [look, setLook] = useState<CheckInLook | null>(
+        data?.settings.look ?? null,
+    );
+    const ids = useId();
+    const faces = useSiteFaces();
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         if (data) setLook(data.settings.look);
@@ -114,6 +121,7 @@ export function CheckInMembersScreen() {
         );
     }
     const { settings, origin, business } = data;
+    const brand = data.brand ?? null;
     const canEdit = settings.canEdit;
     const kiosk = look.poster.style === "kiosk";
     const link = origin ? scanLink(origin, settings.posterKey) : null;
@@ -372,6 +380,21 @@ export function CheckInMembersScreen() {
                                     `Name ${look.poster.showLogo ? "hidden" : "shown"}.`,
                                 ),
                             )}
+                            {look.poster.style === "brand" && brand?.photoUrl
+                                ? sw(
+                                      look.poster.showPhoto,
+                                      "Photo",
+                                      "The top photo from your website",
+                                      () =>
+                                          poster(
+                                              {
+                                                  showPhoto:
+                                                      !look.poster.showPhoto,
+                                              },
+                                              `Photo ${look.poster.showPhoto ? "hidden" : "shown"}.`,
+                                          ),
+                                  )
+                                : null}
                             {sw(
                                 look.poster.showAddress,
                                 "Web address",
@@ -535,6 +558,8 @@ export function CheckInMembersScreen() {
                     business={business}
                     link={link}
                     origin={origin}
+                    brand={brand}
+                    faces={faces}
                     className={
                         look.poster.size === "A5" && !kiosk
                             ? "mx-auto max-w-[75%]"
@@ -648,13 +673,36 @@ export function CheckInMembersScreen() {
                     what to do next, whatever you pick here.
                 </p>
             </div>
-            <ScanPagePreview page={look.scanPage} business={business} />
+            <ScanPagePreview
+                page={look.scanPage}
+                business={business}
+                brand={brand}
+            />
         </div>
     );
 
     return frame(
         <div className="min-w-0 space-y-5">
-            {canEdit ? null : <ReadOnlyLine />}
+            {/* One message at a time: a poster that leads nowhere comes first. */}
+            {data.siteLive === false ? (
+                <Notice
+                    tone="warning"
+                    data-ph-unmask=""
+                    data-site-unpublished=""
+                    action={
+                        <Button asChild variant="outline" size="sm">
+                            <IntentLink href="/sites">
+                                Publish your website
+                            </IntentLink>
+                        </Button>
+                    }
+                >
+                    Your website isn’t published yet, so the poster’s link finds
+                    no page. Publish it for the poster to work.
+                </Notice>
+            ) : canEdit ? null : (
+                <ReadOnlyLine />
+            )}
             <Segmented
                 label="What members see"
                 value={tab}

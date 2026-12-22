@@ -157,6 +157,7 @@ describe("the list", () => {
         expect(keys).toEqual([
             "SIGN_IN_CODE",
             "BOOKING",
+            "CHECK_IN",
             "COURSE",
             "INVOICE",
             "RENEWAL_INVOICE",

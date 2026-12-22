@@ -119,10 +119,16 @@ export function CheckInSettingsScreen() {
         });
     }
 
-    const row = (key: ChoiceKey, openable = true) => {
+    const row = (key: ChoiceKey) => {
         const rec = isRecommended(key, rules);
-        const body = (
-            <>
+        return (
+            <button
+                key={key}
+                type="button"
+                onClick={() => setSheet(key)}
+                aria-label={`${CHOICES[key].title}: ${valueOf(key, rules)}. Open`}
+                className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
                 <span className="min-w-0 flex-1">
                     <span className="block font-medium">
                         {CHOICES[key].title}
@@ -134,28 +140,8 @@ export function CheckInSettingsScreen() {
                 <Badge variant={rec ? "success" : "neutral"} size="sm">
                     {rec ? "Recommended" : "Changed"}
                 </Badge>
-                {openable ? (
-                    <ChevronRight aria-hidden className="size-4 shrink-0" />
-                ) : null}
-            </>
-        );
-        return openable ? (
-            <button
-                key={key}
-                type="button"
-                onClick={() => setSheet(key)}
-                aria-label={`${CHOICES[key].title}: ${valueOf(key, rules)}. Open`}
-                className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-                {body}
+                <ChevronRight aria-hidden className="size-4 shrink-0" />
             </button>
-        ) : (
-            <div
-                key={key}
-                className="flex min-h-16 items-center gap-3 px-4 py-3"
-            >
-                {body}
-            </div>
         );
     };
 
@@ -241,8 +227,8 @@ export function CheckInSettingsScreen() {
                         Messages and ended memberships
                     </h2>
                     <div className="divide-y divide-border rounded-xl border border-border bg-card">
-                        {row("memberEmail", false)}
-                        {row("ownerNotice", false)}
+                        {row("memberEmail")}
+                        {row("ownerNotice")}
                         {row("ended")}
                     </div>
                 </section>

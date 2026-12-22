@@ -34,4 +34,20 @@ describe("check-in settings words (DEC-313)", () => {
             change: { byHand: true, whoMarks: "STAFF" },
         });
     });
+
+    it("offers the board's choices for the member's email and the owner's notice", () => {
+        expect(
+            valueOf("memberEmail", {
+                ...RECOMMENDED_RULES,
+                memberEmail: "WRONG",
+            }),
+        ).toBe("Only when something is wrong");
+        expect(
+            valueOf("ownerNotice", {
+                ...RECOMMENDED_RULES,
+                ownerNotice: "DAILY",
+            }),
+        ).toBe("One email each evening");
+        expect(valueOf("ownerNotice", RECOMMENDED_RULES)).toBe("In the app");
+    });
 });

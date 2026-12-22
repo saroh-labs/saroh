@@ -113,7 +113,17 @@ export const CHOICES: Record<ChoiceKey, ChoiceSheet> = {
             {
                 value: "NONE",
                 title: "No email",
-                note: "The scan page is the confirmation. Visits show on their customer page.",
+                note: "The scan page is the confirmation. Visits show under “Your visits” in their account.",
+            },
+            {
+                value: "WRONG",
+                title: "Only when something is wrong",
+                note: "For example, when their membership has ended.",
+            },
+            {
+                value: "EVERY",
+                title: "After every check-in",
+                note: "One email for each visit.",
             },
         ],
     },
@@ -125,7 +135,17 @@ export const CHOICES: Record<ChoiceKey, ChoiceSheet> = {
             {
                 value: "APP",
                 title: "In the app",
-                note: "A notice on Today, with what to do next.",
+                note: "A notice on Today, then it waits in Needs attention on Home.",
+            },
+            {
+                value: "DAILY",
+                title: "One email each evening",
+                note: "A list of everyone who checked in that day with an ended membership.",
+            },
+            {
+                value: "EACH",
+                title: "An email each time",
+                note: "One email for each check-in.",
             },
         ],
     },

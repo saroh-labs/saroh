@@ -20,6 +20,14 @@ vi.mock("@/lib/modules/use-modules", () => ({
     useModulesScreen: () => ({ data: { modules: emails ? [emails] : [] } }),
 }));
 vi.mock("@/lib/bookings-reminders/actions", () => ({ saveReminders: vi.fn() }));
+// The read-only line's owner name (`ReadOnlyNote`).
+vi.mock("@tanstack/react-query", async (actual) => ({
+    ...(await actual<typeof import("@tanstack/react-query")>()),
+    useQuery: () => ({ data: { firstName: "Vikram" } }),
+}));
+vi.mock("@/lib/emails/use-emails", () => ({
+    useEmailDetail: () => ({ data: undefined }),
+}));
 
 const SETTINGS = {
     links: "LINK" as const,
@@ -79,8 +87,9 @@ describe("Bookings › Reminders (DEC-314)", () => {
         view = make({ canChange: false });
         const html = renderToStaticMarkup(<RemindersScreen />);
         expect(html).toContain(
-            "Only the owner and admins change these, because they change what every member sees.",
+            "Only the owner and admins change these, because they change what every member sees. Ask Vikram to change one.",
         );
+        expect(html).toContain('data-read-only=""');
         expect(html).toContain("disabled");
     });
 

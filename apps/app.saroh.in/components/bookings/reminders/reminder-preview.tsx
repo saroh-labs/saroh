@@ -3,7 +3,13 @@
 import { Segmented } from "@saroh/ui/segmented";
 import { useState } from "react";
 
+import { EmailPeek } from "@/components/emails/email-frame-preview";
+import {
+    REMINDER_EMAIL,
+    reminderEmailPreview,
+} from "@/lib/bookings-reminders/email-preview";
 import type { ReminderSettingsView } from "@/lib/bookings-reminders/queries";
+import { useEmailDetail } from "@/lib/emails/use-emails";
 
 import { hourWords } from "./reminder-words";
 
@@ -20,6 +26,11 @@ const AT = "6:30 am";
 export function ReminderPreview({ view }: { view: ReminderSettingsView }) {
     const [pv, setPv] = useState<"email" | "whatsapp">("email");
     const s = view.settings;
+    // The real email in the business's look (DEC-309), while Emails reads.
+    const email = reminderEmailPreview(
+        useEmailDetail(REMINDER_EMAIL).data,
+        view,
+    );
     const business = view.preview.business || "Your business";
     const coach =
         s.showCoach && view.preview.coach ? ` with ${view.preview.coach}` : "";
@@ -75,6 +86,17 @@ export function ReminderPreview({ view }: { view: ReminderSettingsView }) {
                         The day-before reminder goes on WhatsApp only. Choose
                         Email or Both to send it here too.
                     </p>
+                ) : email ? (
+                    <div className="flex flex-col gap-2" data-ph-mask="">
+                        <p className="text-xs text-muted-foreground">
+                            Subject: {email.subject}
+                        </p>
+                        <EmailPeek
+                            html={email.html}
+                            title="The day-before reminder"
+                            className="h-96"
+                        />
+                    </div>
                 ) : (
                     <div
                         className="flex flex-col gap-2 rounded-md border border-border bg-background p-3 text-sm"

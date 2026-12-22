@@ -2,6 +2,7 @@ import { PageHeader } from "@saroh/ui/page-header";
 import { TabStrip } from "@saroh/ui/tabs";
 
 import { BookingTabs } from "@/components/bookings/booking-tabs";
+import { DESK_ONLY, PhoneBack } from "@/components/bookings/phone-back";
 
 /**
  * Bookings › Batches' frame (FD-VG6-3B, FD-VG6-4): Bookings' setup tabs,
@@ -20,7 +21,12 @@ export function BatchesFrame({
 }) {
     return (
         <div className="min-w-0 space-y-5">
-            <BookingTabs open="batches" />
+            {tab === "settings" ? (
+                <PhoneBack href="/bookings/batches" label="Batches" />
+            ) : null}
+            <div className={tab === "settings" ? DESK_ONLY : undefined}>
+                <BookingTabs open="batches" />
+            </div>
             <PageHeader
                 holdsData={false}
                 breadcrumb={["Bookings"]}
@@ -29,6 +35,7 @@ export function BatchesFrame({
                 actions={actions}
             />
             <TabStrip
+                className={tab === "settings" ? DESK_ONLY : undefined}
                 label="Batches"
                 value={tab}
                 tabs={[

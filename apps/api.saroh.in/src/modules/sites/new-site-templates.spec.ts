@@ -12,7 +12,12 @@ import { getTemplate } from "@saroh/templates";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import type { SitePreviewLinksService } from "./site-preview-links.service";
-import { assertOfferedForNewSites, KIND_TEMPLATE } from "./site-template";
+import {
+    assertOfferedForNewSites,
+    KIND_TEMPLATE,
+    kindTemplate,
+    startTemplateId,
+} from "./site-template";
 import { SitesController } from "./sites.controller";
 import type { SitesService } from "./sites.service";
 import { StarterContentController } from "./starter-content.controller";
@@ -44,6 +49,20 @@ describe("new sites start from Complete only (DEC-295)", () => {
             "complete",
             "complete",
         ]);
+    });
+
+    it("starts a gym's new site from Ironworks, and a gallery pick still wins (DEC-311)", () => {
+        expect(startTemplateId("BUSINESS", "gym")).toBe("ironworks");
+        expect(kindTemplate("BUSINESS", "gym")).toEqual({
+            id: "ironworks",
+            name: "Ironworks",
+        });
+        expect(startTemplateId("BUSINESS", "salon")).toBe("complete");
+        expect(startTemplateId("SOLO", null)).toBe("complete");
+        expect(startTemplateId("BUSINESS", "gym", "ring")).toBe("ring");
+        // A pick no longer offered falls back to the trade's start.
+        expect(startTemplateId("BUSINESS", "gym", "bakery")).toBe("ironworks");
+        expect(startTemplateId("BUSINESS", "gym", "nope")).toBe("ironworks");
     });
 
     it("refuses a new site from a hidden template, and lets Complete through", async () => {
