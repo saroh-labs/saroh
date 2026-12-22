@@ -25,8 +25,7 @@ export function heroPhotoOf(
  */
 export async function readPosterBrand(): Promise<PosterBrand | null> {
     try {
-        const sites = await listSites();
-        const first = sites[0];
+        const first = (await listSites()).at(0);
         if (!first) return null;
         const site = await getSite(first.id);
         if (!site) return null;

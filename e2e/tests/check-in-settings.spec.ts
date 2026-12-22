@@ -39,10 +39,10 @@ test.describe("Check-in", () => {
     test("a Member reads it, and can't change it", async ({ page }) => {
         await openNorthwindAs(page, "northwindMember");
         await page.goto("/bookings/check-in");
+        // The owner by name, as the boards say it (FD-VG2-5-Dark).
         await expect(
             page.getByText(
-                "Only the owner or an admin can change check-in settings.",
-                { exact: false },
+                /Only the owner or an admin can change check-in settings\. Ask \S+ if something should change\./,
             ),
         ).toBeVisible();
         await expect(

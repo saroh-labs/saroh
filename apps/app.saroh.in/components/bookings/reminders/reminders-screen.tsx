@@ -15,6 +15,7 @@ import { showError, showUndo } from "@saroh/ui/toast";
 import { useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 import { runAction } from "@/lib/api/run-action";
 import { saveReminders } from "@/lib/bookings-reminders/actions";
 import type {
@@ -121,10 +122,10 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
     const settings = (
         <div className="flex min-w-0 flex-col gap-4">
             {!view.canChange ? (
-                <Notice tone="neutral" data-ph-unmask="">
-                    Only the owner and admins change these, because they change
-                    what every member sees.
-                </Notice>
+                <ReadOnlyNote
+                    why="Only the owner and admins change these, because they change what every member sees."
+                    ask="to change one."
+                />
             ) : null}
 
             <Group n={1} title="Move and cancel from a reminder">

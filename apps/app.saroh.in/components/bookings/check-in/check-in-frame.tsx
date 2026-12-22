@@ -2,6 +2,7 @@ import { PageHeader } from "@saroh/ui/page-header";
 import { TabStrip } from "@saroh/ui/tabs";
 
 import { BookingTabs } from "@/components/bookings/booking-tabs";
+import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 
 /**
  * Bookings › Check-in's frame (FD-VG2-5-Settings): Bookings' setup tabs,
@@ -49,12 +50,6 @@ export function CheckInFrame({
 /** The one line Staff read at the top: why the controls are dimmed. */
 export function ReadOnlyLine() {
     return (
-        <p
-            data-ph-unmask=""
-            className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm"
-        >
-            Only the owner or an admin can change check-in settings. Ask them if
-            something should change.
-        </p>
+        <ReadOnlyNote why="Only the owner or an admin can change check-in settings." />
     );
 }
