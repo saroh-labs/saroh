@@ -9,7 +9,11 @@
                 "$TURBO_DEFAULT$",
                 "!**/*.test.{ts,tsx}",
                 "$TURBO_ROOT$/packages/ui/src/**",
-                "$TURBO_ROOT$/tooling/tailwind-config/**"
+                "$TURBO_ROOT$/tooling/tailwind-config/**",
+                // Without .git (the API's Docker build) turbo walks these
+                // itself, and pnpm's node_modules links are folders.
+                "!$TURBO_ROOT$/packages/ui/node_modules/**",
+                "!$TURBO_ROOT$/tooling/tailwind-config/node_modules/**"
             ],
             "outputs": ["dist/**"]
         }
