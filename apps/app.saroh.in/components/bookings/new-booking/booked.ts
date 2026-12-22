@@ -1,5 +1,5 @@
 import type { PayLinkResult } from "@/components/bookings/booking-page/pay-link-panel";
-import { formatTimeRange } from "@/lib/format/datetime";
+import { formatMonth, formatTimeRange } from "@/lib/format/datetime";
 import { firstName } from "@/lib/names";
 import { methodLabel } from "@/lib/payments/method-words";
 import type { PaidBy, PayChoice } from "@/lib/services/booking-pay";
@@ -132,17 +132,12 @@ export function classMonthWords(
     zone: string,
     now: number,
 ): string {
-    const at = Date.parse(startAt);
-    if (Number.isNaN(at)) return "this month";
-    const month = (ms: number, year: boolean) =>
-        new Intl.DateTimeFormat("en-GB", {
-            timeZone: zone,
-            month: "long",
-            ...(year ? { year: "numeric" } : {}),
-        }).format(ms);
-    return month(at, true) === month(now, true)
+    if (Number.isNaN(Date.parse(startAt))) return "this month";
+    const month = (at: string | number) =>
+        formatMonth(at, zone, { year: "always" });
+    return month(startAt) === month(now)
         ? "this month"
-        : `in ${month(at, false)}`;
+        : `in ${formatMonth(startAt, zone, { year: "never" })}`;
 }
 
 /**
