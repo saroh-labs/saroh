@@ -39,7 +39,7 @@ test.describe("new order and new booking from the person", () => {
         await expect(
             page.getByRole("heading", { level: 1, name: "Priya Raman" }),
         ).toBeVisible();
-        // On a phone the header's buttons wrap; nothing scrolls sideways.
+        // On a phone the actions are a row of tiles; nothing scrolls sideways.
         expect(
             await page.evaluate(
                 () => document.documentElement.scrollWidth <= window.innerWidth,

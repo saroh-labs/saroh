@@ -25,10 +25,11 @@ async function signIn(page: Page, org: string, who: Role = "owner") {
     await page.goto(`/open/${org}`);
 }
 
-const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+// DEC-316: the old tabs are filter chips over one feed (a radio group).
+const chip = (page: Page, name: RegExp) => page.getByRole("radio", { name });
 
 test.describe("the person page", () => {
-    test("their leads and enquiries are tabs on their one page", async ({
+    test("their leads and enquiries are chips on their one page", async ({
         page,
     }, testInfo) => {
         await signIn(page, NORTHWIND);
@@ -52,8 +53,8 @@ test.describe("the person page", () => {
         await expect(
             page.getByRole("heading", { level: 1, name: who.name }),
         ).toBeVisible();
-        await expect(tab(page, /^Leads/)).toHaveAttribute(
-            "aria-selected",
+        await expect(chip(page, /^Leads/)).toHaveAttribute(
+            "aria-checked",
             "true",
         );
         await expect(page.getByRole("link", { name: title })).toBeVisible();
@@ -65,13 +66,22 @@ test.describe("the person page", () => {
                 .getByRole("link", { name: "Contacts" }),
         ).toBeVisible();
 
-        // Enquiries: none yet, said in words rather than left blank.
-        await tab(page, /^Enquiries/).click();
-        await expect(page).toHaveURL(/tab=enq/);
+        // Enquiries: no chip while she has none; its old link still says
+        // so in words rather than left blank.
+        await expect(chip(page, /^Enquiries/)).toHaveCount(0);
+        await page.goto(`/contacts/${who.id}?tab=enq`);
+        await expect(chip(page, /^Enquiries/)).toHaveAttribute(
+            "aria-checked",
+            "true",
+        );
         await expect(page.getByText("No enquiries yet")).toBeVisible();
 
-        // Notes are still here, from Customer Detail.
-        await expect(tab(page, /^Notes/)).toBeVisible();
+        // All goes back to the one feed, with its note box.
+        await chip(page, /^All/).click();
+        await expect(page).not.toHaveURL(/tab=/);
+        await expect(
+            page.getByRole("textbox", { name: "Add a note for the team" }),
+        ).toBeVisible();
     });
 
     test("what the contact page kept sits under More, Details", async ({
@@ -118,7 +128,7 @@ test.describe("the person page", () => {
         await page.goto(`/leads/${lead.id}`);
         await page.getByRole("link", { name: who.name }).first().click();
         await expect(page).toHaveURL(new RegExp(`/contacts/${who.id}$`));
-        await expect(tab(page, /^Leads/)).toBeVisible();
+        await expect(chip(page, /^Leads/)).toBeVisible();
     });
 
     test("the delete confirm says what deleting them ends", async ({
@@ -161,7 +171,7 @@ test.describe("the person page", () => {
         ).toBeVisible();
     });
 
-    test("Record payment on an unpaid invoice, from their Invoices tab", async ({
+    test("Record payment on an unpaid invoice, from their invoices' list", async ({
         page,
     }, testInfo) => {
         await signIn(page, NORTHWIND);
@@ -182,8 +192,10 @@ test.describe("the person page", () => {
         });
         await nw.post(`/invoices/${made.id}/issue`);
 
+        // The old ?tab=inv link opens their invoices in a side sheet.
         await page.goto(`/contacts/${who.id}?tab=inv`);
-        await page.getByRole("button", { name: "Record payment" }).click();
+        const list = page.getByRole("dialog", { name: "Invoices" });
+        await list.getByRole("button", { name: "Record payment" }).click();
         const dialog = page.getByRole("dialog", { name: "Record payment" });
         await expect(dialog).toContainText(who.name);
         await dialog.getByRole("radio", { name: "Cash" }).click();
@@ -197,10 +209,8 @@ test.describe("the person page", () => {
                 { timeout: 15_000 },
             )
             .toBe("PAID");
-        // The tab refreshes: the row reads Paid and offers nothing more.
-        await expect(
-            page.getByRole("tabpanel").getByText("Paid", { exact: true }),
-        ).toBeVisible();
+        // The list refreshes: the row reads Paid and offers nothing more.
+        await expect(list.getByText("Paid", { exact: true })).toBeVisible();
         await expect(
             page.getByRole("button", { name: "Record payment" }),
         ).toHaveCount(0);
@@ -208,15 +218,15 @@ test.describe("the person page", () => {
 });
 
 test.describe("the person page, as a Member", () => {
-    test("no leads to read: no Leads or Enquiries tab", async ({ page }) => {
+    test("no leads to read: no Leads or Enquiries chip", async ({ page }) => {
         await signIn(page, RYE, "member");
         await page.goto(`/contacts/${PRIYA}`);
         await expect(
             page.getByRole("heading", { name: "Priya Raman" }),
         ).toBeVisible();
-        await expect(tab(page, /^Notes/)).toBeVisible();
+        await expect(chip(page, /^All/)).toBeVisible();
         for (const name of [/^Leads/, /^Enquiries/])
-            await expect(tab(page, name)).toHaveCount(0);
+            await expect(chip(page, name)).toHaveCount(0);
         await expect(page.getByRole("main")).not.toContainText("₹");
         // No invoices to read, so nothing to mark paid (DEC-098).
         await page.goto(`/contacts/${PRIYA}?tab=inv`);

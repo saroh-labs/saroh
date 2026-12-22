@@ -11,6 +11,16 @@ import { Skeleton } from "@saroh/ui/skeleton";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { Tip } from "@saroh/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
+import type { LucideIcon } from "lucide-react";
+import {
+    Banknote,
+    CalendarDays,
+    Check,
+    MessageCircle,
+    Plus,
+    ShoppingBag,
+    StickyNote,
+} from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useState } from "react";
 
@@ -26,8 +36,15 @@ import type {
     DetailPack,
     DetailSubscription,
 } from "@/lib/customer-workspace/detail";
+import type { ChipKey, SheetKey } from "@/lib/customer-workspace/person-chips";
+import {
+    PANEL_CHIPS,
+    SEE_ALL,
+    chipsFor,
+} from "@/lib/customer-workspace/person-chips";
 import type { VisitsRead } from "@/lib/customer-workspace/person-strip";
 import { stripFor, stripMissing } from "@/lib/customer-workspace/person-strip";
+import type { Tab } from "@/lib/customer-workspace/view";
 import { isPayable } from "@/lib/customer-workspace/view";
 import { customerTimelineRead } from "@/lib/customers/queries";
 import { useCustomerSave } from "@/lib/customers/use-customers";
@@ -44,6 +61,7 @@ import {
 import { pauseOptions } from "@/lib/subscriptions/pause";
 import type { RenewQuote } from "@/lib/subscriptions/service";
 
+import { Chips } from "./header";
 import { PersonFeed } from "./person-feed";
 
 /** Staff's one line on each money action (VG9-3 Checks). */
@@ -51,6 +69,9 @@ export const PAY_OFF = "Only an owner or admin can take payments.";
 export const SUB_OFF = "Only an owner or admin can renew or pause.";
 
 const CARD = "rounded-xl border border-border bg-card px-4 py-3.5";
+
+const isPanelChip = (c: ChipKey): c is (typeof PANEL_CHIPS)[number] =>
+    (PANEL_CHIPS as readonly string[]).includes(c);
 
 export interface PersonActs {
     /** Book for them: New booking with them chosen; null when not offered. */
@@ -63,8 +84,10 @@ export interface PersonActs {
     canSubs: boolean;
     /** Check-in is on and the viewer marks people present. */
     canCheckIn: boolean;
-    /** Message: the thread is there for them. */
+    /** Message: the thread is there for them; opens it in a side sheet. */
     onMessage: (() => void) | null;
+    /** Their unread messages, on Message. */
+    unread: number;
     /** Sell a membership, where they have none (the page's Subscribe). */
     sellMembership: ReactNode;
     /** Sell a pack (C7), where they may. */
@@ -72,10 +95,12 @@ export interface PersonActs {
 }
 
 /**
- * The four equal actions under the header (FD-VG9-1A-Header): a business
- * that books gets Check in, Book, Take payment, Message; one that only
- * sells gets New order, Take payment, Message, Add note. One a role can't
- * use stays, greyed, with the reason (whoCanChange).
+ * The page's actions (FD-VG9-1A-Header), top right on the desk: a business
+ * that books gets Check in (filled, the primary), Book, Take payment,
+ * Message; one that only sells gets New order (filled), Take payment,
+ * Message, Add note. A business that books and sells keeps New order, as a
+ * secondary beside Book. On a phone they are a row of equal tiles, icon
+ * over the word. One a role can't use stays, greyed, with the reason.
  */
 export function PersonActions({
     d,
@@ -92,10 +117,7 @@ export function PersonActions({
     const [paying, setPaying] = useState(false);
     if (removed) {
         return (
-            <p
-                data-ph-unmask=""
-                className="mb-3 text-[13px] text-muted-foreground"
-            >
+            <p data-ph-unmask="" className="text-[13px] text-muted-foreground">
                 Actions are hidden until they are restored.
             </p>
         );
@@ -106,6 +128,7 @@ export function PersonActions({
         <Action
             key="pay"
             label="Take payment"
+            icon={Banknote}
             off={!acts.canPay ? PAY_OFF : null}
             onClick={() => setPaying(true)}
         />
@@ -114,6 +137,8 @@ export function PersonActions({
         <Action
             key="msg"
             label="Message"
+            icon={MessageCircle}
+            count={acts.unread}
             off={acts.onMessage ? null : "They have no messages to open yet."}
             onClick={() => acts.onMessage?.()}
         />
@@ -123,6 +148,8 @@ export function PersonActions({
               <Action
                   key="in"
                   label="Check in"
+                  icon={Check}
+                  primary
                   off={
                       acts.canCheckIn
                           ? null
@@ -130,13 +157,19 @@ export function PersonActions({
                   }
                   onClick={() => setChecking(true)}
               />,
-              <Action key="book" label="Book" href={acts.bookHref} />,
+              <Action
+                  key="book"
+                  label="Book"
+                  icon={CalendarDays}
+                  href={acts.bookHref}
+              />,
               // A business that books and sells keeps New order (no capability lost).
               ...(acts.orderHref
                   ? [
                         <Action
                             key="order"
                             label="New order"
+                            icon={ShoppingBag}
                             href={acts.orderHref}
                         />,
                     ]
@@ -145,19 +178,26 @@ export function PersonActions({
               message,
           ]
         : [
-              <Action key="order" label="New order" href={acts.orderHref} />,
+              <Action
+                  key="order"
+                  label="New order"
+                  icon={ShoppingBag}
+                  primary
+                  href={acts.orderHref}
+              />,
               take,
               message,
               <Action
                   key="note"
                   label="Add note"
+                  icon={StickyNote}
                   onClick={() => noteRef.current?.focus()}
               />,
           ];
     return (
         <>
             <div
-                className="mb-3 grid gap-2"
+                className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
                 style={{
                     gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
                 }}
@@ -185,21 +225,43 @@ export function PersonActions({
 
 function Action({
     label,
+    icon: Icon,
+    primary = false,
+    count = 0,
     href = null,
     off = null,
     onClick,
 }: {
     label: string;
+    icon: LucideIcon;
+    /** The filled one: Check in, or New order where nothing is booked. */
+    primary?: boolean;
+    /** Unread messages, on Message. */
+    count?: number;
     href?: string | null;
     off?: string | null;
     onClick?: () => void;
 }) {
+    // A tile on the phone (icon over the word), a button on the desk.
     const cls =
-        "h-16 w-full whitespace-normal px-1.5 text-[13px] leading-tight sm:h-9";
+        "relative h-16 w-full flex-col gap-1 whitespace-normal px-1 text-[12.5px] leading-tight sm:h-9 sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3 sm:text-[13px]";
+    const variant = primary ? "default" : "outline";
+    const inner = (
+        <>
+            <Icon aria-hidden className="size-4 shrink-0" />
+            {label}
+            {count ? (
+                <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                    {count}
+                    <span className="sr-only"> unread</span>
+                </span>
+            ) : null}
+        </>
+    );
     if (href && !off) {
         return (
-            <Button variant="outline" className={cls} asChild>
-                <IntentLink href={href}>{label}</IntentLink>
+            <Button variant={variant} className={cls} asChild>
+                <IntentLink href={href}>{inner}</IntentLink>
             </Button>
         );
     }
@@ -207,12 +269,12 @@ function Action({
     return (
         <Tip label={off ?? undefined}>
             <Button
-                variant="outline"
+                variant={variant}
                 className={cls}
                 disabled={disabled}
                 onClick={onClick}
             >
-                {label}
+                {inner}
             </Button>
         </Tip>
     );
@@ -301,9 +363,11 @@ function useStripVisits(d: CustomerDetail, on: boolean): VisitsRead {
 
 /**
  * The page's everything view (DEC-316): the strip, then on the desk the
- * timeline beside a side panel (Coming up, Unpaid, the membership, packs,
- * visits); on the phone the panel's glance rows and visits card first,
- * then the timeline with Coming up in it.
+ * chips and the one feed beside a side panel (Coming up, Unpaid, the
+ * membership, packs, visits); on the phone the panel's cards first, then
+ * the chips and the feed. A feed chip filters the feed and offers its full
+ * list ("See all"); Leads, Enquiries, Courses and Reviews show their own
+ * list in the feed's place.
  */
 export function PersonAll({
     d,
@@ -312,9 +376,13 @@ export function PersonAll({
     canWrite,
     removed,
     noteRef,
-    first,
     now,
     attention,
+    tabs,
+    chip,
+    onChip,
+    chipPanel,
+    onSeeAll,
 }: {
     d: CustomerDetail;
     acts: PersonActs;
@@ -323,24 +391,38 @@ export function PersonAll({
     canWrite: boolean;
     removed: boolean;
     noteRef: RefObject<HTMLTextAreaElement | null>;
-    first: string;
     now: Date;
     /** Needs attention's card, where it is read. */
     attention: ReactNode;
+    /** The lists this viewer has (the old tabs), for the chips. */
+    tabs: Tab[];
+    chip: ChipKey;
+    onChip: (key: ChipKey) => void;
+    /** The list a panel chip (Leads, Enquiries, Courses, Reviews) shows. */
+    chipPanel: ReactNode;
+    /** Open a kind's full list in a sheet. */
+    onSeeAll: (key: SheetKey) => void;
 }) {
+    const orgId = useOrgId();
+    const head = useQuery(
+        customerTimelineRead.options(orgId, { customerId: d.contact.id }),
+    );
+    const chips = chipsFor(head.data?.kinds ?? null, tabs, chip);
     const visits = useStripVisits(d, visitsOn);
     const tiles = stripFor(d, visits, now);
     const missing = visits === "loading" ? null : stripMissing(tiles);
     const panel = removed ? null : (
         <SidePanel d={d} acts={acts} visitsOn={visitsOn} now={now} />
     );
+    const kind = chip === "all" || isPanelChip(chip) ? null : chip;
+    const seeAll = kind ? (SEE_ALL[kind] ?? []) : [];
     return (
         <>
             <dl className="mb-1 grid grid-cols-3 gap-2">
                 {tiles.map((t) => (
                     <div
                         key={t.key}
-                        className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 motion-safe:duration-base motion-safe:animate-in motion-safe:fade-in"
+                        className="min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 motion-safe:duration-base motion-safe:animate-in motion-safe:fade-in sm:px-4 sm:py-3"
                     >
                         <dt
                             data-ph-unmask=""
@@ -348,7 +430,7 @@ export function PersonAll({
                         >
                             {t.label}
                         </dt>
-                        <dd className="mt-0.5 text-[14px] font-semibold [overflow-wrap:anywhere]">
+                        <dd className="mt-0.5 font-display text-[15px] font-semibold [overflow-wrap:anywhere] sm:text-[20px]">
                             {visits === "loading" && t.value === null ? (
                                 <Skeleton className="h-4 w-16" />
                             ) : (
@@ -373,8 +455,6 @@ export function PersonAll({
                 </p>
             ) : null}
             <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-                {/* Desk order: header, strip, panel, then the timeline, so
-                    what is owed is reached early. */}
                 <aside
                     aria-label="Coming up and money"
                     className="space-y-3 lg:order-2"
@@ -383,18 +463,52 @@ export function PersonAll({
                     {attention}
                 </aside>
                 <div className="min-w-0 lg:order-1">
-                    <PersonFeed
-                        contactId={d.contact.id}
-                        first={first}
-                        canWrite={canWrite && !removed}
-                        noteRef={noteRef}
-                        now={now}
-                    />
+                    <Chips chips={chips} value={chip} onChange={onChip} />
+                    {isPanelChip(chip) ? (
+                        chipPanel
+                    ) : (
+                        <PersonFeed
+                            // A chip's feed is its own: Show earlier starts over.
+                            key={chip}
+                            contactId={d.contact.id}
+                            canWrite={canWrite && !removed}
+                            noteRef={noteRef}
+                            now={now}
+                            kind={kind}
+                            seeAll={
+                                seeAll.length ? (
+                                    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
+                                        {seeAll.map((k) => (
+                                            <Button
+                                                key={k}
+                                                variant="link"
+                                                size="inline"
+                                                onClick={() => onSeeAll(k)}
+                                            >
+                                                {SEE_ALL_WORDS[k]}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                ) : null
+                            }
+                        />
+                    )}
                 </div>
             </div>
         </>
     );
 }
+
+/** The "See all" links' words: each opens the full list it names. */
+export const SEE_ALL_WORDS: Record<SheetKey, string> = {
+    bk: "See all bookings",
+    sub: "See all memberships",
+    pk: "See all packs",
+    ord: "See all orders",
+    inv: "See all invoices",
+    notes: "See all notes",
+    msg: "Messages",
+};
 
 function SidePanel({
     d,
@@ -429,8 +543,9 @@ function SidePanel({
                 <section aria-label="Coming up" className={CARD}>
                     <CardHead title="Coming up">
                         {acts.bookHref ? (
-                            <Button size="sm" variant="outline" asChild>
+                            <Button size="sm" variant="ghost" asChild>
                                 <IntentLink href={acts.bookHref}>
+                                    <Plus aria-hidden className="size-4" />
                                     Book
                                 </IntentLink>
                             </Button>
@@ -570,7 +685,10 @@ function UnpaidCard({
         );
     }
     return (
-        <section aria-label="Unpaid" className={CARD}>
+        <section
+            aria-label="Unpaid"
+            className="rounded-xl border border-warning bg-card px-4 py-3.5"
+        >
             {due.map((v) => (
                 <div key={v.id} className="mb-2 last:mb-0">
                     <CardHead title="Unpaid">
@@ -600,7 +718,7 @@ function UnpaidCard({
                                 disabled={busy}
                                 onClick={() => void link(v.id)}
                             >
-                                Send payment link
+                                Send pay link
                             </Button>
                         </div>
                     ) : (

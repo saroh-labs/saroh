@@ -10,13 +10,14 @@ import {
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import { PageHeader } from "@saroh/ui/page-header";
-import { Globe, MoreHorizontal, Phone } from "lucide-react";
+import { Globe, MoreHorizontal } from "lucide-react";
 
 import { StatusBadge } from "@/components/shared/lists/status-badge";
 import type { MoreItem } from "@/lib/customer-workspace/more-menu";
-import type { Tab, TabKey, Tag } from "@/lib/customer-workspace/view";
+import type { Chip, ChipKey } from "@/lib/customer-workspace/person-chips";
+import type { Tag } from "@/lib/customer-workspace/view";
 import { phoneLabel } from "@/lib/organizations/business-phone";
-import { TabStrip } from "@saroh/ui/tabs";
+import { Chip as UiChip } from "@saroh/ui/chip";
 import { Tip } from "@saroh/ui/tooltip";
 /** A menu row: the design's 8px by 10px, 7px corners. */
 const MENU_ITEM =
@@ -28,19 +29,20 @@ export const EDIT_OFF =
 export const MORE_OFF = "Merging and removing need permission from an owner.";
 
 /**
- * The person's page header. Where they sit ("Sell › Customers › Priya
- * Raman", or "Contacts › …" where nothing is sold), then who they are: initials, name and its word (Returning, Member), what the
- * team must know (Needs attention's tags), since when, and how to reach
- * them — then New order and New booking for them (#247), Edit details (`contact:write`) and ⋯ More actions (edit,
- * merge or remove, each on its own permission). A role that only reads is
- * told so.
+ * The person's page header (DEC-316, FD-VG9-1A-Header): where they sit
+ * ("Customers › Ananya Rao"), then who they are: initials, name, the badges
+ * by it ("Member · Monthly", "Since May") with Needs attention's tags, and
+ * how to reach them (a tap on the phone number calls). Top right, the
+ * page's actions (Check in first and filled) and ⋯ More, which holds
+ * Details, Edit details, merge and remove, each on its own permission. On
+ * a phone the actions are a row of tiles under the name and More sits on
+ * the crumbs' line. A role that only reads is told so.
  */
 export function Header({
     sells,
     name,
     initials,
-    tag,
-    since,
+    badges,
     email,
     phone,
     signsIn,
@@ -49,16 +51,15 @@ export function Header({
     canMore = canEdit,
     onEdit,
     menu,
-    starts = [],
+    actions = null,
     unnamed = false,
-    lead = null,
 }: {
     /** The crumbs say Sell › Customers; otherwise Contacts. */
     sells: boolean;
     name: string;
     initials: string;
-    tag: Tag | null;
-    since: string;
+    /** "Member · Monthly", "Paused", "Since May" (`headerBadges`). */
+    badges: Tag[];
     email: string;
     phone: string | null;
     /** "Signs in on your website as ‹email›" (A4); null when they don't. */
@@ -71,23 +72,61 @@ export function Header({
     onEdit: () => void;
     /** What More holds; empty hides it. */
     menu: MoreItem[];
-    /**
-     * New order, New booking (#247): each opens its flow with this person
-     * already chosen. Only the ones this role may use, with their module
-     * on, are passed; none draws nothing.
-     */
-    starts?: { label: string; href: string }[];
+    /** The page's actions (`PersonActions`), before More. */
+    actions?: React.ReactNode;
     /**
      * No name was given (DEC-276): the heading says "No name" in body
      * size, and the email under it says who, never a three-line address.
      */
     unnamed?: boolean;
-    /** The one line under the header: what they owe, open orders, last bought. */
-    lead?: React.ReactNode;
 }) {
     const title = unnamed ? "No name" : name;
+    const more = menu.length ? (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Tip label={canMore ? "More actions" : MORE_OFF}>
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="data-[state=open]:bg-accent"
+                        disabled={!canMore}
+                        aria-label="More actions"
+                    >
+                        <MoreHorizontal aria-hidden className="size-4" />
+                    </Button>
+                </Tip>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[220px] p-[5px]">
+                {menu.map((m) => (
+                    <MenuRow key={m.label} item={m} />
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    ) : null;
+    const reach = [
+        phone?.trim() ? (
+            <a
+                key="phone"
+                href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+                className="text-foreground/75 underline-offset-4 transition-colors duration-fast hover:underline"
+            >
+                {phoneLabel(phone)}
+            </a>
+        ) : null,
+        email ? (
+            // A long address wraps on a phone, whole, rather than pushing
+            // the page sideways.
+            <a
+                key="email"
+                href={`mailto:${email}`}
+                className="min-w-0 max-w-full text-foreground/75 underline-offset-4 transition-colors duration-fast [overflow-wrap:anywhere] hover:underline"
+            >
+                {email}
+            </a>
+        ) : null,
+    ].filter(Boolean);
     return (
-        <>
+        <div className="relative">
             <PageHeader
                 holdsData
                 className="mb-3.5"
@@ -122,7 +161,7 @@ export function Header({
                         {initials}
                     </div>
                 }
-                // A long name wraps, however unbroken, and the tags beside
+                // A long name wraps, however unbroken, and the badges beside
                 // it wrap under it — never off-screen.
                 title={
                     unnamed ? (
@@ -150,139 +189,78 @@ export function Header({
                     )
                 }
                 badge={
-                    tag || attention ? (
+                    badges.length || attention ? (
                         <>
-                            {tag ? (
-                                <span title={tag.title} className="inline-flex">
-                                    {/* Returning, New, Member: a word from
-                                        a closed set, never the person's. */}
+                            {badges.map((b) => (
+                                <span
+                                    key={b.label}
+                                    title={b.title}
+                                    className="inline-flex"
+                                >
+                                    {/* Member, Returning, Since May: words
+                                        from a closed set and a month. */}
                                     <StatusBadge
-                                        tone={tag.tone}
+                                        tone={b.tone}
                                         data-ph-unmask=""
                                     >
-                                        {tag.label}
+                                        {b.label}
                                     </StatusBadge>
                                 </span>
-                            ) : null}
+                            ))}
                             {attention}
                         </>
                     ) : undefined
                 }
                 description={
-                    <>
-                        <p className="text-[13px] text-muted-foreground">
-                            {since}
-                        </p>
-                        {/* Phone and email are part of the person: whoever
-                            reads the customer (`contact:read`) sees them
-                            (matrix §3). */}
-                        <div className="mt-[5px] flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px]">
-                            {email ? (
-                                // A long address wraps on a phone, whole,
-                                // rather than pushing the page sideways.
-                                <a
-                                    href={`mailto:${email}`}
-                                    className="min-w-0 max-w-full text-foreground underline decoration-border-strong underline-offset-4 transition-colors duration-fast [overflow-wrap:anywhere] hover:decoration-foreground active:text-muted-foreground"
-                                >
-                                    {email}
-                                </a>
-                            ) : (
-                                <span
-                                    data-ph-unmask=""
-                                    className="text-foreground/75"
-                                >
-                                    No email
-                                </span>
-                            )}
-                            <span className="text-foreground/75">
-                                {phone?.trim() ? phoneLabel(phone) : "No phone"}
+                    // Phone and email are part of the person: whoever reads
+                    // the customer (`contact:read`) sees them (matrix §3).
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px]">
+                        {reach.length ? (
+                            reach.flatMap((r, i) =>
+                                i
+                                    ? [
+                                          <span key={i} aria-hidden>
+                                              ·
+                                          </span>,
+                                          r,
+                                      ]
+                                    : [r],
+                            )
+                        ) : (
+                            <span
+                                data-ph-unmask=""
+                                className="text-foreground/75"
+                            >
+                                No phone or email
                             </span>
-                            {/* On the same line as how to reach them. The
-                                address is said once: when they sign in with
-                                the email already shown, only the fact is. */}
-                            {signsIn ? (
-                                <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                                    <Globe
-                                        aria-hidden
-                                        className="size-[13px] shrink-0"
-                                    />
-                                    {email && signsIn.endsWith(` as ${email}`)
-                                        ? signsIn.slice(
-                                              0,
-                                              -` as ${email}`.length,
-                                          )
-                                        : signsIn}
-                                </span>
-                            ) : null}
-                        </div>
-                    </>
+                        )}
+                        {/* The address is said once: when they sign in with
+                            the email already shown, only the fact is. */}
+                        {signsIn ? (
+                            <span className="ml-2 flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                                <Globe
+                                    aria-hidden
+                                    className="size-[13px] shrink-0"
+                                />
+                                {email && signsIn.endsWith(` as ${email}`)
+                                    ? signsIn.slice(0, -` as ${email}`.length)
+                                    : signsIn}
+                            </span>
+                        ) : null}
+                    </div>
                 }
-                // On a phone the group drops under the name and wraps a
-                // button to its own line, full size, rather than shrink.
                 actions={
                     <>
-                        {/* How to reach them first (DEC-276): a tap calls. */}
-                        {phone?.trim() ? (
-                            <Button variant="outline" asChild>
-                                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
-                                    <Phone
-                                        aria-hidden
-                                        className="mr-1.5 size-4"
-                                    />
-                                    Call
-                                </a>
-                            </Button>
-                        ) : null}
-                        {starts.map((s) => (
-                            <Button key={s.href} variant="outline" asChild>
-                                <IntentLink href={s.href}>{s.label}</IntentLink>
-                            </Button>
-                        ))}
-                        <Tip label={canEdit ? undefined : EDIT_OFF}>
-                            <Button
-                                variant="outline"
-                                disabled={!canEdit}
-                                onClick={onEdit}
-                            >
-                                Edit details
-                            </Button>
-                        </Tip>
-                        {menu.length ? (
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Tip
-                                        label={
-                                            canMore ? "More actions" : MORE_OFF
-                                        }
-                                    >
-                                        <Button
-                                            size="icon"
-                                            variant="outline"
-                                            className="data-[state=open]:border-border-strong data-[state=open]:bg-accent"
-                                            disabled={!canMore}
-                                            aria-label="More actions"
-                                        >
-                                            <MoreHorizontal
-                                                aria-hidden
-                                                className="size-4"
-                                            />
-                                        </Button>
-                                    </Tip>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent
-                                    align="end"
-                                    className="w-[220px] p-[5px]"
-                                >
-                                    {menu.map((m) => (
-                                        <MenuRow key={m.label} item={m} />
-                                    ))}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                        {actions}
+                        {more ? (
+                            // On a phone, on the crumbs' line (top right).
+                            <span className="absolute right-0 top-0 sm:static">
+                                {more}
+                            </span>
                         ) : null}
                     </>
                 }
             />
-            {lead}
             {!canEdit ? (
                 <p
                     data-ph-unmask=""
@@ -291,7 +269,7 @@ export function Header({
                     Your role can see this customer but not edit them.
                 </p>
             ) : null}
-        </>
+        </div>
     );
 }
 
@@ -325,32 +303,40 @@ function MenuRow({ item }: { item: MoreItem }) {
 }
 
 /**
- * The section tabs, by business kind, on the shared strip: one row that
- * scrolls sideways on a phone rather than wrapping (default 28, C14),
- * keeping the chosen tab in view. Each tab says how many rows sit behind it.
+ * The filter chips over the one feed (FD-VG9-2A-Feed): a radio group that
+ * scrolls sideways on a phone rather than wrapping. Each says how many rows
+ * sit behind it.
  */
-export function Tabs({
-    tabs,
+export function Chips({
+    chips,
     value,
     onChange,
 }: {
-    tabs: Tab[];
-    value: TabKey;
-    onChange: (key: TabKey) => void;
+    chips: Chip[];
+    value: ChipKey;
+    onChange: (key: ChipKey) => void;
 }) {
     return (
-        <TabStrip
-            label="Customer sections"
-            idPrefix="tab"
-            value={value}
-            onValueChange={onChange}
-            tabs={tabs.map((t) => ({
-                value: t.key,
-                label: t.label,
-                controls: `panel-${t.key}`,
-                // No count on Overview, or where the source failed.
-                count: t.count === null || t.count === 0 ? undefined : t.count,
-            }))}
-        />
+        <div
+            role="radiogroup"
+            aria-label="Show"
+            className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+        >
+            {chips.map((c) => (
+                <UiChip
+                    key={c.key}
+                    on={c.key === value}
+                    onClick={() => onChange(c.key)}
+                    data-ph-unmask=""
+                >
+                    {c.label}
+                    {c.count ? (
+                        <span className="font-normal opacity-75">
+                            {c.count}
+                        </span>
+                    ) : null}
+                </UiChip>
+            ))}
+        </div>
     );
 }

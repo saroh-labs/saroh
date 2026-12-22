@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@saroh/ui/button";
-import { FailedState } from "@saroh/ui/data-state";
+import { EmptyState, FailedState } from "@saroh/ui/data-state";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import { Notice } from "@saroh/ui/notice";
@@ -18,7 +18,7 @@ import {
     ShoppingBag,
     StickyNote,
 } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useState } from "react";
 
 import { StatusBadge } from "@/components/shared/lists/status-badge";
@@ -34,6 +34,7 @@ import type {
 import { byDay, failedLine } from "@/lib/customer-workspace/contact-timeline";
 import { customerTimelineRead } from "@/lib/customers/queries";
 import { useCustomerSave } from "@/lib/customers/use-customers";
+import { formatTime } from "@/lib/format/datetime";
 import { useOrgId } from "@/lib/query/org";
 
 const ICON: Record<TimelineKind, typeof CalendarDays> = {
@@ -79,16 +80,20 @@ const NOTE_MAX = 500;
  */
 export function PersonFeed({
     contactId,
-    first,
     canWrite,
     noteRef,
     now,
+    kind = null,
+    seeAll = null,
 }: {
     contactId: string;
-    first: string;
     canWrite: boolean;
     noteRef: RefObject<HTMLTextAreaElement | null>;
     now: Date;
+    /** A chip's kind: only its rows; null for All. */
+    kind?: TimelineKind | null;
+    /** The chip's "See all" links, over its rows. */
+    seeAll?: ReactNode;
 }) {
     const orgId = useOrgId();
     const [befores, setBefores] = useState<(string | undefined)[]>([undefined]);
@@ -97,6 +102,7 @@ export function PersonFeed({
             customerTimelineRead.options(orgId, {
                 customerId: contactId,
                 ...(before ? { before } : {}),
+                ...(kind ? { kinds: kind } : {}),
             }),
         ),
     });
@@ -121,13 +127,17 @@ export function PersonFeed({
         Array.from(new Set(pages.flatMap((p) => p.data?.failed ?? []))),
     );
     const next = last.data?.next ?? null;
-    const empty = rows.length === 0 && !head.comingUp?.length && !next;
+    const comingUp = (head.comingUp ?? []).filter(
+        (r) => !kind || r.kind === kind,
+    );
+    const empty = rows.length === 0 && !comingUp.length && !next;
 
     return (
         <div className="min-w-0">
             {canWrite ? (
                 <NoteBox contactId={contactId} noteRef={noteRef} />
             ) : null}
+            {seeAll}
             {failed ? (
                 <Notice
                     tone="neutral"
@@ -146,43 +156,39 @@ export function PersonFeed({
                 </Notice>
             ) : null}
             {empty ? (
-                <div
-                    data-ph-unmask=""
-                    className="rounded-xl border border-dashed border-border px-4 py-6 text-center"
-                >
-                    <p className="font-medium">Nothing here yet</p>
-                    <p className="mt-1 text-[13px] text-muted-foreground">
-                        Their bookings, visits, orders and payments show here as
-                        they happen.
-                    </p>
+                <EmptyState
+                    size="panel"
+                    title="Nothing here yet"
+                    description="Their bookings, visits, orders and payments show here as they happen."
+                />
+            ) : (
+                // One card: Coming up first, then a heading per day
+                // (FD-VG9-2A-Feed).
+                <div className="rounded-xl border border-border bg-card px-3.5 py-2 sm:px-4">
+                    {comingUp.length ? (
+                        <Day label="Coming up" lead>
+                            {byDay(comingUp, zone, now).map((g) => (
+                                <DayRows
+                                    key={g.key}
+                                    label={g.label}
+                                    rows={g.rows}
+                                    zone={zone}
+                                    upcoming
+                                />
+                            ))}
+                        </Day>
+                    ) : null}
+                    {byDay(rows, zone, now).map((g) => (
+                        <Day key={g.key} label={g.label}>
+                            <DayRows
+                                rows={g.rows}
+                                zone={zone}
+                                contactId={contactId}
+                            />
+                        </Day>
+                    ))}
                 </div>
-            ) : null}
-            {/* Kept on the phone feed, dropped from the desk's: the panel
-                there has it (FD-VG9-3A-Side). */}
-            {head.comingUp?.length ? (
-                <Day
-                    label="Coming up"
-                    count={head.comingUp.length}
-                    className="lg:hidden"
-                >
-                    {head.comingUp.map((r) => (
-                        <Row key={r.id} row={r} zone={zone} first={first} />
-                    ))}
-                </Day>
-            ) : null}
-            {byDay(rows, zone, now).map((g) => (
-                <Day key={g.key} label={g.label}>
-                    {g.rows.map((r) => (
-                        <Row
-                            key={r.id}
-                            row={r}
-                            zone={zone}
-                            first={first}
-                            contactId={contactId}
-                        />
-                    ))}
-                </Day>
-            ))}
+            )}
             {last.isPending ? <FeedSkeleton /> : null}
             {last.isError ? (
                 <FailedState
@@ -213,49 +219,104 @@ export function PersonFeed({
 
 function Day({
     label,
-    count,
-    className,
+    lead = false,
     children,
 }: {
     label: string;
-    count?: number;
-    className?: string;
+    /** Coming up: its day headings sit under it. */
+    lead?: boolean;
     children: React.ReactNode;
 }) {
     return (
-        <section aria-label={label} className={cn("mb-4", className)}>
+        <section aria-label={label} className="py-2">
             <h3
                 data-ph-unmask=""
-                className="mb-1.5 flex items-center gap-2 text-[12.5px] font-semibold text-muted-foreground"
+                className={cn(
+                    "flex items-center gap-3 text-[12.5px] font-semibold after:h-px after:flex-1 after:bg-border",
+                    lead ? "text-foreground" : "text-muted-foreground",
+                )}
             >
                 {label}
-                {count ? (
-                    <span className="rounded-full bg-muted px-1.5 text-[11px]">
-                        {count}
-                    </span>
-                ) : null}
             </h3>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-                {children}
-            </ul>
+            {children}
         </section>
     );
+}
+
+/** A day's rows; under Coming up, with the day as a small heading. */
+function DayRows({
+    label,
+    rows,
+    zone,
+    contactId,
+    upcoming = false,
+}: {
+    label?: string;
+    rows: TimelineRow[];
+    zone: string;
+    contactId?: string;
+    upcoming?: boolean;
+}) {
+    return (
+        <>
+            {label ? (
+                <p
+                    data-ph-unmask=""
+                    className="mt-2 text-[12.5px] font-semibold text-muted-foreground"
+                >
+                    {label}
+                </p>
+            ) : null}
+            <ul>
+                {rows.map((r) => (
+                    <Row
+                        key={r.id}
+                        row={r}
+                        zone={zone}
+                        contactId={contactId}
+                        upcoming={upcoming}
+                    />
+                ))}
+            </ul>
+        </>
+    );
+}
+
+/**
+ * The time column on the desk: an invoice coming up says Due, a renewal
+ * nothing; the rest their time, which then leaves the row's second line.
+ */
+function whenOf(row: TimelineRow, zone: string, upcoming: boolean) {
+    if (upcoming && row.ref.type === "invoice") return "Due";
+    if (upcoming && row.ref.type === "subscription") return "";
+    return formatTime(row.at, zone);
 }
 
 function Row({
     row,
     zone,
     contactId,
+    upcoming = false,
 }: {
     row: TimelineRow;
     zone: string;
-    first: string;
     contactId?: string;
+    upcoming?: boolean;
 }) {
     const Icon = row.ref.type === "invoice" ? CreditCard : ICON[row.kind];
     const href = hrefOf(row);
+    const when = whenOf(row, zone, upcoming);
+    const lead = `${when} · `;
+    const rest =
+        when && row.how.startsWith(lead) ? row.how.slice(lead.length) : null;
     const body = (
         <>
+            <span
+                data-ph-unmask=""
+                className="hidden w-[60px] shrink-0 pt-1.5 text-[12.5px] text-muted-foreground sm:block"
+            >
+                {when}
+            </span>
             <span
                 aria-hidden
                 className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted"
@@ -273,7 +334,14 @@ function Row({
                     data-ph-mask=""
                     className="mt-0.5 block text-[12.5px] text-muted-foreground"
                 >
-                    {row.how}
+                    {rest !== null ? (
+                        <>
+                            <span className="sm:hidden">{lead}</span>
+                            {rest}
+                        </>
+                    ) : (
+                        row.how
+                    )}
                 </span>
             </span>
             {row.result ? (
@@ -284,7 +352,7 @@ function Row({
         </>
     );
     const cls =
-        "flex min-h-14 items-start gap-3 px-3.5 py-2.5 transition-colors duration-fast";
+        "-mx-2 flex min-h-14 items-start gap-3 rounded-lg px-2 py-2.5 transition-colors duration-fast";
     return (
         <li data-zone={zone}>
             {href ? (
