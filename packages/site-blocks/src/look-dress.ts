@@ -489,13 +489,62 @@ ${
             }`
             : "";
 
+    // Ring's day tabs are circles, as its board draws them: 64px in a row
+    // that scrolls on a phone, 112px from 700px up.
+    const dayTabs =
+        look === "ring"
+            ? `
+            ${at} [data-timetable-days] [role="tablist"] {
+                display: flex;
+                gap: 8px;
+                overflow-x: auto;
+                /* Room for a tab's focus ring, which the scroll would clip. */
+                margin: -4px;
+                padding: 4px;
+            }
+            ${at} [data-timetable-days] [data-day-tab] {
+                flex: none;
+                width: 64px;
+                aspect-ratio: 1;
+                min-height: 0;
+                padding: 0;
+                border-radius: 999px;
+                flex-direction: column;
+                gap: 2px;
+            }
+            @media (min-width: 700px) {
+                ${at} [data-timetable-days] [role="tablist"] {
+                    flex-wrap: wrap;
+                }
+                ${at} [data-timetable-days] [data-day-tab] {
+                    width: 112px;
+                }
+                ${at} [data-timetable-days] [data-day-tab] > span:last-child {
+                    font-size: 44px;
+                }
+            }`
+            : "";
+
     // The board's bands: after the full-bleed hero, every second section
     // on the band, counted over the sections that draw something. One
     // that names its own band keeps it.
     const g = display.grounds;
+    // A section hidden on a phone (`hideOn`, `max-sm:hidden`) draws
+    // nothing there, so below Tailwind's `sm` the bands count without it;
+    // counted with it, every band after it flipped on a phone alone.
+    const banded = (shown: string) =>
+        g
+            ? `[data-site-first-hero] ~ [data-site-section]:not([data-site-band])${shown}:nth-child(${g.from} of [data-site-section]:not(:empty)${shown})`
+            : "";
+    const perWidth = (rules: (band: string) => string) => `
+            @media (width >= 40rem) {${rules(banded(""))}
+            }
+            @media (width < 40rem) {${rules(banded(":not(.max-sm\\:hidden)"))}
+            }`;
     const grounds = g
-        ? `
-            ${at} [data-site-first-hero] ~ [data-site-section]:not([data-site-band]):nth-child(${g.from} of [data-site-section]:not(:empty)) {${BAND_TOKENS[g.band]}${
+        ? perWidth(
+              (band) => `
+            ${at} ${band} {${BAND_TOKENS[g.band]}${
                 g.band === "inverse"
                     ? `
                 --site-accent-text: var(--site-band-paper);`
@@ -503,7 +552,8 @@ ${
             }
                 background-color: hsl(var(--site-bg));
                 color: hsl(var(--site-body));
-            }`
+            }`,
+          )
         : "";
 
     // A light band on a dark gym page keeps the look's bright accent, as
@@ -511,20 +561,19 @@ ${
     // fill and its words are the palette's checked pair, links and marks
     // stay the band's ink (`--site-accent-text`). A button's accent focus
     // ring would vanish into a lime fill on chalk, so there it is the ink.
-    const lightBand =
+    const keepAccent =
         g?.band === "inverse"
-            ? `[data-site-band="inverse"], [data-site-first-hero] ~ [data-site-section]:not([data-site-band]):nth-child(${g.from} of [data-site-section]:not(:empty))`
-            : undefined;
-    const keepAccent = lightBand
-        ? `
-            ${at} :is(${lightBand}) {
+            ? perWidth(
+                  (band) => `
+            ${at} :is([data-site-band="inverse"], ${band}) {
                 --site-accent: var(--site-band-accent);
                 --site-accent-fg: var(--site-band-accent-fg);
             }
-            ${at} :is(${lightBand}) :is(a, button):focus-visible {
+            ${at} :is([data-site-band="inverse"], ${band}) :is(a, button):focus-visible {
                 --tw-ring-color: hsl(var(--site-fg));
-            }`
-        : "";
+            }`,
+              )
+            : "";
 
     // A heading's starred words (`lib/emphasis.tsx`): the stars hidden,
     // the words set as the board sets them.
@@ -579,7 +628,7 @@ ${
             }`
         : "";
 
-    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${grounds}${keepAccent}${emphasis}${numbers}`;
+    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${dayTabs}${grounds}${keepAccent}${emphasis}${numbers}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

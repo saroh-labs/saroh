@@ -246,3 +246,27 @@ describe("a gym look's light bands keep its accent (DEC-317, round 3)", () => {
         }
     });
 });
+
+describe("a gym look's bands on a phone (DEC-317, round 3)", () => {
+    it.each(["ironworks", "ring", "flow", "club"] as const)(
+        "%s counts its bands without a section hidden on a phone, there only",
+        (id) => {
+            const css = dressRules(":root", id);
+            const phone = media(css, "(width < 40rem)");
+            const desk = media(css, "(width >= 40rem)");
+            expect(phone).toContain(
+                "of [data-site-section]:not(:empty):not(.max-sm\\:hidden))",
+            );
+            expect(desk).toContain("of [data-site-section]:not(:empty))");
+            expect(desk).not.toContain("max-sm");
+        },
+    );
+
+    it("Ring's day tabs are circles", () => {
+        const css = dressRules(":root", "ring");
+        expect(css).toMatch(/\[data-day-tab\] \{[^}]*border-radius: 999px;/);
+        expect(dressRules(":root", "ironworks")).not.toMatch(
+            /\[data-day-tab\] \{[^}]*border-radius: 999px;/,
+        );
+    });
+});
