@@ -24,6 +24,8 @@
 
 import { LOOKS } from "@saroh/block-contract";
 
+import { stripMarquee } from "../strip";
+
 /** The gym looks' own motion (`LOOKS.<id>.motion`): how long a move may take. */
 const M = LOOKS.pulse.motion;
 
@@ -239,7 +241,7 @@ const RULES = `
 .pz-hero .pz-hero-go{display:flex;gap:16px;margin-top:34px}
 .pz-hero .pz-hero-go .pz-bo{padding:0 30px}
 .pz.pz-strip{display:flex;align-items:center;overflow:hidden;white-space:nowrap;background:var(--pz-pink);color:var(--pz-pink-fg);padding:18px 0}
-.pz-strip .d{font-size:44px;flex:none}
+.pz-strip .d{font-size:44px;flex:none}${stripMarquee("pz")}
 .pz-strip i{flex:none;font:800 44px/.88 var(--site-font-heading);font-style:normal;padding:0 28px 0 34px}
 .pz-strip i::before{content:"/"}
 

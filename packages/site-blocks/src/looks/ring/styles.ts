@@ -20,6 +20,8 @@
 
 import { LOOKS } from "@saroh/block-contract";
 
+import { stripMarquee } from "../strip";
+
 import { overPhotoInk } from "../ironworks/styles";
 
 /** Written at the root, where `--site-*` are the palette's own. */
@@ -259,7 +261,7 @@ const RULES = `
 
 /* The classes in a still row between red dots. */
 .rg.rg-strip{overflow:hidden;border-top:2px solid var(--rule);border-bottom:2px solid var(--rule);padding:20px 0;z-index:4;display:flex;align-items:center;white-space:nowrap}
-.rg-strip .d{font-size:56px;padding:0 28px;flex:none}
+.rg-strip .d{font-size:56px;padding:0 28px;flex:none}${stripMarquee("rg")}
 .rg-strip i{width:16px;height:16px;border-radius:999px;background:var(--rg-red);flex:none}
 
 /* 2 First round: the section the page's ink, the red cut on a slant in it. */

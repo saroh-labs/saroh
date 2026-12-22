@@ -5,6 +5,7 @@ import { isPublicToday } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { isPublicService } from "../../blocks/service-words";
 import { useLiveRead } from "../../live/use-live-read";
+import { clock12 } from "../kit";
 
 /** What a section shows while its live read settles. */
 export type Read<T> =
@@ -95,20 +96,13 @@ export function nextClassOf(
 }
 
 /** "06:30" as the board sets it: "6:30" and "am". */
-export function clockParts(time: string): { t: string; ap: "am" | "pm" } {
-    const [h = 0, m = 0] = time.split(":").map(Number) as [number?, number?];
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    return {
-        t: `${h12}:${String(m).padStart(2, "0")}`,
-        ap: h < 12 ? "am" : "pm",
-    };
+export function clockParts(time: string): { t: string; ap: string } {
+    const [t = "", ap = ""] = clock12(time).split(" ");
+    return { t, ap };
 }
 
 /** "6:30 am". */
-export function clockWords(time: string): string {
-    const { t, ap } = clockParts(time);
-    return `${t} ${ap}`;
-}
+export const clockWords = clock12;
 
 /** "4 places left", "1 place left", "Full". */
 export function placesWords(left: number): string {

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import type { IronworksContext } from "../ironworks";
 import { ironworksSection } from "../ironworks";
-import { LOOK_KITS } from "../kit";
 import { RingCoaches } from "./coaches";
 import { RingHero } from "./hero";
 
@@ -18,10 +17,8 @@ export function ringSection(
     content: unknown,
     ctx: IronworksContext,
 ): ReactNode | undefined {
-    const kit = LOOK_KITS.ring;
-    if (!kit) return undefined;
     return ironworksSection(type, content, ctx, {
-        kit,
+        look: "ring",
         Hero: RingHero,
         Coaches: RingCoaches,
     });

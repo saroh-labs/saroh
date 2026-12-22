@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import type { IronworksContext } from "../ironworks";
 import { ironworksSection } from "../ironworks";
-import { LOOK_KITS } from "../kit";
 import { PulseCoaches } from "./coaches";
 import { PulseHero } from "./hero";
 
@@ -19,10 +18,8 @@ export function pulseSection(
     content: unknown,
     ctx: IronworksContext,
 ): ReactNode | undefined {
-    const kit = LOOK_KITS.pulse;
-    if (!kit) return undefined;
     return ironworksSection(type, content, ctx, {
-        kit,
+        look: "pulse",
         Hero: PulseHero,
         Coaches: PulseCoaches,
     });

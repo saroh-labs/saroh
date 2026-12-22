@@ -35,6 +35,13 @@ function dayParts(date: string): { dn: string; num: string } {
     return { dn: WEEKDAY[d.getUTCDay()] ?? "", num: String(d.getUTCDate()) };
 }
 
+/** Today's date where the week is kept, as the week's days are written. */
+function todayIn(week: PublicTimetable, now: Date = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: week.timezone,
+    }).format(now);
+}
+
 function parse(body: unknown): PublicTimetable | undefined {
     return isPublicTimetable(body) ? body : undefined;
 }
@@ -46,6 +53,16 @@ function parse(body: unknown): PublicTimetable | undefined {
  * waitlist when it is full. Read live as every look's week is (places only
  * while the answer is fresh), or given in a render.
  */
+/** What a look's week is drawn from. */
+export interface LookTimetableProps {
+    content: RenderedTimetable;
+    timetable?: PublicTimetable;
+    siteId?: string | null;
+    apiUrl: string;
+    bookHref?: string;
+    credit?: CreditFor;
+}
+
 export function IronworksTimetable({
     content,
     timetable,
@@ -53,14 +70,7 @@ export function IronworksTimetable({
     apiUrl,
     bookHref,
     credit,
-}: {
-    content: RenderedTimetable;
-    timetable?: PublicTimetable;
-    siteId?: string | null;
-    apiUrl: string;
-    bookHref?: string;
-    credit?: CreditFor;
-}) {
+}: LookTimetableProps) {
     const kit = useKit();
     const url =
         !timetable && typeof siteId === "string"
@@ -196,7 +206,12 @@ function Week({
         <>
             <div role="tablist" aria-label="Day" className={cx(kit, "iw-days")}>
                 {days.map((d, i) => {
-                    const { dn, num } = dayParts(d);
+                    const { dn: weekday, num } = dayParts(d);
+                    // The look's word for today, where it has one.
+                    const dn =
+                        i === 0 && kit.words.today && d === todayIn(week)
+                            ? kit.words.today
+                            : weekday;
                     return (
                         <button
                             key={d}
@@ -218,6 +233,9 @@ function Week({
                     aria-label="Filter by class"
                     className={cx(kit, "iw-filters")}
                 >
+                    {kit.words.filterLabel ? (
+                        <span className="lb">{kit.words.filterLabel}</span>
+                    ) : null}
                     {[null, ...names].map((n) => (
                         <button
                             key={n ?? "all"}
@@ -226,7 +244,7 @@ function Week({
                             className={cx(kit, "iw-fchip")}
                             onClick={() => setOnly(n)}
                         >
-                            {n ?? "All"}
+                            {n ?? kit.words.allClasses}
                         </button>
                     ))}
                 </div>
@@ -330,7 +348,7 @@ function Row({
                     {coach ? (
                         <span className={cx(kit, "iw-coach-phone")}>
                             <Face name={coach} />
-                            Coach {coach}
+                            {kit.words.coach(coach)}
                         </span>
                     ) : null}
                     <span className={cx(kit, "iw-desk-tag")}>{included}</span>
@@ -340,28 +358,32 @@ function Row({
                 {coach ? (
                     <>
                         <Face name={coach} />
-                        Coach {coach}
+                        {kit.words.coach(coach)}
                     </>
                 ) : null}
             </span>
             <div className={cx(kit, "iw-state")}>
                 {full ? (
-                    <span className={cx(kit, "iw-tag iw-tag-full")}>Full</span>
+                    <span className={cx(kit, "iw-tag iw-tag-full")}>
+                        {kit.words.full}
+                    </span>
                 ) : places ? (
-                    <span className={cx(kit, "iw-places")}>{places.text}</span>
+                    <span className={cx(kit, "iw-places")}>
+                        {kit.words.places?.(s.placesLeft) ?? places.text}
+                    </span>
                 ) : (
                     <span />
                 )}
                 {canWait ? (
                     <span className={cx(kit, "iw-wait-line")}>
-                        We message you if a place opens.
+                        {kit.words.waitLine}
                     </span>
                 ) : null}
                 <span className={cx(kit, "iw-phone-only-tag")}>{included}</span>
             </div>
             {canWait ? (
                 <span className={cx(kit, "iw-phone-only")}>
-                    Full · We message you if a place opens.
+                    {kit.words.waitLinePhone}
                 </span>
             ) : null}
             <div className={cx(kit, "iw-act")}>{go}</div>

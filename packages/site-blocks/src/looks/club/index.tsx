@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 
 import type { IronworksContext } from "../ironworks";
 import { ironworksSection } from "../ironworks";
-import { LOOK_KITS } from "../kit";
 import { ClubCoaches } from "./coaches";
 import { ClubHero } from "./hero";
 
@@ -21,10 +20,8 @@ export function clubSection(
     content: unknown,
     ctx: IronworksContext,
 ): ReactNode | undefined {
-    const kit = LOOK_KITS.club;
-    if (!kit) return undefined;
     return ironworksSection(type, content, ctx, {
-        kit,
+        look: "club",
         Hero: ClubHero,
         Coaches: ClubCoaches,
     });

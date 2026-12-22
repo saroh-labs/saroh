@@ -6,6 +6,7 @@ import { clockParts, useNextClass } from "../ironworks/data";
 import type { LookHeroProps } from "../ironworks/hero";
 import { HeroBody, NextLink, Strip, whoAndPlaces } from "../ironworks/hero";
 import { IwImg, photoOf } from "../ironworks/parts";
+import { useKit } from "../kit-scope";
 
 /**
  * Ring's opening (board 1): the photo cut on a slant beside a red wedge,
@@ -15,6 +16,7 @@ import { IwImg, photoOf } from "../ironworks/parts";
  * classes named in a row between red dots (the board's strip), still.
  */
 export function RingHero(props: LookHeroProps) {
+    const kit = useKit();
     const image = photoOf(props.content.image);
     const next = useNextClass({ ...props, given: props.today });
     const nextHref =
@@ -58,7 +60,9 @@ export function RingHero(props: LookHeroProps) {
                                 <span className="sr-only">{`${at.t} ${at.ap}. `}</span>
                                 {`Next: ${next.serviceName}${nextHref ? " · Book" : ""}`}
                             </span>
-                            <span className="mk">{whoAndPlaces(next)}</span>
+                            <span className="mk">
+                                {whoAndPlaces(next, kit.words)}
+                            </span>
                         </span>
                     </NextLink>
                 ) : null}

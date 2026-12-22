@@ -1,23 +1,33 @@
 "use client";
 
+import type { SiteLookId } from "@saroh/block-contract";
 import { sectionFrameOf } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 import type { LookKit } from "./kit";
-import { cx, IRON } from "./kit";
+import { cx, IRON, LOOK_KITS } from "./kit";
 
 const KitContext = createContext<LookKit>(IRON);
 
-/** The look the sections under it are drawn in. */
+/**
+ * The look the sections under it are drawn in, by its id: a server
+ * component hands the id over, and the kit (its words are functions) is
+ * read here.
+ */
 export function KitScope({
-    kit,
+    look,
     children,
 }: {
-    kit: LookKit;
+    /** Absent: the pilot's (Ironworks). */
+    look?: SiteLookId;
     children: ReactNode;
 }) {
-    return <KitContext.Provider value={kit}>{children}</KitContext.Provider>;
+    return (
+        <KitContext.Provider value={(look && LOOK_KITS[look]) ?? IRON}>
+            {children}
+        </KitContext.Provider>
+    );
 }
 
 export const useKit = () => useContext(KitContext);

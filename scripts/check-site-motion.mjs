@@ -52,6 +52,18 @@ export const ALLOWED = [
         text: /^animate-pulse$/,
         why: "Classic's account loading cards breathe; under a look `look-theme.ts` stops every `.animate-pulse` (U15: still shapes, no pulse).",
     },
+    {
+        file: "packages/site-blocks/src/looks/strip.ts",
+        rule: "loop",
+        text: /^infinite$/,
+        why: "DEC-317 (owner, 23 Dec 2026: \"this should scroll automatically\"): the gym looks' discipline strip slides on its own. The one loop on a merchant site: it stops under the pointer and on keyboard focus, never runs under prefers-reduced-motion, and its copy is hidden from a screen reader.",
+    },
+    {
+        file: "packages/site-blocks/src/looks/strip.ts",
+        rule: "duration",
+        text: /^animation:40s linear infinite \$\{p$/,
+        why: "DEC-317: the same strip; a slow, even slide (40 s a run) is the loop itself, not a moment that holds content back.",
+    },
 ];
 
 /** Every time value in `text`, in ms. `${…}ms` is not one. */

@@ -19,6 +19,8 @@
 
 import { LOOKS } from "@saroh/block-contract";
 
+import { stripMarquee } from "../strip";
+
 /** Written at the root, where `--site-*` are the palette's own. */
 export function ironworksRoot(at: string): string {
     return `
@@ -208,8 +210,11 @@ const RULES = `
 .iw-hero .iw-next-line{font:600 16px/1.3 var(--site-font-body)}
 .iw-hero .iw-next-phone{display:none}
 .iw .iw-w{display:inline-block}
-.iw-strip{display:flex;justify-content:space-between;align-items:center;padding:22px 64px;border-top:2px solid var(--iw-chalk);border-bottom:2px solid var(--iw-chalk);background:var(--iw-ink);color:var(--iw-chalk)}
+.iw-strip{display:flex;overflow:hidden;white-space:nowrap;padding:22px 0;border-top:2px solid var(--iw-chalk);border-bottom:2px solid var(--iw-chalk);background:var(--iw-ink);color:var(--iw-chalk)}
 .iw-strip .d{font-size:44px}
+.iw-strip-run{justify-content:space-between;padding:0 64px;position:relative}
+.iw-strip-run::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;background:var(--iw-chalk)}${stripMarquee("iw")}
+@media (prefers-reduced-motion:reduce){.iw-strip-run::after{display:none}}
 .iw-strip i{display:block;width:14px;height:14px;background:var(--iw-chalk)}
 
 /* 2 First class */

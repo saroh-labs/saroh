@@ -8,9 +8,10 @@ import { todayHref } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { SiteLink } from "../../site-link";
-import { cx } from "../kit";
+import type { LookWords } from "../kit";
+import { cx, WORDS } from "../kit";
 import { useKit } from "../kit-scope";
-import { clockWords, placesWords, useNextClass, useServices } from "./data";
+import { placesWords, useNextClass, useServices } from "./data";
 import { Arrow, Clock, IwImg, photoOf, said } from "./parts";
 
 /**
@@ -19,7 +20,7 @@ import { Arrow, Clock, IwImg, photoOf, said } from "./parts";
  * line and two buttons low on the left; the next class to book bottom
  * right (on a phone, a line under the buttons), from the day's own read.
  * Under it on a desk, the classes named in a row (the board's strip),
- * still, never a loop.
+ * sliding on its own (`Strip`).
  */
 /** What a look's opening is drawn from. */
 export interface LookHeroProps {
@@ -73,11 +74,11 @@ export function IronworksHero({
                 {next ? (
                     <NextLink href={nextHref} className="iw-next iw-fd">
                         <span className="lb">
-                            {nextHref ? "Next class · Book" : "Next class"}
+                            {nextHref ? WORDS.nextClassBook : WORDS.nextClass}
                         </span>
-                        <span className="d">{clockWords(next.time)}</span>
+                        <span className="d">{WORDS.clock(next.time)}</span>
                         <span className="iw-next-line">
-                            {`${next.serviceName} · ${whoAndPlaces(next)}`.replace(
+                            {`${next.serviceName} · ${whoAndPlaces(next, WORDS)}`.replace(
                                 / · $/,
                                 "",
                             )}
@@ -98,9 +99,9 @@ export function IronworksHero({
 }
 
 /** "Coach Meera K. · 4 places left", with what the read gives. */
-export function whoAndPlaces(next: PublicTodayItem): string {
+export function whoAndPlaces(next: PublicTodayItem, words: LookWords): string {
     return [
-        next.staffName ? `Coach ${next.staffName}` : null,
+        next.staffName ? words.coach(next.staffName) : null,
         next.placesLeft !== null ? placesWords(next.placesLeft) : null,
     ]
         .filter(Boolean)
@@ -163,7 +164,7 @@ export function HeroBody({
             {next ? (
                 <NextLink href={nextHref} className={cx(kit, "iw-next-phone")}>
                     <Clock />
-                    {`Next: ${next.serviceName} · ${clockWords(next.time)}${
+                    {`Next: ${next.serviceName} · ${kit.words.clock(next.time)}${
                         next.placesLeft !== null
                             ? ` · ${placesWords(next.placesLeft)}`
                             : ""
@@ -193,9 +194,11 @@ export function NextLink({
 }
 
 /**
- * The classes in a still row between the look's marks. Ironworks names up
- * to four across the desk; a look whose strip runs off the edge (Ring)
- * says them over until it does, a mark after each.
+ * The classes in a row between the look's marks, sliding left on its own
+ * (`../strip.ts`: the one loop, stopped under the pointer, by a focused
+ * name and for less motion). A run is the names said over until it would
+ * fill the screen; the second run is the copy that makes the row endless,
+ * hidden from a screen reader and holding no link.
  */
 export function Strip({
     ids,
@@ -218,16 +221,31 @@ export function Strip({
               (_, i) => all[i % all.length],
           )
         : all.slice(0, 4);
-    return (
-        <div className={cx(kit, "iw iw-strip")} aria-hidden="true">
+    const run = (copy: boolean) => (
+        <div
+            className={cx(kit, "iw-strip-run")}
+            aria-hidden={copy ? "true" : undefined}
+        >
             {names.flatMap((name, i) => [
-                <span key={`n${i}`} className="d">
-                    {name}
-                </span>,
+                copy ? (
+                    <span key={`n${i}`} className="d">
+                        {name}
+                    </span>
+                ) : (
+                    <a key={`n${i}`} href="#timetable" className="d">
+                        {name}
+                    </a>
+                ),
                 ...(i < names.length - 1 || kit.stripRuns
-                    ? [<i key={`m${i}`} />]
+                    ? [<i key={`m${i}`} aria-hidden="true" />]
                     : []),
             ])}
+        </div>
+    );
+    return (
+        <div className={cx(kit, "iw iw-strip")}>
+            {run(false)}
+            {run(true)}
         </div>
     );
 }

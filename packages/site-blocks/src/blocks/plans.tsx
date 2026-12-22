@@ -28,6 +28,7 @@ import { LookIcon } from "../look-icons";
 import { IronworksPlans } from "../looks/ironworks/prices";
 import { cx, LOOK_KITS } from "../looks/kit";
 import { KitScope } from "../looks/kit-scope";
+import { LOOK_PIECES } from "../looks/pieces";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { JoinablePlan } from "../prices/join-sheet";
@@ -590,9 +591,11 @@ function PlanCards({
     // inked; the same Join, sheets and notes.
     const kit = dress ? LOOK_KITS[dress] : undefined;
     if (kit) {
+        const LookPlans =
+            (dress && LOOK_PIECES[dress]?.Plans) ?? IronworksPlans;
         return (
-            <KitScope kit={kit}>
-                <IronworksPlans
+            <KitScope look={dress}>
+                <LookPlans
                     content={content}
                     title={title}
                     intro={said(content.intro)}

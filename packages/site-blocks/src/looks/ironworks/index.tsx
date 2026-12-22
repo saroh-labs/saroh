@@ -10,6 +10,7 @@ import type {
     RenderedTestimonials,
     RenderedTimetable,
     RenderedVisitUs,
+    SiteLookId,
 } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 import type { ReactNode } from "react";
@@ -20,11 +21,16 @@ import type { CreditFor } from "../../booking-flow/api";
 import type { PublicVisit } from "../../lib/public-visit";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import type { BusinessReach } from "../../reach-links";
-import type { LookKit } from "../kit";
 import { KitScope } from "../kit-scope";
 import type { LookHeroProps } from "./hero";
 import { IronworksHero } from "./hero";
-import type { LookCoachesProps } from "./sections";
+import type {
+    LookClassesProps,
+    LookClosingProps,
+    LookCoachesProps,
+    LookFaqProps,
+    LookVisitProps,
+} from "./sections";
 import {
     IronworksClasses,
     IronworksClosing,
@@ -36,6 +42,7 @@ import {
     IronworksRoom,
     IronworksVisit,
 } from "./sections";
+import type { LookTimetableProps } from "./timetable";
 import { IronworksTimetable } from "./timetable";
 
 export { IRONWORKS_CSS, ironworksRoot } from "./styles";
@@ -81,19 +88,32 @@ export function ironworksSection(
     return node === undefined || !own ? (
         node
     ) : (
-        <KitScope kit={own.kit}>{node}</KitScope>
+        <KitScope look={own.look}>{node}</KitScope>
     );
 }
 
 /**
- * Another look drawn with these sections (Ring, `looks/ring`): its kit
- * (its class names, its sheet behind them) and the pieces its board draws
- * its own way.
+ * Another look drawn with these sections: its id (its kit: class names,
+ * words, its sheet behind them) and every section its board draws its own
+ * way. Fidelity to the board comes first (owner, 23 Dec 2026): a look
+ * shares a section here only while the board's structure is the same, and
+ * takes the slot with its own component the moment it is not. Its own
+ * component shares the reads and the behaviour (`./data`, `useWeek`,
+ * `useVisitPlace`, the blocks' actions), never the markup.
  */
 export interface LookOwn {
-    kit: LookKit;
+    look: SiteLookId;
     Hero?: (props: LookHeroProps) => ReactNode;
     Coaches?: (props: LookCoachesProps) => ReactNode;
+    FirstClass?: (props: { content: RenderedFeatures }) => ReactNode;
+    Numbers?: (props: { content: RenderedFeatures }) => ReactNode;
+    Classes?: (props: LookClassesProps) => ReactNode;
+    Timetable?: (props: LookTimetableProps) => ReactNode;
+    Gallery?: (props: { content: RenderedGallery }) => ReactNode;
+    Members?: (props: { content: RenderedTestimonials }) => ReactNode;
+    Visit?: (props: LookVisitProps) => ReactNode;
+    Faq?: (props: LookFaqProps) => ReactNode;
+    Closing?: (props: LookClosingProps) => ReactNode;
 }
 
 function sectionOf(
@@ -104,6 +124,15 @@ function sectionOf(
 ): ReactNode | undefined {
     const Hero = own?.Hero ?? IronworksHero;
     const Coaches = own?.Coaches ?? IronworksCoaches;
+    const FirstClass = own?.FirstClass ?? IronworksFirstClass;
+    const Numbers = own?.Numbers ?? IronworksNumbers;
+    const Classes = own?.Classes ?? IronworksClasses;
+    const Timetable = own?.Timetable ?? IronworksTimetable;
+    const Gallery = own?.Gallery ?? IronworksRoom;
+    const Members = own?.Members ?? IronworksMembers;
+    const Visit = own?.Visit ?? IronworksVisit;
+    const Faq = own?.Faq ?? IronworksFaq;
+    const Closing = own?.Closing ?? IronworksClosing;
     const variant = (t: Parameters<typeof resolveVariant>[0]) =>
         resolveVariant(t, content, "live");
     switch (type) {
@@ -128,14 +157,14 @@ function sectionOf(
         case "features": {
             const f = content as RenderedFeatures;
             const v = variant("features");
-            if (v === "steps") return <IronworksFirstClass content={f} />;
-            if (v === "band") return <IronworksNumbers content={f} />;
+            if (v === "steps") return <FirstClass content={f} />;
+            if (v === "band") return <Numbers content={f} />;
             return undefined;
         }
         case "servicesList":
             if (variant("servicesList") !== "photoCards") return undefined;
             return (
-                <IronworksClasses
+                <Classes
                     content={content as RenderedServicesList}
                     services={ctx.services}
                     siteId={ctx.siteId}
@@ -146,7 +175,7 @@ function sectionOf(
             const v = variant("timetable");
             if (v !== "days" && v !== "list") return undefined;
             return (
-                <IronworksTimetable
+                <Timetable
                     content={content as RenderedTimetable}
                     timetable={ctx.timetable}
                     siteId={ctx.siteId}
@@ -164,15 +193,13 @@ function sectionOf(
             return <Coaches content={p} bookHref={ctx.bookHref} />;
         }
         case "gallery":
-            return <IronworksRoom content={content as RenderedGallery} />;
+            return <Gallery content={content as RenderedGallery} />;
         case "testimonials":
-            return (
-                <IronworksMembers content={content as RenderedTestimonials} />
-            );
+            return <Members content={content as RenderedTestimonials} />;
         case "visitUs":
         case "hours":
             return (
-                <IronworksVisit
+                <Visit
                     content={content as RenderedVisitUs | RenderedHours}
                     siteId={ctx.siteId}
                     apiUrl={ctx.apiUrl}
@@ -184,15 +211,12 @@ function sectionOf(
             );
         case "faq":
             return (
-                <IronworksFaq
-                    content={content as RenderedFaq}
-                    askHref={ctx.askHref}
-                />
+                <Faq content={content as RenderedFaq} askHref={ctx.askHref} />
             );
         case "cta": {
             const c = content as RenderedCtaSection;
             if (variant("cta") !== "photo") return undefined;
-            return <IronworksClosing content={c} reach={ctx.reach} />;
+            return <Closing content={c} reach={ctx.reach} />;
         }
         default:
             return undefined;

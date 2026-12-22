@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import type { PublicBatch } from "../../batches/model";
 import { EditableText } from "../../editable-text";
 import { cn } from "../../lib/utils";
 import { cx } from "../kit";
@@ -133,8 +134,8 @@ export function IronworksPlans<P extends IwPlan>({
                             >
                                 <span className="lb">
                                     {hi
-                                        ? "Most members pick this"
-                                        : "Membership"}
+                                        ? kit.words.mostChosen
+                                        : kit.words.planLabel}
                                 </span>
                                 <h3 className="d">{plan.name}</h3>
                                 {said(plan.description) ? (
@@ -249,6 +250,11 @@ export function validity(days: number): string {
 
 export interface IwBatchCard {
     id: string;
+    /** The batch as read, and its two actions, for a look's own card. */
+    batch: PublicBatch;
+    onJoin: () => void;
+    /** Null: the batch takes no single sessions. */
+    onOne: (() => void) | null;
     days: string;
     places: string | null;
     time: string;

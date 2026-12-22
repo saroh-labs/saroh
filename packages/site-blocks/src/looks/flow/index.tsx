@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 
 import type { IronworksContext } from "../ironworks";
 import { ironworksSection } from "../ironworks";
-import { LOOK_KITS } from "../kit";
 import { FlowHero } from "./hero";
 import {
     FlowClasses,
@@ -41,8 +40,6 @@ export function flowSection(
     content: unknown,
     ctx: IronworksContext,
 ): ReactNode | undefined {
-    const kit = LOOK_KITS.flow;
-    if (!kit) return undefined;
     const variant = (t: Parameters<typeof resolveVariant>[0]) =>
         resolveVariant(t, content, "quiet");
     const reads = { siteId: ctx.siteId, apiUrl: ctx.apiUrl, now: ctx.now };
@@ -83,7 +80,7 @@ export function flowSection(
             ) : undefined;
         default:
             return ironworksSection(type, content, ctx, {
-                kit,
+                look: "flow",
                 Hero: FlowHero,
                 Coaches: FlowTeachers,
             });

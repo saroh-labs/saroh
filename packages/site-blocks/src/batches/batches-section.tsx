@@ -31,6 +31,7 @@ import {
 } from "../looks/ironworks/prices";
 import { cx, IRON, LOOK_KITS } from "../looks/kit";
 import { KitScope } from "../looks/kit-scope";
+import { LOOK_PIECES } from "../looks/pieces";
 import { useSignInFirst } from "../prices/flow";
 import type { BusinessReach } from "../reach-links";
 import type {
@@ -248,16 +249,19 @@ export function BatchesSection({
     // A look that draws its own sections (Ironworks, Ring), and its kit.
     const kit = dress ? LOOK_KITS[dress] : undefined;
     const iron = kit !== undefined;
+    const pieces = dress ? LOOK_PIECES[dress] : undefined;
+    const BatchesHead = pieces?.BatchesHead ?? IronworksBatchesHead;
+    const BatchCards = pieces?.BatchCards ?? IronworksBatchCards;
     const frame = (body: React.ReactNode) =>
         kit ? (
-            <KitScope kit={kit}>
+            <KitScope look={dress}>
                 <section
                     data-site-batches=""
                     className={cx(kit, "iw iw-pad iw-batches")}
                     aria-label="Batches"
                 >
                     <div className={cx(kit, "iw-in")}>
-                        <IronworksBatchesHead
+                        <BatchesHead
                             content={content}
                             title={title}
                             intro={said(content.intro)}
@@ -446,6 +450,7 @@ export function BatchesSection({
         }, `the member signs in here and joins ${b.name}`);
     };
 
+    const words = (kit ?? IRON).words;
     const ironList = (
         <>
             {plan ? (
@@ -454,17 +459,31 @@ export function BatchesSection({
                     {plan.words ? `, ${plan.words}` : null}
                 </p>
             ) : null}
-            <IronworksBatchCards
+            <BatchCards
                 cards={data.batches.map((b) => {
                     const included = membershipOf(b.id);
                     return {
                         id: b.id,
-                        days: daysText(b.days),
-                        places: b.full ? "Full" : placesWords(b),
-                        time: timeText(b.startMinute),
+                        batch: b,
+                        onJoin: () => join(b),
+                        onOne: b.openForSingles
+                            ? () => {
+                                  show(b.id);
+                                  setSheet("one");
+                              }
+                            : null,
+                        days: words.days?.(b.days) ?? daysText(b.days),
+                        places: b.full
+                            ? words.full
+                            : b.placesLeft !== null && words.batchPlaces
+                              ? words.batchPlaces(b.placesLeft)
+                              : placesWords(b),
+                        time: words.clock(
+                            `${String(Math.floor(b.startMinute / 60)).padStart(2, "0")}:${String(b.startMinute % 60).padStart(2, "0")}`,
+                        ),
                         name: b.name,
                         meta: [
-                            ...(b.staffName ? [`Coach ${b.staffName}`] : []),
+                            ...(b.staffName ? [words.coach(b.staffName)] : []),
                             lengthText(b.durationMinutes),
                         ],
                         join: (
@@ -494,7 +513,7 @@ export function BatchesSection({
                                     setSheet("one");
                                 }}
                             >
-                                Or book one session
+                                {words.bookOne}
                             </button>
                         ) : null,
                     };

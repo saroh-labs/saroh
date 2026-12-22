@@ -168,17 +168,20 @@ export function IronworksNumbers({ content }: { content: RenderedFeatures }) {
 
 /* 3 — Four ways to get strong (Services list, Photo cards) ------------- */
 
+/** What a look's classes are drawn from. */
+export interface LookClassesProps {
+    content: RenderedServicesList;
+    services?: PublicService[];
+    siteId?: string | null;
+    apiUrl: string;
+}
+
 export function IronworksClasses({
     content,
     services,
     siteId,
     apiUrl,
-}: {
-    content: RenderedServicesList;
-    services?: PublicService[];
-    siteId?: string | null;
-    apiUrl: string;
-}) {
+}: LookClassesProps) {
     const kit = useKit();
     const read = useServices({
         ids: content.serviceIds,
@@ -238,7 +241,7 @@ export function IronworksClasses({
                                         ) : null}
                                         <span className={cx(kit, "iw-go")}>
                                             {said(content.buttonLabel) ??
-                                                "See classes"}
+                                                kit.words.seeClasses}
                                             <Arrow size={16} />
                                         </span>
                                     </span>
@@ -392,13 +395,13 @@ export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
                                     href={bookHref}
                                     className={cx(kit, "iw-btn iw-bv")}
                                 >
-                                    Book a class
+                                    {kit.words.coachesBook}
                                 </SiteLink>
                                 <a
                                     href="#timetable"
                                     className={cx(kit, "iw-btn iw-bo")}
                                 >
-                                    See their classes
+                                    {kit.words.coachesSee}
                                 </a>
                             </div>
                         ) : null}
@@ -536,18 +539,20 @@ export function IronworksMembers({
 
 /* 12 — Before you come (FAQ, Split) ------------------------------------ */
 
-export function IronworksFaq({
-    content,
-    askHref,
-}: {
+export interface LookFaqProps {
     content: RenderedFaq;
     askHref?: string | null;
-}) {
+}
+
+export function IronworksFaq({ content, askHref }: LookFaqProps) {
     const kit = useKit();
     return (
         <section className={cx(kit, "iw iw-pad iw-faq")} aria-label="Questions">
             <div className={cx(kit, "iw-in")}>
                 {kit.labels ? <Round content={content} /> : null}
+                {kit.words.questionsLabel ? (
+                    <span className="lb">{kit.words.questionsLabel}</span>
+                ) : null}
                 <div className={cx(kit, "iw-fgrid")}>
                     {content.heading ? (
                         <h2 className={cx(kit, "d iw-h2")}>
@@ -577,7 +582,8 @@ export function IronworksFaq({
                         </div>
                         {content.showAsk && askHref ? (
                             <p className={cx(kit, "iw-ask")}>
-                                {said(content.askLine) ?? "Still wondering?"}{" "}
+                                {said(content.askLine) ??
+                                    kit.words.stillWondering}{" "}
                                 <SiteLink
                                     href={askHref}
                                     className={cx(kit, "iw-ul")}
@@ -585,7 +591,7 @@ export function IronworksFaq({
                                     {said(
                                         (content as { askLabel?: string })
                                             .askLabel,
-                                    ) ?? "Ask us"}
+                                    ) ?? kit.words.askUs}
                                 </SiteLink>
                             </p>
                         ) : null}
@@ -598,13 +604,12 @@ export function IronworksFaq({
 
 /* 13 — Your first session is on us (CTA, Photo) ------------------------ */
 
-export function IronworksClosing({
-    content,
-    reach,
-}: {
+export interface LookClosingProps {
     content: RenderedCtaSection;
     reach?: BusinessReach | null;
-}) {
+}
+
+export function IronworksClosing({ content, reach }: LookClosingProps) {
     const kit = useKit();
     const image = photoOf(content.image);
     const heading = said(content.heading);
@@ -642,7 +647,7 @@ export function IronworksClosing({
                             className={cx(kit, "iw-btn iw-bo")}
                         >
                             <Chat />
-                            Ask us on WhatsApp
+                            {kit.words.askWhatsapp}
                         </a>
                     ) : null}
                 </div>
@@ -756,7 +761,9 @@ export function IronworksVisit(props: LookVisitProps) {
                         )}
                         {hours && hours.length > 0 ? (
                             <table>
-                                <caption className="lb">Opening hours</caption>
+                                <caption className="lb">
+                                    {kit.words.hoursCaption}
+                                </caption>
                                 <tbody>
                                     {hours.map((d) => (
                                         <tr
@@ -770,7 +777,7 @@ export function IronworksVisit(props: LookVisitProps) {
                                             <td>
                                                 {DAY_NAMES[d.day]}
                                                 {d.day === today
-                                                    ? " · Today"
+                                                    ? kit.words.todayMark
                                                     : ""}
                                             </td>
                                             <td>{hoursWords(d)}</td>
@@ -790,7 +797,7 @@ export function IronworksVisit(props: LookVisitProps) {
                                     >
                                         <Pin />
                                         {said(v.directionsLabel) ??
-                                            "Get directions"}
+                                            kit.words.directions}
                                     </a>
                                 ) : null}
                                 {reach?.whatsapp ? (
@@ -801,7 +808,8 @@ export function IronworksVisit(props: LookVisitProps) {
                                         className={cx(kit, "iw-btn iw-bo")}
                                     >
                                         <Chat />
-                                        {said(v.whatsappLabel) ?? "WhatsApp us"}
+                                        {said(v.whatsappLabel) ??
+                                            kit.words.whatsapp}
                                     </a>
                                 ) : null}
                                 {phone ? (
@@ -810,7 +818,8 @@ export function IronworksVisit(props: LookVisitProps) {
                                         className={cx(kit, "iw-btn iw-bo")}
                                     >
                                         <Phone />
-                                        {said(v.callLabel) ?? `Call ${phone}`}
+                                        {said(v.callLabel) ??
+                                            kit.words.call(phone)}
                                     </a>
                                 ) : null}
                             </div>
@@ -835,7 +844,7 @@ export function IronworksVisit(props: LookVisitProps) {
                                 ) : null}
                             </span>
                             <span className={cx(kit, "iw-go")}>
-                                Tap to open the map
+                                {kit.words.openMap}
                             </span>
                         </a>
                     ) : null}

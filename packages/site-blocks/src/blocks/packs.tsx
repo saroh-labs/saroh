@@ -13,6 +13,7 @@ import type { LookProps } from "../look-context";
 import { IronworksPacks } from "../looks/ironworks/prices";
 import { cx, LOOK_KITS } from "../looks/kit";
 import { KitScope } from "../looks/kit-scope";
+import { LOOK_PIECES } from "../looks/pieces";
 import type { PricesActions } from "../prices/api";
 import { PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
@@ -448,11 +449,12 @@ function PackCards({
     // board's strip of packs, the same Buy and sheets.
     const kit = dress && LOOK_KITS[dress];
     if (kit) {
+        const LookPacks = LOOK_PIECES[dress]?.Packs ?? IronworksPacks;
         return (
-            <KitScope kit={kit}>
-                <IronworksPacks
+            <KitScope look={dress}>
+                <LookPacks
                     title={plansOnPage ? PACKS_TITLE : title}
-                    line={plansOnPage ? "No membership needed." : null}
+                    line={plansOnPage ? kit.words.packsLine : null}
                     packs={feed.packs}
                     alone={!plansOnPage}
                     price={(pack) =>
