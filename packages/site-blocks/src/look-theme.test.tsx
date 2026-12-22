@@ -418,6 +418,23 @@ describe("the look reaches every block", () => {
         expect(withLookVariant(band, undefined)).toEqual({ variant: "band" });
     });
 
+    it("a gym look washes a full-bleed photo in the hero's colours, Classic in the page's", () => {
+        const photo = hero({
+            variant: "fullBleed",
+            image: { src: "https://example.com/a.jpg", alt: "" },
+        });
+        const gym = renderToStaticMarkup(
+            <PageSections sections={[photo]} look="ironworks" />,
+        );
+        expect(gym).toContain('data-site-ground="hero"');
+        expect(gym).toContain("from-site-hero-bg/85");
+        const classic = renderToStaticMarkup(
+            <PageSections sections={[photo]} />,
+        );
+        expect(classic).toContain('data-site-ground="photo"');
+        expect(classic).toContain("from-site-fg/85");
+    });
+
     it("the header lies over a full-bleed hero the look chose too", () => {
         const section = hero();
         expect(opensOverPhoto(section)).toBe(false);

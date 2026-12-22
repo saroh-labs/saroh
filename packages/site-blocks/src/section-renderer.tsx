@@ -28,6 +28,7 @@ import {
     COMPONENT_VALUES,
     componentDefaults,
     fieldStylesOf,
+    isGymLook,
     isSectionType,
     resolveVariant,
     sectionFrameOf,
@@ -151,8 +152,14 @@ function SectionBlock({
     routes = null,
     bagSite = null,
     packsHref = null,
+    heroGround = "page",
 }: LookProps & {
     section: Section;
+    /**
+     * Whose colours wash a full-bleed hero's photo: the page's ink, or the
+     * hero's own ground under a gym look (DEC-317, `hero-full-bleed.tsx`).
+     */
+    heroGround?: "page" | "hero";
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
     /**
@@ -309,6 +316,7 @@ function SectionBlock({
                     town={town}
                     routes={routes}
                     bagSite={bagSite}
+                    ground={heroGround}
                 />
             );
         case "richText":
@@ -838,6 +846,7 @@ export function PageSections({
                         heroLevel={levels[i]}
                         siteName={siteName}
                         look={lookId}
+                        heroGround={isGymLook(look) ? "hero" : "page"}
                         isOwnerPreview={isOwnerPreview}
                         credit={credit}
                         batches={batches}

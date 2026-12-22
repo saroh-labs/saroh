@@ -34,7 +34,8 @@ import {
 /**
  * The template renders (U14): every gallery template, page and colourway
  * builds; every bound block on them has its data from the sample business,
- * so nothing is read from the API; every photograph is drawn as its brief.
+ * so nothing is read from the API; every photograph is the template's own
+ * free-licence Unsplash photo (the gym looks, DEC-317) or drawn as its brief.
  */
 
 const index = templateRenderIndex();
@@ -146,7 +147,13 @@ describe("templateRender", () => {
                     expect(c.image).toBeTruthy();
                 }
             }
-            expect(json).not.toMatch(/https?:\/\/(?!schema)/);
+            // The only outside address is a template's own Unsplash photo.
+            expect(
+                json.replace(
+                    /https:\/\/images\.unsplash\.com\/photo-[^"]*/g,
+                    "",
+                ),
+            ).not.toMatch(/https?:\/\/(?!schema)/);
         },
     );
 
