@@ -1,31 +1,20 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
-import type { KeyboardEvent } from "react";
-import { useId, useRef, useState } from "react";
+import type { ComponentProps } from "react";
+import { useState } from "react";
 
-import type { CreditFor } from "../booking-flow/api";
-import { clockWords } from "../lib/clock";
 import { Emphasised } from "../lib/emphasis";
-import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
-import { dayLabel, sessionHref } from "../lib/timetable-read";
+import { dayLabel } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
-import {
-    FRONT_RING,
-    FRONT_TYPE,
-    FRONT_WRAP,
-    frontButton,
-    LookEyebrow,
-} from "./look-front";
+import { FRONT_RING, FRONT_TYPE, FRONT_WRAP, LookEyebrow } from "./look-front";
 import { formatDuration } from "./service-words";
-import type { TimetableShow } from "./timetable-look";
+import type { LookTimetable, RowProps } from "./timetable-look";
 import {
-    actionName,
+    Action,
     BigTime,
-    offersWaitlist,
     Places,
+    useDayTabs,
     usePaidWith,
-    waitlistHref,
     wordsOf,
 } from "./timetable-look";
 
@@ -41,38 +30,17 @@ import {
  * chips are toggle buttons. It opens on the first day with a class.
  * One layout on a desk and a phone: the row's columns fold on a phone.
  */
-export function TimetableDays({
-    content,
-    look,
-    title,
-    lede,
-    week,
-    days,
-    show,
-    credit,
-    checked = null,
-}: {
-    content?: unknown;
-    look: LookId;
-    title: string;
-    lede: string | null;
-    checked?: string | null;
-    week: PublicTimetable;
-    days: string[];
-    show: TimetableShow;
-    credit?: CreditFor;
-}) {
+export function TimetableDays(props: ComponentProps<typeof LookTimetable>) {
+    const { content, look, title, lede, week, days, show, credit } = props;
+    const checked = props.checked ?? null;
     const type = FRONT_TYPE[look];
     const paidWith = usePaidWith(credit, week.sessions);
-    const id = useId();
-    const tabs = useRef<(HTMLButtonElement | null)[]>([]);
     const firstWithClass = Math.max(
         0,
         days.findIndex((d) => week.sessions.some((s) => s.date === d)),
     );
-    const [chosen, setChosen] = useState(firstWithClass);
+    const { at, list, tab, panel } = useDayTabs(days.length, firstWithClass);
     const [only, setOnly] = useState<string | null>(null);
-    const at = Math.min(chosen, Math.max(0, days.length - 1));
     const date = days[at];
     const classes = Array.from(
         new Map(week.sessions.map((s) => [s.serviceId, s.serviceName])),
@@ -80,23 +48,6 @@ export function TimetableDays({
     const sessions = week.sessions.filter(
         (s) => s.date === date && (only === null || s.serviceId === only),
     );
-
-    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-        const step =
-            event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-        const to =
-            event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? days.length - 1
-                  : step !== 0
-                    ? (at + step + days.length) % days.length
-                    : null;
-        if (to === null) return;
-        event.preventDefault();
-        setChosen(to);
-        tabs.current[to]?.focus();
-    }
 
     const chip = (on: boolean) =>
         cn(
@@ -137,9 +88,7 @@ export function TimetableDays({
                 </div>
 
                 <div
-                    role="tablist"
-                    aria-label="Day"
-                    onKeyDown={onKeyDown}
+                    {...list}
                     className="grid grid-cols-7 gap-1.5 min-[700px]:gap-2"
                 >
                     {days.map((d, i) => {
@@ -148,17 +97,8 @@ export function TimetableDays({
                         return (
                             <button
                                 key={d}
-                                ref={(el) => {
-                                    tabs.current[i] = el;
-                                }}
-                                type="button"
-                                role="tab"
-                                id={`${id}-tab-${i}`}
-                                aria-selected={on}
-                                aria-controls={`${id}-panel`}
+                                {...tab(i)}
                                 aria-label={dayLabel(d, true)}
-                                tabIndex={on ? 0 : -1}
-                                onClick={() => setChosen(i)}
                                 data-day-tab=""
                                 className={cn(
                                     "rounded-site-s grid min-h-[56px] min-w-0 cursor-pointer content-center justify-items-center gap-0.5 border px-1 py-2 transition-colors duration-[var(--site-motion-base,140ms)] min-[700px]:flex min-[700px]:min-h-[52px] min-[700px]:items-center min-[700px]:justify-center min-[700px]:gap-2.5",
@@ -211,12 +151,7 @@ export function TimetableDays({
                     </div>
                 ) : null}
 
-                <div
-                    role="tabpanel"
-                    id={`${id}-panel`}
-                    aria-labelledby={`${id}-tab-${at}`}
-                    className="mt-6"
-                >
+                <div {...panel} className="mt-6">
                     {sessions.length > 0 ? (
                         <ul className="border-site-fg/30 border-t">
                             {sessions.map((s) => (
@@ -244,17 +179,7 @@ export function TimetableDays({
 }
 
 /** One class: the time large, the class, the coach, the places, Book. */
-function DayRow({
-    look,
-    session,
-    show,
-    paidWith,
-}: {
-    look: LookId;
-    session: TimetableSession;
-    show: TimetableShow;
-    paidWith?: string;
-}) {
+function DayRow({ look, session, show, paidWith }: RowProps) {
     const words = wordsOf(session, show, paidWith);
     return (
         <div
@@ -293,53 +218,14 @@ function DayRow({
                 <span className="max-[699px]:hidden" />
             )}
             <Places line={words.places} look={look} />
-            <DayAction look={look} session={session} show={show} />
+            <Action
+                look={look}
+                session={session}
+                show={show}
+                fill
+                // A phone's Book runs the row's width under it, as the boards draw it.
+                className="col-span-2 w-full min-[700px]:col-span-1 min-[700px]:w-auto min-[700px]:justify-self-end"
+            />
         </div>
-    );
-}
-
-/** Book filled, as the boards draw it; a full class's waitlist outlined. */
-function DayAction({
-    look,
-    session,
-    show,
-}: {
-    look: LookId;
-    session: TimetableSession;
-    show: TimetableShow;
-}) {
-    if (!show.bookHref) return null;
-    const when = `${dayLabel(session.date, true)} at ${clockWords(session.time)}`;
-    // A phone's Book runs the row's width under it, as the boards draw it.
-    const place =
-        "col-span-2 w-full min-[700px]:col-span-1 min-[700px]:w-auto min-[700px]:justify-self-end";
-    if (session.placesLeft <= 0) {
-        if (!offersWaitlist(session, show)) return null;
-        return (
-            <a
-                href={waitlistHref(show.bookHref, session)}
-                aria-label={actionName(
-                    show.waitlistWord,
-                    "Join the waitlist: ",
-                    `${session.serviceName}, ${when}`,
-                )}
-                className={frontButton(look, "outline", cn("px-5", place))}
-            >
-                {show.waitlistWord ?? "Join the waitlist"}
-            </a>
-        );
-    }
-    return (
-        <a
-            href={sessionHref(show.bookHref, session)}
-            aria-label={actionName(
-                show.bookWord,
-                "Book ",
-                `${session.serviceName}, ${when}`,
-            )}
-            className={frontButton(look, "fill", cn("px-6", place))}
-        >
-            {show.bookWord ?? "Book"}
-        </a>
     );
 }

@@ -5,10 +5,9 @@ import { useState } from "react";
 
 import { Emphasised } from "../lib/emphasis";
 import { cn } from "../lib/utils";
-import { CtaButton } from "./cta";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
-import { FRONT_RING, FrontCta, said } from "./look-front";
-import { Face } from "./person-face";
+import { FRONT_RING, said } from "./look-front";
+import { Face, PersonCta } from "./person-face";
 import { personMembers } from "./person-statement";
 
 /**
@@ -20,13 +19,11 @@ import { personMembers } from "./person-statement";
  * the team's names and a keyboard reaches every one. On a phone the photo
  * leads and the names follow.
  */
-export function PersonRoster({
-    content,
-    siteLook,
-}: {
+export function PersonRoster(props: {
     content: RenderedPerson;
     siteLook?: LookId;
 }) {
+    const { content, siteLook } = props;
     const members = personMembers(content);
     const [at, setAt] = useState(0);
     const title = said(content.title);
@@ -108,14 +105,7 @@ export function PersonRoster({
                     ) : null}
                     {content.cta ? (
                         <div className="mt-6 max-sm:[&>*]:w-full">
-                            {siteLook ? (
-                                <FrontCta
-                                    content={content.cta}
-                                    look={siteLook}
-                                />
-                            ) : (
-                                <CtaButton content={content.cta} />
-                            )}
+                            <PersonCta content={content} siteLook={siteLook} />
                         </div>
                     ) : null}
                 </div>

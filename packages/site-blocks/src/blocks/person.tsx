@@ -5,10 +5,8 @@ import { Emphasised } from "../lib/emphasis";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
-import { CtaButton } from "./cta";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
-import { FrontCta } from "./look-front";
-import { Face } from "./person-face";
+import { Face, PersonCta } from "./person-face";
 import { PersonRoster } from "./person-roster";
 import { PersonStatement, personMembers } from "./person-statement";
 
@@ -175,22 +173,6 @@ export default function PersonSection({
                 </div>
             </div>
         </section>
-    );
-}
-
-/** The person's button: the look's under a look, Classic's otherwise. */
-function PersonCta({
-    content,
-    siteLook,
-}: {
-    content: RenderedPerson;
-    siteLook?: LookId;
-}) {
-    if (!content.cta) return null;
-    return siteLook ? (
-        <FrontCta content={content.cta} look={siteLook} />
-    ) : (
-        <CtaButton content={content.cta} />
     );
 }
 

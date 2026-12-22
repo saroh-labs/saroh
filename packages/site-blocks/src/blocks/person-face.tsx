@@ -1,9 +1,10 @@
-import type { RenderedPerson } from "@saroh/block-contract";
+import type { LookId, RenderedPerson } from "@saroh/block-contract";
 
 import { withElement } from "../element-theme";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
-import { said } from "./look-front";
+import { CtaButton } from "./cta";
+import { FrontCta, said } from "./look-front";
 import { InitialsArch } from "./no-photo";
 
 type PersonImage = RenderedPerson["image"];
@@ -77,5 +78,19 @@ export function Face({
         />
     ) : (
         <InitialsArch name={name} className={cn(shape, type)} />
+    );
+}
+
+/** The person's button: the look's under a look, Classic's otherwise. */
+export function PersonCta(props: {
+    content: RenderedPerson;
+    siteLook?: LookId;
+}) {
+    const { content, siteLook } = props;
+    if (!content.cta) return null;
+    return siteLook ? (
+        <FrontCta content={content.cta} look={siteLook} />
+    ) : (
+        <CtaButton content={content.cta} />
     );
 }

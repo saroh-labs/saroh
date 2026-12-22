@@ -2,10 +2,9 @@
 
 import type { LookId, RenderedServicesList } from "@saroh/block-contract";
 
-import { withElement } from "../element-theme";
-import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { useQrSource } from "../qr-source";
+import { LayoutPhoto } from "./layout-kit";
 import { PhotoBrief } from "./no-photo";
 import type { PublicService } from "./service-words";
 import { focusRing, ServiceBook } from "./services-cards";
@@ -62,24 +61,10 @@ export function ServicePhotoCards({
                         )}
                     >
                         {image ? (
-                            <img
-                                src={image.src}
-                                alt={image.alt ?? ""}
-                                width={image.width}
-                                height={image.height}
-                                {...withElement(
-                                    "image",
-                                    image,
-                                    siteImage("below", {
-                                        src: image.src,
-                                        width: image.width,
-                                        placeholder: image.placeholder,
-                                        widths: image.widths,
-                                        focus: image.focus,
-                                        sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw",
-                                    }),
-                                )}
-                                className="absolute inset-0 -z-20 h-full w-full object-cover"
+                            <LayoutPhoto
+                                image={image}
+                                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                                className="absolute inset-0 -z-20"
                             />
                         ) : isOwnerPreview ? (
                             <PhotoBrief

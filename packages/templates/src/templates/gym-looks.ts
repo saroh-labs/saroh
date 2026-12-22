@@ -250,8 +250,10 @@ function home(spec: GymLookSpec): TemplatePage {
                 // Each class's card starts on one of the look's photos, in
                 // order; the owner swaps in their own (the brief says what).
                 const photos = ids.flatMap((serviceId, i) => {
-                    const p = photos_.classes[i % photos_.classes.length];
-                    const img = p ? image(ctx, p) : undefined;
+                    const img = image(
+                        ctx,
+                        photos_.classes[i % photos_.classes.length],
+                    );
                     return img ? [{ serviceId, image: img }] : [];
                 });
                 return {

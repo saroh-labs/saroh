@@ -18,8 +18,10 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { ServicesListContent } from "@/lib/sites/service";
 
-import { MediaPicker } from "@/components/shared/fields/media-picker";
-import { pickedSizes } from "@/components/shared/fields/picked-image";
+import {
+    PhotoPick,
+    RemovePhoto,
+} from "@/components/sites/content-sections/text-photo";
 import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     CtaActionFields,
@@ -411,43 +413,20 @@ function PhotoCardsFields({
                 const image = photos.find((p) => p.serviceId === id)?.image;
                 const name = nameOf(id);
                 return (
-                    <Field key={id} label={`Photo for ${name}`}>
+                    <Field key={id} label={`Photo for ${name}`} holdsData>
                         <div className="grid gap-2">
-                            <div className="flex items-start gap-2.5">
-                                {image ? (
-                                    // eslint-disable-next-line @next/next/no-img-element -- a tenant's own photo, a thumbnail outside next/image's allowlist
-                                    <img
-                                        src={image.src}
-                                        alt=""
-                                        className="h-11 w-16 flex-none rounded-md border border-border object-cover"
+                            <div className="flex items-start gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <PhotoPick
+                                        image={image}
+                                        onPick={(picked) => set(id, picked)}
                                     />
-                                ) : null}
-                                <MediaPicker
-                                    className="min-w-0 flex-1"
-                                    label={
-                                        image ? "Replace…" : "Upload a photo…"
-                                    }
-                                    onPick={(picked) =>
-                                        set(id, {
-                                            src: picked.src,
-                                            alt: image?.alt,
-                                            width: picked.width,
-                                            height: picked.height,
-                                            ...pickedSizes(picked),
-                                        })
-                                    }
-                                />
+                                </div>
                                 {image ? (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="text-destructive hover:text-destructive"
+                                    <RemovePhoto
                                         onClick={() => set(id, undefined)}
-                                        aria-label={`Remove the photo for ${name}`}
-                                    >
-                                        Remove
-                                    </Button>
+                                        label={`Remove the photo for ${name}`}
+                                    />
                                 ) : null}
                             </div>
                             {image ? (
