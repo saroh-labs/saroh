@@ -1093,6 +1093,22 @@ const servicesListV1 = z.object({
         )
         .max(8)
         .optional(),
+    /**
+     * The `photoCards` look's photos (DEC-317, the gym boards' class
+     * cards): one per service, by its id, so a photo follows its service
+     * when the list is reordered. A service with none draws the brief.
+     * The other looks ignore them.
+     */
+    photos: z
+        .array(
+            z.object({
+                serviceId: z.string().min(1),
+                image: imageSchema,
+            }),
+        )
+        .max(24)
+        .optional(),
+    imageBrief,
 });
 
 /**

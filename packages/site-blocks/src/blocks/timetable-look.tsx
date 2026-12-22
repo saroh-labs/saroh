@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import type { CreditFor } from "../booking-flow/api";
 import { clockWords } from "../lib/clock";
+import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
@@ -223,7 +224,7 @@ export function LookTimetable({
                 <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
-                        {title}
+                        <Emphasised text={title} />
                     </h2>
                     {lede ? (
                         <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
@@ -560,7 +561,7 @@ const HATCH =
     "[background-image:repeating-linear-gradient(135deg,hsl(var(--site-border))_0_1px,transparent_1px_8px)]";
 
 /** A class's time in the board's big type, its "am" small (VB09, VA09). */
-function BigTime({
+export function BigTime({
     look,
     time,
     className,
@@ -620,13 +621,15 @@ function LiveMeta({
     );
 }
 
-/** The days as tabs, and the chosen day's rows (phone). */
-function DayTabs({ look, days, byDay, show, paidWith }: DayProps) {
-    const [chosen, setChosen] = useState(0);
-    const id = useId();
+/**
+ * A strip of day tabs: the chosen one, its setter, the tabs' elements and
+ * the arrow keys, Home and End moving along them (a real tablist).
+ */
+export function useDayTabs(count: number, start: number) {
+    const [chosen, setChosen] = useState(start);
     const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-    const at = Math.min(chosen, Math.max(0, days.length - 1));
-    const date = days[at];
+    const id = useId();
+    const at = Math.min(chosen, Math.max(0, count - 1));
 
     function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         const step =
@@ -635,42 +638,57 @@ function DayTabs({ look, days, byDay, show, paidWith }: DayProps) {
             event.key === "Home"
                 ? 0
                 : event.key === "End"
-                  ? days.length - 1
+                  ? count - 1
                   : step !== 0
-                    ? (at + step + days.length) % days.length
+                    ? (at + step + count) % count
                     : null;
         if (to === null) return;
         event.preventDefault();
         setChosen(to);
         tabs.current[to]?.focus();
     }
+    return {
+        at,
+        list: { role: "tablist", "aria-label": "Day", onKeyDown } as const,
+        /** Tab `i`'s wiring: its element, its state and choosing it. */
+        tab: (i: number) =>
+            ({
+                ref: (el: HTMLButtonElement | null) => {
+                    tabs.current[i] = el;
+                },
+                type: "button",
+                role: "tab",
+                id: `${id}-tab-${i}`,
+                "aria-selected": i === at,
+                "aria-controls": `${id}-panel`,
+                tabIndex: i === at ? 0 : -1,
+                onClick: () => setChosen(i),
+            }) as const,
+        panel: {
+            role: "tabpanel",
+            id: `${id}-panel`,
+            "aria-labelledby": `${id}-tab-${at}`,
+        } as const,
+    };
+}
+
+/** The days as tabs, and the chosen day's rows (phone). */
+function DayTabs({ look, days, byDay, show, paidWith }: DayProps) {
+    const { at, list, tab, panel } = useDayTabs(days.length, 0);
+    const date = days[at];
 
     if (!date) return null;
     const sessions = byDay(date);
     return (
         <div>
-            <div
-                role="tablist"
-                aria-label="Day"
-                onKeyDown={onKeyDown}
-                className="grid grid-cols-7 gap-1"
-            >
+            <div {...list} className="grid grid-cols-7 gap-1">
                 {days.map((d, i) => {
                     const { name, day } = dayParts(d);
                     const on = i === at;
                     return (
                         <button
                             key={d}
-                            ref={(el) => {
-                                tabs.current[i] = el;
-                            }}
-                            type="button"
-                            role="tab"
-                            id={`${id}-tab-${i}`}
-                            aria-selected={on}
-                            aria-controls={`${id}-panel`}
-                            tabIndex={on ? 0 : -1}
-                            onClick={() => setChosen(i)}
+                            {...tab(i)}
                             className={cn(
                                 "grid min-h-[64px] min-w-0 cursor-pointer content-center justify-items-center gap-0.5 text-[12px] transition-colors duration-[var(--site-motion-base,140ms)]",
                                 look === "folio"
@@ -701,12 +719,7 @@ function DayTabs({ look, days, byDay, show, paidWith }: DayProps) {
                     );
                 })}
             </div>
-            <div
-                role="tabpanel"
-                id={`${id}-panel`}
-                aria-labelledby={`${id}-tab-${at}`}
-                className="pt-6"
-            >
+            <div {...panel} className="pt-6">
                 <p className={cn(FRONT_TYPE[look].eyebrow, "pb-2")}>
                     {dayLabel(date, true)}
                 </p>
@@ -740,17 +753,15 @@ function DayTabs({ look, days, byDay, show, paidWith }: DayProps) {
 }
 
 /** One class on a phone: the time, the words, and its action. */
-function Row({
-    look,
-    session,
-    show,
-    paidWith,
-}: {
+/** One class's row: what each layout's row is handed. */
+export interface RowProps {
     look: LookId;
     session: TimetableSession;
     show: TimetableShow;
     paidWith?: string;
-}) {
+}
+
+function Row({ look, session, show, paidWith }: RowProps) {
     const words = wordsOf(session, show, paidWith);
     return (
         <div
@@ -829,7 +840,7 @@ function Row({
 }
 
 /** The words a class wears, shared by the desk's cell and the phone's row. */
-function wordsOf(
+export function wordsOf(
     session: TimetableSession,
     show: TimetableShow,
     paidWith?: string,
@@ -849,7 +860,7 @@ function wordsOf(
  * never jumps. "Last place" is in the accent's text colour (4.5:1, KD4);
  * "Full" in the ink, never faded.
  */
-function Places({
+export function Places({
     line,
     look,
 }: {
@@ -876,16 +887,19 @@ function Places({
 }
 
 /** Book, or Join the waitlist for a full class; nothing without a page. */
-function Action({
+export function Action({
     look,
     session,
     show,
     className,
+    fill = false,
 }: {
     look: LookId;
     session: TimetableSession;
     show: TimetableShow;
     className?: string;
+    /** Book filled, as the gym boards' date strip draws it (DEC-317). */
+    fill?: boolean;
 }) {
     if (!show.bookHref) return null;
     const when = `${dayLabel(session.date, true)} at ${clockWords(session.time)}`;
@@ -916,14 +930,16 @@ function Action({
                 `${session.serviceName}, ${when}`,
             )}
             className={
-                look === "folio"
-                    ? // VA09: Book is an accent text link, 44 by 44 to tap.
-                      cn(
-                          "text-site-accent-text inline-flex min-h-11 min-w-11 items-center justify-center text-[13px] font-semibold underline underline-offset-4",
-                          FRONT_RING,
-                          className,
-                      )
-                    : frontButton(look, "outline", cn("px-5", className))
+                fill
+                    ? frontButton(look, "fill", cn("px-6", className))
+                    : look === "folio"
+                      ? // VA09: Book is an accent text link, 44 by 44 to tap.
+                        cn(
+                            "text-site-accent-text inline-flex min-h-11 min-w-11 items-center justify-center text-[13px] font-semibold underline underline-offset-4",
+                            FRONT_RING,
+                            className,
+                        )
+                      : frontButton(look, "outline", cn("px-5", className))
             }
         >
             {show.bookWord ?? "Book"}
@@ -967,7 +983,7 @@ export function LookTimetableNote({
                 <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
-                        {title}
+                        <Emphasised text={title} />
                     </h2>
                     {lede ? (
                         <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">

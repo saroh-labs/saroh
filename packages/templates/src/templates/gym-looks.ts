@@ -79,7 +79,7 @@ export interface GymLookWords {
     visit: string;
     questions: string;
     closing: { heading: string; text: string };
-    briefs: { coach: string; room: string; closing: string };
+    briefs: { coach: string; room: string; closing: string; classes: string };
 }
 
 /** A look's template: its id is its look's (`TEMPLATE_LOOKS`). */
@@ -90,6 +90,8 @@ interface GymLookSpec {
     sample: { name: string; host: string };
     /** The band behind the first class free, as its board draws it. */
     firstClassBand?: "inverse" | "accent";
+    /** The coaches as names beside one big photo, where the board draws it. */
+    coachesRoster?: boolean;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -190,6 +192,7 @@ const QUOTES = [
 function home(spec: GymLookSpec): TemplatePage {
     const { words } = spec;
     const photos = GYM_LOOK_PHOTOS[spec.id];
+    const photos_ = { classes: photos.classes ?? photos.room };
     const sections: TemplateSection[] = [
         {
             type: "hero",
@@ -242,21 +245,35 @@ function home(spec: GymLookSpec): TemplatePage {
             type: "servicesList",
             contractVersion: 1,
             when: starterBooks,
-            content: (ctx: TemplateContext) => ({
-                variant: "cards",
-                anchor: "classes",
-                navLabel: "Classes",
-                heading: words.classes.heading,
-                intro: words.classes.intro,
-                serviceIds: starterServiceIds(ctx),
-            }),
+            content: (ctx: TemplateContext) => {
+                const ids = starterServiceIds(ctx);
+                // Each class's card starts on one of the look's photos, in
+                // order; the owner swaps in their own (the brief says what).
+                const photos = ids.flatMap((serviceId, i) => {
+                    const img = image(
+                        ctx,
+                        photos_.classes[i % photos_.classes.length],
+                    );
+                    return img ? [{ serviceId, image: img }] : [];
+                });
+                return {
+                    variant: "photoCards",
+                    anchor: "classes",
+                    navLabel: "Classes",
+                    heading: words.classes.heading,
+                    intro: words.classes.intro,
+                    serviceIds: ids,
+                    ...(photos.length > 0 ? { photos } : {}),
+                    imageBrief: words.briefs.classes,
+                };
+            },
         },
         {
             type: "timetable",
             contractVersion: 1,
             when: classesOn,
             content: {
-                variant: "list",
+                variant: "days",
                 anchor: "timetable",
                 navLabel: "Timetable",
                 title: words.timetable.heading,
@@ -306,7 +323,7 @@ function home(spec: GymLookSpec): TemplatePage {
             type: "person",
             contractVersion: 1,
             content: (ctx: TemplateContext) => ({
-                variant: "team",
+                variant: spec.coachesRoster ? "roster" : "team",
                 anchor: "coaches",
                 navLabel: "Coaches",
                 title: words.coaches,
@@ -479,6 +496,7 @@ function gymLookTemplate(spec: GymLookSpec): TemplateManifest {
 
 export const ironworksTemplate = gymLookTemplate({
     id: "ironworks",
+    coachesRoster: true,
     name: "Ironworks",
     description:
         "For a strength gym or lifting club: raw and loud, square and condensed, with the week's coached sessions, memberships, the coaches and the first class free.",
@@ -525,6 +543,7 @@ export const ironworksTemplate = gymLookTemplate({
             coach: "The coach mid-cue beside a loaded bar, in black and white",
             room: "The platforms and racks from the back of the room, chalk in the air",
             closing: "A lifter's hands gripping a loaded barbell on the floor",
+            classes: "One lifter mid-rep in the class, in black and white",
         },
     },
     style: {
@@ -581,7 +600,7 @@ export const ringTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "Four ways to fight",
+            heading: "Four ways *to fight*",
             intro: "Start with any of them. Coaches move you up when you are ready, never before.",
         },
         timetable: {
@@ -594,7 +613,7 @@ export const ringTemplate = gymLookTemplate({
         },
         coaches: "In your corner",
         numbers: "In numbers",
-        room: "Inside the gym",
+        room: "Inside *the gym*",
         members: "Members",
         visit: "Find the ring",
         questions: "Before round one",
@@ -606,6 +625,7 @@ export const ringTemplate = gymLookTemplate({
             coach: "The coach holding pads, arms up, gym lights behind",
             room: "The ring and heavy bags from ringside, ropes in the foreground",
             closing: "Taped hands in a guard, close up, a dark background",
+            classes: "A fighter mid-combination on the pads, the coach holding",
         },
     },
     style: {
@@ -646,12 +666,12 @@ export const flowTemplate = gymLookTemplate({
     sample: { name: "Still Water Yoga", host: "stillwater.saroh.app" },
     words: {
         hero: {
-            heading: "Come as you are. Leave lighter.",
+            heading: "Come as you are. *Leave lighter.*",
             line: "Small classes and unhurried teachers, in a quiet room.",
             brief: "The studio in morning light, mats laid out, nobody posing",
         },
         firstClass: {
-            heading: "Your first class is on us.",
+            heading: "Your first class *is on us*.",
             intro: "New here? Come once, free, and see if the room suits you. No card needed to book.",
             steps: [
                 "Pick any beginner class",
@@ -660,25 +680,25 @@ export const flowTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "Four ways in.",
+            heading: "Four ways *in*.",
             intro: "Every class is open to beginners; the teacher shows you the easier way.",
         },
         timetable: {
-            heading: "Find your hour.",
+            heading: "Find your *hour*.",
             intro: "Book from your phone. Members book free.",
         },
         memberships: {
-            heading: "Practise often.",
+            heading: "Practise *often*.",
             intro: "Cancel any time from your account.",
         },
-        coaches: "The people in the room.",
+        coaches: "The people *in the room*.",
         numbers: "In numbers",
         room: "The studio",
         members: "From the mat",
         visit: "Find the studio.",
         questions: "Before you come.",
         closing: {
-            heading: "Roll out a mat with us.",
+            heading: "Roll out a mat *with us*.",
             text: "Your first class is free. Pick a time that suits you this week.",
         },
         briefs: {
@@ -686,6 +706,7 @@ export const flowTemplate = gymLookTemplate({
             room: "Mats and blocks by a tall window, early light on the floor",
             closing:
                 "A student resting on a mat at the end of class, eyes closed",
+            classes: "One student holding a pose, soft window light",
         },
     },
     style: {
@@ -765,6 +786,7 @@ export const pulseTemplate = gymLookTemplate({
             room: "The class mid-routine on the sprung floor, coloured lights",
             closing:
                 "Dancers mid-jump, caught in the air, a bright wall behind",
+            classes: "One dancer mid-move in the class, coloured light",
         },
     },
     style: {
@@ -797,18 +819,20 @@ export const pulseTemplate = gymLookTemplate({
 
 export const clubTemplate = gymLookTemplate({
     id: "club",
+    coachesRoster: true,
     name: "Club",
     description:
         "For a premium club or personal training studio: quiet luxury, a fine serif and plenty of room, with the timetable, memberships, the coaches and a first visit free.",
     sample: { name: "Northfield Club", host: "northfield.saroh.app" },
     words: {
         hero: {
-            heading: "Train well. Recover better.",
+            heading: "Train well. *Recover* better.",
             line: "Strength, classes and recovery. Coached, calm and never crowded.",
             brief: "The training floor at dawn, empty, light through tall windows",
         },
         firstClass: {
-            heading: "Your first visit is on us. Come and train, then decide.",
+            heading:
+                "Your first visit is on us. Come and train, *then decide*.",
             intro: "One free visit, booked online.",
             steps: [
                 "A coach walks you round",
@@ -817,31 +841,33 @@ export const clubTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "One club, three floors.",
+            heading: "One club, *three floors*.",
             intro: "Most members use all of it in a week. Your membership covers each one.",
         },
         timetable: {
-            heading: "The timetable.",
+            heading: "The *timetable*.",
             intro: "Book from your account. Members book free.",
         },
         memberships: {
-            heading: "Choose your club.",
+            heading: "Choose *your club*.",
             intro: "Monthly. Pause or cancel from your account whenever you need to.",
         },
-        coaches: "People who know your name.",
+        coaches: "People who *know your name*.",
         numbers: "In numbers",
         room: "Inside the club",
         members: "Members",
         visit: "Visit the club.",
         questions: "Good to know.",
         closing: {
-            heading: "Come and see the club.",
+            heading: "Come and see *the club*.",
             text: "Your first visit is free, with a coach and the recovery room after.",
         },
         briefs: {
             coach: "The coach seated on a bench between sets, looking up",
             room: "A long row of machines by floor-to-ceiling windows",
             closing: "A quiet lounge corner with towels folded, warm light",
+            classes:
+                "One member mid-session on the floor, the rest of the club soft behind",
         },
     },
     style: {

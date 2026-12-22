@@ -32,6 +32,11 @@ export interface GymLookPhotos {
     coaches: readonly [GymLookPhoto, GymLookPhoto, GymLookPhoto, GymLookPhoto];
     room: readonly GymLookPhoto[];
     closing: GymLookPhoto;
+    /**
+     * The class cards' photos, in order. Absent, the cards start on the
+     * room's photos until the look's own are copied to the media host.
+     */
+    classes?: readonly GymLookPhoto[];
 }
 
 /** An Unsplash photo at 1600 px wide, its height to scale, copied to

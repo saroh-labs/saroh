@@ -2,6 +2,7 @@ import type { LookId, RenderedTestimonials } from "@saroh/block-contract";
 
 import { withElement } from "../element-theme";
 import { FieldText } from "../field-styles";
+import { Emphasised } from "../lib/emphasis";
 import { phoneText } from "../lib/phone";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
@@ -93,7 +94,9 @@ export function SectionHead({
                         className={titleClass ?? layoutH2(look)}
                     >
                         {typeof title === "string" ? (
-                            <FieldText field="heading">{title}</FieldText>
+                            <FieldText field="heading">
+                                <Emphasised text={title} />
+                            </FieldText>
                         ) : (
                             title
                         )}

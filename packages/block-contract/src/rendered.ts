@@ -471,6 +471,11 @@ const renderedServicesList = z.object({
     groups: z
         .array(z.object({ name: z.string(), serviceIds: z.array(z.string()) }))
         .optional(),
+    /** The photo cards look's photos, by service (DEC-317). */
+    photos: z
+        .array(z.object({ serviceId: z.string(), image: renderedImageSchema }))
+        .optional(),
+    imageBrief: z.string().optional(),
 });
 
 /**

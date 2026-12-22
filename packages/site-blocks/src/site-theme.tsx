@@ -23,7 +23,7 @@ import {
 import { componentRules } from "./component-theme";
 import { googleFontRules } from "./google-font-theme";
 import { fullLookOf, lookOf, lookScope } from "./look-context";
-import { dressRules } from "./look-dress";
+import { BAND_TOKENS, dressRules } from "./look-dress";
 import { lookRules, lookViewOf } from "./look-theme";
 import { craftRules } from "./site-craft";
 import { SITE_FONT_STACK } from "./tailwind-preset";
@@ -387,21 +387,9 @@ function sectionRules(at: string): string {
                 background-color: hsl(var(--site-bg));
                 color: hsl(var(--site-body));
             }
-            ${at} [data-site-band="surface"] {
-                --site-bg: var(--site-band-card);
-                --site-surface: var(--site-band-paper);
+            ${at} [data-site-band="surface"] {${BAND_TOKENS.surface}
             }
-            ${at} [data-site-band="inverse"] {
-                --site-bg: var(--site-band-ink);
-                --site-surface: var(--site-band-ink);
-                --site-fg: var(--site-band-paper);
-                --site-body: var(--site-band-paper);
-                --site-muted: var(--site-band-paper);
-                --site-border: var(--site-band-paper);
-                --site-accent: var(--site-band-paper);
-                --site-accent-fg: var(--site-band-ink);
-                --site-status: var(--site-band-status-inverse);
-                --site-status-inverse: var(--site-band-status);
+            ${at} [data-site-band="inverse"] {${BAND_TOKENS.inverse}
             }
             ${at} [data-site-band="accent"] {
                 --site-bg: var(--site-band-accent);

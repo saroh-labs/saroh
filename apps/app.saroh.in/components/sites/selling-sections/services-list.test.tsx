@@ -16,6 +16,12 @@ import type { Section, ServicesListContent } from "@/lib/sites/service";
 
 import { ServicesListFields } from "./services-list";
 
+vi.mock("@/components/shared/fields/media-picker", () => ({
+    MediaPicker: ({ label }: { label: string }) => (
+        <button type="button">{label}</button>
+    ),
+}));
+
 vi.mock("next/link", () => ({
     default: ({
         children,
@@ -235,5 +241,46 @@ describe("the Next open look's words (5 Dec)", () => {
     it("offers them only under Next open", () => {
         render({});
         expect(host.textContent).not.toContain("When nothing is open");
+    });
+});
+
+describe("the photo cards look's photos (DEC-317)", () => {
+    it("offers a photo for each chosen service, and its description", () => {
+        const onChange = render({
+            variant: "photoCards",
+            imageBrief: "Someone mid-lift",
+            photos: [
+                {
+                    serviceId: "svc_cut",
+                    image: { src: "https://media.example.test/a.jpg" },
+                },
+            ],
+        } as Partial<ServicesListContent>);
+        expect(host.textContent).toContain("Photo for Cut");
+        const alt = host.querySelector<TextField>(
+            'input[aria-label="Describe the photo for Cut"]',
+        );
+        if (!alt) throw new Error("No description field");
+        type(alt, "A coach spotting a squat");
+        expect(lastContent(onChange).photos).toEqual([
+            {
+                serviceId: "svc_cut",
+                image: {
+                    src: "https://media.example.test/a.jpg",
+                    alt: "A coach spotting a squat",
+                },
+            },
+        ]);
+        const remove = host.querySelector<HTMLElement>(
+            'button[aria-label="Remove the photo for Cut"]',
+        );
+        if (!remove) throw new Error("No Remove");
+        click(remove);
+        expect(lastContent(onChange).photos).toBeUndefined();
+    });
+
+    it("offers them only under Photo cards", () => {
+        render({});
+        expect(host.textContent).not.toContain("Photo for Cut");
     });
 });

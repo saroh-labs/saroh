@@ -17,6 +17,7 @@ import type { OfferedCredit } from "../booking-flow/model";
 import { focusRing, quietFill } from "../booking-flow/styles";
 import { ordinal } from "../booking-flow/waitlist";
 import { clockValue } from "../lib/clock";
+import { Emphasised } from "../lib/emphasis";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
@@ -242,7 +243,7 @@ export function BatchesSection({
                         <LookEyebrow content={content} look={look} />
                     ) : null}
                     <h2 data-site-title="" className={h2}>
-                        {title}
+                        <Emphasised text={title} />
                     </h2>
                     <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
                         {intro}

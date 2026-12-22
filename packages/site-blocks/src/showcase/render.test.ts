@@ -450,8 +450,9 @@ const VISITOR_LINES = new Set([
     "Your first visit",
     // The gym looks' boards (DEC-317), speaking to the visitor.
     "Your first class is on us.",
+    "Your first class *is on us*.",
     "Your first session is on us.",
-    "Your first visit is on us. Come and train, then decide.",
+    "Your first visit is on us. Come and train, *then decide*.",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",
     "Your first class is free. Pick a time that suits you.",
