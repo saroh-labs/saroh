@@ -67,7 +67,11 @@ function Frame({
     return (
         <main className="mx-auto flex w-full max-w-[520px] flex-col px-5 py-10 text-[17px]">
             {eyebrow ? (
-                <p className="text-site-muted mb-4 text-[13px] font-semibold uppercase tracking-[0.12em]">
+                // The clock moves between the server's render and the phone's.
+                <p
+                    suppressHydrationWarning
+                    className="text-site-muted mb-4 text-[13px] font-semibold uppercase tracking-[0.12em]"
+                >
                     {eyebrow}
                 </p>
             ) : null}
@@ -128,6 +132,16 @@ export function CheckInMessage({
     );
 }
 
+/** "starts in 8 min", "starts now", "started 5 min ago" (FD-VG2-2). */
+export function startsWords(startAt: string, now: Date): string {
+    const min = Math.round(
+        (new Date(startAt).getTime() - now.getTime()) / 60_000,
+    );
+    if (min > 0) return `starts in ${min} min`;
+    if (min === 0) return "starts now";
+    return `started ${-min} min ago`;
+}
+
 function ClassCard({
     c,
     zone,
@@ -145,9 +159,10 @@ function ClassCard({
             <p className="font-site-heading text-site-fg mt-1 text-[28px] font-bold uppercase leading-tight">
                 {c.name} {timeIn(c.startAt, zone)}
             </p>
-            {c.staffName ? (
-                <p className="text-site-body mt-1">With {c.staffName}</p>
-            ) : null}
+            <p suppressHydrationWarning className="text-site-body mt-1">
+                {c.staffName ? `With ${c.staffName} · ` : ""}
+                {startsWords(c.startAt, new Date())}
+            </p>
         </div>
     );
 }
@@ -421,12 +436,12 @@ export function CheckInScan({
     // Confirm: one tap for a member this phone remembers.
     return (
         <Frame
-            eyebrow={new Intl.DateTimeFormat("en-GB", {
+            eyebrow={`${new Intl.DateTimeFormat("en-GB", {
                 weekday: "short",
                 day: "numeric",
                 month: "short",
                 timeZone: zone,
-            }).format(new Date())}
+            }).format(new Date())} · ${timeIn(new Date().toISOString(), zone)}`}
             heading={name ? `Hi ${name}` : "Check in"}
         >
             {s === "ask" ? (
