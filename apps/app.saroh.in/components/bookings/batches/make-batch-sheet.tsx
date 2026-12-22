@@ -156,7 +156,9 @@ export function MakeBatchSheet({
                     <span data-ph-mask="">
                         Runs {daysText(d.days)} at {timeText(d.startMinute)}
                         {coach ? ` with ${coach.name.split(" ")[0]}` : ""},{" "}
-                        <strong>{d.places} places</strong>
+                        <strong>
+                            {d.places} {d.places === 1 ? "place" : "places"}
+                        </strong>
                         {firstDay ? `, from ${firstDay}` : ""}.
                     </span>
                 )

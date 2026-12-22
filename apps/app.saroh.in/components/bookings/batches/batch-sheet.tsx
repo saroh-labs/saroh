@@ -121,7 +121,8 @@ export function BatchSheet({
                                         {b.staffName
                                             ? ` · ${b.staffName}`
                                             : ""}{" "}
-                                        · {b.places} places
+                                        · {b.places}{" "}
+                                        {b.places === 1 ? "place" : "places"}
                                     </SheetDescription>
                                 </div>
                                 {d.canEdit ? (
