@@ -131,6 +131,16 @@ export function PersonActions({
                   onClick={() => setChecking(true)}
               />,
               <Action key="book" label="Book" href={acts.bookHref} />,
+              // A business that books and sells keeps New order (no capability lost).
+              ...(acts.orderHref
+                  ? [
+                        <Action
+                            key="order"
+                            label="New order"
+                            href={acts.orderHref}
+                        />,
+                    ]
+                  : []),
               take,
               message,
           ]
@@ -146,7 +156,14 @@ export function PersonActions({
           ];
     return (
         <>
-            <div className="mb-3 grid grid-cols-4 gap-2">{items}</div>
+            <div
+                className="mb-3 grid gap-2"
+                style={{
+                    gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+                }}
+            >
+                {items}
+            </div>
             {checking ? (
                 <CheckSomeoneIn
                     open

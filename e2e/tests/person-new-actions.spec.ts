@@ -78,7 +78,9 @@ test.describe("new order and new booking from the person", () => {
         });
 
         await page.goto(`/contacts/${who.id}`);
-        // A business that books says Book (DEC-316, FD-VG9-1A).
+        // A business that books says Book (DEC-316, FD-VG9-1A); one that
+        // also sells keeps New order beside it.
+        await expect(start(page, "New order").first()).toBeVisible();
         await start(page, "Book").first().click();
         await expect(page).toHaveURL(
             new RegExp(`/bookings\\?new=1&contactId=${who.id}$`),
