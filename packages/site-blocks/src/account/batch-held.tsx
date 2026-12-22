@@ -29,11 +29,12 @@ export function BatchHeldPlaces({
     const [taken, setTaken] = useState<string[]>([]);
     const [problem, setProblem] = useState<string | null>(null);
     const at = Date.parse(now);
-    const held = (standing?.batches ?? []).filter(
-        (b) =>
-            b.offeredUntil &&
-            Date.parse(b.offeredUntil) > at &&
-            !taken.includes(b.batchId),
+    const held = (standing?.batches ?? []).flatMap((b) =>
+        b.offeredUntil &&
+        Date.parse(b.offeredUntil) > at &&
+        !taken.includes(b.batchId)
+            ? [{ ...b, until: b.offeredUntil }]
+            : [],
     );
     if (held.length === 0 && taken.length === 0) return null;
 
@@ -71,7 +72,7 @@ export function BatchHeldPlaces({
                 <AccountRow
                     key={b.batchId}
                     title={b.name ?? "Your batch"}
-                    sub={`Held until ${heldUntilWords(b.offeredUntil!, b.timezone ?? "UTC")}. If you don't take it, it goes to the next person.`}
+                    sub={`Held until ${heldUntilWords(b.until, b.timezone ?? "UTC")}. If you don't take it, it goes to the next person.`}
                     tag={<Tag tone="accent">Held for you</Tag>}
                     actions={
                         <button

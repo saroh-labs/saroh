@@ -425,16 +425,18 @@ export function planTabResult(v: unknown): AccountPlanTab | null {
         ),
         pauseWeeks: v.pauseWeeks,
         // Ended memberships to renew (DEC-316); none from an older API.
-        ended: Array.isArray(v.ended)
-            ? v.ended.filter(
-                  (e): e is AccountEndedPlan =>
-                      isRecord(e) &&
-                      isString(e.ref) &&
-                      isString(e.name) &&
-                      isString(e.endedOn) &&
-                      isString(e.timezone),
-              )
-            : [],
+        ...(Array.isArray(v.ended)
+            ? {
+                  ended: v.ended.filter(
+                      (e): e is AccountEndedPlan =>
+                          isRecord(e) &&
+                          isString(e.ref) &&
+                          isString(e.name) &&
+                          isString(e.endedOn) &&
+                          isString(e.timezone),
+                  ),
+              }
+            : {}),
         // Autopay (D12): the provider's own list; none from an older API.
         autopayMethods: autopayMethodsOf(v.autopayMethods),
         // The ₹1 check each takes with nothing owed (D12B); none from an
@@ -451,7 +453,7 @@ function withAutopay(s: AccountSubscription): AccountSubscription {
     const nextCharge = r.autopayNextCharge;
     return {
         ...s,
-        canRenew: r.canRenew === true,
+        ...(typeof r.canRenew === "boolean" ? { canRenew: r.canRenew } : {}),
         // A charge under way (D13); anything strange reads as none.
         autopayCharging:
             isRecord(charging) && isString(charging.at)

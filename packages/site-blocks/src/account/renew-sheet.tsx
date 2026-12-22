@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { destructiveAlertClasses } from "../alert";
-import { cn } from "../lib/utils";
 import type { AccountRenewQuote } from "./model";
 import { accountDate, accountMoney } from "./model";
 import type { RenewQuoteResult, RenewResult } from "./plan-api";
 import { PLAN_OFFLINE } from "./plan-api";
-import { Sheet, sheetAltButton, sheetButton } from "./sheet";
+import { Sheet, sheetAltButton, sheetButton, SheetProblem } from "./sheet";
 
 /** "You pay ₹2,500 for 4 Jan to 4 Feb. Your next renewal is 4 Feb." */
 export function renewWords(q: AccountRenewQuote): string {
@@ -113,22 +111,14 @@ function RenewConfirm({
         );
     }
     if (!read.ok) {
-        return (
-            <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                {read.message}
-            </p>
-        );
+        return <SheetProblem problem={read.message} />;
     }
     return (
         <>
             <p className="text-site-body mt-3 text-[15px] leading-normal">
                 {renewWords(read.quote)}
             </p>
-            {problem ? (
-                <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
-                    {problem}
-                </p>
-            ) : null}
+            <SheetProblem problem={problem} />
             <button
                 type="button"
                 aria-disabled={busy}

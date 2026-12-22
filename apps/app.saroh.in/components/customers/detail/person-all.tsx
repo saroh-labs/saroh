@@ -12,7 +12,7 @@ import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { Tip } from "@saroh/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode, RefObject } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CheckSomeoneIn } from "@/components/bookings/check-in/check-someone-in";
 import { VisitsCard } from "@/components/bookings/check-in/visits-card";
@@ -798,16 +798,19 @@ function RenewSheet({
 }) {
     const { orgId } = useCustomerSave();
     const [busy, setBusy] = useState(false);
-    const quote = useQuery({
-        queryKey: ["subscription-renew-quote", orgId, sub.id],
-        queryFn: async (): Promise<RenewQuote> => {
-            const r = await renewQuote(sub.id, orgId);
-            if (!r.ok) throw new Error(r.error);
-            return r.data;
-        },
-        staleTime: 0,
-        retry: false,
-    });
+    // The confirm's words, read once as the sheet opens.
+    const [quote, setQuote] = useState<
+        { ok: true; data: RenewQuote } | { ok: false; error: string } | null
+    >(null);
+    useEffect(() => {
+        let live = true;
+        void renewQuote(sub.id, orgId).then((r) => {
+            if (live) setQuote(r.ok ? { ok: true, data: r.data } : r);
+        });
+        return () => {
+            live = false;
+        };
+    }, [sub.id, orgId]);
     async function renew() {
         const res = await runAction(() => renewSubscription(sub.id, orgId), {
             setBusy,
@@ -817,7 +820,7 @@ function RenewSheet({
         onClose();
         onRenewed(res.data.already);
     }
-    const q = quote.data;
+    const q = quote?.ok ? quote.data : null;
     return (
         <FormSheet
             open
@@ -826,9 +829,9 @@ function RenewSheet({
             title="Renew now?"
             description={
                 q
-                    ? `${q.planName}. We invoice ${formatMoneyMajor(q.amount, q.currency)} for ${formatDate(q.periodStart, q.timezone)} to ${formatDate(q.periodEnd, q.timezone)} and send them the pay link; the next renewal is ${formatDate(q.nextRenewal, q.timezone)}.`
-                    : quote.isError
-                      ? quote.error.message
+                    ? `${q.planName}. We invoice ${formatMoneyMajor(q.amount, q.currency)} for ${formatDate(q.periodStart, q.timezone)} to ${formatDate(q.periodEnd, q.timezone)} and send them the payment link. The next renewal is ${formatDate(q.nextRenewal, q.timezone)}.`
+                    : quote && !quote.ok
+                      ? quote.error
                       : `${sub.plan.name}. Working out the amount…`
             }
             pending={busy}
@@ -838,7 +841,7 @@ function RenewSheet({
             onSubmit={q ? () => renew() : undefined}
             doneOnly={!q}
         >
-            {quote.isLoading ? <Skeleton className="h-10 w-full" /> : null}
+            {quote === null ? <Skeleton className="h-10 w-full" /> : null}
         </FormSheet>
     );
 }
