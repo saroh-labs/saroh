@@ -72,7 +72,7 @@ export function MemberAccountPreview({
                         INV-0042 · Paid 8 Dec
                         <span className="mt-1 flex items-center justify-between gap-2">
                             <span className="text-xs text-muted-foreground">
-                                Due 8 Jan
+                                INV-0043 · Due 8 Jan
                             </span>
                             {s.payOnline ? (
                                 <span className="rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background">

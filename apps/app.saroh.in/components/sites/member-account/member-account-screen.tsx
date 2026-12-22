@@ -110,9 +110,16 @@ function MemberAccountBody({ view }: { view: MemberAccountView }) {
                             disabled={ro}
                             onChange={(on) => void change({ [row.key]: on })}
                             size="default"
-                            className="min-h-[60px] justify-between py-3"
+                            className={cn(
+                                "min-h-[60px] justify-between py-3",
+                                // Pay sits under Invoices, as the board draws it.
+                                row.key === "payOnline" && "pl-5",
+                            )}
                         >
-                            <span className="min-w-0 flex-1" data-ph-unmask="">
+                            <span
+                                className="min-w-0 flex-1 text-base"
+                                data-ph-unmask=""
+                            >
                                 <span className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium">
                                         {row.label}
