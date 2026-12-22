@@ -18,6 +18,8 @@ import { Textarea } from "@saroh/ui/textarea";
 
 import type { ServicesListContent } from "@/lib/sites/service";
 
+import { MediaPicker } from "@/components/shared/fields/media-picker";
+import { pickedSizes } from "@/components/shared/fields/picked-image";
 import { BlockText } from "@/components/sites/section-fields/block-text";
 import {
     CtaActionFields,
@@ -30,6 +32,7 @@ import {
     hiddenFlag,
     wordsOrAbsent,
 } from "@/components/sites/section-fields/display-options";
+import { ImageBrief } from "@/components/sites/section-fields/image-brief";
 import { OptionSwitch } from "@/components/sites/section-fields/option-switch";
 import { PhoneTextField } from "@/components/sites/section-fields/phone-text-field";
 import type { SectionFieldsProps } from "@/components/sites/section-fields/props";
@@ -352,6 +355,13 @@ export function ServicesListFields({
             {variant === "priceCard" ? (
                 <PriceCardFields content={c} patch={patch} />
             ) : null}
+            {variant === "photoCards" ? (
+                <PhotoCardsFields
+                    content={c}
+                    patch={patch}
+                    nameOf={(id) => byId.get(id)?.name ?? "Unknown service"}
+                />
+            ) : null}
             {variant === "menu" ? (
                 <MenuGroupsFields
                     content={c}
@@ -359,6 +369,104 @@ export function ServicesListFields({
                     nameOf={(id) => byId.get(id)?.name ?? "Unknown service"}
                 />
             ) : null}
+        </div>
+    );
+}
+
+/**
+ * The photo cards look's photos (DEC-317): one for each chosen service,
+ * kept by its id so it follows the service when the list is reordered,
+ * described for someone who can't see it. A card with none shows on the
+ * site's own colours; the template's brief says what to put there.
+ */
+function PhotoCardsFields({
+    content: c,
+    patch,
+    nameOf,
+}: {
+    content: ServicesListContent;
+    patch: (next: Partial<ServicesListContent>) => void;
+    nameOf: (id: string) => string;
+}) {
+    const photos = c.photos ?? [];
+    const set = (
+        serviceId: string,
+        image: (typeof photos)[number]["image"] | undefined,
+    ) => {
+        const next = [
+            ...photos.filter((p) => p.serviceId !== serviceId),
+            ...(image ? [{ serviceId, image }] : []),
+        ];
+        patch({ photos: next.length > 0 ? next : undefined });
+    };
+    return (
+        <div className="grid gap-4">
+            <ImageBrief
+                brief={c.imageBrief}
+                hasImage={c.serviceIds.every((id) =>
+                    photos.some((p) => p.serviceId === id),
+                )}
+            />
+            {c.serviceIds.map((id) => {
+                const image = photos.find((p) => p.serviceId === id)?.image;
+                const name = nameOf(id);
+                return (
+                    <Field key={id} label={`Photo for ${name}`}>
+                        <div className="grid gap-2">
+                            <div className="flex items-start gap-2.5">
+                                {image ? (
+                                    // eslint-disable-next-line @next/next/no-img-element -- a tenant's own photo, a thumbnail outside next/image's allowlist
+                                    <img
+                                        src={image.src}
+                                        alt=""
+                                        className="h-11 w-16 flex-none rounded-md border border-border object-cover"
+                                    />
+                                ) : null}
+                                <MediaPicker
+                                    className="min-w-0 flex-1"
+                                    label={
+                                        image ? "Replace…" : "Upload a photo…"
+                                    }
+                                    onPick={(picked) =>
+                                        set(id, {
+                                            src: picked.src,
+                                            alt: image?.alt,
+                                            width: picked.width,
+                                            height: picked.height,
+                                            ...pickedSizes(picked),
+                                        })
+                                    }
+                                />
+                                {image ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-destructive hover:text-destructive"
+                                        onClick={() => set(id, undefined)}
+                                        aria-label={`Remove the photo for ${name}`}
+                                    >
+                                        Remove
+                                    </Button>
+                                ) : null}
+                            </div>
+                            {image ? (
+                                <Input
+                                    value={image.alt ?? ""}
+                                    onChange={(e) =>
+                                        set(id, {
+                                            ...image,
+                                            alt: e.target.value,
+                                        })
+                                    }
+                                    aria-label={`Describe the photo for ${name}`}
+                                    placeholder="What is in the photo, for someone who can't see it"
+                                />
+                            ) : null}
+                        </div>
+                    </Field>
+                );
+            })}
         </div>
     );
 }

@@ -27,6 +27,7 @@ import type { BusinessReach } from "../reach-links";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
 import type { TimetablePacks } from "./timetable-by-class";
 import { TimetableByClass } from "./timetable-by-class";
+import { TimetableDays } from "./timetable-days";
 import { LookTimetable, LookTimetableNote } from "./timetable-look";
 import { TimetableToday } from "./timetable-today";
 import { WeekColumns, WeekRows, weekRange } from "./timetable-week";
@@ -298,8 +299,12 @@ function LiveLookTimetable({
             />
         );
     }
+    const Week =
+        resolveVariant("timetable", content) === "days"
+            ? TimetableDays
+            : LookTimetable;
     return (
-        <LookTimetable
+        <Week
             content={content}
             look={look}
             title={title}
@@ -482,8 +487,9 @@ function TimetableBlock({
     }
 
     if (siteLook) {
+        const Week = look === "days" ? TimetableDays : LookTimetable;
         return (
-            <LookTimetable
+            <Week
                 content={content}
                 look={siteLook}
                 title={title}

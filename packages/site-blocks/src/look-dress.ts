@@ -4,6 +4,27 @@ import { isGymLook, LOOKS } from "@saroh/block-contract";
 import { BUTTON, CARD, FILLED, IMAGE, LINK } from "./component-theme";
 
 /**
+ * A band's colours, as a section marked with it takes them; also what a
+ * gym look's alternating grounds write (`look-dress.ts`).
+ */
+export const BAND_TOKENS = {
+    surface: `
+                --site-bg: var(--site-band-card);
+                --site-surface: var(--site-band-paper);`,
+    inverse: `
+                --site-bg: var(--site-band-ink);
+                --site-surface: var(--site-band-ink);
+                --site-fg: var(--site-band-paper);
+                --site-body: var(--site-band-paper);
+                --site-muted: var(--site-band-paper);
+                --site-border: var(--site-band-paper);
+                --site-accent: var(--site-band-paper);
+                --site-accent-fg: var(--site-band-ink);
+                --site-status: var(--site-band-status-inverse);
+                --site-status-inverse: var(--site-band-status);`,
+} as const;
+
+/**
  * A gym look's own rules (DEC-317), written by `SiteTheme` after the
  * look's tokens and the component rules: its display type, its hover
  * states and its entrance motion. Nothing for Classic or the three frames,
@@ -436,6 +457,12 @@ ${
             ${at} #coaches li {
                 overflow: hidden;
             }
+            ${at} :is([data-services-photo-cards] h3, [data-person-roster] h3 button, [data-timetable-days] [data-row-class]) {${face}
+                line-height: 0.95;
+            }
+            ${at} [data-person-roster] h3 button {
+                font-size: ${boardSize({ phone: 34, desk: Math.round(display.sectionSize * 0.5) })};
+            }
             ${at} [data-testimonials-lead] > div > figure:first-child blockquote {${face}
                 line-height: ${Math.max(display.leading, 1)};
                 font-size: ${boardSize({ phone: 32, desk: Math.round(display.sectionSize * 0.55) })};
@@ -462,7 +489,73 @@ ${
             }`
             : "";
 
-    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}`;
+    // The board's bands: after the full-bleed hero, every second section
+    // on the band, counted over the sections that draw something. One
+    // that names its own band keeps it.
+    const g = display.grounds;
+    const grounds = g
+        ? `
+            ${at} [data-site-first-hero] ~ [data-site-section]:not([data-site-band]):nth-child(${g.from} of [data-site-section]:not(:empty)) {${BAND_TOKENS[g.band]}${
+                g.band === "inverse"
+                    ? `
+                --site-accent-text: var(--site-band-paper);`
+                    : ""
+            }
+                background-color: hsl(var(--site-bg));
+                color: hsl(var(--site-body));
+            }`
+        : "";
+
+    // A heading's starred words (`lib/emphasis.tsx`): the stars hidden,
+    // the words set as the board sets them.
+    const em =
+        display.emphasis === "outline"
+            ? `
+                font-style: normal;
+                color: transparent;
+                -webkit-text-stroke: max(1.5px, 0.03em) hsl(var(--site-fg));`
+            : display.emphasis === "accent"
+              ? `
+                font-style: italic;
+                color: hsl(var(--site-accent-text));`
+              : `
+                font-style: italic;`;
+    const emphasis = `
+            ${at} [data-site-em-mark] {
+                display: none;
+            }
+            ${at} em[data-site-em] {${em}
+            }
+            ${at} :is([data-hero-look], [data-cta-layout="photo"]) em[data-site-em] {
+                color: inherit;
+            }${
+                display.emphasis === "outline"
+                    ? `
+            @media (forced-colors: active) {
+                ${at} em[data-site-em] {
+                    color: CanvasText;
+                    -webkit-text-stroke: 0;
+                }
+            }`
+                    : ""
+            }`;
+
+    // Ring's numbers, outlined in the ink.
+    const numbers = display.outlineNumbers
+        ? `
+            ${at} [data-features-band] h3 {
+                color: transparent;
+                -webkit-text-stroke: max(1.5px, 0.02em) hsl(var(--site-fg));
+            }
+            @media (forced-colors: active) {
+                ${at} [data-features-band] h3 {
+                    color: CanvasText;
+                    -webkit-text-stroke: 0;
+                }
+            }`
+        : "";
+
+    return `${chrome}${buttons}${first}${closing}${hero}${faces}${photos}${grounds}${emphasis}${numbers}`;
 }
 
 /** A tick, as a mask the list's text colour fills. */

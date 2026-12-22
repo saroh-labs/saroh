@@ -2,6 +2,7 @@ import type { RenderedCtaSection } from "@saroh/block-contract";
 import type { ReactNode } from "react";
 
 import { withElement } from "../element-theme";
+import { Emphasised } from "../lib/emphasis";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 
@@ -58,7 +59,7 @@ export function CtaPhoto({
                 />
                 <div className="flex min-w-0 flex-col justify-center gap-4 p-6 sm:p-10 lg:p-16">
                     <h2 className="font-site-heading text-balance text-[calc(clamp(1.875rem,2.4vw_+_1rem,2.75rem)*var(--site-heading-scale))] font-semibold leading-[1.08] tracking-[-0.02em] [overflow-wrap:anywhere]">
-                        {heading}
+                        <Emphasised text={heading} />
                     </h2>
                     {text ? (
                         <p className="text-site-body max-w-[48ch] text-pretty text-[17px] leading-relaxed md:text-[19px]">

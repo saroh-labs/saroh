@@ -158,6 +158,21 @@ export interface LookDisplay {
     wordmark: { split: boolean; style: "display" | "spaced" | "italic" };
     /** The first class free's points as ticks (else numbered, Flow's board). */
     ticks: boolean;
+    /**
+     * The board's alternating section grounds: after the hero, every
+     * second section on this band (`inverse` the ink, `surface` the card),
+     * from the second section (`even`) or the third (`odd`). A section that
+     * names its own band keeps it. Absent, every section on the page's own.
+     */
+    grounds?: { band: "inverse" | "surface"; from: "even" | "odd" };
+    /**
+     * How a heading's starred words (`*then decide*`) are set: in the
+     * face's italic, in it and the accent's text colour, or outlined, the
+     * second tone of Ring's two-tone headings.
+     */
+    emphasis: "italic" | "accent" | "outline";
+    /** The numbers band's figures drawn as outlines (Ring's board). */
+    outlineNumbers?: boolean;
 }
 
 export interface SiteLook {
@@ -391,6 +406,8 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             numbers: { desk: 180, phone: 96 },
             wordmark: { split: true, style: "display" },
             ticks: true,
+            grounds: { band: "inverse", from: "even" },
+            emphasis: "accent",
         },
         hover: {
             card: "offset",
@@ -447,6 +464,9 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             numbers: { desk: 200, phone: 104 },
             wordmark: { split: true, style: "display" },
             ticks: true,
+            grounds: { band: "inverse", from: "even" },
+            emphasis: "outline",
+            outlineNumbers: true,
         },
         hover: {
             card: "lift",
@@ -502,6 +522,8 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             numbers: { desk: 150, phone: 72 },
             wordmark: { split: false, style: "italic" },
             ticks: false,
+            grounds: { band: "surface", from: "odd" },
+            emphasis: "accent",
         },
         hover: {
             card: "lift",
@@ -558,6 +580,7 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             numbers: { desk: 112, phone: 58 },
             wordmark: { split: false, style: "display" },
             ticks: true,
+            emphasis: "accent",
         },
         hover: {
             card: "lift",
@@ -613,6 +636,8 @@ export const LOOKS: Readonly<Record<SiteLookId, SiteLook>> = {
             numbers: { desk: 168, phone: 72 },
             wordmark: { split: true, style: "spaced" },
             ticks: true,
+            grounds: { band: "surface", from: "even" },
+            emphasis: "italic",
         },
         hover: {
             card: "none",

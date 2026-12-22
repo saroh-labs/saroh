@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import type { CreditFor } from "../booking-flow/api";
 import { clockWords } from "../lib/clock";
+import { Emphasised } from "../lib/emphasis";
 import type { PublicTimetable, TimetableSession } from "../lib/timetable-read";
 import { dayLabel, sessionHref } from "../lib/timetable-read";
 import { cn } from "../lib/utils";
@@ -223,7 +224,7 @@ export function LookTimetable({
                 <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
-                        {title}
+                        <Emphasised text={title} />
                     </h2>
                     {lede ? (
                         <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">
@@ -560,7 +561,7 @@ const HATCH =
     "[background-image:repeating-linear-gradient(135deg,hsl(var(--site-border))_0_1px,transparent_1px_8px)]";
 
 /** A class's time in the board's big type, its "am" small (VB09, VA09). */
-function BigTime({
+export function BigTime({
     look,
     time,
     className,
@@ -829,7 +830,7 @@ function Row({
 }
 
 /** The words a class wears, shared by the desk's cell and the phone's row. */
-function wordsOf(
+export function wordsOf(
     session: TimetableSession,
     show: TimetableShow,
     paidWith?: string,
@@ -849,7 +850,7 @@ function wordsOf(
  * never jumps. "Last place" is in the accent's text colour (4.5:1, KD4);
  * "Full" in the ink, never faded.
  */
-function Places({
+export function Places({
     line,
     look,
 }: {
@@ -967,7 +968,7 @@ export function LookTimetableNote({
                 <div className="grid gap-3 pb-6 min-[700px]:pb-10">
                     <LookEyebrow content={content} look={look} />
                     <h2 data-site-title="" className={type.h2}>
-                        {title}
+                        <Emphasised text={title} />
                     </h2>
                     {lede ? (
                         <p className="text-site-body max-w-[60ch] text-[16px] leading-relaxed">

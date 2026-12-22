@@ -326,6 +326,9 @@ export interface ServicesListContent {
     includes?: string[];
     /** The menu look's headings, each over its services (DEC-237). */
     groups?: { name: string; serviceIds: string[] }[];
+    /** The photo cards look's photos, by service (DEC-317). */
+    photos?: { serviceId: string; image: ImageValue }[];
+    imageBrief?: string;
 }
 
 /** "Show as" (G16): side by side, or one per row. */
