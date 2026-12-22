@@ -107,6 +107,8 @@ interface GymLookSpec {
     weekLink?: string;
     /** Places left said from this many down, where the board says more. */
     placesFrom?: number;
+    /** The numbers before the memberships, where the board counts them there (Ring). */
+    numbersBeforePlans?: boolean;
     words: GymLookWords;
     style: TemplateStyle;
 }
@@ -434,6 +436,15 @@ function home(spec: GymLookSpec): TemplatePage {
             },
         },
     ];
+    // Ring's board counts its numbers before the memberships.
+    if (spec.numbersBeforePlans) {
+        const band = sections.findIndex(
+            (s) => (s.content as { variant?: string }).variant === "band",
+        );
+        const [numbers] = sections.splice(band, 1);
+        const plans = sections.findIndex((s) => s.type === "plans");
+        sections.splice(plans, 0, numbers);
+    }
     return { path: "/", title: "Home", isHome: true, inMenu: true, sections };
 }
 
@@ -627,14 +638,24 @@ export const ringTemplate = gymLookTemplate({
         "For a boxing, kickboxing or martial arts gym: a fight card in red, with the week's classes, memberships, the coaches and the first round free.",
     sample: { name: "Southpaw Boxing Co.", host: "southpaw.saroh.app" },
     firstClassBand: "accent",
+    // As its board draws it (22 Dec, `looks/ring` in site-blocks): the
+    // header over the opening photo, every class's places, the week's own
+    // page linked, the numbers before the memberships, and its display
+    // headings broken where the board breaks them (a new line in the words).
+    headerOverPhoto: true,
+    weekLink: "Full week timetable",
+    placesFrom: 10,
+    numbersBeforePlans: true,
     words: {
         hero: {
-            heading: "Hands up. *Chin down.*",
+            heading: "Hands up.\n*Chin down.*",
             line: "Classes for first-timers and fighters, with gloves and wraps lent for your first session.",
             brief: "A boxer throwing a straight right in a dark gym",
+            eyebrow: "Boxing · Kickboxing · MMA",
         },
         firstClass: {
-            heading: "First round is free.",
+            eyebrow: "New to boxing",
+            heading: "First round\nis free.",
             intro: "One full class with a coach watching your stance. We lend you gloves and wraps.",
             steps: [
                 "No experience needed",
@@ -643,25 +664,29 @@ export const ringTemplate = gymLookTemplate({
             ],
         },
         classes: {
-            heading: "Four ways *to fight*",
+            heading: "Four ways\n*to fight*",
             intro: "Start with any of them. Coaches move you up when you are ready, never before.",
         },
         timetable: {
-            heading: "This week's card",
+            heading: "This week's\ncard",
             intro: "Book your place in a class. Members book free; guests pay at the front desk.",
+        },
+        batches: {
+            heading: "Your corner,\nevery week",
+            intro: "Join a batch and your place is held every session. It comes with your membership.",
         },
         memberships: {
             heading: "Memberships",
             intro: "Every way in, and what it costs.",
         },
-        coaches: "In your corner",
+        coaches: "In your\ncorner",
         numbers: "In numbers",
-        room: "Inside *the gym*",
+        room: "Inside\n*the gym*",
         members: "Members",
-        visit: "Find the ring",
-        questions: "Before round one",
+        visit: "Find\nthe ring",
+        questions: "Before\nround one",
         closing: {
-            heading: "Step in.",
+            heading: "Step\nin.",
             text: "Your first round is free. Book a class, or ask us anything first.",
         },
         briefs: {
@@ -687,13 +712,15 @@ export const ringTemplate = gymLookTemplate({
             body: "#CFC8BB",
             muted: "#ABA396",
             border: "#3A3A3A",
-            // The board's red, lifted so a link reads at 4.5:1 on the
+            // The board's bright red, which a link reads in at 4.5:1 on the
             // near-black page; its fill takes dark words for the same reason.
-            accent: "#FF4A3F",
+            // Ring's own sections fill with the board's deeper red under
+            // white words: the closing band's pair below.
+            accent: "#FF5247",
             accentFg: "#111111",
             heroBg: "#111111",
             heroFg: "#EDE7DC",
-            ctaBg: "#B8221B",
+            ctaBg: "#DA2A22",
             ctaFg: "#FFFFFF",
             footerBg: "#111111",
             footerFg: "#EDE7DC",
@@ -877,15 +904,24 @@ const CLUB_LABELS: Readonly<Record<string, string>> = {
     "faq:split": "Questions",
 };
 
+/** Its buttons' words, where the board says them shorter. */
+const CLUB_BUTTONS: Readonly<Record<string, string>> = {
+    servicesList: "Explore",
+    plans: "Join",
+    packs: "Buy",
+};
+
 function clubContent(
     type: string,
     content: Record<string, unknown>,
     ctx?: TemplateContext,
 ): Record<string, unknown> {
     const eyebrow = CLUB_LABELS[`${type}:${String(content.variant)}`];
+    const button = CLUB_BUTTONS[type];
     return {
         ...content,
         ...(eyebrow ? { eyebrow } : {}),
+        ...(button ? { buttonLabel: button } : {}),
         ...(type === "hero" && content.secondaryCta && ctx && plansOn(ctx)
             ? {
                   secondaryCta: {
@@ -1038,6 +1074,9 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             /** The footer's line in a render, in place of the owner's. */
             footer: string;
             place: string;
+            /** The hero's small label and the visit's second line, where the board has them. */
+            eyebrow?: string;
+            visitLine?: string;
             coaches: readonly { name: string; role: string; bio: string }[];
             numbers: readonly { value: string; title: string }[];
             quotes: readonly { quote: string; name: string; role: string }[];
@@ -1117,27 +1156,29 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
     },
     ring: {
         footer: "14, 12th Main, Indiranagar, Bengaluru",
-        place: "Classes for first-timers and fighters, six days a week in Indiranagar. Gloves and wraps on us for your first session.",
+        place: "Classes for first-timers and fighters, six days a week. Gloves and wraps on us for your first session.",
+        eyebrow: "Boxing · Kickboxing · MMA · Indiranagar",
+        visitLine: "Above the cycle shop. Five minutes from Indiranagar metro.",
         coaches: [
             {
                 name: "Ayesha Khan",
-                role: "Boxing",
-                bio: "Former national team, runs every beginner class.",
+                role: "Boxing · Former national team, runs every beginner class",
+                bio: "Boxing fundamentals, Mon to Fri. Pad work, Tue and Thu 6:30 am.",
             },
             {
                 name: "Ravi Kumar",
-                role: "Kickboxing and MMA",
-                bio: "Fourteen years, twenty-two amateur bouts.",
+                role: "Kickboxing and MMA · 14 years, 22 amateur bouts",
+                bio: "Kickboxing, Mon and Thu 6 pm. MMA, Mon and Fri. Weekend fight team.",
             },
             {
                 name: "Daniel Thomas",
-                role: "Fight fit",
-                bio: "Strength coach, keeps the bag room honest.",
+                role: "Fight fit · Strength coach, keeps the bag room honest",
+                bio: "Fight fit, Mon, Wed and Thu. Morning strength batch.",
             },
             {
                 name: "Sana Mirza",
-                role: "Pad work",
-                bio: "Sharp feet, sharper corrections.",
+                role: "Pad work · Sharp feet, sharper corrections",
+                bio: "Pad work and the Friday fight night drills.",
             },
         ],
         numbers: [
@@ -1150,17 +1191,17 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
             {
                 quote: "I walked in scared of getting hit. Six months later I had my first bout.",
                 name: "Sneha",
-                role: "Member, Fundamentals",
+                role: "Member since 2025",
             },
             {
                 quote: "Best workout in the city. The coaches learn your name in a week.",
                 name: "Karthik",
-                role: "Member, Unlimited",
+                role: "Member since 2024",
             },
             {
                 quote: "I come for Fight fit three mornings a week. No ego in the room.",
                 name: "Priya",
-                role: "Member, Fight fit",
+                role: "Member since 2023",
             },
         ],
         questions: [
@@ -1351,7 +1392,7 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
         quotes: [
             {
-                quote: "The best hour of my day, *and the sauna after it.*",
+                quote: "The best hour of my day, and the sauna after it.",
                 name: "Nikhil",
                 role: "Club and Recovery member",
             },

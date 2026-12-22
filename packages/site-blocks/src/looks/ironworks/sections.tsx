@@ -23,6 +23,8 @@ import type { PublicVisit } from "../../lib/public-visit";
 import { usePublicVisit } from "../../lib/use-public-visit";
 import type { BusinessReach } from "../../reach-links";
 import { SiteLink } from "../../site-link";
+import { cx } from "../kit";
+import { Round, useKit } from "../kit-scope";
 import { useServices } from "./data";
 import {
     Arrow,
@@ -30,10 +32,11 @@ import {
     Chevron,
     IwImg,
     Phone,
-    Pin,
-    Tick,
     photoOf,
+    Pin,
     said,
+    StarText,
+    Tick,
 } from "./parts";
 
 const eyebrowOf = (content: unknown) => sectionFrameOf(content).eyebrow;
@@ -50,12 +53,13 @@ function Head({
     intro: string | null;
     introField?: string;
 }) {
+    const kit = useKit();
     if (!heading && !intro) return null;
     return (
-        <div className="iw-head">
+        <div className={cx(kit, "iw-head")}>
             {heading ? (
-                <h2 className="d iw-h2">
-                    <EditableText field={headingField}>{heading}</EditableText>
+                <h2 className={cx(kit, "d iw-h2")}>
+                    <StarText field={headingField} text={heading} />
                 </h2>
             ) : (
                 <span />
@@ -76,11 +80,15 @@ export function IronworksFirstClass({
 }: {
     content: RenderedFeatures;
 }) {
+    const kit = useKit();
     const eyebrow = eyebrowOf(content);
     return (
-        <section className="iw iw-pad iw-first" aria-label="First class">
-            <div className="iw-in">
-                <div className="iw-grid">
+        <section
+            className={cx(kit, "iw iw-pad iw-first")}
+            aria-label="First class"
+        >
+            <div className={cx(kit, "iw-in")}>
+                <div className={cx(kit, "iw-grid")}>
                     <div>
                         {eyebrow ? <span className="lb">{eyebrow}</span> : null}
                         {content.heading ? (
@@ -91,7 +99,7 @@ export function IronworksFirstClass({
                             </h2>
                         ) : null}
                     </div>
-                    <div className="iw-side">
+                    <div className={cx(kit, "iw-side")}>
                         {content.intro ? (
                             <p>
                                 <EditableText field="intro">
@@ -111,7 +119,7 @@ export function IronworksFirstClass({
                             <div>
                                 <SiteLink
                                     href={content.button.href}
-                                    className="iw-btn iw-bv"
+                                    className={cx(kit, "iw-btn iw-bv")}
                                 >
                                     {content.button.label}
                                     <Arrow />
@@ -127,16 +135,27 @@ export function IronworksFirstClass({
 
 /* 8 — In numbers (Features, Band) -------------------------------------- */
 
+/** How wide a figure runs: a look may set a long one smaller. */
+function figureLength(value: string): "s" | "m" | "l" {
+    return value.length <= 2 ? "s" : value.length <= 4 ? "m" : "l";
+}
+
 export function IronworksNumbers({ content }: { content: RenderedFeatures }) {
+    const kit = useKit();
     return (
         <section
-            className="iw iw-pad iw-numbers"
+            className={cx(kit, "iw iw-pad iw-numbers")}
             aria-label={said(content.heading) ?? "In numbers"}
         >
-            <ul className="iw-in iw-ngrid">
+            <ul className={cx(kit, "iw-in iw-ngrid")}>
                 {content.items.map((item, i) => (
-                    <li key={i} className="iw-n">
-                        <span className="d">{item.value ?? item.title}</span>
+                    <li key={i} className={cx(kit, "iw-n")}>
+                        <span
+                            className="d"
+                            data-len={figureLength(item.value ?? item.title)}
+                        >
+                            {item.value ?? item.title}
+                        </span>
                         <span>
                             {item.value ? item.title : (item.body ?? "")}
                         </span>
@@ -160,6 +179,7 @@ export function IronworksClasses({
     siteId?: string | null;
     apiUrl: string;
 }) {
+    const kit = useKit();
     const read = useServices({
         ids: content.serviceIds,
         given: services,
@@ -171,22 +191,26 @@ export function IronworksClasses({
         (content.photos ?? []).map((p) => [p.serviceId, photoOf(p.image)]),
     );
     return (
-        <section className="iw iw-pad iw-classes" aria-label="Disciplines">
-            <div className="iw-in">
+        <section
+            className={cx(kit, "iw iw-pad iw-classes")}
+            aria-label="Disciplines"
+        >
+            <div className={cx(kit, "iw-in")}>
+                <Round content={content} />
                 <Head
                     heading={said(content.heading)}
                     headingField="heading"
                     intro={said(content.intro)}
                 />
                 {read.status === "ready" ? (
-                    <div className="iw-tiles">
+                    <div className={cx(kit, "iw-tiles")}>
                         {read.data.map((s) => {
                             const photo = photos.get(s.id);
                             return (
                                 <a
                                     key={s.id}
                                     href="#timetable"
-                                    className="iw-tile"
+                                    className={cx(kit, "iw-tile")}
                                 >
                                     {photo ? (
                                         <IwImg
@@ -195,17 +219,24 @@ export function IronworksClasses({
                                             sizes="(max-width: 1023px) 100vw, 25vw"
                                         />
                                     ) : (
-                                        <span className="iw-tile-blank" />
+                                        <span
+                                            className={cx(kit, "iw-tile-blank")}
+                                        />
                                     )}
-                                    <span className="iw-scrim" />
-                                    <span className="iw-tile-words">
+                                    <span className={cx(kit, "iw-scrim")} />
+                                    <span className={cx(kit, "iw-tile-words")}>
                                         <span className="d">{s.name}</span>
                                         {s.description ? (
-                                            <span className="iw-tile-line">
+                                            <span
+                                                className={cx(
+                                                    kit,
+                                                    "iw-tile-line",
+                                                )}
+                                            >
                                                 {s.description}
                                             </span>
                                         ) : null}
-                                        <span className="iw-go">
+                                        <span className={cx(kit, "iw-go")}>
                                             {said(content.buttonLabel) ??
                                                 "See classes"}
                                             <Arrow size={16} />
@@ -216,22 +247,25 @@ export function IronworksClasses({
                         })}
                     </div>
                 ) : read.status === "failed" ? (
-                    <p className="iw-note" role="alert">
+                    <p className={cx(kit, "iw-note")} role="alert">
                         We couldn&apos;t load the classes right now.
                     </p>
                 ) : read.status === "none" ? (
-                    <p className="iw-note">
+                    <p className={cx(kit, "iw-note")}>
                         Your classes show here on your live site, each with its
                         photo.
                     </p>
                 ) : (
                     <div
-                        className="iw-tiles"
+                        className={cx(kit, "iw-tiles")}
                         role="status"
                         aria-label="Loading"
                     >
                         {content.serviceIds.slice(0, 4).map((id) => (
-                            <span key={id} className="iw-tile iw-sk" />
+                            <span
+                                key={id}
+                                className={cx(kit, "iw-tile iw-sk")}
+                            />
                         ))}
                     </div>
                 )}
@@ -271,23 +305,27 @@ export function coachesOf(content: RenderedPerson): Coach[] {
     ];
 }
 
-export function IronworksCoaches({
-    content,
-    bookHref,
-}: {
+/** What a look's coaches are drawn from. */
+export interface LookCoachesProps {
     content: RenderedPerson;
     bookHref?: string;
-}) {
+}
+
+export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
+    const kit = useKit();
     const coaches = coachesOf(content);
     const [shown, setShown] = useState(0);
     if (coaches.length === 0) return null;
     const on = coaches[Math.min(shown, coaches.length - 1)];
     const first = coaches[0];
     return (
-        <section className="iw iw-pad iw-coaches" aria-label="Coaches">
-            <div className="iw-in">
-                <div className="iw-lbhead">
-                    <h2 className="iw-lbh">
+        <section
+            className={cx(kit, "iw iw-pad iw-coaches")}
+            aria-label="Coaches"
+        >
+            <div className={cx(kit, "iw-in")}>
+                <div className={cx(kit, "iw-lbhead")}>
+                    <h2 className={cx(kit, "iw-lbh")}>
                         <span className="lb">
                             <EditableText field="title">
                                 {said(content.title) ?? "The coaches"}
@@ -295,7 +333,7 @@ export function IronworksCoaches({
                         </span>
                     </h2>
                 </div>
-                <div className="iw-phone-pic">
+                <div className={cx(kit, "iw-phone-pic")}>
                     {first.image ? (
                         <IwImg
                             image={first.image}
@@ -303,18 +341,18 @@ export function IronworksCoaches({
                             alt={first.image.alt ?? `Coach ${first.name}`}
                         />
                     ) : null}
-                    <span className="iw-scrim" />
+                    <span className={cx(kit, "iw-scrim")} />
                     {first.role ? (
                         <span className="lb">{first.role}</span>
                     ) : null}
                 </div>
-                <div className="iw-cgrid">
+                <div className={cx(kit, "iw-cgrid")}>
                     <div>
                         {coaches.map((c, i) => (
                             <button
                                 key={i}
                                 type="button"
-                                className="iw-cn"
+                                className={cx(kit, "iw-cn")}
                                 aria-current={i === shown}
                                 onMouseEnter={() => setShown(i)}
                                 onFocus={() => setShown(i)}
@@ -325,20 +363,20 @@ export function IronworksCoaches({
                                         image={c.image}
                                         alt=""
                                         sizes="88px"
-                                        className="iw-cn-img"
+                                        className={cx(kit, "iw-cn-img")}
                                     />
                                 ) : (
-                                    <span className="iw-cn-blank" />
+                                    <span className={cx(kit, "iw-cn-blank")} />
                                 )}
-                                <span className="iw-cn-words">
+                                <span className={cx(kit, "iw-cn-words")}>
                                     <span className="d nm">{c.name}</span>
                                     {c.role ? <span>{c.role}</span> : null}
                                 </span>
                             </button>
                         ))}
                     </div>
-                    <div className="iw-panel">
-                        <div className="iw-panel-pic">
+                    <div className={cx(kit, "iw-panel")}>
+                        <div className={cx(kit, "iw-panel-pic")}>
                             {on.image ? (
                                 <IwImg
                                     image={on.image}
@@ -349,14 +387,17 @@ export function IronworksCoaches({
                         </div>
                         {on.bio ? <p>{on.bio}</p> : null}
                         {bookHref ? (
-                            <div className="iw-panel-go">
+                            <div className={cx(kit, "iw-panel-go")}>
                                 <SiteLink
                                     href={bookHref}
-                                    className="iw-btn iw-bv"
+                                    className={cx(kit, "iw-btn iw-bv")}
                                 >
                                     Book a class
                                 </SiteLink>
-                                <a href="#timetable" className="iw-btn iw-bo">
+                                <a
+                                    href="#timetable"
+                                    className={cx(kit, "iw-btn iw-bo")}
+                                >
                                     See their classes
                                 </a>
                             </div>
@@ -371,6 +412,7 @@ export function IronworksCoaches({
 /* 9 — The room (Gallery, Lookbook) ------------------------------------- */
 
 export function IronworksRoom({ content }: { content: RenderedGallery }) {
+    const kit = useKit();
     const photos = content.images.flatMap((img) => {
         const p = photoOf(img);
         return p ? [{ ...p, caption: img.caption ?? null }] : [];
@@ -380,15 +422,15 @@ export function IronworksRoom({ content }: { content: RenderedGallery }) {
     const title = said((content as { title?: string }).title);
     const intro = said((content as { intro?: string }).intro);
     return (
-        <section className="iw iw-pad iw-room" aria-label="Gallery">
-            <div className="iw-in">
+        <section className={cx(kit, "iw iw-pad iw-room")} aria-label="Gallery">
+            <div className={cx(kit, "iw-in")}>
                 <Head heading={title} headingField="title" intro={intro} />
-                <ul className="iw-rgrid">
+                <ul className={cx(kit, "iw-rgrid")}>
                     {photos.slice(0, 5).map((p, i) => (
                         <li key={i}>
                             <button
                                 type="button"
-                                className="iw-pic"
+                                className={cx(kit, "iw-pic")}
                                 onClick={() => setOpen(i)}
                                 aria-label={`Open photo${p.alt ? `: ${p.alt}` : ""}`}
                             >
@@ -423,13 +465,17 @@ export function IronworksMembers({
 }: {
     content: RenderedTestimonials;
 }) {
+    const kit = useKit();
     if (content.items.length === 0) return null;
     const [lead, ...rest] = content.items;
     return (
-        <section className="iw iw-pad iw-members" aria-label="Members">
-            <div className="iw-in">
+        <section
+            className={cx(kit, "iw iw-pad iw-members")}
+            aria-label="Members"
+        >
+            <div className={cx(kit, "iw-in")}>
                 {content.heading ? (
-                    <h2 className="iw-lbh">
+                    <h2 className={cx(kit, "iw-lbh")}>
                         <span className="lb">
                             <EditableText field="heading">
                                 {content.heading}
@@ -438,9 +484,13 @@ export function IronworksMembers({
                     </h2>
                 ) : null}
                 <blockquote>
-                    <p className="d iw-lead">{`“${lead.quote}”`}</p>
+                    <p className={cx(kit, "d iw-lead")}>
+                        <span>“</span>
+                        {lead.quote}
+                        <span>”</span>
+                    </p>
                     <footer>
-                        <span className="iw-mono" aria-hidden="true">
+                        <span className={cx(kit, "iw-mono")} aria-hidden="true">
                             {lead.name.trim().charAt(0)}
                         </span>
                         <span>
@@ -460,7 +510,7 @@ export function IronworksMembers({
                     </footer>
                 </blockquote>
                 {rest.length > 0 ? (
-                    <div className="iw-mgrid">
+                    <div className={cx(kit, "iw-mgrid")}>
                         {rest.slice(0, 2).map((q, i) => (
                             <blockquote key={i}>
                                 <p>{`“${q.quote}”`}</p>
@@ -493,12 +543,13 @@ export function IronworksFaq({
     content: RenderedFaq;
     askHref?: string | null;
 }) {
+    const kit = useKit();
     return (
-        <section className="iw iw-pad iw-faq" aria-label="Questions">
-            <div className="iw-in">
-                <div className="iw-fgrid">
+        <section className={cx(kit, "iw iw-pad iw-faq")} aria-label="Questions">
+            <div className={cx(kit, "iw-in")}>
+                <div className={cx(kit, "iw-fgrid")}>
                     {content.heading ? (
-                        <h2 className="d iw-h2">
+                        <h2 className={cx(kit, "d iw-h2")}>
                             <EditableText field="heading">
                                 {content.heading}
                             </EditableText>
@@ -507,9 +558,14 @@ export function IronworksFaq({
                         <span />
                     )}
                     <div>
-                        <div className="iw-flist">
+                        <div className={cx(kit, "iw-flist")}>
                             {content.items.map((item, i) => (
-                                <details key={i} open={i === 0}>
+                                // One answer open at a time.
+                                <details
+                                    key={i}
+                                    name={`${kit.p}-faq`}
+                                    open={i === 0}
+                                >
                                     <summary>
                                         {item.question}
                                         <Chevron />
@@ -519,9 +575,12 @@ export function IronworksFaq({
                             ))}
                         </div>
                         {content.showAsk && askHref ? (
-                            <p className="iw-ask">
+                            <p className={cx(kit, "iw-ask")}>
                                 {said(content.askLine) ?? "Still wondering?"}{" "}
-                                <SiteLink href={askHref} className="iw-ul">
+                                <SiteLink
+                                    href={askHref}
+                                    className={cx(kit, "iw-ul")}
+                                >
                                     {said(
                                         (content as { askLabel?: string })
                                             .askLabel,
@@ -545,23 +604,31 @@ export function IronworksClosing({
     content: RenderedCtaSection;
     reach?: BusinessReach | null;
 }) {
+    const kit = useKit();
     const image = photoOf(content.image);
     const heading = said(content.heading);
     return (
-        <section className="iw iw-close" aria-label="Book">
+        <section className={cx(kit, "iw iw-close")} aria-label="Book">
             {image ? (
-                <IwImg image={image} sizes="100vw" className="iw-close-img" />
+                <IwImg
+                    image={image}
+                    sizes="100vw"
+                    className={cx(kit, "iw-close-img")}
+                />
             ) : null}
-            <div className="iw-wash" aria-hidden="true" />
-            <div className="iw-close-body">
+            <div className={cx(kit, "iw-wash")} aria-hidden="true" />
+            <div className={cx(kit, "iw-close-body")}>
                 {heading ? (
                     <h2 className="d">
                         <EditableText field="heading">{heading}</EditableText>
                     </h2>
                 ) : null}
-                <div className="iw-close-go">
+                <div className={cx(kit, "iw-close-go")}>
                     {content.href.trim() ? (
-                        <SiteLink href={content.href} className="iw-btn iw-bv">
+                        <SiteLink
+                            href={content.href}
+                            className={cx(kit, "iw-btn iw-bv")}
+                        >
                             {content.label}
                             <Arrow />
                         </SiteLink>
@@ -571,7 +638,7 @@ export function IronworksClosing({
                             href={reach.whatsapp}
                             target="_blank"
                             rel="noopener"
-                            className="iw-btn iw-bo"
+                            className={cx(kit, "iw-btn iw-bo")}
                         >
                             <Chat />
                             Ask us on WhatsApp
@@ -619,6 +686,7 @@ export function IronworksVisit({
     reach?: BusinessReach | null;
     name?: string | null;
 }) {
+    const kit = useKit();
     const v = content as RenderedVisitUs;
     const { state } = usePublicVisit({
         siteId,
@@ -639,15 +707,19 @@ export function IronworksVisit({
     const phone = reach?.phone ?? place?.phone ?? null;
     const hours = v.showHours === false ? null : (place?.hours ?? null);
     return (
-        <section className="iw iw-pad iw-visit" aria-label="Location and hours">
-            <div className="iw-in">
-                <div className="iw-vgrid">
-                    <div className="iw-vside">
-                        <h2 className="d iw-h2">
-                            <EditableText field="title">{title}</EditableText>
+        <section
+            className={cx(kit, "iw iw-pad iw-visit")}
+            aria-label="Location and hours"
+        >
+            <div className={cx(kit, "iw-in")}>
+                <div className={cx(kit, "iw-vgrid")}>
+                    <div className={cx(kit, "iw-vside")}>
+                        <Round content={content} />
+                        <h2 className={cx(kit, "d iw-h2")}>
+                            <StarText field="title" text={title} />
                         </h2>
                         {state.kind !== "ready" ? (
-                            <p className="iw-addr mk" role="status">
+                            <p className={cx(kit, "iw-addr mk")} role="status">
                                 {state.kind === "error"
                                     ? "We couldn't load the address right now."
                                     : state.kind === "idle"
@@ -655,7 +727,7 @@ export function IronworksVisit({
                                       : "Loading the address…"}
                             </p>
                         ) : (
-                            <p className="iw-addr">
+                            <p className={cx(kit, "iw-addr")}>
                                 {address}
                                 {said(v.extraLine) ? (
                                     <>
@@ -693,13 +765,13 @@ export function IronworksVisit({
                             </table>
                         ) : null}
                         {map || reach?.whatsapp || phone ? (
-                            <div className="iw-vgo">
+                            <div className={cx(kit, "iw-vgo")}>
                                 {map ? (
                                     <a
                                         href={map}
                                         target="_blank"
                                         rel="noopener"
-                                        className="iw-btn iw-bo"
+                                        className={cx(kit, "iw-btn iw-bo")}
                                     >
                                         <Pin />
                                         {said(v.directionsLabel) ??
@@ -711,7 +783,7 @@ export function IronworksVisit({
                                         href={reach.whatsapp}
                                         target="_blank"
                                         rel="noopener"
-                                        className="iw-btn iw-bo"
+                                        className={cx(kit, "iw-btn iw-bo")}
                                     >
                                         <Chat />
                                         {said(v.whatsappLabel) ?? "WhatsApp us"}
@@ -720,7 +792,7 @@ export function IronworksVisit({
                                 {phone ? (
                                     <a
                                         href={`tel:${phone}`}
-                                        className="iw-btn iw-bo"
+                                        className={cx(kit, "iw-btn iw-bo")}
                                     >
                                         <Phone />
                                         {said(v.callLabel) ?? `Call ${phone}`}
@@ -735,11 +807,11 @@ export function IronworksVisit({
                             target="_blank"
                             rel="noopener"
                             aria-label={`Open the map for ${address}`}
-                            className="iw-tile iw-map"
+                            className={cx(kit, "iw-tile iw-map")}
                         >
-                            <span className="iw-road1" />
-                            <span className="iw-road2" />
-                            <span className="iw-pin">
+                            <span className={cx(kit, "iw-road1")} />
+                            <span className={cx(kit, "iw-road2")} />
+                            <span className={cx(kit, "iw-pin")}>
                                 <span>
                                     <Pin size={28} width={2.4} />
                                 </span>
@@ -747,7 +819,9 @@ export function IronworksVisit({
                                     <span className="lb">{name}</span>
                                 ) : null}
                             </span>
-                            <span className="iw-go">Tap to open the map</span>
+                            <span className={cx(kit, "iw-go")}>
+                                Tap to open the map
+                            </span>
                         </a>
                     ) : null}
                 </div>

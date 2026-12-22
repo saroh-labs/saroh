@@ -7,9 +7,7 @@ import { dressRules } from "../../look-dress";
 import { PageSections } from "../../section-renderer";
 import { templateRender } from "../../showcase/render";
 import { clubSection } from "./index";
-import { hourRows } from "./sections";
 import { CLUB_CSS } from "./styles";
-import { dayWords } from "./timetable";
 
 /** The Club home page as its render draws it, from the board's sample. */
 function home(): string {
@@ -54,8 +52,9 @@ describe("Club draws its board's sections (DEC-317, 22 Dec)", () => {
     });
 
     it("binds the business's own data, not the board's words", () => {
-        // The floors: the services read for the page, numbered.
-        expect(html).toContain("See Recovery sessions");
+        // The floors: the services read for the page, the owner's button.
+        expect(html).toContain("Finnish sauna, two cold plunges");
+        expect(html).toContain("Explore");
         // The week: a row a session, Book to the booking page on it.
         expect(html).toContain("Strength Foundations");
         expect(html).toContain("/book?service=");
@@ -63,48 +62,54 @@ describe("Club draws its board's sections (DEC-317, 22 Dec)", () => {
         // A full class offers its waitlist.
         expect(html).toContain("Join waitlist");
         // The batches, the plans (the most chosen on the green) and packs.
-        expect(html).toContain("5 places in this batch");
-        expect(html).toContain("Most chosen");
+        expect(html).toContain("Morning strength");
+        expect(html).toContain("cl-pcard cl-card cl-hi");
         expect(html).toContain("Sauna and cold plunge, daily");
         expect(html).toContain("Five recovery visits");
-        // The week's hours in runs, today's marked.
-        expect(html).toContain("Mon to Fri · today");
-        expect(html).toContain("5:30 am to 11:00 pm");
+        // The week's hours, today's marked.
+        expect(html).toContain("Tuesday · Today");
     });
 
     it("sets a heading's starred words in the italic, on its own lines", () => {
         expect(html).toContain("Train well.\n<em data-site-em");
         expect(html).toMatch(/The <em data-site-em[^>]*>.*timetable\./);
-        // A member's own words keep theirs.
-        expect(html).toMatch(/<em data-site-em[^>]*>.*and the sauna after it/);
         expect(CLUB_CSS).toContain("white-space:pre-line");
         expect(dressRules(":root", "club")).toContain("font-style: italic;");
     });
 
     it("labels each section as the board does, in the owner's words", () => {
+        expect(html).toContain('<span class="lb">First visit</span>');
         for (const label of [
-            "First visit",
             "This week",
             "Standing sessions",
             "Membership",
             "Coaches",
             "Visit",
-            "Questions",
         ]) {
-            expect(html).toContain(`<p class="ix">${label}</p>`);
+            expect(html).toContain(
+                `<div class="cl-rnd"><span class="lb">${label}</span>`,
+            );
         }
+        // Nothing is counted, and a section with no label has no marker.
+        expect(html).not.toContain("cl-rnd-n");
+        expect(html).not.toContain(">Round<");
+    });
+
+    it("is drawn with the kit's sections under its own names (DEC-195)", () => {
+        expect(html).not.toMatch(/class="[^"]*\biw\b/);
+        expect(html).toContain('class="cl cl-pad cl-tt"');
     });
 
     it("leaves other looks' sections to the house blocks", () => {
-        const render = templateRender("ring", "ring", "/");
-        const ring = renderToStaticMarkup(
+        const render = templateRender("flow", "flow", "/");
+        const flow = renderToStaticMarkup(
             <PageSections
                 sections={render?.sections ?? []}
                 fixtures={render?.fixtures}
-                look="ring"
+                look="flow"
             />,
         );
-        expect(ring).not.toContain('class="cl ');
+        expect(flow).not.toContain('class="cl ');
     });
 });
 
@@ -177,40 +182,6 @@ describe("Club's empty and waiting states", () => {
     });
 });
 
-describe("Club's words", () => {
-    it("says the week's hours in runs, a closed day closed", () => {
-        const day = (d: string, open: string, close: string, closed = false) =>
-            ({ day: d, open, close, closed }) as never;
-        expect(
-            hourRows(
-                [
-                    day("MON", "05:30", "23:00"),
-                    day("TUE", "05:30", "23:00"),
-                    day("WED", "05:30", "23:00"),
-                    day("SAT", "06:00", "22:00"),
-                    day("SUN", "", "", true),
-                ],
-                "TUE",
-            ),
-        ).toEqual([
-            { days: "Mon to Wed", hours: "5:30 am to 11:00 pm", today: true },
-            { days: "Sat", hours: "6:00 am to 10:00 pm", today: false },
-            { days: "Sun", hours: "Closed", today: false },
-        ]);
-    });
-
-    it("names today, and every other day by its weekday", () => {
-        expect(dayWords("2026-10-13", "2026-10-13")).toEqual({
-            day: "Today",
-            num: "13",
-        });
-        expect(dayWords("2026-10-14", "2026-10-13")).toEqual({
-            day: "Wed",
-            num: "14",
-        });
-    });
-});
-
 describe("Club's motion and contrast (DEC-317)", () => {
     it("moves only for a visitor who has not asked for less", () => {
         const outside = CLUB_CSS.replace(
@@ -273,9 +244,9 @@ describe("Club's motion and contrast (DEC-317)", () => {
     });
 
     it("keeps every control at 44px or more", () => {
-        expect(CLUB_CSS).toMatch(/\.cl-chip\{min-height:44px/);
-        expect(CLUB_CSS).toMatch(/\.cl-sm\{min-height:46px/);
-        expect(CLUB_CSS).toMatch(/\.cl-one\{min-height:44px/);
+        expect(CLUB_CSS).toMatch(/\.cl-seg\{min-height:44px/);
+        expect(CLUB_CSS).toMatch(/\.cl-one\{[^}]*min-height:44px/);
         expect(CLUB_CSS).toMatch(/\.cl-arrowlink\{[^}]*min-height:44px/);
+        expect(CLUB_CSS).toMatch(/\.cl-act \.cl-btn\{min-height:46px/);
     });
 });

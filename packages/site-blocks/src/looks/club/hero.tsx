@@ -1,34 +1,25 @@
 "use client";
 
-import type { RenderedHero } from "@saroh/block-contract";
-
 import { EditableText } from "../../editable-text";
 import { SiteLink } from "../../site-link";
-import { photoOf, said } from "../ironworks/parts";
-import { Arrow, ClImg } from "./parts";
+import type { LookHeroProps } from "../ironworks/hero";
+import { Arrow, IwImg, photoOf, said } from "../ironworks/parts";
 
 /**
  * Club's opening (board 1): the photo edge to edge under the board's wash,
  * the headline set huge in the serif low on the page, then a hairline and
  * under it the line on the left and the two buttons on the right (stacked
- * on a phone).
+ * on a phone). No next class and no strip: its board draws neither.
  */
-export function ClubHero({
-    content,
-    level,
-    priority,
-}: {
-    content: RenderedHero;
-    level: 1 | 2;
-    priority: boolean;
-}) {
+export function ClubHero({ content, level, priority }: LookHeroProps) {
     const image = photoOf(content.image);
     const line = said(content.subheading);
     const Heading = level === 1 ? "h1" : "h2";
+    const { cta, secondaryCta: second } = content;
     return (
         <section className="cl cl-hero" aria-label="Welcome">
             {image ? (
-                <ClImg
+                <IwImg
                     image={image}
                     place={priority ? "first-hero" : "below"}
                     sizes="100vw"
@@ -42,34 +33,29 @@ export function ClubHero({
                         {content.heading}
                     </EditableText>
                 </Heading>
-                {line || content.cta || content.secondaryCta ? (
+                {line || cta || second ? (
                     <div className="cl-hero-row">
-                        {line ? (
-                            <p>
+                        <p>
+                            {line ? (
                                 <EditableText field="subheading">
                                     {line}
                                 </EditableText>
-                            </p>
-                        ) : (
-                            <span />
-                        )}
+                            ) : null}
+                        </p>
                         <div className="cl-hero-go">
-                            {content.cta ? (
+                            {cta ? (
                                 <SiteLink
-                                    href={content.cta.href}
-                                    className="cl-btn"
+                                    href={cta.href}
+                                    className="cl-btn cl-bv"
                                     data-site-primary=""
                                 >
-                                    {content.cta.label}
+                                    {cta.label}
                                     <Arrow />
                                 </SiteLink>
                             ) : null}
-                            {content.secondaryCta ? (
-                                <SiteLink
-                                    href={content.secondaryCta.href}
-                                    className="cl-btn2"
-                                >
-                                    {content.secondaryCta.label}
+                            {second ? (
+                                <SiteLink href={second.href} className="cl-btn">
+                                    {second.label}
                                 </SiteLink>
                             ) : null}
                         </div>

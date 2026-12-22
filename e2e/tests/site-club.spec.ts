@@ -7,8 +7,8 @@ import { expect, test } from "@playwright/test";
  * sample business, whose data is the board's (`showcase/fixtures.ts`).
  * Read-only: no API, database or sign-in.
  *
- * - every board section is drawn by its Club component, in the board's
- *   order, on the board's grounds (the ink for the batches, the green for
+ * - every board section is drawn under Club's own names (the kit's
+ *   sections, `looks/kit.ts`), in the board's order, on the board's grounds (the ink for the batches, the green for
  *   the numbers);
  * - the week answers: a day and a class change the rows, Book goes to the
  *   booking page on that class;
@@ -84,16 +84,12 @@ test("Club draws its board's sections, and they answer", async ({
 
     // The week: another day, then one class only.
     const week = page.locator('section[aria-label="Timetable"]');
-    const rows = week.locator(".cl-trow");
+    const rows = week.locator(".cl-row");
     const first = await rows.first().innerText();
-    const days = week.getByRole("group", { name: "Day" }).getByRole("button");
-    await days.nth(1).click();
+    await week.getByRole("tab").nth(1).click();
     await expect(rows.first()).not.toHaveText(first);
-    await days.first().click();
-    await week
-        .getByRole("group", { name: "Class" })
-        .getByRole("button", { name: "Reformer" })
-        .click();
+    await week.getByRole("tab").first().click();
+    await week.getByRole("button", { name: "Reformer", exact: true }).click();
     await expect(rows).toHaveCount(1);
     await expect(
         rows.first().getByRole("link", { name: /^Book: Reformer/ }),

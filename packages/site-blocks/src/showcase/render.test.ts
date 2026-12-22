@@ -454,6 +454,8 @@ const VISITOR_LINES = new Set([
     "Your first session is on us.",
     // Ironworks breaks its closing line where its board does.
     "Your first",
+    // Ring breaks its batches' heading where its board does.
+    "Your corner,",
     "Your first visit is on us. Come and train, *then decide*.",
     // Club's board sets the full stop in the italic.
     "Your first visit is on us. Come and train, *then decide.*",

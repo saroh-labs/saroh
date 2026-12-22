@@ -1,7 +1,16 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useContext } from "react";
+
+import { EditableText, EditableTextContext } from "../../editable-text";
+import { FieldText } from "../../field-styles";
+import { Emphasised } from "../../lib/emphasis";
 
 import type { ImagePlace } from "../../lib/site-image";
 import { siteImage } from "../../lib/site-image";
+import { cx } from "../kit";
+import { useKit } from "../kit-scope";
 
 /** A photo as the board draws it: square, black and white, cropped. */
 export interface IwPhoto {
@@ -28,6 +37,7 @@ export function IwImg({
     /** In place of the photo's own words (a decorative copy says none). */
     alt?: string;
 }) {
+    const kit = useKit();
     return (
         // Remote images from any tenant origin: a plain <img>, as every block's.
         <img
@@ -43,7 +53,7 @@ export function IwImg({
                 sizes,
                 focus: image.focus,
             })}
-            className={["iw-ph", className].filter(Boolean).join(" ")}
+            className={cx(kit, ["iw-ph", className].filter(Boolean).join(" "))}
         />
     );
 }
@@ -55,6 +65,22 @@ export function photoOf(value: unknown): IwPhoto | null {
     return typeof v.src === "string" && v.src.trim() !== ""
         ? (v as unknown as IwPhoto)
         : null;
+}
+
+/**
+ * A block's words under their field, typed on the page in the editor; on a
+ * site, a heading's starred words marked for the look to set, whichever
+ * field holds the heading (`EditableText` stars only `heading`).
+ */
+export function StarText({ field, text }: { field: string; text: string }) {
+    const editing = useContext(EditableTextContext) !== null;
+    return editing ? (
+        <EditableText field={field}>{text}</EditableText>
+    ) : (
+        <FieldText field={field}>
+            <Emphasised text={text} />
+        </FieldText>
+    );
 }
 
 /** Something a merchant actually wrote, or null for blank. */
@@ -137,8 +163,9 @@ export const Phone = () => (
 
 /** A coach's face where the read gives only a name: their initial. */
 export function Face({ name }: { name: string }) {
+    const kit = useKit();
     return (
-        <span className="iw-face" aria-hidden="true">
+        <span className={cx(kit, "iw-face")} aria-hidden="true">
             {name.trim().charAt(0)}
         </span>
     );
