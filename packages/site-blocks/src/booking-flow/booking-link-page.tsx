@@ -241,7 +241,8 @@ export function BookingLinkPage({
                 onDone={(result) =>
                     setDone({
                         kind: "cancelled",
-                        words: `Your place is free for someone else. ${cancelledText(result)}`,
+                        // The heading already says "Cancelled.".
+                        words: `Your place is free for someone else. ${cancelledText(result).replace(/^Cancelled\.\s*/, "")}`.trim(),
                     })
                 }
                 onClose={() => setOpen(null)}
