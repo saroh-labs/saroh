@@ -1,7 +1,7 @@
 import { contrastRatio } from "@saroh/block-contract";
 import { getTemplate } from "@saroh/templates";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -89,10 +89,7 @@ describe("the looks' kit", () => {
     it("is plain data a server component can read", () => {
         // From a client module the server gets a reference, not the kit,
         // and every Ring section fell back to the house block (22 Dec).
-        const source = readFileSync(
-            fileURLToPath(new URL("../kit.ts", import.meta.url)),
-            "utf8",
-        );
+        const source = readFileSync(join(__dirname, "../kit.ts"), "utf8");
         expect(source).not.toContain('"use client"');
     });
 });
