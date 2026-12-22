@@ -109,6 +109,13 @@ export const ALERTS = [
         label: "Saroh Social",
         note: "When a channel needs reconnecting or a post didn't go out",
     },
+    // DEC-308: the first change of the day by a connected AI app. The API
+    // offers it to owners and admins, and to whoever connected an app.
+    {
+        key: "ai",
+        label: "Changes by AI apps",
+        note: "When Claude, ChatGPT or another app you connected makes a change",
+    },
     // Messages (WA15): offered by the API to who manages messaging, while
     // Messages is on.
     {
@@ -213,6 +220,7 @@ export function alertGrid(read: AlertPreferencesRead): AlertGrid {
                     alert.key !== "enquiry" &&
                     alert.key !== "message" &&
                     alert.key !== "social" &&
+                    alert.key !== "ai" &&
                     alert.key !== "whatsapp",
             ).map((alert) => ({
                 key: alert.key,

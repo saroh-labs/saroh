@@ -75,7 +75,8 @@ const CHAIN_CHECK_MS = 15 * 60 * 1000;
         },
     ],
     // The send service too: Home's Send reminder reads its send flag (F4).
-    exports: [InvoicesService, InvoiceSendService],
+    // Reminders: the AI apps' and Ask AI's Remind (DEC-308).
+    exports: [InvoicesService, InvoiceSendService, InvoiceRemindersService],
 })
 export class InvoicesModule implements OnModuleInit, OnModuleDestroy {
     private chainCheck?: ReturnType<typeof setInterval>;

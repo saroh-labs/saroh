@@ -29,7 +29,13 @@ const oneOf =
     (v: unknown): v is T =>
         (values as readonly unknown[]).includes(v);
 
-const isState = oneOf(["booked", "attended", "missed", "cancelled"] as const);
+const isState = oneOf([
+    "booked",
+    "requested",
+    "attended",
+    "missed",
+    "cancelled",
+] as const);
 const isKind = oneOf(["one", "class"] as const);
 const isMove = oneOf(["sheet", "page", "call"] as const);
 const isMoney = oneOf([

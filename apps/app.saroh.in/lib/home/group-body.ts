@@ -23,6 +23,7 @@ import type {
 const MORE_NOUN: Record<HomeNeedKind, [string, string]> = {
     ORDERS: ["order", "orders"],
     BILLS: ["bill", "bills"],
+    REQUESTS: ["request", "requests"],
     AWAITING_PAYMENT: ["booking", "bookings"],
     ENQUIRIES: ["enquiry", "enquiries"],
     PAYMENTS: ["payment", "payments"],
@@ -102,6 +103,7 @@ export function groupOpenAll(group: HomeNeedGroup): {
             return { label: "Open all orders", href: group.href };
         case "BILLS":
             return { label: "See bills", href: group.href };
+        case "REQUESTS":
         case "AWAITING_PAYMENT":
             return { label: "Open bookings", href: group.href };
         case "ENQUIRIES":
@@ -140,7 +142,10 @@ export function groupOneAction(
     if (group.kind === "STOCK") {
         const first = group.rows.find((r) => !doneIds.has(r.id));
         if (!first) return null;
-        const step = addStockLink(first);
+        // DEC-307's Reorder names one product: offered for a group of one.
+        const step =
+            (group.rows.length === 1 ? first.link : undefined) ??
+            addStockLink(first);
         return step
             ? {
                   kind: "link",
@@ -173,6 +178,7 @@ export function groupEmptied(
 const KIND_NAME: Record<HomeNeedKind, string> = {
     ORDERS: "Orders to send or hand over",
     BILLS: "Overdue bills",
+    REQUESTS: "Booking requests",
     AWAITING_PAYMENT: "Bookings awaiting payment",
     ENQUIRIES: "Enquiries",
     PAYMENTS: "Payments and refunds",

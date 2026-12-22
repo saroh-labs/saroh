@@ -622,6 +622,7 @@ export async function bookingPageFor(
                       gstPriceMode: true,
                       locationType: true,
                       depositMode: true,
+                      approveEachBooking: true,
                       visits: true,
                       staffServices: {
                           where: { staff: { status: "ACTIVE" } },
@@ -683,6 +684,9 @@ export async function bookingPageFor(
                 ? depositCents(svc.charge.payCents, svc.depositMode)
                 : null,
             visits: svc.visits,
+            // Booked on request (DEC-307): the page asks for the time,
+            // offers no pay now, and says the business will confirm it.
+            onRequest: svc.approveEachBooking,
             online: svc.locationType === "ONLINE",
             // The page asks Where for EITHER (E7); anything unknown reads
             // as in person, which asks nothing and shows no link.

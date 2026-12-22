@@ -33,6 +33,8 @@ export interface TargetState {
     restore?: Record<string, unknown>;
     /** The money fields' currency, for their labels. */
     currency?: string | null;
+    /** A field's own label, where it isn't one of the shared ones. */
+    labels?: Record<string, string>;
 }
 
 export interface ReadContext {
@@ -77,6 +79,11 @@ export interface DraftSpec {
     /** Said after a confirmed edit instead of "Done." */
     doneWords?: string;
     /**
+     * Writes several records one by one, so a refusal part way may follow
+     * writes: a failed Confirm is never taken again.
+     */
+    manyWrites?: true;
+    /**
      * Check this (RULES §5): the words the business already says where the
      * change lands (the edited section's own), read to tell given facts
      * from new ones.
@@ -93,6 +100,11 @@ export interface DraftSpec {
      */
     notYoursWords?: string;
     undoNote?: string;
+    /**
+     * A rehearsed change the card can't show field by field: the tool's
+     * own words for it, shown as one more row (a website restore).
+     */
+    changesOf?: (data: Record<string, unknown>) => unknown;
 }
 
 const LABELS: Record<string, string> = {
@@ -125,6 +137,7 @@ const LABELS: Record<string, string> = {
     button_label: "Button label",
     photo: "Photo",
     alt: "Alt text",
+    changes: "What changes",
 };
 
 export function labelOf(field: string, currency?: string | null): string {
@@ -698,6 +711,7 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
         read: readOrders,
         note: "Customers may be told their order's new step.",
         undo: () => ({ orderStages: true }),
+        manyWrites: true,
     },
     create_customer: {
         kind: "customer",

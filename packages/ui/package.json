@@ -103,6 +103,7 @@
     "./tailwind.config": "./tailwind.config.ts",
     "./lib/*": "./src/lib/*.ts",
     "./data-view": "./src/components/ui/data-view/index.ts",
+    "./ai-cards": "./src/components/ui/ai-cards/index.ts",
     "./*": "./src/components/ui/*.tsx"
   }
 }

@@ -657,6 +657,7 @@ describe("deactivationImpact (F13)", () => {
         expect(where.startAt.gt).toBeInstanceOf(Date);
         expect(where.OR).toEqual([
             { status: "CONFIRMED" },
+            { status: "REQUESTED" },
             { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
         ]);
     });

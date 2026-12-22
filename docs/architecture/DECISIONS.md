@@ -3927,6 +3927,44 @@ yearly offer price
 - Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
 - The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.
 
+## DEC-310 Home adds the money and tasks cards (B + C) and keeps everything DEC-171 built
+
+**Status: Accepted — 2026-12-19** · owner (18 Dec: Home = B + C, payments recorded in Saroh only; 19 Dec: "don't remove anything but add what should be added", "add the new one", "keep the role based access"). Designs: AI canvas, Final designs page (Home desk, phone, states).
+
+- **Nothing is taken away.** The tiles, the grouped Needs you with its inline actions, Today, How it's going, the phone sheets and the 10-second hold stay. A piece changes only where the new cards need it to.
+- **Added on Home:** a **Money in this week** card (this week against last week day by day, today so far against the same weekday last week, the usual bill against the 4 weeks before, and how many payments, online and at the place); **How you were paid this week** (online against at the place); an **Owed to you** card (total, bills, not due / 1–30 / 30+ days late, Remind all); **Needs you** ranked across kinds (late money first, then people waiting), with kind chips, a Today / This week split and the not-urgent rows folded; **How it's going** adds the 4 weeks against the 4 before, the share booked online and the customers who came back.
+- **Comparisons.** The new cards compare this calendar week with last week's same days and the last 4 weeks with the 4 before. The places DEC-171 gave "the last 7 days against the 7 before" keep it.
+- **Money is what Saroh records**: sales made and payments recorded in Saroh. Saroh has no payout data, so Home never says what is coming to the bank.
+- **Access is unchanged.** The API decides every figure and row: no money without `payment:read` (DEC-098), staff see their own work, a Reviewer keeps today's view of the sites granted to them. A board showing a role more than its access allows is not built.
+- **Later, each its own decision:** booking requests with Confirm, Snooze and a "done today" count, Reorder, Send prices, and Undo until midnight on records.
+- Ask AI and the MCP show actions as cards in style A (owner, 18 Dec); whether plan, record and step cards (A + C + D) replace it is still open.
+
+## DEC-307 Home's second batch: booking requests, Snooze, done today, Reorder, Send prices and Undo until midnight
+
+**Status: Accepted — 2026-12-20** · owner ("yes please" to the six defaults, 19–20 Dec), after DEC-310.
+
+- **Booking requests.** A service can be set to "I approve each booking". Its bookings wait as requests on Needs you with Confirm or Turn down, and the customer is told either way. Services without the setting book as today.
+- **Snooze** ("till tomorrow") hides a row until the next morning, for the person who snoozed it only. Late money can't be snoozed.
+- **Done today.** "N of M done today" counts the Home actions finished today, with a list of what was done under it.
+- **Reorder** opens the product's stock page ready to record stock coming in. Saroh has no suppliers or purchase orders, so nothing is ordered.
+- **Send prices** drafts a reply to the enquiry with the services' names and prices, which the person checks before sending.
+- **Undo until midnight** for Came / No-show and Move, from the toast or the done-today list. Messages keep the 10-second stop: a sent message can't be unsent.
+- **Amended 20 Dec (owner).** A request tells the customer at once, through the same path and channel rules as the other booking notices (always on, like a confirmation): "We've got your request for ‹service› on ‹date, time›. ‹Business› will confirm it soon." The team gets it as the usual new-booking alert, same recipients, same switch and same role rules: "‹Customer› asked for ‹service› on ‹date, time›. Confirm or turn it down on Home.", opening Home. "Confirmed" goes once, on Confirm; a request confirmed or turned down before its notice goes says nothing of the request. **Confirm is held 10 seconds** before it is written, with Undo only during the hold; once written there is no undo (the API refuses `CONFIRM` with a 400): cancel the booking instead.
+- Access is unchanged: every action keeps its existing role check, and the API re-checks on undo.
+
+## DEC-308 Ask AI and the AI apps act through Saroh's own cards; Home's request follow-ups
+
+**Status: Accepted — 2026-12-20** · owner, after DEC-310/307 and the 18 Dec AI cards pick (style A).
+
+- **One set of cards, style A.** Ask AI in the app and the AI apps (Claude, ChatGPT, through MCP Apps) show the same Saroh-built cards, from typed results the API returns, never from model text (DEC-220). No paid component kits: the cards are built from `@saroh/ui`.
+- **Every write is a confirm card.** A write asked for in chat (book, move, cancel, remind, add a member…) is shown as a card first; nothing is saved until the person presses Confirm. The API re-checks the person's role on Confirm. A client that can't show cards gets the same confirm step in text.
+- **"Add members" is two actions:** invite someone to the team (owners and admins only) and add a customer to a membership plan.
+- **The emails these actions send** sit in the Emails list like every other customer email: booking request received, turned down and turned down because no one answered in time, plus the "an AI app made a change" notice to owners.
+- **Requests expire.** A request nobody confirms is turned down when its time arrives, and the customer is told. Turning down a course request cancels its order. The customer's account shows a request as "Requested".
+- **Amended 20 Dec (owner).** Ask AI's new house rules and draft tools ship with this batch; the DEC-220 quality read is done on development after deploy. A team invite can be drafted from Ask AI **and** from Claude and ChatGPT (owners and admins only, re-checked on Confirm). **Website edits from AI apps also wait for Confirm**: a section, page, image or settings change from Claude or ChatGPT is a draft card first, and only Confirm writes it to the site draft (publishing still goes through the publish review, DEC-215). The Home choices made in the build (a separate "turned down" email; older open orders under This week or Later) stand; Home's next design replaces them where it differs.
+- **Amended 21 Dec (owner: "have proper state management").** A draft's state is stored and every card draws from it, in Ask AI, in the AI apps' cards and in their text: waiting → saving (one Confirm takes it, atomically) → done or failed; also expired and refused (role, scope, changed since). Done keeps what the write did in its own words, with its counts and the values the person needs (a pay link to copy, whether an invitation's email went). Failed says why; Try again is offered only when nothing was written. A second Confirm answers the stored outcome and never runs again. A reload of an Ask AI conversation shows each card as it stands.
+- **Amended 22 Dec (owner).** A team invite drafted in Claude or ChatGPT is finished in the Saroh app: the AI's card links to Team, where the invite sheet opens filled in with the email and role and what the role can do; only Send invite there sends it. `confirm_change` never sends an AI app's invite.
+
 ## DEC-306 Messages: a business's own WhatsApp in a shared inbox, its own module
 
 **Status: Accepted — 2026-12-17** · owner (17 Dec 2026, after the WhatsApp designs) · amends DEC-197 and DEC-174

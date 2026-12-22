@@ -727,6 +727,7 @@ describe("BookingsService.rescheduleBooking", () => {
             id: { not: "bk_1" },
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });
@@ -2260,6 +2261,7 @@ describe("staff on bookings (U3)", () => {
             staffId: "staff_asha",
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });

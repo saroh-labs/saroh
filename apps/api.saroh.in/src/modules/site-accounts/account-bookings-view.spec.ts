@@ -96,6 +96,14 @@ describe("a booking row in the account (A6)", () => {
         expect(leaks(view)).toEqual([]);
     });
 
+    it("says a booking waiting for the business to confirm is requested (DEC-307)", () => {
+        const terms = { move: "sheet", cancel: null } as never;
+        expect(bookingRowView(row({ status: "REQUESTED" }), terms).state).toBe(
+            "requested",
+        );
+        expect(bookingRowView(row(), terms).state).toBe("booked");
+    });
+
     it("says what was paid for it and how, never a payment reference (UX-049)", () => {
         const paper = (paymentMethod: string | null, total = "800.00") => ({
             status: "PAID",

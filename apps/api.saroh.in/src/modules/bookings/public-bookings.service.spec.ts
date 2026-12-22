@@ -234,6 +234,7 @@ describe("PublicBookingsService.book — capacity-one reservation", () => {
             serviceId: "svc_1",
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });

@@ -10,9 +10,30 @@ import { pressUntil } from "./press";
  * its rows in a sheet. A spec about the rows opens every group first (at
  * a desk) or the group's sheet (on a phone), then reads the rows
  * (`[data-need-row]`), never the groups.
+ *
+ * Where the API sends the ranked list (DEC-310), "Needs you" is that list
+ * (Today, This week, the not-urgent rows folded), at a desk in place of
+ * the groups; on a phone the group lines stay under it as "By kind"
+ * (`phoneNeeds`).
  */
 export function needsYou(page: Page): Locator {
     return page.getByRole("region", { name: "Needs you" });
+}
+
+/**
+ * The phone's group lines (U17), each opening its sheet: headed "Needs
+ * you", or "By kind" under the ranked list (DEC-310).
+ */
+export function phoneNeeds(page: Page): Locator {
+    return page.locator("[data-phone-needs]");
+}
+
+/** Unfold the ranked list's "Show N more · not urgent", when folded. */
+export async function unfoldRanked(needs: Locator): Promise<void> {
+    const fold = needs.locator("[data-fold]");
+    if ((await fold.count()) === 0) return;
+    // The first press after a load may land before hydration.
+    await pressUntil(fold, async () => (await fold.count()) === 0);
 }
 
 /** Open every closed group of Needs you; nothing on a phone's flat list. */
@@ -57,8 +78,8 @@ export async function openPhoneGroup(
     page: Page,
     kind: NeedKind,
 ): Promise<Locator | null> {
-    const needs = needsYou(page);
-    await expect(needs).toBeVisible();
+    await expect(needsYou(page).first()).toBeVisible();
+    const needs = phoneNeeds(page);
     const line = needs.locator(`[data-phone-line="${kind}"]`);
     const more = needs.getByRole("button", { name: /^Show \d+ more/ });
     if ((await line.count()) === 0 && (await more.count()) > 0) {
@@ -86,5 +107,6 @@ export async function needRows(
         return (sheet ?? needs).locator("[data-need-row]");
     }
     await openNeedGroups(needs);
+    await unfoldRanked(needs);
     return needs.locator("[data-need-row]");
 }

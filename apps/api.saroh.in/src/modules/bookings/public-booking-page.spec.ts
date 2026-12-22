@@ -808,6 +808,7 @@ describe("pay at the desk (U19)", () => {
         expect(db.booking.count.mock.calls[0][0].where).toMatchObject({
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });
@@ -860,6 +861,7 @@ describe("the next two weeks (U19)", () => {
         expect(db.booking.findMany.mock.calls[0][0].where).toMatchObject({
             OR: [
                 { status: "CONFIRMED" },
+                { status: "REQUESTED" },
                 { status: "PENDING", holdExpiresAt: { gt: expect.any(Date) } },
             ],
         });

@@ -42,6 +42,14 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
     usePathname: () => "/",
 }));
+// Done today (DEC-307) is counted after each action: not this file's subject.
+vi.mock("@/lib/home/actions", () => ({
+    recordDone: vi.fn(() => Promise.resolve({ ok: false, error: "" })),
+    removeDone: vi.fn(),
+    snoozeNeed: vi.fn(),
+    unsnoozeNeed: vi.fn(),
+    readPriceReply: vi.fn(),
+}));
 
 let root: Root;
 let host: HTMLDivElement;

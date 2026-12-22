@@ -20,6 +20,14 @@ export const askAiDraftKind = z.enum([
     "blog_post",
     "section",
     "image",
+    // The board actions (DEC-308): payment reminders, a team invitation,
+    // a customer added to a membership plan, a team member's time off.
+    "reminder",
+    "invitation",
+    "membership",
+    "time_off",
+    // A website change from an AI app (DEC-308, amended 20 Dec).
+    "website",
 ]);
 export type AskAiDraftKind = z.infer<typeof askAiDraftKind>;
 
@@ -46,7 +54,35 @@ export const askAiDraftField = z.object({
 });
 export type AskAiDraftField = z.infer<typeof askAiDraftField>;
 
-/** The card: every field that will change, old → new. A field not here is never saved. */
+/**
+ * What a draft's write did, kept with it and drawn from it (DEC-308
+ * draft states): the write's own words ("Sent 3. 2 were reminded
+ * lately."), its counts, and the values the person needs (a pay link to
+ * share, whether the invitation's email went). For a failed one, why,
+ * and whether Confirm may try again (only when nothing was written).
+ */
+export const askAiDraftOutcome = z.object({
+    words: z.string(),
+    sent: z.number().int().nullable(),
+    skipped: z.number().int().nullable(),
+    values: z.array(
+        z.object({
+            label: z.string(),
+            value: z.string(),
+            /** link: an https URL to open, copy or share. */
+            kind: z.enum(["link", "text"]),
+        }),
+    ),
+    canRetry: z.boolean(),
+});
+export type AskAiDraftOutcome = z.infer<typeof askAiDraftOutcome>;
+
+/**
+ * The card: every field that will change, old → new. A field not here is
+ * never saved. Its `status` is the draft's stored state: drafted (waiting
+ * for Confirm), saving (one Confirm took it; the write is running),
+ * confirmed (done), failed, expired, refused, undone, handed_off.
+ */
 export const askAiDraftCard = z.object({
     draftId: z.string(),
     tool: z.string(),
@@ -55,7 +91,9 @@ export const askAiDraftCard = z.object({
     /** handed_off: a blog post opened in the editor unsaved (owner, 14 Nov). */
     status: z.enum([
         "drafted",
+        "saving",
         "confirmed",
+        "failed",
         "undone",
         "expired",
         "refused",
@@ -96,6 +134,14 @@ export const askAiDraftCard = z.object({
         .optional(),
     /** What the suggestion is based on: "This section's words now". */
     basedOn: z.string().nullable().optional(),
+    /** Confirmed or failed: what the write did (absent on older drafts). */
+    outcome: askAiDraftOutcome.nullable().optional(),
+    /**
+     * Finished in the Saroh app, not on the card (owner, 22 Dec): an AI
+     * app's team invite. The app path to open (`/settings/people?invite=…`);
+     * the card links there and has no Confirm.
+     */
+    finishIn: z.string().nullable().optional(),
 });
 export type AskAiDraftCard = z.infer<typeof askAiDraftCard>;
 
@@ -112,11 +158,21 @@ export type AskAiConfirmBody = z.infer<typeof askAiConfirmBody>;
 
 /**
  * What Confirm, Undo and Draft again answer: done (an edit, with Undo),
- * added (a create, with what to open), undone, drafted (a new card), or
- * refused (the card says why).
+ * added (a create, with what to open), undone, drafted (a new card),
+ * refused (the card says why), saving (another Confirm is running it) or
+ * failed (the write threw; the card's outcome says why and whether to try
+ * again). A second Confirm answers the stored outcome; it never runs again.
  */
 export const askAiDraftResult = z.object({
-    outcome: z.enum(["done", "added", "undone", "drafted", "refused"]),
+    outcome: z.enum([
+        "done",
+        "added",
+        "undone",
+        "drafted",
+        "refused",
+        "saving",
+        "failed",
+    ]),
     card: askAiDraftCard,
     /** One or two sentences for the person. */
     words: z.string(),
@@ -137,6 +193,26 @@ export const askAiHandOff = z.object({
     card: askAiDraftCard,
 });
 export type AskAiHandOff = z.infer<typeof askAiHandOff>;
+
+/**
+ * An AI app's team invite as Team's invite sheet starts from it (owner,
+ * 22 Dec): `GET …/drafts/:draftId/invite`. Only the person's own, waiting
+ * draft in the business they have open, while they are Owner or Admin.
+ */
+export const askAiAppInvite = z.object({
+    email: z.string(),
+    role: z.string(),
+    /** The AI app's name, when Saroh knows it. */
+    appName: z.string().nullable(),
+});
+export type AskAiAppInvite = z.infer<typeof askAiAppInvite>;
+
+/** `POST …/drafts/:draftId/invite-sent`: the invite Send invite made, to close the draft. */
+export const askAiInviteSentBody = z.strictObject({
+    invitationId: z.string().min(1).max(64),
+    emailed: z.boolean(),
+});
+export type AskAiInviteSentBody = z.infer<typeof askAiInviteSentBody>;
 
 /** A blog draft as the editor starts it: the body is the editor's HTML. */
 export const askAiDraftContent = z.object({

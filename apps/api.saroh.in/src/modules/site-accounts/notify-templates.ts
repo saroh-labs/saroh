@@ -32,7 +32,12 @@ export type { WaitlistNoticeVars } from "./notices/waitlist";
  * side; the design's "‹Business› has been told"): a title and a body.
  */
 export function teamNotice(
-    kind: Exclude<BookingNoticeKind, "BOOKING_LAPSED">,
+    kind: Exclude<
+        BookingNoticeKind,
+        | "BOOKING_LAPSED"
+        | "BOOKING_REQUEST_DECLINED"
+        | "BOOKING_REQUEST_EXPIRED"
+    >,
     who: string,
     b: Pick<
         BookingNoticeVars,
@@ -54,6 +59,12 @@ export function teamNotice(
             return {
                 title: `${who} cancelled their ${b.service}`,
                 body: `It was ${when}.`,
+            };
+        // A request waiting for the team (DEC-307).
+        case "BOOKING_REQUESTED":
+            return {
+                title: `${who} asked for ${b.service} on ${when}`,
+                body: "Confirm or turn it down on Home.",
             };
     }
 }

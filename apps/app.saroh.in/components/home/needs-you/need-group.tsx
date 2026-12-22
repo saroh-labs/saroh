@@ -6,6 +6,7 @@ import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import {
+    CalendarCheck,
     CalendarClock,
     ChevronDown,
     CreditCard,
@@ -28,6 +29,7 @@ import { TONE_BADGE } from "./tone";
 export const GROUP_ICONS: Record<HomeNeedKind, LucideIcon> = {
     ORDERS: Package,
     BILLS: FileText,
+    REQUESTS: CalendarCheck,
     AWAITING_PAYMENT: CalendarClock,
     ENQUIRIES: MessageSquare,
     PAYMENTS: CreditCard,

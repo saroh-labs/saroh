@@ -295,16 +295,25 @@ function sendQuietly(
     /** A security notice's kind: its failure alerts staff at once (04 S13). */
     security: string | null = null,
 ): void {
-    send(edition, mail).catch((error: unknown) => {
-        structuredLogger.error("email_send_failed", {
-            edition,
-            reason: error instanceof Error ? error.name : "unknown error",
-            responseCode: (error as { responseCode?: unknown } | null)
-                ?.responseCode,
-            ...(security ? { notice: security } : {}),
-        });
-        void quietSendFailed(security).catch(() => undefined);
+    send(edition, mail).catch((error: unknown) =>
+        sendFailed(edition, error, security),
+    );
+}
+
+/** A quiet send's failure: logged, and counted toward the staff alert. */
+function sendFailed(
+    edition: Edition,
+    error: unknown,
+    security: string | null = null,
+): void {
+    structuredLogger.error("email_send_failed", {
+        edition,
+        reason: error instanceof Error ? error.name : "unknown error",
+        responseCode: (error as { responseCode?: unknown } | null)
+            ?.responseCode,
+        ...(security ? { notice: security } : {}),
     });
+    void quietSendFailed(security).catch(() => undefined);
 }
 
 // Minimal inline HTML. The richer React-Email templates in @saroh/emails need
@@ -1091,15 +1100,16 @@ export function sendOrganizationInvitationEmail(
     edition: Edition,
     /** The EM2 board's details; the role is the business's own label. */
     invite: { invitedBy: string | null; role: string; until: string },
-): Promise<void> {
+): Promise<boolean> {
     if (!transporter) {
         console.info(
             `[Workspace invite] (no SMTP) ${to} -> ${organizationName}: ${acceptUrl}`,
         );
-        return Promise.resolve();
+        return Promise.resolve(false);
     }
     const who = invite.invitedBy ?? "Someone";
-    sendQuietly(edition, {
+    // Awaited: the inviter is told whether it left (Ask AI's card says so).
+    return send(edition, {
         to,
         subject: `You've been invited to ${organizationName} on Saroh`,
         reason: `You're getting this because ${who} invited this address to ${organizationName} on Saroh.`,
@@ -1121,8 +1131,13 @@ export function sendOrganizationInvitationEmail(
             button("Accept the invitation", acceptUrl),
             pasteLink(acceptUrl),
         ].join("\n"),
-    });
-    return Promise.resolve();
+    }).then(
+        (went) => went === "sent",
+        (error: unknown) => {
+            sendFailed(edition, error);
+            return false;
+        },
+    );
 }
 
 /** Whether an email actually left, for a sender that has to know. */
