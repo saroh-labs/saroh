@@ -33,6 +33,11 @@ export function Round({ content }: { content: unknown }) {
     const label = sectionFrameOf(content).eyebrow;
     if (kit.labels) {
         // The label and its rule alone: Club's board counts nothing.
+        if (kit.labelPlain) {
+            return label ? (
+                <p className={cx(kit, "lb iw-label")}>{label}</p>
+            ) : null;
+        }
         return label ? (
             <div className={cx(kit, "iw-rnd")}>
                 <span className="lb">{label}</span>

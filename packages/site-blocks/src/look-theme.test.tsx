@@ -418,17 +418,12 @@ describe("the look reaches every block", () => {
         expect(withLookVariant(band, undefined)).toEqual({ variant: "band" });
     });
 
-    it("a gym look washes a full-bleed photo in the hero's colours, Classic in the page's", () => {
+    it("Classic washes a full-bleed photo in the page's colours", () => {
         const photo = hero({
             variant: "fullBleed",
             image: { src: "https://example.com/a.jpg", alt: "" },
         });
-        const gym = renderToStaticMarkup(
-            // The others draw their own opening (looks/); Pulse the house hero.
-            <PageSections sections={[photo]} look="pulse" />,
-        );
-        expect(gym).toContain('data-site-ground="hero"');
-        expect(gym).toContain("from-site-hero-bg/85");
+        // Every gym look draws its own opening (looks/), tested there.
         const classic = renderToStaticMarkup(
             <PageSections sections={[photo]} />,
         );

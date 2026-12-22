@@ -1128,16 +1128,272 @@ const flow: TemplateFixture = {
         hours: FLOW_HOURS,
     },
 };
-const pulse = gymLook(
+/**
+ * Pulse's render is its board's sample (`FD-VT-Pulse-*.dc.html`): the same
+ * styles, week, batches, memberships, pack and hours, so a capture beside
+ * the board differs only where the design does. The board's Monday falls
+ * on FIXTURE_DAY.
+ */
+const PULSE_WEEK: [
+    time: string,
+    name: string,
+    coach: string,
+    minutes: number,
+    places: number,
+][][] = [
+    [
+        ["06:30", "HIIT Burn", "Kabir Shah", 45, 6],
+        ["08:00", "Zumba Morning", "Anaya Rao", 60, 11],
+        ["12:30", "Lunch Express HIIT", "Kabir Shah", 30, 3],
+        ["18:00", "Bollywood Beginners", "Riya Menon", 60, 0],
+        ["19:30", "Hip-hop Choreo", "Dev Patil", 75, 9],
+        ["21:00", "Contemporary Flow", "Riya Menon", 60, 7],
+    ],
+    [
+        ["07:00", "Zumba Sunrise", "Anaya Rao", 60, 12],
+        ["18:00", "Bollywood Beginners", "Riya Menon", 60, 4],
+        ["19:00", "HIIT Burn", "Kabir Shah", 45, 8],
+        ["20:15", "Hip-hop Foundations", "Dev Patil", 60, 3],
+    ],
+    [
+        ["06:30", "HIIT Burn", "Kabir Shah", 45, 5],
+        ["09:00", "Zumba Morning", "Anaya Rao", 60, 10],
+        ["19:30", "Contemporary Flow", "Riya Menon", 60, 6],
+        ["20:30", "Hip-hop Choreo", "Dev Patil", 75, 0],
+    ],
+    [
+        ["07:00", "Zumba Sunrise", "Anaya Rao", 60, 9],
+        ["18:00", "Bollywood Beginners", "Riya Menon", 60, 2],
+        ["19:30", "Core and Cardio", "Kabir Shah", 30, 11],
+    ],
+    [
+        ["06:30", "HIIT Burn", "Kabir Shah", 45, 7],
+        ["19:00", "Bollywood Night", "Riya Menon", 75, 0],
+        ["20:30", "Zumba Party", "Anaya Rao", 60, 15],
+    ],
+    [
+        ["08:00", "Zumba Morning", "Anaya Rao", 60, 3],
+        ["11:00", "Kids Hip-hop", "Dev Patil", 60, 6],
+        ["18:00", "Contemporary Flow", "Riya Menon", 60, 8],
+    ],
+    [
+        ["09:00", "HIIT Burn", "Kabir Shah", 45, 10],
+        ["10:30", "Bollywood Brunch", "Riya Menon", 60, 4],
+        ["11:00", "Kids Hip-hop", "Dev Patil", 60, 0],
+    ],
+];
+
+function pulseTimetable(): PublicTimetable {
+    const sessions: TimetableSession[] = PULSE_WEEK.flatMap((day, i) => {
+        const date = GYM_WEEK[i] ?? FIXTURE_DAY;
+        return day.map(([time, name, coach, minutes, places]) => ({
+            serviceId: `pulse-${name.toLowerCase().replace(/\W+/g, "-")}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            startAt: istInstant(date, time),
+            date,
+            time,
+            staffName: coach,
+            placesLeft: places,
+            capacity: 16,
+        }));
+    });
+    return { timezone: FIXTURE_TIME_ZONE, days: GYM_WEEK, sessions };
+}
+
+const PULSE_HOURS = week({
+    MON: ["06:00", "22:00"],
+    TUE: ["06:00", "22:00"],
+    WED: ["06:00", "22:00"],
+    THU: ["06:00", "22:00"],
+    FRI: ["06:00", "22:00"],
+    SAT: ["07:00", "21:00"],
+    SUN: ["08:00", "13:00"],
+});
+
+const PULSE_ADDRESS =
+    "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai 400050";
+
+const pulseBase = gymLook(
     "pulse",
     [
-        ["Bollywood", "Big songs, bigger steps."],
-        ["Zumba", "An hour that feels like a party."],
-        ["Hip-hop", "Grooves, footwork, attitude."],
-        ["HIIT", "Forty-five minutes, all out."],
+        ["Bollywood", "Big songs, bigger steps"],
+        ["Zumba", "An hour that feels like a party"],
+        ["Hip-hop", "Grooves, footwork, attitude"],
+        ["HIIT", "Forty-five minutes, all out"],
+        ["Contemporary", "Floor work and flow"],
     ],
-    "2nd floor, Sample Arcade, Hill Road, Bandra West, Mumbai 400050.",
+    PULSE_ADDRESS,
 );
+
+/** The board's three memberships, and what each card ticks off. */
+const PULSE_PLANS: [
+    id: string,
+    name: string,
+    line: string,
+    month: string,
+    quarter: string,
+    ticks: string[],
+][] = [
+    [
+        "starter",
+        "Starter",
+        "Twice a week",
+        "1800.00",
+        "4800.00",
+        [
+            "Any two classes a week",
+            "Book up to a week ahead",
+            "Pause once a year",
+        ],
+    ],
+    [
+        "regular",
+        "Regular",
+        "Unlimited",
+        "2800.00",
+        "7500.00",
+        [
+            "Unlimited classes",
+            "Book up to two weeks ahead",
+            "Bring a friend once a month",
+            "Pause twice a year",
+        ],
+    ],
+    [
+        "batch",
+        "Batch",
+        "One batch, all month",
+        "2200.00",
+        "6000.00",
+        [
+            "Your batch, your spot",
+            "Swap into any class on missed days",
+            "Pause once a year",
+        ],
+    ],
+];
+
+const pulse: TemplateFixture = {
+    ...pulseBase,
+    timetable: pulseTimetable(),
+    today: {
+        timezone: FIXTURE_TIME_ZONE,
+        date: FIXTURE_DAY,
+        appointments: true,
+        classes: true,
+        // The board's next class to book is the evening's Hip-hop Choreo.
+        items: pulseTimetable()
+            .sessions.filter((s) => s.date === FIXTURE_DAY && s.time >= "19:00")
+            .map((s) => ({
+                kind: "class" as const,
+                serviceId: s.serviceId,
+                serviceName: s.serviceName,
+                durationMinutes: s.durationMinutes,
+                startAt: s.startAt,
+                date: s.date,
+                time: s.time,
+                staffName: s.staffName,
+                placesLeft: s.placesLeft,
+            })),
+        hours: PULSE_HOURS,
+        closedDates: [],
+    },
+    batches: {
+        timezone: FIXTURE_TIME_ZONE,
+        packs: "NEXT",
+        skipHours: 12,
+        batches: (
+            [
+                [
+                    "morning-hiit",
+                    "Morning HIIT",
+                    390,
+                    [1, 2, 3, 4, 5],
+                    "Kabir Shah",
+                    45,
+                ],
+                [
+                    "bollywood-beginners",
+                    "Bollywood Beginners",
+                    1080,
+                    [2, 4],
+                    "Riya Menon",
+                    60,
+                ],
+                ["kids-hip-hop", "Kids Hip-hop", 660, [6, 0], "Dev Patil", 60],
+            ] as const
+        ).map(([id, name, startMinute, days, staffName, minutes]) => ({
+            id,
+            name,
+            serviceId: `pulse-${id}`,
+            serviceName: name,
+            durationMinutes: minutes,
+            days: [...days],
+            startMinute,
+            staffName,
+            places: 16,
+            placesLeft: null,
+            full: false,
+            priceCents: null,
+            currency: "INR",
+            gst: null,
+            pickDays: false,
+            approval: false,
+            openForSingles: true,
+            singles: [],
+        })),
+    },
+    // The board's Monthly and Quarterly: the same three, billed either way.
+    plans: (["MONTH", "QUARTER"] as const).flatMap((interval) =>
+        PULSE_PLANS.map(([id, name, line, month, quarter]) => ({
+            id: `pulse-${id}${interval === "QUARTER" ? "-quarter" : ""}`,
+            name,
+            description: line,
+            price: interval === "MONTH" ? month : quarter,
+            currency: "INR",
+            interval,
+            mostChosen: id === "regular",
+        })),
+    ),
+    // A row a tick, in the cards' order: one that two cards share comes last.
+    planIncludes: Array.from(
+        new Set(PULSE_PLANS.flatMap(([, , , , , ticks]) => ticks)),
+    )
+        .map((label, i, all) => ({
+            label,
+            at:
+                PULSE_PLANS.filter(([, , , , , ticks]) => ticks.includes(label))
+                    .length > 1
+                    ? all.length + i
+                    : i,
+        }))
+        .sort((a, b) => a.at - b.at)
+        .map(({ label }) => ({
+            label,
+            cells: PULSE_PLANS.filter(([, , , , , ticks]) =>
+                ticks.includes(label),
+            ).flatMap(([id]) => [
+                { id: `pulse-${id}` },
+                { id: `pulse-${id}-quarter` },
+            ]),
+        })),
+    packs: [
+        {
+            id: "pulse-pack-10",
+            name: "10-class pack",
+            description:
+                "Any style, use within three months. Share it with a friend.",
+            credits: 10,
+            validityDays: 90,
+            price: "2500.00",
+            currency: "INR",
+            kind: "CLASSES",
+            singlePrice: null,
+        },
+    ],
+    visit: { address: PULSE_ADDRESS, phone: null, hours: PULSE_HOURS },
+};
 /**
  * Club's render is its board's sample (`FD-VT-Club-*.dc.html`), as
  * Ironworks' is: the same three floors, week, batches, memberships, packs

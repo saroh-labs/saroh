@@ -77,6 +77,7 @@ import { clubSection } from "./looks/club";
 import { flowSection } from "./looks/flow";
 import type { IronworksContext } from "./looks/ironworks";
 import { ironworksSection } from "./looks/ironworks";
+import { pulseSection } from "./looks/pulse";
 import { ringSection } from "./looks/ring";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
@@ -143,6 +144,7 @@ const OWN_SECTIONS: Partial<
     ring: ringSection,
     flow: flowSection,
     club: clubSection,
+    pulse: pulseSection,
 };
 
 function SectionBlock({
@@ -825,7 +827,7 @@ export function PageSections({
     const lookId = lookOf(look);
     // Ironworks' opening strip names the classes the page lists.
     const stripIds =
-        look === "ironworks" || look === "ring" || look === "flow"
+        look && ["ironworks", "ring", "flow", "pulse"].includes(look)
             ? (
                   sections.find((s) => s.type === "servicesList")?.content as
                       { serviceIds?: string[] } | undefined

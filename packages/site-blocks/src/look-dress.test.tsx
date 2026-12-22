@@ -1,4 +1,3 @@
-import type { GymLookId } from "@saroh/block-contract";
 import {
     contrastRatio,
     defaultSiteStyle,
@@ -175,32 +174,8 @@ function over(top: string, alpha: number, under: string): string {
         .join("")}`;
 }
 
-describe("words over a gym look's photos read at 4.5:1 (DEC-317)", () => {
-    // The least wash under small words: the hero's line and the closing
-    // call's (a headline, large text, needs 3:1 and sits higher).
-    const LEAST = 0.72;
-
-    it.each(
-        GYM_LOOK_TEMPLATES.filter(
-            // These draw their own opening (looks/), tested there.
-            (t) => !["ironworks", "ring", "flow", "club"].includes(t.id),
-        ).map((t) => [t.id, t] as const),
-    )(
-        "%s's hero ink over its wash, on a white or a black photo",
-        (id, template) => {
-            const palette = template.styles?.[0]?.style.palette;
-            if (!palette?.heroBg || !palette.heroFg) throw new Error(id);
-            const css = dressRules(":root", id as GymLookId);
-            expect(css).toContain(`hsl(var(--site-hero-bg) / ${LEAST}`);
-            for (const photo of ["#FFFFFF", "#000000"]) {
-                const ground = over(palette.heroBg, LEAST, photo);
-                // The hero's line is drawn at 90%.
-                const ink = over(palette.heroFg, 0.9, ground);
-                expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
-            }
-        },
-    );
-});
+// Every gym look draws its own opening now (`looks/`), each tested there;
+// the house hero's wash under a gym look has no caller left to test.
 
 describe("a gym look's light bands keep its accent (DEC-317, round 3)", () => {
     const palette = (id: string) => {

@@ -547,6 +547,7 @@ export function IronworksFaq({
     return (
         <section className={cx(kit, "iw iw-pad iw-faq")} aria-label="Questions">
             <div className={cx(kit, "iw-in")}>
+                {kit.labels ? <Round content={content} /> : null}
                 <div className={cx(kit, "iw-fgrid")}>
                     {content.heading ? (
                         <h2 className={cx(kit, "d iw-h2")}>
