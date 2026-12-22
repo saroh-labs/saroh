@@ -282,9 +282,7 @@ export function PulseCoaches({ content }: { content: RenderedPerson }) {
                         <>
                             <Duo
                                 image={c.image}
-                                alt={
-                                    c.image?.alt ?? `Portrait of ${c.name}`
-                                }
+                                alt={c.image?.alt ?? `Portrait of ${c.name}`}
                                 other={i % 2 === 1}
                                 sizes="(max-width: 1023px) 262px, 25vw"
                             />
@@ -352,7 +350,7 @@ export function PulseFloor({ content }: { content: RenderedGallery }) {
                     </h2>
                 </div>
             ) : null}
-            <ul className="pz-fgrid">
+            <ul className="pz-fgrid" data-n={Math.min(photos.length, 5)}>
                 {photos.slice(0, 5).map((p, i) => (
                     <li key={i}>
                         <button
@@ -471,8 +469,7 @@ export function PulseFaq({
                             {said(content.askLine) ?? "Still wondering?"}{" "}
                             <SiteLink href={askHref} className="pz-ul">
                                 {said(
-                                    (content as { askLabel?: string })
-                                        .askLabel,
+                                    (content as { askLabel?: string }).askLabel,
                                 ) ?? "Ask us"}
                             </SiteLink>
                         </p>

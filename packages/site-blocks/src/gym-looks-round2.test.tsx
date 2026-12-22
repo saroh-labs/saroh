@@ -235,7 +235,10 @@ describe("a gym look's grounds and starred words", () => {
         );
         expect(dressRules(".s", "flow")).toContain("nth-child(odd of");
         expect(LOOKS.pulse.display?.grounds).toBeUndefined();
-        expect(dressRules(".s", "pulse")).not.toContain("nth-child(");
+        // Pulse's own sheet lays out by position; no ground alternates.
+        expect(dressRules(".s", "pulse")).not.toMatch(
+            /nth-child\((even|odd) of/,
+        );
         // Classic and the three frames are untouched.
         expect(dressRules(".s", "live")).toBe("");
     });

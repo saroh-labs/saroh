@@ -773,7 +773,7 @@ export const flowTemplate = gymLookTemplate({
         room: "The studio",
         members: "From the mat",
         visit: "Find the studio.",
-        questions: "Before\nyou\ncome.",
+        questions: "Before you come.",
         closing: {
             heading: "Roll out a mat *with us*.",
             text: "Your first class is free. Pick a time that suits you this week.",
@@ -873,7 +873,7 @@ export const pulseTemplate = gymLookTemplate({
         room: "On the floor",
         members: "Members",
         visit: "Find the\nfloor.",
-        questions: "Before you come.",
+        questions: "Before\nyou come.",
         closing: {
             heading: "See you\non the floor.",
             text: "Your first class is free. Pick a time that suits you.",
@@ -1247,12 +1247,12 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         quotes: [
             {
                 quote: "I came for one Zumba class with my sister. That was a year ago. Now we book the 8 am together every Saturday.",
-                name: "Priya",
+                name: "Tanvi",
                 role: "Member, Zumba Morning",
             },
             {
                 quote: "The HIIT batch is the only thing that gets me out of bed at 6. Kabir knows everyone by name.",
-                name: "Arjun",
+                name: "Zoya",
                 role: "Member, Morning HIIT",
             },
             {
@@ -1263,7 +1263,8 @@ export const GYM_LOOK_GALLERY_SAMPLES: Readonly<
         ],
         questions: [
             {
-                question: "What should I bring to my first class?",
+                // Flow's sample asks the board's own first question; a sample's words are one template's.
+                question: "What do I bring to my first class?",
                 answer: "Water, a small towel and clean trainers you have not worn outside. We have lockers, changing rooms and a water station.",
             },
             {

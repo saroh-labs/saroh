@@ -100,6 +100,8 @@ export function PulseTimetable({
                             role="group"
                             aria-label="Filter by class"
                             className="pz-filters"
+                            // Too many to sit beside the heading: one row that scrolls.
+                            data-many={names.length > 5 ? "" : undefined}
                         >
                             {[null, ...names].map((n) => (
                                 <button

@@ -50,6 +50,7 @@ const PHONE = "@media (max-width: 1023.98px)";
 export function pulseChrome(at: string): string {
     const h = `${at} [data-site-header]`;
     const f = `${at} [data-site-footer]`;
+    const name = `${h} a[aria-label$=", home"]`;
     return `
             ${h}[data-site-header-layout="overPhoto"] {
                 background: transparent;
@@ -57,17 +58,26 @@ export function pulseChrome(at: string): string {
                 border-bottom: 0;
             }
             ${h}[data-site-header-layout="overPhoto"] > div {
+                --site-fg: var(--site-hero-fg);
+                --site-body: var(--site-hero-fg);
+                --site-border: var(--site-hero-fg);
+                --site-rule: var(--site-hero-fg);
+                --site-surface: var(--site-hero-bg);
                 max-width: none;
             }
-            ${h} [data-site-wordmark] {
-                display: inline-flex;
-                align-items: center;
+            ${h} > div {
+                min-height: 68px;
+                padding: 0 12px 0 20px;
+            }
+            ${name} {
                 gap: 8px;
                 font-size: 19px;
+                font-weight: 800;
                 line-height: 0.88;
                 letter-spacing: -0.04em;
+                text-transform: uppercase;
             }
-            ${h} [data-site-wordmark]::before {
+            ${name}::before {
                 content: "";
                 width: 10px;
                 height: 10px;
@@ -78,6 +88,8 @@ export function pulseChrome(at: string): string {
             ${h} nav a {
                 font-weight: 600 !important;
                 font-size: 15px;
+                letter-spacing: 0;
+                text-transform: none;
             }
             ${h} [data-site-header-action] {
                 height: auto;
@@ -91,6 +103,11 @@ export function pulseChrome(at: string): string {
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
             }
+            ${h} [data-site-menu-button] {
+                background: transparent;
+                color: hsl(var(--site-fg));
+                border-radius: 50%;
+            }
             ${h} [data-site-header-action]:hover {
                 background: var(--pz-white);
                 color: var(--pz-ink);
@@ -100,11 +117,11 @@ export function pulseChrome(at: string): string {
                     min-height: 92px;
                     padding: 0 64px;
                 }
-                ${h} [data-site-wordmark] {
+                ${name} {
                     gap: 10px;
                     font-size: 30px;
                 }
-                ${h} [data-site-wordmark]::before {
+                ${name}::before {
                     width: 14px;
                     height: 14px;
                 }
@@ -114,10 +131,10 @@ export function pulseChrome(at: string): string {
             }
             ${f} [data-site-footer-name] {
                 font-size: 46px;
+                font-weight: 800;
                 line-height: 0.88;
                 letter-spacing: -0.035em;
                 text-transform: uppercase;
-                font-weight: 800;
             }
             ${f} h2 {
                 color: var(--pz-pink-text);
@@ -158,7 +175,7 @@ const RULES = `
 .pz em[data-site-em]{font-style:normal;color:transparent;-webkit-text-stroke:2px var(--fgc)}
 .pz .pz-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;font:700 15px/1 var(--site-font-body);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border:0;border-radius:999px;white-space:nowrap;cursor:pointer}
 .pz .pz-btn svg{flex:none}
-.pz .pz-btn:disabled,.pz .pz-btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.pz .pz-btn:disabled,.pz .pz-btn[aria-disabled=true]{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 2px var(--dim);cursor:not-allowed}
 .pz .pz-bp{background:var(--pz-pink);color:var(--pz-pink-fg)}
 .pz .pz-bp:hover{background:var(--pz-white);color:var(--pz-ink)}
 .pz .pz-bi{background:var(--pz-ink);color:var(--pz-white)}
@@ -250,13 +267,15 @@ const RULES = `
 .pz-classes .pz-tile p{font-size:16px;margin-top:10px;color:var(--soft)}
 .pz-classes .pz-cue{display:none}
 @media (hover:hover){
-.pz-classes .pz-cue{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--pz-pink);color:var(--pz-pink-fg);font:700 13px/1 var(--site-font-body);letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border-radius:999px;visibility:hidden}
-.pz-classes .pz-tile:is(:hover,:focus-visible) .pz-cue{visibility:visible}
+.pz-classes .pz-cue{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--pz-pink);color:var(--pz-pink-fg);font:700 13px/1 var(--site-font-body);letter-spacing:.08em;text-transform:uppercase;padding:10px 14px;border-radius:999px}
+.pz-classes .pz-tile:not(:hover,:focus-visible) .pz-cue{background:transparent;color:transparent}
 }
 
 /* 5 Timetable */
 .pz.pz-tt{background:var(--pz-deep);padding:120px 64px}
 .pz-tt .pz-filters{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.pz-tt .pz-filters[data-many]{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;padding:4px 4px 8px;margin-bottom:-8px}
+.pz-tt .pz-filters[data-many] .pz-btn{flex:none}
 .pz-tt .pz-days{display:flex;gap:12px;margin-top:48px}
 .pz-tt .pz-day{flex:1;min-height:76px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
 .pz-tt .pz-day .lb{letter-spacing:.1em}
@@ -295,7 +314,7 @@ const RULES = `
 /* 7 Memberships, 8 class packs */
 .pz.pz-plans{padding:130px 64px 120px}
 .pz.pz-plans.pz-has-packs{padding-bottom:0}
-.pz.pz-plans.pz-after-plans{padding-top:44px}
+.pz.pz-plans.pz-after-plans{padding-top:0}
 .pz.pz-plans.pz-packsec:not(.pz-after-plans) .pz-pack:first-of-type{margin-top:0}
 .pz-plans .pz-plans-head{text-align:center}
 .pz-plans .pz-plans-head>p:not(.lb){font-size:18px;color:var(--pz-body);margin-top:22px}
@@ -347,6 +366,8 @@ const RULES = `
 .pz-floor .pz-floor-head{padding:0 64px;max-width:1440px}
 .pz-floor .pz-fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:340px;gap:8px;margin-top:56px}
 .pz-floor .pz-fgrid>li:first-child{grid-column:1/span 2;grid-row:1/span 2}
+.pz-floor .pz-fgrid[data-n="4"]>li:last-child,.pz-floor .pz-fgrid[data-n="3"]>li:nth-child(n+2){grid-column:span 2}
+.pz-floor .pz-fgrid:is([data-n="1"],[data-n="2"])>li{grid-column:span 2;grid-row:span 2}
 .pz-floor .pz-ph{width:100%;height:100%}
 
 /* 12 Members */
@@ -469,7 +490,8 @@ ${PHONE}{
 .pz-tt .pz-head{display:contents}
 .pz-tt .pz-head>div:first-child{order:1}
 .pz-tt .pz-days{order:2;gap:8px;margin:26px -20px 0 -4px;padding:4px 20px 6px 4px;overflow-x:auto;scrollbar-width:none}
-.pz-tt .pz-filters{order:3;gap:8px;margin-top:14px;justify-content:flex-start;max-width:none}
+.pz-tt .pz-filters{order:3;gap:8px;margin:14px -20px 0 -4px;padding:4px 20px 6px 4px;justify-content:flex-start;max-width:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.pz-tt .pz-filters .pz-btn{flex:none}
 .pz-tt .pz-day{flex:none;width:60px;min-height:68px;border-radius:16px}
 .pz-tt .pz-day .lb{font-size:11px;letter-spacing:.08em}
 .pz-tt .pz-day .d{font-size:24px}
@@ -499,7 +521,6 @@ ${PHONE}{
 .pz-batches .pz-bgo .pz-bp{min-height:50px}
 
 .pz.pz-plans{padding:76px 20px 64px}
-.pz.pz-plans.pz-after-plans{padding-top:20px}
 .pz-plans .pz-plans-head{text-align:left}
 .pz-plans .pz-plans-head>p:not(.lb){font-size:16px;margin-top:16px}
 .pz-plans .pz-seg{display:flex;margin-top:20px}
@@ -542,8 +563,11 @@ ${PHONE}{
 
 .pz.pz-floor{padding-top:76px}
 .pz-floor .pz-floor-head{padding:0 20px}
-.pz-floor .pz-fgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:190px;gap:6px;margin-top:28px}
-.pz-floor .pz-fgrid>li:first-child{grid-row:auto;height:250px}
+.pz-floor .pz-fgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:6px;margin-top:28px}
+.pz-floor .pz-fgrid>li{height:190px}
+.pz-floor .pz-fgrid:nth-child(n)>li:nth-child(n){grid-row:auto}
+.pz-floor .pz-fgrid>li:first-child{height:250px}
+.pz-floor .pz-fgrid[data-n="2"]>li{height:250px}
 
 .pz.pz-members{padding:76px 20px 64px}
 .pz-members .pz-lead>p{font:800 34px/1.12 var(--site-font-heading);letter-spacing:-.02em;margin-top:18px}

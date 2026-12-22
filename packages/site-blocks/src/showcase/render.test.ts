@@ -454,6 +454,8 @@ const VISITOR_LINES = new Set([
     "Your first session is on us.",
     // Ironworks breaks its closing line where its board does.
     "Your first",
+    // Pulse's Batch membership, as its board's card ticks it.
+    "Your batch, your spot",
     "Your first visit is on us. Come and train, *then decide*.",
     "Your first round is free. Book a class, or ask us anything first.",
     "Your first class is free. Pick a time that suits you this week.",
