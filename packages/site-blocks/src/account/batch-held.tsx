@@ -71,7 +71,7 @@ export function BatchHeldPlaces({
                 <AccountRow
                     key={b.batchId}
                     title={b.name ?? "Your batch"}
-                    sub={`Held until ${heldUntilWords(b.offeredUntil as string, b.timezone ?? "UTC")}. If you don't take it, it goes to the next person.`}
+                    sub={`Held until ${heldUntilWords(b.offeredUntil!, b.timezone ?? "UTC")}. If you don't take it, it goes to the next person.`}
                     tag={<Tag tone="accent">Held for you</Tag>}
                     actions={
                         <button

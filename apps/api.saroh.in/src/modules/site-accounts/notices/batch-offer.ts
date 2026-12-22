@@ -23,10 +23,10 @@ export interface BatchOfferVars {
     link: string | null;
 }
 
-export type BatchOfferNotice = {
+export interface BatchOfferNotice {
     kind: "BATCH_PLACE_OFFER";
     batchOffer: BatchOfferVars;
-};
+}
 
 export const batchOfferNotice = defineNotice<BatchOfferNotice>({
     setting: null,
