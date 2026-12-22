@@ -338,14 +338,17 @@ export function MakeBatchSheet({
                 checked={d.openForSingles}
                 onChange={(on) => set({ openForSingles: on })}
             >
-                <span data-ph-unmask="" className="block font-medium">
-                    Open for single classes
-                </span>
-                <span
-                    data-ph-unmask=""
-                    className="block text-sm text-muted-foreground"
-                >
-                    Drop-ins and pack holders book a date when a place is free
+                <span className="min-w-0 flex-1">
+                    <span data-ph-unmask="" className="block font-medium">
+                        Open for single classes
+                    </span>
+                    <span
+                        data-ph-unmask=""
+                        className="block text-sm text-muted-foreground"
+                    >
+                        Drop-ins and pack holders book a date when a place is
+                        free
+                    </span>
                 </span>
             </SwitchRow>
             {check && check.booked > 0 && !batchId ? (

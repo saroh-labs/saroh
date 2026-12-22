@@ -208,16 +208,18 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="flex flex-wrap items-center gap-2 font-medium">
-                        Show the drop-in price to visitors
-                        <Rec on={rules.dropInPrice === R.dropInPrice} />
-                    </span>
-                    <span
-                        data-ph-unmask=""
-                        className="block text-sm text-muted-foreground"
-                    >
-                        Visitors who are not signed in see the single-class
-                        price next to &ldquo;members join free&rdquo;.
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                            Show the drop-in price to visitors
+                            <Rec on={rules.dropInPrice === R.dropInPrice} />
+                        </span>
+                        <span
+                            data-ph-unmask=""
+                            className="block text-sm text-muted-foreground"
+                        >
+                            Visitors who are not signed in see the single-class
+                            price next to &ldquo;members join free&rdquo;.
+                        </span>
                     </span>
                 </SwitchRow>
             </Group>
@@ -233,16 +235,18 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="flex flex-wrap items-center gap-2 font-medium">
-                        Members can pick their days
-                        <Rec on={rules.pickDays === R.pickDays} />
-                    </span>
-                    <span
-                        data-ph-unmask=""
-                        className="block text-sm text-muted-foreground"
-                    >
-                        For example Mon, Wed and Fri of a Mon to Fri batch.
-                        Memberships with a class limit need this.
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                            Members can pick their days
+                            <Rec on={rules.pickDays === R.pickDays} />
+                        </span>
+                        <span
+                            data-ph-unmask=""
+                            className="block text-sm text-muted-foreground"
+                        >
+                            For example Mon, Wed and Fri of a Mon to Fri batch.
+                            Memberships with a class limit need this.
+                        </span>
                     </span>
                 </SwitchRow>
                 <SwitchRow
@@ -256,19 +260,21 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="flex flex-wrap items-center gap-2 font-medium">
-                        You approve each join
-                        <Rec
-                            on={rules.approval === R.approval}
-                            label="Recommended: off"
-                        />
-                    </span>
-                    <span
-                        data-ph-unmask=""
-                        className="block text-sm text-muted-foreground"
-                    >
-                        Off: joins go straight in. On: the member waits for your
-                        yes, and you see it on the batch.
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                            You approve each join
+                            <Rec
+                                on={rules.approval === R.approval}
+                                label="Recommended: off"
+                            />
+                        </span>
+                        <span
+                            data-ph-unmask=""
+                            className="block text-sm text-muted-foreground"
+                        >
+                            Off: joins go straight in. On: the member waits for
+                            your yes, and you see it on the batch.
+                        </span>
                     </span>
                 </SwitchRow>
                 <div className="space-y-2 px-4 py-3">
@@ -312,16 +318,18 @@ export function BatchSettingsScreen() {
                         )
                     }
                 >
-                    <span className="flex flex-wrap items-center gap-2 font-medium">
-                        Single classes fill free places
-                        <Rec on={rules.singlesFill === R.singlesFill} />
-                    </span>
-                    <span
-                        data-ph-unmask=""
-                        className="block text-sm text-muted-foreground"
-                    >
-                        Days a member skips, and places nobody joined, can be
-                        booked one class at a time.
+                    <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2 font-medium">
+                            Single classes fill free places
+                            <Rec on={rules.singlesFill === R.singlesFill} />
+                        </span>
+                        <span
+                            data-ph-unmask=""
+                            className="block text-sm text-muted-foreground"
+                        >
+                            Days a member skips, and places nobody joined, can
+                            be booked one class at a time.
+                        </span>
                     </span>
                 </SwitchRow>
                 <div className="space-y-2 px-4 py-3">
@@ -715,14 +723,16 @@ function OwnSheet({
                         )
                     }
                 >
-                    <span data-ph-unmask="" className="block font-medium">
-                        Use the business settings
-                    </span>
-                    <span
-                        data-ph-unmask=""
-                        className="block text-sm text-muted-foreground"
-                    >
-                        Turn off to give this batch its own.
+                    <span className="min-w-0 flex-1">
+                        <span data-ph-unmask="" className="block font-medium">
+                            Use the business settings
+                        </span>
+                        <span
+                            data-ph-unmask=""
+                            className="block text-sm text-muted-foreground"
+                        >
+                            Turn off to give this batch its own.
+                        </span>
                     </span>
                 </SwitchRow>
                 <div
@@ -759,8 +769,13 @@ function OwnSheet({
                             )
                         }
                     >
-                        <span data-ph-unmask="" className="block font-medium">
-                            Members can pick their days
+                        <span className="min-w-0 flex-1">
+                            <span
+                                data-ph-unmask=""
+                                className="block font-medium"
+                            >
+                                Members can pick their days
+                            </span>
                         </span>
                     </SwitchRow>
                     <SwitchRow
@@ -774,14 +789,19 @@ function OwnSheet({
                             )
                         }
                     >
-                        <span data-ph-unmask="" className="block font-medium">
-                            You approve each join
-                        </span>
-                        <span
-                            data-ph-unmask=""
-                            className="block text-sm text-muted-foreground"
-                        >
-                            Good for a batch with a trial or a level check.
+                        <span className="min-w-0 flex-1">
+                            <span
+                                data-ph-unmask=""
+                                className="block font-medium"
+                            >
+                                You approve each join
+                            </span>
+                            <span
+                                data-ph-unmask=""
+                                className="block text-sm text-muted-foreground"
+                            >
+                                Good for a batch with a trial or a level check.
+                            </span>
                         </span>
                     </SwitchRow>
                     <div className="space-y-2 py-2">

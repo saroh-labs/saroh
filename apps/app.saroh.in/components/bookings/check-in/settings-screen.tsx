@@ -198,11 +198,14 @@ export function CheckInSettingsScreen() {
                                     );
                                 }}
                             >
-                                <span className="block font-medium">
-                                    {w.title}
-                                </span>
-                                <span className="block text-sm text-muted-foreground">
-                                    {w.note}
+                                {/* One block, so the words stack and the switch sits at the end (the board). */}
+                                <span className="min-w-0 flex-1 text-base">
+                                    <span className="block font-medium">
+                                        {w.title}
+                                    </span>
+                                    <span className="block text-sm text-muted-foreground">
+                                        {w.note}
+                                    </span>
                                 </span>
                             </SwitchRow>
                         ))}
