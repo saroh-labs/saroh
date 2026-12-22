@@ -86,7 +86,18 @@ describe("the reminder's booking page", () => {
     it("opens the cancel sheet from the email's button, still changing nothing", () => {
         const a = api();
         render(<BookingLinkPage link={LINK} api={a} initial="cancel" />);
-        expect(screen.getByText("Cancel this booking?")).toBeTruthy();
+        // The board's words on this page (FD-VG3-2A).
+        expect(screen.getByText("Cancel your place?")).toBeTruthy();
+        expect(screen.getAllByText("Keep my place").length).toBeGreaterThan(0);
+        expect(
+            screen.getAllByRole("button", { name: "Cancel my place" }).length,
+        ).toBeGreaterThan(0);
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Move to another time instead",
+            }),
+        );
+        expect(screen.queryByText("Cancel your place?")).toBeNull();
         expect(a.cancel).not.toHaveBeenCalled();
     });
 
@@ -105,7 +116,7 @@ describe("the reminder's booking page", () => {
         fireEvent.click(
             screen.getByRole("button", { name: "Free up my place anyway" }),
         );
-        expect(screen.getByText("Cancel this booking?")).toBeTruthy();
+        expect(screen.getByText("Cancel your place?")).toBeTruthy();
     });
 
     it("hides Cancel after the free-cancel time when the business chose to", () => {

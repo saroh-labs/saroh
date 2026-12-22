@@ -26,6 +26,13 @@ export interface BookingLinkApi {
 
 type Open = "move" | "cancel" | null;
 
+/** The cancel sheet as FD-VG3-2A words it on this page. */
+const LINK_CANCEL_WORDS = {
+    title: "Cancel your place?",
+    confirm: "Cancel my place",
+    keep: "Keep my place",
+};
+
 /**
  * The reminder's Move and Cancel page (DEC-314, board FD-VG3-2A), at
  * `/b/‹token›` on the business's own site, in its own look (`--site-*`
@@ -246,6 +253,15 @@ export function BookingLinkPage({
                     })
                 }
                 onClose={() => setOpen(null)}
+                words={
+                    late
+                        ? {
+                              ...LINK_CANCEL_WORDS,
+                              confirm: "Free up my place anyway",
+                          }
+                        : LINK_CANCEL_WORDS
+                }
+                onMove={canMove && !late ? () => setOpen("move") : null}
             />
         </>
     );
