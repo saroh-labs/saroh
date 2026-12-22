@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { PageSections } from "../../section-renderer";
 import { templateRender } from "../../showcase/render";
+import { TemplateFooter } from "../../showcase/template-footer";
+import { hoursRuns } from "../hours";
 import { flowSection } from "./index";
-import { hoursRuns, nextWords } from "./sections";
+import { nextWords } from "./sections";
 import { FLOW_CSS, flowRoot } from "./styles";
 
 /** The Flow home page as its render draws it, from the board's sample. */
@@ -57,7 +59,13 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Reformer pilates");
         expect(html).toContain("Next: Today 6:00 pm");
         // The week: a row a session, Book to the booking page on it.
-        expect(html).toMatch(/<h3>Hatha<\/h3>/);
+        // titled as the hour is, filtered by its discipline, its level in
+        // the board's words after how long it runs.
+        expect(html).toMatch(/<h3>Sunrise Hatha<\/h3>/);
+        expect(html).toContain(">Reformer</button>");
+        expect(html).toContain("60 min · Beginners welcome");
+        // The first day is today on the sample's own clock.
+        expect(html).toMatch(/role="tab"[^>]*>Today</);
         expect(html).toContain("/book?service=");
         expect(html).toContain("6 places left");
         // A full class offers its waitlist.
@@ -66,9 +74,17 @@ describe("Flow draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Morning Hatha");
         expect(html).toContain("Most members pick this");
         expect(html).toContain("Bring a friend once a month");
-        expect(html).toContain("Use within 45 days");
+        // A pack says what it is for; the board's line over them.
+        expect(html).toContain("Any class, any day");
+        expect(html).toContain("Come when you can.");
+        // A batch in the board's words, and the phone's one way to a
+        // single class under the list.
+        expect(html).toContain("With Meera");
+        expect(html).toContain("8 places in this batch");
+        expect(html).toContain("Tue · Thu · Sat");
+        expect(html).toMatch(/fl-one-end"><button[^>]*aria-expanded="false"/);
         // The next class to book, from the day's read.
-        expect(html).toContain("Next: Hatha, 6:00 pm · 9 places");
+        expect(html).toContain("Next: Slow Flow, 6:00 pm · 9 places");
         // The hours, neighbouring days said once, today marked.
         expect(html).toMatch(/aria-current="date"><span>Mon to Fri/);
     });
@@ -300,5 +316,34 @@ describe("Flow's motion and contrast (DEC-317)", () => {
                 `${ink} on ${ground}`,
             ).toBeGreaterThanOrEqual(4.5);
         }
+    });
+});
+
+describe("Flow's footer (board 14)", () => {
+    const render = templateRender("flow", "flow", "/");
+    if (!render) throw new Error("no flow render");
+    const html = renderToStaticMarkup(
+        <TemplateFooter render={render} look="flow" />,
+    );
+
+    it("is the board's: the name, the line, Visit, Hours in runs, Follow", () => {
+        expect(html).toContain('data-site-look-footer="flow"');
+        expect(html).toContain("Yoga and pilates in Koregaon Park.");
+        // The address on two lines, split at its middle comma.
+        expect(html).toContain("<span>First floor, 14 Lane 6</span>");
+        expect(html).toContain("<span>Koregaon Park, Pune 411001</span>");
+        // The hours with the footer's short hour, like days said once.
+        expect(html).toContain("Mon to Fri 6 am to 9 pm");
+        expect(html).toContain("Sun 7 am to 12 pm");
+        expect(html).toContain(">Instagram</a>");
+        // WhatsApp is a way to talk, not a place to follow.
+        expect(html).not.toContain(">WhatsApp</a>");
+        expect(html).toMatch(/© \d{4} Still Water Yoga/);
+    });
+
+    it("keeps what every footer keeps", () => {
+        // Where the header's Visit us lands.
+        expect(html).toContain('id="site-visit"');
+        expect(html).toContain("data-site-footer");
     });
 });

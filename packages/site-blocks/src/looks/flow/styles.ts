@@ -39,6 +39,7 @@ export function flowRoot(at: string): string {
                 --fl-tint: color-mix(in oklab, var(--fl-clay) 28%, var(--fl-paper));
                 --fl-dmut: color-mix(in srgb, var(--fl-paper) 84%, var(--fl-ink));
                 --fl-park: var(--fl-sand);
+                --fl-fline: color-mix(in srgb, var(--fl-ink) 79%, var(--fl-dmut));
             }
             @supports (color: oklch(from red l c h)) {
                 ${at} {
@@ -59,6 +60,7 @@ const PHONE = "@media (max-width: 1023.98px)";
 export function flowChrome(at: string): string {
     const h = `${at} [data-site-header]`;
     const f = `${at} [data-site-footer]`;
+    const m = `${at} [data-site-menu-panel]`;
     return `${bareOverPhoto(h, "0")}
             ${h}[data-site-header-layout="overPhoto"] > div {
                 --site-fg: var(--site-band-paper);
@@ -112,9 +114,39 @@ export function flowChrome(at: string): string {
                 color: hsl(var(--site-fg));
                 border: 1.5px solid color-mix(in srgb, hsl(var(--site-fg)) 70%, transparent);
             }
+            /* Sign in stays in the row on a phone, as the board draws it;
+               the house keeps it in the menu there. */
+            ${h} [class*="[&>*]:hidden"] > * {
+                display: inline-flex;
+                align-items: center;
+                height: auto;
+                min-height: 44px;
+                padding: 0 10px;
+                border-radius: 0;
+                font-size: 15px;
+                font-weight: 600;
+            }
+            /* The board's three-line menu mark, not the frame's two. */
+            ${h} [data-site-menu-button] svg {
+                display: none;
+            }
+            ${h} [data-site-menu-button]::before {
+                content: "";
+                width: 13.5px;
+                height: 1.5px;
+                border-radius: 1px;
+                background: currentColor;
+                box-shadow: 0 -4.2px 0 currentColor, 0 4.2px 0 currentColor;
+            }
             @media (min-width: 1024px) {
                 ${h} > div {
                     padding: 28px max(64px, calc(50% - 656px));
+                }
+                ${h} [class*="[&>*]:hidden"] > * {
+                    min-height: 0;
+                    padding: 12px 0 6px;
+                    margin-right: 6px;
+                    font-size: 16px;
                 }
                 ${h} [data-site-wordmark] {
                     font-size: 34px;
@@ -130,6 +162,57 @@ export function flowChrome(at: string): string {
                     justify-content: center;
                 }
             }
+            /* The phone menu as the board draws it: the ink ground, the
+               name left and Close right, the pages set large in the serif
+               over hairlines, the clay pill at the foot. The house's facts
+               and Sign in stay, between the two. */
+            ${m} {
+                --site-bg: var(--site-band-ink);
+                --site-fg: var(--site-band-paper);
+                --site-body: var(--site-band-paper);
+                --site-muted: var(--site-band-paper);
+                background: var(--fl-ink);
+                color: var(--fl-paper);
+            }
+            ${m} > div:first-child {
+                flex-direction: row-reverse;
+                padding: 16px 14px 0 20px;
+            }
+            ${m} > div:first-child > span {
+                display: none;
+            }
+            ${m} > div:first-child > a {
+                font: 300 italic 26px/1 var(--site-font-heading);
+                letter-spacing: -0.025em;
+            }
+            ${m} > nav {
+                margin-top: 36px;
+                padding: 0 20px;
+                border-top: 0;
+            }
+            ${m} > nav > a {
+                min-height: 64px;
+                border-color: var(--fl-fline);
+                font: 300 36px/1 var(--site-font-heading);
+                letter-spacing: -0.025em;
+            }
+            ${m} > nav > a svg {
+                width: 22px;
+                height: 22px;
+            }
+            ${m} > div {
+                padding-inline: 20px;
+            }
+            ${m} > div:last-child > a {
+                height: auto;
+                min-height: 52px;
+                border: 0;
+                border-radius: 999px;
+                background: var(--fl-clay);
+                color: var(--fl-clay-fg);
+                font: 600 16px/1 var(--site-font-body);
+                letter-spacing: 0.01em;
+            }
             /* The house's sheets, as the board draws a sheet: its corners
                and its title's size (the look's own round and its section
                heading are far too big for one). */
@@ -142,37 +225,100 @@ export function flowChrome(at: string): string {
                 letter-spacing: -0.025em;
             }
             ${f} {
-                padding: 48px 0 40px;
-                border-top: 0;
+                padding: 48px 20px 40px;
+                background: var(--fl-ink);
+                color: var(--fl-paper);
+                font: 400 16px/1.55 var(--site-font-body);
             }
-            ${f} > div {
-                max-width: none;
-                padding-inline: max(20px, calc(50% - 656px));
+            ${f} p, ${f} address, ${f} h2, ${f} ul {
+                margin: 0;
+                padding: 0;
+                font-style: normal;
+                list-style: none;
             }
-            ${f} [data-site-footer-name] {
-                font-size: 40px;
-                font-weight: 300;
+            ${f} .fl-foot-top {
+                display: flex;
+                flex-direction: column;
+                gap: 32px;
+            }
+            ${f} .fl-foot-name {
+                font: 300 italic 40px/1 var(--site-font-heading);
                 letter-spacing: -0.025em;
-                line-height: 1;
             }
-            ${f} [data-site-footer-name] + p {
-                margin-top: -2px;
-                font-size: 16px;
-                line-height: 1.55;
+            ${f} [data-site-wordmark-tag] {
+                display: none;
+            }
+            ${f} .fl-foot-line {
+                margin-top: 10px;
                 color: var(--fl-dmut);
+            }
+            ${f} .fl-foot-cols {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, auto));
+                gap: 28px 24px;
+                scroll-margin-top: 24px;
+            }
+            ${f} .fl-foot-h {
+                font: 600 12px var(--site-font-body);
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+                color: var(--fl-dmut);
+            }
+            ${f} .fl-foot-h + * {
+                margin-top: 10px;
+                line-height: 1.9;
+            }
+            ${f} .fl-foot-cols span, ${f} .fl-foot-list li {
+                display: block;
+            }
+            ${f} .fl-foot-a {
+                color: inherit;
+                text-decoration: none;
+                background-image: linear-gradient(currentColor, currentColor);
+                background-repeat: no-repeat;
+                background-position: 0 100%;
+                background-size: 0 1.5px;
+            }
+            ${f} .fl-foot-a:hover {
+                background-size: 100% 1.5px;
+            }
+            ${f} .fl-foot-a:focus-visible, ${f} button:focus-visible {
+                outline: 2px solid var(--fl-paper);
+                outline-offset: 3px;
+            }
+            ${f} .fl-foot-end {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 20px;
+                margin-top: 40px;
+                padding-top: 20px;
+                border-top: 1px solid var(--fl-fline);
+                font-size: 14px;
+                color: var(--fl-dmut);
+            }
+            ${f} .fl-foot-owner {
+                margin-top: 8px;
+                font-size: 13px;
             }
             @media (min-width: 1024px) {
                 ${f} {
-                    padding: 72px 0 48px;
+                    padding: 72px max(64px, calc(50% - 656px)) 48px;
+                    font-size: 17px;
                 }
-                ${f} > div {
-                    padding-inline: max(64px, calc(50% - 656px));
+                ${f} .fl-foot-top {
+                    flex-direction: row;
+                    justify-content: space-between;
+                    gap: 64px;
                 }
-                ${f} [data-site-footer-name] {
+                ${f} .fl-foot-name {
                     font-size: 56px;
                 }
-                ${f} [data-site-footer-name] + p {
-                    font-size: 17px;
+                ${f} .fl-foot-cols {
+                    grid-template-columns: repeat(4, minmax(0, auto));
+                    gap: 64px;
+                }
+                ${f} .fl-foot-end {
+                    margin-top: 64px;
                 }
             }`;
 }
@@ -251,6 +397,10 @@ const RULES = `
 .fl-hero .fl-btn.fl-bo:hover{background:var(--fl-paper);color:var(--fl-ink)}
 .fl-hero .fl-next{position:absolute;left:calc(100% - max(64px,calc(50% - 656px)) - 400px);bottom:72px;display:flex;align-items:center;gap:8px;font:400 14px var(--site-font-body);color:var(--fl-paper);background:color-mix(in srgb,var(--fl-paper) 14%,transparent);border:1px solid color-mix(in srgb,var(--fl-paper) 35%,transparent);border-radius:999px;padding:0 14px;min-height:44px}
 .fl-strip .d{letter-spacing:inherit}
+.fl.fl-strip .fl-strip-run{display:contents}
+.fl.fl-strip .fl-strip-run[aria-hidden]{display:none}
+.fl-strip a{color:inherit;text-decoration:none}
+.fl-strip a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .fl-strip i::before{content:"·"}
 
 .fl-tt .fl-in{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:40px}
@@ -262,6 +412,7 @@ const RULES = `
 .fl-tt .fl-day{min-height:68px;min-width:92px;padding:0 6px}
 .fl-tt .fl-day .d{font-size:20px;line-height:1}
 .fl-tt .fl-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:32px}
+.fl-tt .fl-filters .lb{margin-right:6px}
 .fl-tt .fl-rows{border-bottom:1px solid var(--fl-line)}
 .fl-tt .fl-row{display:grid;grid-template-columns:min(220px,15.28vw) minmax(0,1fr) min(260px,18.06vw) 180px;gap:min(32px,2.23vw);align-items:center;padding:26px 16px;margin:0 -16px;border-top:1px solid var(--fl-line)}
 .fl-tt .fl-rowtop{display:contents}
@@ -290,8 +441,8 @@ const RULES = `
 .fl-faq details{border-top:1px solid var(--fl-line)}
 .fl-faq summary{list-style:none;min-height:92px;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;cursor:pointer;font-family:var(--site-font-heading);font-weight:300;letter-spacing:-.025em;font-size:32px;line-height:1.15}
 .fl-faq summary::-webkit-details-marker{display:none}
-.fl-faq summary svg{flex:none;width:44px;height:44px;padding:12px;border-radius:50%;border:1.5px solid var(--fl-ink);stroke-width:1.2}
-.fl-faq details[open] summary svg{rotate:180deg}
+.fl-faq .fl-ring{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--fl-ink);display:flex;align-items:center;justify-content:center}
+.fl-faq details[open] .fl-ring svg{rotate:180deg}
 .fl-faq details p{padding:0 60px 26px 0;max-width:760px;font-size:18px;white-space:pre-line;color:var(--fl-mut)}
 .fl-faq .fl-ask{margin-top:22px}
 .fl-faq .fl-ask a{font-weight:600;color:var(--fl-clay);display:inline-flex;align-items:center;min-height:44px}
@@ -327,6 +478,12 @@ const RULES = `
 .fl .fl-btn.fl-bo{padding:0 28px;background:transparent;color:var(--fl-ink);border:1.5px solid var(--fl-ink);letter-spacing:0}
 .fl .fl-btn.fl-bo:hover{background:var(--fl-ink);color:var(--fl-paper)}
 .fl .fl-btn.fl-wide{width:100%}
+.fl.fl-bar{position:fixed;display:flex;align-items:center;gap:12px;padding:12px 16px calc(20px + env(safe-area-inset-bottom));background:var(--fl-paper);border-top:1px solid var(--fl-line);box-shadow:0 -8px 24px color-mix(in srgb,var(--fl-ink) 12%,transparent)}
+.fl-bar .fl-bar-next{flex:1;min-width:0}
+.fl-bar .fl-bar-next .lb{display:block;font:600 15px/1.55 var(--site-font-body);letter-spacing:0;text-transform:none;color:var(--fl-ink)}
+.fl-bar .fl-bar-next p{margin:0;font-size:13px;line-height:1.55;color:var(--fl-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-bar .fl-btn{min-height:52px;padding:0 26px;flex:none}
+.fl-bar .fl-btn:only-child{flex:1}
 .fl-batches .lb{color:var(--fl-dmut)}
 .fl-batches em[data-site-em]{color:var(--fl-tint)}
 .fl-batches :is(a,button):focus-visible{outline-color:var(--fl-paper)}
@@ -342,6 +499,7 @@ const RULES = `
 .fl-batches .fl-bmeta{color:var(--fl-dmut);order:3}
 .fl-batches .fl-bmeta span+span::before{content:" · "}
 .fl-batches .fl-bcard>.fl-btn{margin-top:6px;order:5}
+.fl-batches .fl-one-end{display:none}
 .fl-batches .fl-one{order:6;color:inherit;font:inherit;min-height:44px;display:flex;align-items:center;font-weight:600;background-color:transparent;border:0;padding:0;cursor:pointer}
 
 .fl.fl-plans.fl-has-packs{padding-bottom:0}
@@ -533,11 +691,13 @@ ${PHONE}{
 .fl-batches .fl-bcard{border:0;border-top:1px solid var(--fl-dline);border-radius:0;padding:22px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:end;text-align:left}
 .fl-batches .fl-btop .lb{grid-column:1/3;grid-row:1}
 .fl-batches .fl-bcard h3{font-size:28px;line-height:1.1;grid-column:1;grid-row:2}
-.fl-batches .fl-bmeta{font-size:14px;grid-column:1;grid-row:3}
-.fl-batches .fl-btop span:last-child:not(.lb){grid-column:1;grid-row:4}
+.fl-batches .fl-bmeta{font-size:14px;grid-column:1;grid-row:3;margin-top:-2px}
+.fl-batches .fl-btop span:last-child:not(.lb){grid-column:1;grid-row:4;margin-top:-2px}
 .fl-batches .fl-btime{font-size:38px;white-space:nowrap;grid-column:2;grid-row:2/5}
 .fl-batches .fl-bcard>.fl-btn{grid-column:1/3;margin-top:14px}
-.fl-batches .fl-one{grid-column:1/3}
+.fl-batches .fl-bcard .fl-one{display:none}
+.fl-batches .fl-one-end{display:block;margin-top:8px}
+.fl-batches .fl-one-end ul{list-style:none;margin:0;padding:0 0 0 16px}
 
 .fl.fl-packsec.fl-after-plans{padding-top:40px}
 .fl-plans .fl-rnd{text-align:left}

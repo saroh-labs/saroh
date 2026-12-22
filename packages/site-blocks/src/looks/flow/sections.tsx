@@ -15,18 +15,20 @@ import { Lightbox } from "../../blocks/lightbox";
 import type { PublicService } from "../../blocks/service-words";
 import { EditableText } from "../../editable-text";
 import { Emphasised } from "../../lib/emphasis";
-import type { OpeningHoursDay, Weekday } from "../../lib/opening-hours";
 import type { PublicTimetable } from "../../lib/timetable-read";
 import { isPublicTimetable } from "../../lib/timetable-read";
 import { cn } from "../../lib/utils";
 import { useLiveRead } from "../../live/use-live-read";
 import { SiteLink } from "../../site-link";
+import { hoursRuns } from "../hours";
 import { clockWords, useServices } from "../ironworks/data";
-import type { LookVisitProps } from "../ironworks/sections";
+import type { LookFaqProps, LookVisitProps } from "../ironworks/sections";
 import { coachesOf, useVisitPlace } from "../ironworks/sections";
+import { useKit } from "../kit-scope";
 import {
     Arrow,
     Chat,
+    Chevron,
     Directions,
     FlImg,
     Head,
@@ -510,6 +512,53 @@ export function FlowMembers({ content }: { content: RenderedTestimonials }) {
     );
 }
 
+/* 12 — Before you come (FAQ, Split) ------------------------------------- */
+
+/**
+ * The questions as the board sets them: the label and heading in the left
+ * column, each question a row with its chevron in a ring, one answer open
+ * at a time (the browser's own disclosure, grouped by name).
+ */
+export function FlowFaq({ content, askHref }: LookFaqProps) {
+    const { words } = useKit();
+    return (
+        <section className="fl fl-s fl-faq" aria-label="Questions">
+            <div className="fl-fgrid">
+                <Head
+                    eyebrow={eyebrowOf(content)}
+                    field="heading"
+                    heading={said(content.heading)}
+                />
+                <div>
+                    <div className="fl-flist">
+                        {content.items.map((item, i) => (
+                            <details key={i} name="fl-faq" open={i === 0}>
+                                <summary>
+                                    {item.question}
+                                    <span className="fl-ring">
+                                        <Chevron />
+                                    </span>
+                                </summary>
+                                <p>{item.answer}</p>
+                            </details>
+                        ))}
+                    </div>
+                    {content.showAsk && askHref ? (
+                        <p className="fl-ask">
+                            {said(content.askLine) ?? words.stillWondering}{" "}
+                            <SiteLink href={askHref} className="fl-ul">
+                                {said(
+                                    (content as { askLabel?: string }).askLabel,
+                                ) ?? words.askUs}
+                            </SiteLink>
+                        </p>
+                    ) : null}
+                </div>
+            </div>
+        </section>
+    );
+}
+
 /* 13 — Roll out a mat with us (CTA, Photo) ----------------------------- */
 
 export function FlowClosing({ content }: { content: RenderedCtaSection }) {
@@ -545,46 +594,6 @@ export function FlowClosing({ content }: { content: RenderedCtaSection }) {
 }
 
 /* 11 — Visit (Visit us, Map; or Hours) --------------------------------- */
-
-/** "MON" as the board says a day: "Mon". */
-const short = (day: Weekday) => day.charAt(0) + day.slice(1).toLowerCase();
-
-/** "06:00" as the board's table says it: "6:00 am". */
-const hourWords = (clock: string) => clockWords(clock);
-
-export interface HoursRun {
-    days: string;
-    hours: string;
-    today: boolean;
-}
-
-/** The week with neighbouring days that keep the same hours said once. */
-export function hoursRuns(
-    week: readonly OpeningHoursDay[],
-    today?: Weekday,
-): HoursRun[] {
-    const runs: (HoursRun & { from: Weekday; to: Weekday })[] = [];
-    for (const d of week) {
-        const hours = d.closed
-            ? "Closed"
-            : `${hourWords(d.open)} to ${hourWords(d.close)}`;
-        const last = runs.at(-1);
-        if (last?.hours === hours) {
-            last.to = d.day;
-            last.days = `${short(last.from)} to ${short(d.day)}`;
-            last.today ||= d.day === today;
-        } else {
-            runs.push({
-                from: d.day,
-                to: d.day,
-                days: short(d.day),
-                hours,
-                today: d.day === today,
-            });
-        }
-    }
-    return runs.map(({ days, hours, today: t }) => ({ days, hours, today: t }));
-}
 
 export function FlowVisit(props: LookVisitProps) {
     const { content, reach, name } = props;

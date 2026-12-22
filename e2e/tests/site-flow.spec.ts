@@ -13,6 +13,11 @@ import { expect, test } from "@playwright/test";
  *   goes to the booking page on that class;
  * - a teacher's photo and a studio photo open large;
  * - a question opens and closes;
+ * - the chrome is the board's: the footer's four columns and copyright,
+ *   and on a phone Sign in in the header's row, the menu on the ink
+ *   ground, the bar with the next class once the page's own button has
+ *   gone, and one "Or book one class" under the batches that opens the
+ *   choice of batch;
  * - nothing hides sideways, every control is a 44px target, and under
  *   reduced motion nothing moves.
  *
@@ -138,5 +143,66 @@ test("Flow draws its board's sections, and they answer", async ({ page }) => {
     await expect(h1).toBeVisible();
     expect(await h1.evaluate((el) => getComputedStyle(el).animationName)).toBe(
         "none",
+    );
+});
+
+test("Flow's chrome is its board's", async ({ page }) => {
+    await page.goto(RENDER);
+    const phone = (page.viewportSize()?.width ?? 1440) < 700;
+
+    // The footer: the name, Visit, Hours said in runs, Follow, Account.
+    const footer = page.locator('[data-site-look-footer="flow"]');
+    await expect(footer).toHaveCount(1);
+    for (const heading of ["Visit", "Hours", "Follow"]) {
+        await expect(footer.getByText(heading, { exact: true })).toBeVisible();
+    }
+    await expect(footer.getByText("Mon to Fri 6 am to 9 pm")).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(footer.getByText(/^© \d{4} Still Water Yoga$/)).toBeVisible();
+    // "Visit us" in the menu lands on its facts.
+    await expect(footer.locator("#site-visit")).toHaveCount(1);
+
+    const header = page.locator("[data-site-header]");
+    await expect(header.getByRole("button", { name: "Sign in" })).toBeVisible();
+    if (!phone) {
+        await expect(
+            header.getByRole("link", { name: "Book a free class" }),
+        ).toBeVisible();
+        return;
+    }
+
+    // The phone menu: the pages set large on the ink ground, closed by Escape.
+    await header.getByRole("button", { name: /menu/i }).click();
+    const menu = page.locator("[data-site-menu-panel]");
+    await expect(menu).toBeVisible();
+    const grounds = await menu.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return [cs.backgroundColor, cs.color];
+    });
+    expect(grounds[0]).not.toBe(grounds[1]);
+    await expect(menu.getByRole("link", { name: "Timetable" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+
+    // One way to a single class under the batches: it opens the choice.
+    const batches = page.locator('section[aria-label="Batches"]');
+    const one = batches.getByRole("button", { name: "Or book one class" });
+    await expect(one).toHaveCount(1);
+    await one.click();
+    await expect(one).toHaveAttribute("aria-expanded", "true");
+    await expect(
+        batches.getByRole("button", { name: /^Morning Hatha · / }),
+    ).toBeVisible();
+
+    // The bar stands once the page's own button has scrolled away.
+    await page
+        .locator('section[aria-label="Timetable"]')
+        .scrollIntoViewIfNeeded();
+    const bar = page.locator('[data-site-chrome-bar="book"]');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByText("First class free")).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Book" })).toHaveAttribute(
+        "href",
+        /\/book\?service=/,
     );
 });

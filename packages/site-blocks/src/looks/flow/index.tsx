@@ -14,6 +14,7 @@ import { FlowHero } from "./hero";
 import {
     FlowClasses,
     FlowClosing,
+    FlowFaq,
     FlowFirstClass,
     FlowMembers,
     FlowNumbers,
@@ -83,6 +84,7 @@ export function flowSection(
                 look: "flow",
                 Hero: FlowHero,
                 Coaches: FlowTeachers,
+                Faq: FlowFaq,
             });
     }
 }
