@@ -197,15 +197,24 @@ export interface Tag {
  * A bookings business: Member while a membership runs, else Classes. None
  * when what it rests on is not read for this viewer.
  */
+/**
+ * A running membership where the business takes bookings; null when that
+ * is not read for this viewer. In a business that books and sells, a member
+ * is shown as a member first, as the strip shows them (FD-VG9-1A-Header).
+ */
+function memberOf(d: CustomerDetail): boolean | null {
+    if (d.bookings === undefined) return false;
+    return (
+        d.subscriptions?.rows.some((s) => s.status !== "CANCELLED") ??
+        (d.stats.classesLeft?.allowance ? true : null)
+    );
+}
+
 export function tagFor(d: CustomerDetail): Tag | null {
+    const member = memberOf(d);
+    if (member) return { label: "Member", tone: "ok" };
     if (kindOf(d) === "bookings") {
-        const member =
-            d.subscriptions?.rows.some((s) => s.status !== "CANCELLED") ??
-            (d.stats.classesLeft?.allowance ? true : null);
-        if (member === null) return null;
-        return member
-            ? { label: "Member", tone: "ok" }
-            : { label: "Classes", tone: "ok" };
+        return member === null ? null : { label: "Classes", tone: "ok" };
     }
     const orders = d.stats.orders;
     if (orders === undefined || orders === null) return null;
@@ -222,7 +231,7 @@ export function sinceLine(
     now: Date,
 ): string {
     const tz = d.timezone;
-    if (kindOf(d) === "bookings") {
+    if (kindOf(d) === "bookings" || memberOf(d)) {
         const dates = [
             ...(d.bookings
                 ? [...d.bookings.past, ...d.bookings.upcoming].map(

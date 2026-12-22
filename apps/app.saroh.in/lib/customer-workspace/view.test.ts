@@ -380,6 +380,42 @@ describe("the header", () => {
         );
     });
 
+    it("calls a member of a business that books and sells a Member", () => {
+        const g = gym();
+        const d = shop({
+            stats: { ...shop().stats, ...g.stats },
+            bookings: g.bookings,
+            subscriptions: {
+                from: "contact",
+                rows: [
+                    {
+                        id: "sub1",
+                        plan: { id: "pl", name: "Monthly" },
+                        status: "ACTIVE",
+                        interval: "MONTH",
+                        price: "2200.00",
+                        currency: "INR",
+                        currentPeriodStart: "2026-01-04T00:00:00Z",
+                        currentPeriodEnd: "2026-02-04T00:00:00Z",
+                        nextChargeAt: "2026-02-04T00:00:00Z",
+                        cancelAtPeriodEnd: false,
+                        pausedAt: null,
+                        cancelledAt: null,
+                    },
+                ],
+            },
+        });
+        expect(tagFor(d)?.label).toBe("Member");
+        expect(sinceLine(d, "Pulse Fitness", NOW)).toMatch(
+            /^With Pulse Fitness since /,
+        );
+        // Without a membership the shop's words stay.
+        expect(
+            tagFor({ ...d, subscriptions: { from: "contact", rows: [] } })
+                ?.label,
+        ).toBe("Returning");
+    });
+
     it("says no word when the orders it rests on are not read", () => {
         const d = shop();
         delete d.stats.orders;
