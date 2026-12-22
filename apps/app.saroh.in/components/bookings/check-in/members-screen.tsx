@@ -8,13 +8,13 @@ import { ConfirmDialog } from "@saroh/ui/confirm-dialog";
 import { copyText } from "@saroh/ui/copy-button";
 import { FailedState } from "@saroh/ui/data-state";
 import { Input } from "@saroh/ui/input";
+import { IntentLink } from "@saroh/ui/intent-link";
 import { Label } from "@saroh/ui/label";
 import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { Notice } from "@saroh/ui/notice";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { RefreshCw } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
@@ -691,7 +691,9 @@ export function CheckInMembersScreen() {
                     data-site-unpublished=""
                     action={
                         <Button asChild variant="outline" size="sm">
-                            <Link href="/sites">Publish your website</Link>
+                            <IntentLink href="/sites">
+                                Publish your website
+                            </IntentLink>
                         </Button>
                     }
                 >
