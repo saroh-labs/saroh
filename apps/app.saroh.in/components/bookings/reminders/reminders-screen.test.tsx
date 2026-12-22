@@ -11,6 +11,14 @@ vi.mock("@/lib/bookings-reminders/use-reminders", () => ({
     useRemindersPut: () => vi.fn(),
 }));
 vi.mock("@/lib/query/org", () => ({ useOrgId: () => "org-1" }));
+let emails: {
+    key: string;
+    lifecycle: string;
+    blockers: { code: string }[];
+} | null = null;
+vi.mock("@/lib/modules/use-modules", () => ({
+    useModulesScreen: () => ({ data: { modules: emails ? [emails] : [] } }),
+}));
 vi.mock("@/lib/bookings-reminders/actions", () => ({ saveReminders: vi.fn() }));
 
 const SETTINGS = {
@@ -74,6 +82,27 @@ describe("Bookings › Reminders (DEC-314)", () => {
             "Only the owner and admins change these, because they change what every member sees.",
         );
         expect(html).toContain("disabled");
+    });
+
+    it("sends the reminder switches to Emails, or to turning Emails on", () => {
+        view = make();
+        emails = { key: "EMAILS", lifecycle: "ENABLED", blockers: [] };
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain(
+            'href="/emails"',
+        );
+        emails = { key: "EMAILS", lifecycle: "DISABLED", blockers: [] };
+        const off = renderToStaticMarkup(<RemindersScreen />);
+        expect(off).toContain("Turn on Emails to change them");
+        expect(off).not.toContain('href="/emails"');
+        emails = {
+            key: "EMAILS",
+            lifecycle: "DISABLED",
+            blockers: [{ code: "ROLLOUT_DISABLED" }],
+        };
+        expect(renderToStaticMarkup(<RemindersScreen />)).not.toContain(
+            "Emails to change them",
+        );
+        emails = null;
     });
 
     it("says where reminders start when there is nothing to book", () => {

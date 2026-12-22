@@ -27,6 +27,8 @@ import {
     useReminders,
     useRemindersPut,
 } from "@/lib/bookings-reminders/use-reminders";
+import { isHiddenByRollout } from "@/lib/modules/rollout";
+import { useModulesScreen } from "@/lib/modules/use-modules";
 import { useOrgId } from "@/lib/query/org";
 
 import { ReminderPreview } from "./reminder-preview";
@@ -392,13 +394,32 @@ function withoutRule(patch: ReminderChange): Partial<ReminderSettings> {
 /** Each reminder's switch and the last 30 days, said once at the top. */
 function Status({ view }: { view: ReminderSettingsView }) {
     const on = (b: boolean) => (b ? "on" : "off");
+    // The switches live in Emails; while that module is off, /emails is a
+    // 404, so send them to turn it on, or say nothing if it isn't offered.
+    const emails = useModulesScreen().data?.modules.find(
+        (m) => m.key === "EMAILS",
+    );
+    const link =
+        !emails || emails.lifecycle === "ENABLED"
+            ? { href: "/emails", words: "Turn on or off in Emails" }
+            : isHiddenByRollout(emails)
+              ? null
+              : {
+                    href: "/settings/modules",
+                    words: "Turn on Emails to change them",
+                };
     return (
         <p data-ph-unmask="" className="text-sm text-muted-foreground">
             Reminder a day before: {on(view.reminders.dayBefore)} · 2 hours
-            before: {on(view.reminders.soon)} ·{" "}
-            <IntentLink href="/emails" className="underline">
-                Turn on or off in Emails
-            </IntentLink>
+            before: {on(view.reminders.soon)}
+            {link ? (
+                <>
+                    {" · "}
+                    <IntentLink href={link.href} className="underline">
+                        {link.words}
+                    </IntentLink>
+                </>
+            ) : null}
             {view.stats.sent > 0 ? (
                 <>
                     <br />
