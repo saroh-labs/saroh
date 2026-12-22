@@ -17,7 +17,7 @@ import type { MoreItem } from "@/lib/customer-workspace/more-menu";
 import type { Chip, ChipKey } from "@/lib/customer-workspace/person-chips";
 import type { Tag } from "@/lib/customer-workspace/view";
 import { phoneLabel } from "@/lib/organizations/business-phone";
-import { Chip as UiChip } from "@saroh/ui/chip";
+import { ChipGroup } from "@saroh/ui/choice-group";
 import { Tip } from "@saroh/ui/tooltip";
 /** A menu row: the design's 8px by 10px, 7px corners. */
 const MENU_ITEM =
@@ -317,26 +317,25 @@ export function Chips({
     onChange: (key: ChipKey) => void;
 }) {
     return (
-        <div
-            role="radiogroup"
-            aria-label="Show"
-            className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
-        >
-            {chips.map((c) => (
-                <UiChip
-                    key={c.key}
-                    on={c.key === value}
-                    onClick={() => onChange(c.key)}
-                    data-ph-unmask=""
-                >
-                    {c.label}
-                    {c.count ? (
-                        <span className="font-normal opacity-75">
-                            {c.count}
-                        </span>
-                    ) : null}
-                </UiChip>
-            ))}
-        </div>
+        <ChipGroup
+            label="Show"
+            className="-mx-1 mb-3 flex-nowrap overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+            value={value}
+            onChange={onChange}
+            choices={chips.map((c) => ({
+                value: c.key,
+                data: { "data-ph-unmask": "" },
+                label: (
+                    <>
+                        {c.label}
+                        {c.count ? (
+                            <span className="font-normal opacity-75">
+                                {c.count}
+                            </span>
+                        ) : null}
+                    </>
+                ),
+            }))}
+        />
     );
 }

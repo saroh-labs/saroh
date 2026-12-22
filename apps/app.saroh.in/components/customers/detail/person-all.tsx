@@ -253,7 +253,10 @@ function Action({
             {count ? (
                 <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                     {count}
-                    <span className="sr-only"> unread</span>
+                    <span data-ph-unmask="" className="sr-only">
+                        {" "}
+                        unread
+                    </span>
                 </span>
             ) : null}
         </>
@@ -718,7 +721,7 @@ function UnpaidCard({
                                 disabled={busy}
                                 onClick={() => void link(v.id)}
                             >
-                                Send pay link
+                                Send payment link
                             </Button>
                         </div>
                     ) : (
