@@ -2,6 +2,7 @@
 
 import type { RenderedHero } from "@saroh/block-contract";
 import { sectionFrameOf } from "@saroh/block-contract";
+import type { ReactNode } from "react";
 
 import type { PublicToday, PublicTodayItem } from "../../blocks/on-today";
 import { todayHref } from "../../blocks/on-today";
@@ -118,11 +119,14 @@ export function HeroBody({
     level,
     next,
     nextHref,
+    nextTag,
 }: {
     content: RenderedHero;
     level: 1 | 2;
     next: PublicTodayItem | null;
     nextHref: string | null;
+    /** A look's own next class for a phone, in place of the line here. */
+    nextTag?: ReactNode;
 }) {
     const kit = useKit();
     const eyebrow = sectionFrameOf(content).eyebrow;
@@ -161,7 +165,9 @@ export function HeroBody({
                     ) : null}
                 </div>
             ) : null}
-            {next ? (
+            {nextTag !== undefined ? (
+                nextTag
+            ) : next ? (
                 <NextLink href={nextHref} className={cx(kit, "iw-next-phone")}>
                     <Clock />
                     {`Next: ${next.serviceName} · ${kit.words.clock(next.time)}${
@@ -182,7 +188,7 @@ export function NextLink({
 }: {
     href: string | null;
     className: string;
-    children: React.ReactNode;
+    children: ReactNode;
 }) {
     return href ? (
         <SiteLink href={href} className={className}>

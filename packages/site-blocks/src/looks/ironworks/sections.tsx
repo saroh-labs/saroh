@@ -25,7 +25,8 @@ import type { BusinessReach } from "../../reach-links";
 import { SiteLink } from "../../site-link";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
-import { useServices } from "./data";
+import type { LookWords } from "../words";
+import { galleryPhotos, useClassCards } from "./data";
 import {
     Arrow,
     Chat,
@@ -152,16 +153,13 @@ export function IronworksClasses({
     apiUrl,
 }: LookClassesProps) {
     const kit = useKit();
-    const read = useServices({
-        ids: content.serviceIds,
-        given: services,
+    const { read, photos } = useClassCards({
+        content,
+        services,
         siteId,
         apiUrl,
     });
     if (read.status === "ready" && read.data.length === 0) return null;
-    const photos = new Map(
-        (content.photos ?? []).map((p) => [p.serviceId, photoOf(p.image)]),
-    );
     return (
         <section
             className={cx(kit, "iw iw-pad iw-classes")}
@@ -385,10 +383,7 @@ export function IronworksCoaches({ content, bookHref }: LookCoachesProps) {
 
 export function IronworksRoom({ content }: { content: RenderedGallery }) {
     const kit = useKit();
-    const photos = content.images.flatMap((img) => {
-        const p = photoOf(img);
-        return p ? [{ ...p, caption: img.caption ?? null }] : [];
-    });
+    const photos = galleryPhotos(content);
     const [open, setOpen] = useState<number | null>(null);
     if (photos.length === 0) return null;
     const title = said((content as { title?: string }).title);
@@ -649,6 +644,56 @@ export interface LookVisitProps {
     name?: string | null;
 }
 
+/** What Visit says in place of the address while its read is not ready. */
+export function visitWaitWords(kind: "error" | "idle" | "loading"): string {
+    return kind === "error"
+        ? "We couldn't load the address right now."
+        : kind === "idle"
+          ? "Your address and opening hours show here on your live site."
+          : "Loading the address…";
+}
+
+/**
+ * Visit's ways to reach the place, in the boards' order: directions, a
+ * WhatsApp message, a call, each with the merchant's words or the look's.
+ * A look draws each as its board does.
+ */
+export function visitActions(
+    v: RenderedVisitUs,
+    to: { map: string | null; whatsapp?: string | null; phone: string | null },
+    words: Pick<LookWords, "directions" | "whatsapp" | "call">,
+): { kind: "map" | "whatsapp" | "call"; href: string; label: string }[] {
+    return [
+        ...(to.map
+            ? [
+                  {
+                      kind: "map" as const,
+                      href: to.map,
+                      label: said(v.directionsLabel) ?? words.directions,
+                  },
+              ]
+            : []),
+        ...(to.whatsapp
+            ? [
+                  {
+                      kind: "whatsapp" as const,
+                      href: to.whatsapp,
+                      label: said(v.whatsappLabel) ?? words.whatsapp,
+                  },
+              ]
+            : []),
+        ...(to.phone
+            ? [
+                  {
+                      kind: "call" as const,
+                      href: `tel:${to.phone}`,
+                      label: said(v.callLabel) ?? words.call(to.phone),
+                  },
+              ]
+            : []),
+    ];
+}
+
 /**
  * The place a Visit section draws: the read's state, and from it the
  * address, its map link, today's weekday, the hours and a phone. One for
@@ -803,7 +848,9 @@ export function IronworksVisit(props: LookVisitProps) {
                                     <Pin size={28} width={2.4} />
                                 </span>
                                 {name ? (
-                                    <span className="lb">{name}</span>
+                                    <span className="lb">
+                                        {kit.words.mapName(name)}
+                                    </span>
                                 ) : null}
                             </span>
                             <span className={cx(kit, "iw-go")}>

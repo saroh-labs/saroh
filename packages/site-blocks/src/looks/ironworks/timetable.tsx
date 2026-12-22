@@ -1,51 +1,25 @@
 "use client";
 
 import type { RenderedTimetable } from "@saroh/block-contract";
-import { useState } from "react";
 
-import {
-    placesLine,
-    usePaidWith,
-    waitlistHref,
-} from "../../blocks/timetable-look";
+import { waitlistHref } from "../../blocks/timetable-look";
 import type { CreditFor } from "../../booking-flow/api";
-import type {
-    PublicTimetable,
-    TimetableSession,
-} from "../../lib/timetable-read";
-import {
-    disciplinesOf,
-    isPublicTimetable,
-    levelWords,
-    placesFromOf,
-    sessionHref,
-    timetableQuery,
-} from "../../lib/timetable-read";
-import { showsCount } from "../../live/live-state";
-import { refreshLiveRead, useLiveRead } from "../../live/use-live-read";
+import type { PublicTimetable } from "../../lib/timetable-read";
+import { levelWords, sessionHref } from "../../lib/timetable-read";
 import { SiteLink } from "../../site-link";
 import { cx } from "../kit";
 import { Round, useKit } from "../kit-scope";
+import type { WeekRowProps } from "../week";
+import {
+    dayParts,
+    sessionState,
+    todayIn,
+    useWeekRead,
+    useWeekView,
+    WEEK_NOTES,
+} from "../week";
 import { clockParts } from "./data";
 import { Arrow, Face, said, SectionHead } from "./parts";
-
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-function dayParts(date: string): { dn: string; num: string } {
-    const d = new Date(`${date}T12:00:00Z`);
-    return { dn: WEEKDAY[d.getUTCDay()] ?? "", num: String(d.getUTCDate()) };
-}
-
-/** Today's date where the week is kept, as the week's days are written. */
-function todayIn(week: PublicTimetable, now: Date = new Date()): string {
-    return new Intl.DateTimeFormat("en-CA", {
-        timeZone: week.timezone,
-    }).format(now);
-}
-
-function parse(body: unknown): PublicTimetable | undefined {
-    return isPublicTimetable(body) ? body : undefined;
-}
 
 /**
  * Ironworks' week (board 4, "This week on the floor"): the seven days as
@@ -62,6 +36,8 @@ export interface LookTimetableProps {
     apiUrl: string;
     bookHref?: string;
     credit?: CreditFor;
+    /** The moment "today" is read at; a render pins it. */
+    now?: Date;
 }
 
 export function IronworksTimetable({
@@ -71,14 +47,15 @@ export function IronworksTimetable({
     apiUrl,
     bookHref,
     credit,
+    now,
 }: LookTimetableProps) {
     const kit = useKit();
-    const url =
-        !timetable && typeof siteId === "string"
-            ? `${apiUrl}/public/sites/${encodeURIComponent(siteId)}/timetable${timetableQuery(content.serviceIds)}`
-            : null;
-    const read = useLiveRead(url, parse);
-    const week = timetable ?? read.data;
+    const { week, failed, counts, retry } = useWeekRead({
+        content,
+        timetable,
+        siteId,
+        apiUrl,
+    });
     const title = said(content.title) ?? "This week";
     const intro = said(content.intro);
     const head = (
@@ -97,24 +74,18 @@ export function IronworksTimetable({
     if (!week) {
         if (siteId === undefined) {
             return frame(
-                <p className={cx(kit, "iw-note")}>
-                    Your week of classes shows here on your live site, with
-                    places left and Book on each.
-                </p>,
+                <p className={cx(kit, "iw-note")}>{WEEK_NOTES.none}</p>,
             );
         }
         return frame(
-            read.status === "failed" ? (
+            failed ? (
                 <div role="alert">
-                    <p className={cx(kit, "iw-note")}>
-                        We couldn&apos;t load this week&apos;s classes right
-                        now.
-                    </p>
+                    <p className={cx(kit, "iw-note")}>{WEEK_NOTES.failed}</p>
                     <button
                         type="button"
                         className={cx(kit, "iw-btn iw-bo")}
                         style={{ marginTop: 20 }}
-                        onClick={() => refreshLiveRead(url)}
+                        onClick={retry}
                     >
                         Try again
                     </button>
@@ -150,8 +121,9 @@ export function IronworksTimetable({
             content={content}
             week={week}
             bookHref={bookHref}
-            counts={timetable ? true : showsCount(read.status)}
+            counts={counts}
             credit={credit}
+            now={now}
         />,
     );
 }
@@ -162,48 +134,31 @@ function Week({
     bookHref,
     counts,
     credit,
+    now,
 }: {
     content: RenderedTimetable;
     week: PublicTimetable;
     bookHref?: string;
     counts: boolean;
     credit?: CreditFor;
+    /** A render's pinned moment; a live site reads the clock. */
+    now?: Date;
 }) {
     const kit = useKit();
-    const days =
-        week.days.length > 0
-            ? week.days
-            : Array.from(new Set(week.sessions.map((s) => s.date)));
-    const firstWithClass = Math.max(
-        0,
-        days.findIndex((d) => week.sessions.some((s) => s.date === d)),
-    );
-    const [day, setDay] = useState(firstWithClass);
-    const [only, setOnly] = useState<string | null>(null);
-    const paidWith = usePaidWith(credit, week.sessions);
-    // The chips are the disciplines where a class names one (DEC-318),
-    // else the classes' own names.
-    const disciplines = disciplinesOf(week.sessions);
-    const chipOf = (s: TimetableSession) =>
-        disciplines.length > 0 ? (s.category?.trim() ?? "") : s.serviceName;
-    const names =
-        disciplines.length > 0
-            ? disciplines
-            : Array.from(new Set(week.sessions.map((s) => s.serviceName)));
-    const date = days[Math.min(day, days.length - 1)] ?? "";
-    const rows = week.sessions.filter(
-        (s) =>
-            s.date === date &&
-            (only === null || chipOf(s).toLowerCase() === only.toLowerCase()),
-    );
-    const show = {
-        trainer: content.showTrainer !== false,
-        places: content.showPlacesLeft !== false && counts,
-        placesFrom: placesFromOf(content),
-        waitlist: content.showWaitlist !== false,
-    };
-    const bookWord = said(content.bookLabel) ?? "Book";
-    const waitWord = said(content.waitlistLabel) ?? "Join waitlist";
+    const {
+        days,
+        day,
+        setDay,
+        date,
+        only,
+        setOnly,
+        names,
+        rows,
+        show,
+        paidWith,
+        bookWord,
+        waitWord,
+    } = useWeekView({ content, week, counts, credit });
     return (
         <>
             <div role="tablist" aria-label="Day" className={cx(kit, "iw-days")}>
@@ -211,7 +166,7 @@ function Week({
                     const { dn: weekday, num } = dayParts(d);
                     // The look's word for today, where it has one.
                     const dn =
-                        i === 0 && kit.words.today && d === todayIn(week)
+                        i === 0 && kit.words.today && d === todayIn(week, now)
                             ? kit.words.today
                             : weekday;
                     return (
@@ -294,29 +249,17 @@ function Row({
     bookWord,
     waitWord,
     paidWith,
-}: {
-    s: TimetableSession;
-    show: {
-        trainer: boolean;
-        places: boolean;
-        placesFrom?: number;
-        waitlist: boolean;
-    };
-    bookHref?: string;
-    bookWord: string;
-    waitWord: string;
-    paidWith?: string;
-}) {
+}: WeekRowProps) {
     const kit = useKit();
     const { t, ap } = clockParts(s.time);
-    const full = s.placesLeft <= 0;
-    const canWait = full && show.waitlist && s.capacity > 1;
-    const places = placesLine(s, show.places, show.placesFrom);
-    const coach = show.trainer ? said(s.staffName) : null;
-    // How long, and the class's level where it says one (DEC-318).
-    const meta = [`${s.durationMinutes} min`, levelWords(s.level)]
-        .filter(Boolean)
-        .join(" · ");
+    const { full, canWait, places, coach } = sessionState(s, show);
+    // The class's level where it says one (DEC-318), then how long: the
+    // board's "Beginner · 60 min".
+    const meta =
+        kit.words.classMeta?.(s.durationMinutes, s.level ?? null) ??
+        [levelWords(s.level), `${s.durationMinutes} min`]
+            .filter(Boolean)
+            .join(" · ");
     const included = paidWith ? (
         <span className={cx(kit, "iw-tag")}>{paidWith}</span>
     ) : null;

@@ -182,6 +182,7 @@ function sectionOf(
                     apiUrl={ctx.apiUrl}
                     bookHref={ctx.bookHref}
                     credit={ctx.credit}
+                    now={ctx.now}
                 />
             );
         }

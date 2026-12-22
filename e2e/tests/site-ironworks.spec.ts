@@ -81,11 +81,68 @@ test("Ironworks draws its board's sections, and they answer", async ({
     await week.getByRole("tab").nth(1).click();
     await expect(rows.first()).not.toHaveText(first);
     await week.getByRole("tab").first().click();
-    await week.getByRole("button", { name: "Barbell basics" }).click();
+    // The chips are the classes' disciplines (DEC-318).
+    await week.getByRole("button", { name: "Olympic lifting" }).click();
     await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Intermediate · 60 min");
     await expect(
-        rows.first().getByRole("link", { name: /^Book: Barbell basics/ }),
+        rows.first().getByRole("link", { name: /^Book: Olympic lifting/ }),
     ).toHaveAttribute("href", /\/book\?service=.*step=details/);
+
+    // A membership ticks off what it includes; the business's pick is inked.
+    const plans = page.locator('section[aria-label="Memberships"]');
+    await expect(plans.locator(".iw-hi")).toContainText("Coached strength");
+    await expect(plans.locator(".iw-hi .iw-ticks li")).toHaveCount(4);
+
+    // The footer, as the board: Visit, Train and Account, then the copyright.
+    const footer = page.locator('[data-site-look-footer="ironworks"]');
+    await expect(footer.getByText("Visit", { exact: true })).toBeVisible();
+    await expect(
+        footer.getByRole("navigation", { name: "Train" }),
+    ).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(footer).toContainText("© 2026 Ironworks Strength Club");
+
+    if (phone) {
+        // The bar at the foot once the opening's button has gone: the next
+        // class beside Book, which opens that class.
+        await page
+            .locator('section[aria-label="Disciplines"]')
+            .scrollIntoViewIfNeeded();
+        const bar = page.locator('[data-site-chrome-bar="book"]');
+        await expect(bar).toContainText("Next class");
+        await expect(bar.getByRole("link", { name: "Book" })).toHaveAttribute(
+            "href",
+            /\/book\?service=/,
+        );
+        // The menu: the pages set huge, Book and Sign in at its foot.
+        await page.evaluate(() => scrollTo(0, 0));
+        await page.getByRole("button", { name: "Menu" }).click();
+        const menu = page.getByRole("dialog");
+        await expect(
+            menu.getByRole("link", { name: "Timetable" }),
+        ).toBeVisible();
+        await expect(menu.getByRole("link", { name: "Sign in" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+    } else {
+        // The strip of classes slides on its own, stops under the pointer
+        // and on a focused name, and its copy is hidden from a reader.
+        const strip = page.locator(".iw-strip");
+        const run = strip.locator(".iw-strip-run").first();
+        const state = () =>
+            run.evaluate((el) => getComputedStyle(el).animationPlayState);
+        expect(await state()).toBe("running");
+        await strip.hover();
+        expect(await state()).toBe("paused");
+        await page.mouse.move(0, 0);
+        await run.getByRole("link").first().focus();
+        expect(await state()).toBe("paused");
+        await expect(strip.locator(".iw-strip-run").nth(1)).toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+    }
 
     // A coach under the pointer shows their words (desk draws the panel).
     if (!phone) {
@@ -127,6 +184,15 @@ test("Ironworks draws its board's sections, and they answer", async ({
     await page.reload();
     const h1 = page.locator("section.iw-hero h1");
     await expect(h1).toBeVisible();
+    // The strip stands still for a visitor who asked for less motion.
+    if (!phone) {
+        expect(
+            await page
+                .locator(".iw-strip-run")
+                .first()
+                .evaluate((el) => getComputedStyle(el).animationName),
+        ).toBe("none");
+    }
     expect(await h1.evaluate((el) => getComputedStyle(el).animationName)).toBe(
         "none",
     );

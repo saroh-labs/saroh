@@ -1,11 +1,17 @@
 "use client";
 
+import type {
+    RenderedGallery,
+    RenderedServicesList,
+} from "@saroh/block-contract";
+
 import type { PublicToday, PublicTodayItem } from "../../blocks/on-today";
 import { isPublicToday } from "../../blocks/on-today";
 import type { PublicService } from "../../blocks/service-words";
 import { isPublicService } from "../../blocks/service-words";
 import { useLiveRead } from "../../live/use-live-read";
 import { clock12 } from "../kit";
+import { photoOf } from "./parts";
 
 /** What a section shows while its live read settles. */
 export type Read<T> =
@@ -46,6 +52,39 @@ export function useServices({
     return read.status === "failed"
         ? { status: "failed" }
         : { status: "loading" };
+}
+
+/**
+ * A classes section's cards: the classes it names, and each one's photo
+ * by its class. One read for every look that draws its own cards.
+ */
+export function useClassCards({
+    content,
+    services,
+    ...site
+}: {
+    content: RenderedServicesList;
+    services?: PublicService[];
+    siteId?: string | null;
+    apiUrl: string;
+}) {
+    const read = useServices({
+        ids: content.serviceIds,
+        given: services,
+        ...site,
+    });
+    const photos = new Map(
+        (content.photos ?? []).map((p) => [p.serviceId, photoOf(p.image)]),
+    );
+    return { read, photos };
+}
+
+/** A gallery's photos that have a picture, each with its caption. */
+export function galleryPhotos(content: RenderedGallery) {
+    return content.images.flatMap((img) => {
+        const p = photoOf(img);
+        return p ? [{ ...p, caption: img.caption ?? null }] : [];
+    });
 }
 
 /** The named classes in the section's order; all of them when none are. */

@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { PageSections } from "../../section-renderer";
 import { templateRender } from "../../showcase/render";
 import { clockParts, nextClassOf, placesWords } from "./data";
+import { IronworksFooter } from "./footer";
 import { ironworksSection } from "./index";
 import { validity } from "./prices";
 import { IRONWORKS_CSS } from "./styles";
+import { IRON_WORDS } from "./words";
 
 /** The Ironworks home page as its render draws it, from the board's sample. */
 function home(): string {
@@ -65,6 +67,73 @@ describe("Ironworks draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("Use within 45 days");
         // The next class to book, from the day's read.
         expect(html).toContain("Next class");
+    });
+
+    it("draws the gym data the reads carry (DEC-318)", () => {
+        // A plan's own features, ticked; the business's pick inked.
+        expect(html).toContain("Unlimited coached classes");
+        expect(html).toMatch(/iw-hi[^>]*>[\s\S]*?Coached strength/);
+        // The chips are disciplines, and a row says its class's level.
+        expect(html).toContain(">Olympic lifting</button>");
+        expect(html).not.toContain(">Barbell basics</button>");
+        expect(html).toContain("Beginner · 60 min");
+    });
+
+    it("says its board's own words over the shared ones", () => {
+        expect(IRON_WORDS.days?.([1, 2, 3, 4, 5])).toBe("Mon to Fri");
+        expect(IRON_WORDS.days?.([1, 3, 5])).toBe("Mon, Wed, Fri");
+        expect(IRON_WORDS.days?.([6, 0])).toBe("Sat and Sun");
+        expect(IRON_WORDS.mapName("Ironworks Strength Club")).toBe("Ironworks");
+        expect(IRON_WORDS.barLine("Barbell basics", "06:30", 4)).toBe(
+            "Barbell basics · 6:30 am · 4 left",
+        );
+        // The strip: a run a visitor reads, and its hidden copy.
+        expect(html.match(/iw-strip-run/g)).toHaveLength(2);
+        expect(html).toContain('class="iw-strip-run" aria-hidden="true"');
+    });
+
+    it("draws the board's footer from the site's own facts", () => {
+        const footer = renderToStaticMarkup(
+            <IronworksFooter
+                name="Ironworks Strength Club"
+                line={null}
+                block={null}
+                contact={{
+                    phone: "98XXX XXXXX",
+                    email: "hello@example.com",
+                    address: null,
+                    places: [{ name: null, address: "Plot 18\nGurugram" }],
+                    social: [
+                        {
+                            network: "instagram",
+                            url: "https://www.instagram.com/example",
+                        },
+                    ],
+                }}
+                session={null}
+                basePath=""
+                navigation={[
+                    { label: "Timetable", href: "/#timetable" },
+                    { label: "Visit", href: "/#visit" },
+                ]}
+                policies={[{ label: "Privacy", href: "/privacy" }]}
+                action={null}
+                now={new Date("2026-10-13T05:00:00Z")}
+                closing={null}
+                cookieChoices={false}
+                owner={null}
+            />,
+        );
+        expect(footer).toContain('data-site-footer=""');
+        expect(footer).toContain('id="site-visit"');
+        // The address a line a row, each to the map; the menu less Visit.
+        expect(footer.match(/google\.com\/maps/g)).toHaveLength(2);
+        expect(footer).toContain(">Timetable</a>");
+        expect(footer).not.toContain(">Visit</a>");
+        expect(footer).toContain("mailto:hello@example.com");
+        expect(footer).toContain("Instagram");
+        expect(footer).toContain("Privacy");
+        expect(footer).toContain("© 2026 Ironworks Strength Club");
     });
 
     it("keeps the board's line breaks in its display headings", () => {

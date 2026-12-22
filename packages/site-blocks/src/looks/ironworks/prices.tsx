@@ -48,6 +48,17 @@ export function raisedPlan<P extends IwPlan>(plans: readonly P[]): P | null {
     );
 }
 
+/** A Monthly/Quarterly switch only where both are on sale, and the plans it leaves. */
+export function useBilling<P extends IwPlan>(plans: readonly P[]) {
+    const intervals = Array.from(new Set(plans.map((p) => p.interval)));
+    const [every, setEvery] = useState(intervals[0] ?? "MONTH");
+    const shown =
+        intervals.length > 1
+            ? plans.filter((p) => p.interval === every)
+            : plans;
+    return { intervals, every, setEvery, shown };
+}
+
 /** The plans in the board's three columns; the most chosen inked. */
 export function IronworksPlans<P extends IwPlan>({
     content,
@@ -78,13 +89,7 @@ export function IronworksPlans<P extends IwPlan>({
     packsFollow?: boolean;
 }) {
     const kit = useKit();
-    // A Monthly/Quarterly switch only where both are on sale.
-    const intervals = Array.from(new Set(plans.map((p) => p.interval)));
-    const [every, setEvery] = useState(intervals[0] ?? "MONTH");
-    const shown =
-        intervals.length > 1
-            ? plans.filter((p) => p.interval === every)
-            : plans;
+    const { intervals, every, setEvery, shown } = useBilling(plans);
     return (
         <section
             className={cx(
@@ -197,6 +202,7 @@ export interface IwPack {
     id: string;
     name: string;
     validityDays: number;
+    description?: string | null;
 }
 
 /** The packs as one ruled strip: its name panel, then a cell a pack. */
@@ -239,7 +245,8 @@ export function IronworksPacks<P extends IwPack>({
                             <div>
                                 <span className="d">{pack.name}</span>
                                 <p className="mk">
-                                    {validity(pack.validityDays)}
+                                    {kit.words.packUnder?.(pack) ??
+                                        validity(pack.validityDays)}
                                 </p>
                                 <p className={cx(kit, "iw-pack-price")}>
                                     {price(pack)}

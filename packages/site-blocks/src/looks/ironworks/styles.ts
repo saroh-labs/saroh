@@ -63,6 +63,9 @@ export function overPhotoInk(header: string): string {
             }`;
 }
 
+/** The board's person mark before Sign in, as a mask the text colour fills. */
+const PERSON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")`;
+
 /** The gym looks' own motion (`LOOKS.<id>.motion`): how long a move may take. */
 const M = LOOKS.ironworks.motion;
 
@@ -74,6 +77,7 @@ const M = LOOKS.ironworks.motion;
  */
 export function ironworksChrome(at: string): string {
     const h = `${at} [data-site-header]`;
+    const m = `${at} [data-site-look-menu]`;
     return `
             ${h}[data-site-header-layout="overPhoto"] {
                 background: transparent;
@@ -81,12 +85,19 @@ export function ironworksChrome(at: string): string {
                 border-bottom: 1px solid color-mix(in srgb, var(--iw-chalk) 22%, transparent);
             }
 ${overPhotoInk(h)}
+            ${h} > div {
+                padding: 12px 20px;
+            }
             ${h} [data-site-wordmark] {
+                display: block;
                 font-size: 30px;
                 line-height: 0.9;
             }
             ${h} [data-site-wordmark-tag] {
+                display: block;
+                margin-top: 3px;
                 font-size: 9px;
+                line-height: 1.2;
                 letter-spacing: 0.22em;
             }
             ${h} nav a {
@@ -112,6 +123,18 @@ ${overPhotoInk(h)}
                 background: transparent;
                 color: hsl(var(--site-fg));
                 border: 1.5px solid color-mix(in srgb, hsl(var(--site-fg)) 60%, transparent);
+            }
+            /* Sign in, as the board's plain bold word (a person before it on a desk). */
+            ${h} span.contents > button:not([aria-label]) {
+                height: 44px;
+                padding: 0 10px;
+                border-radius: 0;
+                background: transparent;
+                color: hsl(var(--site-fg));
+                font: 700 14px/1 var(--site-font-body);
+            }
+            ${h} > div > div:last-child {
+                gap: 4px;
             }
             ${h} [data-site-header-action]:hover {
                 background: var(--iw-ink);
@@ -141,6 +164,102 @@ ${overPhotoInk(h)}
                     min-height: 52px;
                     padding: 0 24px;
                 }
+                ${h} nav a {
+                    padding-top: 8px;
+                }
+                ${h} > div > div:last-child {
+                    gap: 22px;
+                }
+                ${h} span.contents > button:not([aria-label]) {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 0;
+                    font-size: 15px;
+                }
+                ${h} span.contents > button:not([aria-label])::before {
+                    content: "";
+                    width: 18px;
+                    height: 18px;
+                    background: currentColor;
+                    -webkit-mask: ${PERSON} center / contain no-repeat;
+                    mask: ${PERSON} center / contain no-repeat;
+                }
+            }
+            /* The phone menu (board 15): the mark, the pages set huge, Book and Sign in at the foot. */
+            ${m} > div:first-child {
+                flex-direction: row-reverse;
+                padding: 14px 20px 0;
+            }
+            ${m} > div:first-child > span {
+                display: none;
+            }
+            ${m} > div:first-child > a {
+                font: 900 30px/0.9 var(--site-font-heading);
+                font-stretch: 62%;
+                text-transform: uppercase;
+            }
+            ${m} [data-site-wordmark-tag] {
+                display: none;
+            }
+            ${m} [aria-label="Close menu"] {
+                border: 1.5px solid currentColor;
+                border-radius: 0;
+            }
+            ${m} > nav {
+                margin-top: 40px;
+                padding: 0 20px;
+                border-top: 0;
+            }
+            ${m} > nav a {
+                min-height: 0;
+                padding: 10px 0;
+                border-bottom: 2px solid hsl(var(--site-border));
+                font: 900 64px/0.84 var(--site-font-heading);
+                font-stretch: 62%;
+                letter-spacing: -0.005em;
+                text-transform: uppercase;
+            }
+            ${m} > nav a svg {
+                display: none;
+            }
+            ${m} [data-site-menu-visit] {
+                padding: 20px 20px 0;
+            }
+            ${m} > div:has(> a[href^="tel:"], > a[href$="/account"]) {
+                display: contents;
+            }
+            ${m} > div:has(> a[href$="/account"]) > a:not([href$="/account"]) {
+                margin: 0 20px;
+                align-self: flex-start;
+            }
+            ${m} > div.mt-auto {
+                padding: 32px 20px 0;
+            }
+            ${m}:not(:has(a[href$="/account"])) > div.mt-auto {
+                padding-bottom: 28px;
+            }
+            ${m} > div.mt-auto > a,
+            ${m} a[href$="/account"] {
+                height: 52px;
+                border: 2px solid var(--iw-lime);
+                border-radius: 0;
+                font: 800 15px/1 var(--site-font-body);
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+            }
+            /* Sign in, the board's second button, under Book. */
+            ${m} a[href$="/account"] {
+                order: 1;
+                justify-content: center;
+                margin: 10px 20px 28px;
+                border-color: currentColor;
+            }
+            ${m} a[href$="/account"] svg {
+                display: none;
+            }
+            ${m} a[href$="/account"] span {
+                text-decoration: none;
             }
             ${at} [data-site-footer] [data-site-footer-name] {
                 font-size: clamp(72px, 6.7vw, 96px);
@@ -201,6 +320,28 @@ const RULES = `
 .iw .iw-mono{width:56px;height:56px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--fgc);color:var(--bgc);font:900 28px/1 var(--site-font-heading);font-stretch:62%;text-transform:uppercase}
 .iw .iw-sk{background:color-mix(in srgb,var(--fgc) 10%,transparent)}
 
+/* The phone's bar (board 14): the next class beside Book. */
+.iw.iw-bar{position:fixed;display:flex;align-items:center;gap:12px;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:var(--iw-ink);color:var(--iw-chalk);border-top:2px solid var(--iw-chalk);font-size:17px}
+.iw-bar .iw-bar-next{flex:1;min-width:0}
+.iw-bar .iw-bar-next .lb{font-size:10px}
+.iw-bar .iw-bar-next p{font:700 14px/1.25 var(--site-font-body);margin-top:3px}
+.iw-bar .iw-btn{flex:none}
+.iw-bar .iw-btn:only-child{flex:1}
+
+/* The footer (board 14): the name huge, three lists, the copyright. */
+.iw.iw-foot{padding:80px 64px 48px;border-top:2px solid var(--iw-chalk);background:var(--iw-ink);color:var(--iw-chalk)}
+.iw-foot .iw-foot-grid{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:48px;max-width:1312px;margin:0 auto}
+.iw-foot .iw-foot-lead{display:flex;flex-direction:column;gap:12px}
+.iw-foot .iw-foot-lead .d{font-size:96px;display:flex;flex-direction:column;gap:12px}
+.iw-foot [data-site-wordmark-tag]{margin:0;font:700 12px/1.2 var(--site-font-body);font-stretch:normal;letter-spacing:.16em}
+.iw-foot .iw-foot-lead .mk{font-size:15px}
+.iw-foot ul{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:2px}
+.iw-foot ul.iw-foot-more{margin-top:2px}
+.iw-foot li a{display:inline-flex;align-items:center;min-height:36px;font-size:16px}
+.iw-foot h2.lb{margin:0;display:inline}
+.iw-foot .iw-foot-end{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;max-width:1312px;margin:40px auto 0;border-top:1px solid hsl(var(--site-border));padding-top:20px;font-size:13px}
+.iw-foot .iw-foot-owner{max-width:1312px;margin:8px auto 0;font-size:13px}
+
 /* Section heads: the big heading left, its line right. */
 .iw .iw-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:56px;gap:32px}
 .iw .iw-h2{font-size:116px}
@@ -222,7 +363,7 @@ const RULES = `
 .iw .iw-w{display:inline-block}
 .iw-strip{display:flex;overflow:hidden;white-space:nowrap;padding:22px 0;border-top:2px solid var(--iw-chalk);border-bottom:2px solid var(--iw-chalk);background:var(--iw-ink);color:var(--iw-chalk)}
 .iw-strip .d{font-size:44px}
-.iw-strip-run{justify-content:space-between;padding:0 64px;position:relative}
+.iw.iw-strip .iw-strip-run{justify-content:space-between;padding:0 64px;position:relative}
 ${stripRun("iw")}
 .iw-strip i{display:block;width:14px;height:14px;background:var(--iw-chalk)}
 
@@ -262,6 +403,7 @@ ${stripRun("iw")}
 .iw-tt .iw-what .mk{font-size:16px}
 .iw-tt .iw-coach{display:flex;gap:12px;align-items:center;font-size:16px;font-weight:600}
 .iw-tt .iw-face{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--fgc);color:var(--bgc);font:900 22px/1 var(--site-font-heading);font-stretch:62%;text-transform:uppercase}
+.iw-tt img.iw-face{filter:grayscale(1)}
 .iw-tt .iw-state{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .iw-tt .iw-places{font:700 15px/1.2 var(--site-font-body)}
 .iw-tt .iw-wait-line{font-size:14px;font-weight:500}
@@ -444,7 +586,11 @@ ${PHONE}{
 .iw-hero .iw-hero-go{flex-direction:column;align-items:stretch;gap:10px}
 .iw-hero .iw-hero-go .iw-btn{width:100%;min-height:52px;padding:0 24px;font-size:15px}
 .iw-hero .iw-next{display:none}
-.iw-hero .iw-next-phone{display:flex;min-height:44px;font:600 14px/1.3 var(--site-font-body);gap:8px;align-items:center;color:inherit;text-decoration:none}
+.iw-hero .iw-next-phone{display:flex;min-height:44px;margin:-13px 0;font:600 14px/1.3 var(--site-font-body);gap:8px;align-items:center;color:inherit;text-decoration:none}
+.iw.iw-foot{padding:56px 20px 120px}
+.iw-foot .iw-foot-grid{display:flex;flex-direction:column;gap:32px}
+.iw-foot .iw-foot-lead .d{font-size:72px}
+.iw-foot li a{min-height:44px;margin:-4px 0}
 .iw-strip{display:none}
 
 .iw-first .iw-grid{grid-template-columns:1fr;gap:24px}
@@ -490,11 +636,13 @@ ${PHONE}{
 .iw-tt .iw-desk-tag{display:none}
 .iw-tt .iw-phone-only-tag{display:contents}
 
+.iw-batches .iw-head{margin-bottom:28px}
 .iw-batches .iw-cards{grid-template-columns:1fr;gap:12px}
 .iw-batches .iw-bcard{padding:22px;gap:16px}
 .iw-batches .iw-btime{font-size:72px}
 .iw-batches h3{font-size:20px}
 
+.iw-plans .iw-head{margin-bottom:28px}
 .iw-plans .iw-pcards{grid-template-columns:1fr;gap:14px}
 .iw-plans .iw-pcard{padding:24px}
 .iw-plans .iw-pcard+.iw-pcard{border-left:2px solid var(--fgc)}
