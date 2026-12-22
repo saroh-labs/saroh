@@ -192,6 +192,8 @@ export function MakeBatchSheet({
             <Field
                 label="Description"
                 optional
+                // Fixed words and a count, none of the batch's own text.
+                data-ph-unmask=""
                 hint={`One or two lines under the batch's name on your site. ${d.description.trim().length}/${BATCH_DESCRIPTION_MAX}`}
             >
                 <Input
