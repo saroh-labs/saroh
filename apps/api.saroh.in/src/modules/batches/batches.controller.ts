@@ -21,6 +21,8 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { PublicTimetableService } from "../bookings/public-timetable";
 import { ModuleEnforcementGuard } from "../capabilities/module-enforcement.guard";
 import { RequireModule } from "../capabilities/require-module.decorator";
+import { AccountAreaGuard } from "../site-accounts/account-area";
+import { takeBookingChange } from "../site-accounts/booking-change-limit";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { CurrentCustomer } from "../site-accounts/customer-context.decorator";
 import { CustomerSessionGuard } from "../site-accounts/customer-session.guard";
@@ -193,7 +195,7 @@ export class PublicBatchesController {
 
 /** A signed-in member's batches on the site (FD-VG6-2A). */
 @Controller("public/site-accounts/batches")
-@UseGuards(CustomerSessionGuard)
+@UseGuards(AccountAreaGuard, CustomerSessionGuard)
 export class AccountBatchesController {
     constructor(private readonly member: MemberBatchesService) {}
 
@@ -207,30 +209,36 @@ export class AccountBatchesController {
 
     @Post(":id/join")
     @HttpCode(201)
-    join(
+    async join(
         @CurrentCustomer() customer: CustomerContext,
         @Param("id") id: string,
         @Body() dto: JoinBatchDto,
     ): Promise<JoinResult> {
+        // Each queues bookings and notices: counted per member (review L3).
+        await takeBookingChange(customer, `batch:${id}`);
         return this.member.join(customer, id, dto, false);
     }
 
     @Post(":id/waitlist")
     @HttpCode(201)
-    waitlist(
+    async waitlist(
         @CurrentCustomer() customer: CustomerContext,
         @Param("id") id: string,
         @Body() dto: JoinBatchDto,
     ): Promise<JoinResult> {
+        // Each queues bookings and notices: counted per member (review L3).
+        await takeBookingChange(customer, `batch:${id}`);
         return this.member.join(customer, id, dto, true);
     }
 
     @Post(":id/leave")
     @HttpCode(200)
-    leave(
+    async leave(
         @CurrentCustomer() customer: CustomerContext,
         @Param("id") id: string,
     ): Promise<{ keptUntil: string }> {
+        // Each queues bookings and notices: counted per member (review L3).
+        await takeBookingChange(customer, `batch:${id}`);
         return this.member.leave(customer, id);
     }
 

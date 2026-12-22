@@ -13,6 +13,7 @@ import {
 import { prisma } from "@saroh/database";
 
 import { SharedRateLimiter } from "../rate-limits/shared-window";
+import { AccountAreaGuard } from "../site-accounts/account-area";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { CurrentCustomer } from "../site-accounts/customer-context.decorator";
 import { CustomerSessionGuard } from "../site-accounts/customer-session.guard";
@@ -131,7 +132,7 @@ export class PublicCheckInController {
 
     /** Signed in: what a tap on Check in would do. Saves nothing. */
     @Get("site-accounts/check-in")
-    @UseGuards(CustomerSessionGuard)
+    @UseGuards(AccountAreaGuard, CustomerSessionGuard)
     @Header("Cache-Control", "no-store")
     async preview(
         @CurrentCustomer() customer: CustomerContext,
@@ -149,7 +150,7 @@ export class PublicCheckInController {
 
     /** Signed in: check in. One visit a day; a class in the window is marked Came. */
     @Post("site-accounts/check-in")
-    @UseGuards(CustomerSessionGuard)
+    @UseGuards(AccountAreaGuard, CustomerSessionGuard)
     @HttpCode(200)
     @Header("Cache-Control", "no-store")
     async checkIn(

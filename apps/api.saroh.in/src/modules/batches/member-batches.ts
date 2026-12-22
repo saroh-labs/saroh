@@ -380,7 +380,10 @@ export class MemberBatchesService {
             },
             include: { service: true, rules: { select: { dayOfWeek: true } } },
         });
-        if (!batch) throw new NotFoundException("That batch was not found");
+        // Appointments switched off: the site shows no batches, so none joins.
+        if (!batch || !(await appointmentsOpen(customer.organizationId))) {
+            throw new NotFoundException("That batch was not found");
+        }
         const rules = batchRules(
             await loadBatchRules(prisma, customer.organizationId),
             batch,
