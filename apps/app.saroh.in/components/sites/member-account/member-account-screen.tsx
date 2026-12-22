@@ -7,7 +7,7 @@ import { couldntLoad } from "@saroh/ui/lib/state-copy";
 import { cn } from "@saroh/ui/lib/utils";
 import { Segmented } from "@saroh/ui/segmented";
 import { showError, showUndo } from "@saroh/ui/toast";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
@@ -103,49 +103,55 @@ function MemberAccountBody({ view }: { view: MemberAccountView }) {
             ) : null}
             <Group n={1} title="Shown to members">
                 <div className="divide-y divide-border">
-                    {rowsFor(s).map((row) => (
-                        <SwitchRow
-                            key={row.key}
-                            checked={s[row.key]}
-                            disabled={ro}
-                            onChange={(on) => void change({ [row.key]: on })}
-                            size="default"
-                            className={cn(
-                                "min-h-[60px] justify-between py-3",
-                                // Pay sits under Invoices, as the board draws it.
-                                row.key === "payOnline" && "pl-5",
-                            )}
-                        >
-                            <span
-                                className="min-w-0 flex-1 text-base"
-                                data-ph-unmask=""
+                    {/* Bookings, always on, second, as the board orders it. */}
+                    {rowsFor(s).map((row, i) => (
+                        <Fragment key={row.key}>
+                            <SwitchRow
+                                checked={s[row.key]}
+                                disabled={ro}
+                                onChange={(on) =>
+                                    void change({ [row.key]: on })
+                                }
+                                size="default"
+                                className={cn(
+                                    "min-h-[60px] justify-between py-3",
+                                    // Pay sits under Invoices, as the board draws it.
+                                    row.key === "payOnline" && "pl-5",
+                                )}
                             >
-                                <span className="flex flex-wrap items-center gap-2">
-                                    <span className="font-medium">
-                                        {row.label}
+                                <span
+                                    className="min-w-0 flex-1 text-base"
+                                    data-ph-unmask=""
+                                >
+                                    <span className="flex flex-wrap items-center gap-2">
+                                        <span className="font-medium">
+                                            {row.label}
+                                        </span>
+                                        {/* Our pick is on (DEC-312). */}
+                                        {view.recommended[row.key] ? (
+                                            <Badge variant="neutral" size="sm">
+                                                Recommended
+                                            </Badge>
+                                        ) : null}
                                     </span>
-                                    {/* Our pick is on (DEC-312). */}
-                                    {view.recommended[row.key] ? (
-                                        <Badge variant="neutral" size="sm">
-                                            Recommended
-                                        </Badge>
-                                    ) : null}
+                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                        {row.note}
+                                        {row.key === "payOnline" &&
+                                        !view.paymentsConnected
+                                            ? " Not connected yet."
+                                            : ""}
+                                    </span>
                                 </span>
-                                <span className="mt-0.5 block text-xs text-muted-foreground">
-                                    {row.note}
-                                    {row.key === "payOnline" &&
-                                    !view.paymentsConnected
-                                        ? " Not connected yet."
-                                        : ""}
-                                </span>
-                            </span>
-                        </SwitchRow>
+                            </SwitchRow>
+                            {i === 0 ? (
+                                <FixedRow
+                                    label="Bookings, coming up and past"
+                                    note="Always shown: members need it to move or cancel."
+                                    tag="Always on"
+                                />
+                            ) : null}
+                        </Fragment>
                     ))}
-                    <FixedRow
-                        label="Bookings, coming up and past"
-                        note="Always shown: members need it to move or cancel."
-                        tag="Always on"
-                    />
                 </div>
             </Group>
             <Group n={2} title="Never shown">
