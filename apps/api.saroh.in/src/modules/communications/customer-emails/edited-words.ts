@@ -6,6 +6,7 @@ import { parseBusinessDocument, renderBlocks } from "@saroh/email-blocks";
 import { businessEmailBrand } from "../email-frame";
 import type { RenderedMessage } from "../transactional";
 import type { EditableMessage } from "./defaults";
+import { lockedProblem } from "./defaults";
 
 const logger = new Logger("CustomerEmails");
 /** Rows already logged as broken in this process: said once, not per send. */
@@ -57,6 +58,11 @@ export async function editedWords(
     });
     const doc = row ? readStoredDocument(row.id, row.published) : null;
     if (!doc) return null;
+    // The save rules again at send: a row published before a rule changed,
+    // or written by hand, never drops a locked link or carries a fill-in.
+    if (JSON.stringify(doc).includes("{{") || lockedProblem(message, doc)) {
+        return null;
+    }
     const framing = await businessEmailBrand(db, organizationId);
     const out = renderBlocks({ ...framing, doc, details });
     return out.subject ? { subject: out.subject, body: out.html } : null;

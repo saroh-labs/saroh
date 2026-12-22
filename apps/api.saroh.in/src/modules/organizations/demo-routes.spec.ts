@@ -102,6 +102,10 @@ const ASKS: Record<string, How> = {
         "product-reviews/public-product-reviews.service.ts",
     "POST public/sites/:siteId/products/:productId/watch":
         "stock/stock-watch.service.ts",
+    // Website chat (U12).
+    "POST public/sites/:siteId/chat": "messages/webchat/webchat.service.ts",
+    "POST public/sites/:siteId/chat/messages":
+        "messages/webchat/webchat.service.ts",
     "POST public/sites/:siteId/stock-watch/:token/stop": {
         exempt: "stops a watch; a demo stores none to stop",
     },

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { CustomerThread } from "./thread";
-import { emptyThreadText, messageFrom, replyNote } from "./thread";
+import {
+    CHANNELS_ONLY,
+    emptyThreadText,
+    messageFrom,
+    replyNote,
+    showsChannels,
+    threadWithChannels,
+} from "./thread";
 import { showsThread } from "./view";
 
 /**
@@ -113,5 +120,64 @@ describe("showsThread", () => {
         expect(showsThread("failed")).toBe(true);
         // Can't read messages, or the account area is still off.
         expect(showsThread(null)).toBe(false);
+    });
+});
+
+describe("whether the Messages tab shows with no site thread", () => {
+    const m = (key: string, readiness = "READY") => ({ key, readiness });
+
+    it("shows with Emails on alone: the emails sent to them", () => {
+        expect(showsChannels([m("EMAILS"), m("MESSAGES", "DISABLED")])).toBe(
+            true,
+        );
+    });
+
+    it("shows with Messages on", () => {
+        expect(showsChannels([m("MESSAGES")])).toBe(true);
+    });
+
+    it("hides with neither on, or modules unknown", () => {
+        expect(
+            showsChannels([
+                m("EMAILS", "DISABLED"),
+                m("MESSAGES", "DISABLED"),
+                m("COMMERCE"),
+            ]),
+        ).toBe(false);
+        expect(showsChannels(null)).toBe(false);
+    });
+
+    it("then lists, with nothing to reply to and its own empty words", () => {
+        expect(CHANNELS_ONLY).toMatchObject({
+            canReply: false,
+            channels: true,
+        });
+        expect(emptyThreadText(false, "Meera", true)).toBe(
+            "Nothing said with or sent to Meera yet.",
+        );
+    });
+});
+
+describe("the Messages tab's read with Messages or Emails on", () => {
+    const empty = {
+        messages: [],
+        earlier: false,
+        unread: 0,
+        signsIn: false,
+        canReply: false,
+    };
+
+    it("shows every channel with the site thread dark or empty", () => {
+        expect(threadWithChannels(null, true)).toEqual(CHANNELS_ONLY);
+        expect(threadWithChannels(empty, true)).toEqual({
+            ...empty,
+            channels: true,
+        });
+    });
+
+    it("keeps the site thread as it is with both off, and a failure failed", () => {
+        expect(threadWithChannels(null, false)).toBeNull();
+        expect(threadWithChannels(empty, false)).toBe(empty);
+        expect(threadWithChannels("failed", true)).toBe("failed");
     });
 });

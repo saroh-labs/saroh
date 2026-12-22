@@ -35,6 +35,10 @@ export interface RenderedEmail {
 const LINE = "#E4E1D8";
 const BODY = "#35322C";
 const MUTED = "#6C675A";
+/** Saroh's own frame (the EM boards): cream page, warm card line, body ink. */
+const SAROH_PAGE = "#F4F1EB";
+const SAROH_LINE = "#DAD7CD";
+const SAROH_BODY = "#4D4942";
 /** A fill-in the send job replaces (`{{secret_link}}`), kept as it is. */
 const SLOT = /^\{\{[a-z_]{1,40}\}\}$/;
 
@@ -63,7 +67,11 @@ function httpsOrNull(u: string | undefined): string | null {
 }
 
 function detailValue(input: RenderInput, key: string): string {
-    return input.details?.[key] ?? "";
+    // Own keys only: "constructor" or "toString" read through the prototype.
+    const details = input.details;
+    if (!details || !Object.prototype.hasOwnProperty.call(details, key))
+        return "";
+    return details[key] ?? "";
 }
 
 function runsText(runs: readonly Run[], input: RenderInput): string {
@@ -79,7 +87,12 @@ function runsHtml(
 ): string {
     return runs
         .map((r) => {
-            if ("detail" in r) return escapeHtml(detailValue(input, r.detail));
+            // A detail's own lines (a quoted message, a list) stay lines.
+            if ("detail" in r)
+                return escapeHtml(detailValue(input, r.detail)).replace(
+                    /\n/g,
+                    "<br>",
+                );
             let h = escapeHtml(r.text).replace(/\n/g, "<br>");
             if (r.bold) h = `<strong>${h}</strong>`;
             if (r.italic) h = `<em>${h}</em>`;
@@ -98,7 +111,16 @@ interface Ctx {
     radius: number;
 }
 
+/** A button whose link detail is empty (no link in this case): drawn as nothing. */
+function linkless(
+    b: Extract<EmailBlock, { type: "button" }>,
+    input: RenderInput,
+): boolean {
+    return "detail" in b.href && detailValue(input, b.href.detail) === "";
+}
+
 function button(b: Extract<EmailBlock, { type: "button" }>, c: Ctx): string {
+    if (linkless(b, c.input)) return "";
     const { colour, buttons } = c.input.look;
     const href = safeUrl(
         "detail" in b.href ? detailValue(c.input, b.href.detail) : b.href.url,
@@ -206,6 +228,8 @@ function blockHtml(b: EmailBlock, c: Ctx): string {
         case "code":
             return `<p style="margin:0 0 20px;padding:16px;background:#F7F6F3;border-radius:10px;text-align:center;font:700 30px/1.2 'SFMono-Regular',Menlo,Consolas,monospace;letter-spacing:.3em;color:${INK}">${escapeHtml(detailValue(c.input, b.detail))}</p>`;
         case "note":
+            if (b.paragraphs.every((p) => emptyParagraph(p, c.input)))
+                return "";
             return (
                 `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>` +
                 `<td style="background:${tint(c.input.look.colour, 0.92)};border-radius:10px;padding:16px 16px 0">${paragraphsHtml(b.paragraphs, c, 15)}</td></tr></table>`
@@ -262,6 +286,7 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .filter((t) => t.trim() !== "")
                 .join("\n\n");
         case "button": {
+            if (linkless(b, input)) return "";
             const href =
                 "detail" in b.href
                     ? detailValue(input, b.href.detail)
@@ -283,21 +308,24 @@ function blockText(b: EmailBlock, input: RenderInput): string {
                 .map((s) => `${s.label}: ${s.url}`)
                 .join("\n");
         case "trusted":
-            return stripTags(
-                b.html
-                    .replace(/<br\s*\/?>/gi, "\n")
-                    .replace(/<\/p>/gi, "\n\n")
-                    .replace(
-                        /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
-                        "$2 ($1)",
-                    ),
-            )
-                .replace(/&amp;/g, "&")
-                .replace(/&lt;/g, "<")
-                .replace(/&gt;/g, ">")
-                .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'")
-                .trim();
+            return (
+                stripTags(
+                    b.html
+                        .replace(/<br\s*\/?>/gi, "\n")
+                        .replace(/<\/p>/gi, "\n\n")
+                        .replace(
+                            /<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi,
+                            "$2 ($1)",
+                        ),
+                )
+                    .replace(/&lt;/g, "<")
+                    .replace(/&gt;/g, ">")
+                    .replace(/&quot;/g, '"')
+                    .replace(/&#39;/g, "'")
+                    // Last, so "&amp;lt;" reads "&lt;", not "<".
+                    .replace(/&amp;/g, "&")
+                    .trim()
+            );
         case "space":
             return "";
     }
@@ -317,11 +345,18 @@ function header(c: Ctx): string {
     const { brand, look } = c.input;
     const name = escapeHtml(brand.name);
     const size = look.logoSize;
-    const logo = safeUrl(brand.logoUrl);
+    // Only an https logo is drawn; any other (http, a slot) falls back to the
+    // initial tile, which then needs the name beside it.
+    const logo = safeUrl(brand.logoUrl)?.startsWith("https://")
+        ? safeUrl(brand.logoUrl)
+        : null;
     if (brand.kind === "saroh") {
-        return `<span style="font:700 22px/1 ${c.font};color:${INK};letter-spacing:-.01em">saroh<span style="color:#DA8C16">.</span></span>`;
+        // The EM boards' mark + wordmark, 90.5 x 28, sent inline by the API.
+        return brand.logoUrl && /^cid:[\w.-]+$/.test(brand.logoUrl)
+            ? `<img src="${escapeHtml(brand.logoUrl)}" alt="Saroh" width="91" height="28" style="display:block;width:91px;height:28px;border:0">`
+            : `<span style="font:600 20px/28px ${c.font};color:${INK}">Saroh</span>`;
     }
-    const mark = logo?.startsWith("https://")
+    const mark = logo
         ? `<img src="${escapeHtml(logo)}" alt="${name}" height="${size}" style="display:block;height:${size}px;width:auto;border:0">`
         : `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="${size}" height="${size}" align="center" style="background:${look.colour};border-radius:${Math.round(size / 4)}px;font:700 ${Math.round(size * 0.45)}px/${size}px ${c.font};color:${textOn(look.colour)}">${escapeHtml(brand.name.trim().charAt(0).toUpperCase())}</td></tr></table>`;
     return (
@@ -340,7 +375,28 @@ function footerParts(input: RenderInput): { signOff: string; lines: string[] } {
     return { signOff: look.footer.signOff || brand.name, lines };
 }
 
+/** Saroh's footer (EM boards): why it came, then "Saroh · Help · Privacy", then the address. */
+function sarohFooter(c: Ctx): string {
+    const { brand, reason } = c.input;
+    const p = (html: string) =>
+        `<p style="margin:0 0 8px;font:12.5px/19px ${c.font};color:${MUTED}">${html}</p>`;
+    const links = (brand.links ?? []).flatMap((l) => {
+        const url = httpsOrNull(l.url);
+        return url
+            ? [
+                  `<a href="${escapeHtml(url)}" style="color:${SAROH_BODY}">${escapeHtml(l.label)}</a>`,
+              ]
+            : [];
+    });
+    return [
+        reason ? p(escapeHtml(reason)) : "",
+        p([escapeHtml(brand.name), ...links].join(" · ")),
+        brand.address ? p(escapeHtml(brand.address)) : "",
+    ].join("");
+}
+
 function footer(c: Ctx): string {
+    if (c.input.brand.kind === "saroh") return sarohFooter(c);
     const { look, brand } = c.input;
     const { signOff, lines } = footerParts(c.input);
     const links: string[] = [];
@@ -414,35 +470,47 @@ export function renderBlocks(input: RenderInput): RenderedEmail {
 export function renderEmail(input: RenderInput): RenderedEmail {
     const { look, doc } = input;
     const c = ctxOf(input);
-    const bg =
-        look.background === "tint"
-            ? tint(look.colour, 0.94)
-            : BACKGROUND[look.background];
+    const saroh = input.brand.kind === "saroh";
+    const bg = saroh
+        ? SAROH_PAGE
+        : look.background === "tint"
+          ? tint(look.colour, 0.94)
+          : BACKGROUND[look.background];
+    const cardLine = saroh ? SAROH_LINE : LINE;
+    const cardPad = saroh ? "40px 40px 24px" : "32px 28px 16px";
     const subject = subjectOf(input);
     const preview = doc.preview ? runsText(doc.preview, input) : "";
     const body = doc.blocks.map((b) => blockHtml(b, c)).join("\n");
 
     const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(subject)}</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(subject)}</title><style>@media (max-width:480px){.ec{padding:24px 24px 8px!important}}</style></head>
 <body style="margin:0;padding:0;background:${bg}">
 ${preview ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preview)}</div>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
 <tr><td style="padding:4px 4px 20px">${header(c)}</td></tr>
-<tr><td style="background:#FFFFFF;border:1px solid ${LINE};border-radius:12px;padding:32px 28px 16px">
+<tr><td class="ec" style="background:#FFFFFF;border:1px solid ${cardLine};border-radius:12px;padding:${cardPad}">
 ${body}
 </td></tr>
-<tr><td style="padding:20px 4px 8px">${footer(c)}</td></tr>
+<tr><td style="padding:20px 4px ${saroh ? 24 : 8}px">${footer(c)}</td></tr>
 </table></td></tr></table>
 </body></html>`;
 
     const { signOff, lines } = footerParts(input);
     const site = safeUrl(input.brand.website);
-    const footerText = [
-        signOff,
-        ...lines,
-        ...(input.look.footer.showWebsite && site ? [site] : []),
-    ].join("\n");
+    const footerText = saroh
+        ? [
+              input.brand.name,
+              ...(input.brand.links ?? []).flatMap((l) =>
+                  httpsOrNull(l.url) ? [`${l.label}: ${l.url}`] : [],
+              ),
+              ...(input.brand.address ? [input.brand.address] : []),
+          ].join("\n")
+        : [
+              signOff,
+              ...lines,
+              ...(input.look.footer.showWebsite && site ? [site] : []),
+          ].join("\n");
     const text = [
         blocksText(input),
         footerText,

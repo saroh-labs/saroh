@@ -39,6 +39,8 @@ describe("alerts", () => {
             "social",
             // An AI app made a change (DEC-308).
             "ai",
+            // Messages' WhatsApp health (WA15).
+            "whatsapp",
         ]);
     });
 
@@ -53,7 +55,8 @@ describe("alerts", () => {
                     event === "enquiry" ||
                     event === "message" ||
                     event === "social" ||
-                    event === "ai",
+                    event === "ai" ||
+                    event === "whatsapp",
             );
             expect(defaultOn(event, "whatsapp")).toBe(false);
         }

@@ -42,6 +42,8 @@ const NOT_TENANT_OWNED: Record<string, string> = {
     FeatureFlag:
         "Platform-wide flag definitions; no organizationId column (per-org overrides live in FeatureFlagOverride, which has its own policy).",
     Plan: "The global plan catalogue, shared by every organization.",
+    WhatsAppRate:
+        "Meta's published WhatsApp rate card, by country and kind of message: the same for every business, loaded by a CLI; no organization.",
     PricingCatalogVersion:
         "A published pricing catalogue snapshot; global, offered to every organization.",
     PricingCatalogDraft:

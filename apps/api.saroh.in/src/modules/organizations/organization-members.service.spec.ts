@@ -37,6 +37,7 @@ jest.mock("@saroh/database", () => ({
             findFirst: jest.fn(async () => null),
         },
         organizationRole: { findUnique: jest.fn(), findMany: jest.fn() },
+        businessProfile: { findUnique: jest.fn() },
         // Someone on the diary given a login (#868).
         staffMember: {
             findFirst: jest.fn(),
@@ -327,6 +328,7 @@ describe("inviting", () => {
             expect.stringContaining("/join/"),
             "Northwind Supply",
             "GLOBAL",
+            expect.objectContaining({ role: "Reviewer" }),
         );
     });
 

@@ -66,7 +66,8 @@ import { commsProviderFactoryProvider } from "./providers/provider.factory";
         commsProviderFactoryProvider,
         OrganizationGuard,
     ],
-    exports: [CommunicationsService],
+    // CustomerEmailsService: Messages › Automatic messages lists the same rows.
+    exports: [CommunicationsService, CustomerEmailsService],
 })
 export class CommunicationsModule implements OnModuleInit {
     constructor(

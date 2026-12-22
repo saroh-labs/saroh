@@ -3964,3 +3964,26 @@ yearly offer price
 - **Amended 20 Dec (owner).** Ask AI's new house rules and draft tools ship with this batch; the DEC-220 quality read is done on development after deploy. A team invite can be drafted from Ask AI **and** from Claude and ChatGPT (owners and admins only, re-checked on Confirm). **Website edits from AI apps also wait for Confirm**: a section, page, image or settings change from Claude or ChatGPT is a draft card first, and only Confirm writes it to the site draft (publishing still goes through the publish review, DEC-215). The Home choices made in the build (a separate "turned down" email; older open orders under This week or Later) stand; Home's next design replaces them where it differs.
 - **Amended 21 Dec (owner: "have proper state management").** A draft's state is stored and every card draws from it, in Ask AI, in the AI apps' cards and in their text: waiting → saving (one Confirm takes it, atomically) → done or failed; also expired and refused (role, scope, changed since). Done keeps what the write did in its own words, with its counts and the values the person needs (a pay link to copy, whether an invitation's email went). Failed says why; Try again is offered only when nothing was written. A second Confirm answers the stored outcome and never runs again. A reload of an Ask AI conversation shows each card as it stands.
 - **Amended 22 Dec (owner).** A team invite drafted in Claude or ChatGPT is finished in the Saroh app: the AI's card links to Team, where the invite sheet opens filled in with the email and role and what the role can do; only Send invite there sends it. `confirm_change` never sends an AI app's invite.
+
+## DEC-306 Messages: a business's own WhatsApp in a shared inbox, its own module
+
+**Status: Accepted — 2026-12-17** · owner (17 Dec 2026, after the WhatsApp designs) · amends DEC-197 and DEC-174
+
+- Decision: **Messages** is a module (`MESSAGES`, no dependency, rollout flag `MODULE_MESSAGES` off by default). When on, "Messages" sits in Today right after Bookings (DEC-262). One menu item holds the inbox, broadcasts, templates, automatic messages, channels and settings. Not on `COMMUNICATIONS`: it needs CRM and Leads (the reasoning of DEC-303).
+- A business connects its own WhatsApp number now (amends DEC-197), through Meta's Embedded Signup, and WhatsApp customer notices no longer wait (amends DEC-174). Saroh's own number for codes is unchanged (DEC-213).
+- Broadcasts go on the standard Cloud API behind a `MarketingSender` port; moving to Meta's Marketing Messages API later swaps the adapter and nothing else.
+- Permissions reuse what exists: `message:read` reads, `message:write` replies, assigns and writes notes, `comms:manage` connects, makes templates, sends broadcasts and changes settings, `consent:read|write` for consent. No new action.
+- Nothing business-started goes on WhatsApp without the customer's yes (`Consent` WHATSAPP GRANTED). Meta's Stop on an offer turns off only `WHATSAPP_MARKETING`.
+- Someone who writes in is not made a customer: a conversation links to a customer only on an exact phone number or an exact verified email; otherwise it asks "Who is this?".
+- The channel table is `MessageChannel`: `MessagingChannel` is already the enum Saroh's own sends use. Channel tokens are sealed on the `MESSAGING_ENC_KEY` ring.
+- No plan limit: Meta bills the business for its messages, and Saroh adds nothing.
+- Not chosen: a menu item per channel; auto-creating customers from unknown numbers; building on the old `CommunicationProvider` WhatsApp row, which stays for the manual developer path.
+
+## DEC-309 Every customer email can be edited, and Saroh's own emails take the boards' look
+
+**Status: Accepted — 2026-12-20** · owner (20 Dec 2026) · amends DEC-303
+
+- Decision: every email a business sends its customers can be edited in Emails, not only the invoice family. Each one starts from Saroh's words as blocks (`customer-emails/defaults.ts`, `notice-defaults.ts`). A sentence that changes by case (who moved a booking, a refund's wording) is one detail the business can keep, move or delete but not reword inside, so an edited email still says the right thing in every case. A link is its words plus a button. A secret link (pay, stop, set up autopay, review) is a locked button that can't be removed or pointed elsewhere. Unpublished, today's words go out unchanged.
+- The site sign-in code keeps its rule: Saroh's fixed words while Saroh sends it, the business's own once its email service does.
+- Saroh's own emails (codes, invites, billing, notices) are drawn from the Branded emails boards EM1 to EM4: the mark sent inline, the code box, ink buttons, a details table where the board has one, and a footer saying why it came, Saroh · Help · Privacy, and "Saroh by Virashi Softwares LLP" with its registered office.
+- Not chosen: keeping most emails look-only until each kind was designed one by one.

@@ -106,6 +106,8 @@ describe("reading your alerts", () => {
             "enquiry",
             "message",
             "ai",
+            // Who manages messaging, with Messages on (WA15).
+            "whatsapp",
         ]);
         expect(view.alerts.find((a) => a.key === "request")?.channels).toEqual({
             bell: true,
@@ -191,6 +193,7 @@ describe("reading your alerts", () => {
             "enquiry",
             "message",
             "ai",
+            "whatsapp",
         ]);
         // Payments off: no Payment failed row and no Members row.
         modules(["PAYMENTS"]);
@@ -215,6 +218,7 @@ describe("reading your alerts", () => {
             // Every flag reads on here, MODULE_SOCIAL with them.
             "social",
             "ai",
+            "whatsapp",
         ]);
         // Email on by default: the site changed, or didn't, unwatched.
         expect(view.alerts.find((a) => a.key === "site")?.channels).toEqual({

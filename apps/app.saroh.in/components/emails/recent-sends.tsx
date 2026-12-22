@@ -38,7 +38,7 @@ export function RecentSends({
     const note = noSendsNote(switchedOff, connected);
     return (
         <section aria-labelledby={id} className="flex flex-col gap-2">
-            <h3 id={id} data-ph-unmask="" className="label">
+            <h3 id={id} data-ph-unmask="" className="text-[15px] font-semibold">
                 Recent sends
             </h3>
             {note ? (
@@ -46,7 +46,8 @@ export function RecentSends({
                     {note}
                 </p>
             ) : null}
-            <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            {/* The card only once there are sends: an empty read is one line, no box (product states). */}
+            <div className="divide-y divide-border overflow-hidden rounded-xl has-[li]:border has-[li]:border-border has-[li]:bg-card">
                 {cursors.map((cursor, i) => (
                     <SendsPage
                         key={cursor ?? "first"}
@@ -101,8 +102,7 @@ function SendsPage({
         return (
             <EmptyState
                 size="inline"
-                className="rounded-none border-0"
-                title="Nothing sent in the last 90 days"
+                title="No sends in the last 90 days"
                 description="Each time this email goes to a customer, it shows here."
             />
         );

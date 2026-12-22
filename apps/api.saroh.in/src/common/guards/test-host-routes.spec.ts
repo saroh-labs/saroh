@@ -94,6 +94,9 @@ const REFUSED = [
     // stopping one changes it.
     "POST public/sites/:siteId/products/:productId/watch",
     "POST public/sites/:siteId/stock-watch/:token/stop",
+    // Website chat (U12): a chat stores a visitor's words for the team.
+    "POST public/sites/:siteId/chat",
+    "POST public/sites/:siteId/chat/messages",
     "POST public/invoices/:token/payment-intent",
     "POST public/invoices/:token/autopay",
     // A Saroh bill's pay link (billing map U8): an order, and its capture.

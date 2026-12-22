@@ -352,6 +352,17 @@ const envSchema = z.object({
     // are kept in memory. Refused at boot under NODE_ENV=production, and
     // honoured only in a test run (`social/meta/provider.ts`).
     SOCIAL_FAKE: z.enum(["1"]).optional(),
+    // Messages (DEC-306): the WhatsApp Embedded Signup configuration's id
+    // (Facebook Login for Business). Read when connecting; missing → 503.
+    META_ES_CONFIG_ID: z.string().optional(),
+    // `1`: a business's WhatsApp may be connected by pasting its ids and a
+    // token (the owner's test account before Meta's App Review). Local and
+    // the development instance only (refused below otherwise).
+    MESSAGES_MANUAL_CONNECT: z.enum(["1"]).optional(),
+    // TEST ONLY. `1`: Messages talks to an in-memory WhatsApp Graph
+    // (`messages/meta/fake-wa-graph.ts`). Refused at boot under
+    // NODE_ENV=production, and honoured only in a test run.
+    MESSAGES_FAKE: z.enum(["1"]).optional(),
     // A 32-byte AES-256-GCM key (base64 or 64-hex) sealing a queued
     // WhatsApp send's number and words until the provider accepts it (a
     // retry). Its own key, never the payments one. Development and test
@@ -691,6 +702,7 @@ const TEST_ONLY = [
     "SAROH_TOKENS_FAKE",
     "AI_PROVIDER_FAKE",
     "SOCIAL_FAKE",
+    "MESSAGES_FAKE",
     "GOOGLE_CALENDAR_FAKE",
     "GOOGLE_CALENDAR_LOCAL_REDIRECT",
     "COMMS_KEYS_FAKE",
@@ -769,6 +781,20 @@ const checkedSchema = envSchema.superRefine((value, ctx) => {
         });
     }
     if (value.NODE_ENV !== "production") return;
+    // A pasted token and ids in place of Embedded Signup: the development
+    // instance (saroh.io) may take it to try WhatsApp before Meta's App
+    // Review (owner, 20 Dec 2026); production never.
+    if (
+        value.MESSAGES_MANUAL_CONNECT &&
+        value.SITE_DEPLOY_ENVIRONMENT !== "development"
+    ) {
+        ctx.addIssue({
+            code: "custom",
+            path: ["MESSAGES_MANUAL_CONNECT"],
+            message:
+                "development instance only: set only with SITE_DEPLOY_ENVIRONMENT=development",
+        });
+    }
     for (const key of TEST_ONLY) {
         if (value[key]) {
             ctx.addIssue({

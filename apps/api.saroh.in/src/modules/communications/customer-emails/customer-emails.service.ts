@@ -44,7 +44,6 @@ import {
 import { readStoredDocument } from "./edited-words";
 import type { EmailRowDef, MessageKey } from "./kinds";
 import { asConnected, EMAIL_GROUPS } from "./kinds";
-import { lookOnlyPreview } from "./look-only-preview";
 import { emailReason } from "./reasons";
 import {
     lastSentByTemplate,
@@ -218,26 +217,13 @@ export class CustomerEmailsService {
     async detail(ctx: OrganizationContext, key: string) {
         authorize(ctx, "message:read");
         const row = await this.visibleRow(ctx, key);
-        const [business, profile] = await Promise.all([
-            prisma.organization.findUnique({
-                where: { id: ctx.organizationId },
-                select: { name: true },
-            }),
-            prisma.businessProfile.findUnique({
-                where: { organizationId: ctx.organizationId },
-                select: { timezone: true },
-            }),
-        ]);
-        const sample = {
-            business:
-                business?.name.trim().replace(/^$/, "Your business") ??
-                "Your business",
-            currency: sampleCurrency(ctx),
-            timeZone:
-                profile?.timezone ??
-                editionProfile(ctx.edition ?? "INDIA").defaultZone,
-            now: new Date(),
-        };
+        const business = await prisma.organization.findUnique({
+            where: { id: ctx.organizationId },
+            select: { name: true },
+        });
+        const businessName =
+            business?.name.trim().replace(/^$/, "Your business") ??
+            "Your business";
         // A switchable email: how many customers stopped it (DEC-305).
         const stopped = row.switch
             ? await prisma.emailStop.count({
@@ -269,20 +255,12 @@ export class CustomerEmailsService {
                     key: m.key,
                     label: m.label,
                     editable: m.editable,
-                    details: isEditableMessage(m.key)
-                        ? detailsWithSamples(
-                              m.key,
-                              sampleCurrency(ctx),
-                              business?.name,
-                          )
-                        : m.details,
-                    default: isEditableMessage(m.key)
-                        ? defaultDocument(m.key)
-                        : null,
-                    // No document: today's words, sampled, to draw it.
-                    preview: isEditableMessage(m.key)
-                        ? null
-                        : lookOnlyPreview(m.key, sample),
+                    details: detailsWithSamples(
+                        m.key,
+                        sampleCurrency(ctx),
+                        business?.name,
+                    ),
+                    default: defaultDocument(m.key),
                     // Look-only (a sign-in code Saroh sends): what goes is
                     // Saroh's, whatever was saved while connected.
                     draft:
@@ -295,7 +273,7 @@ export class CustomerEmailsService {
                             : null,
                     revision: s?.revision ?? 0,
                     // The footer line the send frames it with (design R1).
-                    reason: emailReason(m.key, sample.business),
+                    reason: emailReason(m.key, businessName),
                 };
             }),
             stopped,
@@ -808,6 +786,19 @@ export class CustomerEmailsService {
         }
         const problem = lockedProblem(message, doc);
         if (problem) throw new BadRequestException(problem);
+        // Only the details this email offers: any other key is nothing it
+        // could ever fill.
+        const offered = new Set(
+            detailsWithSamples(message, "INR").map((d) => d.key),
+        );
+        const unknown = [
+            ...JSON.stringify(doc).matchAll(/"detail":"([^"]+)"/g),
+        ].find((m) => !offered.has(m[1]));
+        if (unknown) {
+            throw new BadRequestException(
+                "This email uses a detail it doesn't have. Remove it and add one from the list.",
+            );
+        }
         return doc;
     }
 

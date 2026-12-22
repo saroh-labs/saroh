@@ -42,6 +42,8 @@ export function useFlowState({
     const [note, setNote] = useState("");
     // A phone to reach them on (UX-049), optional; theirs if signed in.
     const [phoneNo, setPhoneNo] = useState(() => accountPhone(signedIn));
+    // "Send me updates on WhatsApp" (DEC-306): unticked until they tick it.
+    const [whatsappOptIn, setWhatsappOptIn] = useState(false);
     // Signing in draws the page again, and that draw can be the first to say
     // who it is. Only when the server names someone new: "Not you?" and a
     // refused session aren't undone by a draw still carrying the old prop.
@@ -100,6 +102,8 @@ export function useFlowState({
         setNote,
         phoneNo,
         setPhoneNo,
+        whatsappOptIn,
+        setWhatsappOptIn,
         touched,
         setTouched,
         payChoice,

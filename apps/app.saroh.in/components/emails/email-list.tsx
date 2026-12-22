@@ -38,7 +38,7 @@ import { useEmailSwitch } from "./use-email-switch";
 
 /** Desk columns: Email, Goes when, On, Wording, Last sent, Last edited, ⋯. */
 const COLS =
-    "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.8fr)_84px_72px_minmax(0,0.9fr)_minmax(0,1fr)_36px] items-center gap-3";
+    "grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_76px_64px_minmax(0,0.8fr)_minmax(0,0.9fr)_36px] items-center gap-3";
 
 /**
  * Emails › Emails to customers (list E, DEC-303): every email the
@@ -226,9 +226,12 @@ export function EmailListView({ list }: { list: List }) {
                                 aria-expanded={open}
                                 aria-controls={id}
                                 onClick={() => toggle(group.label)}
-                                className="flex h-auto w-full justify-between rounded-none bg-muted px-4 py-3 text-left"
+                                className={cn(
+                                    "flex h-auto w-full justify-between rounded-none bg-card px-[14px] py-2.5 text-left text-sm hover:bg-muted",
+                                    open && "border-b border-border",
+                                )}
                             >
-                                <span className="flex items-center gap-2 font-semibold">
+                                <span className="flex items-center gap-2 text-sm font-semibold">
                                     {group.label}
                                     <span className="text-xs font-normal tabular-nums text-muted-foreground">
                                         {group.rows.length}
@@ -257,7 +260,7 @@ export function EmailListView({ list }: { list: List }) {
                                                               )
                                                             : `/emails/${encodeURIComponent(row.key)}`
                                                     }
-                                                    className="rounded-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className="rounded-sm text-sm font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                                 >
                                                     {row.label}
                                                 </IntentLink>
@@ -278,7 +281,7 @@ export function EmailListView({ list }: { list: List }) {
                                                     />
                                                 ) : null}
                                             </div>
-                                            <span className="text-sm">
+                                            <span className="text-[13.5px] leading-snug">
                                                 {row.goesWhen}
                                             </span>
                                             <span>{control(row, "sm")}</span>

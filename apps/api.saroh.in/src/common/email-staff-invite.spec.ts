@@ -98,7 +98,9 @@ describe("sendStaffInviteEmail", () => {
         expect(sent.to).toBe("asha@mail.saroh.dev");
         expect(sent.subject).toBe("You're invited to join Saroh's team");
         expect(sent.html).toContain("Asha &lt;b&gt;Rao&lt;/b&gt;");
-        expect(sent.html).toContain("Sam &amp; Co has invited you");
+        expect(
+            sent.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "),
+        ).toContain("Sam &amp; Co has invited you");
         expect(sent.html).toContain("for 7 days");
         expect(sent.html).not.toContain("<b>Rao</b>");
     });

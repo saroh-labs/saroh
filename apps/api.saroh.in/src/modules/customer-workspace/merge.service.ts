@@ -649,7 +649,11 @@ async function countMoves(
             tx.customerThreadMessage.count({
                 where: { thread: { contactId: from } },
             }),
-        ]).then(([emails, thread]) => emails + thread),
+            // And their WhatsApp and other channels' messages (DEC-306).
+            tx.conversationMessage.count({
+                where: { conversation: { contactId: from } },
+            }),
+        ]).then(([emails, thread, chats]) => emails + thread + chats),
         tx.lead.count({ where: { contactId: from } }),
         tx.submission.count({ where: { contactId: from } }),
         tx.customerIdentityLink.count({
@@ -692,6 +696,16 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
     await tx.customerSubscription.updateMany(move);
     await tx.courseEnrollment.updateMany(move);
     await tx.contactNote.updateMany(move);
+    // Messages (DEC-306): their conversations follow them; a broadcast both
+    // were in keeps the survivor's place, the other's stays on the tombstone.
+    await tx.conversation.updateMany(move);
+    await tx.broadcastRecipient.updateMany({
+        where: {
+            contactId: from,
+            broadcast: { recipients: { none: { contactId: to } } },
+        },
+        data: { contactId: to },
+    });
     // "Ask to remove my data" follows the person (DEC-172).
     await tx.customerDataRequest.updateMany({
         where: {

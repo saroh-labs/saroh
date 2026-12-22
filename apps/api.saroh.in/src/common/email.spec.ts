@@ -19,24 +19,29 @@ describe("verificationOtpEmail: the sign-in code", () => {
     it("has one subject, and the heading is the subject", () => {
         expect(SIGN_IN_CODE_SUBJECT).toBe("Your Saroh sign-in code");
         expect(mail.subject).toBe("Your Saroh sign-in code");
-        expect(mail.html).toContain("<h2>Your Saroh sign-in code</h2>");
+        expect(mail.html).toMatch(/<h1 [^>]*>Your Saroh sign-in code<\/h1>/);
     });
 
     it("names the screen, carries the code and says how long it lasts", () => {
-        expect(mail.html).toContain("Check your email");
+        expect(mail.html).toMatch(/<b [^>]*>Check your email<\/b>/);
         expect(mail.html).toContain("039147");
-        expect(mail.html).toContain("This code expires in 10 minutes.");
+        expect(mail.html).toContain(
+            "The code expires in 10 minutes and works once.",
+        );
+        expect(mail.reason).toContain(
+            "someone asked to sign in to Saroh with this address",
+        );
     });
 
     it("says the same code makes an account, without saying whether one exists", () => {
         expect(mail.html).toContain(
-            "New to Saroh? The same code creates your account.",
+            ". New to Saroh? The same code creates your account.",
         );
         expect(mail.html).not.toMatch(/already have|welcome back/i);
     });
 
     it("has no long dash and no semicolon in what a person reads", () => {
-        const text = mail.html.replace(/<[^>]+>/g, " ");
+        const text = `${mail.html} ${mail.reason}`.replace(/<[^>]+>/g, " ");
         expect(text).not.toMatch(/[—;]/);
     });
 

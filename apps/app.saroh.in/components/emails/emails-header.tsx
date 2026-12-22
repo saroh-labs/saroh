@@ -74,28 +74,38 @@ export function EmailsHeader() {
         <div className="flex flex-col">
             <PageHeader
                 title="Emails"
-                holdsData="description"
-                description={
-                    from ? (
-                        [
-                            "From",
-                            from.fromName,
-                            from.fromAddress && `· ${from.fromAddress}`,
-                        ]
-                            .filter(Boolean)
-                            .join(" ")
-                    ) : sender.isPending ? (
-                        <Skeleton aria-hidden className="h-4 w-56" />
-                    ) : undefined
-                }
+                className="max-[759px]:mb-4"
+                // EMV-E: who they're from and whether they go, on the title's
+                // line at the desk; a phone keeps the status alone.
                 badge={
-                    connected ? (
-                        <Badge variant="success">
-                            {data.provider.key
-                                ? `Sending through ${commsProviderName(data.provider.key)}`
-                                : "Sending through your email service"}
-                        </Badge>
-                    ) : undefined
+                    <>
+                        {from ? (
+                            <span
+                                data-ph-mask=""
+                                className="text-[13.5px] text-muted-foreground max-[759px]:hidden"
+                            >
+                                {[
+                                    "From",
+                                    from.fromName,
+                                    from.fromAddress && `· ${from.fromAddress}`,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                            </span>
+                        ) : sender.isPending ? (
+                            <Skeleton
+                                aria-hidden
+                                className="h-4 w-56 max-[759px]:hidden"
+                            />
+                        ) : null}
+                        {connected ? (
+                            <Badge variant="success" dot>
+                                {data.provider.key
+                                    ? `Sending through ${commsProviderName(data.provider.key)}`
+                                    : "Sending through your email service"}
+                            </Badge>
+                        ) : null}
+                    </>
                 }
                 actions={
                     key ? (
@@ -104,6 +114,7 @@ export function EmailsHeader() {
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    className="max-[759px]:hidden"
                                     aria-busy={
                                         actions.busy === `test:${key}` ||
                                         undefined
@@ -123,7 +134,11 @@ export function EmailsHeader() {
                                     }
                                 />
                             ) : null}
-                            <Button asChild variant="outline">
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="max-[759px]:hidden"
+                            >
                                 <IntentLink href={editorHref(key)}>
                                     <Pencil aria-hidden />
                                     Open editor

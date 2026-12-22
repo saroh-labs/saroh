@@ -22,10 +22,12 @@ import {
     TestReleaseProvider,
 } from "@saroh/site-blocks";
 
+import { SiteChat } from "@/components/site-chat";
 import { SiteTrackers } from "@/components/site-trackers";
 import { SiteViewBeacon } from "@/components/site-view-beacon";
 import { TestReleaseBar } from "@/components/test-release-bar";
 import { TestReleaseGate } from "@/components/test-release-gate";
+import { env } from "@/env";
 import { accountAreaOn } from "@/lib/account-area";
 import { publicApiUrl } from "@/lib/api-url";
 import { getBookingPage } from "@/lib/booking-page";
@@ -617,6 +619,15 @@ export default async function SiteLayout({
                     >
                         {children}
                     </SiteChromeFrame>
+                    {/* Website chat (WA13): live hosts only, never a test
+                release; draws nothing unless the business has it on. Off
+                with SITE_CHAT: no request for it on any page. */}
+                    {env.SITE_CHAT === "on" &&
+                    siteId &&
+                    test.mode !== "test" &&
+                    !resolved.release ? (
+                        <SiteChat siteId={siteId} apiUrl={publicApiUrl()} />
+                    ) : null}
                     {accountAreaOn() ? (
                         <NameAsk
                             businessName={snapshot.site.name}

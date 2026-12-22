@@ -14,6 +14,7 @@ import {
 import { AllowOnTestRelease } from "../../common/decorators/allow-on-test-release.decorator";
 import { ClientAddress } from "../../common/decorators/client-address.decorator";
 import { PublicSiteOnlineGuard } from "../../common/guards/public-site-online.guard";
+import { recordWhatsappOptIn } from "../messages/opt-in-consent";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { CurrentCustomer } from "../site-accounts/customer-context.decorator";
 import { CustomerSessionGuard } from "../site-accounts/customer-session.guard";
@@ -90,13 +91,22 @@ export class PublicCheckoutController {
     @UseGuards(CustomerSessionGuard)
     @HttpCode(HttpStatus.CREATED)
     @Header("Cache-Control", "no-store")
-    start(
+    async start(
         @Param("siteId") siteId: string,
         @CurrentCustomer() customer: CustomerContext,
         @RelayContext() relay: SiteRelay,
         @Body() dto: CheckoutStartDto,
     ): Promise<CheckoutStarted> {
-        return this.checkout.start(siteId, customer, relay.clientHash, dto);
+        const started = await this.checkout.start(
+            siteId,
+            customer,
+            relay.clientHash,
+            dto,
+        );
+        if (dto.whatsappOptIn) {
+            await recordWhatsappOptIn(customer, "site:checkout");
+        }
+        return started;
     }
 
     @Get(":siteId/checkout/orders/:orderId")

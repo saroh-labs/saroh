@@ -37,14 +37,12 @@ describe("the email kinds", () => {
         expect(new Set(keys).size).toBe(keys.length);
     });
 
-    it("lets only the invoice family and the sign-in code be edited, each with its details", () => {
+    it("lets every message be edited, each with its details", () => {
         for (const r of rows) {
             for (const m of r.messages) {
-                const editable = (
-                    EDITABLE_MESSAGES as readonly string[]
-                ).includes(m.key);
-                expect(m.editable).toBe(editable);
-                expect(m.details.length > 0).toBe(editable);
+                expect(EDITABLE_MESSAGES).toContain(m.key);
+                expect(m.editable).toBe(true);
+                expect(m.details.length).toBeGreaterThan(0);
             }
         }
         expect(emailRow("INVOICE")?.messages.map((m) => m.key)).toEqual(

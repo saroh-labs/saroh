@@ -68,6 +68,7 @@ import { StaffModule } from "./modules/staff/staff.module";
 import { StockModule } from "./modules/stock/stock.module";
 // "Tell me when it's back" (DEC-174 U23).
 import { AccountPhoneModule } from "./modules/account-phone/account-phone.module";
+import { MessagesModule } from "./modules/messages/messages.module";
 import { MessagingModule } from "./modules/messaging/messaging.module";
 import { StockWatchModule } from "./modules/stock/stock-watch.module";
 import { StoresModule } from "./modules/stores/stores.module";
@@ -132,6 +133,7 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module";
         StockModule,
         StockWatchModule,
         MessagingModule,
+        MessagesModule,
         CategoriesModule,
         CollectionsModule,
         CatalogueModule,

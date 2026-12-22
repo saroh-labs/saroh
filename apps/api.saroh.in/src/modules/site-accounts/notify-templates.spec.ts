@@ -491,9 +491,9 @@ describe("a lapsed hold (#1137)", () => {
         booking: booking(over),
     });
 
-    it("says the hold lapsed because it wasn't paid, in the business's zone", () => {
+    it("says the booking was released because it wasn't paid, in the business's zone", () => {
         expect(noticeSentence(lapsed())).toBe(
-            "Your hold on Check-up, Tue 6 Oct at 11:00 am has lapsed because it wasn't paid.",
+            "We released your Check-up on Tue 6 Oct at 11:00 am because it wasn't paid in time.",
         );
     });
 
@@ -501,7 +501,7 @@ describe("a lapsed hold (#1137)", () => {
         const mail = renderNotice(
             lapsed({ link: "https://rye.saroh.app/book?service=s_1" }),
         );
-        expect(mail.subject).toBe("Your hold with Kavi Dental has lapsed");
+        expect(mail.subject).toBe("Your booking with Kavi Dental was released");
         expect(mail.body).toContain("Hi Asha,");
         expect(mail.body).toContain("Book again:");
         expect(mail.body).toContain(

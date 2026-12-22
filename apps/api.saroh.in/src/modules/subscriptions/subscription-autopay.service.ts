@@ -15,7 +15,12 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { dayWords, moneyWords } from "../../common/words-format";
 import type { TransactionalRecipient } from "../communications/communications.service";
 import { CommunicationsService } from "../communications/communications.service";
+import {
+    autopayCancelledDetails,
+    autopaySetupDetails,
+} from "../communications/customer-emails/defaults";
 import { noticeOn } from "../communications/notice-settings";
+import type { AutopayLinkMailVars } from "../communications/transactional";
 import {
     autopayCancelledSentence,
     renderAutopayCancelled,
@@ -290,7 +295,7 @@ export class SubscriptionAutopayService {
                         organizationId,
                         {
                             template: "AUTOPAY_SET_UP_LINK",
-                            rendered: renderAutopaySetupLink({
+                            ...autopaySetupWords({
                                 business: await businessName(organizationId),
                                 firstName: firstNameOf(sub.contact.firstName),
                                 plan: sub.plan.name,
@@ -479,6 +484,7 @@ export class SubscriptionAutopayService {
                         {
                             template: "AUTOPAY_CANCELLED",
                             rendered: renderAutopayCancelled(vars),
+                            details: autopayCancelledDetails(vars),
                             recipient: await recipientOf(
                                 tx,
                                 organizationId,
@@ -843,4 +849,12 @@ export interface AutopayCancelTold {
     suppressed: boolean;
     /** Posted in their account thread on the business's site. */
     account: boolean;
+}
+
+/** The set-up email's words, and its details for the business's own words. */
+function autopaySetupWords(vars: AutopayLinkMailVars) {
+    return {
+        rendered: renderAutopaySetupLink(vars),
+        details: autopaySetupDetails(vars),
+    };
 }

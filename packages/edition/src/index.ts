@@ -103,6 +103,8 @@ export interface EditionProfile {
      * edition spans many. A business's stored zone always wins.
      */
     defaultZone: string;
+    /** The Privacy page on the edition's own site (saroh.tech keeps its legal pages under /legal). */
+    privacyPath: "/privacy" | "/legal/privacy";
     /** Whether a share caption offers Hinglish (Hindi in Latin letters) beside English, for customers who write that way. */
     hinglishCaptions: boolean;
     /**
@@ -141,6 +143,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
             codes: "codes@saroh.in",
         },
         defaultZone: "Asia/Kolkata",
+        privacyPath: "/privacy",
         hinglishCaptions: true,
         siteDeploy: { app: "web", productionOnly: false },
     },
@@ -171,6 +174,7 @@ export const EDITION_PROFILES: Record<Edition, EditionProfile> = {
             codes: "codes@saroh.tech",
         },
         defaultZone: "UTC",
+        privacyPath: "/legal/privacy",
         hinglishCaptions: false,
         siteDeploy: { app: "tech", productionOnly: true },
     },

@@ -8,11 +8,14 @@ import {
 import { HOW_TO_PAY_SLOT, SECRET_LINK_SLOT } from "../transactional";
 import type { EditableMessage } from "./defaults";
 import {
+    autopayCancelledDetails,
+    autopaySetupDetails,
     defaultDocument,
     EDITABLE_MESSAGES,
     invoiceDetails,
     lockedProblem,
     receiptDetails,
+    reviewDetails,
     sampleDetails,
 } from "./defaults";
 
@@ -152,5 +155,70 @@ describe("the invoice defaults", () => {
                 ),
             }),
         ).not.toBeNull();
+    });
+});
+
+describe("the autopay and review defaults", () => {
+    const autopay = {
+        business: "Prana Yoga Studio",
+        firstName: "Meera",
+        plan: "Monthly membership",
+    };
+
+    it("says what today's set-up email says, with the link slot on a locked button", () => {
+        const out = render(
+            "AUTOPAY_SET_UP_LINK",
+            autopaySetupDetails({
+                ...autopay,
+                method: "UPI",
+                limit: "₹3,800.00",
+                check: "₹1.00",
+                expiresOn: "6 Oct 2026",
+            }),
+        );
+        expect(out.subject).toBe(
+            "Turn on autopay for Monthly membership with Prana Yoga Studio",
+        );
+        expect(out.html).toContain("up to ₹3,800.00 a time");
+        expect(out.html).toContain("needs a ₹1.00 check");
+        expect(out.html).toContain(`href="${SECRET_LINK_SLOT}"`);
+        expect(out.html).toContain("The link works until 6 Oct 2026.");
+        const noCheck = render(
+            "AUTOPAY_SET_UP_LINK",
+            autopaySetupDetails({
+                ...autopay,
+                method: "UPI",
+                limit: "₹3,800.00",
+                check: null,
+                expiresOn: "6 Oct 2026",
+            }),
+        );
+        expect(noCheck.html).not.toContain("check");
+    });
+
+    it("says how the next renewal is paid once autopay is off", () => {
+        const sent = render(
+            "AUTOPAY_CANCELLED",
+            autopayCancelledDetails({ ...autopay, invoiceSent: true }),
+        );
+        expect(sent.subject).toBe("Autopay for Monthly membership is off");
+        expect(sent.html).toContain(
+            "will email you an invoice with a link to pay",
+        );
+        const told = render(
+            "AUTOPAY_CANCELLED",
+            autopayCancelledDetails({ ...autopay, invoiceSent: false }),
+        );
+        expect(told.html).toContain("will tell you how to pay");
+    });
+
+    it("asks for a review with the link slot", () => {
+        const out = render(
+            "REVIEW_INVITATION",
+            reviewDetails({ store: "Prana Yoga Studio", days: 30 }),
+        );
+        expect(out.subject).toBe("How was your order from Prana Yoga Studio?");
+        expect(out.html).toContain("The link works for 30 days.");
+        expect(out.html).toContain(`href="${SECRET_LINK_SLOT}"`);
     });
 });

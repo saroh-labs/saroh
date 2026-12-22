@@ -41,6 +41,10 @@ export const ALERT_EVENTS = [
     // An AI app (Claude, ChatGPT) made a change (DEC-308): the first of
     // the day by each connection, to the owners and whoever connected it.
     "ai",
+    // Messages (WA15, DEC-306): WhatsApp paused a template, lowered the
+    // number's quality or limit, wants a payment method, or the Business
+    // app wasn't opened for 14 days.
+    "whatsapp",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
 
@@ -86,7 +90,9 @@ export function defaultOn(event: AlertEvent, channel: AlertChannel): boolean {
             // Posts are waiting on someone: told once, by email too.
             event === "social" ||
             // A change made through an AI app: told by email too (DEC-308).
-            event === "ai"
+            event === "ai" ||
+            // Templates and broadcasts stop until someone acts.
+            event === "whatsapp"
         );
     }
     return false;
@@ -119,6 +125,8 @@ export const ALERT_READS: Record<AlertEvent, readonly OrgAction[]> = {
     // Owners and admins see every app's changes (Top 8); whoever connected
     // the app hears of its changes on the row whatever their role.
     ai: ["member:invite"],
+    // Who can fix it: templates, the number and Meta's billing.
+    whatsapp: ["comms:manage"],
 };
 
 /**
@@ -144,6 +152,7 @@ export const ALERT_MODULE: Record<AlertEvent, string | null> = {
     // (`notification-preferences.service.ts`).
     social: null,
     ai: null,
+    whatsapp: "MESSAGES",
 };
 
 /** The inbox notice types each row covers. */
@@ -207,9 +216,10 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
     // their bank. Nothing the team did themselves.
     member: ["member.cancelled", "member.paused", "member.autopay_off"],
     enquiry: ["enquiry.new"],
-    message: ["message.new"],
+    message: ["message.new", "message.waiting"],
     social: ["social.attention", "social.failed"],
     ai: ["ai.change"],
+    whatsapp: ["whatsapp.attention"],
 };
 
 /**

@@ -107,7 +107,7 @@ describe("the cancel note says what happened to the money (U13, #1144)", () => {
                 "Hill Road Bakery",
             ),
         ).toBe(
-            "Your order #1063 has been cancelled. ₹700 is being refunded to how you paid; Hill Road Bakery will return the other ₹500.",
+            "Your order #1063 has been cancelled. ₹700 is being refunded to how you paid. Hill Road Bakery will return the other ₹500.",
         );
         expect(
             cancelNote(

@@ -7,6 +7,7 @@ import {
     Header,
     Headers,
     HttpCode,
+    Logger,
     Optional,
     Post,
     Query,
@@ -18,6 +19,7 @@ import type { Request } from "express";
 
 import { env } from "../../env";
 import { releaseUndelivered } from "../account-phone/phone-limits";
+import { channelFor, storeChange } from "../messages/webhook/inbox";
 import { applyInbound, applyStatus } from "./delivery-reports";
 import { WalletService } from "./wallet.service";
 import { WhatsappSignInHealth } from "./whatsapp-signin-health";
@@ -56,11 +58,19 @@ interface MetaValue {
  *   raw bytes under the app secret, checked before the body is read; else
  *   401. A signed body we can't read or match is a 200 no-op, as Meta
  *   retries anything else for days.
- * - Template status, quality and components changes go to
- *   {@link WhatsappSignInHealth}; any other field is a 200 no-op.
+ * - A business's own WhatsApp (DEC-306): a change for its number or
+ *   account is stored with a `messages.webhook` job in one transaction
+ *   (`messages/webhook/inbox.ts`), and only a failure to store it is 5xx.
+ * - Template status, quality and components changes for no business go to
+ *   {@link WhatsappSignInHealth}; any other change is dropped with a
+ *   counted log, 200.
  */
 @Controller("public/webhooks/meta")
 export class MetaWebhookController {
+    private readonly logger = new Logger(MetaWebhookController.name);
+    /** Changes for no channel we know, since this instance started. */
+    private dropped = 0;
+
     constructor(
         private readonly wallet: WalletService,
         // Not a DI provider: a per-instance default tests can replace.
@@ -102,14 +112,50 @@ export class MetaWebhookController {
         } catch {
             return { ok: true };
         }
-        for (const value of values(body)) await this.apply(value);
-        for (const change of changes(body)) {
-            const field = text(change.field);
-            if (TEMPLATE_FIELDS.has(field)) {
-                await this.health.templateEvent(field, change.value);
-            }
+        const source = text((body as { object?: unknown } | null)?.object);
+        for (const { entryId, field, value } of changes(body)) {
+            await this.route(source, entryId, field, value);
         }
         return { ok: true };
+    }
+
+    /**
+     * One change, after the signature (DEC-306 §2): Saroh's own number's
+     * messages keep their path; a business's channel (by number, else by
+     * account) gets the change stored with its job; anything else is
+     * Saroh's template health or dropped. Business routing runs before the
+     * "no number configured" fallback, so a business's messages never open
+     * Saroh's reply window.
+     */
+    private async route(
+        source: string,
+        entryId: string,
+        field: string,
+        value: unknown,
+    ): Promise<void> {
+        const ours = env.META_WA_PHONE_NUMBER_ID;
+        const meta = (value ?? {}) as MetaValue;
+        const numberId = text(meta.metadata?.phone_number_id);
+        if (field === "messages" && ours && numberId === ours) {
+            return this.apply(meta);
+        }
+        // A failed lookup or store throws: 5xx, and Meta sends it again.
+        const channel = await channelFor(numberId, entryId);
+        if (channel && channel.status !== "DISCONNECTED") {
+            await storeChange({ channel, source, field, value });
+            return;
+        }
+        if (!channel && field === "messages" && !ours) {
+            return this.apply(meta);
+        }
+        if (!channel && TEMPLATE_FIELDS.has(field)) {
+            await this.health.templateEvent(field, value);
+            return;
+        }
+        this.dropped += 1;
+        this.logger.warn(
+            `meta_webhook_dropped field=${field || "none"} reason=${channel ? "disconnected" : "unknown"} count=${this.dropped}`,
+        );
     }
 
     private async apply(value: MetaValue): Promise<void> {
@@ -154,24 +200,17 @@ export class MetaWebhookController {
     }
 }
 
-/**
- * Every `entry[].changes[].value` of the `messages` field for Saroh's own
- * number: the account may hold other numbers, whose messages must not open
- * our reply window.
- */
-function values(body: unknown): MetaValue[] {
-    const ours = env.META_WA_PHONE_NUMBER_ID;
-    return changes(body)
-        .filter((c) => c.field === "messages")
-        .flatMap((c) => list<MetaValue>([c.value]))
-        .filter((v) => !ours || v.metadata?.phone_number_id === ours);
-}
-
-/** Every `entry[].changes[]`, whatever its field. */
-function changes(body: unknown): { field?: unknown; value?: unknown }[] {
+/** Every `entry[].changes[]`, with its entry's id (the WhatsApp account). */
+function changes(
+    body: unknown,
+): { entryId: string; field: string; value: unknown }[] {
     const entry = (body as { entry?: unknown } | null)?.entry;
-    return list<{ changes?: unknown }>(entry).flatMap((e) =>
-        list<{ field?: unknown; value?: unknown }>(e.changes),
+    return list<{ id?: unknown; changes?: unknown }>(entry).flatMap((e) =>
+        list<{ field?: unknown; value?: unknown }>(e.changes).map((c) => ({
+            entryId: text(e.id),
+            field: text(c.field),
+            value: c.value,
+        })),
     );
 }
 

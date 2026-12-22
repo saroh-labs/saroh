@@ -4,6 +4,7 @@ import {
     editionProfile,
     environmentOfHost,
     hostsFor,
+    siteUrlOf,
     urlOf,
 } from "@saroh/edition";
 import { SAROH_LOOK, renderEmail } from "@saroh/email-blocks";
@@ -20,6 +21,17 @@ import type { WelcomeMail } from "./email-welcome";
 import { welcomeEmail } from "./email-welcome";
 import { structuredLogger } from "./logging/structured-logger";
 import { withoutReservedRecipients } from "./reserved-email";
+import type { Words } from "./saroh-email-body";
+import {
+    button,
+    codeBox,
+    details as detailRows,
+    para,
+    pasteLink,
+    heading as sarohHeading,
+    small,
+} from "./saroh-email-body";
+import { SAROH_EMAIL_LOGO_CID, SAROH_EMAIL_LOGO_PNG } from "./saroh-email-logo";
 import {
     siteCodesFakeAllowed,
     writeSiteCodeOutbox,
@@ -108,6 +120,8 @@ export type OutgoingMail = Omit<SendMailOptions, "from"> & {
      * put in Saroh's.
      */
     framed?: boolean;
+    /** Saroh's own mail: why the person got it, at the top of the footer. */
+    reason?: string;
 };
 
 function senderOf(
@@ -185,9 +199,11 @@ export async function send(
         });
         if (!guarded.kept) return "skipped";
     }
-    const { fromName, framed, ...unframed } = guarded.mail;
+    const { fromName, framed, reason, ...unframed } = guarded.mail;
     const rest =
-        stream === "identity" && !framed ? inSarohFrame(unframed) : unframed;
+        stream === "identity" && !framed
+            ? inSarohFrame(unframed, edition, reason)
+            : unframed;
     try {
         await via.sendMail({
             ...rest,
@@ -213,11 +229,33 @@ export async function send(
  * footer. The body HTML is Saroh's own and already escaped; a plain-text part
  * is added when the mail has none. Never used on a business's customer mail.
  */
-function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
+/** Who sends Saroh's own mail, under its footer links (owner, 20 Dec 2026). */
+export const SAROH_EMAIL_ADDRESS =
+    "Saroh by Virashi Softwares LLP, Unit 309, 3rd Floor, Tower-A, SAS Tower, Support Area, Medicity, Sector-38, Gurgaon, Haryana 122001, India";
+
+function inSarohFrame<M extends Omit<OutgoingMail, "fromName" | "reason">>(
+    mail: M,
+    edition: Edition,
+    reason: string | undefined,
+): M {
     if (typeof mail.html !== "string") return mail;
+    const site = siteUrlOf(edition);
     const out = renderEmail({
         look: SAROH_LOOK,
-        brand: { kind: "saroh", name: "Saroh" },
+        brand: {
+            kind: "saroh",
+            name: "Saroh",
+            logoUrl: `cid:${SAROH_EMAIL_LOGO_CID}`,
+            address: SAROH_EMAIL_ADDRESS,
+            links: [
+                { label: "Help", url: `${site}/help` },
+                {
+                    label: "Privacy",
+                    url: `${site}${editionProfile(edition).privacyPath}`,
+                },
+            ],
+        },
+        reason,
         doc: {
             subject: [
                 {
@@ -230,7 +268,21 @@ function inSarohFrame<M extends Omit<OutgoingMail, "fromName">>(mail: M): M {
             blocks: [{ type: "trusted", id: "body", html: mail.html }],
         },
     });
-    return { ...mail, html: out.html, text: mail.text ?? out.text };
+    return {
+        ...mail,
+        html: out.html,
+        text: mail.text ?? out.text,
+        attachments: [
+            ...(mail.attachments ?? []),
+            {
+                filename: "saroh.png",
+                content: SAROH_EMAIL_LOGO_PNG,
+                contentType: "image/png",
+                cid: SAROH_EMAIL_LOGO_CID,
+                contentDisposition: "inline",
+            },
+        ],
+    };
 }
 
 /**
@@ -284,13 +336,12 @@ function esc(value: string): string {
 }
 
 function actionEmail(heading: string, body: string, url: string, cta: string) {
-    const href = esc(url);
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(heading)}</h2>
-  <p>${esc(body)}</p>
-  <p><a href="${href}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${esc(cta)}</a></p>
-  <p style="color:#666;font-size:12px">Or paste this link: ${href}</p>
-</div>`;
+    return [
+        sarohHeading(heading),
+        para(body),
+        button(cta, url),
+        pasteLink(url),
+    ].join("\n");
 }
 
 export function sendPasswordResetEmail(
@@ -373,9 +424,6 @@ export function accountsBaseFor(
 
 export const EXISTING_ACCOUNT_SUBJECT = "You already have a Saroh account";
 
-const BUTTON =
-    "display:inline-block;padding:10px 16px;text-decoration:none;border-radius:6px";
-
 /**
  * What the owner of an address reads when someone signs up with it again
  * (UX audit, 10 Oct). The sign-up screen says "Check your email" either
@@ -384,16 +432,34 @@ const BUTTON =
  */
 export function existingAccountEmail(to: string, base: string | null): string {
     const buttons = base
-        ? `<p><a href="${esc(`${base}/login?email=${encodeURIComponent(to)}`)}" style="${BUTTON};background:#111;color:#fff">Sign in</a>
-  &nbsp;<a href="${esc(`${base}/forgot-password`)}" style="${BUTTON};border:1px solid #111;color:#111">Reset password</a></p>`
-        : "<p>Open Saroh and choose Sign in. If you have forgotten your password, choose Forgot it? on that page.</p>";
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(EXISTING_ACCOUNT_SUBJECT)}</h2>
-  <p>Someone, probably you, tried to sign up for Saroh with this email address. It already has an account, so no new one was made.</p>
-  <p>Sign in to carry on. If you have forgotten your password, reset it.</p>
-  ${buttons}
-  <p style="color:#666;font-size:12px">If this wasn't you, you can ignore this email. Nobody got into your account.</p>
-</div>`;
+        ? [
+              button(
+                  "Sign in",
+                  `${base}/login?email=${encodeURIComponent(to)}`,
+              ),
+              small("Forgotten your password? ", {
+                  a: "Reset password",
+                  href: `${base}/forgot-password`,
+              }),
+          ]
+        : [
+              para(
+                  "Open Saroh and choose Sign in. If you have forgotten your password, choose Forgot it? on that page.",
+              ),
+          ];
+    return [
+        sarohHeading(EXISTING_ACCOUNT_SUBJECT),
+        para(
+            "Someone, probably you, tried to sign up for Saroh with this email address. It already has an account, so no new one was made.",
+        ),
+        para(
+            "Sign in to carry on. If you have forgotten your password, reset it.",
+        ),
+        ...buttons,
+        small(
+            "If this wasn't you, you can ignore this email. Nobody got into your account.",
+        ),
+    ].join("\n");
 }
 
 /** See {@link existingAccountEmail}. Console-only without SMTP, like its neighbours. */
@@ -422,18 +488,15 @@ export function sendExistingAccountEmail(
 }
 
 /** A code, rendered big and monospaced so it is easy to read off and retype. */
-function codeEmail(
-    heading: string,
-    body: string,
-    otp: string,
-    minutes: number,
-) {
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${heading}</h2>
-  <p>${body}</p>
-  <p style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;font-weight:700;letter-spacing:8px;padding:16px 0">${otp}</p>
-  <p style="color:#666;font-size:12px">This code expires in ${minutes} minutes. If you didn't request it, you can ignore this email.</p>
-</div>`;
+function codeEmail(heading: string, body: Words, otp: string, minutes: number) {
+    return [
+        sarohHeading(heading),
+        para(...body),
+        codeBox(otp),
+        small(
+            `The code expires in ${minutes} minutes and works once. Saroh will never ask you for it by phone or chat.`,
+        ),
+    ].join("\n");
 }
 
 /**
@@ -448,13 +511,13 @@ export async function sendWelcomeEmail(
     /** Whose sender it goes from (KTD6). */
     edition: Edition,
 ): Promise<EmailOutcome> {
-    const { subject, html } = welcomeEmail(mail);
+    const { subject, html, reason } = welcomeEmail(mail);
     if (!transporter) {
         console.info(`[Welcome] (no SMTP) not sent: ${subject}`);
         return "not-configured";
     }
     try {
-        await send(edition, { to, subject, html });
+        await send(edition, { to, subject, html, reason });
         return "sent";
     } catch {
         return "failed";
@@ -468,23 +531,25 @@ export function verificationOtpEmail(
     type: VerificationOtpType,
     otp: string,
     expiresInSeconds: number,
-): { subject: string; html: string } {
+): { subject: string; html: string; reason: string } {
     const copy = OTP_COPY[type];
     const minutes = Math.max(1, Math.round(expiresInSeconds / 60));
     return {
         subject: copy.subject,
         html: codeEmail(copy.heading, copy.body, otp, minutes),
+        reason: `You're getting this because someone asked ${copy.asked} with this address. If it wasn't you, ignore it: nothing happens without the code.`,
     };
 }
 
 const OTP_COPY: Record<
     VerificationOtpType,
-    { subject: string; heading: string; body: string }
+    { subject: string; heading: string; body: Words; asked: string }
 > = {
     "email-verification": {
         subject: "Your Saroh verification code",
         heading: "Verify your email",
-        body: "Enter this code to finish setting up your Saroh account.",
+        body: ["Enter this code to finish setting up your Saroh account."],
+        asked: "to set up a Saroh account",
     },
     // Signing up and signing in (owner, 10 Oct 2026): one email for both,
     // because asking for a code must not say whether the address has an
@@ -493,18 +558,27 @@ const OTP_COPY: Record<
     "sign-in": {
         subject: SIGN_IN_CODE_SUBJECT,
         heading: SIGN_IN_CODE_SUBJECT,
-        body: "Enter this code on the Saroh page that says Check your email. New to Saroh? The same code creates your account.",
+        body: [
+            "Enter this code on the Saroh page that says ",
+            { b: "Check your email" },
+            ". New to Saroh? The same code creates your account.",
+        ],
+        asked: "to sign in to Saroh",
     },
     // Also what sets a first password from the account page.
     "forget-password": {
         subject: "Your Saroh password code",
         heading: "Your Saroh password code",
-        body: "Enter this code to set a new password.",
+        body: ["Enter this code to set a new password."],
+        asked: "to set a Saroh password",
     },
     "change-email": {
         subject: "Your Saroh email change code",
         heading: "Confirm your new email",
-        body: "Enter this code to confirm the change to your account's email address.",
+        body: [
+            "Enter this code to confirm the change to your account's email address.",
+        ],
+        asked: "to move a Saroh account to this email",
     },
 };
 
@@ -542,6 +616,7 @@ export function sendVerificationOtpEmail(
         to,
         subject: mail.subject,
         html: mail.html,
+        reason: mail.reason,
     });
     return Promise.resolve();
 }
@@ -616,11 +691,17 @@ export function sendSignInEmailChangedNotice(
 
 /** The notice's body; the masked address is escaped like any value. */
 export function signInEmailChangedEmail(maskedNewEmail: string): string {
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>Your sign-in email was changed</h2>
-  <p>Saroh support changed the email you sign in to Saroh with, at your request, to ${esc(maskedNewEmail)}. This address won't sign you in any more.</p>
-  <p>If you didn't ask for this, reply to this email or write to Saroh support straight away. The new address can't sign in for 24 hours unless a second person at Saroh confirms the change, so there is time to stop it.</p>
-</div>`;
+    return [
+        sarohHeading("Your sign-in email was changed"),
+        para(
+            "Saroh support changed the email you sign in to Saroh with, at your request, to ",
+            { b: maskedNewEmail },
+            ". This address won't sign you in any more.",
+        ),
+        para(
+            "If you didn't ask for this, reply to this email or write to Saroh support straight away. The new address can't sign in for 24 hours unless a second person at Saroh confirms the change, so there is time to stop it.",
+        ),
+    ].join("\n");
 }
 
 /**
@@ -659,14 +740,21 @@ export function ownerChangedEmail(change: {
     person: string;
     added: boolean;
 }): string {
-    const what = change.added
-        ? `made ${esc(change.person)} an Owner of ${esc(change.business)}`
-        : `removed ${esc(change.person)} as an Owner of ${esc(change.business)}`;
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${change.added ? "A new Owner was added" : "An Owner was removed"}</h2>
-  <p>Saroh support ${what}. Two people at Saroh approved it.</p>
-  <p>If nobody at your business asked for this, reply to this email or write to Saroh support straight away.</p>
-</div>`;
+    return [
+        sarohHeading(
+            change.added ? "A new Owner was added" : "An Owner was removed",
+        ),
+        para(
+            change.added ? "Saroh support made " : "Saroh support removed ",
+            { b: change.person },
+            change.added ? " an Owner of " : " as an Owner of ",
+            { b: change.business },
+            ". Two people at Saroh approved it.",
+        ),
+        para(
+            "If nobody at your business asked for this, reply to this email or write to Saroh support straight away.",
+        ),
+    ].join("\n");
 }
 
 /** Confirm account deletion. Irreversible, so it always requires this link. */
@@ -775,18 +863,17 @@ export function sendTeamAlertEmail(
         );
         return Promise.resolve();
     }
-    const button = mail.url
-        ? `<p><a href="${esc(mail.url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${esc(mail.cta ?? "Open it in Saroh")}</a></p>`
-        : "";
     sendQuietly(edition, {
         to,
         subject: mail.subject,
-        html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(mail.heading)}</h2>
-  <p>${esc(mail.body)}</p>
-  ${button}
-  <p style="color:#666;font-size:12px">${esc(mail.footer)}</p>
-</div>`,
+        reason: mail.footer,
+        html: [
+            sarohHeading(mail.heading),
+            para(mail.body),
+            ...(mail.url
+                ? [button(mail.cta ?? "Open it in Saroh", mail.url)]
+                : []),
+        ].join("\n"),
     });
     return Promise.resolve();
 }
@@ -833,16 +920,28 @@ export async function sendDataExportReadyEmail(
         console.info(`[Data export] (no SMTP) ready email not sent to ${to}`);
         return "not-configured";
     }
-    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(subject)}</h2>
-  <p>${esc(`Everything ${name} keeps in Saroh is in one zip file: customers, orders, invoices and credit notes, bookings, products and stock, memberships, class packs, courses and enquiries as spreadsheets (CSV), and the photos and videos you uploaded.`)}</p>
-  <p><a href="${esc(mail.url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">Download your data</a></p>
-  <p>${esc(`This link works until ${dayOf(mail.linkExpiresAt, mail.timeZone)}. After that, download it from Settings › Your data in Saroh until ${dayOf(mail.keptUntil, mail.timeZone)}, when the file is deleted.`)}</p>
-  <p><a href="${esc(mail.workspaceUrl)}">Open Settings › Your data</a></p>
-  <p style="color:#666;font-size:12px">${esc("You asked for this from your business's Settings in Saroh. The file holds your customers' details, so keep it somewhere safe.")}</p>
-</div>`;
+    const html = [
+        sarohHeading(subject),
+        para(
+            `Everything ${name} keeps in Saroh is in one zip file: customers, orders, invoices and credit notes, bookings, products and stock, memberships, class packs, courses and enquiries as spreadsheets (CSV), and the photos and videos you uploaded.`,
+        ),
+        detailRows([
+            ["This link works until", dayOf(mail.linkExpiresAt, mail.timeZone)],
+            ["The file is deleted on", dayOf(mail.keptUntil, mail.timeZone)],
+        ]),
+        button("Download your data", mail.url),
+        para(
+            "After the link stops working, you can still download the file from Settings › Your data in Saroh until it's deleted.",
+        ),
+        button("Open Settings › Your data", mail.workspaceUrl),
+    ].join("\n");
     try {
-        await send(edition, { to, subject, html });
+        await send(edition, {
+            to,
+            subject,
+            html,
+            reason: "You're getting this because you asked for your data from your business's Settings in Saroh. The file holds your customers' details, so keep it somewhere safe.",
+        });
         return "sent";
     } catch {
         return "failed";
@@ -916,13 +1015,11 @@ export function sendSelfTestEmail(
 ): Promise<void> {
     const { templateLabel, html } = details;
     const subject = `${SAROH_TEST_LABEL} ${templateLabel}`;
-    const bodyHtml = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <p style="background:#fffbe6;border:1px solid #f0d000;border-radius:6px;padding:8px 12px;color:#665500;font-size:13px;margin:0 0 16px">
+    const bodyHtml = `<p style="background:#fffbe6;border:1px solid #f0d000;border-radius:6px;padding:8px 12px;color:#665500;font-size:13px;margin:0 0 16px">
     ${SAROH_TEST_LABEL} This is a Saroh preview email sent only to your own
     verified account address. It is not a real message from any business.
   </p>
-  ${html}
-</div>`;
+  ${html}`;
 
     if (!transporter) {
         console.info(`[Saroh self-test] (no SMTP) ${to}: ${subject}`);
@@ -977,6 +1074,7 @@ export function sendStoreInvitationEmail(
     sendQuietly(edition, {
         to,
         subject: `You've been invited to ${storeName} on Saroh`,
+        reason: `You're getting this because someone invited this address to ${storeName} on Saroh.`,
         html: actionEmail(
             `Join ${storeName}`,
             `You've been invited to collaborate on ${storeName}. Accept below to join the team.`,
@@ -1000,6 +1098,8 @@ export function sendOrganizationInvitationEmail(
     organizationName: string,
     /** Whose sender it goes from (KTD6). */
     edition: Edition,
+    /** The EM2 board's details; the role is the business's own label. */
+    invite: { invitedBy: string | null; role: string; until: string },
 ): Promise<boolean> {
     if (!transporter) {
         console.info(
@@ -1007,16 +1107,30 @@ export function sendOrganizationInvitationEmail(
         );
         return Promise.resolve(false);
     }
+    const who = invite.invitedBy ?? "Someone";
     // Awaited: the inviter is told whether it left (Ask AI's card says so).
     return send(edition, {
         to,
         subject: `You've been invited to ${organizationName} on Saroh`,
-        html: actionEmail(
-            `Join ${organizationName}`,
-            `You've been invited to work on ${organizationName} in Saroh. Accept below to join. The link expires in a week.`,
-            acceptUrl,
-            "Accept invitation",
-        ),
+        reason: `You're getting this because ${who} invited this address to ${organizationName} on Saroh.`,
+        html: [
+            sarohHeading(`Join ${organizationName}`),
+            para(
+                ...(invite.invitedBy ? [{ b: invite.invitedBy }] : ["Someone"]),
+                " has invited you to work on ",
+                { b: organizationName },
+                " in Saroh, as ",
+                { b: invite.role },
+                ".",
+            ),
+            detailRows([
+                ["Business", organizationName],
+                ["Your role", invite.role],
+                ["Link works until", invite.until],
+            ]),
+            button("Accept the invitation", acceptUrl),
+            pasteLink(acceptUrl),
+        ].join("\n"),
     }).then(
         (went) => went === "sent",
         (error: unknown) => {
@@ -1087,18 +1201,24 @@ export function launchInviteEmail(
     validDays: number,
     withOffer = true,
 ): string {
-    const href = esc(url);
-    const what = businessName ? esc(businessName) : "your business";
+    const what = businessName ?? "your business";
     const start = withOffer
         ? ` It starts on the launch offer from the waitlist page, and you add no payment details to begin.`
         : "";
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>Saroh is open, and you're in</h2>
-  <p>You joined the waitlist and we promised one email, on opening day. This is it.</p>
-  <p>Create your account with this email address and set up ${what}.${start}</p>
-  <p><a href="${href}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">Set up ${what}</a></p>
-  <p style="color:#666;font-size:12px">The link is yours alone: it works once, with this email address, for ${validDays} days. Or paste it: ${href}</p>
-</div>`;
+    return [
+        sarohHeading("Saroh is open, and you're in"),
+        para(
+            "You joined the waitlist and we promised one email, on opening day. This is it.",
+        ),
+        para(
+            `Create your account with this email address and set up ${what}.${start}`,
+        ),
+        button(`Set up ${what}`, url),
+        small(
+            `The link is yours alone: it works once, with this email address, for ${validDays} days.`,
+        ),
+        pasteLink(url),
+    ].join("\n");
 }
 
 /** What happened to an account's phone (DEC-198). */
@@ -1156,7 +1276,7 @@ export async function sendAccountPhoneNotice(
 
 /** The notice's body; every value in it is escaped. */
 export function accountPhoneNoticeEmail(notice: PhoneNotice): string {
-    const four = esc(notice.lastFour);
+    const four = notice.lastFour;
     const what: Record<PhoneNoticeKind, string> = {
         added: `A phone ending in ${four} was added to your Saroh account. It can now sign you in.`,
         changed: `Your Saroh account's phone was changed to one ending in ${four}. It now signs you in, and the old one doesn't.`,
@@ -1165,17 +1285,20 @@ export function accountPhoneNoticeEmail(notice: PhoneNotice): string {
     };
     // Phone sign-in is India's only (`phoneSignIn`), so India time.
     const when = `${whenWords(notice.at, "Asia/Kolkata", { year: true })} (India time)`;
-    const where = notice.place ? ` Near ${esc(notice.place)}.` : "";
+    const where = notice.place ? `Near ${notice.place}` : null;
     const ifNot =
         notice.kind === "removed"
             ? "If this wasn't you, sign in with your email and add your phone again."
             : "If this wasn't you, sign in with your email and remove the phone.";
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>${esc(PHONE_NOTICE_SUBJECTS[notice.kind])}</h2>
-  <p>${what[notice.kind]}</p>
-  <p>When: ${esc(when)}.${where}</p>
-  <p>${ifNot}</p>
-</div>`;
+    return [
+        sarohHeading(PHONE_NOTICE_SUBJECTS[notice.kind]),
+        para(what[notice.kind]),
+        detailRows([
+            ["When", when],
+            ...(where ? [["Where", where] as const] : []),
+        ]),
+        para(ifNot),
+    ].join("\n");
 }
 
 export const STAFF_INVITE_SUBJECT = "You're invited to join Saroh's team";
@@ -1229,17 +1352,24 @@ export function staffInviteEmail(details: {
     invitedByName: string | null;
     validDays: number;
 }): string {
-    const href = esc(details.url);
-    const who = details.invitedByName
-        ? `${esc(details.invitedByName)} has invited you`
-        : "You've been invited";
-    return `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-  <h2>Hi ${esc(details.name)}, join Saroh's team</h2>
-  <p>${who} to work on Saroh's console, where the team looks after the businesses on Saroh.</p>
-  <p>Open the link, then sign in or create your Saroh account with this email address. You'll be asked to confirm it with a code.</p>
-  <p><a href="${href}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">Join the team</a></p>
-  <p style="color:#666;font-size:12px">The link is yours alone: it works once, with this email address, for ${details.validDays} days. Don't forward it. If you weren't expecting it, ignore this email. Or paste it: ${href}</p>
-</div>`;
+    const who: Words = details.invitedByName
+        ? [{ b: details.invitedByName }, " has invited you"]
+        : ["You've been invited"];
+    return [
+        sarohHeading(`Hi ${details.name}, join Saroh's team`),
+        para(
+            ...who,
+            " to work on Saroh's console, where the team looks after the businesses on Saroh.",
+        ),
+        para(
+            "Open the link, then sign in or create your Saroh account with this email address. You'll be asked to confirm it with a code.",
+        ),
+        button("Join the team", details.url),
+        small(
+            `The link is yours alone: it works once, with this email address, for ${details.validDays} days. Don't forward it. If you weren't expecting it, ignore this email.`,
+        ),
+        pasteLink(details.url),
+    ].join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -1287,6 +1417,7 @@ export async function sendSarohBillingEmail(
     try {
         await send(email.edition ?? "INDIA", {
             to: email.to,
+            reason: "You're getting this because you look after billing for your business on Saroh.",
             ...(email.replyTo ? { replyTo: email.replyTo } : {}),
             subject: email.subject,
             html: email.html,

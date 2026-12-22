@@ -7,16 +7,33 @@ import { listDataRequests } from "@/lib/customer-workspace/data-requests";
 import { openRequestFor } from "@/lib/customer-workspace/data-requests-view";
 import { getCustomerDetail } from "@/lib/customer-workspace/detail";
 import type { Suggestion } from "@/lib/customer-workspace/service";
-import { getSuggestions, getThread } from "@/lib/customer-workspace/service";
+import {
+    getCustomerConsents,
+    getCustomerMessages,
+    getSuggestions,
+    getThread,
+} from "@/lib/customer-workspace/service";
+import {
+    showsChannels,
+    threadWithChannels,
+} from "@/lib/customer-workspace/thread";
+import type {
+    CustomerConsents,
+    TimelinePage,
+} from "@/lib/customer-workspace/timeline";
 import type { ThreadRead } from "@/lib/customer-workspace/view";
 import type { Organization } from "@/lib/organizations/service";
 import { activeOrganizationOnce } from "@/lib/organizations/service";
 import type { ServerRead } from "@/lib/query/route";
 
+import { modulesOrUnknown } from "@/lib/modules/guard";
 import { allowedQuery, listMay, readListQuery } from "./list";
+
 import { getCustomersPage } from "./list-service";
 import type {
     CustomerAsk,
+    CustomerConsentsAsk,
+    CustomerMessagesAsk,
     CustomerRequestsAsk,
     CustomerRequestsView,
     CustomersAsk,
@@ -24,6 +41,8 @@ import type {
     CustomerView,
 } from "./queries";
 import {
+    customerConsentsRead,
+    customerMessagesRead,
     customerRead,
     customerRequestsRead,
     customersListRead,
@@ -99,7 +118,7 @@ export async function readCustomerView({
     customerId,
 }: CustomerAsk): Promise<CustomerView | null> {
     const may = await mayOnce();
-    const [detail, thread, suggestions, open] = await Promise.all([
+    const [detail, siteThread, suggestions, open, modules] = await Promise.all([
         readCustomerDetailOnce(customerId),
         // A failed read shows the tab with the failure said, never an
         // empty thread.
@@ -115,8 +134,16 @@ export async function readCustomerView({
         may("customer:remove")
             ? listDataRequests("open")
             : Promise.resolve(null),
+        modulesOrUnknown(),
     ]);
     if (!detail) return null;
+    // With Messages or Emails on, the tab shows what was said and sent on
+    // every channel: with the site thread dark (account area off), and with
+    // it on for a customer who never signed in (an empty thread).
+    const thread: ThreadRead = threadWithChannels(
+        siteThread,
+        showsChannels(modules) && may("message:read"),
+    );
     return {
         detail,
         thread,
@@ -136,4 +163,31 @@ export const customerRequestsServer: ServerRead<
 export const customerServer: ServerRead<CustomerAsk, CustomerView> = {
     read: customerRead,
     service: readCustomerView,
+};
+
+/** A customer's messages on every channel (WA14): `message:read` as well. */
+export async function mayReadCustomerMessages(): Promise<boolean> {
+    const may = await mayOnce();
+    return may("contact:read") && may("message:read");
+}
+
+/** How a customer hears from you: `consent:read`. */
+export async function mayReadCustomerConsents(): Promise<boolean> {
+    return (await mayOnce())("consent:read");
+}
+
+export const customerMessagesServer: ServerRead<
+    CustomerMessagesAsk,
+    TimelinePage
+> = {
+    read: customerMessagesRead,
+    service: ({ customerId, ...ask }) => getCustomerMessages(customerId, ask),
+};
+
+export const customerConsentsServer: ServerRead<
+    CustomerConsentsAsk,
+    CustomerConsents
+> = {
+    read: customerConsentsRead,
+    service: ({ customerId }) => getCustomerConsents(customerId),
 };

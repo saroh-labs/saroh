@@ -33,6 +33,11 @@ export interface EmailBrand {
     /** https URL. */
     website?: string | null;
     socials?: readonly { label: string; url: string }[];
+    /**
+     * Saroh's own footer links ("Help", "Privacy"), after its name. And for
+     * Saroh only, `logoUrl` may be `cid:…`: the logo sent inline with the mail.
+     */
+    links?: readonly { label: string; url: string }[];
 }
 
 export const DEFAULT_BUSINESS_LOOK: EmailLook = {

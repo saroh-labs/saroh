@@ -28,6 +28,10 @@ vi.mock("@/lib/settings/use-settings", () => ({
     useSettingsSave: () => ({ orgId: undefined, saved }),
     asOrg: () => [],
 }));
+// Messages off: WhatsApp still connects here (DEC-306).
+vi.mock("@/lib/modules/use-modules", () => ({
+    useModulesScreen: () => ({ data: { modules: [] } }),
+}));
 vi.mock("@/lib/providers/actions", () => ({
     checkPaymentKeys: (...args: unknown[]) =>
         checkPaymentKeys(...args) as unknown,

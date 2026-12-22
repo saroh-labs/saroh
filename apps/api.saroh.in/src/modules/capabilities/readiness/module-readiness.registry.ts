@@ -112,6 +112,7 @@ export class ModuleReadinessRegistry {
             this.automations(),
             this.insights(),
             this.emails(),
+            this.messages(),
         ];
         this.adapters = new Map(list.map((a) => [a.key, a]));
     }
@@ -556,6 +557,17 @@ export class ModuleReadinessRegistry {
         // itself (DEC-303), not as a blocker.
         return {
             key: "EMAILS",
+            evaluate: () => Promise.resolve(active()),
+            deactivationBlockers: () => Promise.resolve([]),
+        };
+    }
+
+    private messages(): ModuleReadinessAdapter {
+        // Ready as soon as it is on: the inbox says itself when no channel
+        // is connected (DEC-306), not as a blocker. Off keeps every
+        // conversation.
+        return {
+            key: "MESSAGES",
             evaluate: () => Promise.resolve(active()),
             deactivationBlockers: () => Promise.resolve([]),
         };

@@ -11,6 +11,7 @@ import {
     overdueBillsWhere,
     REMIND_ALL_QUIET_DAYS,
 } from "../invoices/overdue-bills";
+import { unreadConversationCount } from "../messages/inbox/window";
 import { accountAreaOn } from "../site-accounts/account-area";
 import { ThreadsService } from "../site-accounts/threads.service";
 import type { StockCheck } from "../stock/stock-checks.service";
@@ -243,11 +244,12 @@ export class HomeService {
      * The shell's badges (owner, 25 Nov 2026): the counts the rail draws,
      * keyed by the rail row they badge, without the rest of the rail. The
      * same rule as the shell reading {@link rail}: an OVERDUE action with a
-     * count whose `href` is a rail row. Only four ever are: overdue
+     * count whose `href` is a rail row. Only these ever are: overdue
      * follow-ups on Leads, orders due by tomorrow on Orders, and on
      * Customers the booking-page notes or, over them as the rail's
      * `Object.fromEntries` had it, the customers waiting on a reply, each
-     * only when there are two or more (one names the person's own page).
+     * only when there are two or more (one names the person's own page);
+     * and on Messages the WhatsApp conversations nobody has opened (DEC-306).
      * Each source behind the same gates as {@link compose}, by count alone.
      */
     async badges(input: HomeInput): Promise<Record<string, number>> {
@@ -272,7 +274,7 @@ export class HomeService {
             label: string,
             read: () => Promise<number>,
         ) => this.attempt({ moduleKey, label }, read, 0, none);
-        const [leads, orders, notes, messages] = await Promise.all([
+        const [leads, orders, notes, messages, inbox] = await Promise.all([
             active.has("CRM") && holds(input, "lead:read")
                 ? count("CRM", "Overdue follow-ups", () =>
                       overdueFollowUpCount(this.db, org, now),
@@ -303,12 +305,19 @@ export class HomeService {
                       return waiting.count;
                   })
                 : 0,
+            // Messages (DEC-306): WhatsApp conversations the team hasn't opened.
+            active.has("MESSAGES") && holds(input, "message:read")
+                ? count("MESSAGES", "Messages inbox", () =>
+                      unreadConversationCount(this.db, org),
+                  )
+                : 0,
         ]);
         const customers = messages > 1 ? messages : notes > 1 ? notes : 0;
         const rows: [string, number][] = [
             ["/leads", leads],
             ["/commerce/orders", orders],
             ["/commerce/customers", customers],
+            ["/messages", inbox],
         ];
         return Object.fromEntries(rows.filter(([, n]) => n > 0));
     }

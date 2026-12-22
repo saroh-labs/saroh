@@ -170,14 +170,47 @@ describe("renderEmail", () => {
     it("never puts Saroh's mark on a business email, and always on Saroh's", () => {
         expect(
             renderEmail({ look, brand, doc: invoice, details }).html,
-        ).not.toContain("saroh<span");
+        ).not.toContain('alt="Saroh"');
         const saroh = renderEmail({
             look: SAROH_LOOK,
-            brand: { kind: "saroh", name: "Saroh" },
+            brand: {
+                kind: "saroh",
+                name: "Saroh",
+                logoUrl: "cid:saroh-logo",
+                links: [{ label: "Help", url: "https://www.saroh.in/help" }],
+            },
+            doc: invoice,
+            details,
+            reason: "You're getting this because you asked.",
+        });
+        expect(saroh.html).toContain('<img src="cid:saroh-logo" alt="Saroh"');
+        expect(saroh.html).toContain(
+            'Saroh · <a href="https://www.saroh.in/help"',
+        );
+        expect(saroh.html).toContain(
+            "You&#39;re getting this because you asked.",
+        );
+        expect(saroh.html).not.toContain("Team Saroh");
+    });
+
+    it("draws a business's cid: logo as nothing: inline logos are Saroh's alone", () => {
+        const out = renderEmail({
+            look,
+            brand: { ...brand, logoUrl: "cid:saroh-logo" },
             doc: invoice,
             details,
         });
-        expect(saroh.html).toContain("saroh<span");
+        expect(out.html).not.toContain("cid:");
+    });
+
+    it("a detail named like a built-in renders as nothing, never throws", () => {
+        const out = renderEmail({
+            look,
+            brand,
+            doc: { subject: [{ detail: "constructor" }], blocks: [] },
+            details: {},
+        });
+        expect(out.subject).toBe("");
     });
 
     it("missing details render as nothing", () => {
@@ -302,5 +335,54 @@ describe("renderBlocks", () => {
         expect(out.html).not.toContain(">Due<");
         expect(out.text).not.toContain("Due:");
         expect(out.html.match(/<p /g)).toHaveLength(1);
+    });
+});
+
+describe("details a case doesn't have", () => {
+    const doc: EmailDocument = {
+        subject: [{ text: "Hi" }],
+        blocks: [
+            { type: "note", id: "q", paragraphs: [[{ detail: "quote" }]] },
+            {
+                type: "button",
+                id: "b",
+                label: "See your booking",
+                href: { detail: "link" },
+            },
+        ],
+    };
+    const draw = (details: Record<string, string>) =>
+        renderBlocks({ look: DEFAULT_BUSINESS_LOOK, brand, doc, details });
+
+    it("draws no button with no link, and no note with no words", () => {
+        const out = draw({ quote: "", link: "" });
+        expect(out.html).toBe("\n");
+        expect(out.text.trim()).toBe("");
+    });
+
+    it("keeps a detail's own lines as lines", () => {
+        const out = draw({
+            quote: "Do you open\non <Sundays>?",
+            link: "https://example.com/b",
+        });
+        expect(out.html).toContain("Do you open<br>on &lt;Sundays&gt;?");
+        expect(out.html).toContain('href="https://example.com/b"');
+    });
+});
+
+describe("the header's logo", () => {
+    const render = (logoUrl: string | null) =>
+        renderEmail({ look, brand: { ...brand, logoUrl }, doc: invoice }).html;
+
+    it("draws an https logo in place of the name", () => {
+        const html = render("https://media.saroh.in/logo.png");
+        expect(html).toContain('src="https://media.saroh.in/logo.png"');
+        expect(html).not.toMatch(/font:600 18px[^>]*>Prana Yoga Studio</);
+    });
+
+    it("keeps the name beside the initial when the logo can't be drawn", () => {
+        const html = render("http://media.example.com/logo.png");
+        expect(html).not.toContain("<img");
+        expect(html).toMatch(/font:600 18px[^>]*>Prana Yoga Studio</);
     });
 });

@@ -109,6 +109,10 @@ export const NOTICE_KINDS = {
     // An AI app made a change (DEC-308): Settings › API and AI apps, where
     // its activity and its switch are.
     "ai.change": "developers",
+    // Messages' WhatsApp health (WA15): its health page.
+    "whatsapp.attention": "whatsapp",
+    // A chat nobody answered in the set minutes (WA16): the inbox.
+    "message.waiting": "inbox",
 } as const;
 
 export type NoticeType = keyof typeof NOTICE_KINDS;
@@ -136,6 +140,8 @@ interface TargetColumns {
     social: Record<never, never>;
     // Home, for a booking request (DEC-307): the row keeps its booking.
     home: { bookingId: string };
+    whatsapp: Record<never, never>;
+    inbox: Record<never, never>;
 }
 
 /** What a notice of type `T` must point at. */
@@ -273,6 +279,8 @@ const ID_OF: Record<NoticeKind, (n: StoredNotice) => string | null> = {
     developers: () => null,
     social: () => null,
     home: () => null,
+    whatsapp: () => null,
+    inbox: () => null,
 };
 
 /**

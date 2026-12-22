@@ -137,9 +137,9 @@ export const waitlistNotice = defineNotice<WaitlistNotice>({
  * its own words: "Their reason: ‹reason›."
  */
 function classCancelledSentence(w: WaitlistClassCancelledVars): string {
-    const lead = `${w.business} cancelled ${w.service} on ${noticeWhen(w.startAt, w.timeZone)}, the class you were waiting for.`;
+    const lead = `${w.business} has cancelled ${w.service} on ${noticeWhen(w.startAt, w.timeZone)}.`;
     const why = w.reason ? ` Their reason: ${withStop(w.reason)}` : "";
-    return `${lead}${why} You're no longer on its waitlist.`;
+    return `${lead}${why} You were on the waitlist, so there's nothing you need to do.`;
 }
 
 /**

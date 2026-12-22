@@ -29,10 +29,10 @@ const notice = (): MembershipEndingNotice => ({
 describe("the words", () => {
     it("names the plan and the day it ends in the membership's zone, and how to keep it", () => {
         expect(membershipEndingSentence(notice().ending)).toBe(
-            "Your Monthly yoga membership ends on Thu 29 Oct 2026. Nothing more will be charged. To keep it, let us know before then.",
+            "Your membership ends on Thu 29 Oct 2026. Nothing more will be charged. To keep it, let us know before then.",
         );
         expect(renderNotice(notice()).subject).toBe(
-            "Your membership at Rye & Co ends on Thu 29 Oct 2026",
+            "Your Monthly yoga at Rye & Co ends on Thu 29 Oct 2026",
         );
     });
 

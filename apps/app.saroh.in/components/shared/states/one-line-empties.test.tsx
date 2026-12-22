@@ -112,6 +112,8 @@ describe("no tab, sheet or picker prints a bare empty sentence", () => {
             "what a failed save left as it was, not an empty list",
         "components/ask-ai/draft-plan.tsx":
             "what a plan's Confirm saved (nothing), not an empty list",
+        "components/messages/channels/whatsapp-screen.tsx":
+            "a reassurance under Setting up, not an empty list",
         "components/emails/editor/block-panels.tsx":
             "a block with no words points to Style: a hint, not an empty list",
     };

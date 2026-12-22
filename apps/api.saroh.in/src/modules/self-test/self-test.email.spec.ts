@@ -27,10 +27,14 @@ describe("sendSelfTestEmail labeling (S6-004)", () => {
     beforeEach(() => sendMailMock.mockClear());
 
     it("stamps [Saroh test] on the subject and prefixes a preview banner in the body", async () => {
-        await sendSelfTestEmail("ada@mail.saroh.dev", {
-            templateLabel: "Welcome email preview",
-            html: "<h2>Welcome to Saroh</h2>",
-        });
+        await sendSelfTestEmail(
+            "ada@mail.saroh.dev",
+            {
+                templateLabel: "Welcome email preview",
+                html: "<h2>Welcome to Saroh</h2>",
+            },
+            "INDIA",
+        );
 
         expect(sendMailMock).toHaveBeenCalledTimes(1);
         const mail = sendMailMock.mock.calls[0][0] as {

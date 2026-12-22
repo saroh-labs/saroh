@@ -433,21 +433,21 @@ describe("the notice registry", () => {
         expect(withLink(SAMPLES.ORDER_PLACED, null)).toBe(SAMPLES.ORDER_PLACED);
     });
 
-    it("back in stock links the product, names the option and says it is the last email (U23)", () => {
+    it("back in stock links the product, names the option and says it is the only email (U23)", () => {
         const email = renderNotice(SAMPLES.BACK_IN_STOCK);
         expect(email.subject).toBe(
             "Linen <shirt> (Blue / M) is back at Rye <&> Co.",
         );
         expect(email.body).toContain("Linen &lt;shirt&gt; (Blue / M) is back");
-        expect(email.body).toContain("last email you&#39;ll get about it");
-        expect(email.body).toContain("See it here:");
+        expect(email.body).toContain("only email you&#39;ll get about it");
+        expect(email.body).toContain("See it in the shop:");
         expect(email.body).toContain("https://rye.saroh.app/shop/linen-shirt");
         // No product page now: no link, still the email.
         const bare = renderNotice({
             kind: "BACK_IN_STOCK",
             stock: { ...SAMPLES.BACK_IN_STOCK.stock, link: null },
         } as NoticeVars);
-        expect(bare.body).not.toContain("See it here:");
+        expect(bare.body).not.toContain("See it in the shop:");
         expect(bare.body).not.toContain("Hi ");
     });
 
@@ -482,9 +482,9 @@ describe("the notice registry", () => {
             "We'll email you when Linen <shirt> (Blue / M) is back",
         );
         expect(noticeSentence(vars)).toBe(
-            "You asked Rye <&> Co. to tell you when Linen <shirt> (Blue / M) is back. We'll email you once when it is, and that's all.",
+            "You asked Rye <&> Co. to tell you when Linen <shirt> (Blue / M) is back. We'll email you once, when it's back.",
         );
-        expect(email.body).not.toContain("See it here:");
+        expect(email.body).not.toContain("See it in the shop:");
         expect(email.body).not.toContain("Hi ");
         // Every other kind with no secret link has no slot either.
         expect(secretLinkLead(SAMPLES.ORDER_PLACED)).toBeNull();
@@ -516,7 +516,7 @@ describe("an eMandate's pre-debit notice (DEC-180)", () => {
     it("says how much leaves their bank account, when, for what, and who to ask; no link, no switch", () => {
         const vars = SAMPLES.AUTOPAY_PRE_DEBIT;
         expect(noticeSentence(vars)).toBe(
-            "₹1,200.00 will be taken from your bank account on Tue 6 Oct for Monthly yoga: your membership's renewal, by the autopay you set up. If anything about it looks wrong, ask Rye <&> Co. before then.",
+            "On Tue 6 Oct, your autopay will take ₹1,200.00 from your bank account to renew Monthly yoga. If anything looks wrong, ask Rye <&> Co. before then.",
         );
         const email = renderNotice(vars);
         expect(email.subject).toBe(

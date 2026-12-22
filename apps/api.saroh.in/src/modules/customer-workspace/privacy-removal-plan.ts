@@ -117,6 +117,14 @@ export const REMOVAL_RULES: Readonly<Record<string, RemovalRule>> = {
         kind: "kept",
         note: "Tombstones merged into them hold ids only, and keep pointing here.",
     },
+    "Conversation.contactId": {
+        kind: "delete-thread",
+        note: "Their WhatsApp and other conversations go, with every message in them (DEC-306).",
+    },
+    "BroadcastRecipient.contactId": {
+        kind: "deleted",
+        note: "Their places in broadcasts go (DEC-306).",
+    },
     "CustomerThread.contactId": {
         kind: "delete-thread",
         note: "Their message thread goes, with every message in it (A13).",

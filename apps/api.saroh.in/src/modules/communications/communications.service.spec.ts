@@ -62,6 +62,8 @@ import { LIST_LIMIT } from "../../common/store-list-query";
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { decryptSecret, encryptSecret } from "../payments/crypto";
 import { CommunicationsService } from "./communications.service";
+import * as editedWordsModule from "./customer-emails/edited-words";
+import { noticeSample } from "./customer-emails/notice-defaults";
 import { renderReviewInvitation } from "./transactional";
 
 const providerUpsert = prisma.communicationProvider.upsert as jest.Mock;
@@ -885,6 +887,53 @@ describe("CommunicationsService.queueTransactional (D17)", () => {
         expect(JSON.stringify(messageCreate.mock.calls)).not.toContain(
             "INVOICE_PDF",
         );
+    });
+
+    it("sends a notice in the business's published words, with the notice's details", async () => {
+        const spy = jest
+            .spyOn(editedWordsModule, "editedWords")
+            .mockResolvedValue({ subject: "Edited", body: "<p>Edited</p>" });
+        const notice = noticeSample("BOOKING_CONFIRMED", {
+            business: "Rye & Co.",
+            currency: "INR",
+            timeZone: "Asia/Kolkata",
+            now: new Date("2027-01-04T04:30:00.000Z"),
+        });
+        if (notice.kind !== "BOOKING_CONFIRMED") throw new Error("kind");
+        await new CommunicationsService().queueTransactional(tx, "org_1", {
+            template: "BOOKING_CONFIRMED",
+            notice,
+            provider: "RESEND",
+            recipient: { kind: "INVOICE_BILL_TO", invoiceId: "inv_1" },
+            createdByUserId: null,
+        });
+        expect(spy).toHaveBeenCalledWith(
+            tx,
+            "org_1",
+            "BOOKING_CONFIRMED",
+            expect.objectContaining({
+                firstName: "Meera",
+                service: "Consultation",
+                link: "https://example.com/account/bookings",
+            }),
+        );
+        expect(messageCreate.mock.calls[0][0].data).toMatchObject({
+            subject: "Edited",
+            body: "<p>Edited</p>",
+        });
+        // Nothing published (or a failed read): today's words go.
+        spy.mockRejectedValueOnce(new Error("db down"));
+        await new CommunicationsService().queueTransactional(tx, "org_1", {
+            template: "BOOKING_CONFIRMED",
+            notice,
+            provider: "RESEND",
+            recipient: { kind: "INVOICE_BILL_TO", invoiceId: "inv_1" },
+            createdByUserId: null,
+        });
+        expect(messageCreate.mock.calls[1][0].data.subject).toBe(
+            "You're booked with Rye & Co.",
+        );
+        spy.mockRestore();
     });
 
     it("attaches nothing unless asked", async () => {
