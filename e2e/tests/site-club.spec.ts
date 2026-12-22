@@ -7,11 +7,14 @@ import { expect, test } from "@playwright/test";
  * sample business, whose data is the board's (`showcase/fixtures.ts`).
  * Read-only: no API, database or sign-in.
  *
- * - every board section is drawn under Club's own names (the kit's
- *   sections, `looks/kit.ts`), in the board's order, on the board's grounds (the ink for the batches, the green for
- *   the numbers);
- * - the week answers: a day and a class change the rows, Book goes to the
- *   booking page on that class;
+ * - every board section is Club's own component (`looks/club`), in the
+ *   board's order, on the board's grounds (the ink for the batches, the
+ *   green for the numbers);
+ * - the week is the board's table: a header row, a day and a discipline
+ *   change the rows, Book goes to the booking page on that class;
+ * - the chrome is the board's: the footer's four columns and its
+ *   copyright line, and on a phone Sign in in the header, the menu on the
+ *   ink and the bar with the next class beside Book;
  * - a coach under the pointer (desk) shows their words;
  * - a question opens and closes the one before it;
  * - nothing hides sideways, every control is a 44px target, and under
@@ -82,18 +85,65 @@ test("Club draws its board's sections, and they answer", async ({
     ]);
     expect(grounds.size).toBe(4);
 
-    // The week: another day, then one class only.
+    // The week: the board's table, another day, then one discipline only.
     const week = page.locator('section[aria-label="Timetable"]');
-    const rows = week.locator(".cl-row");
+    const rows = week.locator(".cl-trow");
+    if (!phone) {
+        await expect(week.locator(".cl-rowhead")).toContainText("Places");
+    }
+    const days = week.getByRole("group", { name: "Day" }).getByRole("button");
+    await expect(days.first()).toHaveText(/^Today /);
     const first = await rows.first().innerText();
-    await week.getByRole("tab").nth(1).click();
+    await days.nth(1).click();
     await expect(rows.first()).not.toHaveText(first);
-    await week.getByRole("tab").first().click();
-    await week.getByRole("button", { name: "Reformer", exact: true }).click();
+    await days.first().click();
+    await week.getByRole("button", { name: "Recovery", exact: true }).click();
     await expect(rows).toHaveCount(1);
     await expect(
-        rows.first().getByRole("link", { name: /^Book: Reformer/ }),
+        rows.first().getByRole("link", { name: /^Book: Contrast Therapy/ }),
     ).toHaveAttribute("href", /\/book\?service=.*step=details/);
+
+    // The memberships: the business's pick on the green, what each
+    // includes ticked off, and the billing switch beside the heading.
+    const plans = page.locator('section[aria-label="Memberships"]');
+    await expect(plans.locator(".cl-pcard.cl-hi")).toContainText("Most chosen");
+    await plans.getByRole("button", { name: "Quarterly" }).click();
+    await expect(plans.locator(".cl-pcard")).toHaveCount(3);
+
+    // The gallery opens on every photo.
+    await page.getByRole("button", { name: "All photos" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // The footer: the board's columns and its copyright line.
+    const footer = page.locator('[data-site-look-footer="club"]');
+    for (const column of ["Visit", "Hours", "Follow", "Members"]) {
+        await expect(
+            footer.locator(".cl-foot-h", { hasText: column }),
+        ).toHaveCount(1);
+    }
+    await expect(footer).toContainText("Mon to Fri 5:30 am to 11 pm");
+    await expect(footer.locator(".cl-foot-end")).toContainText(/© \d{4} /);
+
+    if (phone) {
+        // Sign in stays in the header's row; the menu opens on the ink.
+        const header = page.locator("[data-site-header]");
+        await expect(
+            header.getByRole("button", { name: "Sign in" }),
+        ).toBeVisible();
+        await header.locator("[data-site-menu-button]").click();
+        const menu = page.locator("[data-site-menu-panel]");
+        await expect(
+            menu.getByRole("link", { name: "Membership" }),
+        ).toBeVisible();
+        await menu.getByRole("button", { name: "Close menu" }).click();
+        // The bar: the next class beside Book, once the opening's own
+        // button has scrolled away.
+        await week.scrollIntoViewIfNeeded();
+        const bar = page.locator(".cl-bar");
+        await expect(bar).toContainText("First visit free");
+        await expect(bar.getByRole("link", { name: "Book" })).toBeVisible();
+    }
 
     // A coach under the pointer shows their words.
     if (!phone) {

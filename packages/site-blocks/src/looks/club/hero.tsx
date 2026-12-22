@@ -46,7 +46,7 @@ export function ClubHero({ content, level, priority }: LookHeroProps) {
                             {cta ? (
                                 <SiteLink
                                     href={cta.href}
-                                    className="cl-btn cl-bv"
+                                    className="cl-btn"
                                     data-site-primary=""
                                 >
                                     {cta.label}
@@ -54,7 +54,10 @@ export function ClubHero({ content, level, priority }: LookHeroProps) {
                                 </SiteLink>
                             ) : null}
                             {second ? (
-                                <SiteLink href={second.href} className="cl-btn">
+                                <SiteLink
+                                    href={second.href}
+                                    className="cl-btn cl-bo"
+                                >
                                     {second.label}
                                 </SiteLink>
                             ) : null}

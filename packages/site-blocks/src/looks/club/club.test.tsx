@@ -61,13 +61,28 @@ describe("Club draws its board's sections (DEC-317, 22 Dec)", () => {
         expect(html).toContain("6 places left");
         // A full class offers its waitlist.
         expect(html).toContain("Join waitlist");
-        // The batches, the plans (the most chosen on the green) and packs.
+        // The batches, the plans (the business's pick on the green, with
+        // what it says each includes: DEC-318) and packs.
         expect(html).toContain("Morning strength");
-        expect(html).toContain("cl-pcard cl-card cl-hi");
+        expect(html).toContain("5 places in this batch");
+        expect(html).toContain('class="cl-pcard cl-hi"');
+        expect(html).toContain(">Most chosen<");
         expect(html).toContain("Sauna and cold plunge, daily");
         expect(html).toContain("Five recovery visits");
-        // The week's hours, today's marked.
-        expect(html).toContain("Tuesday · Today");
+        // The week's hours said in runs, today's marked.
+        expect(html).toContain("Mon to Fri · today");
+        expect(html).toContain("5:30 am to 11:00 pm");
+        // The timetable: a header row, the disciplines to show by, the
+        // 24-hour clock, and no Room column while no class names a room.
+        expect(html).toContain('<li class="cl-rowhead lb" aria-hidden="true">');
+        expect(html).toMatch(/aria-pressed="false"[^>]*>Recovery</);
+        expect(html).toContain('<span class="se cl-t">06:00</span>');
+        expect(html).not.toContain(">Room<");
+        // The gallery's way into every photo, the lead quote's italic.
+        expect(html).toContain("All photos");
+        expect(html).toMatch(
+            /<\/span>and the sauna after it\.<span data-site-em-mark/,
+        );
     });
 
     it("sets a heading's starred words in the italic, on its own lines", () => {
@@ -78,26 +93,52 @@ describe("Club draws its board's sections (DEC-317, 22 Dec)", () => {
     });
 
     it("labels each section as the board does, in the owner's words", () => {
-        expect(html).toContain('<span class="lb">First visit</span>');
         for (const label of [
+            "First visit",
             "This week",
             "Standing sessions",
             "Membership",
             "Coaches",
             "Visit",
+            "Questions",
         ]) {
-            expect(html).toContain(
-                `<div class="cl-rnd"><span class="lb">${label}</span>`,
-            );
+            expect(html).toContain(`<p class="ix">${label}</p>`);
         }
         // Nothing is counted, and a section with no label has no marker.
-        expect(html).not.toContain("cl-rnd-n");
         expect(html).not.toContain(">Round<");
     });
 
-    it("is drawn with the kit's sections under its own names (DEC-195)", () => {
+    it("is drawn with its own components, none of the pilot's markup", () => {
         expect(html).not.toMatch(/class="[^"]*\biw\b/);
-        expect(html).toContain('class="cl cl-pad cl-tt"');
+        expect(html).toContain('class="cl cl-s cl-tt"');
+        // The batches' band is its block's own frame, in Club's names.
+        expect(html).toContain('class="cl cl-pad cl-batches"');
+    });
+
+    it("draws a Room column only for a week that names rooms", () => {
+        const week = templateRender("club", "club", "/")?.fixtures.timetable;
+        if (!week) throw new Error("no sample week");
+        const withRooms = {
+            ...week,
+            sessions: week.sessions.map((s) => ({ ...s, room: "Floor 1" })),
+        };
+        const drawn = renderToStaticMarkup(
+            <>
+                {clubSection(
+                    "timetable",
+                    { variant: "days", title: "The week" },
+                    {
+                        apiUrl: "https://api.example.com",
+                        first: false,
+                        heroLevel: 2,
+                        timetable: withRooms,
+                        bookHref: "/book",
+                    },
+                )}
+            </>,
+        );
+        expect(drawn).toContain("<span>Room</span>");
+        expect(drawn).toContain('<span class="cl-rm">Floor 1</span>');
     });
 
     it("leaves other looks' sections to the house blocks", () => {
@@ -244,9 +285,12 @@ describe("Club's motion and contrast (DEC-317)", () => {
     });
 
     it("keeps every control at 44px or more", () => {
-        expect(CLUB_CSS).toMatch(/\.cl-seg\{min-height:44px/);
-        expect(CLUB_CSS).toMatch(/\.cl-one\{[^}]*min-height:44px/);
+        expect(CLUB_CSS).toMatch(/\.cl-chip\{min-height:44px/);
+        expect(CLUB_CSS).toMatch(/\.cl-sm\{min-height:46px/);
+        expect(CLUB_CSS).toMatch(/\.cl-one\{min-height:44px/);
         expect(CLUB_CSS).toMatch(/\.cl-arrowlink\{[^}]*min-height:44px/);
-        expect(CLUB_CSS).toMatch(/\.cl-act \.cl-btn\{min-height:46px/);
+        // The phone's bar and the packs' buttons.
+        expect(CLUB_CSS).toMatch(/\.cl-bar \.cl-btn\{[^}]*min-height:52px/);
+        expect(CLUB_CSS).toMatch(/\.cl-packs \.cl-btn\{min-height:46px/);
     });
 });
