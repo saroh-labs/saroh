@@ -277,11 +277,11 @@ export interface HomeModel {
     /** How it's going (DEC-171); null when none of it may be read or it failed. */
     going: (HomeGoing & HomeGoingMore) | null;
     /**
-     * Money in this week (DEC-306): only with `payment:read`, on the
+     * Money in this week (DEC-310): only with `payment:read`, on the
      * business's Home; null when its read failed, absent otherwise.
      */
     money?: HomeMoneyWeek | null;
-    /** Needs you ranked across kinds (DEC-306); absent from an older API. */
+    /** Needs you ranked across kinds (DEC-310); absent from an older API. */
     needsRanked?: HomeRankedNeed[];
     /** "N of M done today" (DEC-307); absent from an older API or a Reviewer. */
     doneToday?: HomeDoneToday;

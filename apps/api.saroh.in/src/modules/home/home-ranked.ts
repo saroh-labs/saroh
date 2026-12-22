@@ -8,7 +8,7 @@ import { rowsOf } from "./home-needs";
 import { HOME_NEED_KINDS } from "./home-today-first-model";
 
 /**
- * Needs you ranked across kinds (DEC-306): one list where the groups
+ * Needs you ranked across kinds (DEC-310): one list where the groups
  * (`home-groups.ts`) keep kinds apart. Pure, but for the phones read.
  *
  * The order the owner asked for: late money first (overdue bills, money

@@ -1,5 +1,5 @@
 /**
- * DEC-306's Home additions, pure: the Money in this week fold (days still
+ * DEC-310's Home additions, pure: the Money in this week fold (days still
  * to come are null, refunds already netted by the read, online against at
  * the place, every currency its own), the windows at the week's edge in
  * the business's zone, and Needs you ranked across kinds with when each
@@ -33,7 +33,7 @@ const DATES = {
     zone: "Asia/Kolkata",
 };
 
-describe("Home money this week fold (DEC-306)", () => {
+describe("Home money this week fold (DEC-310)", () => {
     it("is empty for a business that has taken nothing", () => {
         expect(
             foldMoneyWeek({ rows: [], lastWeekToday: [], usual: [] }, DATES),
@@ -115,7 +115,7 @@ describe("Home money this week fold (DEC-306)", () => {
     });
 });
 
-describe("Home bookings this week windows (DEC-306)", () => {
+describe("Home bookings this week windows (DEC-310)", () => {
     it("starts Monday at midnight in the business's zone, not in UTC", () => {
         // Monday 14 Dec 00:10 in Mumbai is still Sunday in UTC.
         const w = bookingsWeekWindows(
@@ -131,7 +131,7 @@ describe("Home bookings this week windows (DEC-306)", () => {
     });
 });
 
-describe("Home needs ranked across kinds (DEC-306)", () => {
+describe("Home needs ranked across kinds (DEC-310)", () => {
     const ZONE = "Asia/Kolkata";
     // Saturday 19 Dec 2026, 10:00 in Mumbai.
     const NOW = new Date("2026-12-19T04:30:00.000Z");

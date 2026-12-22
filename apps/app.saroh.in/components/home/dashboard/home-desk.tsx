@@ -30,7 +30,7 @@ import { TodayTiles } from "./today-tiles";
  *    against the 7 before, and the way into Insights), then a new
  *    feature's news as one line, under the work.
  *
- * DEC-306 adds, keeping all of the above: under the tiles, Money in this
+ * DEC-310 adds, keeping all of the above: under the tiles, Money in this
  * week beside Owed to you and How you were paid (`money-row.tsx`); Needs
  * you as one ranked list when the API sends it (the groups otherwise);
  * How it's going's 4 weeks, bookings this week and came back.

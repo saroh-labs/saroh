@@ -11,7 +11,7 @@ import { MoneyWeekCard, OwedCard, PaidCard } from "./money-cards";
 import { MoneyRow, OwedRemindAll } from "./money-row";
 
 /**
- * The money cards DEC-306 adds (boards Home desk, phone and states): what
+ * The money cards DEC-310 adds (boards Home desk, phone and states): what
  * each says with the week, nothing yet, a failed read, and for a role
  * without money.
  */

@@ -475,13 +475,13 @@ export interface HomeModel {
      */
     going?: (HomeGoing & HomeGoingMore) | null;
     /**
-     * Money in this week (DEC-306): only with `payment:read`, on the
+     * Money in this week (DEC-310): only with `payment:read`, on the
      * business's Home. Null when its read failed (`unavailable` names
      * "Money in this week"); absent for anyone else.
      */
     money?: HomeMoneyWeek | null;
     /**
-     * Needs you ranked across kinds (DEC-306): the rows of `needGroups`
+     * Needs you ranked across kinds (DEC-310): the rows of `needGroups`
      * and the advice, late money first, then people waiting, then stock
      * and the rest, each with its kind and when it is for. Beside
      * `needGroups` and `needs`, which stay.
@@ -496,7 +496,7 @@ export interface HomeModel {
 }
 
 /**
- * How it's going's DEC-306 additions, each for whoever holds its read and
+ * How it's going's DEC-310 additions, each for whoever holds its read and
  * absent (never zero) otherwise; a failed one is named in `unavailable`
  * and the rest of How it's going still comes.
  */

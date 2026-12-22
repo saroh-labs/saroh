@@ -148,7 +148,7 @@ test.describe("Needs you groups: a booking awaiting payment (U7)", () => {
                     .filter({ visible: true })
                     .count()) === 0
             ) {
-                // At a desk without the ranked list (DEC-306), the row is
+                // At a desk without the ranked list (DEC-310), the row is
                 // inside its group.
                 const group = needsYou(page).locator(
                     '[data-need-group="AWAITING_PAYMENT"]',

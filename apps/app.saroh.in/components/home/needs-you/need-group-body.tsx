@@ -117,9 +117,9 @@ export function GroupRow({
     done: DoneRow | null;
     arrived: boolean;
     onTouch: () => void;
-    /** Before the title: the ranked list's kind tag (DEC-306). */
+    /** Before the title: the ranked list's kind tag (DEC-310). */
     lead?: ReactNode;
-    /** After the row's own actions: the ranked list's Call (DEC-306). */
+    /** After the row's own actions: the ranked list's Call (DEC-310). */
     extra?: ReactNode;
 }) {
     const line = needLine(need);

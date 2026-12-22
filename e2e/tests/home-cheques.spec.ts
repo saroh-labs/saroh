@@ -71,7 +71,7 @@ async function paidByCheque(
 
 /**
  * The line on whichever layout is on screen: in Needs you, or on a phone
- * under the ranked list, with the group lines "By kind" (DEC-306).
+ * under the ranked list, with the group lines "By kind" (DEC-310).
  */
 const chequesLine = (page: Page): Locator =>
     needsYou(page)

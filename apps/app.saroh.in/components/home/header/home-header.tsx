@@ -38,7 +38,7 @@ export function HomeHeader({
     summary = null,
 }: {
     /**
-     * Under the date (DEC-306): "You're ₹6,100 ahead of last week. 10
+     * Under the date (DEC-310): "You're ₹6,100 ahead of last week. 10
      * things need you, 3 of them today." (`greetingSummary`), with only
      * the figures this viewer was sent; null draws nothing.
      */

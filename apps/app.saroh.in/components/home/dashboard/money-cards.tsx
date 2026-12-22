@@ -28,7 +28,7 @@ import type {
 import { useHomeReadAgain } from "@/lib/home/use-home";
 
 /**
- * The money cards DEC-306 adds to Home (boards Home desk, Home phone,
+ * The money cards DEC-310 adds to Home (boards Home desk, Home phone,
  * Home states): Money in this week, How you were paid this week and Owed
  * to you. Each is drawn only with what the API sent: `money` comes only
  * with `payment:read` on the business's Home, so a role without it gets

@@ -111,7 +111,7 @@ async function billsHost(page: Page): Promise<Locator | null> {
     await expect(needs).toBeVisible();
     const group = needs.locator('[data-need-group="BILLS"]');
     if ((await group.count()) > 0) return group;
-    // The ranked list (DEC-306): Remind all sits on Owed to you when that
+    // The ranked list (DEC-310): Remind all sits on Owed to you when that
     // card is drawn, else with See bills once the Bills chip is chosen.
     const owed = page
         .locator('[data-home-card="owed"]')
@@ -153,7 +153,7 @@ test.describe("Remind all on the unpaid bills (U8)", () => {
                         labels.indexOf("See bills"),
                     );
                 } else {
-                    // On Owed to you (DEC-306): its figure opens the bills.
+                    // On Owed to you (DEC-310): its figure opens the bills.
                     await expect(
                         host.locator('a[href^="/billing/invoices"]').first(),
                     ).toBeVisible();

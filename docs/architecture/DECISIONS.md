@@ -3927,7 +3927,7 @@ yearly offer price
 - Switchable emails (the rows with a switch in Emails: course, delivery, back in stock, renewal invoices, failed autopay, refunds, overdue reminders, memberships, team replies, enquiry replies) carry "Stop these emails" and RFC 8058 one-click `List-Unsubscribe` headers. A customer stops one kind from one business; the send is then written SUPPRESSED with reason STOPPED. Always-on emails (sign-in codes, booking confirmations, order steps, invoices) have no stop: the customer asked for them.
 - The link is a signed token (HMAC under `EMAIL_STOP_SECRET`) naming the business, the message and the kind, never the address. The stop page lives on the renderer's own address (`/stop/<token>`) in the business's site theme, as the review page does: an email names no site, and a business may have none. One-click posts go to the API (`/public/email-stops/<token>`); GET never changes anything.
 
-## DEC-306 Home adds the money and tasks cards (B + C) and keeps everything DEC-171 built
+## DEC-310 Home adds the money and tasks cards (B + C) and keeps everything DEC-171 built
 
 **Status: Accepted — 2026-12-19** · owner (18 Dec: Home = B + C, payments recorded in Saroh only; 19 Dec: "don't remove anything but add what should be added", "add the new one", "keep the role based access"). Designs: AI canvas, Final designs page (Home desk, phone, states).
 
@@ -3941,7 +3941,7 @@ yearly offer price
 
 ## DEC-307 Home's second batch: booking requests, Snooze, done today, Reorder, Send prices and Undo until midnight
 
-**Status: Accepted — 2026-12-20** · owner ("yes please" to the six defaults, 19–20 Dec), after DEC-306.
+**Status: Accepted — 2026-12-20** · owner ("yes please" to the six defaults, 19–20 Dec), after DEC-310.
 
 - **Booking requests.** A service can be set to "I approve each booking". Its bookings wait as requests on Needs you with Confirm or Turn down, and the customer is told either way. Services without the setting book as today.
 - **Snooze** ("till tomorrow") hides a row until the next morning, for the person who snoozed it only. Late money can't be snoozed.
@@ -3954,7 +3954,7 @@ yearly offer price
 
 ## DEC-308 Ask AI and the AI apps act through Saroh's own cards; Home's request follow-ups
 
-**Status: Accepted — 2026-12-20** · owner, after DEC-306/307 and the 18 Dec AI cards pick (style A).
+**Status: Accepted — 2026-12-20** · owner, after DEC-310/307 and the 18 Dec AI cards pick (style A).
 
 - **One set of cards, style A.** Ask AI in the app and the AI apps (Claude, ChatGPT, through MCP Apps) show the same Saroh-built cards, from typed results the API returns, never from model text (DEC-220). No paid component kits: the cards are built from `@saroh/ui`.
 - **Every write is a confirm card.** A write asked for in chat (book, move, cancel, remind, add a member…) is shown as a card first; nothing is saved until the person presses Confirm. The API re-checks the person's role on Confirm. A client that can't show cards gets the same confirm step in text.

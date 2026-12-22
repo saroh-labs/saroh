@@ -37,7 +37,7 @@ const figures = (page: Page) =>
     phoneHome(page).getByRole("list", { name: "Today at a glance" });
 
 // The group lines: under "Needs you", or "By kind" under the ranked list
-// (DEC-306).
+// (DEC-310).
 const groupLines = (page: Page) =>
     phoneNeeds(page).locator("[data-phone-line]");
 

@@ -16,7 +16,7 @@ import type { InlineActions } from "@/components/home/needs-you/use-inline-actio
 import { MoneyWeekCard, OwedCard, PaidCard } from "./money-cards";
 
 /**
- * Home's money row at a desk (DEC-306, board Home desk): Money in this
+ * Home's money row at a desk (DEC-310, board Home desk): Money in this
  * week, and beside it Owed to you over How you were paid. Each card only
  * with what the API sent: no `money` (no `payment:read`, or a staff or
  * Reviewer view) draws no money card; `null` draws its couldn't-load.

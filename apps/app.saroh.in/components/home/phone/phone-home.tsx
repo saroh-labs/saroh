@@ -44,7 +44,7 @@ import { PhoneSetup } from "./setup-sheet";
  * A booking waiting for its outcome is asked about under the figures
  * (HPHomePhone), with Came and Didn't come.
  *
- * DEC-306 adds, keeping all of the above: Money in this week, then Owed
+ * DEC-310 adds, keeping all of the above: Money in this week, then Owed
  * to you beside Paid this week, under setup; and Needs you as one ranked
  * list (Today, This week, the advice folded) above the group lines, which
  * stay as "By kind" with their sheets and group actions. Both share one

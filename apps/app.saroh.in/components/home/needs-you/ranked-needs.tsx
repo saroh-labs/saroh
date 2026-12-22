@@ -40,7 +40,7 @@ import { GroupActions } from "./need-groups";
 import type { InlineActions } from "./use-inline-actions";
 
 /**
- * Needs you as one ranked list (DEC-306, boards Home desk and Home phone):
+ * Needs you as one ranked list (DEC-310, boards Home desk and Home phone):
  * the API's order (late money first, then people waiting on you), split
  * into Today, This week and Later, with the advice folded under "Show N
  * more · not urgent". At a desk, a chip per kind narrows it; a chosen

@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
     usePathname: () => "/",
 }));
 
-describe("Home's header line (DEC-306)", () => {
+describe("Home's header line (DEC-310)", () => {
     it("says the summary under the date when there is one", () => {
         const html = renderToStaticMarkup(
             <HomeHeader

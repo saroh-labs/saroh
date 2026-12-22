@@ -64,7 +64,7 @@ const ORDER_PAID_AT = Prisma.sql`COALESCE(o."paidAt", o."createdAt")`;
 /** How the sales read tells its places apart. */
 export interface SalesPlaces {
     /**
-     * Home's money card (DEC-306): an invoice payment that came through the
+     * Home's money card (DEC-310): an invoice payment that came through the
      * pay link (`method` ONLINE) is `invoices:online`, not `invoices`.
      * Insights never asks, so its places are as they were.
      */
@@ -157,7 +157,7 @@ export function firstSaleSql(organizationId: string, zone: string): Prisma.Sql {
  * the mean: one big order does not make "usually" untrue. `window` is
  * PERIOD or BEFORE; `amount` in major units; `orders` how many.
  *
- * `everyPayment` (Home's usual bill, DEC-306): every sale counts, a
+ * `everyPayment` (Home's usual bill, DEC-310): every sale counts, a
  * payment on a bill as well as a paid order, so a salon paid on its
  * bookings' bills has a usual bill too. `orders` then counts payments.
  */

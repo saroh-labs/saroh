@@ -23,7 +23,7 @@ import { moneyTodayWindows } from "./home-money-today";
 import { compareTakings, WEEK_PATHS, weekWindows } from "./home-week";
 
 /**
- * Home's Money in this week card (DEC-306): this calendar week against
+ * Home's Money in this week card (DEC-310): this calendar week against
  * last week day by day, today so far against the same weekday last week,
  * the usual bill over 28 days against the 28 before, and this week's
  * payments online and at the place.

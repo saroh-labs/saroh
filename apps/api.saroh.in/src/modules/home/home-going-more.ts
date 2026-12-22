@@ -13,7 +13,7 @@ import { MONEY_ON_THE_CALENDAR, sinceHref } from "./home-last-day";
 import { readMoney, WEEK_PATHS } from "./home-week";
 
 /**
- * How it's going's DEC-306 additions, each its own read so one failing is
+ * How it's going's DEC-310 additions, each its own read so one failing is
  * named and the rest of How it's going still comes (`home-cards.ts`):
  *
  * - **The last 4 weeks** (`payment:read`): takings over the last 28 days

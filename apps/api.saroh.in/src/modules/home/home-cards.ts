@@ -18,9 +18,9 @@ import type { Guard } from "./home-today-first";
 import type { WeekScope } from "./home-week";
 
 /**
- * The reads DEC-306 adds to Home, each through the service's guard so one
+ * The reads DEC-310 adds to Home, each through the service's guard so one
  * failing is named in `unavailable` and the rest of Home still comes.
- * Access is unchanged (DEC-306): money only with `payment:read` and only on
+ * Access is unchanged (DEC-310): money only with `payment:read` and only on
  * the business's Home, bookings with `booking:read` (This week's scope),
  * came back with Insights' own `analytics:read`.
  */

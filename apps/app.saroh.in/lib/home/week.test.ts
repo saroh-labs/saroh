@@ -183,7 +183,7 @@ describe("showsGoing", () => {
     });
 });
 
-describe("How it's going's DEC-306 additions", () => {
+describe("How it's going's DEC-310 additions", () => {
     const more = {
         fourWeeks: {
             from: "2026-11-21",

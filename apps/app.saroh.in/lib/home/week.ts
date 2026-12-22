@@ -147,14 +147,14 @@ export function goingCards(
     return [...cards, ...goingMoreCards(going, failed)];
 }
 
-/** The `unavailable` labels the API gives each DEC-306 figure (`home-cards.ts`). */
+/** The `unavailable` labels the API gives each DEC-310 figure (`home-cards.ts`). */
 const FAILED = {
     fourWeeks: "The last 4 weeks",
     bookingsWeek: "Bookings this week",
     cameBack: "Customers who came back",
 } as const;
 
-/** A DEC-306 figure whose read failed: said, never zero. */
+/** A DEC-310 figure whose read failed: said, never zero. */
 function notAvailable(key: string, label: string, href: string): GoingCard {
     return {
         key,
@@ -167,7 +167,7 @@ function notAvailable(key: string, label: string, href: string): GoingCard {
 }
 
 /**
- * How it's going's DEC-306 additions, after DEC-171's cards: the last 4
+ * How it's going's DEC-310 additions, after DEC-171's cards: the last 4
  * weeks against the 4 before (money, so `payment:read` only), bookings
  * this calendar week against last week's same days and the share booked
  * online, and customers who came back. Each only when the API sent it; one
@@ -282,7 +282,7 @@ export function showsGoing(going: HomeGoing | null, fresh: boolean): boolean {
 export const MONTH_HREF = "/analytics?period=4w";
 
 /**
- * The phone's line for How it's going's DEC-306 figures: "₹1,92,400 in 4
+ * The phone's line for How it's going's DEC-310 figures: "₹1,92,400 in 4
  * weeks, up 12% · 46 bookings this week · 64 of 92 came back". Only what
  * was sent and read; null when none of it was.
  */

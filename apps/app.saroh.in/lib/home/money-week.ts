@@ -10,7 +10,7 @@ import type {
 } from "./service";
 
 /**
- * Money in this week, How you were paid and Owed to you (DEC-306), in
+ * Money in this week, How you were paid and Owed to you (DEC-310), in
  * words. The API decides every figure and sends `money` only with
  * `payment:read`; this says them. Money is what Saroh records, never a
  * payout. Pure, so it is tested without a page.
@@ -229,7 +229,7 @@ const AGE_LABEL: Record<OwedAgeRow["key"], string> = {
 };
 
 /**
- * Owed to you (DEC-306): the total, the bills and the three ages, each a
+ * Owed to you (DEC-310): the total, the bills and the three ages, each a
  * bar of its share. Without `payment:read` the API sends no amounts, and
  * the card says bills only.
  */

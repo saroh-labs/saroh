@@ -410,7 +410,7 @@ describe("Home A at a desk", () => {
     });
 });
 
-describe("Home B + C (DEC-306)", () => {
+describe("Home B + C (DEC-310)", () => {
     const withCards = (over: Partial<HomeModel> = {}) =>
         home({
             money: MONEY,

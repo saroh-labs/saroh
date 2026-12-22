@@ -2,7 +2,7 @@ import type { HomeNeed, HomeWeekChange } from "./home-need-model";
 import type { HomeGoingSales, HomeNeedKind } from "./home-today-first-model";
 
 /**
- * The shapes DEC-306 adds to Home (B + C): the Money in this week card, How
+ * The shapes DEC-310 adds to Home (B + C): the Money in this week card, How
  * it's going's 4 weeks, bookings this week and customers who came back, and
  * Needs you ranked across kinds. Additions only: every field DEC-171 sends
  * stays as it is. `home-model.ts` re-exports them.
@@ -17,7 +17,7 @@ export interface HomeMoneyCount {
     payments: number;
 }
 
-/** This week's money in one currency (DEC-306). */
+/** This week's money in one currency (DEC-310). */
 export interface HomeMoneyWeekCurrency {
     currency: string;
     /**
@@ -69,7 +69,7 @@ export interface HomeMoneyWeekCurrency {
 }
 
 /**
- * Money in this week (DEC-306): this calendar week against last week, day
+ * Money in this week (DEC-310): this calendar week against last week, day
  * by day, in the business's zone. Money is what Saroh records, never a
  * payout. Only with `payment:read`, on the business's Home.
  */
@@ -90,7 +90,7 @@ export interface HomeMoneyWeek {
     href: string;
 }
 
-/** The last 4 weeks against the 4 before (DEC-306). */
+/** The last 4 weeks against the 4 before (DEC-310). */
 export interface HomeGoingFourWeeks {
     /** The first and last day of the last 28 days, today included. */
     from: string;
@@ -102,7 +102,7 @@ export interface HomeGoingFourWeeks {
 }
 
 /**
- * Bookings this calendar week against last week's same days (DEC-306):
+ * Bookings this calendar week against last week's same days (DEC-310):
  * Monday to today against last Monday to the same weekday, by when they
  * start, confirmed ones only. `online` is how many were booked by the
  * customer on the business's site (`Booking.bookedOnline`).
@@ -119,7 +119,7 @@ export interface HomeGoingBookingsWeek {
 }
 
 /**
- * Customers who came back (DEC-306), Insights' own count (`sells.sql.ts`):
+ * Customers who came back (DEC-310), Insights' own count (`sells.sql.ts`):
  * everyone who paid or came in the last 28 days, and of them who had
  * before; the same for the 28 before. `analytics:read`'s, as Insights.
  */
@@ -134,7 +134,7 @@ export interface HomeGoingCameBack {
 export type HomeNeedWhen = "today" | "week" | "later";
 
 /**
- * One row of Needs you ranked across kinds (DEC-306): the row
+ * One row of Needs you ranked across kinds (DEC-310): the row
  * `needGroups` draws (same id, words and inline actions), with its group,
  * when it is for, and whether it is advice the client folds.
  */

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { openNorthwindAs } from "../fixtures/roles";
 
 /**
- * DEC-306 keeps role-based access as it was: the API decides every figure.
+ * DEC-310 keeps role-based access as it was: the API decides every figure.
  * A Member of Northwind (no `payment:read`) gets none of the money cards
  * and no amount anywhere on Home, while still seeing Needs you; a Reviewer
  * keeps the Home they had, with no money and no Needs you list. Desk and

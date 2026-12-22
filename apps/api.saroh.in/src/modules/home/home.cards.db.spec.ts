@@ -1,5 +1,5 @@
 /**
- * DEC-306's Home additions through the whole Home read, against a real
+ * DEC-310's Home additions through the whole Home read, against a real
  * Postgres: an owner gets Money in this week (a credit note takes its
  * refund off, a pay-link payment is online, cash is at the place, dollars
  * stay dollars) and the ranked Needs you with the customer's phone; a
@@ -126,7 +126,7 @@ const holding = (actions: OrgAction[], userId = "user_member"): HomeInput => ({
     organizationActions: new Set(actions),
 });
 
-/** Every amount the DEC-306 fields carry, flattened. */
+/** Every amount the DEC-310 fields carry, flattened. */
 function newAmounts(model: HomeModel): unknown[] {
     return (model.needsRanked ?? []).flatMap((r) => [
         r.amountMinor,
@@ -176,7 +176,7 @@ afterAll(async () => {
     await prisma.$disconnect();
 });
 
-describe("Home DEC-306 additions (DB)", () => {
+describe("Home DEC-310 additions (DB)", () => {
     it("gives an owner this week's money, refunds taken off, online apart from at the place", async () => {
         const model = await home.build(owner());
         expect(model.unavailable).toEqual([]);

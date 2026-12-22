@@ -11,7 +11,7 @@ import { pressUntil } from "./press";
  * a desk) or the group's sheet (on a phone), then reads the rows
  * (`[data-need-row]`), never the groups.
  *
- * Where the API sends the ranked list (DEC-306), "Needs you" is that list
+ * Where the API sends the ranked list (DEC-310), "Needs you" is that list
  * (Today, This week, the not-urgent rows folded), at a desk in place of
  * the groups; on a phone the group lines stay under it as "By kind"
  * (`phoneNeeds`).
@@ -22,7 +22,7 @@ export function needsYou(page: Page): Locator {
 
 /**
  * The phone's group lines (U17), each opening its sheet: headed "Needs
- * you", or "By kind" under the ranked list (DEC-306).
+ * you", or "By kind" under the ranked list (DEC-310).
  */
 export function phoneNeeds(page: Page): Locator {
     return page.locator("[data-phone-needs]");

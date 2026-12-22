@@ -1,5 +1,5 @@
 /**
- * Home's DEC-306 cards in tests: one week of money, what is owed, and a
+ * Home's DEC-310 cards in tests: one week of money, what is owed, and a
  * ranked Needs you. Test data only.
  */
 import type {

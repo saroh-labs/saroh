@@ -60,7 +60,7 @@ export interface GoingWindows {
 
 /**
  * The two windows around `now`, in `zone`'s calendar: `days` long each (7,
- * or 28 for DEC-306's 4 weeks against the 4 before).
+ * or 28 for DEC-310's 4 weeks against the 4 before).
  */
 export function goingWindows(
     now: Date,

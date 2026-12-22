@@ -809,7 +809,7 @@ export class HomeService {
                       null,
                   )
                 : skip(null);
-        // DEC-306's cards: Money in this week, and How it's going's 4
+        // DEC-310's cards: Money in this week, and How it's going's 4
         // weeks, bookings this week and came back, each its own part.
         const cards = full
             ? readHomeCards(this.db, guard, {
@@ -1028,7 +1028,7 @@ export class HomeService {
                 );
             }
         }
-        // Needs you ranked across kinds (DEC-306), beside the groups: the
+        // Needs you ranked across kinds (DEC-310), beside the groups: the
         // same rows, and the advice, with the customer's phone for Call
         // only for someone who reads contacts.
         const ranked = rankNeeds(

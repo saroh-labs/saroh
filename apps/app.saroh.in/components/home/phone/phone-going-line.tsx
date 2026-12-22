@@ -20,7 +20,7 @@ export function PhoneGoingLine({
     insights: boolean;
 }) {
     const sentence = goingSentence(going);
-    // DEC-306's 4 weeks, bookings this week and came back, under it.
+    // DEC-310's 4 weeks, bookings this week and came back, under it.
     const more = goingMoreLine(going);
     if (!sentence && !more) return null;
     return (

@@ -8,7 +8,7 @@ import { pressUntil } from "../fixtures/press";
 import { openNorthwindAs } from "../fixtures/roles";
 
 /**
- * Home after DEC-306, as Northwind's owner, at a desk and on a phone:
+ * Home after DEC-310, as Northwind's owner, at a desk and on a phone:
  * everything DEC-171 built is still there (the tiles, Today, How it's
  * going, New) and the added pieces are drawn beside it: Money in this week
  * with its chart said in words, Owed to you (with Remind all at a desk),
@@ -41,7 +41,7 @@ const leads = (rows: Locator) =>
         els.map((el) => el.firstElementChild?.textContent.trim() ?? ""),
     );
 
-test.describe("Home keeps what it had and adds the money cards (DEC-306)", () => {
+test.describe("Home keeps what it had and adds the money cards (DEC-310)", () => {
     test("the kept pieces are all still there", async ({ page }) => {
         await openHome(page);
         const home = layout(page);

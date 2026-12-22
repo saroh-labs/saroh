@@ -56,9 +56,9 @@ export function PhoneNeeds({
     actions: shared,
     heading = "Needs you",
 }: {
-    /** Home's inline actions when the ranked list shares them (DEC-306). */
+    /** Home's inline actions when the ranked list shares them (DEC-310). */
     actions?: InlineActions;
-    /** "Needs you"; "By kind" under the ranked list (DEC-306). */
+    /** "Needs you"; "By kind" under the ranked list (DEC-310). */
     heading?: string;
     groups: readonly HomeNeedGroup[];
     total: number;

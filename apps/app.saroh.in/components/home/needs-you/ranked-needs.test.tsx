@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Needs you ranked across kinds (DEC-306, boards Home desk and phone): the
+ * Needs you ranked across kinds (DEC-310, boards Home desk and phone): the
  * chips narrow it, Today / This week / Later split it, the advice folds,
  * Call only where a phone was sent, a chosen kind brings back its group's
  * buttons, and each row keeps its inline action.

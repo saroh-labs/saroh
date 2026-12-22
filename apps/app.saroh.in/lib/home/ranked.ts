@@ -4,7 +4,7 @@ import { count } from "@/lib/format/plural";
 import type { HomeMoneyWeek, HomeNeedKind, HomeRankedNeed } from "./service";
 
 /**
- * Needs you ranked across kinds (DEC-306), in sections: the API ranks the
+ * Needs you ranked across kinds (DEC-310), in sections: the API ranks the
  * rows (late money first, then people waiting) and says when each is for;
  * the client splits them into Today, This week and Later, folds the advice
  * under "Show N more · not urgent", and offers one chip per kind. Pure.
@@ -139,7 +139,7 @@ export function telHref(phone: string): string {
 }
 
 /**
- * The line under the greeting (DEC-306): "You're ₹6,100 ahead of last
+ * The line under the greeting (DEC-310): "You're ₹6,100 ahead of last
  * week. 10 things need you, 3 of them today." Each half only with its
  * figures: no money words without `money`, no count without the ranked
  * list. Null when neither is there.

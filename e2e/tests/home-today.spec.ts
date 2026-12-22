@@ -83,7 +83,7 @@ test.describe("Home A at a desk", () => {
                 n.x + n.width - 1,
             );
             // Side by side, not merely to the right: each column stacks on
-            // its own under DEC-306's money cards, so their tops differ
+            // its own under DEC-310's money cards, so their tops differ
             // by the cards' heights, but the two share rows of the page.
             expect(t.y, "Today starts above Needs you's foot").toBeLessThan(
                 n.y + n.height,
@@ -123,7 +123,7 @@ test.describe("Home A at a desk", () => {
         await expect(how).toContainText(
             /The last 7 days, .+ compared with the 7 days before/,
         );
-        // DEC-171's rows; DEC-306's own (4 weeks, bookings this week,
+        // DEC-171's rows; DEC-310's own (4 weeks, bookings this week,
         // booked online, came back) compare calendar weeks by design.
         const dec171 = how.locator(
             "[data-going]:not([data-going^='fourWeeks']):not([data-going='bookingsWeek']):not([data-going='bookedOnline']):not([data-going='cameBack'])",
