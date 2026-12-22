@@ -299,19 +299,19 @@ export function CheckInScan({
                 heading={`Welcome to ${answer.business}`}
             >
                 <p className="text-site-body">
-                    We couldn&apos;t find a membership for this number.
+                    We couldn&apos;t find a membership for this email or number.
                 </p>
                 <Link href="/book" className={PRIMARY}>
                     Book a class
                 </Link>
                 <p className="text-site-muted text-[15px]">
-                    Member under another number?{" "}
+                    Member under another email or number?{" "}
                     <button
                         type="button"
                         className={LINK}
                         onClick={() => void another()}
                     >
-                        Use another number
+                        Use another
                     </button>{" "}
                     or ask the desk.
                 </p>
@@ -497,7 +497,7 @@ export function CheckInScan({
                     className={`${LINK} self-center`}
                     onClick={() => void another()}
                 >
-                    Not {name}? Use another number
+                    Not {name}? Use another email or number
                 </button>
             ) : null}
         </Frame>
