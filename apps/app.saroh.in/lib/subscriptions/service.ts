@@ -826,6 +826,43 @@ export function cancelAutopay(id: string) {
     );
 }
 
+/** What Renew now would do (DEC-316): the plan, the period, the amount. */
+export interface RenewQuote {
+    kind: "RESTART" | "NEXT";
+    planName: string;
+    periodStart: string;
+    periodEnd: string;
+    nextRenewal: string;
+    amount: string;
+    currency: string;
+    timezone: string;
+}
+
+export async function getRenewQuote(
+    id: string,
+): Promise<ApiResult<RenewQuote>> {
+    const base = await orgBase();
+    if (!base) return { ok: false, error: "No active business." };
+    const res = await apiFetch(`${base}${sub(id)}/renew`);
+    const data: unknown = await res.json().catch(() => null);
+    if (res.ok) return { ok: true, data: data as RenewQuote };
+    return toFailure(data, "Couldn't work out the renewal. Try again.");
+}
+
+/** Renew now: the next period invoiced, or an ended one started again. */
+export function renewSubscription(id: string) {
+    return send<{
+        subscriptionId: string;
+        invoiceId: string | null;
+        already: boolean;
+    }>(
+        `${sub(id)}/renew`,
+        "POST",
+        {},
+        "Couldn't renew that. Nothing was charged.",
+    );
+}
+
 export function keepSubscription(id: string) {
     return send<Subscription>(
         `${sub(id)}/keep`,

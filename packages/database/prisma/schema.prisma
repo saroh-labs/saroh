@@ -12002,6 +12002,9 @@ model BatchSettings {
   skipHours   Int     @default(12)
   // Places booked ahead, in weeks: 2 or 4, CHECKed.
   aheadWeeks  Int     @default(2)
+  // When a place frees up: OFFER (email the next person and hold it for
+  // 12 hours) | AUTO (add them straight away), CHECKed.
+  freedPlace  String  @default("OFFER")
 
   updatedAt DateTime @updatedAt
 }
@@ -12037,6 +12040,7 @@ model ClassBatch {
   placesLeft String?
   pickDays   Boolean?
   approval   Boolean?
+  freedPlace String?
 
   rules       AvailabilityRule[]
   enrollments BatchEnrollment[]
@@ -12070,8 +12074,10 @@ model BatchEnrollment {
   startsOn DateTime @db.Date
 
   // PENDING (waits for the business's yes) | ACTIVE | WAITING (the batch was
-  // full) | ENDED, CHECKed.
+  // full) | OFFERED (a freed place is held for them until `offeredUntil`)
+  // | ENDED, CHECKed.
   status   String    @default("ACTIVE")
+  offeredUntil DateTime?
   // Their place in the batch's line while WAITING.
   position Int?
   // Left or stopped: classes up to this instant stay booked.

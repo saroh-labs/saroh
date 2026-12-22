@@ -15,6 +15,8 @@ import {
     packPayment,
     pausePlan,
     payPlanNow,
+    renewPlan,
+    renewPlanQuote,
     resumePlan,
     startPlanAutopay,
 } from "./actions";
@@ -76,6 +78,8 @@ export default async function AccountPlanPage({
                 resume: resumePlan,
                 cancel: cancelPlan,
                 payNow: payPlanNow,
+                renewQuote: renewPlanQuote,
+                renew: renewPlan,
                 startAutopay: startPlanAutopay,
             }}
             packs={

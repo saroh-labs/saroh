@@ -237,6 +237,17 @@ const SAMPLES: Record<(typeof NOTICE_TEMPLATES)[number], NoticeVars> = {
             timeZone: "Asia/Kolkata",
         },
     },
+    BATCH_PLACE_OFFER: {
+        kind: "BATCH_PLACE_OFFER",
+        batchOffer: {
+            business: "Rye <&> Co.",
+            firstName: "Asha",
+            batch: "Morning <strength>",
+            heldUntil: AT,
+            timeZone: "Asia/Kolkata",
+            link: "https://rye.saroh.app/account/bookings",
+        },
+    },
     // Courses and classes (U17, #1148).
     COURSE_ENROLLED: {
         kind: "COURSE_ENROLLED",

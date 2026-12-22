@@ -38,6 +38,7 @@ import {
 import { PauseSheet } from "./pause-sheet";
 import type { PlanApi, PlanChangeResult } from "./plan-api";
 import { PLAN_OFFLINE } from "./plan-api";
+import { RenewSheet } from "./renew-sheet";
 
 /**
  * The account's Plan tab (round-2 plan A, A8; board FTA-Plan B, plan
@@ -101,6 +102,7 @@ type Open =
     | { kind: "cancel"; plan: AccountSubscription }
     | { kind: "autopay"; plan: AccountSubscription }
     | { kind: "buy" }
+    | { kind: "renew"; plan: { ref: string; name: string } }
     | null;
 
 export function PlanTab({
@@ -171,6 +173,35 @@ export function PlanTab({
 
     const plans = tab.subscriptions;
     const packs = tab.packs;
+    // Renew now (DEC-316): where the site can, on an ending or ended plan.
+    const renewing = api.renew && api.renewQuote ? api.renew : null;
+    const onRenew = renewing
+        ? (plan: { ref: string; name: string }) => {
+              setSaid(null);
+              setProblem(null);
+              setOpen({ kind: "renew", plan });
+          }
+        : null;
+    const endedCards = renewing
+        ? (tab.ended ?? []).map((e) => (
+              <AccountCard
+                  key={e.ref}
+                  labelledBy={`plan-ended-${e.ref}`}
+                  title={e.name}
+                  lead={`Ended ${accountDate(e.endedOn, e.timezone)}.`}
+                  actions={
+                      <button
+                          type="button"
+                          className={buttonClasses(true)}
+                          disabled={busy !== null}
+                          onClick={() => onRenew?.(e)}
+                      >
+                          Renew now
+                      </button>
+                  }
+              />
+          ))
+        : [];
     // Autopay only where the provider takes it and the site can start it.
     const autopayMethods = api.startAutopay ? (tab.autopayMethods ?? []) : [];
     const canBuy = shop !== null && shop.onSale.packs.length > 0;
@@ -180,6 +211,8 @@ export function PlanTab({
         <AccountCard labelledBy="plan-membership" title="Membership">
             <Unavailable what="Your plan" />
         </AccountCard>
+    ) : plans.value.length === 0 && endedCards.length > 0 ? (
+        endedCards
     ) : plans.value.length === 0 ? (
         <AccountCard
             labelledBy="plan-membership"
@@ -207,6 +240,7 @@ export function PlanTab({
                     setOpen({ kind: "pause", plan });
                 }}
                 onResume={() => void resume(plan)}
+                onRenew={onRenew && plan.canRenew ? () => onRenew(plan) : null}
                 onCancel={() => {
                     setSaid(null);
                     setOpen({ kind: "cancel", plan });
@@ -375,6 +409,19 @@ export function PlanTab({
                     apiUrl={apiUrl}
                 />
             ) : null}
+            {renewing && api.renewQuote ? (
+                <RenewSheet
+                    plan={open?.kind === "renew" ? open.plan : null}
+                    onClose={() => setOpen(null)}
+                    quote={api.renewQuote}
+                    renew={renewing}
+                    onRenewed={(message) => {
+                        setOpen(null);
+                        setSaid(message);
+                        router.refresh();
+                    }}
+                />
+            ) : null}
             <PauseSheet
                 plan={open?.kind === "pause" ? open.plan : null}
                 weeks={tab.pauseWeeks}
@@ -438,6 +485,7 @@ function PlanCard({
     onPayNow,
     onPause,
     onResume,
+    onRenew,
     onCancel,
     onAutopay,
 }: {
@@ -448,6 +496,8 @@ function PlanCard({
     onPayNow: () => void;
     onPause: () => void;
     onResume: () => void;
+    /** Renew now on a plan set to end (DEC-316); null: not offered. */
+    onRenew: (() => void) | null;
     onCancel: () => void;
     /** Set up autopay, or change how it pays (D12); null: not offered. */
     onAutopay: (() => void) | null;
@@ -544,8 +594,22 @@ function PlanCard({
                     ) : null}
                 </div>
             ) : null}
-            {overdue || plan.canResume || plan.canPause || plan.canCancel ? (
+            {overdue ||
+            onRenew ||
+            plan.canResume ||
+            plan.canPause ||
+            plan.canCancel ? (
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {onRenew && !overdue ? (
+                        <button
+                            type="button"
+                            className={buttonClasses(true)}
+                            disabled={disabled}
+                            onClick={onRenew}
+                        >
+                            Renew now
+                        </button>
+                    ) : null}
                     {overdue ? (
                         <button
                             type="button"

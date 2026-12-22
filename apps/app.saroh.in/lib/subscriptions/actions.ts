@@ -105,6 +105,15 @@ export async function cancelAutopay(id: string, orgId?: string) {
 export async function resumeSubscription(id: string, orgId?: string) {
     return write(orgId, () => api.resumeSubscription(id));
 }
+/** What Renew now would do: a read for the confirm, never a change. */
+export async function renewQuote(id: string, orgId?: string) {
+    return orgId
+        ? writeAsOrg(orgId, () => api.getRenewQuote(id))
+        : api.getRenewQuote(id);
+}
+export async function renewSubscription(id: string, orgId?: string) {
+    return write(orgId, () => api.renewSubscription(id));
+}
 export async function keepSubscription(id: string, orgId?: string) {
     return write(orgId, () => api.keepSubscription(id));
 }

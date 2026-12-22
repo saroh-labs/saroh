@@ -25,7 +25,7 @@ import {
     useStopBatch,
 } from "@/lib/batches/use-batches";
 import { daysText, timeText } from "@/lib/batches/words";
-import { formatDate, formatDay } from "@/lib/format/datetime";
+import { formatDate, formatDateTime, formatDay } from "@/lib/format/datetime";
 
 type Tab = "joined" | "singles" | "waitlist";
 
@@ -215,7 +215,11 @@ export function BatchSheet({
                                         <Person
                                             key={w.id}
                                             name={w.name}
-                                            line={`${i + 1} in line · since ${dayMonth(w.since, d.timezone)}`}
+                                            line={
+                                                w.heldUntil
+                                                    ? `Emailed a place · held until ${formatDateTime(w.heldUntil, d.timezone)}`
+                                                    : `${i + 1} in line · since ${dayMonth(w.since, d.timezone)}`
+                                            }
                                         />
                                     ))}
                                 </ul>

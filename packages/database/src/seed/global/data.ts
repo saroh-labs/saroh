@@ -177,6 +177,8 @@ export interface GlobalBusiness {
             price: number;
             interval: "WEEK" | "MONTH" | "YEAR";
             classesPerMonth?: number;
+            /** Which classes it includes (DEC-315); absent for a plan that isn't a membership. */
+            classAccess?: "NONE" | "ALL";
             weight: number;
         }[];
         members: number;
@@ -934,6 +936,7 @@ export const IRONVALE: GlobalBusiness = {
                 description: "Every class, every week, and open gym hours.",
                 price: 12900,
                 interval: "MONTH",
+                classAccess: "ALL",
                 weight: 4,
             },
             {
@@ -941,6 +944,7 @@ export const IRONVALE: GlobalBusiness = {
                 description: "Eight classes a month, any you like.",
                 price: 8900,
                 interval: "MONTH",
+                classAccess: "ALL",
                 classesPerMonth: 8,
                 weight: 3,
             },
@@ -949,6 +953,7 @@ export const IRONVALE: GlobalBusiness = {
                 description: "A year of Unlimited, paid once: two months free.",
                 price: 129000,
                 interval: "YEAR",
+                classAccess: "ALL",
                 weight: 1,
             },
         ],
@@ -1607,6 +1612,7 @@ export const CEDARLINE: GlobalBusiness = {
                 description: "Every class, every week.",
                 price: 9900,
                 interval: "MONTH",
+                classAccess: "ALL",
                 weight: 4,
             },
             {
@@ -1614,6 +1620,7 @@ export const CEDARLINE: GlobalBusiness = {
                 description: "One class a week, any you like.",
                 price: 5900,
                 interval: "MONTH",
+                classAccess: "ALL",
                 classesPerMonth: 4,
                 weight: 3,
             },
@@ -1622,6 +1629,7 @@ export const CEDARLINE: GlobalBusiness = {
                 description: "A year of unlimited, paid once: two months free.",
                 price: 99000,
                 interval: "YEAR",
+                classAccess: "ALL",
                 weight: 1,
             },
         ],

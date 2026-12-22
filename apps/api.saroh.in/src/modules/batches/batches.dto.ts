@@ -14,7 +14,13 @@ import {
 } from "class-validator";
 
 import { CLASS_ACCESS } from "../subscriptions/class-access";
-import { AHEAD_WEEKS, PACKS, PLACES_LEFT, SKIP_HOURS } from "./batch-rules";
+import {
+    AHEAD_WEEKS,
+    FREED_PLACE,
+    PACKS,
+    PLACES_LEFT,
+    SKIP_HOURS,
+} from "./batch-rules";
 
 /** Make or change a batch: only the fields that change. */
 export class BatchDto {
@@ -53,6 +59,10 @@ export class BatchDto {
     @ValidateIf((_o, v) => v !== null)
     @IsBoolean()
     approval?: boolean | null;
+    @IsOptional()
+    @ValidateIf((_o, v) => v !== null)
+    @IsIn(FREED_PLACE)
+    freedPlace?: string | null;
 }
 
 export class BatchCheckDto {
@@ -80,6 +90,7 @@ export class UpdateBatchSettingsDto {
     @IsOptional() @IsBoolean() singlesFill?: boolean;
     @IsOptional() @IsIn(SKIP_HOURS) skipHours?: number;
     @IsOptional() @IsIn(AHEAD_WEEKS) aheadWeeks?: number;
+    @IsOptional() @IsIn(FREED_PLACE) freedPlace?: (typeof FREED_PLACE)[number];
 }
 
 export class DecideDto {

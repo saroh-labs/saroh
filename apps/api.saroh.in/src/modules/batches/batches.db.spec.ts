@@ -9,7 +9,7 @@
  *
  * Runs in the integration project (TEST_DATABASE_URL).
  */
-import { ForbiddenException } from "@nestjs/common";
+import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import { giveBusinessDetails } from "../../../test/business-details";
@@ -21,6 +21,7 @@ import { ClassPacksService } from "../class-packs/class-packs.service";
 import { InvoicesService } from "../invoices/invoices.service";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { bookEnrollment } from "./batch-book";
+import { BATCH_OFFER_TYPE, placeFreed } from "./batch-offer";
 import { BatchesService } from "./batches.service";
 import { MemberBatchesService } from "./member-batches";
 
@@ -358,11 +359,147 @@ describe("joining a batch and the batch job", () => {
             status: "WAITING",
             position: 1,
         });
-        // The first leaves: the line's first takes the place.
-        await member.leave(capped, batch.id);
+        // The first leaves: the place is emailed to the line's first and
+        // held 12 hours (Recommended), with the next offer queued for then.
+        const left = new Date();
+        await member.leave(capped, batch.id, left);
+        const theirs = await prisma.batchEnrollment.findFirstOrThrow({
+            where: { batchId: batch.id, contactId: next.contactId },
+        });
+        expect(theirs.status).toBe("OFFERED");
+        expect(theirs.offeredUntil!.getTime() - left.getTime()).toBe(
+            12 * 3_600_000,
+        );
+        expect(
+            await prisma.job.count({
+                where: {
+                    organizationId: owner.organizationId,
+                    type: "customer.notify",
+                    payload: { path: ["batchEnrollmentId"], equals: theirs.id },
+                },
+            }),
+        ).toBe(1);
+        expect(
+            await prisma.job.count({
+                where: {
+                    type: BATCH_OFFER_TYPE,
+                    payload: { path: ["batchId"], equals: batch.id },
+                },
+            }),
+        ).toBe(1);
+        // Held: nobody else can join, and the job run again offers nothing more.
+        const late = await customer();
+        const lateSub = await membership(late, null, "ALL");
+        await expect(
+            member.join(
+                late,
+                batch.id,
+                { ...body, creditId: lateSub.id },
+                false,
+            ),
+        ).rejects.toMatchObject({
+            response: { details: { reason: "batch-full" } },
+        });
+        await placeFreed(batch.id);
+        expect(
+            await prisma.batchEnrollment.count({
+                where: { batchId: batch.id, status: "OFFERED" },
+            }),
+        ).toBe(1);
+        // They take it; pressing again books nothing twice.
+        const taken = await member.take(next, batch.id);
+        expect(taken.booked).toBeGreaterThanOrEqual(1);
+        expect(await member.take(next, batch.id)).toEqual({ booked: 0 });
+        expect(
+            (
+                await prisma.batchEnrollment.findUniqueOrThrow({
+                    where: { id: theirs.id },
+                })
+            ).status,
+        ).toBe("ACTIVE");
+    });
+
+    it("an unanswered hold goes to the next in line when it ends", async () => {
+        const batch = await batches.create(owner, {
+            serviceId: strength,
+            name: "Noon strength",
+            days: WEEKDAYS,
+            startMinute: 390,
+            places: 1,
+        });
+        const startsOn = monday(2).toISOString().slice(0, 10);
+        const join = async (waitlist: boolean) => {
+            const who = await customer();
+            const sub = await membership(who, null, "ALL");
+            await member.join(
+                who,
+                batch.id,
+                { days: [2], startsOn, pay: "MEMBERSHIP", creditId: sub.id },
+                waitlist,
+            );
+            return who;
+        };
+        const first = await join(false);
+        const second = await join(true);
+        const third = await join(true);
+        const now = new Date();
+        await member.leave(first, batch.id, now);
+        const status = async (who: { contactId: string }) =>
+            (
+                await prisma.batchEnrollment.findFirstOrThrow({
+                    where: { batchId: batch.id, contactId: who.contactId },
+                    orderBy: { createdAt: "desc" },
+                })
+            ).status;
+        expect(await status(second)).toBe("OFFERED");
+        // The batches.offer job at the hold's end.
+        await placeFreed(batch.id, new Date(now.getTime() + 13 * 3_600_000));
+        expect(await status(second)).toBe("ENDED");
+        expect(await status(third)).toBe("OFFERED");
+        await expect(
+            member.take(
+                second,
+                batch.id,
+                new Date(now.getTime() + 13 * 3_600_000),
+            ),
+        ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it("adds the next straight away when the batch says so, and only Owner or Admin may say", async () => {
+        const batch = await batches.create(owner, {
+            serviceId: strength,
+            name: "Evening strength",
+            days: WEEKDAYS,
+            startMinute: 390,
+            places: 1,
+        });
+        await expect(
+            batches.update(staff, batch.id, { freedPlace: "AUTO" }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await batches.update(admin, batch.id, { freedPlace: "AUTO" });
+        const startsOn = monday(2).toISOString().slice(0, 10);
+        const join = async (waitlist: boolean) => {
+            const who = await customer();
+            const sub = await membership(who, null, "ALL");
+            await member.join(
+                who,
+                batch.id,
+                { days: [3], startsOn, pay: "MEMBERSHIP", creditId: sub.id },
+                waitlist,
+            );
+            return who;
+        };
+        const first = await join(false);
+        const next = await join(true);
+        await member.leave(first, batch.id);
         const theirs = await prisma.batchEnrollment.findFirstOrThrow({
             where: { batchId: batch.id, contactId: next.contactId },
         });
         expect(theirs.status).toBe("ACTIVE");
+        const settings = await batches.settings(staff);
+        expect(settings.freedPlace).toBe("OFFER");
+        expect(
+            settings.batches.find((b) => b.id === batch.id)?.own.freedPlace,
+        ).toBe("AUTO");
     });
 });

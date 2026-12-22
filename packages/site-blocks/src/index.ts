@@ -431,6 +431,7 @@ export type {
     Block as AccountBlock,
     AccountBooking,
     AccountClasses,
+    AccountEndedPlan,
     AccountHome as AccountHomeData,
     AccountLinePhoto,
     AccountMessage,
@@ -443,6 +444,7 @@ export type {
     AccountPlan,
     AccountPlanTab,
     AccountReceipt,
+    AccountRenewQuote,
     AccountSubscription,
     AccountTab,
     AccountTabKey,
@@ -481,6 +483,7 @@ export type {
 } from "./account/bookings-model";
 export { MoveClass } from "./account/move-class";
 export { AccountCard } from "./account/parts";
+export type { RenewQuoteResult, RenewResult } from "./account/plan-api";
 export { PlanTab } from "./account/plan-tab";
 export type {
     PayNowResult,

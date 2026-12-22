@@ -24,6 +24,7 @@ import type { WindowLimiter } from "../rate-limits/shared-window";
 import { SharedRateLimiter } from "../rate-limits/shared-window";
 import type { CustomerContext } from "../site-accounts/customer-context.decorator";
 import { bookEnrollment } from "./batch-book";
+import { holdsBatchPlace, placeFreed, takeHeldPlace } from "./batch-offer";
 import {
     batchRules,
     classesAMonth,
@@ -61,6 +62,8 @@ export interface PublicBatch {
     gst: GstOnPrice | null;
     pickDays: boolean;
     approval: boolean;
+    /** A freed place: emailed and held 12 hours (OFFER), or given straight away. */
+    freedPlace: "OFFER" | "AUTO";
     openForSingles: boolean;
     /** This week's single classes at its time (the booking page's own). */
     singles: { startAt: string; date: string; placesLeft: number }[];
@@ -76,11 +79,16 @@ export interface PublicBatches {
 
 export interface MemberBatchStanding {
     batchId: string;
+    /** The batch's name and its class's zone, for the account's held places. */
+    name: string;
+    timezone: string;
     /** What pays, first is the one chosen by default. */
     pays: PublicCredit[];
     joined: { days: number[]; startsOn: string; status: string } | null;
     /** Their place in the line while waiting. */
     position: number | null;
+    /** A freed place held for them until then (ISO); null when none is. */
+    offeredUntil: string | null;
 }
 
 export interface MemberBatches {
@@ -157,11 +165,7 @@ export class MemberBatchesService {
                     rules: { select: { dayOfWeek: true } },
                     _count: {
                         select: {
-                            enrollments: {
-                                where: {
-                                    status: { in: ["ACTIVE", "PENDING"] },
-                                },
-                            },
+                            enrollments: { where: holdsBatchPlace(now) },
                         },
                     },
                 },
@@ -217,6 +221,7 @@ export class MemberBatchesService {
                     gst: charge?.gst ?? null,
                     pickDays: own.pickDays,
                     approval: own.approval,
+                    freedPlace: own.freedPlace,
                     openForSingles: b.openForSingles && rules.singlesFill,
                     singles: b.openForSingles
                         ? (week?.sessions ?? [])
@@ -288,12 +293,20 @@ export class MemberBatchesService {
                     if (p) pays.push(p);
                 }
             }
-            const mine = b.enrollments.length > 0 ? b.enrollments[0] : null;
+            const found = b.enrollments.length > 0 ? b.enrollments[0] : null;
+            // A hold that ran out is theirs no longer (the job ends it).
+            const lapsed =
+                found?.status === "OFFERED" &&
+                (!found.offeredUntil || found.offeredUntil <= now);
+            const mine = lapsed ? null : found;
+            const offered = mine?.status === "OFFERED";
             out.push({
                 batchId: b.id,
+                name: b.name,
+                timezone: b.service.timezone,
                 pays,
                 joined:
-                    mine && mine.status !== "WAITING"
+                    mine && mine.status !== "WAITING" && !offered
                         ? {
                               days: mine.days,
                               startsOn: mine.startsOn
@@ -304,6 +317,10 @@ export class MemberBatchesService {
                         : null,
                 position:
                     mine?.status === "WAITING" ? (mine.position ?? 1) : null,
+                offeredUntil:
+                    offered && mine.offeredUntil
+                        ? mine.offeredUntil.toISOString()
+                        : null,
             });
         }
         const live = await prisma.customerSubscription.count({
@@ -452,7 +469,7 @@ export class MemberBatchesService {
             if (mine)
                 throw new ConflictException("You're already in this batch.");
             const taken = await tx.batchEnrollment.count({
-                where: { batchId, status: { in: ["ACTIVE", "PENDING"] } },
+                where: { batchId, ...holdsBatchPlace(now) },
             });
             if (taken >= batch.places) {
                 if (!waitlist) {
@@ -540,29 +557,18 @@ export class MemberBatchesService {
                 () => Promise.resolve("REFUSED" as const),
             );
         }
-        if (e.status === "ACTIVE" || e.status === "PENDING") {
-            await promoteFirstWaiting(batchId, now);
-        }
+        if (e.status !== "WAITING") await placeFreed(batchId, now);
         return { keptUntil: keepUntil.toISOString() };
     }
-}
 
-/** The first in the batch's line takes a freed place (DEC-315). */
-export async function promoteFirstWaiting(
-    batchId: string,
-    now: Date = new Date(),
-): Promise<string | null> {
-    const first = await prisma.batchEnrollment.findFirst({
-        where: { batchId, status: "WAITING" },
-        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-    });
-    if (!first) return null;
-    await prisma.batchEnrollment.update({
-        where: { id: first.id },
-        data: { status: "ACTIVE", position: null },
-    });
-    await bookEnrollment(first.id, now);
-    return first.id;
+    /** Take the place held for them (BATCH_PLACE_OFFER's link). */
+    take(
+        customer: CustomerContext,
+        batchId: string,
+        now: Date = new Date(),
+    ): Promise<{ booked: number }> {
+        return takeHeldPlace(customer, batchId, now);
+    }
 }
 
 function mondayFirst(days: number[]): number[] {

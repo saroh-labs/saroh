@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import type { MemberBatches } from "../batches/model";
+import type { Result } from "../booking-flow/api";
 import { usePayInPerson } from "../site-business";
+import { BatchHeldPlaces } from "./batch-held";
 import { BookingCancelSheet } from "./booking-cancel-sheet";
 import { BookingDetail } from "./booking-detail";
 import type { BookingsApi } from "./bookings-api";
@@ -94,6 +97,7 @@ export function AccountBookingsTab({
     bookHref = "/book",
     shopHref = null,
     messagesHref = null,
+    batchHeld = null,
 }: {
     bookings: Block<AccountBookings>;
     businessName: string;
@@ -117,6 +121,11 @@ export function AccountBookingsTab({
     shopHref?: string | null;
     /** The account's Messages; null hides Send a message. */
     messagesHref?: string | null;
+    /** Batch places held for them (DEC-315); null draws none. */
+    batchHeld?: {
+        standing: MemberBatches | null;
+        take: (batchId: string) => Promise<Result<{ booked: number }>>;
+    } | null;
 }) {
     const router = useRouter();
     const [said, setSaid] = useState<string | null>(null);
@@ -262,6 +271,13 @@ export function AccountBookingsTab({
                                 <div className="mt-3">{rows(comingUp)}</div>
                             ) : null}
                         </AccountCard>
+                        {batchHeld ? (
+                            <BatchHeldPlaces
+                                standing={batchHeld.standing}
+                                take={batchHeld.take}
+                                now={now ?? new Date().toISOString()}
+                            />
+                        ) : null}
                         {waitlist && leaveLine ? (
                             <WaitlistPlaces
                                 heading="Waitlist"

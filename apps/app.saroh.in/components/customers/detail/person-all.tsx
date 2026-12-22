@@ -12,7 +12,7 @@ import { showError, showSuccess, showUndo } from "@saroh/ui/toast";
 import { Tip } from "@saroh/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode, RefObject } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CheckSomeoneIn } from "@/components/bookings/check-in/check-someone-in";
 import { VisitsCard } from "@/components/bookings/check-in/visits-card";
@@ -37,9 +37,12 @@ import { remindWithLink } from "@/lib/invoices/link-actions";
 import { useOrgId } from "@/lib/query/org";
 import {
     pauseSubscription,
+    renewQuote,
+    renewSubscription,
     resumeSubscription,
 } from "@/lib/subscriptions/actions";
 import { pauseOptions } from "@/lib/subscriptions/pause";
+import type { RenewQuote } from "@/lib/subscriptions/service";
 
 import { PersonFeed } from "./person-feed";
 
@@ -456,7 +459,12 @@ function SidePanel({
             ) : null}
             {d.subscriptions !== undefined ? (
                 sub ? (
-                    <MembershipCard sub={sub} d={d} canSubs={acts.canSubs} />
+                    <MembershipCard
+                        sub={sub}
+                        d={d}
+                        canSubs={acts.canSubs}
+                        canPay={acts.canPay}
+                    />
                 ) : d.subscriptions === null ? (
                     <section className={CARD}>
                         <Retry what="The membership" />
@@ -610,13 +618,22 @@ function MembershipCard({
     sub,
     d,
     canSubs,
+    canPay,
 }: {
     sub: DetailSubscription;
     d: CustomerDetail;
     canSubs: boolean;
+    /** `invoice:write`: renewing takes money, so it needs both. */
+    canPay: boolean;
 }) {
     const { orgId, saved } = useCustomerSave();
     const [pausing, setPausing] = useState(false);
+    const [renewing, setRenewing] = useState(false);
+    // Renew now (DEC-316): an ended membership, or one set to end.
+    const renewable =
+        sub.status === "CANCELLED" ||
+        (sub.status === "ACTIVE" && sub.cancelAtPeriodEnd);
+    const mayRenew = canSubs && canPay;
     const [busy, setBusy] = useState(false);
     const zone = d.timezone;
     const allowance =
@@ -663,6 +680,42 @@ function MembershipCard({
                 <p data-ph-unmask="" className="mt-0.5 text-[13px]">
                     Unlimited classes
                 </p>
+            ) : null}
+            {renewable ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Button
+                        size="sm"
+                        variant={
+                            sub.status === "CANCELLED" ? "default" : "outline"
+                        }
+                        disabled={!mayRenew}
+                        onClick={() => setRenewing(true)}
+                    >
+                        Renew now
+                    </Button>
+                    {mayRenew ? null : (
+                        <span
+                            data-ph-unmask=""
+                            className="text-[12.5px] text-muted-foreground"
+                        >
+                            {SUB_OFF}
+                        </span>
+                    )}
+                </div>
+            ) : null}
+            {renewing ? (
+                <RenewSheet
+                    sub={sub}
+                    onClose={() => setRenewing(false)}
+                    onRenewed={(already) => {
+                        void saved();
+                        showSuccess(
+                            already
+                                ? "Already renewed. Nothing new was made."
+                                : "Membership renewed. The invoice is on its way to them.",
+                        );
+                    }}
+                />
             ) : null}
             {sub.status === "ACTIVE" || sub.status === "PAUSED" ? (
                 canSubs ? (
@@ -726,6 +779,70 @@ function MembershipCard({
                 />
             ) : null}
         </section>
+    );
+}
+
+/**
+ * Renew now (VG9-3, DEC-316): the sheet is the confirm, with the plan, the
+ * period it pays for and the amount. The invoice goes out as a renewal's
+ * does; pressed twice, the API makes nothing new.
+ */
+function RenewSheet({
+    sub,
+    onClose,
+    onRenewed,
+}: {
+    sub: DetailSubscription;
+    onClose: () => void;
+    onRenewed: (already: boolean) => void;
+}) {
+    const { orgId } = useCustomerSave();
+    const [busy, setBusy] = useState(false);
+    // The confirm's words, read once as the sheet opens.
+    const [quote, setQuote] = useState<
+        { ok: true; data: RenewQuote } | { ok: false; error: string } | null
+    >(null);
+    useEffect(() => {
+        let live = true;
+        void renewQuote(sub.id, orgId).then((r) => {
+            if (live) setQuote(r.ok ? { ok: true, data: r.data } : r);
+        });
+        return () => {
+            live = false;
+        };
+    }, [sub.id, orgId]);
+    async function renew() {
+        const res = await runAction(() => renewSubscription(sub.id, orgId), {
+            setBusy,
+        });
+        if (!res) return;
+        if (!res.ok) return showError(res.error);
+        onClose();
+        onRenewed(res.data.already);
+    }
+    const q = quote?.ok ? quote.data : null;
+    return (
+        <FormSheet
+            open
+            bottomOnPhone
+            onClose={onClose}
+            title="Renew now?"
+            description={
+                q
+                    ? `${q.planName}. We invoice ${formatMoneyMajor(q.amount, q.currency)} for ${formatDate(q.periodStart, q.timezone)} to ${formatDate(q.periodEnd, q.timezone)} and send them the payment link. The next renewal is ${formatDate(q.nextRenewal, q.timezone)}.`
+                    : quote && !quote.ok
+                      ? quote.error
+                      : `${sub.plan.name}. Working out the amount…`
+            }
+            pending={busy}
+            saveLabel="Renew"
+            savingLabel="Renewing…"
+            cancelLabel="Not now"
+            onSubmit={q ? () => renew() : undefined}
+            doneOnly={!q}
+        >
+            {quote === null ? <Skeleton className="h-10 w-full" /> : null}
+        </FormSheet>
     );
 }
 

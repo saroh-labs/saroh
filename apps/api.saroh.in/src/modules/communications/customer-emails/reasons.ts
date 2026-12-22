@@ -18,6 +18,7 @@ const BECAUSE: Record<MessageKey, (business: string) => string> = {
     BOOKING_REMINDER: (b) => `you booked with ${b}.`,
     BOOKING_REMINDER_SOON: (b) => `you booked with ${b}.`,
     WAITLIST_OFFER: (b) => `you joined a waiting list at ${b}.`,
+    BATCH_PLACE_OFFER: (b) => `you joined a waiting list at ${b}.`,
     WAITLIST_CLASS_CANCELLED: (b) => `you joined a waiting list at ${b}.`,
     COURSE_ENROLLED: (b) => `you joined a course at ${b}.`,
     COURSE_CANCELLED: (b) => `you joined a course at ${b}.`,

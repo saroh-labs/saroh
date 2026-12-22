@@ -44,6 +44,8 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The pack expiry sweep runs itself again; cancelling a run would only hide it",
     "batches.book":
         "The batch booking sweep runs itself again; cancelling a run would only hide it",
+    "batches.offer":
+        "A held batch place ends on it; cancelling it would keep the next person in line waiting",
     "invoice.overdue-remind":
         "The overdue reminder sweep runs itself again; cancelling a run would only hide it",
     "subscription.charge":

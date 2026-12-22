@@ -233,4 +233,13 @@ export class AccountBatchesController {
     ): Promise<{ keptUntil: string }> {
         return this.member.leave(customer, id);
     }
+
+    @Post(":id/take")
+    @HttpCode(200)
+    take(
+        @CurrentCustomer() customer: CustomerContext,
+        @Param("id") id: string,
+    ): Promise<{ booked: number }> {
+        return this.member.take(customer, id);
+    }
 }

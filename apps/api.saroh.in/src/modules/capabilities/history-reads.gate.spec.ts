@@ -217,6 +217,9 @@ const CASES = [
             "updateSettings",
             "autopayOffer",
             "subscribe",
+            // Renew now starts or pays a period: a new commitment.
+            "renewQuote",
+            "renew",
             "pause",
             "resume",
             "keep",

@@ -18,10 +18,12 @@ import {
     includesClass,
 } from "../subscriptions/class-access";
 import { bookEnrollment } from "./batch-book";
+import { placeFreed } from "./batch-offer";
 import type { BatchOwn, BatchRules } from "./batch-rules";
 import {
     checkedChange,
     dayOf,
+    FREED_PLACE,
     loadBatchRules,
     PLACES_LEFT,
     rulesOf,
@@ -114,7 +116,14 @@ export interface BatchDetail {
         paidWith: string | null;
         email: string | null;
     }[];
-    waiting: { id: string; contactId: string; name: string; since: string }[];
+    waiting: {
+        id: string;
+        contactId: string;
+        name: string;
+        since: string;
+        /** A freed place emailed to them and held until then; null waiting. */
+        heldUntil: string | null;
+    }[];
     /** Single classes at its time, average a day, the last 8 weeks. */
     weeks: { week: string; average: number }[];
     canEdit: boolean;
@@ -139,6 +148,7 @@ export interface BatchInput {
     placesLeft?: string | null;
     pickDays?: boolean | null;
     approval?: boolean | null;
+    freedPlace?: string | null;
 }
 
 export interface BatchSettingsView extends BatchRules {
@@ -308,12 +318,17 @@ export class BatchesService {
                 email: b.contact?.email ?? b.bookerEmail,
             })),
             waiting: enrollments
-                .filter((e) => e.status === "WAITING")
+                .filter((e) => e.status === "WAITING" || e.status === "OFFERED")
                 .map((e) => ({
                     id: e.id,
                     contactId: e.contactId,
                     name: personName(e.contact),
                     since: e.createdAt.toISOString(),
+                    // A freed place emailed to them, held until then.
+                    heldUntil:
+                        e.status === "OFFERED" && e.offeredUntil
+                            ? e.offeredUntil.toISOString()
+                            : null,
                 })),
             weeks: await this.weeks(batch, now),
             canEdit: allows(ctx, "service:write"),
@@ -493,6 +508,13 @@ export class BatchesService {
                 );
             }
         });
+        // More places, or a batch now adding straight away: fill from the line.
+        if (
+            (input.places !== undefined && input.places > batch.places) ||
+            input.freedPlace !== undefined
+        ) {
+            await placeFreed(id);
+        }
         return this.row(ctx, id);
     }
 
@@ -561,6 +583,7 @@ export class BatchesService {
                 : { status: "ENDED", endedAt: new Date() },
         });
         if (approve) await bookEnrollment(e.id);
+        else await placeFreed(id);
     }
 
     /** A membership plan's classes (the plan editor's "Classes it includes"). */
@@ -715,6 +738,7 @@ export class BatchesService {
                     placesLeft: b.placesLeft,
                     pickDays: b.pickDays,
                     approval: b.approval,
+                    freedPlace: b.freedPlace,
                 },
                 days: sortedDays(b.rules.map((r) => r.dayOfWeek)),
                 startMinute: b.startMinute,
@@ -945,6 +969,7 @@ export class BatchesService {
                     placesLeft: b.placesLeft,
                     pickDays: b.pickDays,
                     approval: b.approval,
+                    freedPlace: b.freedPlace,
                 },
                 plans: plans
                     .filter(
@@ -1126,6 +1151,7 @@ function ownOf(input: BatchInput): Partial<{
     placesLeft: string | null;
     pickDays: boolean | null;
     approval: boolean | null;
+    freedPlace: string | null;
 }> {
     const out: ReturnType<typeof ownOf> = {};
     if (input.placesLeft !== undefined) {
@@ -1142,6 +1168,18 @@ function ownOf(input: BatchInput): Partial<{
     }
     if (input.pickDays !== undefined) out.pickDays = input.pickDays;
     if (input.approval !== undefined) out.approval = input.approval;
+    if (input.freedPlace !== undefined) {
+        if (
+            input.freedPlace !== null &&
+            !(FREED_PLACE as readonly string[]).includes(input.freedPlace)
+        ) {
+            throw new BadRequestException({
+                message: "That isn't one of the choices.",
+                field: "freedPlace",
+            });
+        }
+        out.freedPlace = input.freedPlace;
+    }
     return out;
 }
 

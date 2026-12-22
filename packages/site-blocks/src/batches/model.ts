@@ -9,7 +9,7 @@ import type {
     SignedInBookRequest,
 } from "../booking-flow/api";
 import type { BookResult, OfferedCredit } from "../booking-flow/model";
-import { clockWords } from "../lib/clock";
+import { clockWords, timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
 import { MONTHS } from "../lib/timetable-read";
 
@@ -40,6 +40,8 @@ export interface PublicBatch {
     gst: GstOnPrice | null;
     pickDays: boolean;
     approval: boolean;
+    /** A freed place: emailed and held 12 hours (OFFER), or given straight away; absent reads OFFER. */
+    freedPlace?: "OFFER" | "AUTO";
     openForSingles: boolean;
     /** This week's single classes at its time. */
     singles: { startAt: string; date: string; placesLeft: number }[];
@@ -54,10 +56,15 @@ export interface PublicBatches {
 
 export interface MemberBatchStanding {
     batchId: string;
+    /** Absent from an older API: the account then names no batch. */
+    name?: string;
+    timezone?: string;
     /** What may pay, the first chosen by default. */
     pays: OfferedCredit[];
     joined: { days: number[]; startsOn: string; status: string } | null;
     position: number | null;
+    /** A freed place held for them until then (ISO); null or absent: none. */
+    offeredUntil?: string | null;
 }
 
 export interface MemberBatches {
@@ -99,6 +106,8 @@ export interface BatchActions {
     /** The booking page's own credit read and signed-in booking. */
     credit: CreditFor;
     book: (request: SignedInBookRequest) => Promise<Result<BookResult>>;
+    /** Take the place held for them; absent: the account's Bookings does it. */
+    take?: (batchId: string) => Promise<Result<{ booked: number }>>;
     /** Where memberships are sold. */
     membershipsHref: string;
 }
@@ -348,4 +357,22 @@ export function doneWords(input: {
         line,
         sub: `Every class is booked for you and paid with your membership. We'll remind you the day before each one.${fullLine}`,
     };
+}
+
+/** What joining a full batch's waitlist leads to, as the business chose. */
+export function waitlistWords(batch: Pick<PublicBatch, "freedPlace">): string {
+    return batch.freedPlace === "AUTO"
+        ? "When a place opens it's yours, and your classes are booked."
+        : "When a place opens we'll email you and hold it for 12 hours, so you can take it.";
+}
+
+/** "Tue 23 Dec, 6:30 pm": until when a freed place is held for them. */
+export function heldUntilWords(iso: string, zone: string): string {
+    const day = new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: zone,
+    }).format(new Date(iso));
+    return `${day}, ${timeWords(iso, zone)}`;
 }

@@ -68,7 +68,22 @@ export const RECOMMENDED_BATCH: BatchRules = {
     singlesFill: true,
     skipHours: 12,
     aheadWeeks: 2,
+    freedPlace: "OFFER",
 };
+
+/** "When a place frees up" (DEC-315): the Recommended first. */
+export const FREED_PLACE_OPTIONS = [
+    {
+        value: "OFFER",
+        label: "Email the next person and hold it for 12 hours",
+        note: "They take it from their account. If they don't, it goes to the next person.",
+    },
+    {
+        value: "AUTO",
+        label: "Add the next person straight away",
+        note: "Their classes are booked for them. No email goes.",
+    },
+] as const;
 
 export const PLACES_LEFT_OPTIONS = [
     { value: "ALWAYS", label: "Always" },
