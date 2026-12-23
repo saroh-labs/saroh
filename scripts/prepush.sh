@@ -395,7 +395,7 @@ e2e_stack() {
     # saroh.in's release switches on, as CI (plan 2026-11-13-002).
     export NEXT_PUBLIC_AI_APPS=on NEXT_PUBLIC_ASK_AI=on NEXT_PUBLIC_SOCIAL=on
     export NEXT_PUBLIC_DEVELOPERS=on NEXT_PUBLIC_DOCS=on
-    export NEXT_PUBLIC_WEBSITE_LIBRARY=on
+    export NEXT_PUBLIC_WEBSITE_LIBRARY=on NEXT_PUBLIC_GYMS_PAGE=on
     # Settings › API and AI apps on, as CI: the role specs list its tab.
     export NEXT_PUBLIC_API_AREA=on
     # The redesigned Website area on, as CI (plan 2026-11-18-001). The

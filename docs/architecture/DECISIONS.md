@@ -4127,3 +4127,13 @@ yearly offer price
     - **Same card as a section's words:** Now and New for each change, Check this for a price, offer, time, phone number or claim the post and the business don't give, then Apply, with Undo. Apply saves the draft and never publishes; a scheduled post goes live with its draft as it then is, and the card says so.
     - **The open post editor takes the change in.** Words typed and not saved yet are kept over Ask AI's, and it says so; History has both.
 - Not chosen: sending the whole body back as Markdown (it would drop whatever Markdown can't say); a second new post holding the edited words; new links from Ask AI.
+
+## DEC-323 The gyms page is its own design, on both sites
+
+**Status: Accepted — 2026-12-23** · owner (23 Dec 2026)
+
+- Decision (owner): design D replaces the gyms page on saroh.in (`/for/gyms`) and saroh.tech (`/solutions/gyms`): the gym's site as its name is typed, one day at the gym, the other features, late fees, where fees go, the live prices, three steps, questions. Each site keeps its own header, menus and footer.
+- **One page, two sets of words.** `@saroh/marketing/gyms/gyms-page` draws it; each site's `content/gyms-page.ts` holds its words. Its look and plan cards are its own, so it departs from DEC-195's shared pieces (`shared-pieces.test.ts` says where).
+- **Prices and limits come from the published catalogue** (`gyms/plans.ts`), never from the words. With no catalogue the section is left out.
+- **It waits behind `NEXT_PUBLIC_GYMS_PAGE`** until check-in, class reminders and batches are released. Off, the page before it is served; that page's files stay.
+- On Global, joining a plan and plans that bill themselves say "Coming soon" while `subscriptions` is in `NOT_ON_GLOBAL_YET` (`apps/saroh.tech/lib/plans.ts`); taking it out of that set changes the words too.
