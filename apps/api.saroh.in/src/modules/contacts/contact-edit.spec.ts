@@ -100,6 +100,13 @@ describe("planContactEdit", () => {
             planContactEdit(CURRENT, { phone: CURRENT.phone ?? "" }).data,
         ).toEqual({ phone: CURRENT.phone });
     });
+
+    it("earns no trust for the same number written another way (DEC-319)", () => {
+        const typed = { ...CURRENT, phone: "9845000001" };
+        for (const phone of ["98450 00001", "+91 98450 00001"]) {
+            expect(planContactEdit(typed, { phone }).data).toEqual({ phone });
+        }
+    });
 });
 
 describe("emailHeldBy", () => {

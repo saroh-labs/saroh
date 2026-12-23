@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import type { Contact, Prisma } from "@saroh/database";
 
+import { samePhone } from "../customer-workspace/duplicates";
+
 import type { AddressPatch, ContactAddress } from "./contact-address";
 import {
     ADDRESS_FIELDS,
@@ -55,7 +57,9 @@ export function planContactEdit(
             changed.push(field);
             // A phone the team changes is trusted to link a sign-in that
             // proves it (DEC-319); one left as it was keeps what it had.
-            if (field === "phone") data.phoneTrusted = Boolean(value);
+            if (field === "phone" && !samePhone(current.phone, value)) {
+                data.phoneTrusted = Boolean(value);
+            }
         }
     }
 

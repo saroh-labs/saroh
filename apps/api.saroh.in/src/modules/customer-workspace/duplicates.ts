@@ -122,6 +122,19 @@ export function normalisePhone(
     return digits.length >= MIN_PHONE_DIGITS ? digits : null;
 }
 
+/**
+ * Whether two phones are one number written two ways: a re-save that only
+ * adds a space or "+91" changes nothing, so it earns no trust (DEC-319).
+ */
+export function samePhone(
+    a: string | null | undefined,
+    b: string | null | undefined,
+): boolean {
+    if ((a ?? "") === (b ?? "")) return true;
+    const key = normalisePhone(a);
+    return key !== null && key === normalisePhone(b);
+}
+
 /** Every email a contact can be matched on: its own and its account's. */
 function emailsOf(contact: ContactIdentity): Set<string> {
     const out = new Set<string>();

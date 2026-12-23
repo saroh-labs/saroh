@@ -11,6 +11,7 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { enquiryEntriesFor } from "../forms/enquiry-entries";
 import { allows, authorize } from "../organizations/organization-policy";
 import { emitWebhook } from "../outbound-webhooks/emitter";
+import { samePhone } from "../customer-workspace/duplicates";
 import { PipelinesService } from "../pipelines/pipelines.service";
 import type {
     CreateActivityDto,
@@ -547,7 +548,7 @@ export class LeadsService {
                 // The team typed it: trusted (DEC-319), unless it is the
                 // phone they already had, which keeps what it was.
                 const phoneTrust =
-                    c.phone !== undefined && (known?.phone ?? "") !== c.phone
+                    c.phone !== undefined && !samePhone(known?.phone, c.phone)
                         ? { phoneTrusted: Boolean(c.phone) }
                         : {};
                 const contact = await tx.contact.upsert({

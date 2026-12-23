@@ -35,6 +35,7 @@ import type { AccountBookPay, BookingLocationType, PaidWith } from "./dto";
 import { seatsHeld } from "./held-seats";
 import { loadRulesFor } from "./person-rules";
 import { phoneContactInTx, PhoneSeenLate } from "./phone-booker";
+import { samePhone } from "../customer-workspace/duplicates";
 import { depositCents } from "./service-fields";
 import { bookedPriceOf, serviceCharge } from "./service-price";
 import { acceptWaitlistInTx } from "./waitlist-queue";
@@ -1098,7 +1099,7 @@ export function contactUpdate(
     if (last !== undefined) update.lastName = last;
     if (input.bookerPhone !== undefined) {
         update.phone = input.bookerPhone;
-        if (!known || (known.phone ?? "") !== input.bookerPhone) {
+        if (!known || !samePhone(known.phone, input.bookerPhone)) {
             update.phoneTrusted = Boolean(input.bookerPhone);
         }
     }
