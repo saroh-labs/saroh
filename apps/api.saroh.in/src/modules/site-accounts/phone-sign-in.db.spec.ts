@@ -572,6 +572,37 @@ describe("site sign-in by WhatsApp code (DEC-196)", () => {
             ).toEqual({ phoneE164: null });
         });
 
+        it("a proof works once: sent again with another email, it adds no phone (security review)", async () => {
+            const { organizationId, host } = await business();
+            const phone = nextPhone();
+            await api.requestPhoneCode(relay(host), { phone, challenge: "ok" });
+            const first = await api.verifyPhone(relay(host), {
+                phone,
+                code: lastCode(phone),
+            });
+            if (!("phoneProof" in first)) throw new Error("expected a proof");
+            const withProof = async () => {
+                const email = nextEmail();
+                await api.requestCode(relay(host), { email });
+                await api.verify(relay(host), {
+                    email,
+                    code: emails.at(-1)?.code ?? "",
+                    phoneProof: first.phoneProof,
+                });
+                return prisma.customerAccount.findFirstOrThrow({
+                    where: { organizationId, email },
+                    select: { phoneE164: true },
+                });
+            };
+            expect(await withProof()).toEqual({ phoneE164: phone });
+            // The first account is gone, so only the spent proof stops it.
+            await prisma.customerAccount.updateMany({
+                where: { organizationId, phoneE164: phone },
+                data: { status: "REMOVED" },
+            });
+            expect(await withProof()).toEqual({ phoneE164: null });
+        });
+
         it("the open verification endpoint refuses ACCOUNT codes", async () => {
             const { host } = await business();
             const open = new PublicVerificationsController(send, verification);
