@@ -5604,6 +5604,11 @@ model Contact {
   firstName String?
   lastName  String?
   phone     String?
+  // Whether `phone` may link a site sign-in that proves the same number
+  // (DEC-319): true when the team set it or a code proved it; false when a
+  // visitor only typed it (a guest booking, a checkout, a form, their own
+  // account's details). New writes are false unless they say otherwise.
+  phoneTrusted Boolean @default(false)
   company   String?
   // Their GSTIN, saved by them in their site account's details (R16). Copied
   // onto an invoice when it is made; an issued one keeps what it had.
@@ -10462,6 +10467,9 @@ model PhoneVerification {
   expiresAt  DateTime
   verifiedAt DateTime?
   // Hashed caller address, for the per-address limit (as Waitlist's).
+  // When the sign-in proof made from this verification was used to join
+  // the phone to an email's account (`phone-proof.ts`): a proof works once.
+  proofUsedAt DateTime?
   ipHash     String?
 
   createdAt DateTime @default(now())

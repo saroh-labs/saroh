@@ -56,10 +56,12 @@ import {
     SendRefundHandler,
 } from "../payments/send-refund.handler";
 import { StorefrontService } from "../public-api/storefront.service";
+import { AccountLinkingService } from "../site-accounts/account-linking.service";
 import {
     SiteCodeAlerts,
     SiteCodeDelivery,
 } from "../site-accounts/code-delivery";
+import { CustomerAccountRepository } from "../site-accounts/customer-account.repository";
 import { CUSTOMER_SESSION_HEADER } from "../site-accounts/customer-session.guard";
 import { SiteAccountsModule } from "../site-accounts/site-accounts.module";
 import { signSiteRelay, SITE_RELAY_HEADER } from "../site-accounts/site-relay";
@@ -999,7 +1001,11 @@ describe("starting a checkout and paying (G13)", () => {
 
         const first = await start(s, token, delivery("9811122233"));
         expect(first.status).toBe(201);
-        expect((await contactOf()).phone).toBe("9811122233");
+        // Typed at the checkout: kept, but never linked on (DEC-319).
+        expect(await contactOf()).toMatchObject({
+            phone: "9811122233",
+            phoneTrusted: false,
+        });
 
         // A later delivery to another number never replaces it.
         const gift = await start(s, token, delivery("9800000001"));
@@ -2213,6 +2219,65 @@ describe("a storefront API guest's order (U7 review)", () => {
                 where: { organizationId: s.organizationId, email },
             }),
         ).toMatchObject({ firstName: "Someone", lastName: "Else" });
+    });
+
+    it("a guest's order with someone's email and their own phone never opens that customer's account by phone (DEC-319, security review)", async () => {
+        const s = await shop();
+        const email = `guest-${next()}@example.in`;
+        const placed = await storefront.order(
+            s.organizationId,
+            tokenFor(email),
+            {
+                name: "Meera Iyer",
+                phone: "+919845066666",
+                lines: [{ productId: s.productId, quantity: 1 }],
+                fulfilment: "local_delivery",
+                payment: "online",
+                address: {
+                    name: "Meera Iyer",
+                    phone: "+919845066666",
+                    line1: "14, 2nd Cross",
+                    city: "Bengaluru",
+                    state: "Karnataka",
+                    postalCode: "560038",
+                },
+            },
+            `guest-${next()}`,
+        );
+        expect(placed.id).toEqual(expect.any(String));
+        const made = await prisma.contact.findFirstOrThrow({
+            where: { organizationId: s.organizationId, email },
+        });
+        expect(made).toMatchObject({
+            phone: "+919845066666",
+            phoneTrusted: false,
+        });
+
+        const linking = new AccountLinkingService(
+            new CustomerAccountRepository(),
+        );
+        const identity = await runInOrgContext(s.organizationId, () =>
+            prisma.$transaction((tx) =>
+                linking.linkOrCreateByPhone(
+                    tx,
+                    s.organizationId,
+                    "+919845066666",
+                    new Date(),
+                ),
+            ),
+        );
+        if (identity.kind !== "signed-in") throw new Error(identity.kind);
+        expect(identity.account.contactId).not.toBe(made.id);
+        expect(identity.found).toBeUndefined();
+        expect(
+            await prisma.notification.count({
+                where: {
+                    organizationId: s.organizationId,
+                    type: "customer.same-person",
+                    contactId: made.id,
+                },
+            }),
+        ).toBe(1);
     });
 
     /** The meter's count of the business's standing orders this month. */

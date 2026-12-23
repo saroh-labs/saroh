@@ -542,8 +542,14 @@ export class LeadsService {
             return prisma.$transaction(async (tx) => {
                 const known = await tx.contact.findUnique({
                     where,
-                    select: { id: true },
+                    select: { id: true, phone: true },
                 });
+                // The team typed it: trusted (DEC-319), unless it is the
+                // phone they already had, which keeps what it was.
+                const phoneTrust =
+                    c.phone !== undefined && (known?.phone ?? "") !== c.phone
+                        ? { phoneTrusted: Boolean(c.phone) }
+                        : {};
                 const contact = await tx.contact.upsert({
                     where,
                     update: {
@@ -554,6 +560,7 @@ export class LeadsService {
                             ? { lastName: c.lastName }
                             : {}),
                         ...(c.phone !== undefined ? { phone: c.phone } : {}),
+                        ...phoneTrust,
                         ...(c.company !== undefined
                             ? { company: c.company }
                             : {}),
@@ -564,6 +571,7 @@ export class LeadsService {
                         firstName: c.firstName ?? null,
                         lastName: c.lastName ?? null,
                         phone: c.phone ?? null,
+                        phoneTrusted: Boolean(c.phone?.trim()),
                         company: c.company ?? null,
                         source: "manual",
                     },

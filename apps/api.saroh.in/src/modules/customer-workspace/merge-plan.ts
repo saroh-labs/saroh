@@ -4,6 +4,7 @@ import type { ContactAddress } from "../contacts/contact-address";
 import { ADDRESS_FIELDS, isEmptyAddress } from "../contacts/contact-address";
 import { contactEmailForDisplay } from "../contacts/contact-email";
 import { maskSignIn } from "../site-accounts/account-linking.service";
+import { normalisePhone } from "./duplicates";
 
 /**
  * What a merge of two customers does (DEC-042, C9), as pure rules: which
@@ -320,6 +321,20 @@ export function survivorFields(
             : (other.company ?? null),
         ...addressOf(isEmptyAddress(survivor) ? other : survivor),
     };
+}
+
+/**
+ * Whether the phone the survivor keeps may link a sign-in (DEC-319): the
+ * stricter of the sides that had it. A merge proves no number.
+ */
+export function keptPhoneTrust(
+    phone: string | null,
+    sides: readonly { phone: string | null; phoneTrusted: boolean }[],
+): boolean {
+    const key = normalisePhone(phone);
+    if (!key) return false;
+    const had = sides.filter((c) => normalisePhone(c.phone) === key);
+    return had.length > 0 && had.every((c) => c.phoneTrusted);
 }
 
 function addressOf(c: ContactAddress): ContactAddress {

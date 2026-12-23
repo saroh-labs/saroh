@@ -2,7 +2,7 @@ import type { Prisma } from "@saroh/database";
 import { linkPayingCustomer } from "@saroh/database";
 
 import { reservedPhoneEmail } from "../contacts/contact-email";
-import { contactsWithPhone } from "../orders/walk-in-customer";
+import { bareIsIndianIn, contactsWithPhone } from "../orders/walk-in-customer";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import { normaliseEmail, normalisePhone } from "./duplicates";
 import { contactHoldingEmail } from "./same-email-link";
@@ -66,7 +66,9 @@ export async function linkStoreCustomer(
     });
     if (!customer) return "skipped";
     const email = normaliseEmail(customer.email);
-    const key = normalisePhone(customer.phone);
+    // Outside India no number is read as Indian (security review, 23 Dec).
+    const indian = await bareIsIndianIn(tx, organizationId);
+    const key = normalisePhone(customer.phone, indian);
 
     const link = (contactId: string, matchedOn: "EMAIL" | "PHONE") =>
         tx.customerIdentityLink.createMany({
@@ -92,7 +94,12 @@ export async function linkStoreCustomer(
         }
     }
     if (key) {
-        const holders = await contactsWithPhone(tx, organizationId, key);
+        const holders = await contactsWithPhone(
+            tx,
+            organizationId,
+            key,
+            indian,
+        );
         if (holders.length > 1) return "several";
         if (holders[0]) {
             if (holders[0].guarded) return "held";

@@ -590,6 +590,8 @@ export class ContactsService {
                     firstName: blankToNull(dto.firstName),
                     lastName: blankToNull(dto.lastName),
                     phone: blankToNull(dto.phone),
+                    // Typed by the team (or its API key): trusted (DEC-319).
+                    phoneTrusted: blankToNull(dto.phone) !== null,
                     company: blankToNull(dto.company),
                     source: "manual",
                 },

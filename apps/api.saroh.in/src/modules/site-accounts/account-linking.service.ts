@@ -11,7 +11,7 @@ import {
 import { normalisePhone } from "../customer-workspace/duplicates";
 import { resolveContact } from "../customer-workspace/resolve-contact";
 import { noticeOf } from "../notifications/notice-target";
-import { contactsWithPhone } from "../orders/walk-in-customer";
+import { bareIsIndianIn, contactsWithPhone } from "../orders/walk-in-customer";
 import { emitWebhook } from "../outbound-webhooks/emitter";
 import {
     CustomerAccountRepository,
@@ -40,10 +40,15 @@ import {
  *   says they were found (`found`);
  * - no account, no contact holds `e`, and the sign-in carries a phone
  *   proved by its own code that exactly one contact has, with no live
- *   account → an account on that contact (`found`);
- * - more than one contact holds `e`, or has the proved phone → never a
- *   guess: a separate (or new) contact, and a notice for whoever may merge
- *   customers (`customer.same-person`);
+ *   account → an account on that contact (`found`), but only when the
+ *   contact's phone is trusted (`Contact.phoneTrusted`: the team set it or
+ *   a code proved it). One a visitor only typed, on a guest booking, a
+ *   checkout or a form, links nobody: anyone can type their own number
+ *   beside someone else's email (security review, 23 Dec);
+ * - more than one contact holds `e`, or has the proved phone, or the one
+ *   with the phone holds it untrusted → never a guess: a separate (or new)
+ *   contact, and a notice for whoever may merge customers
+ *   (`customer.same-person`);
  * - the one contact already has an account under another email, or staff
  *   said "This isn't them" of this pair → a separate contact with the
  *   reserved placeholder email. Staff see the pair in suggestions (C2);
@@ -208,12 +213,12 @@ export class AccountLinkingService {
                 type: "customer.created",
                 id: contact.id,
             });
-            if (byPhone?.several && provedPhoneE164) {
-                await this.tellStaff(
+            if (byPhone && provedPhoneE164) {
+                await this.tellStaffOfPhone(
                     tx,
                     organizationId,
-                    byPhone.several,
-                    maskPhone(provedPhoneE164),
+                    byPhone,
+                    provedPhoneE164,
                 );
             }
             return this.open(tx, organizationId, contact.id, email, now);
@@ -277,19 +282,28 @@ export class AccountLinkingService {
 
     /**
      * The one contact a proved phone links to (DEC-319), or the oldest of
-     * several for the staff notice; null for none, for one that already
-     * signs in as someone, and for a pair staff split. Phones compare as
-     * `duplicates.ts` `normalisePhone`; never a removed or merged contact
-     * (`contactsWithPhone`, which holds each FOR SHARE against a merge).
+     * several for the staff notice, or the one that holds the phone
+     * untrusted (a visitor typed it: never linked, staff are told); null
+     * for none, for one that already signs in as someone, and for a pair
+     * staff split. Phones compare as `duplicates.ts` `normalisePhone`, and
+     * outside India never as Indian (`bareIsIndianIn`); never a removed or
+     * merged contact (`contactsWithPhone`, which holds each FOR SHARE
+     * against a merge).
      */
     private async phoneHolder(
         tx: Prisma.TransactionClient,
         organizationId: string,
         phoneE164: string,
-    ): Promise<{ one?: string; several?: string } | null> {
-        const key = normalisePhone(phoneE164);
+    ): Promise<{ one?: string; several?: string; untrusted?: string } | null> {
+        const indian = await bareIsIndianIn(tx, organizationId);
+        const key = normalisePhone(phoneE164, indian);
         if (!key) return null;
-        const holders = await contactsWithPhone(tx, organizationId, key);
+        const holders = await contactsWithPhone(
+            tx,
+            organizationId,
+            key,
+            indian,
+        );
         if (holders.length === 0) return null;
         if (holders.length > 1) return { several: holders[0].id };
         const id = holders[0].id;
@@ -299,7 +313,28 @@ export class AccountLinkingService {
         if (await this.split(tx, organizationId, id, { phoneE164 })) {
             return null;
         }
-        return { one: id };
+        return holders[0].trusted ? { one: id } : { untrusted: id };
+    }
+
+    /** The staff notice for a proved phone that linked nobody. */
+    private async tellStaffOfPhone(
+        tx: Prisma.TransactionClient,
+        organizationId: string,
+        holder: { several?: string; untrusted?: string },
+        phoneE164: string,
+    ): Promise<void> {
+        const what = maskPhone(phoneE164);
+        if (holder.several) {
+            await this.tellStaff(tx, organizationId, holder.several, what);
+        } else if (holder.untrusted) {
+            await this.tellStaff(
+                tx,
+                organizationId,
+                holder.untrusted,
+                what,
+                `Someone signed in on your website with ${what}. A customer has that number, but it was only typed on a booking, an order or a form, so nothing was linked. Check them, and merge them if they are the same person.`,
+            );
+        }
     }
 
     /**
@@ -335,6 +370,7 @@ export class AccountLinkingService {
         organizationId: string,
         contactId: string,
         what: string,
+        body = `Someone signed in on your website with ${what}, which more than one customer has. Nothing was linked. Check them, and merge them if they are the same person.`,
     ): Promise<void> {
         const waiting = await tx.notification.findFirst({
             where: {
@@ -351,7 +387,7 @@ export class AccountLinkingService {
                 organizationId,
                 ...noticeOf(SAME_PERSON_NOTICE, { contactId }),
                 title: "Two customers may be the same person",
-                body: `Someone signed in on your website with ${what}, which more than one customer has. Nothing was linked. Check them, and merge them if they are the same person.`,
+                body,
             },
             select: { id: true },
         });
@@ -400,19 +436,15 @@ export class AccountLinkingService {
                 found: await foundAs(tx, organizationId, holder.one),
             };
         }
-        if (holder?.several) {
-            await this.tellStaff(
-                tx,
-                organizationId,
-                holder.several,
-                maskPhone(phoneE164),
-            );
+        if (holder) {
+            await this.tellStaffOfPhone(tx, organizationId, holder, phoneE164);
         }
         const contact = await tx.contact.create({
             data: {
                 organizationId,
                 email: reservedPhoneEmail(),
                 phone: phoneE164,
+                phoneTrusted: true,
                 source: "site-account",
             },
             select: { id: true },
@@ -463,13 +495,21 @@ export class AccountLinkingService {
         // Another customer has this number (DEC-319): the account has a
         // contact of its own by now, and joining two is a merge, which is
         // staff's. They are told once.
-        const key = normalisePhone(phoneE164);
+        const indian = await bareIsIndianIn(tx, organizationId);
+        const key = normalisePhone(phoneE164, indian);
         const own = await tx.customerAccount.findFirst({
             where: { id: accountId, organizationId },
-            select: { contactId: true },
+            select: { contactId: true, contact: { select: { phone: true } } },
         });
+        // Their own contact's phone, when it is this number, is now proved.
+        if (own && key && normalisePhone(own.contact.phone, indian) === key) {
+            await tx.contact.updateMany({
+                where: { id: own.contactId, organizationId },
+                data: { phoneTrusted: true },
+            });
+        }
         const other = key
-            ? (await contactsWithPhone(tx, organizationId, key)).find(
+            ? (await contactsWithPhone(tx, organizationId, key, indian)).find(
                   (c) => c.id !== own?.contactId,
               )
             : undefined;

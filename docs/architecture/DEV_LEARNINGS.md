@@ -8004,3 +8004,20 @@ compares it with today's clock.
 **Fix**: the fixture expires in 2099.
 **Rule**: a date the code compares with now is relative to now or far ahead
 in a fixture, never a near fixed date.
+
+## 2026-12-23: A typed phone opened someone else's account (security review)
+
+**Symptom**: none seen; the review of DEC-319 found it. A guest booking with
+a member's email and the visitor's own phone filled the member's empty phone.
+Proving that phone by its sign-in code then made an account on the member's
+contact.
+**Cause**: linking by a proved phone asked only "does exactly one contact
+have this number", never how the number got there. A guest's typing and the
+desk's sat in the same column.
+**Fix**: `Contact.phoneTrusted`, false by default, true only where the team
+set the number or a code proved it; `AccountLinkingService.phoneHolder` links
+only a trusted one and tells staff otherwise (DEC-319, amended 23 Dec).
+**Rule**: before a value is used to decide who someone is, ask which write
+paths can set it and whether each one proves anything. A match on a field a
+visitor can type is a suggestion for staff, never a link.
+`docs/patterns/backend-auth-and-access.md`.

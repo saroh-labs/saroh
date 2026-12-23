@@ -1,7 +1,7 @@
 import type { Prisma } from "@saroh/database";
 import { linkPayingCustomer } from "@saroh/database";
 
-import { contactsWithPhone } from "../orders/walk-in-customer";
+import { bareIsIndianIn, contactsWithPhone } from "../orders/walk-in-customer";
 import { linkStoreCustomer } from "./link-store-customer";
 import { contactHoldingEmail } from "./same-email-link";
 
@@ -15,6 +15,7 @@ jest.mock("@saroh/database", () => ({ linkPayingCustomer: jest.fn() }));
 jest.mock("./same-email-link", () => ({ contactHoldingEmail: jest.fn() }));
 jest.mock("../orders/walk-in-customer", () => ({
     contactsWithPhone: jest.fn(),
+    bareIsIndianIn: jest.fn(),
 }));
 
 const byEmail = contactHoldingEmail as jest.Mock;
@@ -60,7 +61,10 @@ const input = {
 };
 
 describe("linkStoreCustomer (DEC-316)", () => {
-    beforeEach(() => jest.resetAllMocks());
+    beforeEach(() => {
+        jest.resetAllMocks();
+        (bareIsIndianIn as jest.Mock).mockResolvedValue(true);
+    });
 
     it("links by email first, even when the phone matches someone else", async () => {
         byEmail.mockResolvedValue({ contactId: "c_email" });
@@ -91,7 +95,7 @@ describe("linkStoreCustomer (DEC-316)", () => {
         });
 
         await expect(linkStoreCustomer(tx, input)).resolves.toBe("phone");
-        expect(byPhone).toHaveBeenCalledWith(tx, "org_1", "9800000001");
+        expect(byPhone).toHaveBeenCalledWith(tx, "org_1", "9800000001", true);
         expect(links).toEqual([
             expect.objectContaining({
                 contactId: "c_phone",

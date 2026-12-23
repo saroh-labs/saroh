@@ -64,11 +64,19 @@ export async function lockWalkInPhone(
  * A stored phone column, compared as `normalisePhone` compares: digits
  * only; with + or 00 in front, another country's code kept as "+…" and
  * India's 91 dropped; else India's 91 (twelve digits) or trunk 0 (eleven)
- * dropped.
+ * dropped. With `bareIsIndian` false (a business outside India, when
+ * linking) no number is read as Indian: a code is kept, 91 too, and a bare
+ * number stays bare.
  */
-function phoneOf(column: string): Prisma.Sql {
+function phoneOf(column: string, bareIsIndian = true): Prisma.Sql {
     const typed = `btrim(coalesce(${column}, ''))`;
     const d = `regexp_replace(${typed}, '\\D', '', 'g')`;
+    if (!bareIsIndian) {
+        return Prisma.raw(`(CASE
+        WHEN ${typed} LIKE '+%' THEN '+' || ${d}
+        WHEN ${d} ~ '^00[1-9]' THEN '+' || substr(${d}, 3)
+        ELSE ${d} END)`);
+    }
     return Prisma.raw(`(CASE
         WHEN ${typed} LIKE '+%' AND left(${d}, 2) <> '91' THEN '+' || ${d}
         WHEN ${typed} LIKE '+%' THEN substr(${d}, 3)
@@ -77,6 +85,23 @@ function phoneOf(column: string): Prisma.Sql {
         WHEN length(${d}) = 12 AND left(${d}, 2) = '91' THEN substr(${d}, 3)
         WHEN length(${d}) = 11 AND left(${d}, 1) = '0' THEN substr(${d}, 2)
         ELSE ${d} END)`);
+}
+
+/**
+ * Whether a number written without a country code is India's in this
+ * business: only in the India edition. Linking by phone asks (security
+ * review, 23 Dec): elsewhere "+91 98450 12345" must not meet a bare
+ * "9845012345", which is some other country's number.
+ */
+export async function bareIsIndianIn(
+    tx: Tx,
+    organizationId: string,
+): Promise<boolean> {
+    const org = await tx.organization.findUnique({
+        where: { id: organizationId },
+        select: { edition: true },
+    });
+    return (org?.edition ?? "INDIA") === "INDIA";
 }
 
 /**
@@ -109,6 +134,12 @@ export interface PhoneHolder {
      * link would put a stranger's order in their account (duplicates.ts).
      */
     guarded: boolean;
+    /**
+     * `Contact.phoneTrusted`: the team set this phone or a code proved it.
+     * False for one a visitor only typed, which a sign-in never links on
+     * (DEC-319).
+     */
+    trusted: boolean;
 }
 
 /**
@@ -116,26 +147,28 @@ export interface PhoneHolder {
  * enough to tell "exactly one" from "several" (DEC-316). Never one removed
  * for privacy (C11) nor a merge's tombstone (C9). Each is held FOR SHARE
  * against a merge until the transaction ends, as `resolveContact` holds.
+ * `bareIsIndian` is how `key` was made (`normalisePhone`).
  */
 export async function contactsWithPhone(
     tx: Tx,
     organizationId: string,
     key: string,
+    bareIsIndian = true,
 ): Promise<PhoneHolder[]> {
     return tx.$queryRaw<PhoneHolder[]>(Prisma.sql`
-        SELECT c.id, EXISTS (
+        SELECT c.id, c."phoneTrusted" AS trusted, EXISTS (
             SELECT 1 FROM "CustomerAccount" a
             WHERE a."contactId" = c.id
               AND a.status IN ('ACTIVE', 'BLOCKED')
               AND (a."phoneVerifiedAt" IS NULL
-                   OR ${phoneOf(`a."phoneE164"`)} <> ${key})
+                   OR ${phoneOf(`a."phoneE164"`, bareIsIndian)} <> ${key})
         ) AS guarded
         FROM "Contact" c
         WHERE c."organizationId" = ${organizationId}
           AND c."removedAt" IS NULL
           AND c."mergedIntoId" IS NULL
           AND lower(c.email) NOT LIKE '%@removed.invalid'
-          AND ${phoneOf(`c."phone"`)} = ${key}
+          AND ${phoneOf(`c."phone"`, bareIsIndian)} = ${key}
         ORDER BY c."createdAt" ASC, c.id ASC
         LIMIT 2
         FOR SHARE OF c`);
@@ -279,6 +312,8 @@ export async function walkInCustomerInTx(
                   }
                 : nameParts(name)),
             phone,
+            // Taken at the counter by the team.
+            phoneTrusted: true,
             source: `store-customer:${customer.id}`,
         },
         select: { id: true },

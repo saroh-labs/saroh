@@ -172,14 +172,18 @@ export class AccountHomeService {
             firstName?: string | null;
             lastName?: string | null;
             phone?: string | null;
+            phoneTrusted?: boolean;
             gstin?: string | null;
         } = {};
         if (dto.name !== undefined) {
             // The DTO refuses a blank name, so there is a first word.
             Object.assign(data, contactNameParts(dto.name));
         }
-        if (dto.phone !== undefined)
+        if (dto.phone !== undefined) {
             data.phone = dto.phone === "" ? null : dto.phone;
+            // Typed in their own details, proven by nothing (DEC-319).
+            data.phoneTrusted = false;
+        }
         if (dto.gstin !== undefined) {
             // Only invoices made from now on print it (R16): issued ones keep theirs.
             const gstin = dto.gstin.toUpperCase();

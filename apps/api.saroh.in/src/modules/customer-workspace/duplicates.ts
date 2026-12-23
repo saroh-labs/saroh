@@ -89,14 +89,25 @@ export function normaliseEmail(
  * foreign number never matches an Indian one of the same ten digits
  * (review 28 Oct). Null for no phone or fewer than seven digits.
  * `walk-in-customer.ts` `phoneOf` is the same in SQL.
+ *
+ * `bareIsIndian` false is for linking in a business outside India
+ * (`bareIsIndianIn`; security review, 23 Dec): no number is read as Indian
+ * there, so a code is always kept ("+919845012345") and a bare number stays
+ * bare, and the two never meet.
  */
 export function normalisePhone(
     phone: string | null | undefined,
+    bareIsIndian = true,
 ): string | null {
     if (!phone) return null;
     const plus = phone.trim().startsWith("+");
     let digits = phone.replace(/\D/g, "");
     const zeros = !plus && /^00[1-9]/.test(digits);
+    if (!bareIsIndian) {
+        const out =
+            plus || zeros ? `+${zeros ? digits.slice(2) : digits}` : digits;
+        return out.replace("+", "").length >= MIN_PHONE_DIGITS ? out : null;
+    }
     if (plus || zeros) {
         const coded = zeros ? digits.slice(2) : digits;
         if (!coded.startsWith("91")) {

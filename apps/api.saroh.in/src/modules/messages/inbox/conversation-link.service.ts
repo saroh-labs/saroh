@@ -180,6 +180,11 @@ export class ConversationLinkService {
                 id = await newContactInTx(tx, org, {
                     name: newCustomer.name,
                     phone: newCustomer.phone ?? c.phone ?? undefined,
+                    // A number the team gave, or the WhatsApp chat's own;
+                    // one a website visitor typed is proven by nothing.
+                    trusted:
+                        newCustomer.phone !== undefined ||
+                        c.channel.kind !== "WEBCHAT",
                 });
             } else {
                 throw new BadRequestException("Choose a customer.");
@@ -231,14 +236,19 @@ export class ConversationLinkService {
 async function newContactInTx(
     tx: Prisma.TransactionClient,
     organizationId: string,
-    input: { name: string; phone?: string },
+    input: { name: string; phone?: string; trusted: boolean },
 ): Promise<string> {
     const key = normalisePhone(input.phone);
     if (key) {
         const made = await phoneContactInTx(
             tx,
             organizationId,
-            { name: input.name, phone: input.phone, key },
+            {
+                name: input.name,
+                phone: input.phone,
+                key,
+                trusted: input.trusted,
+            },
             LINK_CONTACT_SOURCE,
         );
         return made.id;

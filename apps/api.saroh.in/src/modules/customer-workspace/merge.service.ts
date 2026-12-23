@@ -37,6 +37,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     survivorFields,
@@ -76,6 +77,7 @@ const CONTACT_SELECT = {
     lastName: true,
     email: true,
     phone: true,
+    phoneTrusted: true,
     company: true,
     addressLine1: true,
     addressLine2: true,
@@ -317,6 +319,7 @@ export class MergeService {
                     firstName: null,
                     lastName: null,
                     phone: null,
+                    phoneTrusted: false,
                     company: null,
                     gstin: null,
                     addressLine1: null,
@@ -336,6 +339,10 @@ export class MergeService {
                 where: { id: survivor.id },
                 data: {
                     ...fields,
+                    phoneTrusted: keptPhoneTrust(fields.phone, [
+                        survivor,
+                        other,
+                    ]),
                     ...survivorVerification({
                         email: fields.email,
                         account: plan.seesCombined,

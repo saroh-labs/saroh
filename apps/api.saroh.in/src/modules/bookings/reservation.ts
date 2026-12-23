@@ -646,6 +646,8 @@ export async function reserveInTx(
                     name: input.bookerName,
                     phone: input.bookerPhone,
                     key: input.phoneKey,
+                    // Typed by the team, not by the booker.
+                    trusted: Boolean(by.actorUserId),
                 },
                 by.source,
             )
@@ -967,17 +969,19 @@ async function emailContactInTx(
 ): Promise<{ id: string }> {
     const known = await tx.contact.findUnique({
         where: { organizationId_email: { organizationId, email } },
-        select: { id: true },
+        select: { id: true, phone: true },
     });
     const contact = await tx.contact.upsert({
         where: { organizationId_email: { organizationId, email } },
-        update: by.actorUserId ? contactUpdate(input) : {},
+        update: by.actorUserId ? contactUpdate(input, known) : {},
         create: {
             organizationId,
             email,
             firstName: splitName(input.bookerName).first ?? null,
             lastName: splitName(input.bookerName).last ?? null,
             phone: input.bookerPhone ?? null,
+            // The team's own typing is trusted; a guest's is not (DEC-319).
+            phoneTrusted: Boolean(by.actorUserId && input.bookerPhone?.trim()),
             source: by.source,
         },
     });
@@ -1010,7 +1014,12 @@ function emptyFill(
         data.lastName = last ?? null;
     }
     const phone = phoneToFill(input.bookerPhone, contact.phone);
-    if (phone) data.phone = phone;
+    if (phone) {
+        data.phone = phone;
+        // Typed by the booker, proven by nothing: a sign-in never links on
+        // it (DEC-319).
+        data.phoneTrusted = false;
+    }
     return data;
 }
 
@@ -1074,13 +1083,25 @@ export function bookerEmailOf(email: string | undefined): string | null {
     return value;
 }
 
-/** Contact fields to update on a repeat booking (only supplied values). */
-export function contactUpdate(input: BookInput): Prisma.ContactUpdateInput {
+/**
+ * Contact fields the team's repeat booking updates (only supplied values).
+ * A phone the team changes is trusted (DEC-319); the one `known` already
+ * has, sent back as it was, keeps whatever trust it had.
+ */
+export function contactUpdate(
+    input: BookInput,
+    known?: { phone: string | null } | null,
+): Prisma.ContactUpdateInput {
     const update: Prisma.ContactUpdateInput = {};
     const { first, last } = splitName(input.bookerName);
     if (first !== undefined) update.firstName = first;
     if (last !== undefined) update.lastName = last;
-    if (input.bookerPhone !== undefined) update.phone = input.bookerPhone;
+    if (input.bookerPhone !== undefined) {
+        update.phone = input.bookerPhone;
+        if (!known || (known.phone ?? "") !== input.bookerPhone) {
+            update.phoneTrusted = Boolean(input.bookerPhone);
+        }
+    }
     return update;
 }
 

@@ -87,6 +87,19 @@ describe("planContactEdit", () => {
         expect(edit.data).toEqual({ company: "Acme" });
         expect(edit.changed).toEqual(["company"]);
     });
+
+    it("trusts a phone the team changes, and leaves one sent back as it was (DEC-319)", () => {
+        expect(
+            planContactEdit(CURRENT, { phone: "+91 98450 00002" }).data,
+        ).toEqual({ phone: "+91 98450 00002", phoneTrusted: true });
+        expect(planContactEdit(CURRENT, { phone: "" }).data).toEqual({
+            phone: "",
+            phoneTrusted: false,
+        });
+        expect(
+            planContactEdit(CURRENT, { phone: CURRENT.phone ?? "" }).data,
+        ).toEqual({ phone: CURRENT.phone });
+    });
 });
 
 describe("emailHeldBy", () => {
