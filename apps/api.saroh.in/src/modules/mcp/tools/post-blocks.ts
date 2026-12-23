@@ -23,7 +23,7 @@ export type PostLinks = ReadonlyMap<string, string>;
 const NO_LINKS: PostLinks = new Map();
 
 /** A link as the text shows it: `[words](address)`. */
-export const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+export const LINK = /\[([^[\]]+)\]\(([^()\s]+)\)/g;
 
 /** Stand-ins for link tags while bold and italic are read (private-use characters). */
 const MARKS = /[\uE000-\uE002]/g;
@@ -108,6 +108,16 @@ export function markdownToHtml(
     flush();
     return out.join("");
 }
+
+/**
+ * What one read or edit takes on, so a body built to be slow can't hold up
+ * the API: a longer part is locked, not read as Markdown; more new words, a
+ * longer body or a bigger compare is refused or shown whole.
+ */
+const PART_MAX = 10_000;
+const NEW_TEXT_MAX = 40_000;
+const BODY_MAX = 200_000;
+const COMPARE_MAX = 250_000;
 
 /** One top-level part of a post's body. */
 export interface PostBlock {
@@ -247,8 +257,9 @@ export function postBlocks(html: string): PostBlock[] {
         const read = readBlock(part);
         // Safe to rewrite only when its text makes exactly this part again.
         const same =
+            part.length <= PART_MAX &&
             sanitizeRichHtml(markdownToHtml(read.markdown, links)) ===
-            sanitizeRichHtml(part).trim();
+                sanitizeRichHtml(part).trim();
         return {
             id: n === 1 ? hash : `${hash}-${n}`,
             html: part,
@@ -262,14 +273,23 @@ export function postBlocks(html: string): PostBlock[] {
 export const isBlank = (b: PostBlock) =>
     b.locked === "formatted text" && b.text === "";
 
-/** A part as a person reads it on a card: no Markdown marks, "[photo: its words]". */
-export function shownBlock(b: PostBlock): string {
+/** The addresses these parts link to. */
+const addresses = (list: PostBlock[]) =>
+    list
+        .flatMap((b) => Array.from(b.text.matchAll(LINK), (m) => m[2]))
+        .join(" ");
+
+/**
+ * A part as a person reads it on a card: no Markdown marks, "[photo: its
+ * words]"; links as "[words](address)" only when asked for.
+ */
+export function shownBlock(b: PostBlock, withLinks = false): string {
     if (b.locked && b.locked !== "formatted text") {
         return `[${b.locked}${b.text ? `: ${b.text}` : ""}]`;
     }
     if (b.locked) return b.text;
     return b.text
-        .replace(LINK, "$1")
+        .replace(LINK, withLinks ? "$&" : "$1")
         .replace(/^(#{2,3}|>) /, "")
         .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
         .replace(/(^|[^*\w])[*_](\S(?:.*?\S)?)[*_](?![*\w])/gm, "$1$2");
@@ -295,6 +315,16 @@ export function applyPostChanges(
     html: string,
     changes: readonly PostChange[],
 ): string {
+    const given = changes.reduce(
+        (n, c) => n + (c.op === "remove" ? 0 : c.text.length),
+        0,
+    );
+    if (given > NEW_TEXT_MAX) {
+        throw new PostChangeError(
+            "That is too much new text for one change.",
+            "Change fewer parts at a time.",
+        );
+    }
     const blocks = postBlocks(html);
     const links = linksIn(html);
     const at = (id: string) => {
@@ -351,10 +381,17 @@ export function applyPostChanges(
         }
         out[i] = made(c.text);
     }
-    return [
+    const body = [
         added.get(-1) ?? "",
         ...out.map((part, i) => part + (added.get(i) ?? "")),
     ].join("");
+    if (body.length > BODY_MAX && body.length > html.length) {
+        throw new PostChangeError(
+            "That would make the post too long.",
+            "Shorten it, or start another post.",
+        );
+    }
+    return body;
 }
 
 /** The runs of parts that differ, each as the words before and after. */
@@ -362,12 +399,27 @@ export function changedParts(
     before: string,
     after: string,
 ): { old: string | null; new: string | null }[] {
-    const a = postBlocks(before);
-    const b = postBlocks(after);
-    const lcs = Array.from({ length: a.length + 1 }, () =>
-        new Array<number>(b.length + 1).fill(0),
-    );
-    for (let i = a.length - 1; i >= 0; i--) {
+    const was = postBlocks(before);
+    const now = postBlocks(after);
+    // Only what is between the first and the last difference is compared.
+    let from = 0;
+    while (from < was.length && was[from].html === now[from]?.html) from++;
+    let tail = 0;
+    while (
+        tail < Math.min(was.length, now.length) - from &&
+        was[was.length - 1 - tail].html === now[now.length - 1 - tail].html
+    ) {
+        tail++;
+    }
+    const a = was.slice(from, was.length - tail);
+    const b = now.slice(from, now.length - tail);
+    const whole = a.length * b.length > COMPARE_MAX;
+    const lcs = whole
+        ? []
+        : Array.from({ length: a.length + 1 }, () =>
+              new Array<number>(b.length + 1).fill(0),
+          );
+    for (let i = whole ? -1 : a.length - 1; i >= 0; i--) {
         for (let j = b.length - 1; j >= 0; j--) {
             lcs[i][j] =
                 a[i].html === b[j].html
@@ -386,7 +438,9 @@ export function changedParts(
                 old: words(gone, of),
                 new: words(come, of),
             });
-            const read = run(shownBlock);
+            // A link gained, lost or moved to another address is said.
+            const moved = addresses(gone) !== addresses(come);
+            const read = run((b) => shownBlock(b, moved));
             // Same words, so bold, a heading or a link changed: show the marks.
             runs.push(read.old === read.new ? run((b) => b.text) : read);
         }
@@ -394,13 +448,13 @@ export function changedParts(
         come = [];
     };
     for (let i = 0, j = 0; i < a.length || j < b.length;) {
-        if (i < a.length && j < b.length && a[i].html === b[j].html) {
+        if (!whole && i < a.length && j < b.length && a[i].html === b[j].html) {
             close();
             i++;
             j++;
         } else if (
             j >= b.length ||
-            (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])
+            (i < a.length && (whole || lcs[i + 1][j] >= lcs[i][j + 1]))
         ) {
             gone.push(a[i++]);
         } else {

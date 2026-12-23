@@ -697,7 +697,7 @@ const blockText = z
     .string()
     .trim()
     .min(1)
-    .max(20_000)
+    .max(10_000)
     .describe(
         "Simple Markdown, as get_post shows it: paragraphs, ## or ### headings, - or 1. lists, > quotes, **bold**, _italic_, and only the links already in the post.",
     );

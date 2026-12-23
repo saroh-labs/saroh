@@ -173,12 +173,42 @@ describe("changedParts", () => {
             ),
         ).toEqual([
             {
-                old: 'Book a trial now & "soon".',
+                // A link that goes is said.
+                old: 'Book [a trial](https://x.test/a_b_c) now & "soon".',
                 new: "Prices\n\nWe bake daily.",
             },
         ]);
         expect(
             changedParts("<p>We bake</p>", "<p>We <strong>bake</strong></p>"),
         ).toEqual([{ old: "We bake", new: "We **bake**" }]);
+    });
+});
+
+describe("a body built to be slow", () => {
+    it("locks a huge part, and compares thousands of parts without a huge table", () => {
+        expect(postBlocks(`<p>${"[".repeat(90_000)}</p>`)[0].locked).toBe(
+            "formatted text",
+        );
+        const many = "<p></p>".repeat(14_000);
+        expect(changedParts(many, `${many}<p>New.</p>`)).toEqual([
+            { old: null, new: "New." },
+        ]);
+        const words = (w: string) => `<p>${w}</p>`.repeat(3_000);
+        expect(changedParts(words("a"), words("b"))).toHaveLength(1);
+    });
+
+    it("refuses more new text than one change may hold", () => {
+        const text = "a".repeat(9_000);
+        expect(() =>
+            applyPostChanges(
+                "",
+                Array.from({ length: 5 }, () => ({ op: "add" as const, text })),
+            ),
+        ).toThrow("too much new text");
+        expect(() =>
+            applyPostChanges(`<p>${"a".repeat(200_000)}</p>`, [
+                { op: "add", text: "More." },
+            ]),
+        ).toThrow("too long");
     });
 });
