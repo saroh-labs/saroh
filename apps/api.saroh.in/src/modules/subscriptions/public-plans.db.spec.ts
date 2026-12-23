@@ -205,6 +205,22 @@ describe("GET public/sites/:siteId/plans (G9, real database)", () => {
             highlighted: true,
         });
 
+        // Two saves at once still leave one (security review): each waits
+        // for the other, then takes the mark off what it finds.
+        for (let round = 0; round < 3; round += 1) {
+            await Promise.all(
+                [open, all].map((id) =>
+                    plans.setPlanSiteCard(owner, id, { highlighted: true }),
+                ),
+            );
+            expect(
+                await prisma.subscriptionPlan.count({
+                    where: { organizationId, highlighted: true },
+                }),
+            ).toBe(1);
+        }
+        await plans.setPlanSiteCard(owner, all, { highlighted: true });
+
         // A Member can't; and another business's plan is not there.
         await expect(
             plans.setPlanSiteCard({ ...owner, role: "MEMBER" }, open, {

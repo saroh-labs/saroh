@@ -23,7 +23,8 @@ export function cleanFeatures(lines: readonly string[]): string[] {
 
 /**
  * Save the card. Highlighting a plan takes the mark off the business's
- * others in the same transaction, so at most one has it.
+ * others in the same transaction, so at most one has it: the business's
+ * plans are locked first, so two saves at once go one after the other.
  */
 export async function setPlanSiteCard(
     organizationId: string,
@@ -31,6 +32,10 @@ export async function setPlanSiteCard(
     input: { features?: string[]; highlighted?: boolean },
 ): Promise<PlanSiteCard> {
     return prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "SubscriptionPlan"
+            WHERE "organizationId" = ${organizationId}
+            ORDER BY id
+            FOR UPDATE`;
         const plan = await tx.subscriptionPlan.findFirst({
             where: { id: planId, organizationId },
             select: { id: true },
