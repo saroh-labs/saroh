@@ -1,6 +1,8 @@
 import "./gyms.css";
 import "./scenes.css";
 
+import type { CSSProperties } from "react";
+
 import { Crowd } from "./crowd";
 import { LOOK_FONTS } from "./fonts";
 import { GymsMotion } from "./gyms-motion";
@@ -271,6 +273,10 @@ function MoneyPath({ words, money }: { words: GymsWords; money: Money }) {
     );
 }
 
+/** How long after its step starts a piece lands, in seconds. */
+const after = (seconds: number) =>
+    ({ "--d": `${seconds.toFixed(2)}s` }) as CSSProperties;
+
 function Steps({
     words,
     money,
@@ -290,17 +296,18 @@ function Steps({
                     role="group"
                     aria-label="Three steps"
                 >
-                    <div className="wire">
-                        <i />
-                    </div>
+                    <i className="wire" />
+                    <i className="wire two" />
                     <div className="st s-a">
                         <div className="pic" aria-hidden>
-                            <div className="fld">
-                                <span className="type2" data-typed>
-                                    Iron Temple
+                            <div className="fld pop">
+                                <span className="caret">
+                                    <span className="type2" data-typed>
+                                        Iron Temple
+                                    </span>
                                 </span>
                             </div>
-                            <div className="pg">
+                            <div className="pg pop" style={after(0.8)}>
                                 <Pic file="look-ironworks" look />
                                 <span
                                     className="nm"
@@ -320,24 +327,32 @@ function Steps({
                     </div>
                     <div className="st s-b">
                         <div className="pic" aria-hidden>
-                            <div className="plug left">
+                            <div className="plug left pop" style={after(0.25)}>
                                 <b>Your page</b>
-                                {steps.rows.map(([name, price]) => (
-                                    <span key={name}>
+                                {steps.rows.map(([name, price], k) => (
+                                    <span
+                                        key={name}
+                                        className="pop"
+                                        style={after(0.45 + k * 0.1)}
+                                    >
                                         {name}
                                         <em>{money(price)}</em>
                                     </span>
                                 ))}
                             </div>
                             <svg viewBox="0 0 120 40">
-                                <path className="base" d="M0 20h120" />
+                                <path
+                                    className="base"
+                                    d="M0 20h120"
+                                    pathLength="100"
+                                />
                                 <path
                                     className="flow"
                                     d="M0 20h120"
                                     pathLength="100"
                                 />
                             </svg>
-                            <div className="plug right">
+                            <div className="plug right pop" style={after(0.9)}>
                                 <b>Your bank</b>
                                 <small>through {steps.through}</small>
                                 <Icon name="lock" />
@@ -348,7 +363,7 @@ function Steps({
                     </div>
                     <div className="st s-c">
                         <div className="pic" aria-hidden>
-                            <div className="insta">
+                            <div className="insta pop" style={after(0.25)}>
                                 <div className="av">
                                     <Face n={2} />
                                 </div>
@@ -359,12 +374,18 @@ function Steps({
                                     <em data-slug2>irontemple.saroh.app</em>
                                 </span>
                                 <div className="shots">
-                                    {[1, 3, 4, 6, 5, 2].map((k) => (
-                                        <Face key={k} n={k} />
+                                    {[1, 3, 4, 6, 5, 2].map((n, k) => (
+                                        <span
+                                            key={n}
+                                            className="pop"
+                                            style={after(0.45 + k * 0.06)}
+                                        >
+                                            <Face n={n} />
+                                        </span>
                                     ))}
                                 </div>
                             </div>
-                            <div className="ping">
+                            <div className="ping pop" style={after(1.2)}>
                                 <Icon name="check" />
                                 {steps.ping}
                             </div>

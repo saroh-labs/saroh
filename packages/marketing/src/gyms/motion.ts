@@ -30,7 +30,8 @@ const BEATS: Record<SceneId, readonly number[]> = {
 /** A finished scene rests this long before it starts over. */
 const REST_MS = 2600;
 const LOOK_MS = 3400;
-const STEP_MS = 1700;
+/** One step finishes before the next begins. */
+const STEP_MS = 1400;
 
 export const isCalm = () =>
     typeof matchMedia === "function" &&
@@ -328,25 +329,40 @@ export function startMotion(root: HTMLElement): () => void {
     }
 
     all(".scene").forEach(runScene);
+    /** Steps play once each, as they are seen: first to last, one at a time. */
+    function runSteps(rail: HTMLElement) {
+        rail.classList.add("play");
+        const seen = new Set<number>();
+        let timer = 0;
+        const next = () => {
+            timer = 0;
+            if (!seen.size) return;
+            const step = Math.min(...seen);
+            seen.delete(step);
+            rail.classList.add(`go${step + 1}`);
+            timer = window.setTimeout(next, STEP_MS);
+        };
+        rail.querySelectorAll(".st").forEach((el, k) =>
+            once(
+                el,
+                () => {
+                    seen.add(k);
+                    // A moment, so steps seen together start from the first.
+                    if (!timer) timer = window.setTimeout(next, 80);
+                },
+                0.5,
+            ),
+        );
+        stops.push(() => window.clearTimeout(timer));
+    }
+
     all(".h-looks").forEach(runLooks);
     runName();
     all(".day").forEach(runDay);
     all(".stick").forEach(runBar);
-    for (const rail of all("[data-steps]"))
-        once(
-            rail,
-            () =>
-                [1, 2, 3].forEach((n) => {
-                    const t = window.setTimeout(
-                        () => rail.classList.add(`go${n}`),
-                        calm ? 0 : 200 + (n - 1) * STEP_MS,
-                    );
-                    stops.push(() => window.clearTimeout(t));
-                }),
-            0.25,
-        );
+    if (!calm) all("[data-steps]").forEach(runSteps);
     if (!calm)
-        for (const el of all(".tile,.plan,.steps .st,.pipe,.close h2")) {
+        for (const el of all(".tile,.plan,.pipe,.close h2")) {
             el.classList.add("rise");
             once(el, () => el.classList.add("in"), 0.12);
         }
