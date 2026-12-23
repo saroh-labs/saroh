@@ -719,10 +719,15 @@
 .gymp .play:not(.go1) .s-a :is(h3, p),
 .gymp .play:not(.go2) .s-b :is(h3, p),
 .gymp .play:not(.go3) .s-c :is(h3, p) {
-    opacity: 0.35;
+    opacity: 0;
+    translate: 0 14px;
 }
-.gymp .play :is(h3, p) {
-    transition: opacity 0.4s;
+.gymp .go1 .s-a :is(h3, p),
+.gymp .go2 .s-b :is(h3, p),
+.gymp .go3 .s-c :is(h3, p) {
+    transition:
+        opacity 0.4s,
+        translate 0.6s var(--out);
 }
 .gymp .play .type2 {
     clip-path: inset(0 100% 0 0);
@@ -1179,6 +1184,12 @@
     .gymp .st {
         flex: 0 0 84%;
         scroll-snap-align: start;
+    }
+    /* The next step's name shows at the edge, so people know to swipe. */
+    .gymp .play:not(.go2) .s-b h3,
+    .gymp .play:not(.go3) .s-c h3 {
+        opacity: 0.35;
+        translate: 0;
     }
     .gymp .hour {
         padding: 30px 0 44px;
