@@ -338,6 +338,27 @@ describe("the desk post editor (U15)", () => {
         }
     });
 
+    it("saves nothing over a change it couldn't read, until Try again reads it", async () => {
+        readPostNow.mockResolvedValue(null);
+        updatePost.mockResolvedValue({ ok: true, data: { id: "p1" } });
+        act(() => root.render(<PostShell data={data()} post={post} />));
+        await askAiApplied();
+        act(() => type(field("Post title"), "Mine"));
+        await settle(() => vi.advanceTimersByTime(6000));
+        expect(updatePost).not.toHaveBeenCalled();
+        readPostNow.mockResolvedValue({ ...post, content: "<p>New.</p>" });
+        await settle(() =>
+            Array.from(document.querySelectorAll("button"))
+                .find((b) => b.textContent.includes("Try again"))
+                ?.click(),
+        );
+        expect(updatePost).toHaveBeenCalledWith(
+            "s1",
+            "p1",
+            expect.objectContaining({ title: "Mine", content: "<p>New.</p>" }),
+        );
+    });
+
     it("keeps words typed and not saved yet when Ask AI's change lands", async () => {
         readPostNow.mockResolvedValue({
             ...post,

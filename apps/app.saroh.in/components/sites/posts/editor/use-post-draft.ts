@@ -168,6 +168,55 @@ export function usePostDraft({
     const inFlight = useRef<Promise<string | null> | null>(null);
     /** Ask AI's change being read in; a save waits, then sends it too. */
     const reading = useRef<Promise<void> | null>(null);
+    /** Ask AI changed the saved copy and this page hasn't read it yet. */
+    const behind = useRef(false);
+
+    /*
+     * Re-read the server's copy after publishing or taking a post down —
+     * only when the editor opened on a saved post. A post begun as new
+     * changed its address in place, so a refresh would remount the editor
+     * over anything typed meanwhile (UX-034).
+     */
+    const refreshServer = useCallback(() => {
+        if (post) router.refresh();
+    }, [post, router]);
+
+    /*
+     * Ask AI applied or undid a change to this site's draft (DEC-322): take
+     * this post's saved copy, or the next save would write the old words
+     * back over it. A field typed in and not saved yet keeps what was typed,
+     * and says so; Ask AI's version stays in History. False when it couldn't
+     * be read.
+     */
+    const reread = useCallback(
+        async (id: string) => {
+            const now = await runAction(() => readPostNow(siteId, id));
+            if (!now) return false;
+            behind.current = false;
+            const fresh = fieldsOf(now, null);
+            const typed = latest.current;
+            const base = saved.current;
+            const mine = (Object.keys(fresh) as (keyof PostFields)[]).filter(
+                (key) => typed[key] !== base[key],
+            );
+            const next: PostFields = {
+                ...fresh,
+                ...Object.fromEntries(mine.map((key) => [key, typed[key]])),
+            };
+            saved.current = fresh;
+            latest.current = next;
+            setFields(next);
+            setDirty(mine.length > 0);
+            refreshServer();
+            if (mine.some((key) => fresh[key] !== base[key])) {
+                showInfo(
+                    "You were writing when Ask AI's change was applied, so your words were kept. Its version is in History.",
+                );
+            }
+            return true;
+        },
+        [siteId, refreshServer],
+    );
 
     const save = useCallback(
         async (opts: { silent?: boolean } = {}) => {
@@ -175,6 +224,15 @@ export function usePostDraft({
 
             const run = (async () => {
                 await reading.current;
+                if (postId && behind.current && !(await reread(postId))) {
+                    setSaveFailed(true);
+                    if (!opts.silent) {
+                        showError(
+                            "Couldn't read Ask AI's change, so nothing was saved over it. Try again.",
+                        );
+                    }
+                    return null;
+                }
                 const v = latest.current;
                 if (!v.title.trim()) {
                     if (!opts.silent) showError("A post needs a title.");
@@ -232,7 +290,7 @@ export function usePostDraft({
                 inFlight.current = null;
             }
         },
-        [postId, siteId, addressOf],
+        [postId, siteId, addressOf, reread],
     );
 
     // Autosave, and only when there is something to save. Never while one
@@ -243,64 +301,24 @@ export function usePostDraft({
         return () => clearTimeout(t);
     }, [dirty, saving, saveFailed, fields, save]);
 
-    /*
-     * Re-read the server's copy after publishing or taking a post down —
-     * only when the editor opened on a saved post. A post begun as new
-     * changed its address in place, so a refresh would remount the editor
-     * over anything typed meanwhile (UX-034).
-     */
-    const refreshServer = useCallback(() => {
-        if (post) router.refresh();
-    }, [post, router]);
-
-    /*
-     * Ask AI applied or undid a change to this site's draft (DEC-322): take
-     * this post's saved copy, or the next autosave would write the old words
-     * back over it. A field typed in and not saved yet keeps what was typed,
-     * and says so; Ask AI's version stays in History.
-     */
     useEffect(() => {
         if (!postId || readOnly) return;
-        const reread = async () => {
-            await inFlight.current;
-            const now = await runAction(() => readPostNow(siteId, postId));
-            if (!now) {
-                showError(
-                    "Ask AI's change is saved, but this page couldn't read it. Reload the page before you write more.",
-                );
-                return;
-            }
-            const fresh = fieldsOf(now, null);
-            const typed = latest.current;
-            const base = saved.current;
-            const mine = (Object.keys(fresh) as (keyof PostFields)[]).filter(
-                (key) => typed[key] !== base[key],
-            );
-            const next: PostFields = {
-                ...fresh,
-                ...Object.fromEntries(mine.map((key) => [key, typed[key]])),
-            };
-            saved.current = fresh;
-            latest.current = next;
-            setFields(next);
-            setDirty(mine.length > 0);
-            refreshServer();
-            if (mine.some((key) => fresh[key] !== base[key])) {
-                showInfo(
-                    "You were writing when Ask AI's change was applied, so your words were kept. Its version is in History.",
-                );
-            }
-        };
         const onChanged = (e: Event) => {
             if ((e as CustomEvent<string>).detail !== siteId) return;
-            const run = reread().finally(() => {
+            behind.current = true;
+            const before = inFlight.current;
+            const run = (async () => {
+                await before;
+                // Unread: nothing is saved over it until Try again reads it.
+                setSaveFailed(!(await reread(postId)));
+            })().finally(() => {
                 if (reading.current === run) reading.current = null;
             });
             reading.current = run;
         };
         window.addEventListener(SITE_DRAFT_CHANGED, onChanged);
         return () => window.removeEventListener(SITE_DRAFT_CHANGED, onChanged);
-    }, [siteId, postId, readOnly, refreshServer]);
+    }, [siteId, postId, readOnly, reread]);
 
     // Cmd/Ctrl+S: Save draft, said aloud if it can't (no title yet).
     useSaveShortcut(() => void save(), !paused && !readOnly);
