@@ -105,6 +105,17 @@ function moves(card: AiDraftData): boolean {
     );
 }
 
+/**
+ * A change to words the business already has (a section's, a post's): drawn
+ * as Now and New with Check this, and applied to a draft.
+ */
+export function isWordsEdit(card: AiDraftData): boolean {
+    return (
+        card.kind === "section" ||
+        (card.kind === "blog_post" && card.action === "edit")
+    );
+}
+
 export interface DraftWords {
     noun: string;
     tag: string;
@@ -132,6 +143,21 @@ export function draftWords(card: AiDraftData): DraftWords {
             editor: null,
             handedOff: null,
             done: w.done,
+        };
+    }
+    // A change to a post (DEC-322): Now and New, Apply to its draft.
+    if (card.kind === "blog_post" && card.action === "edit") {
+        return {
+            noun,
+            tag: "Change blog post",
+            confirm: "Apply",
+            state:
+                card.status === "refused" ? "Not applied" : "Not applied yet",
+            cancelled: "Not applied",
+            open: "Open in the editor",
+            editor: null,
+            handedOff: null,
+            done: "Saved to the post's draft",
         };
     }
     // A blog post is only ever saved as a draft (owner, 14 Nov).
@@ -345,8 +371,11 @@ export function valueText(value: unknown, field?: string): string {
 /**
  * Now and New word by word (owner, 21 Nov): each side's words, marked
  * where they differ from the other side's. A plain longest common run of
- * words; a section's words are a few dozen at most.
+ * words; past {@link DIFF_CELLS} (a whole post rewritten) every word is
+ * marked, as comparing them all would hold up the page.
  */
+const DIFF_CELLS = 1_000_000;
+
 export function wordDiff(
     now: string,
     next: string,
@@ -356,6 +385,11 @@ export function wordDiff(
 } {
     const a = now.split(/\s+/).filter(Boolean);
     const b = next.split(/\s+/).filter(Boolean);
+    if (a.length * b.length > DIFF_CELLS) {
+        const all = (list: string[]) =>
+            list.map((word) => ({ word, changed: true }));
+        return { now: all(a), next: all(b) };
+    }
     const lcs = a.map(() => b.map(() => 0));
     for (let i = a.length - 1; i >= 0; i--) {
         for (let j = b.length - 1; j >= 0; j--) {

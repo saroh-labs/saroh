@@ -1,11 +1,12 @@
 "use client";
 
 import { useSaveShortcut } from "@saroh/ui/lib/keyboard-save";
-import { showError, showSuccess } from "@saroh/ui/toast";
+import { showError, showInfo, showSuccess } from "@saroh/ui/toast";
 import { useLeaveGuard } from "@saroh/ui/use-leave-guard";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SITE_DRAFT_CHANGED } from "@/components/ask-ai/open";
 import { showPlanRefusal } from "@/components/billing/plan-refusal";
 import { runAction } from "@/lib/api/run-action";
 import {
@@ -16,6 +17,7 @@ import {
     updatePost,
 } from "@/lib/content/actions";
 import type { PostDetail } from "@/lib/content/service";
+import { readPostNow } from "@/lib/sites/post-revisions-read";
 
 /** Long enough to be worth saying, short enough not to nag. */
 export const AUTOSAVE_MS = 2500;
@@ -136,6 +138,8 @@ export function usePostDraft({
         setLive(server.live);
         setLiveAt(server.at);
     }
+    // The fields as the server last had them: what is typed is what differs.
+    const saved = useRef(fields);
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
     const [publishing, setPublishing] = useState(false);
@@ -162,12 +166,15 @@ export function usePostDraft({
      * wants the id being minted.
      */
     const inFlight = useRef<Promise<string | null> | null>(null);
+    /** Ask AI's change being read in; a save waits, then sends it too. */
+    const reading = useRef<Promise<void> | null>(null);
 
     const save = useCallback(
         async (opts: { silent?: boolean } = {}) => {
             if (inFlight.current) return inFlight.current;
 
             const run = (async () => {
+                await reading.current;
                 const v = latest.current;
                 if (!v.title.trim()) {
                     if (!opts.silent) showError("A post needs a title.");
@@ -200,6 +207,7 @@ export function usePostDraft({
                     return null;
                 }
                 setSaveFailed(false);
+                saved.current = v;
                 // Still dirty when the merchant kept typing: autosave fires
                 // again for what they wrote.
                 if (sent === JSON.stringify(bodyOf(latest.current))) {
@@ -244,6 +252,58 @@ export function usePostDraft({
     const refreshServer = useCallback(() => {
         if (post) router.refresh();
     }, [post, router]);
+
+    /*
+     * Ask AI applied or undid a change to this site's draft (DEC-322): take
+     * this post's saved copy, or the next autosave would write the old words
+     * back over it. A field typed in and not saved yet keeps what was typed,
+     * and says so; Ask AI's version stays in History.
+     */
+    useEffect(() => {
+        if (!postId || readOnly) return;
+        const reread = async () => {
+            await inFlight.current;
+            const now = await runAction(() => readPostNow(siteId, postId));
+            if (!now) {
+                showError(
+                    "Ask AI's change is saved, but this page couldn't read it. Reload the page before you write more.",
+                );
+                return;
+            }
+            const fresh = fieldsOf(now, null);
+            const typed = latest.current;
+            const base = saved.current;
+            const next = { ...fresh };
+            let kept = false;
+            let lost = false;
+            const keep = <K extends keyof PostFields>(key: K) => {
+                if (typed[key] === base[key]) return;
+                next[key] = typed[key];
+                kept = true;
+                lost ||= fresh[key] !== base[key];
+            };
+            (Object.keys(fresh) as (keyof PostFields)[]).forEach(keep);
+            saved.current = fresh;
+            latest.current = next;
+            setFields(next);
+            setDirty(kept);
+            refreshServer();
+            if (lost) {
+                showInfo(
+                    "You were writing when Ask AI's change was applied, so your words were kept. Its version is in History.",
+                );
+            }
+        };
+        const onChanged = (e: Event) => {
+            if ((e as CustomEvent<string>).detail !== siteId) return;
+            const run = reread().finally(() => {
+                if (reading.current === run) reading.current = null;
+            });
+            reading.current = run;
+        };
+        window.addEventListener(SITE_DRAFT_CHANGED, onChanged);
+        return () => window.removeEventListener(SITE_DRAFT_CHANGED, onChanged);
+    }, [siteId, postId, readOnly, refreshServer]);
 
     // Cmd/Ctrl+S: Save draft, said aloud if it can't (no title yet).
     useSaveShortcut(() => void save(), !paused && !readOnly);

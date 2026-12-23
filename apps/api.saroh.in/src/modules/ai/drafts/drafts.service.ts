@@ -48,7 +48,7 @@ import {
     toolError,
     UNFINISHED,
 } from "../../mcp/tool-registry";
-import { markdownToHtml } from "../../mcp/tools/blog.tools";
+import { markdownToHtml } from "../../mcp/tools/post-blocks";
 import { siteIdOf } from "../../mcp/tools/site.tools";
 import { when } from "../../mcp/tools/v1-bridge";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
@@ -311,7 +311,7 @@ export class DraftsService {
             );
         }
         draft.after = dry.value;
-        draft.fields = fieldsOf(draft.previous, dry.value);
+        draft.fields = rowsOf(spec, draft.previous, dry.value);
         if (draft.previous && draft.fields.length === 0) {
             return {
                 output: `Nothing would change: ${spec.kind} ${targetId} is already like that. Tell the person.`,
@@ -446,7 +446,7 @@ export class DraftsService {
         if (
             kept.card.missing.length === 0 &&
             (!dry.value ||
-                JSON.stringify(fieldsOf(kept.previous, dry.value)) !==
+                JSON.stringify(rowsOf(spec, kept.previous, dry.value)) !==
                     JSON.stringify(kept.card.fields))
         ) {
             return this.refuse(row, kept, "changed", CHANGED);
@@ -932,6 +932,8 @@ export class DraftsService {
         const { row, spec, kept } = found;
         if (
             spec.kind !== "blog_post" ||
+            // An edit has a post already: it is applied, never handed over.
+            spec.targetOf ||
             (row.status !== "DRAFTED" && row.status !== "HANDED_OFF") ||
             Date.now() >= row.expiresAt.getTime()
         ) {
@@ -1038,8 +1040,8 @@ export class DraftsService {
             givenFacts(org, await pageText(this.reader(asker), input)),
         );
         return {
-            checks: checksFor(fields, given),
-            basedOn: basedOnFor(fields, given),
+            checks: checksFor(fields, given, spec.place),
+            basedOn: basedOnFor(fields, given, spec.place),
         };
     }
 
@@ -1648,6 +1650,13 @@ export function fieldsOf(
         },
     );
 }
+
+/** The card's rows: the spec's own where it has them, else every field that changes. */
+const rowsOf = (
+    spec: DraftSpec,
+    before: TargetState | null,
+    after: TargetState,
+) => (before && spec.rows ? spec.rows(before, after) : fieldsOf(before, after));
 
 /** What the model gave for a create it left fields out of, as the card shows it. */
 function givenFields(given: Record<string, unknown>): AskAiDraftField[] {

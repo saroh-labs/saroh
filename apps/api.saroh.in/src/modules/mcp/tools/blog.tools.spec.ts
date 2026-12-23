@@ -4,7 +4,7 @@
  */
 import { draftBlogPostTool } from "@saroh/api-contract";
 
-import { markdownToHtml } from "./blog.tools";
+import { markdownToHtml } from "./post-blocks";
 
 describe("markdownToHtml", () => {
     it("paragraphs, headings, lists, quotes, bold and italic", () => {

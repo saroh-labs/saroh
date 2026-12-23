@@ -36,8 +36,12 @@ type Result = Awaited<ReturnType<McpToolRegistry["call"]>> & {
     isError?: boolean;
 };
 
-async function call(as: McpCall, args: Record<string, unknown>) {
-    const tool = registry.get("draft_blog_post");
+async function call(
+    as: McpCall,
+    args: Record<string, unknown>,
+    name = "draft_blog_post",
+) {
+    const tool = registry.get(name);
     if (!tool) throw new Error("no tool");
     const input = tool.contract.input.parse(args) as Record<string, unknown>;
     const r = (await registry.call(tool, input, as, null)) as Result;
@@ -197,5 +201,144 @@ describe("draft_blog_post", () => {
             off.mockRestore();
         }
         expect(await prisma.post.count({ where: { siteId } })).toBe(0);
+    });
+});
+
+describe("list_posts, get_post and edit_post (DEC-322)", () => {
+    const PHOTO = '<img src="https://m.test/a.webp" alt="A box">';
+    async function withPost(role: "OWNER" | "MEMBER" = "OWNER") {
+        const c = await connect(role);
+        const post = await prisma.post.create({
+            data: {
+                siteId: c.siteId,
+                title: "Eco packing",
+                slug: "eco-packing",
+                excerpt: "Paper.",
+                content: `<h2>Why</h2>${PHOTO}<p>We pack in paper.</p>`,
+                image: "https://m.test/cover.webp",
+                imageAlt: "A cover",
+                seoTitle: "Eco",
+                featured: true,
+            },
+        });
+        return { ...c, post, ids: { site_id: c.siteId, post_id: post.id } };
+    }
+    const read = async (as: McpCall, ids: Record<string, string>) =>
+        (await call(as, ids, "get_post")).structuredContent as {
+            blocks: {
+                block_id: string;
+                locked: string | null;
+                text: { text: string };
+            }[];
+        };
+
+    it("finds a post, reads it in parts, and changes only the part named", async () => {
+        const { as, post, ids } = await withPost();
+        const list = await call(as, { search: "ECO" }, "list_posts");
+        expect(list.structuredContent).toMatchObject({
+            total: 1,
+            posts: [{ post_id: post.id, live: false }],
+        });
+        const { blocks } = await read(as, ids);
+        expect(blocks.map((b) => [b.locked, b.text.text])).toEqual([
+            [null, "## Why"],
+            ["photo", "A box"],
+            [null, "We pack in paper."],
+        ]);
+        const r = await call(
+            as,
+            {
+                ...ids,
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: blocks[2].block_id,
+                        text: "We pack in **recycled** paper.",
+                    },
+                ],
+            },
+            "edit_post",
+        );
+        expect(r.isError).toBeFalsy();
+        expect(
+            await prisma.post.findUniqueOrThrow({ where: { id: post.id } }),
+        ).toMatchObject({
+            title: "Eco packing",
+            slug: "eco-packing",
+            excerpt: "Paper.",
+            content: `<h2>Why</h2>${PHOTO}<p>We pack in <strong>recycled</strong> paper.</p>`,
+            image: "https://m.test/cover.webp",
+            imageAlt: "A cover",
+            seoTitle: "Eco",
+            featured: true,
+            status: "DRAFT",
+            currentPublicationId: null,
+        });
+        // The words before are kept in the post's History.
+        expect(
+            await prisma.postRevision.count({ where: { postId: post.id } }),
+        ).toBeGreaterThan(0);
+    });
+
+    it("an old part, a photo's words, and Undo's own field are refused; nothing changes", async () => {
+        const { as, post, ids } = await withPost();
+        const { blocks } = await read(as, ids);
+        for (const args of [
+            { changes: [{ op: "remove", block_id: "gone" }] },
+            {
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: blocks[1].block_id,
+                        text: "x",
+                    },
+                ],
+            },
+            { restore: { title: "x", excerpt: null, content: "<p>x</p>" } },
+        ]) {
+            const r = await call(as, { ...ids, ...args }, "edit_post");
+            expect(r.isError).toBe(true);
+        }
+        expect(
+            (await prisma.post.findUniqueOrThrow({ where: { id: post.id } }))
+                .content,
+        ).toBe(post.content);
+    });
+
+    it("another business's post can't be listed, read or changed", async () => {
+        const mine = await connect();
+        const theirs = await withPost();
+        const list = await call(
+            mine.as,
+            { site_id: theirs.siteId },
+            "list_posts",
+        );
+        expect(list.structuredContent).toMatchObject({ total: 0, posts: [] });
+        expect((await call(mine.as, theirs.ids, "get_post")).isError).toBe(
+            true,
+        );
+        const r = await call(
+            mine.as,
+            { ...theirs.ids, title: "Mine now" },
+            "edit_post",
+        );
+        expect(r.isError).toBe(true);
+        expect(
+            (
+                await prisma.post.findUniqueOrThrow({
+                    where: { id: theirs.post.id },
+                })
+            ).title,
+        ).toBe("Eco packing");
+    });
+
+    it("a role without section:write can't change a post", async () => {
+        const { as, post, ids } = await withPost("MEMBER");
+        const r = await call(as, { ...ids, title: "x" }, "edit_post");
+        expect(r.isError).toBe(true);
+        expect(
+            (await prisma.post.findUniqueOrThrow({ where: { id: post.id } }))
+                .title,
+        ).toBe("Eco packing");
     });
 });

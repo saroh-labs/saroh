@@ -12,6 +12,21 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Post editor — an Ask AI change was written over by the next autosave
+
+**Symptom**: found 23 Dec 2026 while building `edit_post`. Ask AI placed a
+post's cover while the post was open; the card said saved, but the editor
+still held the old cover, and the next autosave wrote it back.
+**Cause**: applying a card says `saroh:site-draft-changed`. The website
+editor listens and reads its draft again; the post editor, which sends every
+field on each save, never listened.
+**Fix**: `usePostDraft` reads the post again on that event, keeps only fields
+typed and not saved yet, and holds any save until the read is in.
+**Rule**: an editor that autosaves a whole record must listen for writes made
+beside it. Tests in `post-shell.test.tsx`.
+
+---
+
 ## Release — the API shipped with every plan locked
 
 **Symptom**: 7 Dec 2026, a day after the API and webhooks were released

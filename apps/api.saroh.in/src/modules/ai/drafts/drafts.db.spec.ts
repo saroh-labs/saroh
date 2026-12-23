@@ -38,9 +38,10 @@ import type { FeatureFlagService } from "../../feature-flags/feature-flags.servi
 import { FlagKey } from "../../feature-flags/flags";
 import { McpActivityService } from "../../mcp/activity.service";
 import { McpToolRegistry } from "../../mcp/tool-registry";
-import { blogTools, markdownToHtml } from "../../mcp/tools/blog.tools";
+import { blogTools } from "../../mcp/tools/blog.tools";
 import { catalogueTools } from "../../mcp/tools/catalogue.tools";
 import { dayTools } from "../../mcp/tools/day.tools";
+import { markdownToHtml, postBlocks } from "../../mcp/tools/post-blocks";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
 import { OrdersService } from "../../orders/orders.service";
 import { OrganizationContextService } from "../../organizations/organization-context.service";
@@ -565,6 +566,164 @@ describe("Confirm", () => {
                 select: { clientName: true },
             }),
         ).toEqual([{ clientName: "Ask AI" }]);
+    });
+
+    describe("a change to a blog post (DEC-322)", () => {
+        const CONTENT =
+            '<h2>Why</h2><img src="https://m.test/a.webp" alt="A box"><p>We pack in paper.</p><p>Bye.</p>';
+        async function withPost() {
+            const org = await business();
+            const owner = await asIn(org.id, org.ownerId);
+            const site = await prisma.site.create({
+                data: {
+                    organizationId: org.id,
+                    name: "Rye",
+                    slug: uniq("site"),
+                },
+            });
+            const post = await prisma.post.create({
+                data: {
+                    siteId: site.id,
+                    title: "Eco packing",
+                    slug: "eco",
+                    content: CONTENT,
+                },
+            });
+            const ids = { site_id: site.id, post_id: post.id };
+            const part = (words: string) =>
+                postBlocks(CONTENT).find((b) => b.text === words)?.id ?? "";
+            const now = () =>
+                prisma.post.findUniqueOrThrow({ where: { id: post.id } });
+            return { org, owner, ids, part, now };
+        }
+
+        it("shows Now and New, saves nothing until Apply, and Undo puts it back exactly", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                title: "Paper packing",
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: part("We pack in paper."),
+                        text: "We pack in recycled paper.",
+                    },
+                ],
+            });
+            expect(card).toMatchObject({
+                kind: "blog_post",
+                action: "edit",
+                targetName: "Eco packing",
+                checks: [],
+                basedOn: "What you asked and this post's words now",
+                fields: [
+                    {
+                        field: "title",
+                        old: "Eco packing",
+                        new: "Paper packing",
+                    },
+                    {
+                        field: "body.1",
+                        label: "Post",
+                        old: "We pack in paper.",
+                        new: "We pack in recycled paper.",
+                    },
+                ],
+            });
+            expect(await now()).toMatchObject({
+                title: "Eco packing",
+                content: CONTENT,
+            });
+            const id = card?.draftId ?? "";
+            expect(await drafts.confirm(owner, id, {})).toMatchObject({
+                outcome: "done",
+                canUndo: true,
+                words: "Saved to the post's draft",
+            });
+            expect(await now()).toMatchObject({
+                title: "Paper packing",
+                content: CONTENT.replace("in paper", "in recycled paper"),
+                currentPublicationId: null,
+            });
+            expect(await drafts.undo(owner, id)).toMatchObject({
+                outcome: "undone",
+            });
+            expect(await now()).toMatchObject({
+                title: "Eco packing",
+                content: CONTENT,
+            });
+        });
+
+        it("a new price waits for a tick, and one the post says doesn't", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: part("Bye."),
+                        text: "Boxes are ₹45.",
+                    },
+                ],
+            });
+            expect(card?.checks).toMatchObject([
+                {
+                    words: "₹45",
+                    why: "A price that isn't in your Services or in this post",
+                },
+            ]);
+            const id = card?.draftId ?? "";
+            expect(await drafts.confirm(owner, id, {})).toMatchObject({
+                outcome: "refused",
+            });
+            expect((await now()).content).toBe(CONTENT);
+            const confirmed = card?.checks?.map((c) => c.id);
+            expect(
+                await drafts.confirm(owner, id, { confirmed }),
+            ).toMatchObject({ outcome: "done" });
+            const again = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [{ op: "add", text: "From ₹45." }],
+            });
+            expect(again.card?.checks).toEqual([]);
+        });
+
+        it("isn't applied over words saved since it was drafted", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [{ op: "remove", block_id: part("Bye.") }],
+            });
+            const typed = CONTENT.replace("Bye.", "Bye for now.");
+            await prisma.post.update({
+                where: { id: ids.post_id },
+                data: { content: typed },
+            });
+            expect(
+                await drafts.confirm(owner, card?.draftId ?? "", {}),
+            ).toMatchObject({ outcome: "refused" });
+            expect((await now()).content).toBe(typed);
+        });
+
+        it("is never handed to the editor as a new post, and a Member can't draft it", async () => {
+            const { org, owner, ids } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                title: "x",
+            });
+            await expect(
+                drafts.handOff(owner, card?.draftId ?? ""),
+            ).rejects.toThrow("isn't available");
+            const member = await asIn(org.id, await person(org.id, "MEMBER"));
+            const refused = await draft(member, "edit_post", {
+                ...ids,
+                title: "y",
+            });
+            expect(refused.card).toBeUndefined();
+            expect(refused.run.output).toContain(
+                "Changing blog posts isn't part of your role.",
+            );
+        });
     });
 
     it("a blog post asked for by a Member is refused for their role, and nothing is drafted", async () => {

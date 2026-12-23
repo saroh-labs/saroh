@@ -42,6 +42,7 @@ import { saySiteDraftChanged, saySitePhotoPreview } from "./open";
 import {
     draftWords,
     editorHref,
+    isWordsEdit,
     recordHref,
     valueText,
     wordDiff,
@@ -85,10 +86,10 @@ export function forgetSettledDrafts() {
 export function rememberDraft(result: AskAiDraftResult) {
     settled.set(result.card.draftId, { card: result.card, result });
     const outcome = result.outcome;
-    // A section's words changed in the website's draft: the open
+    // A section's or a post's words changed in its draft: the open
     // editor reads it again (owner, 21 Nov).
     if (
-        result.card.kind === "section" &&
+        isWordsEdit(result.card) &&
         (outcome === "done" || outcome === "undone")
     ) {
         saySiteDraftChanged(result.card.targetId?.split(":")[0] ?? "");
@@ -441,7 +442,7 @@ export function DraftCard({
                             disabled={saving}
                             onClick={() => setCancelled(true)}
                         >
-                            {card.kind === "section" || card.kind === "image"
+                            {isWordsEdit(card) || card.kind === "image"
                                 ? "Not now"
                                 : "Cancel"}
                         </Button>
@@ -451,7 +452,7 @@ export function DraftCard({
         >
             {card.kind === "image" ? (
                 <PhotoWords card={card} />
-            ) : card.kind === "section" ? (
+            ) : isWordsEdit(card) ? (
                 <SectionWords
                     card={card}
                     open={open}

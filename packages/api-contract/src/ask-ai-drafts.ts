@@ -152,7 +152,7 @@ export type AskAiDraftCard = z.infer<typeof askAiDraftCard>;
 export const askAiConfirmBody = z.object({
     fields: z.record(z.string(), z.unknown()).optional(),
     /** The card's Check this ids the person confirmed. */
-    confirmed: z.array(z.string().max(64)).max(20).optional(),
+    confirmed: z.array(z.string().max(64)).max(100).optional(),
 });
 export type AskAiConfirmBody = z.infer<typeof askAiConfirmBody>;
 
