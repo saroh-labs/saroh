@@ -30,6 +30,11 @@ import type { MEMBER_EMAIL, OWNER_NOTICE } from "./check-in-settings";
  * `CheckInSettings.summaryThrough` moved under the row's lock. The evening
  * job is queued by the first flagged visit of the day, not a chain: a day
  * with none sends nothing.
+ *
+ * The each-time email is capped a day per business (`OWNER_EMAILS_A_DAY`,
+ * security review 23 Dec): past it, the day's other flagged visits go in
+ * one evening email, so a queue of scans can't fill the owner's inbox or
+ * run up the business's sending.
  */
 
 export const CHECK_IN_OWNER_TYPE = "check-in.owner";
@@ -37,6 +42,9 @@ export const CHECK_IN_SUMMARY_TYPE = "check-in.summary";
 
 /** The evening email's hour, in the business's time. */
 export const SUMMARY_HOUR = 20;
+
+/** The most each-time emails the owner gets about one business in a day. */
+export const OWNER_EMAILS_A_DAY = 20;
 
 type Tx = Prisma.TransactionClient;
 
@@ -73,6 +81,22 @@ export function summaryRunAt(now: Date, zone: string): Date {
     return evening > now ? evening : now;
 }
 
+/**
+ * When the evening email goes for a visit past the day's cap: 8 pm, today's
+ * or (after it) tomorrow's, never straight away.
+ */
+export function cappedRunAt(now: Date, zone: string): Date {
+    const evening = DateTime.fromJSDate(now, { zone }).set({
+        hour: SUMMARY_HOUR,
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+    });
+    return (
+        evening.toJSDate() > now ? evening : evening.plus({ days: 1 })
+    ).toJSDate();
+}
+
 /** Queue what this check-in sends, on the scan's transaction. */
 export async function queueCheckInNotices(
     tx: Tx,
@@ -90,7 +114,19 @@ export async function queueCheckInNotices(
         });
     }
     if (!flagged) return;
-    if (rules.ownerNotice === "EACH") {
+    const dayStart = DateTime.fromJSDate(now, { zone })
+        .startOf("day")
+        .toJSDate();
+    const capped =
+        rules.ownerNotice === "EACH" &&
+        (await tx.job.count({
+            where: {
+                organizationId,
+                type: CHECK_IN_OWNER_TYPE,
+                createdAt: { gte: dayStart },
+            },
+        })) >= OWNER_EMAILS_A_DAY;
+    if (rules.ownerNotice === "EACH" && !capped) {
         await tx.job.create({
             data: {
                 organizationId,
@@ -99,7 +135,21 @@ export async function queueCheckInNotices(
             },
             select: { id: true },
         });
-    } else if (rules.ownerNotice === "DAILY") {
+    } else if (capped || rules.ownerNotice === "DAILY") {
+        if (capped) {
+            // The evening email lists from where the last one stopped: for
+            // a business that had none, from the start of today.
+            await tx.checkInSettings.updateMany({
+                where: {
+                    organizationId,
+                    OR: [
+                        { summaryThrough: null },
+                        { summaryThrough: { lt: dayStart } },
+                    ],
+                },
+                data: { summaryThrough: dayStart },
+            });
+        }
         const waiting = await tx.job.findFirst({
             where: {
                 organizationId,
@@ -116,7 +166,9 @@ export async function queueCheckInNotices(
                     organizationId,
                     type: CHECK_IN_SUMMARY_TYPE,
                     payload: {},
-                    runAt: summaryRunAt(now, zone),
+                    runAt: capped
+                        ? cappedRunAt(now, zone)
+                        : summaryRunAt(now, zone),
                 },
                 select: { id: true },
             });

@@ -17,6 +17,7 @@ import {
     CHECK_IN_OWNER_TYPE,
     CheckInOwnerHandler,
     CheckInSummaryHandler,
+    OWNER_EMAILS_A_DAY,
 } from "./check-in-notices";
 import { CheckInService } from "./check-in.service";
 import { scan, wayOf } from "./scan";
@@ -430,5 +431,51 @@ describe("the emails a check-in sends (Check-in settings)", () => {
         expect(sent).toHaveBeenCalledTimes(1);
         expect(sent.mock.calls[0]?.[1].body).toMatch(/Uma at .*Veer at /);
         expect(sent.mock.calls[0]?.[1].body).not.toMatch(/Tara/);
+    });
+
+    it("caps the owner's each-time emails a day: the rest wait for one evening email (security review)", async () => {
+        const sent = jest
+            .spyOn(email, "sendTeamAlertEmail")
+            .mockResolvedValue(undefined);
+        await checkIn.updateSettings(owner, { ownerNotice: "EACH" });
+        // No evening email has gone yet (an earlier test's has, later
+        // than these visits).
+        await prisma.checkInSettings.update({
+            where: { organizationId: orgId },
+            data: { summaryThrough: null },
+        });
+        // The day's each-time emails are already queued.
+        await prisma.job.createMany({
+            data: Array.from({ length: OWNER_EMAILS_A_DAY }, () => ({
+                organizationId: orgId,
+                type: CHECK_IN_OWNER_TYPE,
+                payload: { visitId: "capped" },
+                status: "DONE",
+            })),
+        });
+        const late = await person("Wren", "CANCELLED");
+        await scan(late, { k: key }, NOW, true);
+        const visit = await visitOf(late.contactId);
+        expect(
+            (await jobs(CHECK_IN_OWNER_TYPE)).filter(
+                (j) => (j.payload as { visitId: string }).visitId === visit.id,
+            ),
+        ).toEqual([]);
+        // One evening email is queued, never straight away.
+        const waiting = (await jobs("check-in.summary")).filter(
+            (j) => j.status === "PENDING",
+        );
+        expect(waiting).toHaveLength(1);
+        expect(waiting[0]!.runAt.getTime()).toBeGreaterThan(NOW.getTime());
+        // A second one past the cap queues no second email.
+        await scan(await person("Xavi", "CANCELLED"), { k: key }, NOW, true);
+        expect(
+            (await jobs("check-in.summary")).filter(
+                (j) => j.status === "PENDING",
+            ),
+        ).toHaveLength(1);
+        await new CheckInSummaryHandler().handle(job("check-in.summary", {}));
+        expect(sent).toHaveBeenCalledTimes(1);
+        expect(sent.mock.calls[0]?.[1].body).toMatch(/Wren at .*Xavi at /);
     });
 });

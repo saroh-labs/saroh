@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { lookOf, parseLook, RECOMMENDED_LOOK } from "./check-in-look";
+import { cappedRunAt } from "./check-in-notices";
 import {
     applyChange,
     RECOMMENDED,
@@ -196,5 +197,19 @@ describe("who may mark by hand", () => {
         expect(
             handMarkRefusal(ctx("OWNER"), { whoMarks: "SCAN" }, "NO_SHOW"),
         ).toBeNull();
+    });
+});
+
+describe("the evening email past the day's cap (security review)", () => {
+    it("goes at 8 pm the business's time, tomorrow's once today's has passed", () => {
+        const zone = "Asia/Kolkata";
+        // 3 pm in Kolkata: today's 8 pm.
+        expect(cappedRunAt(new Date("2026-12-23T09:30:00Z"), zone)).toEqual(
+            new Date("2026-12-23T14:30:00Z"),
+        );
+        // 9 pm: never straight away, tomorrow's.
+        expect(cappedRunAt(new Date("2026-12-23T15:30:00Z"), zone)).toEqual(
+            new Date("2026-12-24T14:30:00Z"),
+        );
     });
 });
