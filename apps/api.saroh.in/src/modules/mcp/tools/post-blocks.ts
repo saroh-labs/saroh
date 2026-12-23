@@ -177,9 +177,9 @@ function readBlock(html: string) {
                     if (list.n++) markdown += "\n";
                     markdown += list.ordered ? `${list.n}. ` : "- ";
                 } else if (name === "a") {
-                    hrefs.push(attribs.href ?? "");
+                    hrefs.push(attribs.href || "");
                     markdown += "[";
-                } else if (name === "img") alt ||= attribs.alt ?? "";
+                } else if (name === "img") alt ||= attribs.alt || "";
                 markdown += MARK[name] ?? "";
             },
             ontext(text) {

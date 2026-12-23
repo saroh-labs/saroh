@@ -434,13 +434,18 @@ async function readPostToEdit(
         ? {
               name: post.title,
               updatedAt: post.updatedAt.toISOString(),
-              fields: { title: post.title, excerpt: post.excerpt || null },
+              fields: {
+                  title: post.title,
+                  // Saved again, an empty one is null: the same thing.
+                  excerpt: post.excerpt === "" ? null : post.excerpt,
+              },
               restore: { content: post.content },
           }
         : null;
 }
 
-const bodyOf = (s: TargetState) => String(s.restore?.content ?? "");
+const bodyOf = ({ restore }: TargetState) =>
+    typeof restore?.content === "string" ? restore.content : "";
 
 /** Now and New for the title, the short description and each changed run of the body. */
 function postRows(before: TargetState, after: TargetState): AskAiDraftField[] {

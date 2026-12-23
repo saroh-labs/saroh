@@ -329,7 +329,11 @@ export function blogTools(d: {
                 await d.posts.update(ctx, site_id, post_id, {
                     title: next.title,
                     slug: post.slug,
-                    excerpt: next.excerpt || undefined,
+                    // Empty clears it.
+                    excerpt:
+                        next.excerpt === ""
+                            ? undefined
+                            : (next.excerpt ?? undefined),
                     content: next.content,
                     categoryId: post.categoryId,
                     featured: post.featured,
