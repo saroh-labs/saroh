@@ -1,4 +1,5 @@
 import { fanPlace, HOUR_COLOURS, LOOKS } from "./looks";
+import { moneyIn } from "./money";
 import type { SceneId } from "./words";
 
 /*
@@ -109,7 +110,7 @@ export function startMotion(root: HTMLElement): () => void {
         );
     };
     const { symbol = "", locale = "en-US" } = root.dataset;
-    const money = (n: number) => symbol + n.toLocaleString(locale);
+    const money = moneyIn(symbol, locale);
 
     function runScene(el: HTMLElement) {
         const beats = BEATS[el.dataset.scene as SceneId];

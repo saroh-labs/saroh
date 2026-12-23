@@ -3,13 +3,8 @@
 import { useState } from "react";
 
 import { Icon } from "./parts";
-import type { GymPlan } from "./plans";
+import type { GymPrices } from "./plans";
 import type { GymsWords } from "./words";
-
-export interface PricedPlan extends GymPlan {
-    /** One start link per cycle, from the site. */
-    start: Record<"month" | "year", { href: string; label: string }>;
-}
 
 /** The plans a gym would choose from, priced by the month or by the year. */
 export function Prices({
@@ -17,11 +12,8 @@ export function Prices({
     words,
     yearly: offered,
     src,
-}: {
-    plans: readonly PricedPlan[];
+}: GymPrices & {
     words: GymsWords["prices"];
-    /** Whether the catalogue sells yearly now. */
-    yearly: boolean;
     src: string;
 }) {
     const [cycle, setCycle] = useState<"month" | "year">("month");

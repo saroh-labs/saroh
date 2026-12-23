@@ -1,5 +1,5 @@
 import { GymsPage } from "@saroh/marketing/gyms/gyms-page";
-import { gymPlans } from "@saroh/marketing/gyms/plans";
+import { gymPrices } from "@saroh/marketing/gyms/plans";
 
 import { JsonLd } from "@/components/shared/json-ld";
 import { GYM_PLAN_WORDS, gymsPage } from "@/content/gyms-page";
@@ -15,31 +15,33 @@ const SRC = "solutions-gyms";
  * `/solutions/gyms` as redrawn, with dollar prices from the published
  * catalogue. No prices while no paid plan is on sale here.
  */
-export function GymsLanding({
-    page,
-    pricing,
-    plansOn,
-}: {
+export function GymsLanding(props: {
     page: SitePage;
     pricing: Awaited<ReturnType<typeof readPricing>>;
     plansOn: boolean;
 }) {
+    const { page, plansOn } = props;
     const words = gymsPage(NOT_ON_GLOBAL_YET.has("subscriptions"));
-    const catalog = plansOn ? (pricing?.catalog ?? null) : null;
-    const model = catalog ? pricingModel(catalog, plansOn) : null;
+    const catalog = plansOn ? props.pricing?.catalog : null;
+    const prices = catalog
+        ? gymPrices(
+              pricingModel(catalog, plansOn),
+              catalog,
+              GYM_PLAN_WORDS,
+              (cta, id, cycle) => ({
+                  label: words.prices.plans[id].cta,
+                  href: signupHref(
+                      `${SRC}-${id}`,
+                      cta.paid ? { plan: cta.plan, cycle } : {},
+                  ),
+              }),
+              NOT_ON_GLOBAL_YET,
+          )
+        : null;
+    const questions = words.faq.map(({ q, a }) => ({ question: q, answer: a }));
     return (
         <div data-page-type={page.type}>
-            <JsonLd
-                data={[
-                    ...pageSchema(page),
-                    faqSchema(
-                        words.faq.map(({ q, a }) => ({
-                            question: q,
-                            answer: a,
-                        })),
-                    ),
-                ]}
-            />
+            <JsonLd data={[...pageSchema(page), faqSchema(questions)]} />
             <GymsPage
                 words={words}
                 src={SRC}
@@ -47,36 +49,7 @@ export function GymsLanding({
                     href: signupHref(`${SRC}-${place}`),
                     label,
                 })}
-                prices={
-                    catalog && model
-                        ? {
-                              yearly: model.yearly !== null,
-                              plans: gymPlans(
-                                  model,
-                                  catalog,
-                                  GYM_PLAN_WORDS,
-                                  NOT_ON_GLOBAL_YET,
-                              ).map((p) => {
-                                  const link = (cycle: "month" | "year") => ({
-                                      label: words.prices.plans[p.id].cta,
-                                      href: signupHref(
-                                          `${SRC}-${p.id}`,
-                                          p.cta.paid
-                                              ? { plan: p.cta.plan, cycle }
-                                              : {},
-                                      ),
-                                  });
-                                  return {
-                                      ...p,
-                                      start: {
-                                          month: link("month"),
-                                          year: link("year"),
-                                      },
-                                  };
-                              }),
-                          }
-                        : null
-                }
+                prices={prices}
             />
         </div>
     );

@@ -5,8 +5,9 @@ import { Crowd } from "./crowd";
 import { LOOK_FONTS } from "./fonts";
 import { GymsMotion } from "./gyms-motion";
 import { fanPlace, LOOKS } from "./looks";
+import { moneyIn } from "./money";
 import { Face, Icon, Pic } from "./parts";
-import type { PricedPlan } from "./prices";
+import type { GymPrices } from "./plans";
 import { Prices } from "./prices";
 import { Scene } from "./scenes";
 import type { GymsWords } from "./words";
@@ -24,8 +25,8 @@ interface Props {
     /** What a click says it came from, before the place: "for-gyms". */
     src: string;
     start: StartLink;
-    /** From the catalogue (`gymPlans`); null with no catalogue to show. */
-    prices: { plans: readonly PricedPlan[]; yearly: boolean } | null;
+    /** From the catalogue (`gymPrices`); null with no catalogue to show. */
+    prices: GymPrices | null;
 }
 
 /** Stops everything that moves by itself; hidden until the motion runs. */
@@ -389,8 +390,7 @@ function Steps({
  * the live prices, three steps, questions and the name box again.
  */
 export function GymsPage({ words, src, start, prices }: Props) {
-    const money: Money = (n) =>
-        words.money.symbol + n.toLocaleString(words.money.locale);
+    const money = moneyIn(words.money.symbol, words.money.locale);
     const bar = start("bar", "Start free");
     return (
         <div

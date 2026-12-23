@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { moneyIn } from "./money";
 import { countTo } from "./motion";
 import type { GymsWords } from "./words";
 
@@ -31,12 +32,11 @@ export function Crowd({
     const [paid, setPaid] = useState(false);
     const out = useRef<HTMLElement>(null);
     const late = Math.min(wanted, members);
-    const show = (n: number) => money.symbol + n.toLocaleString(money.locale);
+    const show = moneyIn(money.symbol, money.locale);
     const due = paid ? 0 : late * fee;
     const { symbol, locale } = money;
     useEffect(() => {
-        if (out.current)
-            countTo(out.current, due, (n) => symbol + n.toLocaleString(locale));
+        if (out.current) countTo(out.current, due, moneyIn(symbol, locale));
     }, [due, symbol, locale]);
     const isLate = new Set(latest(members).slice(0, late));
     const sliders = [

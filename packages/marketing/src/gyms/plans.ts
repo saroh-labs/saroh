@@ -15,8 +15,15 @@ export interface GymPlan {
     month: GymPrice;
     year: GymPrice;
     lines: string[];
-    cta: PlanCardView["cta"];
+    /** One start link per cycle, from the site. */
+    start: Record<Cycle, { href: string; label: string }>;
 }
+export interface GymPrices {
+    plans: GymPlan[];
+    /** Whether the catalogue sells yearly now. */
+    yearly: boolean;
+}
+type Cycle = "month" | "year";
 export interface GymPrice {
     price: string;
     per: string;
@@ -100,28 +107,36 @@ function priceOf(card: PlanCardView, notice: PricingView["notice"]): GymPrice {
 }
 
 /** The page's plans, from the site's own pricing model and its catalogue. */
-export function gymPlans(
+export function gymPrices(
     model: PricingPageModel,
     catalog: Catalog,
     words: GymPlanWords,
+    /** The site's start button for a plan: the only thing here a site builds. */
+    start: (
+        cta: PlanCardView["cta"],
+        id: string,
+        cycle: Cycle,
+    ) => GymPlan["start"][Cycle],
     hidden?: ReadonlySet<string>,
-): GymPlan[] {
-    return SHOWN.flatMap((id) => {
-        const months = model.views["month-excl"];
-        const years = model.views["year-excl"];
+): GymPrices {
+    const months = model.views["month-excl"];
+    const years = model.views["year-excl"];
+    const plans = SHOWN.flatMap((id) => {
         const month = months.plans.find((p) => p.id === id);
-        const year = years.plans.find((p) => p.id === id);
         if (!month) return [];
-        return [
-            {
-                id,
-                name: month.name,
-                main: id === "grow",
-                month: priceOf(month, months.notice),
-                year: priceOf(year ?? month, years.notice),
-                lines: gymPlanLines(catalog, id, words, hidden),
-                cta: month.cta,
+        const year = years.plans.find((p) => p.id === id) ?? month;
+        return {
+            id,
+            name: month.name,
+            main: id === "grow",
+            month: priceOf(month, months.notice),
+            year: priceOf(year, years.notice),
+            lines: gymPlanLines(catalog, id, words, hidden),
+            start: {
+                month: start(month.cta, id, "month"),
+                year: start(month.cta, id, "year"),
             },
-        ];
+        };
     });
+    return { plans, yearly: model.yearly !== null };
 }
