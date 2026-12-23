@@ -262,11 +262,18 @@ export function postBlocks(html: string): PostBlock[] {
 export const isBlank = (b: PostBlock) =>
     b.locked === "formatted text" && b.text === "";
 
-/** A part as a person reads it on a card: a photo is "[photo: its words]". */
-export const shownBlock = (b: PostBlock) =>
-    b.locked && b.locked !== "formatted text"
-        ? `[${b.locked}${b.text ? `: ${b.text}` : ""}]`
-        : b.text;
+/** A part as a person reads it on a card: no Markdown marks, "[photo: its words]". */
+export function shownBlock(b: PostBlock): string {
+    if (b.locked && b.locked !== "formatted text") {
+        return `[${b.locked}${b.text ? `: ${b.text}` : ""}]`;
+    }
+    if (b.locked) return b.text;
+    return b.text
+        .replace(LINK, "$1")
+        .replace(/^(#{2,3}|>) /, "")
+        .replace(/\*\*(\S(?:.*?\S)?)\*\*/g, "$1")
+        .replace(/(^|[^*\w])[*_](\S(?:.*?\S)?)[*_](?![*\w])/gm, "$1$2");
+}
 
 export type PostChange =
     | { op: "replace"; block_id: string; text: string }
@@ -371,11 +378,17 @@ export function changedParts(
     const runs: { old: string | null; new: string | null }[] = [];
     let gone: PostBlock[] = [];
     let come: PostBlock[] = [];
-    const words = (list: PostBlock[]) =>
-        list.map(shownBlock).filter(Boolean).join("\n\n") || null;
+    const words = (list: PostBlock[], of: (b: PostBlock) => string) =>
+        list.map(of).filter(Boolean).join("\n\n") || null;
     const close = () => {
         if (gone.length || come.length) {
-            runs.push({ old: words(gone), new: words(come) });
+            const run = (of: (b: PostBlock) => string) => ({
+                old: words(gone, of),
+                new: words(come, of),
+            });
+            const read = run(shownBlock);
+            // Same words, so bold, a heading or a link changed: show the marks.
+            runs.push(read.old === read.new ? run((b) => b.text) : read);
         }
         gone = [];
         come = [];

@@ -652,7 +652,7 @@ describe("a change to a blog post (DEC-322)", () => {
                 field: "body.1",
                 label: "Post",
                 old: "We pack in paper.",
-                new: "We pack in recycled paper.",
+                new: "We pack in recycled paper.\n\nWe pack in paper.",
             },
         ],
         note: "Applies to the post's draft.",
@@ -665,7 +665,9 @@ describe("a change to a blog post (DEC-322)", () => {
         expect(text()).toContain("Change blog post");
         expect(
             Array.from(host.querySelectorAll("ins")).map((d) => d.textContent),
-        ).toEqual(["recycled"]);
+        ).toContain("recycled");
+        // A new paragraph starts on its own line.
+        expect(host.querySelectorAll("[data-section-words] br").length).toBe(1);
         expect(button("Save as draft")).toBeFalsy();
         expect(button("Open in editor")).toBeFalsy();
         actions.confirmDraft.mockResolvedValueOnce(

@@ -164,4 +164,21 @@ describe("changedParts", () => {
             { old: null, new: "d" },
         ]);
     });
+
+    it("reads as words, with the marks only when they are all that changed", () => {
+        expect(
+            changedParts(
+                LINKED,
+                "<h2>Prices</h2><p>We <strong>bake</strong> <em>daily</em>.</p>",
+            ),
+        ).toEqual([
+            {
+                old: 'Book a trial now & "soon".',
+                new: "Prices\n\nWe bake daily.",
+            },
+        ]);
+        expect(
+            changedParts("<p>We bake</p>", "<p>We <strong>bake</strong></p>"),
+        ).toEqual([{ old: "We bake", new: "We **bake**" }]);
+    });
 });

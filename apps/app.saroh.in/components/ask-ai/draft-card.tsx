@@ -737,7 +737,7 @@ function Words({
     words,
     mark,
 }: {
-    words: { word: string; changed: boolean }[];
+    words: ReturnType<typeof wordDiff>["now"];
     mark: "del" | "ins";
 }) {
     if (!words.length) return <span data-ph-unmask="">(none)</span>;
@@ -745,7 +745,7 @@ function Words({
         <>
             {words.map((w, i) => (
                 <span key={i}>
-                    {i ? " " : null}
+                    {w.br ? <br /> : i ? " " : null}
                     {!w.changed ? (
                         w.word
                     ) : mark === "del" ? (

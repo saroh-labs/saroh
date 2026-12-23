@@ -273,22 +273,19 @@ export function usePostDraft({
             const fresh = fieldsOf(now, null);
             const typed = latest.current;
             const base = saved.current;
-            const next = { ...fresh };
-            let kept = false;
-            let lost = false;
-            const keep = <K extends keyof PostFields>(key: K) => {
-                if (typed[key] === base[key]) return;
-                next[key] = typed[key];
-                kept = true;
-                lost ||= fresh[key] !== base[key];
+            const mine = (Object.keys(fresh) as (keyof PostFields)[]).filter(
+                (key) => typed[key] !== base[key],
+            );
+            const next: PostFields = {
+                ...fresh,
+                ...Object.fromEntries(mine.map((key) => [key, typed[key]])),
             };
-            (Object.keys(fresh) as (keyof PostFields)[]).forEach(keep);
             saved.current = fresh;
             latest.current = next;
             setFields(next);
-            setDirty(kept);
+            setDirty(mine.length > 0);
             refreshServer();
-            if (lost) {
+            if (mine.some((key) => fresh[key] !== base[key])) {
                 showInfo(
                     "You were writing when Ask AI's change was applied, so your words were kept. Its version is in History.",
                 );
