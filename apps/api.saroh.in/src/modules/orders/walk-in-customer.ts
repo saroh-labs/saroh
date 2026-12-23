@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "@saroh/database";
+import { editionProfile } from "@saroh/edition";
 
 import { reservedPhoneEmail } from "../contacts/contact-email";
 import {
@@ -101,7 +102,7 @@ export async function bareIsIndianIn(
         where: { id: organizationId },
         select: { edition: true },
     });
-    return (org?.edition ?? "INDIA") === "INDIA";
+    return editionProfile(org?.edition).phoneNumbers === "indian";
 }
 
 /**
