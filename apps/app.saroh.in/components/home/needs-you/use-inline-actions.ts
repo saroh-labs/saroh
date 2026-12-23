@@ -17,6 +17,14 @@ import { formatTime, viewerTimeZone } from "@/lib/format/datetime";
 import type { HoldSlot, HoldState } from "@/lib/hold-undo";
 import { createHoldSlot, HOLD_UNDO_MS } from "@/lib/hold-undo";
 import {
+    readPriceReply,
+    recordDone,
+    removeDone,
+    snoozeNeed,
+    unsnoozeNeed,
+} from "@/lib/home/actions";
+import {
+    doneLabel,
     failedText,
     heldText,
     keepsUndo,
@@ -24,8 +32,10 @@ import {
     replyReady,
     runOf,
     undoneText,
+    withPrices,
     writesReply,
 } from "@/lib/home/inline-actions";
+import { needTitle } from "@/lib/home/needs";
 import type { RemindAllPick, RemindAllState } from "@/lib/home/remind-all";
 import {
     fromResult,
@@ -33,7 +43,7 @@ import {
     REMIND_ALL_KEY,
     resultWords,
 } from "@/lib/home/remind-all";
-import type { HomeInline, HomeNeed } from "@/lib/home/service";
+import type { HomeDoneItem, HomeInline, HomeNeed } from "@/lib/home/service";
 import { useHomeSave } from "@/lib/home/use-home";
 import { sendReminders } from "@/lib/invoices/actions";
 import { remindWithLink } from "@/lib/invoices/link-actions";
@@ -43,7 +53,7 @@ import { moveStage, undoStage } from "@/lib/orders/actions";
 import type { KitchenStage } from "@/lib/orders/read";
 import { refundMismatch } from "@/lib/payments/actions";
 import { replyToReview } from "@/lib/product-reviews/actions";
-import { turnDownBooking } from "@/lib/services/actions";
+import { confirmBooking, turnDownBooking } from "@/lib/services/actions";
 import { cancelledMessage } from "@/lib/services/booking-money";
 import { retrySubscription } from "@/lib/subscriptions/actions";
 
@@ -116,6 +126,11 @@ export function useInlineActions() {
     const [done, setDoneMap] = useState<Record<string, DoneRow>>({});
     const [busy, setBusy] = useState<string | null>(null);
     const slotRef = useRef<HoldSlot | null>(null);
+    // DEC-307: what was done here today (before Home is read again), the
+    // rows snoozed here, and the replies that started as Send prices.
+    const [doneItems, setDoneItems] = useState<HomeDoneItem[]>([]);
+    const [snoozed, setSnoozed] = useState<ReadonlySet<string>>(new Set());
+    const priced = useRef(new Set<string>());
 
     // Leaving Home: what was held without Undo goes, as asked.
     useEffect(() => () => void slotRef.current?.leave(), []);
@@ -129,6 +144,53 @@ export function useInlineActions() {
         });
 
     const slot = () => (slotRef.current ??= createHoldSlot());
+
+    /**
+     * Count a finished action in done today (DEC-307), once its own write
+     * worked. The API re-checks the role. A miss only leaves the counter
+     * one short, so it says nothing: the action itself was done.
+     */
+    function logDone(
+        need: HomeNeed,
+        action: string,
+        target: string,
+        text: string,
+    ) {
+        void save(
+            (...org) =>
+                recordDone(
+                    {
+                        action,
+                        needId: need.id,
+                        recordId: target,
+                        label: doneLabel(text, needTitle(need)),
+                    },
+                    ...org,
+                ),
+            { reread: false, quiet: true },
+        ).then((res) => {
+            if (!res?.ok) return;
+            const item = res.data;
+            setDoneItems((all) => [
+                item,
+                ...all.filter((i) => i.id !== item.id),
+            ]);
+        });
+    }
+
+    /** Take a row's done-today line off again: it was undone. */
+    function unlogDone(needId: string) {
+        setDoneItems((all) => {
+            const item = all.find((i) => i.needId === needId);
+            if (item) {
+                void save((...org) => removeDone(item.id, ...org), {
+                    reread: false,
+                    quiet: true,
+                });
+            }
+            return all.filter((i) => i.needId !== needId);
+        });
+    }
 
     /**
      * Hold something for ten seconds, with Undo on the toast and the row.
@@ -211,6 +273,7 @@ export function useInlineActions() {
                     );
                     setDone(need.id, { text: inline.done, at });
                 } else if (keepsUndo(inline)) {
+                    logDone(need, inline.kind, inline.target, inline.done);
                     // Nothing was sent: the stage's own Undo stays on the
                     // row for its own window, which the API enforces.
                     setDone(need.id, {
@@ -220,6 +283,7 @@ export function useInlineActions() {
                     });
                 } else {
                     setDone(need.id, { text: inline.done, at });
+                    logDone(need, inline.kind, inline.target, inline.done);
                 }
             },
         });
@@ -233,6 +297,7 @@ export function useInlineActions() {
         try {
             await takeBack();
             setDone(need.id, null);
+            unlogDone(need.id);
             showSuccess(undoneText(inline, false));
         } catch {
             showError("That couldn't be undone.", "Try again.");
@@ -305,6 +370,12 @@ export function useInlineActions() {
                     showError(failedText(inline), refused ?? undefined);
                 } else {
                     setDone(need.id, { text: result });
+                    const kind =
+                        inline.kind === "REPLY" && priced.current.has(need.id)
+                            ? "SEND_PRICES"
+                            : inline.kind;
+                    priced.current.delete(need.id);
+                    logDone(need, kind, inline.target, result);
                     if (writesReply(inline)) {
                         setDrafts((all) => ({ ...all, [need.id]: "" }));
                     }
@@ -366,6 +437,8 @@ export function useInlineActions() {
                     showError(failedText(inline), refused ?? undefined);
                 } else {
                     setDone(need.id, { text: result });
+                    if (!paid)
+                        logDone(need, inline.kind, inline.target, result);
                     if (paid) showSuccess(result, "The booking stands.");
                     else if (!said) showSuccess(result);
                 }
@@ -413,6 +486,7 @@ export function useInlineActions() {
                         text: inline.done,
                         ...(url ? { link: url } : {}),
                     });
+                    logDone(need, inline.kind, inline.target, inline.done);
                     showSuccess(
                         inline.done,
                         "Copy it and send it yourself. Saroh doesn't send it.",
@@ -443,6 +517,7 @@ export function useInlineActions() {
                 ? "Already paid by autopay"
                 : inline.done;
             setDone(need.id, { text });
+            logDone(need, inline.kind, inline.target, text);
             showSuccess(
                 text,
                 res.data.paid
@@ -452,6 +527,7 @@ export function useInlineActions() {
             return;
         }
         setDone(need.id, { text: inline.done, link: res.data.url });
+        logDone(need, inline.kind, inline.target, inline.done);
         showSuccess(
             inline.done,
             "Copy it and send it yourself. Saroh doesn't send it.",
@@ -477,10 +553,112 @@ export function useInlineActions() {
             return;
         }
         setDone(need.id, { text: inline.done });
+        logDone(need, inline.kind, inline.target, inline.done);
         showSuccess(
             inline.done,
             "Your payment provider sends it back. It can take a few days to reach them.",
         );
+    }
+
+    /**
+     * Confirm a booking request (DEC-307, owner 20 Dec): held ten seconds
+     * with Undo, as a message is, since the customer is told it's booked;
+     * then the booking's own confirm. No Undo once it is written.
+     */
+    function confirmRequest(need: HomeNeed, inline: HomeInline) {
+        let refused: string | null = null;
+        hold(need, inline, {
+            text: heldText(inline),
+            commit: async () => {
+                const res = await save(
+                    (...org) => confirmBooking(inline.target, ...org),
+                    { reread: false, quiet: true },
+                );
+                if (!res) {
+                    refused = UNREACHED;
+                    throw new Error(refused);
+                }
+                if (!res.ok) {
+                    refused = res.error;
+                    throw new Error(res.error);
+                }
+            },
+            settled: (state) => {
+                if (state.status === "undone") {
+                    setDone(need.id, null);
+                    showSuccess(undoneText(inline, false));
+                } else if (state.status === "failed") {
+                    setDone(need.id, null);
+                    showError(failedText(inline), refused ?? undefined);
+                } else {
+                    setDone(need.id, { text: inline.done });
+                    logDone(need, inline.kind, inline.target, inline.done);
+                    showSuccess(
+                        inline.done,
+                        inline.person
+                            ? `${inline.person} is told it's booked.`
+                            : "They're told it's booked.",
+                    );
+                }
+            },
+        });
+    }
+
+    /**
+     * Snooze till tomorrow (DEC-307): the row leaves this person's Home
+     * until the morning, with Undo on the toast. Late money never offers it.
+     */
+    async function snooze(need: HomeNeed) {
+        const res = await save((...org) => snoozeNeed(need.id, ...org), {
+            reread: false,
+            setBusy: (on) => setBusy(on ? need.id : null),
+        });
+        if (!res) return;
+        if (!res.ok) {
+            showError("It wasn't snoozed.", res.error);
+            return;
+        }
+        const mark = (on: boolean) =>
+            setSnoozed((all) => {
+                const next = new Set(all);
+                if (on) next.add(need.id);
+                else next.delete(need.id);
+                return next;
+            });
+        mark(true);
+        showUndo("Snoozed till tomorrow", async () => {
+            const back = await save((...org) => unsnoozeNeed(need.id, ...org), {
+                reread: false,
+                quiet: true,
+            });
+            if (!back) return { ok: false, error: UNREACHED };
+            if (back.ok) mark(false);
+            return back;
+        });
+    }
+
+    /**
+     * Send prices (DEC-307): the API's draft of the services and their
+     * prices goes into the row's own reply box, after anything already
+     * written, for the person to check and send. Nothing is sent here.
+     */
+    async function sendPrices(need: HomeNeed, inline: HomeInline) {
+        const res = await save(
+            (...org) => readPriceReply(inline.target, ...org),
+            { reread: false, setBusy: (on) => setBusy(on ? need.id : null) },
+        );
+        if (!res) return;
+        if (!res.ok) {
+            showError(failedText(inline), res.error);
+            return;
+        }
+        const text = res.data.text;
+        setDrafts((all) => ({
+            ...all,
+            [need.id]: withPrices(all[need.id] ?? "", text),
+        }));
+        priced.current.add(need.id);
+        setOpen(confirmKey(need.id));
     }
 
     /**
@@ -568,6 +746,11 @@ export function useInlineActions() {
     function confirm(need: HomeNeed, which: InlineWhich = "inline") {
         const inline = inlineOf(need, which);
         if (!inline) return;
+        if (inline.kind === "SEND_PRICES") {
+            setOpen(null);
+            void sendPrices(need, inline);
+            return;
+        }
         if (
             writesReply(inline) &&
             !replyReady(drafts[need.id] ?? "", replyMax(inline))
@@ -584,6 +767,8 @@ export function useInlineActions() {
                 return;
             case "held":
                 if (inline.kind === "TURN_DOWN") turnDown(need, inline);
+                else if (inline.kind === "CONFIRM")
+                    confirmRequest(need, inline);
                 else if (inline.kind === "SEND_PAY_LINK") payLink(need, inline);
                 else sendHeld(need, inline);
         }
@@ -600,6 +785,16 @@ export function useInlineActions() {
             setDrafts((all) => ({ ...all, [id]: text })),
         confirm,
         remindAll,
+        doneItems,
+        snoozed,
+        snooze: (need: HomeNeed) => void snooze(need),
+        /** Open a row's second action: Send prices fills the reply at once. */
+        openSecond: (need: HomeNeed) => {
+            if (need.second?.kind === "SEND_PRICES") {
+                setOpen(null);
+                void sendPrices(need, need.second);
+            } else setOpen(confirmKey(need.id, "second"));
+        },
     };
 }
 

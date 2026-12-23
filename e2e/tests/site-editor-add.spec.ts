@@ -122,18 +122,31 @@ test.describe("Rail › Add at 1920", () => {
         const picker = page.getByRole("dialog", {
             name: "Add people to Our team",
         });
-        const starts = sheet.locator("[data-page-type-starts=TEAM]");
-        await expect(picker.or(starts).first()).toBeVisible();
-        if (await picker.isVisible()) {
-            await picker.getByRole("button", { name: "Cancel" }).click();
-        }
-        await expect(
-            sheet.locator("[data-page-type-starts=TEAM]"),
-        ).toContainText("Starts with, filled from your business");
-        // The link is said free or taken as it is typed (A8).
-        await sheet.getByRole("textbox").first().fill("Our team");
-        await expect(sheet.locator("[data-link-free]")).toBeVisible();
-        await sheet.getByRole("button", { name: "Cancel" }).click();
+        // The picker opens only once the team is read, so it can land at any
+        // step here: put it away and go on.
+        await expect(async () => {
+            if (await picker.isVisible()) {
+                await picker
+                    .getByRole("button", { name: "Cancel" })
+                    .click({ timeout: 2_000 });
+            }
+            await expect(
+                sheet.locator("[data-page-type-starts=TEAM]"),
+            ).toContainText("Starts with, filled from your business", {
+                timeout: 2_000,
+            });
+            // The link is said free or taken as it is typed (A8).
+            await sheet
+                .getByRole("textbox")
+                .first()
+                .fill("Our team", { timeout: 2_000 });
+            await expect(sheet.locator("[data-link-free]")).toBeVisible({
+                timeout: 2_000,
+            });
+            await sheet
+                .getByRole("button", { name: "Cancel" })
+                .click({ timeout: 2_000 });
+        }).toPass({ timeout: 30_000 });
         await expect(sheet).toHaveCount(0);
 
         // The library files sections under categories, each counted (A2).

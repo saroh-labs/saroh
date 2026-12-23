@@ -53,6 +53,7 @@ import { MainButton } from "./main-action";
 import { MeetCard } from "./meet-card";
 import type { PageSheet } from "./overlays";
 import { PageOverlays } from "./overlays";
+import { confirmKey, RequestCard } from "./request-card";
 import { TreatmentVisits } from "./treatment-visits";
 import { useOutcomeMark } from "./use-outcome-mark";
 
@@ -277,6 +278,18 @@ export function BookingDetailView({
                 asking={past && outcome === null}
                 onMark={markOutcome}
                 onUndo={undoMark}
+            />,
+        );
+    }
+    if (status === "REQUESTED" && canWrite) {
+        before.push(
+            <RequestCard
+                key="request"
+                bookingId={booking.id}
+                first={first}
+                held={pending.includes(confirmKey(booking.id))}
+                send={send}
+                onTurnDown={() => setOpen("cancel")}
             />,
         );
     }

@@ -326,6 +326,7 @@ const busyWords = (cell: { dow: number; part: number } | null) => {
 const NEED_WORDS: Record<HomeNeedKind, string> = {
     ORDERS: "Orders to pack or hand over",
     BILLS: "Unpaid bills",
+    REQUESTS: "Booking requests to confirm",
     AWAITING_PAYMENT: "Bookings waiting for payment",
     ENQUIRIES: "Enquiries waiting for a reply",
     PAYMENTS: "Payments failed (renewals too) and refunds",

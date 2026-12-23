@@ -338,6 +338,7 @@ export function NewService(props: EditorProps) {
                                 bookableByTeam: b.team,
                             })
                         }
+                        onApprove={(next) => set({ approveEachBooking: next })}
                         rows={rows}
                         panelProblem={panelProblem}
                         openPanel={openPanel}

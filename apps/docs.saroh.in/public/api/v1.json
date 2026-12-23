@@ -73,6 +73,7 @@
               "enum": [
                 "pending",
                 "confirmed",
+                "requested",
                 "cancelled"
               ]
             }
@@ -140,6 +141,7 @@
                             "enum": [
                               "pending",
                               "confirmed",
+                              "requested",
                               "cancelled"
                             ],
                             "description": "Whether the booking stands. More values may be added later: handle one you don't know."
@@ -709,6 +711,7 @@
                       "enum": [
                         "pending",
                         "confirmed",
+                        "requested",
                         "cancelled"
                       ],
                       "description": "Whether the booking stands. More values may be added later: handle one you don't know."
@@ -1259,6 +1262,7 @@
                       "enum": [
                         "pending",
                         "confirmed",
+                        "requested",
                         "cancelled"
                       ],
                       "description": "Whether the booking stands. More values may be added later: handle one you don't know."
@@ -1767,6 +1771,7 @@
                       "enum": [
                         "pending",
                         "confirmed",
+                        "requested",
                         "cancelled"
                       ],
                       "description": "Whether the booking stands. More values may be added later: handle one you don't know."
@@ -2432,6 +2437,7 @@
                       "enum": [
                         "pending",
                         "confirmed",
+                        "requested",
                         "cancelled"
                       ],
                       "description": "Whether the booking stands. More values may be added later: handle one you don't know."

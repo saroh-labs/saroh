@@ -271,6 +271,56 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
         chips: BOOKING_FACTS,
         button: { label: "Book again" },
     },
+    // A booking request (DEC-307): received, turned down, or not confirmed
+    // in time. Received has no button: the confirmation that follows has it.
+    BOOKING_REQUESTED: {
+        heading: [t("We've got your request")],
+        subject: [t("Your request with "), d("business"), t(" is in")],
+        sentence: [
+            t("We've got your request for "),
+            d("service"),
+            t(" on "),
+            d("when"),
+            t(". "),
+            d("business"),
+            t(" will confirm it soon."),
+        ],
+        chips: BOOKING_FACTS,
+    },
+    BOOKING_REQUEST_DECLINED: {
+        heading: [t("Your request wasn't taken")],
+        subject: [d("business"), t(" couldn't take your request")],
+        sentence: [
+            t("Sorry, "),
+            d("business"),
+            t(" couldn't take your request for "),
+            d("service"),
+            t(" on "),
+            d("when"),
+            t(". You can book another time."),
+        ],
+        chips: BOOKING_FACTS,
+        button: { label: "Book again" },
+    },
+    BOOKING_REQUEST_EXPIRED: {
+        heading: [t("Your request wasn't confirmed in time")],
+        subject: [
+            t("Your request with "),
+            d("business"),
+            t(" wasn't confirmed in time"),
+        ],
+        sentence: [
+            t("Sorry, "),
+            d("business"),
+            t(" couldn't confirm your request for "),
+            d("service"),
+            t(" on "),
+            d("when"),
+            t(" in time, so it has been cancelled. You can book another time."),
+        ],
+        chips: BOOKING_FACTS,
+        button: { label: "Book again" },
+    },
     WAITLIST_OFFER: {
         heading: [t("A place opened up")],
         subject: [t("A place opened at "), d("business")],
@@ -799,7 +849,10 @@ function caseWords(vars: NoticeVars): Record<string, string> {
         case "BOOKING_CONFIRMED":
         case "BOOKING_MOVED":
         case "BOOKING_CANCELLED":
-        case "BOOKING_LAPSED": {
+        case "BOOKING_LAPSED":
+        case "BOOKING_REQUESTED":
+        case "BOOKING_REQUEST_DECLINED":
+        case "BOOKING_REQUEST_EXPIRED": {
             const b = vars.booking;
             const facts = {
                 service: b.service,
@@ -1120,6 +1173,9 @@ export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
         case "BOOKING_CONFIRMED":
         case "BOOKING_CANCELLED":
         case "BOOKING_LAPSED":
+        case "BOOKING_REQUESTED":
+        case "BOOKING_REQUEST_DECLINED":
+        case "BOOKING_REQUEST_EXPIRED":
             return { kind, booking };
         case "BOOKING_MOVED":
             return {

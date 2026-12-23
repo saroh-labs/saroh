@@ -11,7 +11,7 @@ import type {
     HomeTileMoneyIn,
     HomeUnavailable,
 } from "./home-model";
-import { holds } from "./home-model";
+import { holds, mayRecordStock } from "./home-model";
 import { readMoneyToday } from "./home-money-today";
 import { readAwaitingPayment } from "./home-pending-bookings";
 import { stockLow } from "./home-site-stock-sources";
@@ -94,6 +94,7 @@ export function readTodayFirst(
                           input.organizationId,
                           clock,
                           narrow.storeIds,
+                          mayRecordStock(input),
                       ),
                   null,
               )

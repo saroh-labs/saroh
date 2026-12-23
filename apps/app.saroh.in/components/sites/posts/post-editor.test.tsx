@@ -35,6 +35,7 @@ vi.mock("next/dynamic", () => ({
 
 const createPost = vi.fn<(...a: unknown[]) => Promise<unknown>>();
 const updatePost = vi.fn<(...a: unknown[]) => Promise<unknown>>();
+vi.mock("@/lib/sites/post-revisions-read", () => ({ readPostNow: vi.fn() }));
 vi.mock("@/lib/content/actions", () => ({
     createPost: (...a: unknown[]) => createPost(...a),
     updatePost: (...a: unknown[]) => updatePost(...a),

@@ -29,7 +29,11 @@ export interface HomeInline {
         | "REFUND"
         // Needs you's groups (DEC-171): a booking awaiting payment.
         | "SEND_PAY_LINK"
-        | "TURN_DOWN";
+        | "TURN_DOWN"
+        // DEC-307: a booking request's Confirm, and an enquiry's Send
+        // prices (a draft reply the person checks and sends).
+        | "CONFIRM"
+        | "SEND_PRICES";
     /** The row's button. */
     label: string;
     /** What will happen, and who is told. */

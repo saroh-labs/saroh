@@ -133,11 +133,12 @@ export const orderFulfilment = publicEnum<
 
 /** `Booking.status` is a text column; its values are schema.prisma's comment. */
 export const bookingStatus = publicEnum<
-    "PENDING" | "CONFIRMED" | "CANCELLED",
+    "PENDING" | "CONFIRMED" | "REQUESTED" | "CANCELLED",
     Values<typeof BOOKING_STATUSES>
 >("booking.status", {
     PENDING: "pending",
     CONFIRMED: "confirmed",
+    REQUESTED: "requested",
     CANCELLED: "cancelled",
 });
 
@@ -205,6 +206,7 @@ export const bookingState = publicEnum<
 >("storefront.booking.state", {
     HELD: "held",
     CONFIRMED: "confirmed",
+    REQUESTED: "requested",
     RELEASED: "released",
     CANCELLED: "cancelled",
 });

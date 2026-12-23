@@ -1,13 +1,24 @@
 "use client";
 
 import type { AskAiDraftCard, AskAiDraftResult } from "@saroh/api-contract";
+import {
+    ConfirmCard,
+    DraftFailedNotice,
+    DraftSaving,
+    draftState,
+    draftSummary,
+    NOTHING_SAVED,
+    outcomeFacts,
+    ReceiptCard,
+    receiptTitle,
+} from "@saroh/ui/ai-cards";
 import { Button } from "@saroh/ui/button";
 import { CheckRow } from "@saroh/ui/check-row";
 import { Input } from "@saroh/ui/input";
 import { IntentLink } from "@saroh/ui/intent-link";
 import { cn } from "@saroh/ui/lib/utils";
 import { Notice } from "@saroh/ui/notice";
-import { Check, Info, PenLine, TriangleAlert, Undo2 } from "lucide-react";
+import { Info, PenLine, TriangleAlert, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -31,6 +42,7 @@ import { saySiteDraftChanged, saySitePhotoPreview } from "./open";
 import {
     draftWords,
     editorHref,
+    isWordsEdit,
     recordHref,
     valueText,
     wordDiff,
@@ -67,14 +79,48 @@ export function forgetSettledDrafts() {
     settled.clear();
 }
 
+/**
+ * What a confirmed, undone or redrafted draft became, kept for a card drawn
+ * again, and told to the open website editor when its draft changed.
+ */
+export function rememberDraft(result: AskAiDraftResult) {
+    settled.set(result.card.draftId, { card: result.card, result });
+    const outcome = result.outcome;
+    // A section's or a post's words changed in its draft: the open
+    // editor reads it again (owner, 21 Nov).
+    if (
+        isWordsEdit(result.card) &&
+        (outcome === "done" || outcome === "undone")
+    ) {
+        saySiteDraftChanged(result.card.targetId?.split(":")[0] ?? "");
+    }
+    // A photo on a section or a post changed the website's draft too.
+    const place = result.card.targetId?.split(":");
+    if (
+        result.card.kind === "image" &&
+        (place?.[0] === "section" || place?.[0] === "post") &&
+        (outcome === "done" || outcome === "undone")
+    ) {
+        saySiteDraftChanged(place[1] ?? "");
+    }
+}
+
+/** What a draft became earlier in this page's life, if anything. */
+export function settledDraft(draftId: string) {
+    return settled.get(draftId);
+}
+
 export function DraftCard({
     card: first,
     phone = false,
     now = () => new Date(),
+    onSettled,
 }: {
     card: AskAiDraftCard;
     phone?: boolean;
     now?: () => Date;
+    /** Told what Confirm, Undo or Draft again answered (a plan's row). */
+    onSettled?: (result: AskAiDraftResult) => void;
 }) {
     const [card, setCard] = useState(
         () => settled.get(first.draftId)?.card ?? first,
@@ -131,28 +177,8 @@ export function DraftCard({
         setCard(res.data.card);
         setResult(res.data);
         setTyped({});
-        settled.set(res.data.card.draftId, {
-            card: res.data.card,
-            result: res.data,
-        });
-        // A section's words changed in the website's draft: the open
-        // editor reads it again (owner, 21 Nov).
-        const outcome = res.data.outcome;
-        if (
-            res.data.card.kind === "section" &&
-            (outcome === "done" || outcome === "undone")
-        ) {
-            saySiteDraftChanged(res.data.card.targetId?.split(":")[0] ?? "");
-        }
-        // A photo on a section or a post changed the website's draft too.
-        const place = res.data.card.targetId?.split(":");
-        if (
-            res.data.card.kind === "image" &&
-            (place?.[0] === "section" || place?.[0] === "post") &&
-            (outcome === "done" || outcome === "undone")
-        ) {
-            saySiteDraftChanged(place[1] ?? "");
-        }
+        rememberDraft(res.data);
+        onSettled?.(res.data);
     };
 
     const confirm = async () => {
@@ -221,76 +247,57 @@ export function DraftCard({
         const openId = result?.open?.id ?? card.targetId;
         const openKind = result?.open?.kind ?? card.kind;
         return (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3">
-                <div className="flex items-start gap-2.5" role="status">
-                    <span className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-full bg-success-subtle text-success-subtle-foreground">
-                        <Check className="size-[15px]" aria-hidden />
-                    </span>
-                    <div className="min-w-0">
-                        <b className="block text-sm">
-                            {words.done} · {card.targetName}
-                        </b>
-                        {post ? null : (
-                            <span className="mt-px block text-[13px] text-neutral-700 dark:text-foreground">
-                                {card.fields
-                                    .map((f) => valueText(f.new, f.field))
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </span>
-                        )}
-                    </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    {openId && card.kind !== "section" ? (
-                        <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className={big}
-                        >
-                            <IntentLink href={recordHref(openKind, openId)}>
-                                {create
-                                    ? (words.editor ?? "Open it")
-                                    : words.open}
-                            </IntentLink>
-                        </Button>
-                    ) : null}
-                    {canUndo ? (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className={big}
-                            onClick={undo}
-                            disabled={busy}
-                            aria-busy={busy}
-                        >
-                            <Undo2 aria-hidden />
-                            Undo
-                        </Button>
-                    ) : null}
-                </div>
-                {(!create || post) && card.note ? (
-                    <p className="m-0 text-[12.5px] leading-[1.4] text-muted-foreground">
-                        {card.note}
-                    </p>
-                ) : null}
-            </div>
+            <ReceiptCard
+                title={receiptTitle(card, words.done)}
+                details={post || card.outcome ? null : draftSummary(card)}
+                facts={outcomeFacts(card)}
+                actions={
+                    <>
+                        {openId && card.kind !== "section" ? (
+                            <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className={big}
+                            >
+                                <IntentLink href={recordHref(openKind, openId)}>
+                                    {create
+                                        ? (words.editor ?? "Open it")
+                                        : words.open}
+                                </IntentLink>
+                            </Button>
+                        ) : null}
+                        {canUndo ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className={big}
+                                onClick={undo}
+                                disabled={busy}
+                                aria-busy={busy}
+                            >
+                                <Undo2 aria-hidden />
+                                Undo
+                            </Button>
+                        ) : null}
+                    </>
+                }
+                footnote={(!create || post) && card.note ? card.note : null}
+            />
         );
     }
 
     if (card.status === "handed_off" && words.editor) {
         return (
-            <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3">
-                <div className="flex items-start gap-2.5" role="status">
-                    <span className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-                        <PenLine className="size-[14px]" aria-hidden />
+            <ReceiptCard
+                title={`${words.handedOff} · ${card.targetName}`}
+                icon={
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                        <PenLine className="size-3" aria-hidden />
                     </span>
-                    <b className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                        {words.handedOff} · {card.targetName}
-                    </b>
-                </div>
-                <div>
+                }
+                actions={
                     <Button
                         type="button"
                         variant="outline"
@@ -302,8 +309,8 @@ export function DraftCard({
                     >
                         {words.editor}
                     </Button>
-                </div>
-            </div>
+                }
+            />
         );
     }
 
@@ -320,29 +327,132 @@ export function DraftCard({
     }
 
     const refused = card.status === "refused" ? card.refusal : null;
-    const open = card.status === "drafted";
+    // Saving: this Confirm's write, or another's, is running (stored, so a
+    // reload shows it too). Failed: why, and Try again only when nothing
+    // was written.
+    const saving = busy || card.status === "saving";
+    const failed = card.status === "failed";
+    const retry = failed && !!card.outcome?.canRetry;
+    const open = card.status === "drafted" || retry;
     const missingDone = card.missing.every(
         ({ field }) => (typed[field] ?? "").trim() !== "",
     );
     const missingIds = new Set(card.missing.map((m) => m.field));
 
     return (
-        <div
-            role="group"
-            aria-label={`${words.tag}, ${words.state.toLowerCase()}`}
-            className="overflow-hidden rounded-xl border-[1.5px] border-foreground bg-card"
+        <ConfirmCard
+            title={words.tag}
+            state={draftState(card, words.state, saving)}
+            tone={
+                refused || failed
+                    ? "error"
+                    : card.status === "expired"
+                      ? "neutral"
+                      : "draft"
+            }
+            label={`${words.tag}, ${draftState(card, words.state, saving).toLowerCase()}`}
+            note={card.status === "drafted" && !saving ? card.note : null}
+            footnote={
+                card.status === "drafted" && !saving ? NOTHING_SAVED : null
+            }
+            notice={
+                <>
+                    {saving ? <DraftSaving /> : null}
+                    {failed && !saving ? (
+                        <DraftFailedNotice card={card} />
+                    ) : null}
+                    {open && card.missing.length ? (
+                        <Notice
+                            tone="neutral"
+                            icon={<Info />}
+                            className="px-[11px] py-[9px] text-[13px]"
+                        >
+                            {card.tool === "create_booking"
+                                ? "Pick who it's for. They get a confirmation. This card doesn't use a question."
+                                : "Type it on the card. Changes to this card don't use a question."}
+                        </Notice>
+                    ) : null}
+                    {refused ? (
+                        <Notice
+                            tone="warning"
+                            role="alert"
+                            icon={
+                                refused.reason === "duplicate" ||
+                                refused.reason === "missing" ? (
+                                    <Info />
+                                ) : (
+                                    <TriangleAlert />
+                                )
+                            }
+                            className="px-[11px] py-[9px] text-[13px]"
+                        >
+                            {refused.words}
+                        </Notice>
+                    ) : null}
+                </>
+            }
+            actions={
+                open || refused || saving ? (
+                    <>
+                        {open || saving ? (
+                            <>
+                                <Button
+                                    type="button"
+                                    className={big}
+                                    onClick={confirm}
+                                    disabled={
+                                        saving ||
+                                        !missingDone ||
+                                        (card.checks ?? []).some(
+                                            (c) => !sure.has(c.id),
+                                        )
+                                    }
+                                    aria-busy={saving}
+                                >
+                                    {retry ? "Try again" : words.confirm}
+                                </Button>
+                                {words.editor ? (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className={big}
+                                        onClick={openEditor}
+                                        disabled={busy}
+                                        aria-busy={busy}
+                                    >
+                                        {words.editor}
+                                    </Button>
+                                ) : null}
+                            </>
+                        ) : null}
+                        {refused ? (
+                            <RefusedWays
+                                card={card}
+                                busy={busy}
+                                big={big}
+                                onRedraft={redraft}
+                                openLabel={words.open}
+                            />
+                        ) : null}
+                        <Button
+                            type="button"
+                            variant="link"
+                            size="inline"
+                            className="ml-1 min-h-11 px-1.5 text-[13px] text-foreground underline decoration-border-strong underline-offset-[3px] min-[760px]:min-h-0"
+                            disabled={saving}
+                            onClick={() => setCancelled(true)}
+                        >
+                            {isWordsEdit(card) || card.kind === "image"
+                                ? "Not now"
+                                : "Cancel"}
+                        </Button>
+                    </>
+                ) : null
+            }
         >
-            <div className="flex items-center gap-2 border-b border-muted bg-neutral-50 px-3.5 py-2.5 dark:bg-muted">
-                <span className="inline-flex h-5 items-center rounded-md bg-foreground px-[7px] text-[11px] font-semibold text-background">
-                    {words.tag}
-                </span>
-                <span className="ml-auto text-[12.5px] text-muted-foreground">
-                    {card.status === "expired" ? "No longer open" : words.state}
-                </span>
-            </div>
             {card.kind === "image" ? (
                 <PhotoWords card={card} />
-            ) : card.kind === "section" ? (
+            ) : isWordsEdit(card) ? (
                 <SectionWords
                     card={card}
                     open={open}
@@ -357,7 +467,7 @@ export function DraftCard({
                     }
                 />
             ) : (
-                <dl className="m-0 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 px-3.5 py-1">
+                <dl className="m-0 grid grid-cols-[88px_minmax(0,1fr)] gap-x-3">
                     {card.tool === "update_orders_status" ? (
                         // AF 8: which orders, before the step they move to.
                         <Row first label="Orders">
@@ -451,93 +561,7 @@ export function DraftCard({
                         : null}
                 </dl>
             )}
-            {open && card.missing.length ? (
-                <Notice
-                    tone="neutral"
-                    icon={<Info />}
-                    className="mx-3.5 mb-3 px-[11px] py-[9px] text-[13px]"
-                >
-                    {card.tool === "create_booking"
-                        ? "Pick who it's for. They get a confirmation. This card doesn't use a question."
-                        : "Type it on the card. Changes to this card don't use a question."}
-                </Notice>
-            ) : null}
-            {refused ? (
-                <Notice
-                    tone="warning"
-                    role="alert"
-                    icon={
-                        refused.reason === "duplicate" ||
-                        refused.reason === "missing" ? (
-                            <Info />
-                        ) : (
-                            <TriangleAlert />
-                        )
-                    }
-                    className="mx-3.5 mb-3 px-[11px] py-[9px] text-[13px]"
-                >
-                    {refused.words}
-                </Notice>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2 border-t border-muted px-3.5 py-3">
-                {open ? (
-                    <>
-                        {card.note ? (
-                            <p className="m-0 basis-full text-[12.5px] leading-[1.4] text-muted-foreground">
-                                {card.note}
-                            </p>
-                        ) : null}
-                        <Button
-                            type="button"
-                            className={big}
-                            onClick={confirm}
-                            disabled={
-                                busy ||
-                                !missingDone ||
-                                (card.checks ?? []).some((c) => !sure.has(c.id))
-                            }
-                            aria-busy={busy}
-                        >
-                            {words.confirm}
-                        </Button>
-                        {words.editor ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className={big}
-                                onClick={openEditor}
-                                disabled={busy}
-                                aria-busy={busy}
-                            >
-                                {words.editor}
-                            </Button>
-                        ) : null}
-                    </>
-                ) : null}
-                {refused ? (
-                    <RefusedWays
-                        card={card}
-                        busy={busy}
-                        big={big}
-                        onRedraft={redraft}
-                        openLabel={words.open}
-                    />
-                ) : null}
-                {open || refused ? (
-                    <Button
-                        type="button"
-                        variant="link"
-                        size="inline"
-                        className="ml-1 min-h-11 px-1.5 text-[13px] text-foreground underline decoration-border-strong underline-offset-[3px] min-[760px]:min-h-0"
-                        onClick={() => setCancelled(true)}
-                    >
-                        {card.kind === "section" || card.kind === "image"
-                            ? "Not now"
-                            : "Cancel"}
-                    </Button>
-                ) : null}
-            </div>
-        </div>
+        </ConfirmCard>
     );
 }
 
@@ -560,7 +584,7 @@ function SectionWords({
 }) {
     const checks = card.checks ?? [];
     return (
-        <div data-section-words="" className="flex flex-col gap-3 px-3.5 py-3">
+        <div data-section-words="" className="flex flex-col gap-3">
             <b className="text-sm [overflow-wrap:anywhere]">
                 {card.targetName}
             </b>
@@ -651,7 +675,7 @@ function PhotoWords({ card }: { card: AskAiDraftCard }) {
         { key: "New", value: photo?.new, words: alt?.new },
     ];
     return (
-        <div data-photo-words="" className="flex flex-col gap-3 px-3.5 py-3">
+        <div data-photo-words="" className="flex flex-col gap-3">
             <b className="text-sm [overflow-wrap:anywhere]">
                 {card.targetName}
             </b>
@@ -713,7 +737,7 @@ function Words({
     words,
     mark,
 }: {
-    words: { word: string; changed: boolean }[];
+    words: ReturnType<typeof wordDiff>["now"];
     mark: "del" | "ins";
 }) {
     if (!words.length) return <span data-ph-unmask="">(none)</span>;
@@ -721,7 +745,7 @@ function Words({
         <>
             {words.map((w, i) => (
                 <span key={i}>
-                    {i ? " " : null}
+                    {w.br ? <br /> : i ? " " : null}
                     {!w.changed ? (
                         w.word
                     ) : mark === "del" ? (

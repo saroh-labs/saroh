@@ -379,10 +379,94 @@ describe("booking.notify: holds (#1137)", () => {
     });
 });
 
+describe("booking.notify: requests (DEC-307)", () => {
+    const requested = async (tx: FakeTx, status = "REQUESTED") => {
+        tx.booking.findFirst.mockResolvedValue({
+            ...(await makeTx().booking.findFirst()),
+            status,
+        });
+        tx.bookingEvent.findFirst.mockResolvedValue({
+            id: "ev_booked",
+            type: "BOOKED",
+            actorUserId: null,
+            fromStartAt: null,
+            toStartAt: NOW,
+        });
+        await run(tx, {
+            bookingId: "bk_1",
+            reason: "requested",
+            eventId: "ev_booked",
+        });
+    };
+
+    it("a request: one 'request received' to the customer, one request alert to the team, nothing 'confirmed'", async () => {
+        const tx = makeTx();
+        await requested(tx);
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(notify.mock.calls[0][2]).toMatchObject({
+            kind: "BOOKING_REQUESTED",
+            eventKey: "booking:ev_booked",
+        });
+        expect(tx.notification.create).toHaveBeenCalledTimes(1);
+        expect(tx.notification.create.mock.calls[0][0].data).toMatchObject({
+            type: "booking.request",
+            title: "Asha Rao asked for Check-up on Tue 6 Oct at 11:00 am",
+            body: "Confirm or turn it down on Home.",
+        });
+        expect(enqueueTeamAlert).toHaveBeenCalledTimes(1);
+    });
+
+    it("a request already confirmed or turned down when the job runs tells nobody of the request", async () => {
+        const tx = makeTx();
+        await requested(tx, "CONFIRMED");
+        expect(notify).not.toHaveBeenCalled();
+        expect(tx.notification.create).not.toHaveBeenCalled();
+        expect(enqueueTeamAlert).not.toHaveBeenCalled();
+    });
+
+    it("the team's confirm: one 'confirmed' to the customer, and no team inbox line", async () => {
+        const tx = makeTx();
+        tx.bookingEvent.findFirst.mockResolvedValue({
+            id: "ev_confirm",
+            type: "CONFIRMED",
+            actorUserId: "usr_owner",
+            fromStartAt: null,
+            toStartAt: NOW,
+        });
+        await run(tx, {
+            bookingId: "bk_1",
+            reason: "confirmed",
+            eventId: "ev_confirm",
+        });
+        expect(notify).toHaveBeenCalledTimes(1);
+        expect(notify.mock.calls[0][2]).toMatchObject({
+            kind: "BOOKING_CONFIRMED",
+            eventKey: "booking:ev_confirm",
+        });
+        expect(tx.notification.create).not.toHaveBeenCalled();
+    });
+});
+
 describe("noticeKind", () => {
     it("reads a lapse as BOOKING_LAPSED, by its event or its reason", () => {
         expect(noticeKind("LAPSED", undefined)).toBe("BOOKING_LAPSED");
         expect(noticeKind(null, "lapsed")).toBe("BOOKING_LAPSED");
+        expect(noticeKind("CANCELLED", "cancelled")).toBe("BOOKING_CANCELLED");
+    });
+
+    it("reads a request's first line as BOOKING_REQUESTED, never as confirmed", () => {
+        expect(noticeKind("BOOKED", "requested")).toBe("BOOKING_REQUESTED");
+        expect(noticeKind("BOOKED", "booked")).toBe("BOOKING_CONFIRMED");
+        expect(noticeKind("CONFIRMED", "confirmed")).toBe("BOOKING_CONFIRMED");
+    });
+
+    it("reads a request's cancel as turned down, or as not confirmed in time (DEC-308)", () => {
+        expect(noticeKind("CANCELLED", "cancelled", "declined")).toBe(
+            "BOOKING_REQUEST_DECLINED",
+        );
+        expect(noticeKind("CANCELLED", "cancelled", "expired")).toBe(
+            "BOOKING_REQUEST_EXPIRED",
+        );
         expect(noticeKind("CANCELLED", "cancelled")).toBe("BOOKING_CANCELLED");
     });
 });

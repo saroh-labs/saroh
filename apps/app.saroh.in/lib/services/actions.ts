@@ -19,6 +19,7 @@ import {
     bookByHand as bookByHandApi,
     bookVisit as bookVisitApi,
     cancelBooking as cancelBookingApi,
+    confirmBooking as confirmBookingApi,
     createBookingPayLink as createBookingPayLinkApi,
     createService as createServiceApi,
     getBooking,
@@ -34,6 +35,7 @@ import {
     rescheduleBooking as rescheduleBookingApi,
     takeDeskPayment as takeDeskPaymentApi,
     turnDownBooking as turnDownBookingApi,
+    undoBooking as undoBookingApi,
     updateService as updateServiceApi,
 } from "./service";
 
@@ -176,6 +178,22 @@ export async function readBookingForCancel(bookingId: string): Promise<{
         freeCancelUntil: booking.freeCancelUntil ?? null,
         timezone: booking.service.timezone || booking.timezone,
     };
+}
+
+/** Confirm a booking request (DEC-307). */
+export async function confirmBooking(bookingId: string, orgId?: string) {
+    const write = () => confirmBookingApi(bookingId);
+    return orgId ? writeAsOrg(orgId, write) : write();
+}
+
+/** Undo today's Came / No-show or Move (DEC-307), until midnight. */
+export async function undoBooking(
+    bookingId: string,
+    action: "OUTCOME" | "MOVE",
+    orgId?: string,
+) {
+    const write = () => undoBookingApi(bookingId, action);
+    return orgId ? writeAsOrg(orgId, write) : write();
 }
 
 /** Move a booking to another slot (#121). */

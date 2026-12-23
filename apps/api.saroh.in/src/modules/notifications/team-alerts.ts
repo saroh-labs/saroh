@@ -134,6 +134,13 @@ export type TeamAlertPayload =
     | { event: "booking"; notificationId: string }
     | { event: "uncollected"; orderId: string }
     | { event: "request"; requestId: string }
+    /** An AI app's write (DEC-308): its `McpActivity` row. */
+    | {
+          event: "ai";
+          activityId: string;
+          /** What was done, in Saroh's fixed words ("Cancelled a booking"). */
+          did?: string;
+      }
     | {
           event: "member";
           change: "cancelled" | "paused";
@@ -313,4 +320,9 @@ export interface WordedAlert extends NoticeColumns {
      * emailed, on the row's choices.
      */
     forUserId?: string;
+    /**
+     * Emailed only to the owners and this person (who connected the AI
+     * app), on the row's choices; the person whatever their role reads.
+     */
+    ownersAnd?: string | null;
 }

@@ -180,6 +180,21 @@ export function moreItems(
                 full,
             );
             break;
+        case "requested":
+            // A booking request (DEC-307): Confirm is on its page, where
+            // it waits ten seconds with Undo; Turn down is the cancel.
+            items.push(
+                f.hasPerson && page,
+                f.canBook
+                    ? { action: "full", label: "Confirm or turn down" }
+                    : full,
+                f.canBook && {
+                    action: "cancel",
+                    label: "Turn down",
+                    danger: true,
+                },
+            );
+            break;
         case "cancelled":
             items.push(
                 f.canBook &&

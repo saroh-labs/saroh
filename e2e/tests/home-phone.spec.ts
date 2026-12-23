@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { expectNothingHiddenSideways } from "../fixtures/hidden-sideways";
-import { needsYou } from "../fixtures/home";
+import { needsYou, phoneNeeds } from "../fixtures/home";
 import { pressUntil } from "../fixtures/press";
 import { onPhone, openNorthwindAs } from "../fixtures/roles";
 
@@ -36,7 +36,10 @@ const phoneHome = (page: Page) =>
 const figures = (page: Page) =>
     phoneHome(page).getByRole("list", { name: "Today at a glance" });
 
-const groupLines = (page: Page) => needsYou(page).locator("[data-phone-line]");
+// The group lines: under "Needs you", or "By kind" under the ranked list
+// (DEC-310).
+const groupLines = (page: Page) =>
+    phoneNeeds(page).locator("[data-phone-line]");
 
 const sheet = (page: Page) => page.getByRole("dialog");
 
@@ -138,9 +141,12 @@ test.describe("Home on a phone (U17)", () => {
                     .filter({ visible: true }),
             ).toHaveCount(0);
 
-            // At most five group lines before Show N more.
-            const n = await groupLines(page).count();
-            const more = needsYou(page).getByRole("button", {
+            // At most five lines before Show N more; "Cheques not in the
+            // bank" (U18), while a cheque waits, takes one of the five.
+            const n = await phoneNeeds(page)
+                .locator("[data-phone-line], [data-cheques-line]")
+                .count();
+            const more = phoneNeeds(page).getByRole("button", {
                 name: /^Show \d+ more · /,
             });
             if ((await more.count()) > 0) expect(n).toBe(5);
@@ -156,7 +162,7 @@ test.describe("Home on a phone (U17)", () => {
         page,
     }) => {
         await open(page, "owner");
-        const more = needsYou(page).getByRole("button", {
+        const more = phoneNeeds(page).getByRole("button", {
             name: /^Show \d+ more · /,
         });
         if ((await more.count()) > 0) {

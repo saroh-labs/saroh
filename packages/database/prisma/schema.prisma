@@ -76,6 +76,9 @@ model User {
   // Project-level access (S1-010): team memberships and direct project grants
   teamMemberships TeamMember[] // Teams they belong to
   projectAccess   ProjectAccess[] // Direct project-role grants
+  // Home rows they snoozed, and Home actions they finished (DEC-307).
+  homeSnoozes     HomeSnooze[]
+  homeDone        HomeDone[]
 
   // Saroh-staff grants (S1-012 admin). Two sides: the grant held BY this user,
   // and the grants they have issued to others.
@@ -584,6 +587,9 @@ model Organization {
   emailTemplates                EmailTemplate[]
   emailLook                     EmailLook?
   emailStops                    EmailStop[]
+  // Home's Snooze and done today (DEC-307).
+  homeSnoozes                   HomeSnooze[]
+  homeDone                      HomeDone[]
   overdueReminderTiming         OverdueReminderTiming?
   bookingReminderSettings       BookingReminderSettings?
   customerEmailSender           CustomerEmailSender?
@@ -6164,6 +6170,10 @@ model Service {
   // `showOnBookingPage` off, and never shown publicly until the owner keeps
   // or edits it, which clears this and shows it.
   isSample          Boolean @default(false)
+  // "I approve each booking" (DEC-307): a customer's own booking of it
+  // waits as a REQUESTED booking, holding its place, until the team
+  // confirms it or turns it down. Never with a deposit (refused on save).
+  approveEachBooking Boolean @default(false)
 
   // What a class is, for a site's timetable (DEC-318). Its level: BEGINNER |
   // INTERMEDIATE | ADVANCED | ALL_LEVELS, CHECKed; null: not said. Its
@@ -6227,7 +6237,10 @@ model Booking {
   endAt    DateTime // absolute UTC slot end
   timezone String // IANA tz the booker saw the slot in
 
-  status String @default("CONFIRMED") // PENDING → CONFIRMED → CANCELLED
+  // PENDING → CONFIRMED → CANCELLED; REQUESTED (DEC-307) is a customer's
+  // booking of a service that approves each one: it holds its place but is
+  // not confirmed until the team says so.
+  status String @default("CONFIRMED")
 
   // A PENDING booking made to pay now on the booking page (U19, ADR-008)
   // holds its place until this instant; after it the place is free again —
@@ -11318,7 +11331,10 @@ model AiPersonSetting {
 }
 
 /// Where an Ask AI draft is (U5). DRAFTED until the person confirms it;
-/// REFUSED when Saroh wouldn't save it (the card says why).
+/// SAVING once one Confirm took it and its write is running; CONFIRMED
+/// when the write went through, FAILED when it threw (`canRetry` says
+/// whether nothing was written); REFUSED when Saroh wouldn't save it (the
+/// card says why).
 enum AskAiDraftStatus {
   DRAFTED
   CONFIRMED
@@ -11327,6 +11343,8 @@ enum AskAiDraftStatus {
   REFUSED
   // A blog post opened in the editor unsaved (owner, 14 Nov): saved there, not here.
   HANDED_OFF
+  SAVING
+  FAILED
 }
 
 // A change Ask AI drafted for the person to confirm (DEC-220, plan
@@ -11340,8 +11358,11 @@ model AskAiDraft {
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   // Its owner: the only person who may confirm or undo it.
   userId         String
-  conversationId String
-  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // Ask AI's conversation; null for an AI app's draft (DEC-308), which
+  // names the MCP connection it came through instead.
+  conversationId String?
+  conversation   AiConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  connectionId   String?
   turnId         String
 
   // The write tool it saves through ("update_product").
@@ -11349,6 +11370,8 @@ model AskAiDraft {
   status  AskAiDraftStatus @default(DRAFTED)
   // Why it was refused: plan-limit, duplicate, missing, changed or other.
   refusal String?
+  // FAILED only: nothing was written, so Confirm may take it again.
+  canRetry Boolean @default(false)
 
   // The record an edit touches (null for a create until it is confirmed,
   // then what it made), and its updatedAt when drafted, then after the save.
@@ -11373,6 +11396,7 @@ model AskAiDraft {
 
   @@index([organizationId, userId, createdAt])
   @@index([conversationId])
+  @@index([organizationId, connectionId, createdAt])
 }
 
 // =====================================================================}
@@ -11531,6 +11555,52 @@ model GoogleCalendarBusy {
   @@index([organizationId])
   @@index([connectionId])
   @@index([staffId, startAt])
+}
+
+// A Needs-you row one person hid till the next morning (DEC-307). Only
+// theirs: nobody else's Home changes. Late money is never snoozed (the API
+// refuses it). `needId` is the row's stable id (`HomeNeed.id`).
+model HomeSnooze {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  needId String
+  until  DateTime
+
+  createdAt DateTime @default(now())
+
+  @@unique([organizationId, userId, needId])
+  @@index([organizationId, userId, until])
+}
+
+// A Home inline action someone finished (DEC-307's "N of M done today"):
+// who, what, on which row and record, and when. `day` is the business's
+// local date it was done on, so a second press the same day is the same row.
+model HomeDone {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The inline action's kind, e.g. SEND_REMINDER, CONFIRM, OUTCOME.
+  action   String
+  needId   String
+  recordId String
+  // What the row said once done: "Reminder sent to Farah".
+  label    String
+  day      String
+
+  doneAt DateTime @default(now())
+  // Undone (Undo until midnight): off the list, still counted in the
+  // day's cap, so undoing never frees room.
+  undoneAt DateTime?
+
+  @@unique([organizationId, userId, needId, action, day])
+  @@index([organizationId, userId, day])
 }
 
 // ── Messages (DEC-306): a business's own WhatsApp, and later Instagram,

@@ -1,10 +1,11 @@
-import type { AskAiDraftKind } from "@saroh/api-contract";
+import type { AskAiDraftField, AskAiDraftKind } from "@saroh/api-contract";
 import type { SectionType } from "@saroh/block-contract";
 import { blockHeading } from "@saroh/block-contract";
 import { prisma } from "@saroh/database";
 
 import { sameText } from "../../../common/same-text";
 import type { OrganizationContext } from "../../../common/types/organization-context";
+import { changedParts, postBlocks } from "../../mcp/tools/post-blocks";
 import { sectionWords } from "../../mcp/tools/section-words";
 import { money, when } from "../../mcp/tools/v1-bridge";
 import {
@@ -13,6 +14,7 @@ import {
     productById,
     serviceById,
 } from "../../public-api/v1-reads";
+import type { FactPlace } from "./fact-checks";
 
 /**
  * What Ask AI's drafts know about each of the business write tools
@@ -33,6 +35,8 @@ export interface TargetState {
     restore?: Record<string, unknown>;
     /** The money fields' currency, for their labels. */
     currency?: string | null;
+    /** A field's own label, where it isn't one of the shared ones. */
+    labels?: Record<string, string>;
 }
 
 export interface ReadContext {
@@ -77,6 +81,11 @@ export interface DraftSpec {
     /** Said after a confirmed edit instead of "Done." */
     doneWords?: string;
     /**
+     * Writes several records one by one, so a refusal part way may follow
+     * writes: a failed Confirm is never taken again.
+     */
+    manyWrites?: true;
+    /**
      * Check this (RULES §5): the words the business already says where the
      * change lands (the edited section's own), read to tell given facts
      * from new ones.
@@ -85,6 +94,13 @@ export interface DraftSpec {
         r: ReadContext,
         input: Record<string, unknown>,
     ) => Promise<string>;
+    /** What {@link pageText} is of, as the card words it; a section unless said. */
+    place?: FactPlace;
+    /**
+     * The card's rows, where they aren't the record's fields one by one (a
+     * post's changed parts). They must show every difference.
+     */
+    rows?: (before: TargetState, after: TargetState) => AskAiDraftField[];
     /** What the card says its suggestion is based on. */
     basedOn?: string;
     /**
@@ -93,6 +109,11 @@ export interface DraftSpec {
      */
     notYoursWords?: string;
     undoNote?: string;
+    /**
+     * A rehearsed change the card can't show field by field: the tool's
+     * own words for it, shown as one more row (a website restore).
+     */
+    changesOf?: (data: Record<string, unknown>) => unknown;
 }
 
 const LABELS: Record<string, string> = {
@@ -119,12 +140,14 @@ const LABELS: Record<string, string> = {
     company: "Company",
     title: "Title",
     body: "Post",
+    excerpt: "Short description",
     site: "Website",
     heading: "Heading",
     subheading: "Subheading",
     button_label: "Button label",
     photo: "Photo",
     alt: "Alt text",
+    changes: "What changes",
 };
 
 export function labelOf(field: string, currency?: string | null): string {
@@ -388,6 +411,67 @@ async function readBlogPost(
     };
 }
 
+/** A post's id on an edit's card, as {@link readBlogPost} takes it. */
+const postTarget = (input: Record<string, unknown>) =>
+    `${String(input.site_id)}:${String(input.post_id)}`;
+
+/** A post as an edit reads it: whole, so any change since is seen. */
+async function readPostToEdit(
+    r: ReadContext,
+    id: string,
+): Promise<TargetState | null> {
+    const [siteId, postId] = id.split(":");
+    if (!siteId || !postId) return null;
+    const post = await prisma.post.findFirst({
+        where: {
+            id: postId,
+            siteId,
+            site: { organizationId: r.ctx.organizationId, deletedAt: null },
+        },
+        select: { title: true, excerpt: true, content: true, updatedAt: true },
+    });
+    return post
+        ? {
+              name: post.title,
+              updatedAt: post.updatedAt.toISOString(),
+              fields: {
+                  title: post.title,
+                  // Saved again, an empty one is null: the same thing.
+                  excerpt: post.excerpt === "" ? null : post.excerpt,
+              },
+              restore: { content: post.content },
+          }
+        : null;
+}
+
+const bodyOf = ({ restore }: TargetState) =>
+    typeof restore?.content === "string" ? restore.content : "";
+
+/** Now and New for the title, the short description and each changed run of the body. */
+function postRows(before: TargetState, after: TargetState): AskAiDraftField[] {
+    const parts = changedParts(bodyOf(before), bodyOf(after));
+    return [
+        ...(["title", "excerpt"] as const).flatMap((field) =>
+            before.fields[field] === after.fields[field]
+                ? []
+                : [
+                      {
+                          field,
+                          label: labelOf(field),
+                          old: before.fields[field] ?? null,
+                          new: after.fields[field] ?? null,
+                      },
+                  ],
+        ),
+        ...parts.map((part, i) => ({
+            field: `body.${i + 1}`,
+            label:
+                parts.length === 1 ? labelOf("body") : `Post, change ${i + 1}`,
+            ...part,
+        })),
+    ];
+}
+
 const TELLS_CUSTOMER = "The customer is told when you confirm.";
 
 /** A section's draft id: `<siteId>:<pageId>:<sectionKey>`. */
@@ -544,6 +628,42 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
             );
         },
     },
+    // Shown as a section's words are; the post's own editor opens it.
+    edit_post: {
+        kind: "blog_post",
+        targetOf: postTarget,
+        read: readPostToEdit,
+        rows: postRows,
+        undo: (id, before) => {
+            const [site_id, post_id] = id.split(":");
+            return {
+                tool: "edit_post",
+                input: {
+                    site_id,
+                    post_id,
+                    restore: { ...before.fields, content: bodyOf(before) },
+                },
+            };
+        },
+        // A scheduled post goes live with its draft as it is then.
+        note: "Applies to the post's draft. Visitors see it when you publish, or at the time it's scheduled for.",
+        doneWords: "Saved to the post's draft",
+        undoNote: "Put back in the draft.",
+        notYoursWords: "Changing blog posts isn't part of your role.",
+        place: "post",
+        basedOn: "What you asked and this post's words now",
+        async pageText(r, input) {
+            const post = await readPostToEdit(r, postTarget(input));
+            if (!post) return "";
+            return [
+                post.fields.title,
+                post.fields.excerpt,
+                ...postBlocks(bodyOf(post)).map((b) => b.text),
+            ]
+                .filter(Boolean)
+                .join("\n");
+        },
+    },
     place_image: {
         kind: "image",
         targetOf: placeTarget,
@@ -698,6 +818,7 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
         read: readOrders,
         note: "Customers may be told their order's new step.",
         undo: () => ({ orderStages: true }),
+        manyWrites: true,
     },
     create_customer: {
         kind: "customer",

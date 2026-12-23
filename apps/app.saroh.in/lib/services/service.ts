@@ -104,6 +104,11 @@ export interface Service extends SharedService {
      * of the amount to pay; null for none.
      */
     depositCents: number | null;
+    /**
+     * "I approve each booking" (DEC-307): a customer's own booking waits
+     * as a request until the team confirms it. Absent from an older API.
+     */
+    approveEachBooking?: boolean;
     /** Whether the booking page offers it: Who can book it's "Customers". */
     showOnBookingPage: boolean;
     /**
@@ -188,6 +193,11 @@ export interface BookingEvent {
         | "NO_SHOW"
         | "PAID_AT_DESK"
         | "REASSIGNED"
+        // DEC-307: a request confirmed, a confirm taken back, and Came /
+        // Didn't come taken off (Undo until midnight).
+        | "CONFIRMED"
+        | "CONFIRM_UNDONE"
+        | "OUTCOME_CLEARED"
         // An unpaid hold whose time ran out, and the money paid online
         // going back or refused (#1137): nobody's hand, no actor.
         | "LAPSED"
@@ -216,6 +226,8 @@ export interface BookingEvent {
         outcome?: string;
         classCancelled?: boolean;
         reason?: string;
+        /** A request's cancel (DEC-308): turned down, or not confirmed in time. */
+        request?: "declined" | "expired";
     } | null;
     createdAt: string;
 }
@@ -311,6 +323,8 @@ export interface CreateServiceInput {
     /** A class's level and discipline (DEC-318); null clears. */
     level?: ServiceLevel | null;
     category?: string | null;
+    /** "I approve each booking" (DEC-307); refused with a deposit. */
+    approveEachBooking?: boolean;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */
@@ -341,6 +355,8 @@ export interface UpdateServiceInput {
     /** A class's level and discipline (DEC-318); null clears. */
     level?: ServiceLevel | null;
     category?: string | null;
+    /** "I approve each booking" (DEC-307); refused with a deposit. */
+    approveEachBooking?: boolean;
 }
 
 /** One availability window to persist (no id — position is not meaningful). */
@@ -847,6 +863,32 @@ export function rescheduleBooking(
         "PATCH",
         { startAt },
         "Couldn't move the booking.",
+    );
+}
+
+/** Confirm a booking request (DEC-307): the customer is told. */
+export function confirmBooking(bookingId: string): Promise<CrmResult<Booking>> {
+    return send<Booking>(
+        `/bookings/${encodeURIComponent(bookingId)}/confirm`,
+        "POST",
+        {},
+        "The booking wasn't confirmed.",
+    );
+}
+
+/**
+ * Undo until midnight (DEC-307): today's Came / No-show (`OUTCOME`) or
+ * Move. A 409's sentence says plainly why it can't be.
+ */
+export function undoBooking(
+    bookingId: string,
+    action: "OUTCOME" | "MOVE",
+): Promise<CrmResult<Booking>> {
+    return send<Booking>(
+        `/bookings/${encodeURIComponent(bookingId)}/undo`,
+        "POST",
+        { action },
+        "That couldn't be undone.",
     );
 }
 

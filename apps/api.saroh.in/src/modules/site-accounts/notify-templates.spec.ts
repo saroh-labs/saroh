@@ -563,3 +563,57 @@ describe("a waitlist offer's claim link (#1149)", () => {
         ).not.toContain("https://");
     });
 });
+
+describe("a booking request (DEC-307)", () => {
+    const requested = (over: Partial<BookingNoticeVars> = {}): NoticeVars => ({
+        kind: "BOOKING_REQUESTED",
+        booking: booking(over),
+    });
+
+    it("says the request is in and the business will confirm it, never that it is booked", () => {
+        const words = noticeSentence(requested());
+        expect(words).toBe(
+            "We've got your request for Check-up on Tue 6 Oct at 11:00 am. Kavi Dental will confirm it soon.",
+        );
+        expect(words).not.toMatch(/booked|confirmed/i);
+    });
+
+    it("emails it in the business's voice, with no link and no stop", () => {
+        const mail = renderNotice(requested());
+        expect(mail.subject).toBe("Your request with Kavi Dental is in");
+        expect(mail.body).toContain("Hi Asha,");
+        expect(mail.body).not.toContain("href=");
+    });
+});
+
+describe("a booking request turned down or not confirmed in time (DEC-308)", () => {
+    const vars = (
+        kind: "BOOKING_REQUEST_DECLINED" | "BOOKING_REQUEST_EXPIRED",
+    ): NoticeVars => ({
+        kind,
+        booking: {
+            ...booking(),
+            link: "https://kavi.saroh.app/book?service=s1",
+        },
+    });
+
+    it("says sorry, that it is off, and that they can book another time", () => {
+        expect(noticeSentence(vars("BOOKING_REQUEST_DECLINED"))).toBe(
+            "Sorry, Kavi Dental couldn't take your request for Check-up on Tue 6 Oct at 11:00 am. You can book another time.",
+        );
+        expect(noticeSentence(vars("BOOKING_REQUEST_EXPIRED"))).toBe(
+            "Sorry, Kavi Dental couldn't confirm your request for Check-up on Tue 6 Oct at 11:00 am in time, so it has been cancelled. You can book another time.",
+        );
+    });
+
+    it("emails it with a way to book again", () => {
+        const mail = renderNotice(vars("BOOKING_REQUEST_EXPIRED"));
+        expect(mail.subject).toBe(
+            "Your request with Kavi Dental wasn't confirmed in time",
+        );
+        expect(mail.body).toContain("https://kavi.saroh.app/book?service=s1");
+        expect(renderNotice(vars("BOOKING_REQUEST_DECLINED")).subject).toBe(
+            "Kavi Dental couldn't take your request",
+        );
+    });
+});

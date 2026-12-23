@@ -662,8 +662,14 @@ export async function reserveInTx(
             startAt,
             endAt,
             timezone: service.timezone,
-            // A pay-now booking holds its place until paid (U19).
-            status: person?.holdUntil ? "PENDING" : "CONFIRMED",
+            // A pay-now booking holds its place until paid (U19); a
+            // customer's own booking of a service that approves each one
+            // waits for the team (DEC-307).
+            status: person?.holdUntil
+                ? "PENDING"
+                : awaitsApproval(service, by, course)
+                  ? "REQUESTED"
+                  : "CONFIRMED",
             holdExpiresAt: person?.holdUntil ?? null,
             snapshot: snapshot as Prisma.InputJsonValue,
             bookerName: input.bookerName ?? null,
@@ -736,7 +742,26 @@ export async function reserveInTx(
     if (course || person?.batchEnrollmentId) return booking;
     // A pay-now hold is confirmed, and told, once it is paid
     // (`booking-hold.ts`).
-    if (booking.status !== "CONFIRMED") return booking;
+    if (booking.status === "PENDING") return booking;
+    // A request (DEC-307): the customer hears "we've got your request" and
+    // the team is asked to confirm it; "confirmed" comes with the team's
+    // confirm (`booking-request.ts`), and no calendar copy until then.
+    if (booking.status === "REQUESTED") {
+        await tx.job.create({
+            data: {
+                organizationId,
+                type: "booking.notify",
+                payload: {
+                    bookingId: booking.id,
+                    serviceId,
+                    contactId: contact.id,
+                    reason: "requested",
+                    eventId: booked.id,
+                },
+            },
+        });
+        return booking;
+    }
 
     // Transactional outbox: a committed booking always has its notice
     // queued. A14's `booking-notify.handler.ts` tells the customer.
@@ -761,6 +786,20 @@ export async function reserveInTx(
     });
 
     return booking;
+}
+
+/**
+ * Whether a booking made now waits for the team (DEC-307): only a
+ * customer's own booking (no actor) of a service set to approve each one,
+ * never a course's session. A booking the team makes by hand is theirs, so
+ * it stands at once.
+ */
+export function awaitsApproval(
+    service: Pick<Service, "approveEachBooking">,
+    by: Pick<ReserveBy, "actorUserId">,
+    course?: unknown,
+): boolean {
+    return !course && by.actorUserId === null && service.approveEachBooking;
 }
 
 /**

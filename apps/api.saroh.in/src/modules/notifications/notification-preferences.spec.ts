@@ -105,6 +105,7 @@ describe("reading your alerts", () => {
             // Who reads leads and messages (audit 2026-11-12).
             "enquiry",
             "message",
+            "ai",
             // Who manages messaging, with Messages on (WA15).
             "whatsapp",
         ]);
@@ -191,6 +192,7 @@ describe("reading your alerts", () => {
             "member",
             "enquiry",
             "message",
+            "ai",
             "whatsapp",
         ]);
         // Payments off: no Payment failed row and no Members row.
@@ -215,6 +217,7 @@ describe("reading your alerts", () => {
             "message",
             // Every flag reads on here, MODULE_SOCIAL with them.
             "social",
+            "ai",
             "whatsapp",
         ]);
         // Email on by default: the site changed, or didn't, unwatched.

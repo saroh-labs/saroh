@@ -87,6 +87,7 @@ export function stepBar({
         pay: words.pay,
         payingNow: words.payingNow,
         waitMode: flow.waitMode,
+        onRequest: service?.onRequest === true,
     });
     // The price as it stands: on the Continue button and in the card.
     const price = words.waiting

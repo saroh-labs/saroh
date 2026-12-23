@@ -31,10 +31,13 @@ export function EntrySheet({
     open,
     onOpenChange,
     storefronts,
+    product = null,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     storefronts: { id: string; name: string }[];
+    /** Start on this product (Home's Reorder): its first shelf. */
+    product?: string | null;
 }) {
     const stock = useStockSave();
     const targets = useStockTargets();
@@ -51,7 +54,10 @@ export function EntrySheet({
 
     const rows = targets.state === "ready" ? targets.levels.rows : [];
     const options = targetOptions(rows);
-    const chosen = what || options[0]?.value || "";
+    const preset = product
+        ? (options.find((o) => o.value.startsWith(`${product}|`))?.value ?? "")
+        : "";
+    const chosen = what || preset || options[0]?.value || "";
     const row = rows.find((r) => targetKey(r) === chosen);
     const cell = row?.cells.find((c) => c.storeId === store);
     const storeName = storefronts.find((s) => s.id === store)?.name ?? "";

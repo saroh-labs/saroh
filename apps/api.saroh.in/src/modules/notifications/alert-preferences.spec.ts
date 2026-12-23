@@ -37,6 +37,8 @@ describe("alerts", () => {
             "message",
             // Saroh Social: a channel to reconnect, a post that didn't go out.
             "social",
+            // An AI app made a change (DEC-308).
+            "ai",
             // Messages' WhatsApp health (WA15).
             "whatsapp",
         ]);
@@ -53,6 +55,7 @@ describe("alerts", () => {
                     event === "enquiry" ||
                     event === "message" ||
                     event === "social" ||
+                    event === "ai" ||
                     event === "whatsapp",
             );
             expect(defaultOn(event, "whatsapp")).toBe(false);
@@ -189,7 +192,12 @@ describe("alerts", () => {
                     [{ event: "booking", channel: "bell", enabled: false }],
                     () => true,
                 ),
-            ).toEqual(["booking.new", "booking.moved", "booking.cancelled"]);
+            ).toEqual([
+                "booking.new",
+                "booking.request",
+                "booking.moved",
+                "booking.cancelled",
+            ]);
         });
 
         it("an email choice never hides anything from the bell", () => {

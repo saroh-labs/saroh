@@ -619,3 +619,152 @@ export const draftBlogPostTool = {
         editor_url: z.string(),
     }),
 };
+
+/**
+ * A blog post read and changed (DEC-322). The body is handed over in parts,
+ * each with a `block_id`; an edit names the parts it changes, and every
+ * other part (photos, cards, tables, formatting) stays exactly as it was.
+ */
+const postId = z
+    .string()
+    .min(1)
+    .max(64)
+    .describe("The post_id from list_posts or the post the person has open.");
+const blockId = z
+    .string()
+    .min(1)
+    .max(64)
+    .describe("The part's block_id from get_post.");
+
+export const listPostsTool = {
+    input: z
+        .object({
+            site_id: siteId
+                .optional()
+                .describe("Leave out when the business has one website."),
+            search: z
+                .string()
+                .trim()
+                .min(1)
+                .max(100)
+                .optional()
+                .describe("Words in the post's title."),
+        })
+        .strict(),
+    output: z.object({
+        site_id: z.string(),
+        posts: z.array(
+            z.object({
+                post_id: z.string(),
+                title: untrustedText,
+                live: z.boolean(),
+                updated_at: z.string(),
+            }),
+        ),
+        total: z.number().int(),
+    }),
+};
+
+export const getPostTool = {
+    input: z
+        .object({
+            site_id: siteId,
+            post_id: postId,
+            after_block: blockId
+                .optional()
+                .describe("Read on from this part, when an answer was cut."),
+        })
+        .strict(),
+    output: z.object({
+        post_id: z.string(),
+        site_id: z.string(),
+        title: untrustedText,
+        excerpt: untrustedText.nullable(),
+        live: z.boolean(),
+        blocks: z.array(
+            z.object({
+                block_id: z.string(),
+                /** What it is, when it can't be rewritten as text. */
+                locked: z.string().nullable(),
+                text: untrustedText,
+            }),
+        ),
+        cut_for_size: z.boolean(),
+    }),
+};
+
+const blockText = z
+    .string()
+    .trim()
+    .min(1)
+    .max(10_000)
+    .describe(
+        "Simple Markdown, as get_post shows it: paragraphs, ## or ### headings, - or 1. lists, > quotes, **bold**, _italic_, and only the links already in the post.",
+    );
+export const postChange = z.discriminatedUnion("op", [
+    z
+        .object({
+            op: z.literal("replace"),
+            block_id: blockId,
+            text: blockText,
+        })
+        .strict(),
+    z
+        .object({
+            op: z.literal("add"),
+            after: blockId
+                .optional()
+                .describe("The part it goes under; leave out for the top."),
+            text: blockText,
+        })
+        .strict(),
+    z.object({ op: z.literal("remove"), block_id: blockId }).strict(),
+]);
+
+export const editPostTool = {
+    input: z
+        .object({
+            site_id: siteId,
+            post_id: postId,
+            title: z.string().trim().min(1).max(POST_TITLE_MAX).optional(),
+            excerpt: z
+                .string()
+                .trim()
+                .max(500)
+                .optional()
+                .describe(
+                    "The short description in the blog's list; empty clears it.",
+                ),
+            changes: z
+                .array(postChange)
+                .min(1)
+                .max(40)
+                .optional()
+                .describe("The parts of the body to change, and only those."),
+            restore: z
+                .object({
+                    title: z.string(),
+                    excerpt: z.string().nullable(),
+                    content: z.string(),
+                })
+                .strict()
+                .optional()
+                .describe(
+                    "Undo only: put the earlier post back. Never set this.",
+                ),
+        })
+        .strict()
+        .refine(
+            (v) =>
+                v.title !== undefined ||
+                v.excerpt !== undefined ||
+                v.changes !== undefined ||
+                v.restore !== undefined,
+            { message: "Give at least one of title, excerpt or changes." },
+        ),
+    output: z.object({
+        post_id: z.string(),
+        site_id: z.string(),
+        editor_url: z.string(),
+    }),
+};

@@ -18,16 +18,28 @@ import {
 } from "./notice";
 
 /**
- * A booking confirmed, moved or cancelled (round-2 A14, R15), or an unpaid
- * hold lapsed (#1137): the customer's own booking, told to them in the
- * business's voice.
+ * A booking confirmed, moved or cancelled (round-2 A14, R15), an unpaid
+ * hold lapsed (#1137), or a request waiting for the team (DEC-307): the
+ * customer's own booking, told to them in the business's voice.
  */
 
 export type BookingNoticeKind =
     | "BOOKING_CONFIRMED"
     | "BOOKING_MOVED"
     | "BOOKING_CANCELLED"
-    | "BOOKING_LAPSED";
+    | "BOOKING_LAPSED"
+    | "BOOKING_REQUESTED"
+    // That request turned down, or not confirmed before its time (DEC-308).
+    | "BOOKING_REQUEST_DECLINED"
+    | "BOOKING_REQUEST_EXPIRED";
+
+/** A request that ended without being booked: off, with a way to book again. */
+function requestEnded(kind: BookingNoticeKind): boolean {
+    return (
+        kind === "BOOKING_REQUEST_DECLINED" ||
+        kind === "BOOKING_REQUEST_EXPIRED"
+    );
+}
 
 export interface BookingNoticeVars {
     business: string;
@@ -97,6 +109,12 @@ export const bookingNotice = defineNotice<BookingNotice>({
                     : `Your booking with ${b.business} is cancelled`;
             case "BOOKING_LAPSED":
                 return `Your booking with ${b.business} was released`;
+            case "BOOKING_REQUESTED":
+                return `Your request with ${b.business} is in`;
+            case "BOOKING_REQUEST_DECLINED":
+                return `${b.business} couldn't take your request`;
+            case "BOOKING_REQUEST_EXPIRED":
+                return `Your request with ${b.business} wasn't confirmed in time`;
         }
     },
     names: ({ booking }) => ({
@@ -104,19 +122,20 @@ export const bookingNotice = defineNotice<BookingNotice>({
         firstName: booking.firstName,
     }),
     // A cancelled booking has nothing left to see, move or cancel; a
-    // lapsed hold offers to book again.
+    // lapsed hold offers to book again. A request has no page of its own
+    // to link yet: the confirmation that follows carries it.
     backLink: ({ kind, booking }) =>
-        kind === "BOOKING_CANCELLED"
+        kind === "BOOKING_CANCELLED" || kind === "BOOKING_REQUESTED"
             ? null
             : {
                   lead:
-                      kind === "BOOKING_LAPSED"
+                      kind === "BOOKING_LAPSED" || requestEnded(kind)
                           ? "Book again:"
                           : "See, move or cancel your booking:",
                   url: safeLink(booking.link),
               },
     withLink: (vars, link) =>
-        vars.kind === "BOOKING_CANCELLED"
+        vars.kind === "BOOKING_CANCELLED" || vars.kind === "BOOKING_REQUESTED"
             ? vars
             : { ...vars, booking: { ...vars.booking, link } },
 });
@@ -155,6 +174,12 @@ function bookingSentence(kind: BookingNoticeKind, b: BookingNoticeVars) {
             // An unpaid hold whose time ran out (#1137); the email adds
             // "Book again:" and the booking page.
             return `We released your ${b.service} on ${when} because it wasn't paid in time.`;
+        case "BOOKING_REQUESTED":
+            return `We've got your request for ${b.service} on ${when}. ${b.business} will confirm it soon.`;
+        case "BOOKING_REQUEST_DECLINED":
+            return `Sorry, ${b.business} couldn't take your request for ${b.service} on ${when}. You can book another time.`;
+        case "BOOKING_REQUEST_EXPIRED":
+            return `Sorry, ${b.business} couldn't confirm your request for ${b.service} on ${when} in time, so it has been cancelled. You can book another time.`;
     }
 }
 
@@ -179,7 +204,10 @@ function isBookingKind(kind: string): kind is BookingNoticeKind {
         kind === "BOOKING_CONFIRMED" ||
         kind === "BOOKING_MOVED" ||
         kind === "BOOKING_CANCELLED" ||
-        kind === "BOOKING_LAPSED"
+        kind === "BOOKING_LAPSED" ||
+        kind === "BOOKING_REQUESTED" ||
+        kind === "BOOKING_REQUEST_DECLINED" ||
+        kind === "BOOKING_REQUEST_EXPIRED"
     );
 }
 
@@ -219,12 +247,18 @@ async function loadBooking(
     if (kind === "BOOKING_CONFIRMED" && booking.status !== "CONFIRMED") {
         return null;
     }
+    // A request confirmed or turned down since is told as that instead.
+    if (kind === "BOOKING_REQUESTED" && booking.status !== "REQUESTED") {
+        return null;
+    }
     if (kind === "BOOKING_MOVED" && booking.status === "CANCELLED") {
         return null;
     }
     // A lapse (#1137) is a released hold: cancelled, never confirmed.
     if (
-        (kind === "BOOKING_CANCELLED" || kind === "BOOKING_LAPSED") &&
+        (kind === "BOOKING_CANCELLED" ||
+            kind === "BOOKING_LAPSED" ||
+            requestEnded(kind)) &&
         booking.status !== "CANCELLED"
     ) {
         return null;
@@ -248,7 +282,9 @@ async function loadBooking(
     const reassigned =
         kind === "BOOKING_MOVED" && event?.type === BookingEventType.Reassigned;
     const startAt =
-        kind === "BOOKING_CANCELLED" || kind === "BOOKING_LAPSED"
+        kind === "BOOKING_CANCELLED" ||
+        kind === "BOOKING_LAPSED" ||
+        requestEnded(kind)
             ? (event?.fromStartAt ?? booking.startAt)
             : kind === "BOOKING_MOVED"
               ? (event?.toStartAt ?? booking.startAt)
@@ -259,7 +295,9 @@ async function loadBooking(
     return {
         contactId: booking.contactId,
         bookingId: booking.id,
-        ...(kind === "BOOKING_LAPSED" ? { serviceId: booking.serviceId } : {}),
+        ...(kind === "BOOKING_LAPSED" || requestEnded(kind)
+            ? { serviceId: booking.serviceId }
+            : {}),
         vars: {
             kind,
             booking: {

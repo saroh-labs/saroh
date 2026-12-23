@@ -38,9 +38,10 @@ import type { FeatureFlagService } from "../../feature-flags/feature-flags.servi
 import { FlagKey } from "../../feature-flags/flags";
 import { McpActivityService } from "../../mcp/activity.service";
 import { McpToolRegistry } from "../../mcp/tool-registry";
-import { blogTools, markdownToHtml } from "../../mcp/tools/blog.tools";
+import { blogTools } from "../../mcp/tools/blog.tools";
 import { catalogueTools } from "../../mcp/tools/catalogue.tools";
 import { dayTools } from "../../mcp/tools/day.tools";
+import { markdownToHtml, postBlocks } from "../../mcp/tools/post-blocks";
 import { OrderKitchenService } from "../../orders/order-kitchen.service";
 import { OrdersService } from "../../orders/orders.service";
 import { OrganizationContextService } from "../../organizations/organization-context.service";
@@ -64,7 +65,8 @@ import { ConversationsService } from "../conversations.service";
 import { AiSettingsService } from "../settings/ai-settings.service";
 import { ToolBridge } from "../tools/tool-bridge";
 import { TurnStore } from "../turn/turn-store";
-import { DraftsService } from "./drafts.service";
+import { DraftsService, SAVING_LOST_MS } from "./drafts.service";
+import { storedDraftCards } from "./stored-cards";
 
 const mutableEnv = env as { AI_TEXT_ENC_KEY?: string };
 const keyBefore = mutableEnv.AI_TEXT_ENC_KEY;
@@ -471,10 +473,12 @@ describe("Confirm", () => {
         expect(made).toHaveLength(1);
         expect(done.open?.id).toBe(made[0].id);
 
+        // Asked again, the stored answer: never run twice.
         const again = await drafts.confirm(owner, id, {});
         expect(again).toMatchObject({
-            outcome: "refused",
-            words: "This was already saved.",
+            outcome: "added",
+            words: "This was already saved. Added Rye loaf.",
+            card: { status: "confirmed" },
         });
         expect(
             await prisma.product.count({
@@ -549,8 +553,8 @@ describe("Confirm", () => {
         });
 
         expect(await drafts.confirm(owner, id, {})).toMatchObject({
-            outcome: "refused",
-            words: "This was already saved.",
+            outcome: "added",
+            words: expect.stringMatching(/^This was already saved\./),
         });
         expect(await drafts.undo(owner, id)).toMatchObject({
             outcome: "refused",
@@ -562,6 +566,164 @@ describe("Confirm", () => {
                 select: { clientName: true },
             }),
         ).toEqual([{ clientName: "Ask AI" }]);
+    });
+
+    describe("a change to a blog post (DEC-322)", () => {
+        const CONTENT =
+            '<h2>Why</h2><img src="https://m.test/a.webp" alt="A box"><p>We pack in paper.</p><p>Bye.</p>';
+        async function withPost() {
+            const org = await business();
+            const owner = await asIn(org.id, org.ownerId);
+            const site = await prisma.site.create({
+                data: {
+                    organizationId: org.id,
+                    name: "Rye",
+                    slug: uniq("site"),
+                },
+            });
+            const post = await prisma.post.create({
+                data: {
+                    siteId: site.id,
+                    title: "Eco packing",
+                    slug: "eco",
+                    content: CONTENT,
+                },
+            });
+            const ids = { site_id: site.id, post_id: post.id };
+            const part = (words: string) =>
+                postBlocks(CONTENT).find((b) => b.text === words)?.id ?? "";
+            const now = () =>
+                prisma.post.findUniqueOrThrow({ where: { id: post.id } });
+            return { org, owner, ids, part, now };
+        }
+
+        it("shows Now and New, saves nothing until Apply, and Undo puts it back exactly", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                title: "Paper packing",
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: part("We pack in paper."),
+                        text: "We pack in recycled paper.",
+                    },
+                ],
+            });
+            expect(card).toMatchObject({
+                kind: "blog_post",
+                action: "edit",
+                targetName: "Eco packing",
+                checks: [],
+                basedOn: "What you asked and this post's words now",
+                fields: [
+                    {
+                        field: "title",
+                        old: "Eco packing",
+                        new: "Paper packing",
+                    },
+                    {
+                        field: "body.1",
+                        label: "Post",
+                        old: "We pack in paper.",
+                        new: "We pack in recycled paper.",
+                    },
+                ],
+            });
+            expect(await now()).toMatchObject({
+                title: "Eco packing",
+                content: CONTENT,
+            });
+            const id = card?.draftId ?? "";
+            expect(await drafts.confirm(owner, id, {})).toMatchObject({
+                outcome: "done",
+                canUndo: true,
+                words: "Saved to the post's draft",
+            });
+            expect(await now()).toMatchObject({
+                title: "Paper packing",
+                content: CONTENT.replace("in paper", "in recycled paper"),
+                currentPublicationId: null,
+            });
+            expect(await drafts.undo(owner, id)).toMatchObject({
+                outcome: "undone",
+            });
+            expect(await now()).toMatchObject({
+                title: "Eco packing",
+                content: CONTENT,
+            });
+        });
+
+        it("a new price waits for a tick, and one the post says doesn't", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [
+                    {
+                        op: "replace",
+                        block_id: part("Bye."),
+                        text: "Boxes are ₹45.",
+                    },
+                ],
+            });
+            expect(card?.checks).toMatchObject([
+                {
+                    words: "₹45",
+                    why: "A price that isn't in your Services or in this post",
+                },
+            ]);
+            const id = card?.draftId ?? "";
+            expect(await drafts.confirm(owner, id, {})).toMatchObject({
+                outcome: "refused",
+            });
+            expect((await now()).content).toBe(CONTENT);
+            const confirmed = card?.checks?.map((c) => c.id);
+            expect(
+                await drafts.confirm(owner, id, { confirmed }),
+            ).toMatchObject({ outcome: "done" });
+            const again = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [{ op: "add", text: "From ₹45." }],
+            });
+            expect(again.card?.checks).toEqual([]);
+        });
+
+        it("isn't applied over words saved since it was drafted", async () => {
+            const { owner, ids, part, now } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                changes: [{ op: "remove", block_id: part("Bye.") }],
+            });
+            const typed = CONTENT.replace("Bye.", "Bye for now.");
+            await prisma.post.update({
+                where: { id: ids.post_id },
+                data: { content: typed },
+            });
+            expect(
+                await drafts.confirm(owner, card?.draftId ?? "", {}),
+            ).toMatchObject({ outcome: "refused" });
+            expect((await now()).content).toBe(typed);
+        });
+
+        it("is never handed to the editor as a new post, and a Member can't draft it", async () => {
+            const { org, owner, ids } = await withPost();
+            const { card } = await draft(owner, "edit_post", {
+                ...ids,
+                title: "x",
+            });
+            await expect(
+                drafts.handOff(owner, card?.draftId ?? ""),
+            ).rejects.toThrow("isn't available");
+            const member = await asIn(org.id, await person(org.id, "MEMBER"));
+            const refused = await draft(member, "edit_post", {
+                ...ids,
+                title: "y",
+            });
+            expect(refused.card).toBeUndefined();
+            expect(refused.run.output).toContain(
+                "Changing blog posts isn't part of your role.",
+            );
+        });
     });
 
     it("a blog post asked for by a Member is refused for their role, and nothing is drafted", async () => {
@@ -595,7 +757,12 @@ describe("Confirm", () => {
             drafts.confirm(owner, card?.draftId ?? "", {}),
             drafts.confirm(owner, card?.draftId ?? "", {}),
         ]);
-        expect(both.map((r) => r.outcome).sort()).toEqual(["added", "refused"]);
+        // One takes it; the other finds it saving, or its stored answer.
+        const outcomes = both.map((r) => r.outcome).sort();
+        expect(outcomes).toContain("added");
+        expect(["added", "saving"]).toContain(
+            outcomes.find((o, i) => i !== outcomes.indexOf("added")),
+        );
         expect(
             await prisma.product.count({
                 where: { organizationId: org.id, name: "Twin loaf" },
@@ -1196,5 +1363,212 @@ describe("Open in editor (owner, 14 Nov)", () => {
         await expect(
             drafts.handOff(saved.owner, saved.id),
         ).rejects.toBeInstanceOf(NotFoundException);
+    });
+});
+
+describe("draft states (waiting → saving → done | failed; expired, refused)", () => {
+    const unfinished = (text: string) => ({
+        content: [{ type: "text" as const, text }],
+        isError: true as const,
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    const rowOf = (id: string) =>
+        prisma.askAiDraft.findUniqueOrThrow({ where: { id } });
+
+    it("a second Confirm answers the stored outcome and runs nothing", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const { card } = await draft(owner, "create_product", {
+            name: "Seeded loaf",
+            price: 70,
+        });
+        const id = card?.draftId ?? "";
+        const run = jest.spyOn(registry, "callInProcess");
+        const first = await drafts.confirm(owner, id, {});
+        // An add's card keeps its own receipt ("Added · …"); the words go to
+        // the model.
+        expect(first).toMatchObject({
+            outcome: "added",
+            words: "Added Seeded loaf.",
+            card: { status: "confirmed", outcome: null },
+        });
+        const again = await drafts.confirm(owner, id, {});
+        expect(again.words).toContain("Added Seeded loaf.");
+        expect(again.card.status).toBe("confirmed");
+        expect(run).toHaveBeenCalledTimes(1);
+        expect((await rowOf(id)).status).toBe("CONFIRMED");
+        // A reload draws the card as it stands.
+        const shown = await storedDraftCards(
+            owner,
+            (await rowOf(id)).conversationId ?? "",
+        );
+        expect(shown.get(id)).toMatchObject({
+            status: "confirmed",
+            targetName: "Seeded loaf",
+        });
+    });
+
+    it("a refused run ends failed, nothing written, and Confirm can take it again", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const { card } = await draft(owner, "create_product", {
+            name: "Retry loaf",
+            price: 40,
+        });
+        const id = card?.draftId ?? "";
+        jest.spyOn(registry, "callInProcess").mockResolvedValueOnce(
+            unfinished("That store is closed now. Next: tell the person."),
+        );
+        const failed = await drafts.confirm(owner, id, {});
+        expect(failed).toMatchObject({
+            outcome: "failed",
+            card: { status: "failed", outcome: { canRetry: true } },
+        });
+        expect(failed.words).toMatch(
+            /^That store is closed now\. Nothing was saved/,
+        );
+        expect(await rowOf(id)).toMatchObject({
+            status: "FAILED",
+            canRetry: true,
+        });
+        expect(
+            await prisma.product.count({
+                where: { organizationId: org.id, name: "Retry loaf" },
+            }),
+        ).toBe(0);
+
+        const retried = await drafts.confirm(owner, id, {});
+        expect(retried).toMatchObject({
+            outcome: "added",
+            card: { status: "confirmed" },
+        });
+        expect(
+            await prisma.product.count({
+                where: { organizationId: org.id, name: "Retry loaf" },
+            }),
+        ).toBe(1);
+    });
+
+    it("a run that broke part way ends failed for good: Confirm never runs it again", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const productId = await productIn(owner, "Brioche");
+        const { card } = await draft(owner, "update_product", {
+            product_id: productId,
+            price: 99,
+        });
+        const id = card?.draftId ?? "";
+        const run = jest
+            .spyOn(registry, "callInProcess")
+            .mockResolvedValueOnce(
+                unfinished(
+                    "Saroh couldn't finish this just now. Next: try again.",
+                ),
+            );
+        const failed = await drafts.confirm(owner, id, {});
+        expect(failed).toMatchObject({
+            outcome: "failed",
+            card: { status: "failed", outcome: { canRetry: false } },
+        });
+        expect(failed.words).toMatch(/check in the Saroh app/);
+        const again = await drafts.confirm(owner, id, {});
+        expect(again).toEqual(failed);
+        expect(run).toHaveBeenCalledTimes(1);
+        expect((await rowOf(id)).status).toBe("FAILED");
+    });
+
+    it("a Confirm racing one that is saving finds it saving; one lost past its time fails", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const { card } = await draft(owner, "create_product", {
+            name: "Slow loaf",
+            price: 30,
+        });
+        const id = card?.draftId ?? "";
+        await prisma.askAiDraft.update({
+            where: { id },
+            data: { status: "SAVING", confirmedAt: new Date() },
+        });
+        const run = jest.spyOn(registry, "callInProcess");
+        expect(await drafts.confirm(owner, id, {})).toMatchObject({
+            outcome: "saving",
+            card: { status: "saving" },
+        });
+        await prisma.askAiDraft.update({
+            where: { id },
+            data: { confirmedAt: new Date(Date.now() - SAVING_LOST_MS - 1000) },
+        });
+        expect(await drafts.confirm(owner, id, {})).toMatchObject({
+            outcome: "failed",
+            card: { status: "failed", outcome: { canRetry: false } },
+        });
+        expect(run).not.toHaveBeenCalled();
+        expect((await rowOf(id)).status).toBe("FAILED");
+    });
+
+    it("a role taken away refuses the draft for good, and a reload says why", async () => {
+        const org = await business();
+        const adminId = await person(org.id, "ADMIN");
+        const admin = await asIn(org.id, adminId);
+        const { card } = await draft(admin, "create_product", {
+            name: "Rights loaf",
+            price: 30,
+        });
+        const id = card?.draftId ?? "";
+        await prisma.membership.updateMany({
+            where: { organizationId: org.id, userId: adminId },
+            data: { role: "REVIEWER" },
+        });
+        const reviewer = await asIn(org.id, adminId);
+        const refused = await drafts.confirm(reviewer, id, {});
+        expect(refused).toMatchObject({
+            outcome: "refused",
+            card: { status: "refused" },
+        });
+        const row = await rowOf(id);
+        expect(row.status).toBe("REFUSED");
+        const shown = await storedDraftCards(
+            reviewer,
+            row.conversationId ?? "",
+        );
+        expect(shown.get(id)?.refusal?.words).toBe(refused.words);
+        // Given the role back, the refusal stands: draft it again.
+        await prisma.membership.updateMany({
+            where: { organizationId: org.id, userId: adminId },
+            data: { role: "ADMIN" },
+        });
+        expect(
+            (await drafts.confirm(await asIn(org.id, adminId), id, {})).outcome,
+        ).toBe("refused");
+        expect(
+            await prisma.product.count({
+                where: { organizationId: org.id, name: "Rights loaf" },
+            }),
+        ).toBe(0);
+    });
+
+    it("a waiting draft past its day reads expired on reload, and Confirm expires it", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const { card } = await draft(owner, "create_product", {
+            name: "Old loaf",
+            price: 30,
+        });
+        const id = card?.draftId ?? "";
+        await prisma.askAiDraft.update({
+            where: { id },
+            data: { expiresAt: new Date(Date.now() - 1000) },
+        });
+        const conversationId = (await rowOf(id)).conversationId ?? "";
+        expect(
+            (await storedDraftCards(owner, conversationId)).get(id)?.status,
+        ).toBe("expired");
+        expect(await drafts.confirm(owner, id, {})).toMatchObject({
+            outcome: "refused",
+            card: { status: "expired" },
+        });
+        expect((await rowOf(id)).status).toBe("EXPIRED");
     });
 });

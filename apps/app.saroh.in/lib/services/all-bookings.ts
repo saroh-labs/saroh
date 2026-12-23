@@ -343,6 +343,7 @@ export function groupByDay(
 export type RowStatus =
     | "booked"
     | "pending"
+    | "requested"
     | "came"
     | "didnt"
     | "cancelled"
@@ -355,6 +356,7 @@ export const ROW_STATUS: Record<
 > = {
     booked: { label: "Booked", tone: "active" },
     pending: { label: BOOKING_WORDS.awaitingPayment, tone: "warning" },
+    requested: { label: BOOKING_WORDS.request, tone: "warning" },
     came: { label: BOOKING_WORDS.came, tone: "success" },
     didnt: { label: BOOKING_WORDS.didntCome, tone: "error" },
     cancelled: { label: "Cancelled", tone: "neutral" },
@@ -374,7 +376,12 @@ export function payBadge(
     b: Pick<DiaryBooking, "pay">,
     status: RowStatus,
 ): { label: string; tone: StatusTone } | null {
-    if (status === "pending" || status === "cancelled") return null;
+    if (
+        status === "pending" ||
+        status === "requested" ||
+        status === "cancelled"
+    )
+        return null;
     return owes(b.pay)
         ? { label: BOOKING_WORDS.awaitingPayment, tone: "warning" }
         : null;
@@ -396,6 +403,7 @@ export function rowStatus(
     if (b.outcome === "ATTENDED") return "came";
     if (b.outcome === "NO_SHOW") return "didnt";
     if (b.status === "PENDING") return "pending";
+    if (b.status === "REQUESTED") return "requested";
     if (hasEnded(b, now)) return "unmarked";
     // The one answer (DEC-272); an older API's record of how it is paid.
     const atVisit = b.pay

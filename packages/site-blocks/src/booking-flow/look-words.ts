@@ -92,14 +92,18 @@ export function finalLabel({
     pay,
     payingNow,
     waitMode,
+    onRequest = false,
 }: {
     pay: BookPay;
+    /** The business confirms each booking (DEC-307): it's a request. */
+    onRequest?: boolean;
     /** What leaves their account at booking: the price or the deposit. */
     payingNow: string;
     waitMode: "join" | "waiting" | "held" | null;
 }): string {
     if (waitMode === "join") return "Join the waitlist";
     if (waitMode === "waiting") return "Leave the waitlist";
+    if (onRequest) return "Send booking request";
     if ((pay === "NOW" || pay === "DEPOSIT") && payingNow) {
         return `Pay ${payingNow} and book`;
     }

@@ -27,6 +27,8 @@ import type { DatePreset } from "../orders/date-presets";
 import { DATE_PRESETS } from "../orders/date-presets";
 import type { ServiceLevel } from "./class-level";
 import { SERVICE_CATEGORY_MAX, SERVICE_LEVELS } from "./class-level";
+import type { UndoAction } from "./booking-request";
+import { UNDO_ACTIONS, UNDO_NOT_ALLOWED } from "./booking-request";
 import type { DeskMethod } from "./desk-take";
 import { DESK_METHODS } from "./desk-take";
 
@@ -286,6 +288,14 @@ export class CreateServiceDto {
     @IsOptional()
     @IsBoolean()
     bookableByTeam?: boolean;
+
+    /**
+     * "I approve each booking" (DEC-307): a customer's own booking waits as
+     * a request until the team confirms it. Never with a deposit.
+     */
+    @IsOptional()
+    @IsBoolean()
+    approveEachBooking?: boolean;
 }
 
 /** Update a Service (PATCH semantics — every field optional). */
@@ -451,6 +461,14 @@ export class UpdateServiceDto {
     @IsOptional()
     @IsBoolean()
     bookableByTeam?: boolean;
+
+    /**
+     * "I approve each booking" (DEC-307): a customer's own booking waits as
+     * a request until the team confirms it. Never with a deposit.
+     */
+    @IsOptional()
+    @IsBoolean()
+    approveEachBooking?: boolean;
 }
 
 /**
@@ -782,4 +800,10 @@ export class CancelBookingDto {
         message: `A reason can be at most ${CLASS_CANCEL_REASON_MAX} characters`,
     })
     reason?: string;
+}
+
+/** Undo until midnight (DEC-307): which of today's changes to reverse. */
+export class UndoBookingDto {
+    @IsIn(UNDO_ACTIONS, { message: UNDO_NOT_ALLOWED })
+    action!: UndoAction;
 }

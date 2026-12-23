@@ -487,6 +487,25 @@ describe("the account's Bookings (A6)", () => {
         expect(text).not.toContain("farah@example.in");
     });
 
+    it("lists a request still waiting under Coming up as Requested, with nothing to do yet (DEC-308)", async () => {
+        const c = await clinic();
+        const me = await signIn(c.host);
+        const asked = await booking(c, me.account.contactId, {
+            startAt: dayAt(6, 10),
+            status: "REQUESTED",
+        });
+        const res = await call("GET", "/public/site-accounts/me/bookings", {
+            host: c.host,
+            token: me.token,
+        });
+        expect(res.status).toBe(200);
+        const body = res.body as AccountBookings;
+        expect(body.comingUp.map((r) => [r.ref, r.state])).toEqual([
+            [asked.id, "requested"],
+        ]);
+        expect(body.comingUp[0]).toMatchObject({ move: null, cancel: null });
+    });
+
     it("gives the video link on their own booked online booking, and what is still due (U13)", async () => {
         const c = await clinic();
         const me = await signIn(c.host);

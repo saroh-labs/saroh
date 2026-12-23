@@ -145,6 +145,7 @@ import type { SiteDefaults } from "./site-address";
 import { siteDefaults } from "./site-address";
 import type { CreatedSite } from "./site-create";
 import {
+    assertSiteCaps,
     newSectionKey,
     planSiteFromTemplate,
     writeSiteFromTemplate,
@@ -1151,6 +1152,16 @@ export class SitesService {
      * (contract-validated pages) → derive + collision-check the slug → persist
      * the whole tree in one transaction.
      */
+    /**
+     * Whether a new site would get past the caps now, writing nothing; a
+     * refusal throws in the words the write would use. An AI app's card
+     * for a new website says so before Confirm.
+     */
+    async assertRoomForSite(ctx: OrganizationContext): Promise<void> {
+        authorize(ctx, "site:create");
+        await assertSiteCaps(ctx, this.entitlements, { metered: true });
+    }
+
     async createFromTemplate(
         ctx: OrganizationContext,
         dto: CreateSiteFromTemplateDto,

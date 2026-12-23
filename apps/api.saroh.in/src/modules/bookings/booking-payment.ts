@@ -105,11 +105,22 @@ const ONLINE_UNPAYABLE =
  * (DEC-089).
  */
 export function refuseDisallowedPay(
-    service: { priceCents: number | null },
+    service: { priceCents: number | null; approveEachBooking?: boolean },
     pay: AccountBookPay | undefined,
     rules: Pick<BookingRulesValue, "bookingPayment">,
 ): void {
     if (pay === "CREDIT") return;
+    // Booked on request (DEC-307): nothing is paid until the team confirms
+    // it, so it books with no payment however the business takes money.
+    if (service.approveEachBooking) {
+        if (pay === "NOW" || pay === "DEPOSIT") {
+            throw new ConflictException({
+                message: ON_REQUEST_NO_PAY,
+                field: "pay",
+            });
+        }
+        return;
+    }
     if (pay === "NOW" || pay === "DEPOSIT") {
         if (allowsOnline(rules)) return;
         // At the desk only: a deposit too is paid at the desk (DEC-089).
@@ -128,6 +139,10 @@ export function refuseDisallowedPay(
         field: "pay",
     });
 }
+
+/** Pay now asked of a service booked on request (DEC-307). */
+export const ON_REQUEST_NO_PAY =
+    "This is booked on request. Ask for the time, and you'll pay once it's confirmed.";
 
 /**
  * The refusal when pay now can't be taken because no provider can take it

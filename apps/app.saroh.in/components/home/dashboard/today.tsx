@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 
 import { useHold } from "@/components/shared/undo/use-hold";
+import { recordDone } from "@/lib/home/actions";
+import { doneLabel } from "@/lib/home/inline-actions";
 import type { HomeToday, HomeTodayItem } from "@/lib/home/service";
 import type { TodayRow } from "@/lib/home/today";
 import { laterTodayLabel, todayView } from "@/lib/home/today";
@@ -208,6 +210,27 @@ export function useTodayMarks(zone: string): TodayMarks {
                 } else if (!res.ok) {
                     showError(res.error);
                     put(row.id, was);
+                } else {
+                    // Done today (DEC-307), undone from its list until
+                    // midnight. A miss leaves only the counter short.
+                    await save(
+                        (...org) =>
+                            recordDone(
+                                {
+                                    action: "OUTCOME",
+                                    needId: `APPOINTMENTS_TODAY:${row.id}`,
+                                    recordId: row.id,
+                                    label: doneLabel(
+                                        outcome === "ATTENDED"
+                                            ? `${who} came`
+                                            : `${who} didn't come`,
+                                        row.what,
+                                    ),
+                                },
+                                ...org,
+                            ),
+                        { reread: true, quiet: true },
+                    );
                 }
             },
             () => put(row.id, was),

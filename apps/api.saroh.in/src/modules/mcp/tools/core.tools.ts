@@ -22,7 +22,7 @@ import {
 import { quoteUntrusted } from "../untrusted";
 
 const DRAFTS_AND_PUBLISH =
-    "Website changes go to the site's draft; visitors see nothing until it is published. Only the person can publish, in Saroh: preview_publish says what goes live and gives the link where they confirm; no AI app can publish. Some sites need a reviewer's approval first. The first website change in a session saves the draft as it was, so it can be put back.";
+    "Every change you ask for, a website change too, is drafted first: nothing is saved until the person confirms it on Saroh's card (or replies confirm where no card shows). A confirmed website change goes to the site's draft; visitors see nothing until it is published. Only the person can publish, in Saroh: preview_publish says what goes live and gives the link where they confirm; no AI app can publish. Some sites need a reviewer's approval first. The first website change in a session saves the draft as it was, so it can be put back.";
 
 const isRead = (a: OrgAction) => /:read(-own)?$/.test(a);
 

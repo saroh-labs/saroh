@@ -36,6 +36,8 @@ export type NoticeKind =
     | "member"
     | "developers"
     | "social"
+    // A booking request to confirm (DEC-307): it waits on Home.
+    | "home"
     | "whatsapp"
     | "inbox";
 
@@ -102,6 +104,8 @@ const HREF: Record<NoticeKind, (id: string | null, type: string) => string> = {
     // Saroh Social: a channel to reconnect, or a post that didn't go out.
     social: (_id, type) =>
         type === "social.attention" ? "/social?tab=channels" : "/social",
+    // A booking request (DEC-307): Confirm and Turn down are on Home.
+    home: () => "/",
     // WhatsApp lost something Meta can take away (WA15): its health page.
     whatsapp: () => "/messages/channels/whatsapp/health",
     // A chat nobody answered in the set minutes (WA16): the inbox.

@@ -168,6 +168,108 @@ describe("an edit", () => {
     });
 });
 
+describe("draft states, as stored (DEC-308)", () => {
+    const outcome = (
+        over: Partial<NonNullable<AskAiDraftCard["outcome"]>>,
+    ) => ({
+        words: "Done.",
+        sent: null,
+        skipped: null,
+        values: [],
+        canRetry: false,
+        ...over,
+    });
+
+    it("while Confirm runs: Saving, every button off", async () => {
+        let answer: (v: unknown) => void = () => undefined;
+        actions.confirmDraft.mockReturnValue(
+            new Promise((r) => {
+                answer = r;
+            }),
+        );
+        render(EDIT);
+        act(() => button("Change service")?.click());
+        await settle();
+        expect(text()).toContain("Saving…");
+        expect(button("Change service")?.disabled).toBe(true);
+        expect(button("Cancel")?.disabled).toBe(true);
+        answer(
+            result(
+                {
+                    ...EDIT,
+                    status: "confirmed",
+                    outcome: outcome({ words: "Done." }),
+                },
+                {},
+            ),
+        );
+        await settle();
+        expect(text()).not.toContain("Saving…");
+    });
+
+    it("read back while another Confirm saves it: Saving", () => {
+        render({ ...EDIT, status: "saving" });
+        expect(text()).toContain("Saving…");
+        expect(button("Change service")?.disabled).toBe(true);
+    });
+
+    it("done: the write's own words and the pay link to copy", () => {
+        render({
+            ...EDIT,
+            tool: "make_pay_link",
+            kind: "booking",
+            action: "create",
+            status: "confirmed",
+            outcome: outcome({
+                words: "The pay link is ready. Copy it and share it with them; Saroh sent nothing.",
+                values: [
+                    {
+                        label: "Pay link",
+                        value: "https://pay.example.com/l/abc",
+                        kind: "link",
+                    },
+                ],
+            }),
+        });
+        expect(text()).toContain("The pay link is ready.");
+        expect(text()).toContain("https://pay.example.com/l/abc");
+        expect(button("Copy link")).toBeDefined();
+    });
+
+    it("failed with nothing written: why, and Try again confirms it once more", async () => {
+        actions.confirmDraft.mockResolvedValue(
+            result({ ...EDIT, status: "confirmed" }, {}),
+        );
+        render({
+            ...EDIT,
+            status: "failed",
+            outcome: outcome({
+                words: "That service is archived. Nothing was saved, so you can confirm it again once that's fixed.",
+                canRetry: true,
+            }),
+        });
+        expect(text()).toContain("Didn't save");
+        expect(text()).toContain("That service is archived.");
+        act(() => button("Try again")?.click());
+        await settle();
+        expect(actions.confirmDraft).toHaveBeenCalledWith("d1", undefined);
+        expect(text()).toContain("Done · Haircut");
+    });
+
+    it("failed part way: no Try again", () => {
+        render({
+            ...EDIT,
+            status: "failed",
+            outcome: outcome({
+                words: "Saroh can't tell whether any of it went through.",
+            }),
+        });
+        expect(text()).toContain("can't tell");
+        expect(button("Try again")).toBeUndefined();
+        expect(button("Change service")).toBeUndefined();
+    });
+});
+
 describe("a create", () => {
     it("waits for the missing field, sends it as a number, then Added with Open it", async () => {
         actions.confirmDraft.mockResolvedValue(
@@ -533,6 +635,54 @@ describe("a section's words (owner, 21 Nov)", () => {
         expect(text()).toContain("Saved · goes live when you publish");
         expect(button("Undo")).toBeTruthy();
         // The open editor is told to read its draft again.
+        expect(heard).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("a change to a blog post (DEC-322)", () => {
+    const POST: AskAiDraftCard = {
+        ...EDIT,
+        draftId: "d10",
+        tool: "edit_post",
+        kind: "blog_post",
+        targetId: "s1:po1",
+        targetName: "Eco packing",
+        fields: [
+            {
+                field: "body.1",
+                label: "Post",
+                old: "We pack in paper.",
+                new: "We pack in recycled paper.\n\nWe pack in paper.",
+            },
+        ],
+        note: "Applies to the post's draft.",
+        checks: [],
+        basedOn: "What you asked and this post's words now",
+    };
+
+    it("shows Now and New with Apply, not a new post's Save as draft, then Undo", async () => {
+        render(POST);
+        expect(text()).toContain("Change blog post");
+        expect(
+            Array.from(host.querySelectorAll("ins")).map((d) => d.textContent),
+        ).toContain("recycled");
+        // A new paragraph starts on its own line.
+        expect(host.querySelectorAll("[data-section-words] br").length).toBe(1);
+        expect(button("Save as draft")).toBeFalsy();
+        expect(button("Open in editor")).toBeFalsy();
+        actions.confirmDraft.mockResolvedValueOnce(
+            result(
+                { ...POST, status: "confirmed" },
+                { words: "Saved to the post's draft" },
+            ),
+        );
+        const heard = vi.fn();
+        window.addEventListener("saroh:site-draft-changed", heard);
+        act(() => button("Apply")?.click());
+        await settle();
+        window.removeEventListener("saroh:site-draft-changed", heard);
+        expect(text()).toContain("Saved to the post's draft · Eco packing");
+        expect(button("Undo")).toBeTruthy();
         expect(heard).toHaveBeenCalledTimes(1);
     });
 });

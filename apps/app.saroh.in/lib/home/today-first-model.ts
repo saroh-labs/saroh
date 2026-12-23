@@ -87,6 +87,8 @@ export interface HomeTiles {
 export type HomeNeedKind =
     | "ORDERS"
     | "BILLS"
+    // DEC-307: booking requests waiting for the team to confirm.
+    | "REQUESTS"
     | "AWAITING_PAYMENT"
     | "ENQUIRIES"
     | "PAYMENTS"
