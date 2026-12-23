@@ -767,6 +767,7 @@
 .gymp .chat {
     margin-top: 16px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
 }
 .gymp .chat p {
@@ -784,6 +785,7 @@
 }
 .gymp .chat u {
     display: block;
+    overflow-wrap: anywhere;
 }
 .gymp .chat .re {
     background: #fff;
@@ -1112,6 +1114,16 @@
     .gymp .tile .sc-check {
         transform: scale(0.8);
         transform-origin: left center;
+    }
+}
+@media (max-width: 380px) {
+    .gymp .tile .sc-check {
+        transform: scale(0.66);
+    }
+}
+@media (max-width: 340px) {
+    .gymp .tile .sc-check {
+        transform: scale(0.56);
     }
 }
 .gymp .two {
