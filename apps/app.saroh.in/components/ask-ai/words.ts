@@ -73,6 +73,7 @@ export function atLimit(usage: AskAiState["usage"]): boolean {
 // A draft card's words and values are shared with the AI apps' cards (DEC-308).
 export {
     draftWords,
+    isWordsEdit,
     recordHref,
     valueText,
     wordDiff,

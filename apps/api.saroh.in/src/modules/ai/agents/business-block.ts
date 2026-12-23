@@ -45,7 +45,7 @@ const ASKS: readonly [OrgAction, string][] = [
     ["lead:read", "enquiries"],
     ["invoice:read", "unpaid bills"],
     ["payment:read", "money that came in"],
-    ["site:read", "your website's pages"],
+    ["site:read", "your website's pages and blog posts"],
 ];
 
 const DRAFTS: readonly [OrgAction, string][] = [
@@ -55,7 +55,10 @@ const DRAFTS: readonly [OrgAction, string][] = [
     ["contact:write", "adding or changing a customer"],
     ["store:write", "adding or changing a product"],
     ["service:write", "adding or changing a service or its hours"],
-    ["section:write", "changing a section's words on your website"],
+    [
+        "section:write",
+        "changing a section's words or a blog post on your website",
+    ],
 ];
 
 /** The asks and drafts this person's live role allows, so a refusal can offer them instead. */

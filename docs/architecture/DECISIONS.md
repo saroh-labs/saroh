@@ -3184,7 +3184,7 @@ Also decided 9 Oct (#886): each admin console deploys only its own environment; 
     - **Where it lives (owner, 21 Nov):** at the desk Ask AI is a tab of the editors' right column, Edit · Ask AI, not a sheet over the page. The section toolbar's and the post format bar's Ask AI, the tab and ⌘J open it; with a section chosen it is about that section, otherwise the page or the post. The conversation is held by the editor layout, so switching tabs keeps it. The column drags from 320 to half the window, each tab's width remembered under its own key. The desk top bar and the post rail no longer carry Ask AI; the phone keeps its button and the full-screen sheet. Desk · Tablet · Phone and the zoom moved from More to the canvas bar (a reader may use them), and Redo sits beside Undo.
     - **Now and New (a narrow first cut of U42/U43):** one draft tool, `edit_section`, changes a section's heading, the line under it or its main button's words, through the MCP tool of the same name and the editor's own draft save (`section:write`; never a Reviewer, never live). The card names the section, shows Now and New with the changed words marked and what it is based on, then Apply and Not now; Apply says "Saved · goes live when you publish" and Undo puts the old words back. The open editor reads its draft again.
     - **Check this is the server's:** facts in the new words the business never gave (a price not in Services, an offer or percentage not in Discounts, a time not in its hours, "free", a phone number, a number with a claim such as "20 years", none of them on the page now) are marked on the card; Apply stays off until each is ticked, and Confirm refuses while any is unconfirmed. The person's own question doesn't count as giving a fact: they confirm it on the card.
-- Consequences: other section fields, pictures, adding, moving or removing sections, pages and settings stay out of Ask AI; a post can't be read by Ask AI (no post read tool). Editing a flagged fact on the card, rather than confirming it, is left for the full U43.
+- Consequences: other section fields, pictures, adding, moving or removing sections, pages and settings stay out of Ask AI; a post can't be read by Ask AI (no post read tool; amended by DEC-322). Editing a flagged fact on the card, rather than confirming it, is left for the full U43.
 
 ## DEC-239 A yearly offer price per plan; the launch coupon doesn't stack on it
 
@@ -3987,3 +3987,16 @@ yearly offer price
 - The site sign-in code keeps its rule: Saroh's fixed words while Saroh sends it, the business's own once its email service does.
 - Saroh's own emails (codes, invites, billing, notices) are drawn from the Branded emails boards EM1 to EM4: the mark sent inline, the code box, ink buttons, a details table where the board has one, and a footer saying why it came, Saroh · Help · Privacy, and "Saroh by Virashi Softwares LLP" with its registered office.
 - Not chosen: keeping most emails look-only until each kind was designed one by one.
+
+## DEC-322 Ask AI and the AI apps read a blog post and change its words, one part at a time
+
+**Status: Accepted — 2026-12-23** · owner ("yeah lets build", after Ask AI refused to edit a post's body) · amends DEC-236
+
+- Context: Ask AI could write a new post but not read or change one, so "make the intro shorter" ended in a refusal, with the post open beside it.
+- Decision:
+    - **Three more tools**, for Ask AI and the AI apps alike: `list_posts` and `get_post` read (`site:read`), `edit_post` changes the title, the short description or parts of the body (`section:write`). All need the Website module.
+    - **The body is read in parts**, cut from the stored HTML at its top-level elements. An edit names the parts it changes and every other part is written back byte for byte, so photos, cards, links and formatting can't be lost. A part's id comes from its own HTML, so an edit worked out from an old copy is refused instead of landing on the wrong part.
+    - **A part is reworded only when its text makes exactly that part again.** A photo, table, card, button, or coloured, aligned or nested text is locked: it can be taken off, not rewritten. Links already in the post can be kept; new ones can't be added. A very long part is locked too, and one change takes a limited amount of new text, so no post can hold up the API.
+    - **Same card as a section's words:** Now and New for each change, Check this for a price, offer, time, phone number or claim the post and the business don't give, then Apply, with Undo. Apply saves the draft and never publishes; a scheduled post goes live with its draft as it then is, and the card says so.
+    - **The open post editor takes the change in.** Words typed and not saved yet are kept over Ask AI's, and it says so; History has both.
+- Not chosen: sending the whole body back as Markdown (it would drop whatever Markdown can't say); a second new post holding the edited words; new links from Ask AI.

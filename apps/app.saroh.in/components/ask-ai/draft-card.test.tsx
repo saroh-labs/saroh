@@ -639,6 +639,54 @@ describe("a section's words (owner, 21 Nov)", () => {
     });
 });
 
+describe("a change to a blog post (DEC-322)", () => {
+    const POST: AskAiDraftCard = {
+        ...EDIT,
+        draftId: "d10",
+        tool: "edit_post",
+        kind: "blog_post",
+        targetId: "s1:po1",
+        targetName: "Eco packing",
+        fields: [
+            {
+                field: "body.1",
+                label: "Post",
+                old: "We pack in paper.",
+                new: "We pack in recycled paper.\n\nWe pack in paper.",
+            },
+        ],
+        note: "Applies to the post's draft.",
+        checks: [],
+        basedOn: "What you asked and this post's words now",
+    };
+
+    it("shows Now and New with Apply, not a new post's Save as draft, then Undo", async () => {
+        render(POST);
+        expect(text()).toContain("Change blog post");
+        expect(
+            Array.from(host.querySelectorAll("ins")).map((d) => d.textContent),
+        ).toContain("recycled");
+        // A new paragraph starts on its own line.
+        expect(host.querySelectorAll("[data-section-words] br").length).toBe(1);
+        expect(button("Save as draft")).toBeFalsy();
+        expect(button("Open in editor")).toBeFalsy();
+        actions.confirmDraft.mockResolvedValueOnce(
+            result(
+                { ...POST, status: "confirmed" },
+                { words: "Saved to the post's draft" },
+            ),
+        );
+        const heard = vi.fn();
+        window.addEventListener("saroh:site-draft-changed", heard);
+        act(() => button("Apply")?.click());
+        await settle();
+        window.removeEventListener("saroh:site-draft-changed", heard);
+        expect(text()).toContain("Saved to the post's draft · Eco packing");
+        expect(button("Undo")).toBeTruthy();
+        expect(heard).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("a photo placed (owner, 22 Nov)", () => {
     const PHOTO: AskAiDraftCard = {
         draftId: "d9",

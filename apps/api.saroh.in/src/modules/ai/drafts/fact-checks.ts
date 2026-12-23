@@ -177,10 +177,14 @@ export async function givenFacts(
     return { keys, from };
 }
 
+/** What the edited words are part of, as the card says it. */
+export type FactPlace = "section" | "post";
+
 /** The new words' facts the business never gave, by field: the card's Check this. */
 export function checksFor(
     fields: { field: string; new: unknown }[],
     given: Given,
+    place: FactPlace = "section",
 ): Fact[] {
     return fields.flatMap(({ field, new: value }) =>
         typeof value === "string"
@@ -188,6 +192,7 @@ export function checksFor(
                   .filter((f) => !given.keys.has(f.key))
                   .map((f) => ({
                       ...f,
+                      why: f.why.replace("this section", `this ${place}`),
                       field,
                       id: `${field}:${f.key}`.slice(0, 64),
                   }))
@@ -203,6 +208,7 @@ export function checksFor(
 export function basedOnFor(
     fields: { field: string; new: unknown }[],
     given: Given,
+    place: FactPlace = "section",
 ): string {
     const used = new Set<string>();
     for (const { new: value } of fields) {
@@ -212,7 +218,7 @@ export function basedOnFor(
             if (source) used.add(source);
         }
     }
-    const parts = ["What you asked", "this section's words now", ...used];
+    const parts = ["What you asked", `this ${place}'s words now`, ...used];
     return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 

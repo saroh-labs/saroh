@@ -2,11 +2,13 @@
 
 import type {
     PostCheckFlag,
+    PostDetail,
     PostRevision,
     PostRevisionRow,
 } from "@/lib/content/service";
 import {
     checkPostWriting,
+    getPost,
     getPostRevision,
     listPostRevisions,
 } from "@/lib/content/service";
@@ -24,6 +26,18 @@ export async function readPostRevisions(
         return { ok: true, rows: await listPostRevisions(siteId, postId) };
     } catch {
         return { ok: false };
+    }
+}
+
+/** The post as saved now, for its open editor; null when it can't be read. */
+export async function readPostNow(
+    siteId: string,
+    postId: string,
+): Promise<PostDetail | null> {
+    try {
+        return await getPost(siteId, postId);
+    } catch {
+        return null;
     }
 }
 

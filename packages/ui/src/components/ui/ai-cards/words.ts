@@ -105,6 +105,17 @@ function moves(card: AiDraftData): boolean {
     );
 }
 
+/**
+ * A change to words the business already has (a section's, a post's): drawn
+ * as Now and New with Check this, and applied to a draft.
+ */
+export function isWordsEdit(card: AiDraftData): boolean {
+    return (
+        card.kind === "section" ||
+        (card.kind === "blog_post" && card.action === "edit")
+    );
+}
+
 export interface DraftWords {
     noun: string;
     tag: string;
@@ -132,6 +143,21 @@ export function draftWords(card: AiDraftData): DraftWords {
             editor: null,
             handedOff: null,
             done: w.done,
+        };
+    }
+    // A change to a post (DEC-322): Now and New, Apply to its draft.
+    if (card.kind === "blog_post" && card.action === "edit") {
+        return {
+            noun,
+            tag: "Change blog post",
+            confirm: "Apply",
+            state:
+                card.status === "refused" ? "Not applied" : "Not applied yet",
+            cancelled: "Not applied",
+            open: "Open in the editor",
+            editor: null,
+            handedOff: null,
+            done: "Saved to the post's draft",
         };
     }
     // A blog post is only ever saved as a draft (owner, 14 Nov).
@@ -342,20 +368,56 @@ export function valueText(value: unknown, field?: string): string {
     return "";
 }
 
+const DIFF_CELLS = 1_000_000;
+
+/** One word of a change; `br` when it starts a new line. */
+export interface DiffWord {
+    word: string;
+    changed: boolean;
+    br?: true;
+}
+
+/** The words, and which of them start a new line. */
+function wordsOf(text: string) {
+    const words: string[] = [];
+    const starts = new Set<number>();
+    for (const line of text.split("\n")) {
+        const own = line.split(/\s+/).filter(Boolean);
+        if (own.length && words.length) starts.add(words.length);
+        words.push(...own);
+    }
+    return { words, starts };
+}
+
 /**
  * Now and New word by word (owner, 21 Nov): each side's words, marked
  * where they differ from the other side's. A plain longest common run of
- * words; a section's words are a few dozen at most.
+ * words; past {@link DIFF_CELLS} (a whole post rewritten) every word is
+ * marked, as comparing them all would hold up the page.
  */
 export function wordDiff(
     now: string,
     next: string,
-): {
-    now: { word: string; changed: boolean }[];
-    next: { word: string; changed: boolean }[];
-} {
-    const a = now.split(/\s+/).filter(Boolean);
-    const b = next.split(/\s+/).filter(Boolean);
+): { now: DiffWord[]; next: DiffWord[] } {
+    const { words: a, starts: startsA } = wordsOf(now);
+    const { words: b, starts: startsB } = wordsOf(next);
+    const marked = (
+        list: string[],
+        starts: Set<number>,
+        keep: Set<number>,
+    ): DiffWord[] =>
+        list.map((word, i) => ({
+            word,
+            changed: !keep.has(i),
+            ...(starts.has(i) ? { br: true as const } : {}),
+        }));
+    const keepA = new Set<number>();
+    const keepB = new Set<number>();
+    const result = () => ({
+        now: marked(a, startsA, keepA),
+        next: marked(b, startsB, keepB),
+    });
+    if (a.length * b.length > DIFF_CELLS) return result();
     const lcs = a.map(() => b.map(() => 0));
     for (let i = a.length - 1; i >= 0; i--) {
         for (let j = b.length - 1; j >= 0; j--) {
@@ -365,8 +427,6 @@ export function wordDiff(
                     : Math.max(lcs[i + 1]?.[j] ?? 0, lcs[i]?.[j + 1] ?? 0);
         }
     }
-    const keepA = new Set<number>();
-    const keepB = new Set<number>();
     for (let i = 0, j = 0; i < a.length && j < b.length;) {
         if (a[i] === b[j]) {
             keepA.add(i++);
@@ -374,10 +434,7 @@ export function wordDiff(
         } else if ((lcs[i + 1]?.[j] ?? 0) >= (lcs[i]?.[j + 1] ?? 0)) i++;
         else j++;
     }
-    return {
-        now: a.map((word, i) => ({ word, changed: !keepA.has(i) })),
-        next: b.map((word, j) => ({ word, changed: !keepB.has(j) })),
-    };
+    return result();
 }
 
 /** A product's letters when it has no cover: "Rye & Sourdough" is "RS". */
