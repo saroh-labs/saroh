@@ -438,7 +438,7 @@ export class SignInCodesService {
             const phone =
                 proved &&
                 (await usePhoneProof(site.organizationId, proved, now))
-                    ? proved
+                    ? proved.phoneE164
                     : null;
             return this.openSession(site, email, now, phone);
         });

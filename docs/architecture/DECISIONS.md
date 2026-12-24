@@ -4094,6 +4094,7 @@ yearly offer price
     - Phones already kept (migration `20270325091000_contact_phone_trusted`): trusted when an account on the contact proved that number; otherwise trusted only when nothing says a visitor typed it. Not trusted when the contact has a site account, when it was made by a form, a booking page, a storefront order or a sign-in, when a booking nobody on the team made carries the number, when an online order of a linked shop customer carries it, or when a form submission does. When in doubt, not trusted.
     - **Outside India a number without a country code is never read as Indian** when linking (a sign-in, and a shop customer at payment): "+91 98450 12345" no longer meets a bare "9845012345" in a Global business. India's businesses compare as before (`normalisePhone`, `bareIsIndianIn`).
     - The proof a phone code leaves for the email step (`phone-proof.ts`) works once (`PhoneVerification.proofUsedAt`).
+- **Tightened 24 Dec 2026 (the review's low findings).** A phone on a customer added from a website chat is never trusted, whoever sends it (the team can trust one by setting it on the customer), and the customers already added that way are untrusted again (migration `20270325091100_webchat_phone_untrusted`). A phone proof names the verification it was made from, so it can't spend a later one.
 
 ## DEC-320 Class packs are offered again
 

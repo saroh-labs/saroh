@@ -180,11 +180,9 @@ export class ConversationLinkService {
                 id = await newContactInTx(tx, org, {
                     name: newCustomer.name,
                     phone: newCustomer.phone ?? c.phone ?? undefined,
-                    // A number the team gave, or the WhatsApp chat's own;
-                    // one a website visitor typed is proven by nothing.
-                    trusted:
-                        newCustomer.phone !== undefined ||
-                        c.channel.kind !== "WEBCHAT",
+                    // Never from a website chat: the visitor typed it, and
+                    // the caller may send it back in another form.
+                    trusted: c.channel.kind !== "WEBCHAT",
                 });
             } else {
                 throw new BadRequestException("Choose a customer.");
