@@ -8117,3 +8117,15 @@ new split changed which those were.
 **Rule**: "read only" does not make a browser test independent. If it looks
 for a record the seed doesn't hold, it makes that record
 (`saroh-browser-tests` skill).
+
+## 2026-12-24: Remind all's database test failed when CI ran past midnight in India
+
+**Symptom**: `invoices/remind-all.db.spec.ts` failed now and then with
+"Reminded 3 days ago" where it expected 2, and passed on a rerun.
+**Cause**: the words count calendar days in the business's zone. The test
+wrote its reminder two days and one minute ago, so in the first minute after
+midnight in India that was three calendar days back.
+**Fix**: the extra minute is gone, and the spec waits out the last seconds
+before midnight there before each test.
+**Rule**: a test of words that count calendar days ("yesterday", "2 days
+ago") takes whole days off now, and never straddles the zone's midnight.
