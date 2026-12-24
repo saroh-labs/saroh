@@ -18,6 +18,7 @@ import {
     CheckInOwnerHandler,
     CheckInSummaryHandler,
     OWNER_EMAILS_A_DAY,
+    SUMMARY_LINES,
 } from "./check-in-notices";
 import { CheckInService } from "./check-in.service";
 import { scan, wayOf } from "./scan";
@@ -477,5 +478,78 @@ describe("the emails a check-in sends (Check-in settings)", () => {
         await new CheckInSummaryHandler().handle(job("check-in.summary", {}));
         expect(sent).toHaveBeenCalledTimes(1);
         expect(sent.mock.calls[0]?.[1].body).toMatch(/Wren at .*Xavi at /);
+    });
+
+    it("keeps last night's visits past the cap when today reaches it too", async () => {
+        await checkIn.updateSettings(owner, { ownerNotice: "EACH" });
+        // Queued last night after 8 pm, for this evening.
+        const lastNight = new Date(NOW.getTime() - 26 * 60 * 60_000);
+        await prisma.checkInSettings.update({
+            where: { organizationId: orgId },
+            data: { summaryThrough: lastNight },
+        });
+        await prisma.job.updateMany({
+            where: { organizationId: orgId, type: "check-in.summary" },
+            data: { status: "PENDING" },
+        });
+        await scan(await person("Yash", "CANCELLED"), { k: key }, NOW, true);
+        expect(
+            await prisma.checkInSettings.findUniqueOrThrow({
+                where: { organizationId: orgId },
+                select: { summaryThrough: true },
+            }),
+        ).toEqual({ summaryThrough: lastNight });
+    });
+
+    it("scans at the same moment can't go past the cap", async () => {
+        await checkIn.updateSettings(owner, { ownerNotice: "EACH" });
+        await prisma.job.deleteMany({ where: { organizationId: orgId } });
+        await prisma.job.createMany({
+            data: Array.from({ length: OWNER_EMAILS_A_DAY - 1 }, () => ({
+                organizationId: orgId,
+                type: CHECK_IN_OWNER_TYPE,
+                payload: { visitId: "capped" },
+                status: "DONE",
+            })),
+        });
+        const four = await Promise.all(
+            ["Abha", "Bela", "Chirag", "Dhruv"].map((name) =>
+                person(name, "CANCELLED"),
+            ),
+        );
+        await Promise.all(four.map((who) => scan(who, { k: key }, NOW, true)));
+        expect(await jobs(CHECK_IN_OWNER_TYPE)).toHaveLength(
+            OWNER_EMAILS_A_DAY,
+        );
+        expect(await jobs("check-in.summary")).toHaveLength(1);
+    });
+
+    it("names 50 visits in one evening email and counts the rest", async () => {
+        const sent = jest
+            .spyOn(email, "sendTeamAlertEmail")
+            .mockResolvedValue(undefined);
+        // The earlier tests' visits are told of already.
+        await prisma.visit.updateMany({
+            where: { organizationId: orgId },
+            data: { ownerToldAt: new Date() },
+        });
+        const since = new Date(Date.now() - 60_000);
+        await prisma.checkInSettings.update({
+            where: { organizationId: orgId },
+            data: { summaryThrough: since },
+        });
+        await prisma.visit.createMany({
+            data: Array.from({ length: SUMMARY_LINES + 2 }, () => ({
+                organizationId: orgId,
+                contactId: people.Neha,
+                at: new Date(since.getTime() + 1_000),
+                how: "QR",
+                flag: "ENDED_MEMBERSHIP",
+            })),
+        });
+        await new CheckInSummaryHandler().handle(job("check-in.summary", {}));
+        const body = sent.mock.calls[0]?.[1].body ?? "";
+        expect(body.match(/Neha at /g)).toHaveLength(SUMMARY_LINES);
+        expect(body).toContain(" and 2 more. Each visit");
     });
 });

@@ -46,6 +46,9 @@ export const SUMMARY_HOUR = 20;
 /** The most each-time emails the owner gets about one business in a day. */
 export const OWNER_EMAILS_A_DAY = 20;
 
+/** The most visits one evening email names; the rest are counted. */
+export const SUMMARY_LINES = 50;
+
 type Tx = Prisma.TransactionClient;
 
 export interface CheckInNoticeRules {
@@ -113,7 +116,10 @@ export async function queueCheckInNotices(
             visitId: id,
         });
     }
-    if (!flagged) return;
+    if (!flagged || rules.ownerNotice === "APP") return;
+    // One flagged scan at a time per business, so two at once can't both
+    // count under the cap or both queue an evening email.
+    await tx.$queryRaw`SELECT "organizationId" FROM "CheckInSettings" WHERE "organizationId" = ${organizationId} FOR UPDATE`;
     const dayStart = DateTime.fromJSDate(now, { zone })
         .startOf("day")
         .toJSDate();
@@ -136,9 +142,18 @@ export async function queueCheckInNotices(
             select: { id: true },
         });
     } else if (capped || rules.ownerNotice === "DAILY") {
-        if (capped) {
+        const waiting = await tx.job.findFirst({
+            where: {
+                organizationId,
+                type: CHECK_IN_SUMMARY_TYPE,
+                status: "PENDING",
+            },
+            select: { id: true },
+        });
+        if (capped && !waiting) {
             // The evening email lists from where the last one stopped: for
-            // a business that had none, from the start of today.
+            // a business that had none, from the start of today. Never moved
+            // while one waits: last night's visits past the cap are in it.
             await tx.checkInSettings.updateMany({
                 where: {
                     organizationId,
@@ -150,16 +165,6 @@ export async function queueCheckInNotices(
                 data: { summaryThrough: dayStart },
             });
         }
-        const waiting = await tx.job.findFirst({
-            where: {
-                organizationId,
-                type: CHECK_IN_SUMMARY_TYPE,
-                status: "PENDING",
-            },
-            select: { id: true },
-        });
-        // Two scans at once may both queue one: the second run finds
-        // nothing new past `summaryThrough` and sends nothing.
         if (!waiting) {
             await tx.job.create({
                 data: {
@@ -327,7 +332,7 @@ export class CheckInSummaryHandler {
         await sendToOwners(organizationId, {
             subject: `${n} check-in${n === 1 ? "" : "s"} with an ended membership today`,
             heading: "Today's check-ins with an ended membership",
-            body: `${lines.join(", ")}. Each visit is flagged on Today. Ask them to renew or pay at the desk.`,
+            body: `${lines.slice(0, SUMMARY_LINES).join(", ")}${n > SUMMARY_LINES ? ` and ${n - SUMMARY_LINES} more` : ""}. Each visit is flagged on Today. Ask them to renew or pay at the desk.`,
         });
     };
 }

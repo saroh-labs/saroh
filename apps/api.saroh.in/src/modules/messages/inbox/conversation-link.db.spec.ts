@@ -194,6 +194,40 @@ describe("Who is this?", () => {
         expect(plain.contactId).not.toBe(made.contactId);
     });
 
+    it("never trusts the number a website visitor typed, even sent back by the caller (DEC-319)", async () => {
+        const ctx = await business();
+        const site = await prisma.messageChannel.create({
+            data: {
+                organizationId: ctx.organizationId,
+                kind: "WEBCHAT",
+                name: "Website chat",
+            },
+        });
+        const trustOf = async (typed: string, given?: string) => {
+            const c = await prisma.conversation.create({
+                data: {
+                    organizationId: ctx.organizationId,
+                    channelId: site.id,
+                    externalUserId: `visitor_${next()}`,
+                    phone: typed,
+                },
+            });
+            const { contactId } = await as(ctx, () =>
+                service.link(ctx, c.id, {
+                    newCustomer: { name: "Asha", phone: given },
+                }),
+            );
+            const made = await prisma.contact.findUniqueOrThrow({
+                where: { id: contactId },
+            });
+            return made.phoneTrusted;
+        };
+        expect(await trustOf("+919800000001")).toBe(false);
+        expect(await trustOf("+919800000002", "98000 00002")).toBe(false);
+        // The same number, its country code added (outside India).
+        expect(await trustOf("(415) 555-0134", "+14155550134")).toBe(false);
+    });
+
     it("asks for exactly one of a customer or a new one, and the right powers", async () => {
         const ctx = await business();
         const c = await chat(ctx);

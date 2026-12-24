@@ -149,7 +149,7 @@ export class PhoneSignInService {
         relay: SiteRelay,
         dto: VerifyPhoneCodeDto,
         now: Date,
-    ): Promise<string> {
+    ): Promise<{ phoneE164: string; verificationId: string }> {
         const { organizationId } = site;
         const phoneE164 = indianPhoneE164(dto.phone);
         await this.codes.takeVerifyTry(site, relay, `phone:${phoneE164}`, now);
@@ -170,7 +170,7 @@ export class PhoneSignInService {
         });
         if (outcome === "wrong_code") throw wrongCode("invalid");
         if (outcome !== "verified") throw wrongCode("expired");
-        return phoneE164;
+        return { phoneE164, verificationId: live.id };
     }
 
     async requestCode(
@@ -197,7 +197,12 @@ export class PhoneSignInService {
         const ways = await this.ways.view(organizationId);
         await this.ways.assertOffered(organizationId, "WHATSAPP");
         const now = new Date();
-        const phoneE164 = await this.check(site, relay, dto, now);
+        const { phoneE164, verificationId } = await this.check(
+            site,
+            relay,
+            dto,
+            now,
+        );
 
         if (!ways.phoneOnlySignUp) {
             const held = await runInOrgContext(organizationId, () =>
@@ -212,7 +217,12 @@ export class PhoneSignInService {
             if (held === 0) {
                 return {
                     emailNeeded: true as const,
-                    phoneProof: phoneProofFor(organizationId, phoneE164, now),
+                    phoneProof: phoneProofFor(
+                        organizationId,
+                        phoneE164,
+                        verificationId,
+                        now,
+                    ),
                 };
             }
         }
@@ -253,7 +263,7 @@ export class PhoneSignInService {
         );
         await this.ways.assertOffered(organizationId, "WHATSAPP");
         const now = new Date();
-        const phoneE164 = await this.check(site, relay, dto, now);
+        const { phoneE164 } = await this.check(site, relay, dto, now);
         await runInOrgContext(organizationId, () =>
             prisma.$transaction((tx) =>
                 this.linking.addPhone(
