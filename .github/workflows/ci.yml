@@ -44,7 +44,7 @@ jobs:
   # unit tests, build, then the integration suite twice (plain and under RLS),
   # about 18 minutes end to end. They are independent, so they now run side by
   # side: static checks, unit tests and the build each in their own job, and
-  # the integration suite split into 2 jobs per mode, each against its own
+  # the integration suite split into 3 jobs per mode, each against its own
   # Postgres.
   # `ci` at the end waits for all of them and keeps the old check's name, so a
   # branch rule that requires "Lint, typecheck, test & build" still means
@@ -503,7 +503,7 @@ jobs:
   #           every service call made inside its RLS context
   #           (apps/api.saroh.in/test/rls-mode.ts).
   integration:
-    name: Integration (${{ matrix.mode }}, shard ${{ matrix.shard }}/2)
+    name: Integration (${{ matrix.mode }}, sixths ${{ matrix.sixths }})
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.api == 'true'
@@ -511,7 +511,8 @@ jobs:
       fail-fast: false
       matrix:
         mode: [plain, rls]
-        shard: [1, 2]
+        # The evenest pairs by the Dec 2026 timings: 10 to 11 minutes each.
+        sixths: ["1 3", "2 5", "4 6"]
     env:
       SKIP_ENV_VALIDATION: "1"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saroh_ci_dummy
@@ -585,17 +586,16 @@ jobs:
           -c "SELECT pg_sleep(1)"
           -c "SHOW fsync" -c "SHOW checkpoint_timeout"
 
-      # Two quarters of the suite, one after the other, rather than one half:
-      # a jest process that runs too many of these files can crash (1 with 4
-      # and 2 with 3, the evenest pairs by the Dec 2026 timings). The
+      # Two sixths of the suite, one after the other, rather than one third:
+      # a jest process that runs too many of these files can crash. The
       # checkpoint falls between them, while nothing is waiting on it. Both
-      # quarters run even when the first fails, so a red run reports it all.
+      # sixths run even when the first fails, so a red run reports it all.
       - name: Integration tests
         working-directory: apps/api.saroh.in
         run: |
           failed=0
-          for quarter in ${{ matrix.shard }} $(( 5 - ${{ matrix.shard }} )); do
-            pnpm exec jest -c jest.integration.config.js --shard="$quarter/4" || failed=1
+          for sixth in ${{ matrix.sixths }}; do
+            pnpm exec jest -c jest.integration.config.js --shard="$sixth/6" || failed=1
             docker exec ${{ job.services.postgres.id }} psql -U postgres -d saroh_test -c CHECKPOINT
           done
           exit "$failed"
@@ -723,8 +723,7 @@ jobs:
   #     reused, and a separate build job in front of the shards puts ~3 min of
   #     setup and build in series with ~5 min of tests;
   #   - more shards still: the account runs 20 jobs at once, and a run
-  #     already starts 17. Eight here is paid for by the integration suite
-  #     going from eight jobs to four.
+  #     already starts 19 (eight here, six for the integration suite).
   browser-e2e-shard:
     name: Browser E2E (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest

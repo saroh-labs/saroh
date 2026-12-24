@@ -96,9 +96,9 @@ seconds). Shared setup is `.github/actions/setup`.
 | Lint, typecheck and repo checks          | code changed                    | 2–3 min                  |
 | Unit tests                               | code changed                    | 2–2.5 min                |
 | Build (+ critical-only dependency audit) | code changed                    | 1.5 min warm, 4 min cold |
-| Integration (plain, rls) × 2 shards      | api or `packages/` changed      | about 14 min             |
+| Integration (plain, rls) × 3 jobs        | api or `packages/` changed      | about 13 min             |
 | Migration replay from empty              | `packages/database` changed     | 1 min                    |
-| Browser E2E × 8 shards                   | `apps/ packages/ e2e/ scripts/` | about 15 min (longest)   |
+| Browser E2E × 8 shards                   | `apps/ packages/ e2e/ scripts/` | 10–14 min (longest)      |
 | Permission states (production build)     | as E2E                          | 3 min                    |
 | Cloudflare runtime (accounts sign-in)    | lockfile, app deps or config    | about 2 min              |
 
@@ -204,12 +204,12 @@ seconds). Shared setup is `.github/actions/setup`.
   (`NEXT_PUBLIC_ROOT_DOMAIN=localhost`), so the Build job's output does not
   fit. A build job in front of the shards puts ~3 min in series with the
   tests.
-- **Current** (2026-12-24) — **Eight browser shards, four integration jobs.**
-  The account runs 20 jobs at once and a full run starts 17 together, so a
+- **Current** (2026-12-24) — **Eight browser shards, six integration jobs.**
+  The account runs 20 jobs at once and a full run starts 19 together, so a
   new shard has to take its place from another job, or overlapping runs
-  queue. Each integration job runs two quarters of the suite one after the
-  other, never one half: a jest process that runs too many of the database
-  specs can crash.
+  queue. Each integration job runs two sixths of the suite one after the
+  other, paired by their timings, never one third: a jest process that runs
+  too many of the database specs can crash.
 - **Adopted** — Check the cache before tuning jobs when CI slows down:
   `gh api repos/saroh-labs/saroh/actions/cache/usage`. Close to 10 GB means
   entries are being evicted.
