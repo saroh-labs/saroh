@@ -8102,3 +8102,18 @@ the folder and meets pnpm's `node_modules` links, which are folders.
 `node_modules`. To check a change to the API's build: `turbo prune
 @saroh/api --docker`, `pnpm install` in `out/full`, then
 `turbo run build --filter=@saroh/api` there.
+
+## 2026-12-24: More browser shards broke a test that leaned on its neighbours
+
+**Symptom**: on PR #1622, which split the browser suite eight ways instead of
+four, `home-money-ranked.spec.ts` failed twice: first Home had no Owed to you
+card, then on the retry the card had no Remind all.
+**Cause**: Home draws the card only once a business has billed someone, and
+Remind all only while a bill is overdue. The seed bills nobody at Northwind,
+so the test passed on whatever bills other tests in its shard had made, and a
+new split changed which those were.
+**Fix**: the test makes its own overdue bill (`ownOverdueBill`,
+`e2e/fixtures/own-data.ts`, shared with the Remind all spec).
+**Rule**: "read only" does not make a browser test independent. If it looks
+for a record the seed doesn't hold, it makes that record
+(`saroh-browser-tests` skill).
