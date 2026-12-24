@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { expectNothingHiddenSideways } from "../fixtures/hidden-sideways";
 import { phoneHome } from "../fixtures/home";
+import { ownOverdueBill } from "../fixtures/own-data";
 import { pressUntil } from "../fixtures/press";
 import { openNorthwindAs } from "../fixtures/roles";
 
@@ -16,8 +17,9 @@ import { openNorthwindAs } from "../fixtures/roles";
  * as one ranked list whose chips narrow it, whose advice folds under
  * "Show N more" (· not urgent, when only advice waits) and whose Call is only ever a tel: link.
  *
- * Read only: nothing is pressed that writes (Remind all is looked at,
- * never pressed), so no test here owns data or needs @serial.
+ * Nothing is pressed that writes (Remind all is looked at, never pressed),
+ * so nothing here needs @serial. The money cards' test makes the overdue
+ * bill it looks for: the e2e seed bills nobody at Northwind.
  */
 
 /** The layout Home draws at this width: both are in the page, one shows. */
@@ -67,6 +69,9 @@ test.describe("Home keeps what it had and adds the money cards (DEC-310)", () =>
     test("Money in this week, Owed to you and How you were paid", async ({
         page,
     }) => {
+        test.setTimeout(90_000);
+        await openNorthwindAs(page, "owner");
+        await ownOverdueBill(page.request, test.info());
         await openHome(page);
         const phone = phoneHome(page);
 
@@ -84,10 +89,8 @@ test.describe("Home keeps what it had and adds the money cards (DEC-310)", () =>
         await expect(
             owed.getByRole("heading", { name: "Owed to you" }),
         ).toBeVisible();
-        // The e2e seed bills nobody at Northwind: the bills here are other
-        // tests', so the card may honestly say there are none yet.
-        await expect(owed).toContainText(/\d+ bills?|All bills paid/);
-        if (!phone && !(await owed.getByText("All bills paid").count())) {
+        await expect(owed).toContainText(/\d+ bills?/);
+        if (!phone) {
             // Looked at, never pressed: it would remind real bills.
             await expect(
                 owed.getByRole("button", { name: "Remind all" }),

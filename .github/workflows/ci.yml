@@ -586,14 +586,15 @@ jobs:
           -c "SHOW fsync" -c "SHOW checkpoint_timeout"
 
       # Two quarters of the suite, one after the other, rather than one half:
-      # a jest process that runs too many of these files can crash. The
+      # a jest process that runs too many of these files can crash (1 with 4
+      # and 2 with 3, the evenest pairs by the Dec 2026 timings). The
       # checkpoint falls between them, while nothing is waiting on it. Both
       # quarters run even when the first fails, so a red run reports it all.
       - name: Integration tests
         working-directory: apps/api.saroh.in
         run: |
           failed=0
-          for quarter in ${{ matrix.shard }} $(( ${{ matrix.shard }} + 2 )); do
+          for quarter in ${{ matrix.shard }} $(( 5 - ${{ matrix.shard }} )); do
             pnpm exec jest -c jest.integration.config.js --shard="$quarter/4" || failed=1
             docker exec ${{ job.services.postgres.id }} psql -U postgres -d saroh_test -c CHECKPOINT
           done

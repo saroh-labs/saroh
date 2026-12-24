@@ -279,3 +279,38 @@ export async function issueOverdue(
         .toBe("OVERDUE");
     return { number: issued?.number ?? "" };
 }
+
+/**
+ * An overdue Northwind bill of the test's own (review #36): a contact with
+ * an email and a phone, a draft for them, issued and overdue a moment
+ * later. So Home has a bills group, and Owed to you its Remind all,
+ * whatever the stack was seeded with and whichever tests run beside it.
+ */
+export async function ownOverdueBill(
+    request: APIRequestContext,
+    testInfo: TestInfo,
+): Promise<string> {
+    const tag = `Overdue ${stamp(testInfo)}`;
+    const contact = await makeContact(request, {
+        firstName: "Rohan",
+        lastName: tag,
+        email: `${tag.replace(/\W+/g, "-").toLowerCase()}@example.com`,
+        phone: phone(),
+    });
+    const made = await northwind(request).post<{ id: string }>("/invoices", {
+        contactId: contact.id,
+        currency: "INR",
+        // A rate chosen (Exempt, 0%): a GST-registered Northwind refuses
+        // to issue a line with none (GST_RATE_MISSING); 0 adds no tax.
+        lines: [
+            {
+                description: "Shelving",
+                quantity: 1,
+                unitPrice: "1800",
+                gstRate: "0",
+            },
+        ],
+    });
+    await issueOverdue(request, made.id);
+    return made.id;
+}
