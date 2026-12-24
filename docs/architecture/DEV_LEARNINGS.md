@@ -32,6 +32,7 @@ passes one `--changed` to every package through one Turbo run, so the
 dependency has to live in the consumer's Vitest config.
 **Rule**: a package whose tests read another workspace package's built
 output names that package's `src` in its `forceRerunTriggers` (absolute).
+
 ## Post editor — an Ask AI change was written over by the next autosave
 
 **Symptom**: found 23 Dec 2026 while building `edit_post`. Ask AI placed a
@@ -3191,9 +3192,9 @@ contract cap: cleanup. The test-file alerts can't be reached by anyone.
 **Fix**: `trimTrailingSlashes` in `@saroh/site-blocks/url-path` (an index scan) replaces all seven
 `/\/+$/` uses; `plural` walks back for its last word; both have a timed test on hostile input. The
 tests escape whole strings for RegExp, use `replaceAll`, and strip tags until stable.
-**Rule**: CodeQL runs only on PRs to `main`, so the release PR is the first to see it. Read the
-code-scanning alerts on `refs/pull/<n>/merge` as soon as the release PR opens, and fix new ones in
-the same release.
+**Rule**: read the code-scanning alerts on `refs/pull/<n>/merge` as soon as a PR opens, and fix new
+ones in it. CodeQL now runs on PRs into `development` too: it failed #1621 (24 Dec 2026) on
+`text.match(/, then .+$/)`, which is `indexOf` and `slice`. `pnpm prepush` doesn't run it.
 **Category**: security · CodeQL · ReDoS
 
 ## Security — the three older CodeQL alerts on main (#16–#18)
@@ -8086,6 +8087,7 @@ only a trusted one and tells staff otherwise (DEC-319, amended 23 Dec).
 paths can set it and whether each one proves anything. A match on a field a
 visitor can type is a suggestion for staff, never a link.
 `docs/patterns/backend-auth-and-access.md`.
+
 ## 2026-12-22: The API's Docker build failed on a package's turbo inputs
 
 **Symptom**: after #1616 merged, "Build and deploy API" failed at

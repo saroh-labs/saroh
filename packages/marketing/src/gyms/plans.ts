@@ -67,7 +67,9 @@ export function gymPlanLines(
         };
         const site = cell("website");
         const bookings = cell("bookings");
-        const packs = bookings?.text.match(/, then .+$/)?.[0] ?? "";
+        const limit = bookings?.text ?? "";
+        const then = limit.indexOf(", then ");
+        const packs = then < 0 ? "" : limit.slice(then);
         const people = parseInt(cell("members")?.text ?? "", 10);
         const ask = cell("ask-ai");
         const free = catalog.plans.find((p) => p.id === id)?.pricePaise === 0;

@@ -40,6 +40,24 @@ const catalog = (payments: string | null = "Yes") =>
                 grow: "Your own domain",
                 pro: "Your own domain",
             }),
+            {
+                id: "bookings",
+                name: "bookings",
+                group: "one",
+                cells: {
+                    free: { inc: true, text: "7 a month", card: "7 bookings" },
+                    grow: {
+                        inc: true,
+                        text: "70 a month, then packs of 7",
+                        card: "Up to 70 bookings a month",
+                    },
+                    pro: {
+                        inc: true,
+                        text: "70 a month, then packs of 7",
+                        card: "Up to 70 bookings a month",
+                    },
+                },
+            },
             row("payments", { free: payments, grow: "Yes", pro: "Yes" }),
             row("subscriptions", { free: null, grow: "Yes", pro: "Yes" }),
             row("members", { free: "1 person", grow: "3 people", pro: "9" }),
@@ -53,11 +71,13 @@ describe("a gym's plan lines", () => {
     it("come from the catalogue, each plan saying only what it adds", () => {
         expect(gymPlanLines(catalog(), "free", words)).toEqual([
             "Site",
+            "7 bookings",
             "Payments",
             "Just you",
         ]);
         expect(gymPlanLines(catalog(), "grow", words)).toEqual([
             "Memberships",
+            "70 bookings a month, then packs of 7",
             "You and two coaches",
             "Domain",
         ]);
