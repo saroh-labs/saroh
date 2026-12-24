@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import type { LookId, RenderedPacks } from "@saroh/block-contract";
+import type { LookId, RenderedPacks, SiteLookId } from "@saroh/block-contract";
 
 import { BuyPackSheet } from "../account/buy-pack-sheet";
 import type { AccountPackOnSale } from "../account/packs-api";
@@ -10,8 +10,12 @@ import { DEFAULT_API_URL } from "../api-url";
 import { gstUnderWords } from "../lib/gst-price";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
+import { IronworksPacks } from "../looks/ironworks/prices";
+import { cx, LOOK_KITS } from "../looks/kit";
+import { KitScope } from "../looks/kit-scope";
+import { LOOK_PIECES } from "../looks/pieces";
 import type { PricesActions } from "../prices/api";
-import { PricesDone, useSignInFirst } from "../prices/flow";
+import { priceNotes, PricesDone, useSignInFirst } from "../prices/flow";
 import type { PublicPack } from "../prices/pack-words";
 import {
     packBrowsePrice,
@@ -26,11 +30,11 @@ import { SiteLink } from "../site-link";
 import { FeedFailed } from "./feed-failed";
 import { LAYOUT_SECTION, layoutButton, layoutH2 } from "./layout-kit";
 import {
-    PriceFrame,
-    PriceParts,
     priceButton,
     priceColumn,
+    PriceFrame,
     priceList,
+    PriceParts,
 } from "./prices-look";
 
 /**
@@ -132,18 +136,10 @@ type LoadState =
     | { kind: "off" }
     | { kind: "error" };
 
-export default function PacksSection({
-    content,
-    feed,
-    prices = null,
-    siteId,
-    apiUrl = DEFAULT_API_URL,
-    look,
-    plansOnPage = false,
-    bare = false,
-    rows = false,
-}: LookProps & {
-    content: RenderedPacks;
+/** How the packs are laid out, the same for the section and its cards. */
+interface PackCardOptions {
+    /** A gym look that lays the packs out itself (Ironworks, DEC-317). */
+    dress?: SiteLookId;
     /**
      * Classic, under the plans' columns (DEC-295): only the packs' rows,
      * no section or title of their own. Draws nothing while none is on sale.
@@ -160,19 +156,33 @@ export default function PacksSection({
      * used before a pack (as the booking page spends them). Absent: false.
      */
     plansOnPage?: boolean;
-    /** The packs, read by the page that serves the site. */
-    feed?: PacksFeed;
     /** Buy's actions, from the live site when the account area is on. */
     prices?: PricesActions | null;
-    /**
-     * The site, when the block reads its packs itself (the editor's canvas).
-     * Null: a live render that could not tell, so nothing is drawn.
-     * Undefined: no site at all; the block says what will show.
-     */
-    siteId?: string | null;
-    /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
-    apiUrl?: string;
-}) {
+    /** The site's look (DEC-172, U7); absent is Classic. */
+    look?: LookId;
+}
+
+export default function PacksSection({
+    content,
+    feed,
+    siteId,
+    apiUrl = DEFAULT_API_URL,
+    ...cards
+}: LookProps &
+    PackCardOptions & {
+        content: RenderedPacks;
+        /** The packs, read by the page that serves the site. */
+        feed?: PacksFeed;
+        /**
+         * The site, when the block reads its packs itself (the editor's canvas).
+         * Null: a live render that could not tell, so nothing is drawn.
+         * Undefined: no site at all; the block says what will show.
+         */
+        siteId?: string | null;
+        /** Base URL of the public API. See {@link DEFAULT_API_URL}. */
+        apiUrl?: string;
+    }) {
+    const { look, rows = false } = cards;
     const reads = feed === undefined && typeof siteId === "string";
     const [state, setState] = useState<LoadState>({ kind: "loading" });
 
@@ -213,15 +223,11 @@ export default function PacksSection({
     if (feed) {
         return (
             <PackCards
+                {...cards}
                 content={content}
                 title={title}
                 feed={feed}
-                prices={prices}
                 apiUrl={apiUrl}
-                look={look}
-                plansOnPage={plansOnPage}
-                bare={bare}
-                rows={rows}
             />
         );
     }
@@ -287,9 +293,10 @@ export default function PacksSection({
                 askHref: null,
             }}
             canvas
-            look={look}
-            plansOnPage={plansOnPage}
-            rows={rows}
+            {...cards}
+            // The canvas buys nothing and draws the whole section.
+            prices={null}
+            bare={false}
         />
     );
 }
@@ -362,30 +369,22 @@ function PackCards({
     content,
     title,
     feed,
-    prices = null,
     canvas = false,
     apiUrl,
+    prices = null,
     look,
+    dress,
     plansOnPage = false,
     bare = false,
     rows = false,
-}: {
+}: PackCardOptions & {
     content: RenderedPacks;
     title: string;
-    /** Rows under Classic's plans (`PacksSection`'s `rows`). */
-    rows?: boolean;
     feed: PacksFeed;
-    prices?: PricesActions | null;
     /** Where a checkout's return is posted (P1). */
     apiUrl?: string;
     /** Drawn in the editor: the button shows its words but goes nowhere. */
     canvas?: boolean;
-    /** The site's look (DEC-172, U7); absent is Classic. */
-    look?: LookId;
-    /** The page also lists plans on sale (U7). */
-    plansOnPage?: boolean;
-    /** Only the cards, for the plans' row (`PacksSection`'s `bare`). */
-    bare?: boolean;
 }) {
     // Not taking orders (#800): nothing to click that cannot work, not even
     // "Ask about this pack".
@@ -433,6 +432,59 @@ function PackCards({
             ) : null}
         </>
     ) : null;
+
+    // A look that draws its own sections (Ironworks, Ring; DEC-317): its
+    // board's strip of packs, the same Buy and sheets.
+    const kit = dress && LOOK_KITS[dress];
+    if (kit) {
+        const LookPacks = LOOK_PIECES[dress]?.Packs ?? IronworksPacks;
+        return (
+            <KitScope look={dress}>
+                <LookPacks
+                    title={plansOnPage ? PACKS_TITLE : title}
+                    line={plansOnPage ? kit.words.packsLine : null}
+                    packs={feed.packs}
+                    alone={!plansOnPage}
+                    price={(pack) =>
+                        buyWords ? packPayPrice(pack) : packBrowsePrice(pack)
+                    }
+                    action={(pack) => {
+                        const classes = cx(kit, "iw-btn iw-bo");
+                        const words =
+                            said(content.buttonLabel) ?? kit.words.packBuy;
+                        if (canvas)
+                            return <span className={classes}>{words}</span>;
+                        if (buys) {
+                            return (
+                                <button
+                                    type="button"
+                                    onClick={() => buy(pack)}
+                                    aria-label={`${words}: ${pack.name}`}
+                                    className={classes}
+                                >
+                                    {words}
+                                </button>
+                            );
+                        }
+                        return feed.askHref && !stopped ? (
+                            <SiteLink
+                                href={askAboutHref(
+                                    feed.askHref,
+                                    pack.name,
+                                    "pack",
+                                )}
+                                aria-label={`${label}: ${pack.name}`}
+                                className={classes}
+                            >
+                                {label}
+                            </SiteLink>
+                        ) : null;
+                    }}
+                    notes={priceNotes(done, prices, stopped, sheets)}
+                />
+            </KitScope>
+        );
+    }
 
     // Under Classic's plans (DEC-295, board FTS-Plans A): a row a pack, in
     // the plans' section, its name and line, the price large and an
@@ -597,17 +649,7 @@ function PackCards({
                 </li>
             );
         });
-        const notes = (
-            <>
-                {done && prices ? (
-                    <PricesDone
-                        message={done}
-                        accountHref={prices.accountHref}
-                    />
-                ) : null}
-                {stopped ? <NotTakingOrders /> : null}
-            </>
-        );
+        const notes = priceNotes(done, prices, stopped);
         if (bare) {
             return (
                 <>

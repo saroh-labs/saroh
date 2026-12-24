@@ -6,7 +6,7 @@ import { MoreHorizontal, Undo2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { ChipGroup } from "@saroh/ui/choice-group";
 
 import { lookName } from "./look-picker";
@@ -21,12 +21,12 @@ import { lookName } from "./look-picker";
 const SAVED_MS = 2000;
 
 /** "Reset to Classic?": the ask before Reset to <look>. */
-export function resetTitle(look: LookId | null | undefined): string {
+export function resetTitle(look: SiteLookId | null | undefined): string {
     return `Reset to ${lookName(look)}?`;
 }
 
 /** What Reset to <look> brings back, said beside it and in the ask. */
-export function resetBody(look: LookId | null | undefined): string {
+export function resetBody(look: SiteLookId | null | undefined): string {
     return `Brings back ${lookName(look)}’s own colours, fonts, buttons and shapes. Your pages and words stay. You can undo it.`;
 }
 
@@ -46,7 +46,7 @@ export function ResetStyle({
     /** Behind ⋯ in a phone's Brand sheet: "Reset to <look>…" first. */
     menu?: boolean;
     /** The look it resets to; Classic when absent. */
-    look?: LookId | null;
+    look?: SiteLookId | null;
     /** The full-width button under "Changes to the look". */
     wide?: boolean;
 }) {
@@ -232,7 +232,7 @@ export function BrandSheetActions({
     dirty: boolean;
     onReset: () => void;
     /** The look Reset goes back to; Classic when absent. */
-    look?: LookId | null;
+    look?: SiteLookId | null;
 }) {
     const savedNow = useSavedNow(saving, dirty);
     return (

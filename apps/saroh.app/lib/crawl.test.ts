@@ -135,6 +135,9 @@ describe("robotsTxt", () => {
         // also keep crawlers out of a page such as /quotes.
         expect(text).toContain("Disallow: /q/\n");
         expect(text).not.toContain("Disallow: /q\n");
+        // A reminder's booking link, the same way: never a merchant's /blog.
+        expect(text).toContain("Disallow: /b/\n");
+        expect(text).not.toContain("Disallow: /b\n");
         expect(text).toContain("Sitemap: https://rye.saroh.app/sitemap.xml");
     });
 });

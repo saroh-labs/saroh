@@ -121,6 +121,14 @@ export function refuseUnchangeable(row: Row, now: Date): void {
             details: { reason: "started" },
         });
     }
+    // Checked in early (or marked by the desk): it happened, so it can't be
+    // moved or freed up from the site.
+    if (row.outcome) {
+        throw new ConflictException({
+            message: "You're already checked in for this one.",
+            details: { reason: "started" },
+        });
+    }
     if (row.courseEnrollmentId) {
         throw new ConflictException({
             message:

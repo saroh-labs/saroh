@@ -37,6 +37,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     survivorFields,
@@ -76,6 +77,7 @@ const CONTACT_SELECT = {
     lastName: true,
     email: true,
     phone: true,
+    phoneTrusted: true,
     company: true,
     addressLine1: true,
     addressLine2: true,
@@ -317,6 +319,7 @@ export class MergeService {
                     firstName: null,
                     lastName: null,
                     phone: null,
+                    phoneTrusted: false,
                     company: null,
                     gstin: null,
                     addressLine1: null,
@@ -336,6 +339,10 @@ export class MergeService {
                 where: { id: survivor.id },
                 data: {
                     ...fields,
+                    phoneTrusted: keptPhoneTrust(fields.phone, [
+                        survivor,
+                        other,
+                    ]),
                     ...survivorVerification({
                         email: fields.email,
                         account: plan.seesCombined,
@@ -691,6 +698,21 @@ async function moveRelations(tx: Tx, pair: Pair): Promise<void> {
     await tx.message.updateMany(move);
     await tx.invoice.updateMany(move);
     await tx.packPurchase.updateMany(move);
+    await tx.visit.updateMany(move);
+    // A batch both are in keeps the survivor's place; the other's ends.
+    const theirs = await tx.batchEnrollment.findMany({
+        where: { contactId: to, status: { not: "ENDED" } },
+        select: { batchId: true },
+    });
+    await tx.batchEnrollment.updateMany({
+        where: {
+            contactId: from,
+            status: { not: "ENDED" },
+            batchId: { in: theirs.map((e) => e.batchId) },
+        },
+        data: { status: "ENDED", endedAt: new Date() },
+    });
+    await tx.batchEnrollment.updateMany(move);
     // Refused above while both are live on one plan or active in one course,
     // so the partial uniques hold.
     await tx.customerSubscription.updateMany(move);

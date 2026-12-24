@@ -53,6 +53,8 @@ export class CustomerAddService {
                         firstName: blank(dto.firstName),
                         lastName: blank(dto.lastName),
                         phone: blank(dto.phone),
+                        // Typed by the team: trusted (DEC-319).
+                        phoneTrusted: blank(dto.phone) !== null,
                         company: blank(dto.company),
                         source: ADDED_AS_CUSTOMER,
                     },

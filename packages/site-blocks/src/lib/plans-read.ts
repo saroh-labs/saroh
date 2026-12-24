@@ -23,6 +23,16 @@ export interface PublicPlan {
     /** The one plan more current members are on than any other. */
     mostChosen: boolean;
     /**
+     * What the business says the plan includes, a short line each, at most
+     * eight (DEC-318). Absent from an older API: read with `planFeatures`.
+     */
+    features?: string[];
+    /**
+     * The business's own "Most members pick this" (DEC-318), on at most one
+     * plan; `mostChosen` is the member count's. Absent from an older API.
+     */
+    highlighted?: boolean;
+    /**
      * The GST in or on the price, and the amount to pay each period; null
      * for none. Absent from an older API. Narrowed where it is read
      * (`gstOnPriceOf`): anything strange is none said.
@@ -42,6 +52,13 @@ export function isPublicPlan(value: unknown): value is PublicPlan {
         typeof v.interval === "string" &&
         typeof v.mostChosen === "boolean"
     );
+}
+
+/** A plan's feature lines, narrowed: strings only, none for an older API. */
+export function planFeatures(plan: Pick<PublicPlan, "features">): string[] {
+    return Array.isArray(plan.features)
+        ? plan.features.filter((f): f is string => typeof f === "string")
+        : [];
 }
 
 /** The plans in a read's body, narrowed rather than cast (#264); else null. */

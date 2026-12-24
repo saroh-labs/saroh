@@ -40,7 +40,8 @@ describe("fillContactPhoneInTx", () => {
                 organizationId: "org",
                 OR: [{ phone: null }, { phone: "" }],
             },
-            data: { phone: "9811122233" },
+            // Typed by the customer: never linked on (DEC-319).
+            data: { phone: "9811122233", phoneTrusted: false },
         });
     });
 

@@ -3,11 +3,10 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import {
-    lookOf,
+    fullLookOf,
     lookScope,
     PageSections,
     SiteChromeFrame,
-    SiteHeader,
     SiteTheme,
 } from "@saroh/site-blocks";
 
@@ -16,7 +15,11 @@ import { SITE_FACES } from "@/lib/site-fonts";
 import { templateRendersAllowed } from "@/lib/template-renders/guard";
 import { templateProfileOf } from "@/lib/template-renders/profile";
 import { rootDomain } from "@/lib/test-release";
-import { TemplateFooter, templateRender } from "@saroh/site-blocks/showcase";
+import {
+    TemplateFooter,
+    TemplateHeader,
+    templateRender,
+} from "@saroh/site-blocks/showcase";
 
 /**
  * A gallery template drawn for its sample business (industry templates U14):
@@ -50,6 +53,8 @@ export default async function TemplateRenderPage({
     searchParams: Promise<{
         look?: string | string[];
         profile?: string | string[];
+        /** `1`: the chrome as a signed-in member sees it. */
+        signed?: string | string[];
     }>;
 }) {
     const host = (await headers()).get("host");
@@ -70,13 +75,14 @@ export default async function TemplateRenderPage({
         decodeURIComponent(template),
         style === "_" ? undefined : decodeURIComponent(style),
         `/${(path ?? []).map(decodeURIComponent).join("/")}`,
-        lookOf(query.look),
+        fullLookOf(query.look),
         undefined,
         templateProfileOf(query.profile),
     );
     if (!render) notFound();
     // The look asked for, else a profile's own; Classic for the rest.
     const look = render.look ?? undefined;
+    const signedIn = query.signed === "1";
 
     return (
         <div
@@ -92,16 +98,19 @@ export default async function TemplateRenderPage({
             <SiteChromeFrame
                 account={false}
                 header={
-                    <SiteHeader
+                    <TemplateHeader
+                        render={render}
                         look={look}
-                        name={render.name}
-                        navigation={render.navigation}
-                        chrome={render.chrome}
-                        action={render.action}
-                        shopServes={render.shopServes}
+                        signedIn={signedIn}
                     />
                 }
-                footer={<TemplateFooter render={render} look={look} />}
+                footer={
+                    <TemplateFooter
+                        render={render}
+                        look={look}
+                        signedIn={signedIn}
+                    />
+                }
             >
                 <PageSections
                     sections={render.sections}
@@ -111,7 +120,13 @@ export default async function TemplateRenderPage({
                     plans={render.plans}
                     packs={render.packs}
                     productGrids={render.productGrids}
-                    fixtures={render.fixtures}
+                    // Signed in, the sample's member: what a membership
+                    // pays for, as the boards draw it.
+                    fixtures={
+                        signedIn && render.member
+                            ? { ...render.fixtures, member: render.member }
+                            : render.fixtures
+                    }
                     frontDoor={render.frontDoor}
                     reach={render.reach}
                     look={look}

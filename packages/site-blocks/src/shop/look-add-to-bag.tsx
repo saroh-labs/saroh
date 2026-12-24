@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { browsePriceWords } from "../lib/gst-price";
 import { formatAmount } from "../lib/money";
 import { cn } from "../lib/utils";
-import { LOOK_EASE, LOOK_RING } from "../look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "../look-ring";
 import { useProductSelection } from "../product/product-page";
 import { useQrSource, withQrSource } from "../qr-source";
 import { footTaken } from "../sticky-actions";

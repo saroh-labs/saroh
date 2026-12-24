@@ -543,6 +543,11 @@ module.exports = {
         "<rootDir>/src/modules/messaging/**/*.spec.ts",
         // Messages (DEC-306): a business's own WhatsApp.
         "<rootDir>/src/modules/messages/**/*.spec.ts",
+        // DEC-313 check-in: settings rules, the look, standing and the scan's
+        // window, DB-free; its writes are in check-in.db.spec.ts.
+        "<rootDir>/src/modules/check-in/**/*.spec.ts",
+        // DEC-315 batches: settings, dates and the job's rules, DB-free.
+        "<rootDir>/src/modules/batches/**/*.spec.ts",
         // Phone sign-in's options (DEC-196): mocked services, no database.
         "<rootDir>/src/modules/account-phone/**/*.spec.ts",
         // The AI layer (DEC-220): the provider adapter with the SDK's mock

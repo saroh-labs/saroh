@@ -1,15 +1,17 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { GymLookId, LookId } from "@saroh/block-contract";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import type { PublicToday } from "./blocks/on-today";
 import { useBookReturnFocus } from "./booking-flow/book-return";
 import { BarNextFree } from "./live/next-free";
 import type { DockTab } from "./look-chrome";
 import { lookHasBookBar } from "./look-chrome";
-import { LOOK_EASE, LOOK_RING } from "./look-header-parts";
+import { LOOK_EASE, LOOK_RING } from "./look-ring";
+import { LookBar, lookBarClass } from "./looks/bar";
 import { SiteDock } from "./site-dock";
 import type { SiteHeaderAction } from "./site-header-menu";
 import { useCurrentPath } from "./site-header-menu";
@@ -104,8 +106,19 @@ export function StickyActions({
     dock = [],
     basePath = "",
     live = null,
+    dress,
+    today,
+    now,
 }: {
     look: LookId;
+    /**
+     * The gym look the site is dressed in (DEC-317): its board's bar, the
+     * next class beside Book (`looks/bar.tsx`), in the look's own sheet.
+     */
+    dress?: GymLookId;
+    /** A render's day and moment, given; a live site reads its own. */
+    today?: PublicToday;
+    now?: Date;
     /** The site's main action, as the header has it; none draws no bar. */
     action: SiteHeaderAction | null;
     /**
@@ -203,7 +216,9 @@ export function StickyActions({
     // The bar carries the site's main action, whatever it is (Book, Order, Ask).
     const books =
         !inAccount &&
-        lookHasBookBar(look) &&
+        // A gym look's board draws the bar whatever its frame (Live's dock
+        // is not on it).
+        (dress !== undefined || lookHasBookBar(look)) &&
         action !== null &&
         kind === "page" &&
         chromeActionShows(path, action, basePath);
@@ -214,6 +229,7 @@ export function StickyActions({
     const dockRoom =
         !inAccount &&
         look === "live" &&
+        dress === undefined &&
         dock.length > 1 &&
         (kind === "page" || ownPath === "/shop" || ownPath === "/shop/");
     const dockOn = dockRoom && !taken;
@@ -236,14 +252,29 @@ export function StickyActions({
 
     return (
         <>
-            {room ? (
+            {/* A gym look's footer leaves the room itself, as its board. */}
+            {room && !dress ? (
                 <div
                     aria-hidden="true"
                     data-site-bar-room=""
                     className={`bg-site-footer-bg min-[700px]:hidden ${look === "live" ? "h-[calc(96px+env(safe-area-inset-bottom))]" : inAccount ? "h-[72px]" : "h-[calc(84px+env(safe-area-inset-bottom))]"}`}
                 />
             ) : null}
-            {bookBar && look !== "live" ? (
+            {bookBar && dress ? (
+                <div
+                    data-site-chrome-bar="book"
+                    data-site-rise=""
+                    className={`fixed inset-x-0 bottom-0 z-40 min-[700px]:hidden ${lookBarClass(dress)}`}
+                >
+                    <LookBar
+                        dress={dress}
+                        action={action}
+                        live={isBookAction(action, basePath) ? live : null}
+                        today={today}
+                        now={now}
+                    />
+                </div>
+            ) : bookBar && look !== "live" ? (
                 <div
                     data-site-chrome-bar="book"
                     data-site-rise=""

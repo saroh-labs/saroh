@@ -225,6 +225,14 @@ export const KEPT_RELATION_DECISIONS: Readonly<Record<string, KeptDecision>> = {
         at180Days: "kept",
         why: "Holds no personal values; its order and invoice point at it.",
     },
+    "BatchEnrollment.contactId": {
+        at180Days: "kept",
+        why: "A batch place holds no personal values: days and a start (DEC-315).",
+    },
+    "Visit.contactId": {
+        at180Days: "kept",
+        why: "A check-in holds no personal values: a time and how it was made (DEC-313).",
+    },
     "CourseEnrollment.contactId": {
         at180Days: "kept",
         why: "Holds no personal values; its order and invoice point at it.",

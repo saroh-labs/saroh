@@ -11,6 +11,7 @@ import type {
     MeetAccess,
     ReassignCalendarNote,
 } from "@/lib/google-calendar/types";
+import type { ServiceLevel } from "./class-level";
 
 /**
  * Bookable Services data access for app.saroh.in (S4-003). Org-scoped Service
@@ -54,6 +55,12 @@ export interface ServiceGst {
 
 /** A bookable Service (mirror of the api's Service row, JSON-serialized). */
 export interface Service extends SharedService {
+    /**
+     * A class's level and discipline, shown on the site's timetable
+     * (DEC-318); null: not said. Absent from an older API.
+     */
+    level?: ServiceLevel | null;
+    category?: string | null;
     organizationId: string;
     siteId: string | null;
     priceCents: number | null;
@@ -313,6 +320,9 @@ export interface CreateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** A class's level and discipline (DEC-318); null clears. */
+    level?: ServiceLevel | null;
+    category?: string | null;
     /** "I approve each booking" (DEC-307); refused with a deposit. */
     approveEachBooking?: boolean;
 }
@@ -342,6 +352,9 @@ export interface UpdateServiceInput {
     depositMode?: DepositMode;
     showOnBookingPage?: boolean;
     bookableByTeam?: boolean;
+    /** A class's level and discipline (DEC-318); null clears. */
+    level?: ServiceLevel | null;
+    category?: string | null;
     /** "I approve each booking" (DEC-307); refused with a deposit. */
     approveEachBooking?: boolean;
 }
@@ -541,6 +554,43 @@ export async function listAvailability(
 }
 
 /**
+ * The membership a class booked by hand can come out of (DEC-315), as the
+ * site offers it: `left` and `allowance` null for one that includes the
+ * class with no monthly limit. Null when there is none, or it couldn't be
+ * read: the flow then asks how they pay, as before.
+ */
+export interface DeskMembership {
+    id: string;
+    name: string;
+    left: number | null;
+    allowance: number | null;
+    /** The month's classes start again; for an unlimited one, it renews. */
+    resetsOn: string;
+}
+
+export async function readMembershipCredit(
+    serviceId: string,
+    contactId: string,
+    startAt: string,
+): Promise<DeskMembership | null> {
+    const base = await orgBase();
+    if (!base) return null;
+    const query = new URLSearchParams({ contactId, startAt });
+    try {
+        const res = await apiFetch(
+            `${base}/services/${serviceId}/membership-credit?${query.toString()}`,
+        );
+        if (!res.ok) return null;
+        const body = (await res.json()) as {
+            credit: (DeskMembership & { kind: string }) | null;
+        };
+        return body.credit?.kind === "MEMBERSHIP" ? body.credit : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * The bookings calendar over `[from, to)` in one read (U4): a diary per
  * person, Unassigned last, class starts as sessions with who is booked and
  * how each paid. Null when it could not be read — a failed read is never an
@@ -726,7 +776,9 @@ export type BookByHandInput = {
     /** Who does it (U3); absent, whoever is free. */
     staffId?: string;
     /** How it is paid (U3). Left out for a payment link (E4): unpaid until paid. */
-    paidWith?: "PAID" | "DESK";
+    paidWith?: "PAID" | "DESK" | "MEMBERSHIP";
+    /** With `paidWith: "MEMBERSHIP"`: the membership it comes out of (DEC-315). */
+    subscriptionId?: string;
     /**
      * How "Paid now" was paid at the desk (DEC-170), saved with the booking.
      * Only with `paidWith: "PAID"`; needs payment permission.

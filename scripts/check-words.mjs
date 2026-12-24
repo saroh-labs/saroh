@@ -115,6 +115,21 @@ const WAITLIST_PAGE = [
 const ALLOWED = [];
 const usedAllowance = new Set();
 
+/**
+ * QR check-in (DEC-313, owner 21 Dec 2026): a member checks in at the desk,
+ * and the desk checks someone in by hand. On its own screens "Check in" is
+ * the feature's word; marking a booking stays Came / Didn't come there and
+ * everywhere else.
+ */
+const CHECK_IN_SURFACE = [
+    "apps/app.saroh.in/components/bookings/check-in/",
+    "apps/app.saroh.in/lib/check-in/",
+    "apps/app.saroh.in/app/(shell)/bookings/check-in/",
+    "apps/app.saroh.in/app/(shell)/bookings/today/",
+    // The customer page's Check in (DEC-316, FD-VG9-1A-Header).
+    "apps/app.saroh.in/components/customers/detail/person-all.tsx",
+];
+
 function retiredIn(text, file) {
     if (MARKETING.some((root) => file.startsWith(root))) {
         if (WAITLIST_PAGE.some((w) => file.startsWith(w))) return [];
@@ -126,6 +141,12 @@ function retiredIn(text, file) {
     const out = [];
     for (const [re, word] of RETIRED) {
         if (!re.test(text)) continue;
+        if (
+            word === "Check in" &&
+            CHECK_IN_SURFACE.some((prefix) => file.startsWith(prefix))
+        ) {
+            continue;
+        }
         const allow = ALLOWED.find((a) => a.file === file && a.word === word);
         if (allow) {
             usedAllowance.add(allow);

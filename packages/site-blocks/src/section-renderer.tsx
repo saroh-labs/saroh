@@ -22,11 +22,13 @@ import type {
     RenderedVisitUs,
     RouteModuleStates,
     SectionTone,
+    SiteLookId,
 } from "@saroh/block-contract";
 import {
     COMPONENT_VALUES,
     componentDefaults,
     fieldStylesOf,
+    isGymLook,
     isSectionType,
     resolveVariant,
     sectionFrameOf,
@@ -34,6 +36,8 @@ import {
     sectionStylesOf,
 } from "@saroh/block-contract";
 
+import { DEFAULT_API_URL } from "./api-url";
+import type { BatchActions } from "./batches/model";
 import BookingSection from "./blocks/booking";
 import ContactSection from "./blocks/contact";
 import CtaSection from "./blocks/cta";
@@ -67,8 +71,15 @@ import type { CreditFor } from "./booking-flow/api";
 import { ownedKinds, sectionStyleRules } from "./component-theme";
 import { stylesMark } from "./element-theme";
 import { FieldStylesProvider } from "./field-styles";
+import { SampleMemberScope } from "./live/sample-member";
 import type { LookProps } from "./look-context";
 import { lookOf } from "./look-context";
+import { clubSection } from "./looks/club";
+import { flowSection } from "./looks/flow";
+import type { IronworksContext } from "./looks/ironworks";
+import { ironworksSection } from "./looks/ironworks";
+import { pulseSection } from "./looks/pulse";
+import { ringSection } from "./looks/ring";
 import type { ModulePageTopContent } from "./module-page-top";
 import { ModulePageTop } from "./module-page-top";
 import type { PricesActions } from "./prices/api";
@@ -111,13 +122,40 @@ export default function SectionRenderer(
     props: React.ComponentProps<typeof SectionBlock>,
 ) {
     const fieldStyles = fieldStylesOf(props.section.content);
-    const block = <SectionBlock {...props} />;
+    // A render's signed-in sample member, for the sections that say what
+    // a membership pays for (`live/sample-member.tsx`).
+    const member = props.fixtures?.member;
+    const block = member ? (
+        <SampleMemberScope member={member}>
+            <SectionBlock {...props} />
+        </SampleMemberScope>
+    ) : (
+        <SectionBlock {...props} />
+    );
     return fieldStyles ? (
         <FieldStylesProvider styles={fieldStyles}>{block}</FieldStylesProvider>
     ) : (
         block
     );
 }
+
+/** The gym looks that draw their own sections (`looks/`, DEC-317). */
+const OWN_SECTIONS: Partial<
+    Record<
+        SiteLookId,
+        (
+            type: string,
+            content: unknown,
+            ctx: IronworksContext,
+        ) => React.ReactNode | undefined
+    >
+> = {
+    ironworks: ironworksSection,
+    ring: ringSection,
+    flow: flowSection,
+    club: clubSection,
+    pulse: pulseSection,
+};
 
 function SectionBlock({
     section,
@@ -142,14 +180,30 @@ function SectionBlock({
     frontDoor = null,
     proof = null,
     credit,
+    batches,
     beside = null,
     town = null,
     askHref = null,
     routes = null,
     bagSite = null,
     packsHref = null,
+    heroGround = "page",
+    dress,
+    stripIds,
 }: LookProps & {
+    /**
+     * The gym look itself (DEC-317), where it draws sections of its own
+     * (`looks/ironworks`): Ironworks' board, not the house block dressed.
+     */
+    dress?: SiteLookId;
+    /** The page's classes, for an Ironworks opening hero's strip. */
+    stripIds?: readonly string[];
     section: Section;
+    /**
+     * Whose colours wash a full-bleed hero's photo: the page's ink, or the
+     * hero's own ground under a gym look (DEC-317, `hero-full-bleed.tsx`).
+     */
+    heroGround?: "page" | "hero";
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
     /**
@@ -181,6 +235,8 @@ function SectionBlock({
      * the Timetable's "1 pack class" (U7). Called only in the browser.
      */
     credit?: CreditFor;
+    /** A Timetable's batches on a live site: sign in and join (DEC-315). */
+    batches?: BatchActions | null;
     /**
      * Under a look, for the page's first hero: its way in beside its
      * button (the booking page or the shop) and the page's proof line
@@ -283,6 +339,29 @@ function SectionBlock({
     // so it draws exactly as before.
     const site: LookProps = { look: lookOf(look), isOwnerPreview };
     const content = withLookVariant(section, site.look);
+    // A gym look's own sections (`looks/<look>`, DEC-317); undefined from
+    // one: the house block below draws the section.
+    const ownSection = dress ? OWN_SECTIONS[dress] : undefined;
+    if (ownSection) {
+        const own = ownSection(section.type, content, {
+            apiUrl: apiUrl ?? DEFAULT_API_URL,
+            siteId,
+            bookHref,
+            askHref,
+            reach,
+            siteName,
+            first,
+            heroLevel,
+            now,
+            services: fixtures?.services,
+            today: fixtures?.today,
+            timetable: fixtures?.timetable,
+            visit: fixtures?.visit,
+            credit,
+            stripIds,
+        });
+        if (own !== undefined) return own;
+    }
     switch (section.type) {
         case "hero":
             return (
@@ -304,6 +383,7 @@ function SectionBlock({
                     town={town}
                     routes={routes}
                     bagSite={bagSite}
+                    ground={heroGround}
                 />
             );
         case "richText":
@@ -413,6 +493,7 @@ function SectionBlock({
             return (
                 <PlansSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedPlans}
                     feed={plans}
                     packs={packs}
@@ -426,6 +507,7 @@ function SectionBlock({
             return (
                 <PacksSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedPacks}
                     plansOnPage={(plans?.plans.length ?? 0) > 0}
                     feed={packs}
@@ -455,6 +537,7 @@ function SectionBlock({
             return (
                 <TimetableSection
                     {...site}
+                    dress={dress}
                     content={content as RenderedTimetable}
                     apiUrl={apiUrl}
                     siteId={siteId}
@@ -462,6 +545,9 @@ function SectionBlock({
                     timetable={fixtures?.timetable}
                     credit={site.look ? credit : undefined}
                     packsHref={packsHref}
+                    batches={fixtures?.batches}
+                    batchActions={batches}
+                    reach={reach}
                 />
             );
         case "hours":
@@ -654,12 +740,18 @@ export function PageSections({
     isOwnerPreview = false,
     frontDoor = null,
     credit,
+    batches,
     town = null,
     askHref = null,
     routes = null,
     bagSite = null,
     packsHref = null,
-}: LookProps & {
+}: Omit<LookProps, "look"> & {
+    /**
+     * The site's look as published, a gym look included (DEC-317): its
+     * blocks are drawn in its frame (`lookOf`).
+     */
+    look?: SiteLookId;
     sections: Section[];
     /** The site whose bag a hero Shelf's Add fills, where it takes orders. */
     bagSite?: string | null;
@@ -673,6 +765,8 @@ export function PageSections({
     askHref?: string | null;
     /** The signed-in customer's class credit, for a look's Timetable (U7). */
     credit?: CreditFor;
+    /** A Timetable's batches on a live site (DEC-315). */
+    batches?: BatchActions | null;
     /**
      * Under a look: the way in the page's first hero offers beside its
      * button (U6), worked out by the live site from what it serves now
@@ -741,6 +835,14 @@ export function PageSections({
     // Under a look, the page's first hero carries its way in and one proof
     // line from the page's own testimonials (U6). Classic gets neither.
     const lookId = lookOf(look);
+    // Ironworks' opening strip names the classes the page lists.
+    const stripIds =
+        look && ["ironworks", "ring", "flow", "pulse"].includes(look)
+            ? (
+                  sections.find((s) => s.type === "servicesList")?.content as
+                      { serviceIds?: string[] } | undefined
+              )?.serviceIds
+            : undefined;
     const proof = lookId ? pageProof(sections) : null;
     const opener = lookId
         ? sections.findIndex(
@@ -821,9 +923,13 @@ export function PageSections({
                         first={i === 0}
                         heroLevel={levels[i]}
                         siteName={siteName}
-                        look={look}
+                        look={lookId}
+                        heroGround={isGymLook(look) ? "hero" : "page"}
+                        dress={isGymLook(look) ? look : undefined}
+                        stripIds={i === 0 ? stripIds : undefined}
                         isOwnerPreview={isOwnerPreview}
                         credit={credit}
+                        batches={batches}
                         town={town}
                         askHref={askHref}
                         routes={routes}
@@ -860,7 +966,7 @@ export function PageSections({
                         data-site-own={styles ? ownedKinds(styles) : undefined}
                         data-site-band={own.band}
                         data-site-first-hero={
-                            !top && i === 0 && opensOverPhoto(section, look)
+                            !top && i === 0 && opensOverPhoto(section, lookId)
                                 ? "fullBleed"
                                 : undefined
                         }

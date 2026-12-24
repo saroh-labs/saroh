@@ -3,9 +3,11 @@ jest.mock("../../env", () => ({
     env: { API_PUBLIC_URL: "https://api.example.com/" },
 }));
 
+import { checkInNotice } from "../site-accounts/notices/check-in";
 import {
     emailStopSecret,
     emailStopSecrets,
+    isStopKind,
     readStopToken,
     stopHeaders,
     stopKindOf,
@@ -107,6 +109,22 @@ describe("which emails can be stopped", () => {
             "RENEWAL_INVOICE",
         );
         expect(stopKindOf("INVOICE_REMINDER")).toBeNull();
+    });
+
+    it("the email after a check-in, by the member's own stop (DEC-321)", () => {
+        // It has no switch among the business's notices, so nothing is
+        // said of it until its notice names the stop.
+        expect(stopKindOf("CHECK_IN")).toBeNull();
+        expect(stopKindOf("CHECK_IN", "CHECK_IN")).toBe("CHECK_IN");
+        expect(checkInNotice.stopKind).toBe("CHECK_IN");
+        // Its link reads back, and is never another kind's.
+        const token = stopToken(SECRET, { ...parts, kind: "CHECK_IN" });
+        expect(readStopToken(SECRET, token)).toEqual({
+            ...parts,
+            kind: "CHECK_IN",
+        });
+        expect(isStopKind("CHECK_IN")).toBe(true);
+        expect(isStopKind("BOOKING_CONFIRMED")).toBe(false);
     });
 });
 

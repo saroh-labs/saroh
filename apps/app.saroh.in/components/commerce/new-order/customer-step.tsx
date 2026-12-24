@@ -34,7 +34,7 @@ export function CustomerStep({
 }) {
     if (!pick) {
         return (
-            <StepCard title="Customer">
+            <StepCard title="Who is it for?">
                 <CustomerPicker
                     value={null}
                     onPick={onPick}
@@ -47,7 +47,7 @@ export function CustomerStep({
     }
     const meta = pickMeta(pick);
     return (
-        <StepCard title="Customer">
+        <StepCard title="Who is it for?">
             <div className="flex items-center gap-2.5">
                 <div className="min-w-0 flex-1">
                     <div className="text-[14px] font-semibold">

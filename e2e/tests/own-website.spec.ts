@@ -79,7 +79,10 @@ test("the owner turns Use my own website on and off, and the site follows", asyn
 
     // Off again: served again, and the status no longer says it isn't.
     // On phone the "on" toast and the fixed bottom nav sit over the row, so
-    // wait the toast out and open the sheet from the keyboard.
+    // wait the toast out and open the sheet from the keyboard. The tap on
+    // Turn on leaves the pointer where the toast lands, and a toast under
+    // the pointer holds still, so the pointer moves off first.
+    await page.mouse.move(0, 0);
     await expect(page.getByText("This site is off.")).toBeHidden({
         timeout: 15_000,
     });

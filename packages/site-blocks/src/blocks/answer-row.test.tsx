@@ -122,6 +122,18 @@ describe("Stamp", () => {
         );
         expect(townOf("12 Qila Road\nRohtak 124001")).toBe("Rohtak");
         expect(townOf("Rohtak")).toBeNull();
+        // A state, the country or a full stop after the town is not it.
+        expect(townOf("Plot 18, Sector 44\nGurugram, Haryana 122003")).toBe(
+            "Gurugram",
+        );
+        expect(townOf("Road No. 36, Jubilee Hills, Hyderabad 500033.")).toBe(
+            "Hyderabad",
+        );
+        expect(townOf("MG Road, Kochi, Kerala, India")).toBe("Kochi");
+        // A city that is its own territory stays.
+        expect(townOf("Hauz Khas, Delhi 110016")).toBe("Delhi");
+        // Two parts: the last is all there is to go on.
+        expect(townOf("Panaji, Goa")).toBe("Goa");
         expect(ringWords("Rye", "MUMBAI").length).toBeGreaterThanOrEqual(36);
         expect(townOf("Shop 4, Sector 12 - 124 001 ")).toBe("Sector");
         expect(townOf("Shop 4, Rohtak - -")).toBe("Rohtak - -");

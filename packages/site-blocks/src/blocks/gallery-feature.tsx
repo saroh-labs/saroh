@@ -1,5 +1,6 @@
 import type { LookId, RenderedGallery } from "@saroh/block-contract";
 
+import { Emphasised } from "../lib/emphasis";
 import { siteImage } from "../lib/site-image";
 import { cn } from "../lib/utils";
 import { layoutH2, said } from "./layout-kit";
@@ -35,7 +36,7 @@ export function GalleryHeading({
         <div className={cn("mb-8 grid max-w-[60ch] gap-3", className)}>
             {title ? (
                 <h2 data-site-title="" className={layoutH2(look)}>
-                    {title}
+                    <Emphasised text={title} />
                 </h2>
             ) : null}
             {intro ? (

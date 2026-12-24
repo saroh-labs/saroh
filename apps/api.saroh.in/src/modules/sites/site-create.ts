@@ -8,7 +8,7 @@ import {
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 import type {
-    LookId,
+    SiteLookId,
     TemplateContext,
     TemplateManifest,
     TemplateModulePageKind,
@@ -53,7 +53,7 @@ import type { SiteStyle } from "./site-style";
 import { defaultSiteStyle, parseSiteStyle } from "./site-style";
 import {
     buildTemplateContext,
-    KIND_TEMPLATE,
+    newSiteTemplateId,
     withEnquiryForms,
 } from "./site-template";
 import type { SiteTemplateRecord } from "./site-template-record";
@@ -99,7 +99,7 @@ export interface SitePlan {
      * The look the site starts in (DEC-172): its template's industry look
      * while `SITE_LOOKS` is on for the business. Absent: Classic.
      */
-    look?: LookId;
+    look?: SiteLookId;
     /**
      * The footer the site starts with: the template's line and layout
      * (`TemplateManifest.footer`), as plain text. Absent when the template
@@ -294,7 +294,10 @@ export async function planSiteFromTemplate(
     // The kind picks a default only; an explicit choice always wins.
     const templateId =
         dto.templateId ??
-        KIND_TEMPLATE[await organizationKind(prisma, ctx.organizationId)];
+        (await newSiteTemplateId(
+            ctx.organizationId,
+            await organizationKind(prisma, ctx.organizationId),
+        ));
     const template = getTemplate(templateId, dto.templateVersion);
     if (!template) {
         throw new NotFoundException(

@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import type { LookId, SiteAccountStyle } from "@saroh/block-contract";
 import { accountOf } from "@saroh/block-contract";
-import type { SignInOptions } from "@saroh/site-blocks";
 import {
     AccountCard,
     AccountLayoutFrame,
@@ -20,7 +19,7 @@ import { getAccountSite } from "@/lib/account-site";
 import { accountMetadata } from "@/lib/account-title";
 import { getBookingPage } from "@/lib/booking-page";
 import { getSiteForPage } from "@/lib/publication";
-import { getSignInOptions } from "@/lib/sign-in";
+import { signInOptionsFor } from "@/lib/sign-in";
 
 import { signOut } from "./actions";
 import { SIGN_IN_API } from "./sign-in-api";
@@ -205,16 +204,6 @@ async function LookAccount({
 /** What signing in is for, in this business's words. */
 function signInLead(businessName: string): string {
     return `Sign in to see your bookings, orders, messages and receipts with ${businessName}.`;
-}
-
-async function signInOptionsFor(businessName: string): Promise<SignInOptions> {
-    return (
-        (await getSignInOptions().catch(() => null)) ?? {
-            businessName,
-            phone: null,
-            challenge: { required: false, siteKey: null },
-        }
-    );
 }
 
 /**

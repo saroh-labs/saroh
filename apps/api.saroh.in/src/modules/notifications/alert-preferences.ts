@@ -229,6 +229,9 @@ export const ALERT_NOTIFICATION_TYPES: Record<AlertEvent, readonly string[]> = {
 export const NOTICE_TYPE_READS: Readonly<Record<string, readonly OrgAction[]>> =
     {
         "hours.rule-request": ["service:write"],
+        // A sign-in that matched several customers (DEC-319): whoever
+        // may merge them.
+        "customer.same-person": ["customer:merge"],
     };
 
 /** Which row an inbox notice type belongs to, or null (reviews). */

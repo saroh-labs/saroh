@@ -39,8 +39,12 @@ const MUTED = "#6C675A";
 const SAROH_PAGE = "#F4F1EB";
 const SAROH_LINE = "#DAD7CD";
 const SAROH_BODY = "#4D4942";
-/** A fill-in the send job replaces (`{{secret_link}}`), kept as it is. */
-const SLOT = /^\{\{[a-z_]{1,40}\}\}$/;
+/**
+ * A fill-in the send job replaces (`{{secret_link}}`), kept as it is, with
+ * at most one query after it (`{{secret_link}}?do=move`: one signed link,
+ * one button per page it opens, DEC-314).
+ */
+const SLOT = /^\{\{[a-z_]{1,40}\}\}(\?[a-z]{1,20}=[a-z]{1,20})?$/;
 
 export function escapeHtml(s: string): string {
     return s

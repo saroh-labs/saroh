@@ -1,5 +1,5 @@
 import { Segmented } from "@saroh/ui/segmented";
-import { CalendarDays, List } from "lucide-react";
+import { CalendarDays, List, UserCheck } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { CalendarLayout } from "@/lib/services/calendar-href";
@@ -66,7 +66,7 @@ export function BookingsModeSwitch({
     calendarTo,
     className,
 }: {
-    current: "calendar" | "list";
+    current: "today" | "calendar" | "list";
     /** The calendar's own address, keeping its day and person. */
     calendarTo?: string;
     className?: string;
@@ -79,13 +79,21 @@ export function BookingsModeSwitch({
             className={`max-[759px]:w-full ${className ?? ""}`}
             value={current}
             options={[
+                // Today at the desk (DEC-313): who is in, and check-in by hand.
+                {
+                    value: "today",
+                    href: "/bookings/today",
+                    label: "Today",
+                    icon: <UserCheck />,
+                    className: phone,
+                },
                 {
                     value: "calendar",
                     // From List the Calendar always opens the calendar, not
                     // "Where I left it" (which may be List).
                     href:
                         calendarTo ??
-                        (current === "list"
+                        (current !== "calendar"
                             ? "/bookings?calendar=1"
                             : "/bookings"),
                     label: "Calendar",

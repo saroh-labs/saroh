@@ -6,6 +6,7 @@ import {
     defaultSurvivor,
     fieldOptions,
     keptAddresses,
+    keptPhoneTrust,
     mergeRefusals,
     moveCounts,
     offeredEmail,
@@ -497,5 +498,29 @@ describe("moveCounts", () => {
             { key: "orders", count: 2, label: "2 orders" },
             { key: "notes", count: 1, label: "1 note" },
         ]);
+    });
+});
+
+describe("the kept phone's trust (DEC-319)", () => {
+    const side = (phone: string | null, phoneTrusted: boolean) => ({
+        phone,
+        phoneTrusted,
+    });
+    it("is the trust of the side that had it", () => {
+        const sides = [
+            side("+91 98450 12345", true),
+            side("98450 99999", false),
+        ];
+        expect(keptPhoneTrust("+91 98450 12345", sides)).toBe(true);
+        expect(keptPhoneTrust("98450 99999", sides)).toBe(false);
+    });
+    it("is the stricter when both had the number, and never for none", () => {
+        expect(
+            keptPhoneTrust("9845012345", [
+                side("+91 98450 12345", true),
+                side("98450 12345", false),
+            ]),
+        ).toBe(false);
+        expect(keptPhoneTrust(null, [side(null, true)])).toBe(false);
     });
 });

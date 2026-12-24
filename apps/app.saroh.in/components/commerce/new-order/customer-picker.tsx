@@ -308,7 +308,7 @@ export function CustomerPicker({
                               ]
                             : []),
                         ...(allowWalkIn && value?.kind !== "walk-in"
-                            ? [{ value: WALK_IN, label: "Walk-in" }]
+                            ? [{ value: WALK_IN, label: "No one, walk-in" }]
                             : []),
                     ]}
                     itemClassName={(on, c) =>

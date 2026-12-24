@@ -65,6 +65,7 @@ export const ASK_AI_TOOLS = [
     ...ASK_AI_DRAFT_TOOLS,
     "get_class_fill",
     "list_waitlist",
+    "list_batches",
     "list_class_packs",
     "get_site",
     "get_page",
@@ -319,6 +320,11 @@ const STATUS_WORDS: Record<AskAiTool, StatusWords> = {
         "Reading the waitlist…",
         "Waitlist dekh rahe hain…",
         "वेटलिस्ट देख रहे हैं…",
+    ),
+    list_batches: words(
+        "Reading your batches…",
+        "Batches dekh rahe hain…",
+        "बैच देख रहे हैं…",
     ),
     list_class_packs: words(
         "Reading your class packs…",

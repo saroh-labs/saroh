@@ -1,15 +1,13 @@
 import type { LookId, RenderedPerson } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 
-import { withElement } from "../element-theme";
-import { siteImage } from "../lib/site-image";
+import { Emphasised } from "../lib/emphasis";
 import { cn } from "../lib/utils";
 import type { LookProps } from "../look-context";
 import { LookIcon } from "../look-icons";
-import { CtaButton } from "./cta";
 import { LAYOUT_SECTION, layoutH2 } from "./layout-kit";
-import { FrontCta } from "./look-front";
-import { InitialsArch } from "./no-photo";
+import { Face, PersonCta } from "./person-face";
+import { PersonRoster } from "./person-roster";
 import { PersonStatement, personMembers } from "./person-statement";
 
 /**
@@ -64,80 +62,6 @@ export function credentialsOf(
 
 /** The label the qualifications go under when a look shows one. */
 export const PERSON_CREDENTIALS_LABEL = "Qualifications";
-
-type PersonImage = RenderedPerson["image"];
-
-/** A person's own photo, filling the box its caller shapes. */
-function PersonPhoto({
-    image,
-    src,
-    sizes,
-    className,
-}: {
-    image: PersonImage;
-    src: string;
-    sizes: string;
-    className: string;
-}) {
-    return (
-        // A merchant's own photo, a plain <img> as every block's.
-        <img
-            src={src}
-            alt={image?.alt ?? ""}
-            width={image?.width}
-            height={image?.height}
-            {...withElement(
-                "image",
-                image,
-                siteImage("below", {
-                    src,
-                    width: image?.width,
-                    placeholder: image?.placeholder,
-                    widths: image?.widths,
-                    sizes,
-                }),
-            )}
-            className={cn("bg-site-surface w-full object-cover", className)}
-        />
-    );
-}
-
-/** The person's photo, or their initials in the arch, in one shape. */
-function Face({
-    name,
-    image,
-    sizes,
-    shape,
-    type,
-    arched = false,
-}: {
-    name: string;
-    image: PersonImage;
-    sizes: string;
-    /** The box both draw in (`aspect-[4/5]`). */
-    shape: string;
-    /** The initials' size. */
-    type: string;
-    /** The photo takes the arch's round top too (the team's tiles). */
-    arched?: boolean;
-}) {
-    const src = said(image?.src);
-    return src ? (
-        <PersonPhoto
-            image={image}
-            src={src}
-            sizes={sizes}
-            className={cn(
-                shape,
-                arched
-                    ? "rounded-b-sm rounded-t-full"
-                    : "rounded-[var(--site-radius-photo,var(--site-radius))]",
-            )}
-        />
-    ) : (
-        <InitialsArch name={name} className={cn(shape, type)} />
-    );
-}
 
 /** The qualifications as a ticked list under their label (board A, B). */
 function Credentials({
@@ -198,6 +122,9 @@ export default function PersonSection({
     const name = said(content.name);
     if (!name) return null;
     const look = resolveVariant("person", content);
+    if (look === "roster") {
+        return <PersonRoster content={content} siteLook={siteLook} />;
+    }
     if (look === "team") {
         return <TeamGrid content={content} siteLook={siteLook} />;
     }
@@ -246,22 +173,6 @@ export default function PersonSection({
                 </div>
             </div>
         </section>
-    );
-}
-
-/** The person's button: the look's under a look, Classic's otherwise. */
-function PersonCta({
-    content,
-    siteLook,
-}: {
-    content: RenderedPerson;
-    siteLook?: LookId;
-}) {
-    if (!content.cta) return null;
-    return siteLook ? (
-        <FrontCta content={content.cta} look={siteLook} />
-    ) : (
-        <CtaButton content={content.cta} />
     );
 }
 
@@ -342,7 +253,7 @@ function TeamGrid({
         <section className={cn("text-site-fg", LAYOUT_SECTION)}>
             {title ? (
                 <Title data-site-title="" className={layoutH2(siteLook)}>
-                    {title}
+                    <Emphasised text={title} />
                 </Title>
             ) : null}
             <ul

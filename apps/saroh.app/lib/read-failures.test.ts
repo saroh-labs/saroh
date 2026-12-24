@@ -260,9 +260,9 @@ describe("a new reader of the public API", () => {
         "lib/images/resize.ts": "a photo's route: no page is drawn from it",
         "lib/qr-resolve.ts": "a short link: /q is never kept",
         "lib/site-view.ts": "a beacon: sends, reads nothing onto a page",
-        "lib/stock-watch.ts": "one customer's token: never kept",
         "lib/test-release.ts": "a test host: never kept",
-        "lib/waitlist-claim.ts": "one customer's token: never kept",
+        // A claim, a "Stop waiting" link and a reminder's booking link.
+        "lib/token-read.ts": "one customer's token: never kept",
     };
     /** Some of each file's reads refuse; the routes answer for the rest. */
     const SOME_READS_THE_ROUTE_REFUSES: Record<string, string> = {

@@ -9,6 +9,8 @@ import { prisma } from "@saroh/database";
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { CustomerEmailsService } from "../../communications/customer-emails/customer-emails.service";
 import { allows, authorize } from "../../organizations/organization-policy";
+import { metaName } from "../templates/template-rules";
+import { TemplatesService } from "../templates/templates.service";
 import type { SaveAutomaticDto } from "./dto";
 import type { DetailKey, Slot } from "./notice-details";
 import {
@@ -19,6 +21,8 @@ import {
     slotKey,
     templateSlots,
 } from "./notice-details";
+import type { SuggestedTemplate } from "./suggested";
+import { SUGGESTED, suggestedInput } from "./suggested";
 
 /** A template a row can use: approved, utility, not paused, its blanks fillable. */
 export interface ChoosableTemplate {
@@ -49,6 +53,8 @@ export interface AutomaticRow {
     } | null;
     /** What its template's blanks can be filled with. */
     details: { key: DetailKey; label: string; example: string }[];
+    /** Saroh's own template for it, ready to send to Meta (DEC-314). */
+    suggested: SuggestedTemplate | null;
 }
 
 export interface AutomaticView {
@@ -69,7 +75,84 @@ export interface AutomaticView {
  */
 @Injectable()
 export class AutomaticMessagesService {
-    constructor(private readonly emails: CustomerEmailsService) {}
+    constructor(
+        private readonly emails: CustomerEmailsService,
+        private readonly templates: TemplatesService,
+    ) {}
+
+    /**
+     * Turn a row on with Saroh's own template (DEC-314, board FD-VG4-B):
+     * it is sent to Meta (or the one sent before is reused), and the row
+     * goes once Meta approves it; its blanks fill themselves.
+     */
+    async useSuggested(
+        ctx: OrganizationContext,
+        rowKey: string,
+    ): Promise<AutomaticRow> {
+        authorize(ctx, "comms:manage");
+        const input = suggestedInput(rowKey);
+        const listed = await this.list(ctx);
+        const row = listed.groups
+            .flatMap((g) => g.rows)
+            .find((x) => x.key === rowKey);
+        if (!row || !input) {
+            throw new NotFoundException(
+                "That message isn't one this business sends.",
+            );
+        }
+        if (!listed.channel) {
+            throw new BadRequestException({
+                message: "Connect your WhatsApp number first.",
+                details: { code: "WHATSAPP_NOT_CONNECTED" },
+            });
+        }
+        const name = metaName(input.label);
+        const existing = await prisma.whatsAppTemplate.findFirst({
+            where: {
+                organizationId: ctx.organizationId,
+                name,
+                language: input.language,
+                status: { notIn: ["DELETED", "REJECTED"] },
+            },
+            select: { id: true },
+        });
+        const templateId =
+            existing?.id ?? (await this.templates.create(ctx, input)).id;
+        const t = await prisma.whatsAppTemplate.findUniqueOrThrow({
+            where: { id: templateId },
+        });
+        const slots = templateSlots(t.components) ?? [];
+        const map = defaultMap(slots, ROW_DETAILS[rowKey]);
+        const data = {
+            enabled: true,
+            templateId: t.id,
+            variables: map as Prisma.InputJsonObject,
+        };
+        const saved = await prisma.whatsAppNotice.upsert({
+            where: {
+                organizationId_rowKey: {
+                    organizationId: ctx.organizationId,
+                    rowKey,
+                },
+            },
+            create: { organizationId: ctx.organizationId, rowKey, ...data },
+            update: data,
+            include: { template: true },
+        });
+        return {
+            ...row,
+            whatsapp: {
+                enabled: saved.enabled,
+                template: {
+                    id: saved.template.id,
+                    name: saved.template.name,
+                    status: saved.template.status,
+                    pausedUntil: saved.template.pausedUntil,
+                },
+                variableMap: map,
+            },
+        };
+    }
 
     async list(ctx: OrganizationContext): Promise<AutomaticView> {
         const list = await this.emails.list(ctx);
@@ -116,6 +199,7 @@ export class AutomaticMessagesService {
                             key,
                             ...DETAILS[key],
                         })),
+                        suggested: SUGGESTED[r.key] ?? null,
                     };
                 });
             if (rows.length > 0) groups.push({ label: g.label, rows });

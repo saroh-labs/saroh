@@ -33,6 +33,13 @@ function source(relative: string): string {
 
 /** Controllers gated wholesale, and the module each one belongs to. */
 const CLASS_LEVEL: Record<string, string> = {
+    // DEC-313: Bookings › Check-in and Today.
+    "check-in/check-in.controller.ts": "APPOINTMENTS",
+    // DEC-315: Bookings › Batches; the site's batch read and a member's
+    // join answer as the booking page does when Appointments is off.
+    "batches/batches.controller.ts": "APPOINTMENTS",
+    // DEC-316: Website › Member account.
+    "member-account/member-account.controller.ts": "WEBSITE",
     "leads/leads.controller.ts": "CRM",
     "contacts/contacts.controller.ts": "CRM",
     "pipelines/pipelines.controller.ts": "CRM",
@@ -136,6 +143,8 @@ const METHOD_LEVEL: Record<string, string> = {
     "orders/organization-orders.controller.ts": "COMMERCE",
     "customers/customers.controller.ts": "COMMERCE",
     "bookings/bookings.controller.ts": "APPOINTMENTS",
+    // Bookings › Reminders (DEC-314).
+    "bookings/reminder-settings.controller.ts": "APPOINTMENTS",
     // #117 (owner, 9 Oct): plans, subscriptions, packs and courses keep their
     // history readable too, and cancelling a subscription or an enrolment is
     // wind-down, allowed with the module off.
@@ -312,6 +321,10 @@ const NEVER: Record<string, string> = {
         "a signed-in customer asking to remove their own data — no module may hide it",
     // U18 (#1149): a waitlist offer's claim link, read with no session;
     // Appointments off reads as "This spot has gone".
+    // DEC-314: a reminder's Move and Cancel link, read with no session;
+    // the account's own rules decide what it may change.
+    "site-accounts/booking-link.controller.ts":
+        "a reminder's link for one booking on a published site — the account's booking rules decide",
     "site-accounts/waitlist-claim.controller.ts":
         "a waitlist offer's claim link on a published site — Appointments checked by the read",
     "site-accounts/account-waitlist.controller.ts":
@@ -359,6 +372,10 @@ const NEVER: Record<string, string> = {
     // A13: the customer's message thread. Every business can be written
     // to; it ships dark with the account area (SITE_ACCOUNT_AREA), not with
     // a module, on both sides.
+    // DEC-313: a member's scan on the business's site; the service says
+    // "off" when the business has no way to scan turned on.
+    "check-in/public-check-in.controller.ts":
+        "a member's own scan of the desk poster — the business's check-in settings say off, not a module",
     "site-accounts/account-messages.controller.ts":
         "a signed-in customer's own thread with the business — dark with the account area, not a module",
     "customer-workspace/threads.controller.ts":

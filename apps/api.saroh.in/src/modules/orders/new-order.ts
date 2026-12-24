@@ -24,7 +24,7 @@ import { COUNTER_PAYMENTS } from "./new-order.dto";
 import { applyInventoryTransition, phaseOf } from "./order-inventory";
 import { RETIRED_PAY_LINK } from "./order-pay-link";
 import {
-    contactByPhone,
+    contactsWithPhone,
     lockWalkInPhone,
     storeCustomerByPhone,
     walkInCustomerInTx,
@@ -107,28 +107,32 @@ export async function orderPartyInTx(
     const { storeId, organizationId, userId, dto } = input;
     assertOneParty(dto);
     if (dto.walkIn) {
-        const name = dto.walkIn.name.trim();
-        if (!name) {
-            throw new BadRequestException({
-                message: "Add the walk-in's name.",
-                details: { field: "walkIn.name" },
-            });
-        }
+        // "No one, walk-in" (DEC-316): a name is kept when given.
+        const name = dto.walkIn.name?.trim() ?? "";
         const phone = blankToNull(dto.walkIn.phone);
         if (!phone) {
-            return { customerId: null, walkInName: name, walkInPhone: null };
+            return {
+                customerId: null,
+                walkInName: name || null,
+                walkInPhone: null,
+            };
         }
-        return {
-            customerId: await walkInWithPhone(tx, {
-                storeId,
-                organizationId,
-                userId,
-                name,
-                phone,
-            }),
-            walkInName: null,
-            walkInPhone: null,
-        };
+        const customerId = await walkInWithPhone(tx, {
+            storeId,
+            organizationId,
+            userId,
+            name,
+            phone,
+        });
+        // Several customers have this phone: the order keeps it, unlinked,
+        // for "Link to a customer" (DEC-316).
+        return customerId
+            ? { customerId, walkInName: null, walkInPhone: null }
+            : {
+                  customerId: null,
+                  walkInName: name || null,
+                  walkInPhone: phone,
+              };
     }
     const party = (customerId: string): OrderParty => ({
         customerId,
@@ -177,8 +181,10 @@ export async function orderPartyInTx(
 }
 
 /**
- * A walk-in who gave their phone (B13b): the contact with it, as if picked,
- * else the storefront's customer by it (`walk-in-customer.ts`). One phone at
+ * A walk-in who gave their phone (B13b): the one contact with it, as if
+ * picked and linked as matched by phone, else the storefront's customer by
+ * it (`walk-in-customer.ts`). Two or more contacts with it: null, the order
+ * stays a walk-in for staff to link (DEC-316, never a guess). One phone at
  * a time, so two orders for a new number make one customer.
  */
 async function walkInWithPhone(
@@ -190,34 +196,45 @@ async function walkInWithPhone(
         name: string;
         phone: string;
     },
-): Promise<string> {
+): Promise<string | null> {
     const { storeId, organizationId, userId } = input;
     const key = walkInPhoneKey(input.phone);
     await lockWalkInPhone(tx, organizationId ?? storeId, key);
-    const contactId = organizationId
-        ? await contactByPhone(tx, organizationId, key)
-        : null;
-    if (organizationId && contactId) {
+    // Staff typed it for the person in front of them: a site account
+    // doesn't guard it here, as it does a phone typed at a checkout.
+    const holders = organizationId
+        ? await contactsWithPhone(tx, organizationId, key)
+        : [];
+    if (holders.length > 1) return null;
+    if (organizationId && holders[0]) {
         return storeCustomerForContact(tx, {
             storeId,
             organizationId,
             userId,
-            contactId,
+            contactId: holders[0].id,
+            matchedOn: "PHONE",
         });
     }
     return walkInCustomerInTx(tx, { ...input, key });
 }
 
-async function storeCustomerForContact(
+/**
+ * The storefront customer for a contact staff chose: the one already linked
+ * to them here, else one found or made by their phone or email and linked
+ * to them. New order and "Link to a customer" (`order-customer-link.ts`).
+ */
+export async function storeCustomerForContact(
     tx: Tx,
     input: {
         storeId: string;
         organizationId: string;
         userId: string;
         contactId: string;
+        /** Found by the phone staff typed, not picked (DEC-316). */
+        matchedOn?: "PHONE";
     },
 ): Promise<string> {
-    const { storeId, organizationId, userId } = input;
+    const { storeId, organizationId, userId, matchedOn } = input;
     // A person merged away since the search lands on who they became (C9).
     const resolved = await resolveContact(tx, input.contactId, organizationId);
     if (!resolved) {
@@ -267,6 +284,7 @@ async function storeCustomerForContact(
             contactId: resolved.id,
             customerId: byPhone.id,
             userId,
+            matchedOn,
         });
         return byPhone.id;
     }
@@ -289,6 +307,7 @@ async function storeCustomerForContact(
         contactId: resolved.id,
         customerId,
         userId,
+        matchedOn,
     });
     return customerId;
 }
@@ -304,6 +323,7 @@ async function linkIfUnlinked(
         contactId: string;
         customerId: string;
         userId: string;
+        matchedOn?: "PHONE";
     },
 ): Promise<void> {
     const links = await tx.customerIdentityLink.count({
@@ -317,6 +337,7 @@ async function linkIfUnlinked(
             customerId: input.customerId,
             reason: "MANUAL",
             linkedByUserId: input.userId,
+            matchedOn: input.matchedOn ?? null,
         },
         select: { id: true },
     });

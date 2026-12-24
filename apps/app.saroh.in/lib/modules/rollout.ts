@@ -20,13 +20,10 @@ type Node = Pick<ModuleView, "key" | "blockers"> &
 
 /**
  * Modules Saroh doesn't offer, hidden the same way: Automations until it has
- * a screen (DEC-068), and class packs on no plan for now (DEC-099). Their
- * data is kept.
+ * a screen (DEC-068). Class packs left this list with DEC-320 (it was here
+ * under DEC-099). Their data is kept.
  */
-export const NOT_OFFERED: ReadonlySet<string> = new Set([
-    "AUTOMATIONS",
-    "CLASS_PACKS",
-]);
+export const NOT_OFFERED: ReadonlySet<string> = new Set(["AUTOMATIONS"]);
 
 /**
  * Saroh has switched this module off (its rollout flag is off), or it has

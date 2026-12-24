@@ -81,6 +81,8 @@ const CASES = [
             "recordDifference",
             "changeFulfilment",
             "cancel",
+            // Putting an order already taken on the right person (DEC-316).
+            "linkCustomer",
         ],
         refused: ["edit"],
     },
@@ -161,6 +163,7 @@ const CASES = [
             "discard",
             "remove",
             "setChargeTiming",
+            "setSiteCard",
             "update",
             "archive",
             "restore",
@@ -178,6 +181,8 @@ const CASES = [
             "pause",
             "resume",
             "keep",
+            // Renew now starts a period: billing, refused while closing.
+            "renew",
             "setCollection",
             "skip",
             "unskip",

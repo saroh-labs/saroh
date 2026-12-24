@@ -69,7 +69,6 @@ describe("ModuleLifecycleService", () => {
         );
     });
 
-    // Courses stands in for Class packs, which isn't offered (DEC-099).
     it("enable refuses Courses while Appointments is off, in a sentence (E12)", async () => {
         const db = makeDb(); // Appointments not enabled
         const svc = new ModuleLifecycleService(makeReadiness(), db as never);
@@ -421,11 +420,12 @@ describe("ModuleLifecycleService.impact (F13)", () => {
         });
         const view = await svc.impact(OWNER, "APPOINTMENTS");
         expect(view.enabled).toBe(true);
-        // Class packs isn't offered (DEC-099), so it is never named.
-        expect(view.goesWith).toEqual(["COURSES"]);
+        // Class packs is offered again (DEC-320), so it is named too.
+        expect(view.goesWith).toEqual(["COURSES", "CLASS_PACKS"]);
         expect(view.items.map((i) => i.code)).toEqual([
             "APPOINTMENTS_LINE",
             "COURSES_LINE",
+            "CLASS_PACKS_LINE",
         ]);
         // Each read is asked with the viewer's own reads.
         const input = readiness.deactivationImpact.mock.calls[0][1] as {

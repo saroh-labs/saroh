@@ -61,7 +61,8 @@ const CASES = [
         controller: OrganizationOrdersController,
         moduleKey: "COMMERCE",
         reads: ["list", "filters", "products", "read"],
-        windDown: ["cancel"],
+        // Putting an order already taken on the right person (DEC-316).
+        windDown: ["cancel", "linkCustomer"],
         gated: [
             "createBatch",
             "readBatch",
@@ -117,6 +118,8 @@ const CASES = [
             "addRule",
             "deleteRule",
             "availability",
+            // What a class booked by hand can use: part of booking, not history.
+            "membershipCredit",
             "bookByHand",
             "rescheduleBooking",
             // Change who it's with (#1157), and who could take it.
@@ -201,6 +204,7 @@ const CASES = [
             "discard",
             "remove",
             "setChargeTiming",
+            "setSiteCard",
             "update",
             "archive",
             "restore",
@@ -219,6 +223,9 @@ const CASES = [
             "updateSettings",
             "autopayOffer",
             "subscribe",
+            // Renew now starts or pays a period: a new commitment.
+            "renewQuote",
+            "renew",
             "pause",
             "resume",
             "keep",

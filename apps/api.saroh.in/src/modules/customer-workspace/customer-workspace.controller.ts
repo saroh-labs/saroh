@@ -20,6 +20,8 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { AccountUnlinkService } from "../site-accounts/account-unlink.service";
 import { ContactAttentionService } from "./contact-attention.service";
 import { ContactNotesService } from "./contact-notes.service";
+import { parseKinds } from "./contact-timeline.rows";
+import { ContactTimelineService } from "./contact-timeline.service";
 import { AddCustomerDto, CustomerAddService } from "./customer-add.service";
 import { CustomerDetailService } from "./customer-detail.service";
 import { CustomerWorkspaceService } from "./customer-workspace.service";
@@ -67,6 +69,7 @@ export class CustomerWorkspaceController {
         private readonly merges: MergeService,
         private readonly removals: PrivacyRemovalService,
         private readonly adds: CustomerAddService,
+        private readonly timelines: ContactTimelineService,
     ) {}
 
     /**
@@ -279,12 +282,23 @@ export class CustomerWorkspaceController {
         return this.workspace.contactFor(ctx, customerId);
     }
 
+    /**
+     * One customer page's timeline (DEC-316): a month a page before
+     * `before` (default now), newest first, and on the first page what is
+     * coming up. `kinds` filters (visits,bookings,memberships,orders,
+     * invoices,notes); each source keeps its own permission check.
+     */
     @Get(":contactId/timeline")
     timeline(
         @OrgContext() ctx: OrganizationContext,
         @Param("contactId") contactId: string,
+        @Query("before") before?: string,
+        @Query("kinds") kinds?: string,
     ) {
-        return this.workspace.timeline(ctx, contactId);
+        return this.timelines.read(ctx, contactId, {
+            before,
+            kinds: parseKinds(kinds),
+        });
     }
 
     /**

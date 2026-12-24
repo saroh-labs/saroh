@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { LOOKS } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
@@ -90,7 +90,7 @@ export function LookPreview({
     returnFocus,
 }: {
     /** The look shown; null is Classic. */
-    look: LookId | null;
+    look: SiteLookId | null;
     open: boolean;
     source: LookPreviewSource;
     /** It is the draft's look already. */
@@ -290,7 +290,7 @@ function StarterConfirm({
     onBack,
     onDone,
 }: {
-    look: LookId | null;
+    look: SiteLookId | null;
     name: string;
     pages: SitePage[];
     starter: StarterContentActions;

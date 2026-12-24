@@ -35,6 +35,7 @@ import type { AccountBookPay, BookingLocationType, PaidWith } from "./dto";
 import { seatsHeld } from "./held-seats";
 import { loadRulesFor } from "./person-rules";
 import { phoneContactInTx, PhoneSeenLate } from "./phone-booker";
+import { samePhone } from "../customer-workspace/duplicates";
 import { depositCents } from "./service-fields";
 import { bookedPriceOf, serviceCharge } from "./service-price";
 import { acceptWaitlistInTx } from "./waitlist-queue";
@@ -120,6 +121,12 @@ export interface ReserveWith {
      * visit unique refuses a second booking of the same visit at once.
      */
     visit?: { orderId: string; visitNumber: number };
+    /**
+     * A class a batch's member holds (DEC-315), made by the batch job: like
+     * a course's sessions (ADR-007), never counted against the bookings cap
+     * and never told one by one; the member was told when they joined.
+     */
+    batchEnrollmentId?: string;
 }
 
 /** Who a reservation is made by. */
@@ -536,7 +543,7 @@ export async function reserveInTx(
     // booking page is told only that the business isn't taking bookings
     // online, and nothing is paid yet (a pay-now hold is made below).
     const bookedOnline = by.actorUserId === null;
-    if (!course && bookedOnline) {
+    if (!course && !person?.batchEnrollmentId && bookedOnline) {
         await planMeter.roomInTx(tx, organizationId, "bookings", {
             refuse: bookingsPaused,
         });
@@ -640,6 +647,8 @@ export async function reserveInTx(
                     name: input.bookerName,
                     phone: input.bookerPhone,
                     key: input.phoneKey,
+                    // Typed by the team, not by the booker.
+                    trusted: Boolean(by.actorUserId),
                 },
                 by.source,
             )
@@ -670,6 +679,7 @@ export async function reserveInTx(
             bookerPhone: input.bookerPhone ?? null,
             idempotencyKey: input.idempotencyKey ?? null,
             courseEnrollmentId: course?.enrollmentId ?? null,
+            batchEnrollmentId: person?.batchEnrollmentId ?? null,
             // Where it happens and what the booker told the team (E7).
             locationType: bookingLocation(
                 service.locationType,
@@ -729,7 +739,7 @@ export async function reserveInTx(
 
     // A course session's booking is not notified one by one: one enrolment
     // books every session (ADR-007).
-    if (course) return booking;
+    if (course || person?.batchEnrollmentId) return booking;
     // A pay-now hold is confirmed, and told, once it is paid
     // (`booking-hold.ts`).
     if (booking.status === "PENDING") return booking;
@@ -999,17 +1009,19 @@ async function emailContactInTx(
 ): Promise<{ id: string }> {
     const known = await tx.contact.findUnique({
         where: { organizationId_email: { organizationId, email } },
-        select: { id: true },
+        select: { id: true, phone: true },
     });
     const contact = await tx.contact.upsert({
         where: { organizationId_email: { organizationId, email } },
-        update: by.actorUserId ? contactUpdate(input) : {},
+        update: by.actorUserId ? contactUpdate(input, known) : {},
         create: {
             organizationId,
             email,
             firstName: splitName(input.bookerName).first ?? null,
             lastName: splitName(input.bookerName).last ?? null,
             phone: input.bookerPhone ?? null,
+            // The team's own typing is trusted; a guest's is not (DEC-319).
+            phoneTrusted: Boolean(by.actorUserId && input.bookerPhone?.trim()),
             source: by.source,
         },
     });
@@ -1042,7 +1054,12 @@ function emptyFill(
         data.lastName = last ?? null;
     }
     const phone = phoneToFill(input.bookerPhone, contact.phone);
-    if (phone) data.phone = phone;
+    if (phone) {
+        data.phone = phone;
+        // Typed by the booker, proven by nothing: a sign-in never links on
+        // it (DEC-319).
+        data.phoneTrusted = false;
+    }
     return data;
 }
 
@@ -1106,13 +1123,25 @@ export function bookerEmailOf(email: string | undefined): string | null {
     return value;
 }
 
-/** Contact fields to update on a repeat booking (only supplied values). */
-export function contactUpdate(input: BookInput): Prisma.ContactUpdateInput {
+/**
+ * Contact fields the team's repeat booking updates (only supplied values).
+ * A phone the team changes is trusted (DEC-319); the one `known` already
+ * has, sent back as it was, keeps whatever trust it had.
+ */
+export function contactUpdate(
+    input: BookInput,
+    known?: { phone: string | null } | null,
+): Prisma.ContactUpdateInput {
     const update: Prisma.ContactUpdateInput = {};
     const { first, last } = splitName(input.bookerName);
     if (first !== undefined) update.firstName = first;
     if (last !== undefined) update.lastName = last;
-    if (input.bookerPhone !== undefined) update.phone = input.bookerPhone;
+    if (input.bookerPhone !== undefined) {
+        update.phone = input.bookerPhone;
+        if (!known || !samePhone(known.phone, input.bookerPhone)) {
+            update.phoneTrusted = Boolean(input.bookerPhone);
+        }
+    }
     return update;
 }
 

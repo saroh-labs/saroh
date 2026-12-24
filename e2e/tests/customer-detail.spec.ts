@@ -35,7 +35,19 @@ async function signIn(page: Page, org: string, who: Role = "owner") {
     await page.goto(`/open/${org}`);
 }
 
-const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name });
+// DEC-316: the old tabs are filter chips over one feed (a radio group);
+// each list they held opens in a side sheet ("See all", or `?tab=`).
+const chip = (page: Page, name: RegExp) => page.getByRole("radio", { name });
+
+/** Their details: under More since the page became one timeline (DEC-316). */
+async function openDetails(page: Page) {
+    await page
+        .getByRole("main")
+        .getByRole("button", { name: "More actions" })
+        .click();
+    await page.getByRole("menuitem", { name: "Details", exact: true }).click();
+    return page.getByRole("dialog", { name: "Details" });
+}
 
 /**
  * A Pulse member with an active membership, a late cancel or no-show behind
@@ -105,33 +117,46 @@ test.describe("customer detail", () => {
         await expect(
             page.getByText("Returning", { exact: true }),
         ).toBeVisible();
-        for (const name of [/^Orders/, /^Subscriptions/, /^Invoices/, /^Notes/])
-            await expect(tab(page, name)).toBeVisible();
-        await expect(tab(page, /^Bookings/)).toHaveCount(0);
+        for (const name of [/^Orders/, /^Memberships and packs/, /^Invoices/])
+            await expect(chip(page, name)).toBeVisible();
+        await expect(chip(page, /^Bookings/)).toHaveCount(0);
         await expect(page.getByText("Usually buys")).toBeVisible();
 
-        await tab(page, /^Orders/).click();
-        await expect(page).toHaveURL(/tab=ord/);
+        // A chip filters the feed; its full list is a sheet away.
+        await chip(page, /^Orders/).click();
+        await expect(page).toHaveURL(/tab=orders/);
+        await page.getByRole("button", { name: "See all orders" }).click();
+        await expect(page).toHaveURL(/tab=ord$/);
+        const orders = page.getByRole("dialog", { name: "Orders" });
         // A table's "#1042" at the desk, a card's "…, order #1042" on a phone.
         await expect(
-            page
+            orders
                 .getByRole("link", { name: /#\d+/ })
                 .filter({ visible: true })
                 .first(),
         ).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(orders).toBeHidden();
 
-        await tab(page, /^Subscriptions/).click();
+        await chip(page, /^Memberships and packs/).click();
+        await page.getByRole("button", { name: "See all memberships" }).click();
         await expect(
-            page.getByRole("link", { name: /Sourdough/ }),
+            page
+                .getByRole("dialog", { name: "Subscriptions" })
+                .getByRole("link", { name: /Sourdough/ }),
         ).toBeVisible();
 
-        // An address opens its tab.
+        // An old address opens its list.
         await page.goto(`/customers/${PRIYA}?tab=inv`);
-        await expect(tab(page, /^Invoices/)).toHaveAttribute(
-            "aria-selected",
+        const invoices = page.getByRole("dialog", { name: "Invoices" });
+        await expect(invoices.getByText(/^Order #\d+/).first()).toBeVisible();
+        // Under the sheet, on the chip it belongs to.
+        await page.keyboard.press("Escape");
+        await expect(invoices).toBeHidden();
+        await expect(chip(page, /^Invoices/)).toHaveAttribute(
+            "aria-checked",
             "true",
         );
-        await expect(page.getByText(/^Order #\d+/).first()).toBeVisible();
     });
 
     test("the store customer's page opens the linked person", async ({
@@ -148,27 +173,25 @@ test.describe("customer detail", () => {
     test("a gym member: classes left and what is booked", async ({ page }) => {
         await signIn(page, PULSE);
         await page.goto(`/customers/${await memberWithClassesToCome(page)}`);
-        // Pulse also sells at its front desk (Commerce on, the showcase's
-        // gym story), so the page reads as a shop with a diary: Orders
-        // beside Bookings, memberships under Subscriptions, and the tag by
-        // the name counts orders rather than saying Member (`kindOf`,
-        // `tagFor` in lib/customer-workspace/view.ts).
-        for (const name of [
-            /^Orders/,
-            /^Bookings/,
-            /^Subscriptions/,
-            /^Invoices/,
-        ])
-            await expect(tab(page, name)).toBeVisible();
-        await expect(tab(page, /^Membership/)).toHaveCount(0);
-        const classes = page.getByRole("region", { name: "Classes left" });
+        // Pulse books and sells: Check in leads, New order is kept beside
+        // Book, and the chips name what she has (DEC-316).
+        await expect(
+            page.getByRole("main").getByRole("button", { name: "Check in" }),
+        ).toBeVisible();
+        for (const name of [/^Bookings/, /^Memberships and packs/])
+            await expect(chip(page, name)).toBeVisible();
+        const details = await openDetails(page);
+        const classes = details.getByRole("region", { name: "Classes left" });
         await expect(classes).toContainText(/membership/i);
         await expect(
-            page.getByRole("region", { name: "Next booking" }),
+            details.getByRole("region", { name: "Next booking" }),
         ).toContainText("Late cancels");
 
-        await page.getByRole("button", { name: "See all bookings" }).click();
+        await details.getByRole("button", { name: "See all bookings" }).click();
         await expect(page).toHaveURL(/tab=bk/);
+        await expect(
+            page.getByRole("dialog", { name: "Bookings" }),
+        ).toBeVisible();
         // Which bookings is a dropdown, open on the upcoming ones.
         const which = page.getByRole("combobox", { name: "Which bookings" });
         await expect(which).toContainText("Upcoming");
@@ -220,7 +243,7 @@ test.describe("customer detail", () => {
         await note.getByRole("button", { name: "Delete" }).click();
         await expect(page.getByText(text)).toHaveCount(0);
         await page.getByRole("button", { name: "Undo" }).last().click();
-        await expect(page.getByText(text)).toBeVisible();
+        await expect(note).toBeVisible();
 
         await page
             .getByRole("article")
@@ -250,11 +273,12 @@ test.describe("customer detail", () => {
             postalCode: "400050",
         });
         await page.goto(`/customers/${contactId}`);
+        const details = await openDetails(page);
         await expect(
-            page.getByText("No orders yet", { exact: true }),
+            details.getByText("No orders yet", { exact: true }),
         ).toBeVisible();
         await expect(
-            page.getByRole("region", { name: "Delivery address" }),
+            details.getByRole("region", { name: "Delivery address" }),
         ).toContainText(`${s} Hill Road, Mumbai 400050`);
     });
 
@@ -291,9 +315,11 @@ test.describe("customer detail", () => {
         await expect(page.getByText("Possible match. Link them?")).toHaveCount(
             0,
         );
-        await tab(page, /^Orders/).click();
+        await chip(page, /^Orders/).click();
+        await page.getByRole("button", { name: "See all orders" }).click();
         await expect(
             page
+                .getByRole("dialog", { name: "Orders" })
                 .getByRole("link", { name: /#/ })
                 .filter({ visible: true })
                 .first(),
@@ -310,7 +336,7 @@ test.describe("customer detail, as a Member", () => {
         await expect(
             page.getByRole("heading", { name: "Priya Raman" }),
         ).toBeVisible();
-        await expect(tab(page, /^Notes/)).toBeVisible();
+        await expect(chip(page, /^All/)).toBeVisible();
         // One person page (#869): the crumb leads to Contacts, which a
         // Member's rail holds (contact:read).
         const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
@@ -320,19 +346,24 @@ test.describe("customer detail, as a Member", () => {
         await expect(
             crumbs.getByRole("link", { name: "Customers" }),
         ).toHaveCount(0);
-        // A Member reads no leads: no Leads or Enquiries tab.
+        // A Member reads no leads: no Leads or Enquiries chip.
         for (const name of [/^Leads/, /^Enquiries/])
-            await expect(tab(page, name)).toHaveCount(0);
-        for (const name of [/^Invoices/, /^Subscriptions/])
-            await expect(tab(page, name)).toHaveCount(0);
+            await expect(chip(page, name)).toHaveCount(0);
+        for (const name of [/^Invoices/, /^Memberships and packs/])
+            await expect(chip(page, name)).toHaveCount(0);
         // A Member who hands orders over sees this customer's orders, with
         // no amounts (DEC-276, DEC-024).
-        await expect(tab(page, /^Orders/)).toBeVisible();
+        await expect(chip(page, /^Orders/)).toBeVisible();
         await expect(page.getByRole("main")).not.toContainText("₹");
-        await tab(page, /^Orders/).click();
+        await chip(page, /^Orders/).click();
         await expect(page.getByRole("main")).not.toContainText("₹");
+        // Edit details is under More, greyed with the reason.
+        await page
+            .getByRole("main")
+            .getByRole("button", { name: "More actions" })
+            .click();
         await expect(
-            page.getByRole("button", { name: "Edit details" }),
+            page.getByRole("menuitem", { name: /^Edit details/ }),
         ).toBeDisabled();
     });
 });
@@ -500,42 +531,32 @@ test.describe("customer detail on a 375px phone", () => {
             () => document.documentElement.scrollWidth <= window.innerWidth,
         );
 
-    test("the tabs are one row that scrolls, keeping the chosen one in view", async ({
+    test("the chips are one row that scrolls, never the page", async ({
         page,
     }) => {
         await signIn(page, RYE);
         await page.goto(`/customers/${PRIYA}?tab=notes`);
-        const list = page.getByRole("tablist", { name: "Customer sections" });
-        const notes = tab(page, /^Notes/);
-        await expect(notes).toHaveAttribute("aria-selected", "true");
+        // The Notes list opens over the page; closed, the chips are under it.
+        const notes = page.getByRole("dialog", { name: "Notes" });
+        await expect(notes).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(notes).toBeHidden();
+        const list = page.getByRole("radiogroup", { name: "Show" });
+        const all = chip(page, /^All/);
+        await expect(all).toBeVisible();
 
-        // One row, never wrapped, wider than the screen.
+        // One row, never wrapped.
         const tops = await list
-            .getByRole("tab")
+            .getByRole("radio")
             .evaluateAll((els) =>
                 els.map((e) => Math.round(e.getBoundingClientRect().top)),
             );
         expect(new Set(tops).size).toBe(1);
-        expect(
-            // The shared strip scrolls in the box around the tabs.
-            await list
-                .locator("xpath=..")
-                .evaluate((el) => el.scrollWidth > el.clientWidth),
-        ).toBe(true);
-        // Opened from the address, the chosen tab was scrolled into view.
-        await expect.poll(() => whole(notes)).toBe(true);
+        await expect.poll(() => whole(all)).toBe(true);
         expect(await noSideways(page)).toBe(true);
-
-        // The arrow keys go round to Overview, which comes back into view.
-        await notes.focus();
-        await page.keyboard.press("ArrowRight");
-        const over = tab(page, /^Overview/);
-        await expect(over).toHaveAttribute("aria-selected", "true");
-        await expect(over).toBeFocused();
-        await expect.poll(() => whole(over)).toBe(true);
     });
 
-    test("the Orders tab is a card per order, nothing hidden sideways", async ({
+    test("their orders' list is a card per order, nothing hidden sideways", async ({
         page,
     }) => {
         await signIn(page, RYE);
@@ -546,7 +567,7 @@ test.describe("customer detail on a 375px phone", () => {
             list.getByRole("link", { name: /order #\d+/ }).first(),
         ).toBeVisible();
         await expect
-            .poll(() => hiddenSideways(page, ['[role="tablist"]']))
+            .poll(() => hiddenSideways(page, ['[role="radiogroup"]']))
             .toEqual({ innerWidth: 375, culprits: [] });
     });
 
@@ -576,7 +597,10 @@ test.describe("customer detail on a 375px phone", () => {
             row.getByText("Returning", { exact: true }),
         ).toBeInViewport();
         expect(await noSideways(page)).toBe(true);
-        await expectNothingHiddenSideways(page);
+        // The chips are one row that scrolls (FD-VG9-2A), its own test above.
+        await expectNothingHiddenSideways(page, {
+            allow: ['[role="radiogroup"]'],
+        });
     });
 
     test("More actions is the ⋯ button, and Delete says why it's off", async ({
@@ -675,10 +699,10 @@ test.describe("customer detail: Messages (A13)", () => {
         };
         expect(rows).toHaveLength(1);
         await page.goto(`/customers/${rows[0]?.contactId ?? ""}?tab=msg`);
-        await expect(tab(page, /^Messages/)).toHaveAttribute(
-            "aria-selected",
-            "true",
-        );
+        // The old link opens the thread in a side sheet (DEC-316).
+        await expect(
+            page.getByRole("dialog", { name: "Messages" }),
+        ).toBeVisible();
         await expect(
             page.getByRole("list", { name: /^Messages with / }),
         ).toContainText(asked);

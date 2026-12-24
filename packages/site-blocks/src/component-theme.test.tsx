@@ -1,4 +1,8 @@
-import type { ComponentStyles, LookId } from "@saroh/block-contract";
+import type {
+    ComponentStyles,
+    LookId,
+    SiteLookId,
+} from "@saroh/block-contract";
 import {
     COMPONENT_KINDS,
     COMPONENT_STYLE_OPTIONS,
@@ -23,7 +27,7 @@ import { SiteTheme } from "./site-theme";
  * site with a look.
  */
 
-const css = (variables: Record<string, string>, look?: LookId) =>
+const css = (variables: Record<string, string>, look?: SiteLookId) =>
     renderToStaticMarkup(<SiteTheme variables={variables} look={look} />);
 
 describe("a look's theme with no component styles is pinned", () => {

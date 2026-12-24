@@ -12,6 +12,26 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Tests — the quick gate ran no site-blocks tests for a templates change
+
+**Symptom**: 21 Dec 2026, the gym batch changed the Pulse hero's crop in
+`@saroh/templates`; `pnpm prepush` passed, and the security review found a
+site-blocks render test (classic-pin) failing on the same tree.
+**Cause**: the quick gate runs each affected package's Vitest with
+`--changed=<commit>`, which runs only the tests whose import graph holds a
+changed file. site-blocks reads `@saroh/templates` through its built dist,
+never its `src`, so a templates source change is in no site-blocks test's
+graph and the suite ran nothing (`--passWithNoTests`). Turbo did pick
+site-blocks as affected; Vitest then filtered every test out. Vitest's
+`forceRerunTriggers` globs also miss in a worktree with `**` patterns:
+picomatch's `**` skips dot folders such as `.claude/worktrees`.
+**Fix**: `packages/site-blocks/vitest.config.ts` adds templates' `src` to
+`forceRerunTriggers`, as an absolute path, so a change there reruns the whole
+suite under `--changed`. It is not a map in `scripts/prepush.sh`: the gate
+passes one `--changed` to every package through one Turbo run, so the
+dependency has to live in the consumer's Vitest config.
+**Rule**: a package whose tests read another workspace package's built
+output names that package's `src` in its `forceRerunTriggers` (absolute).
 ## Post editor — an Ask AI change was written over by the next autosave
 
 **Symptom**: found 23 Dec 2026 while building `edit_post`. Ask AI placed a
@@ -8050,6 +8070,22 @@ compares it with today's clock.
 **Rule**: a date the code compares with now is relative to now or far ahead
 in a fixture, never a near fixed date.
 
+## 2026-12-23: A typed phone opened someone else's account (security review)
+
+**Symptom**: none seen; the review of DEC-319 found it. A guest booking with
+a member's email and the visitor's own phone filled the member's empty phone.
+Proving that phone by its sign-in code then made an account on the member's
+contact.
+**Cause**: linking by a proved phone asked only "does exactly one contact
+have this number", never how the number got there. A guest's typing and the
+desk's sat in the same column.
+**Fix**: `Contact.phoneTrusted`, false by default, true only where the team
+set the number or a code proved it; `AccountLinkingService.phoneHolder` links
+only a trusted one and tells staff otherwise (DEC-319, amended 23 Dec).
+**Rule**: before a value is used to decide who someone is, ask which write
+paths can set it and whether each one proves anything. A match on a field a
+visitor can type is a suggestion for staff, never a link.
+`docs/patterns/backend-auth-and-access.md`.
 ## 2026-12-22: The API's Docker build failed on a package's turbo inputs
 
 **Symptom**: after #1616 merged, "Build and deploy API" failed at

@@ -213,6 +213,38 @@ describe("service fields (E1, real database)", () => {
         ).resolves.toBeTruthy();
     });
 
+    it("a class keeps its level and discipline, and the booking page and services list serve them (DEC-318)", async () => {
+        const made = await bookings.createService(owner, {
+            name: "Barbell basics",
+            durationMinutes: 45,
+            capacity: 12,
+            timezone: "Asia/Kolkata",
+            level: "BEGINNER",
+            category: "  Strength ",
+        });
+        expect(made).toMatchObject({ level: "BEGINNER", category: "Strength" });
+        await withHours(made.id);
+        const page = await publicBookings.publicBookingPage(siteId);
+        expect(page.services.find((s) => s.id === made.id)).toMatchObject({
+            level: "BEGINNER",
+            category: "Strength",
+        });
+        await expect(
+            publicBookings.publicServices(siteId, [made.id]),
+        ).resolves.toEqual([
+            expect.objectContaining({
+                level: "BEGINNER",
+                category: "Strength",
+            }),
+        ]);
+        // Cleared, and a blank discipline is none.
+        const cleared = await bookings.updateService(owner, made.id, {
+            level: null,
+            category: " ",
+        });
+        expect(cleared).toMatchObject({ level: null, category: null });
+    });
+
     it("404s another business's service and changes nothing", async () => {
         await expect(
             bookings.updateService(other, existing, {

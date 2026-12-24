@@ -27,6 +27,12 @@ import { PhoneText } from "./phone-text";
  * yet (a template's brief, KTD-5) the band is the ink itself, so the hero
  * still reads; the pre-publish check asks for the photo.
  *
+ * Under a gym look (DEC-317) the wash is the hero's own ground instead and
+ * the words its ink (`--site-hero-bg`, `--site-hero-fg`, the pair every
+ * hero is checked to read in): those looks' pages are dark, and the page's
+ * ink would lay a pale fog over their dark gym photos. Classic and the
+ * other looks keep the page's ink, as pinned.
+ *
  * With `onToday` on, the line under the button says whether the business is
  * open now — "Open now · closes 3pm" — from the public visit read and the
  * one rule for it (`opening-hours.ts`). The panel of times On today draws
@@ -48,8 +54,11 @@ export default function FullBleedHero({
     now,
     priority = false,
     level = 1,
+    ground = "page",
 }: {
     content: RenderedHero;
+    /** Whose colours wash the photo: the page's ink, or the hero's own. */
+    ground?: "page" | "hero";
     /** `1` for the page's first hero, `2` for any later one (`hero.tsx`). */
     level?: HeroLevel;
     /** The page opens on this hero: its photo is fetched first. */
@@ -79,14 +88,20 @@ export default function FullBleedHero({
               )
             : null;
     const src = content.image?.src.trim();
+    const own = ground === "hero";
 
     return (
         <section
             data-hero-look="fullBleed"
             // It paints its own ground (`site-craft.ts`): the section
             // after it starts a full padding down.
-            data-site-ground="photo"
-            className="bg-site-fg text-site-bg relative isolate flex min-h-[min(88vh,760px)] w-full items-end overflow-hidden [[data-site-first-hero]_&]:pt-24"
+            data-site-ground={own ? "hero" : "photo"}
+            className={cn(
+                own
+                    ? "bg-site-hero-bg text-site-hero-fg"
+                    : "bg-site-fg text-site-bg",
+                "relative isolate flex min-h-[min(88vh,760px)] w-full items-end overflow-hidden [[data-site-first-hero]_&]:pt-24",
+            )}
         >
             {src ? (
                 // Remote images from any tenant origin: a plain <img>, as
@@ -111,7 +126,12 @@ export default function FullBleedHero({
                 lighter veil over the whole photo. */}
             <span
                 aria-hidden="true"
-                className="from-site-fg/85 via-site-fg/45 to-site-fg/25 absolute inset-0 -z-10 bg-gradient-to-t"
+                className={cn(
+                    own
+                        ? "from-site-hero-bg/85 via-site-hero-bg/45 to-site-hero-bg/25"
+                        : "from-site-fg/85 via-site-fg/45 to-site-fg/25",
+                    "absolute inset-0 -z-10 bg-gradient-to-t",
+                )}
             />
             <div className="mx-auto w-full max-w-screen-xl px-5 py-[calc(var(--site-section-padding)*1.25)] sm:px-[var(--site-page-margin)]">
                 <div className="max-w-[44rem]">
@@ -125,7 +145,9 @@ export default function FullBleedHero({
                                     // status (the accent without one).
                                     status.open
                                         ? "bg-site-status-inverse"
-                                        : "bg-site-bg/60",
+                                        : own
+                                          ? "bg-site-hero-fg/60"
+                                          : "bg-site-bg/60",
                                 )}
                             />
                             {openStateText(status)}
@@ -150,7 +172,7 @@ export default function FullBleedHero({
                     ) : null}
                     <HeroButtons
                         content={content}
-                        surface="photo"
+                        surface={own ? "hero" : "photo"}
                         className="mt-8"
                     />
                 </div>

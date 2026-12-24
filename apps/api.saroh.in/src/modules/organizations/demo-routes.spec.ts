@@ -57,11 +57,23 @@ const ASKS: Record<string, How> = {
         "bookings/public-bookings.service.ts",
     "POST public/site-accounts/bookings": SESSION,
     "POST public/site-accounts/me/bookings/:ref/cancel": SESSION,
+    // A reminder's Move and Cancel link (DEC-314).
+    "POST public/sites/:siteId/booking-link/:token/cancel":
+        "site-accounts/booking-link.service.ts",
+    "POST public/sites/:siteId/booking-link/:token/move":
+        "site-accounts/booking-link.service.ts",
     "POST public/site-accounts/me/bookings/:ref/move": SESSION,
     "POST public/site-accounts/me/bookings/:ref/pay": SESSION,
     "POST public/site-accounts/me/treatments/:orderRef/visits": SESSION,
     "POST public/site-accounts/waitlist": SESSION,
+    // A member's check-in at the desk (DEC-313).
+    "POST public/site-accounts/check-in": SESSION,
     "POST public/site-accounts/waitlist/leave": SESSION,
+    // Joining, waiting for and leaving a batch (DEC-315).
+    "POST public/site-accounts/batches/:id/join": SESSION,
+    "POST public/site-accounts/batches/:id/waitlist": SESSION,
+    "POST public/site-accounts/batches/:id/leave": SESSION,
+    "POST public/site-accounts/batches/:id/take": SESSION,
     "POST public/services/holds/:token/release": {
         exempt: "frees a held time; a demo takes no booking, so holds none",
     },
@@ -89,6 +101,7 @@ const ASKS: Record<string, How> = {
     "POST public/site-accounts/me/plan/:ref/cancel": SESSION,
     "POST public/site-accounts/me/plan/:ref/pause": SESSION,
     "POST public/site-accounts/me/plan/:ref/pay": SESSION,
+    "POST public/site-accounts/me/plan/:ref/renew": SESSION,
     "POST public/site-accounts/me/plan/:ref/resume": SESSION,
     "POST public/site-accounts/me/packs/:ref/buy": SESSION,
     "POST public/site-accounts/me/autopay/plans/:ref": SESSION,

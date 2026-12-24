@@ -273,6 +273,9 @@ describe("the kind of place (DEC-216, DEC-189)", () => {
         expect(at("other")).toBe(undefined);
         expect(at()).toBe(undefined);
         expect(at("salon", "COMMERCE")).toBe(undefined);
+        // A gym's bundle turns on whatever the goal (DEC-311).
+        expect(at("gym", "COMMERCE")).toBe("GYM");
+        expect(at("gym", "LATER")).toBe("GYM");
         expect(
             tradeSent({ kind: "SOLO", goal: "APPOINTMENTS", trade: "salon" }),
         ).toBe(undefined);

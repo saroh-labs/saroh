@@ -12,6 +12,15 @@ export async function readAutomatic(): Promise<AutomaticView | null> {
     return base ? getJson<AutomaticView>(`${base}${PATH}`) : null;
 }
 
+/** Turn a row on with Saroh's own template, sent to Meta (DEC-314). */
+export const sendSuggestedApi = (rowKey: string) =>
+    mutate<AutomaticRow>(
+        `${PATH}/${encodeURIComponent(rowKey)}/suggested`,
+        "POST",
+        {},
+        "Couldn't send it to Meta. Try again.",
+    );
+
 export const saveAutomaticApi = (
     rowKey: string,
     input: {

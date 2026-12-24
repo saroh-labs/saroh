@@ -46,6 +46,19 @@ function resolve(spec: string, from: string): string | null {
     return null;
 }
 
+/**
+ * Constants read across the boundary before this check counted them
+ * (23 Dec 2026), each by a module drawn under a client tree today. The
+ * list only shrinks: move the constant to a plain module.
+ */
+const KNOWN_CONSTANTS = new Set([
+    "account/sign-in-beside.tsx: LOOK_ACCOUNT_TITLE (from ./look-account)",
+    "blocks/gallery.tsx: CAROUSEL_PHOTO (from ./gallery-carousel)",
+    "booking-flow/one-to-one.tsx: OWN_START_WORDS (from ./use-own-starts)",
+    "booking-flow/sessions.tsx: OWN_START_WORDS (from ./use-own-starts)",
+    "shop/checkout-helpers.ts: EMPTY_ADDRESS (from ./bag-address)",
+]);
+
 describe("site-blocks' server modules call nothing from a client module", () => {
     it("imports every function a server module calls from a module with no 'use client'", () => {
         const offenders: string[] = [];
@@ -69,11 +82,20 @@ describe("site-blocks' server modules call nothing from a client module", () => 
                     // Components render fine from a client module; hooks
                     // only run in a client tree anyway.
                     if (
-                        !/^[a-z]/.test(name) ||
+                        (!/^[a-z]/.test(name) &&
+                            !/^[A-Z][A-Z0-9_]*$/.test(name)) ||
                         /^use[A-Z]/.test(name) ||
                         part.trim().startsWith("type ")
                     )
                         continue;
+                    // A constant is a client reference too: it printed
+                    // "LOOK_RING() from the server" into a class attribute.
+                    if (/^[A-Z][A-Z0-9_]*$/.test(name)) {
+                        offenders.push(
+                            `${path.relative(SRC, file)}: ${name} (from ${spec})`,
+                        );
+                        continue;
+                    }
                     if (new RegExp(`\\b${name}\\s*\\(`).test(rest)) {
                         offenders.push(
                             `${path.relative(SRC, file)}: ${name} (from ${spec})`,
@@ -82,6 +104,6 @@ describe("site-blocks' server modules call nothing from a client module", () => 
                 }
             }
         }
-        expect(offenders).toEqual([]);
+        expect(offenders.filter((o) => !KNOWN_CONSTANTS.has(o))).toEqual([]);
     });
 });

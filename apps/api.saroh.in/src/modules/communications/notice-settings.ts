@@ -35,6 +35,10 @@ export const NOTICE_KINDS = [
     "PACK_CREDITS",
     "BACK_IN_STOCK",
     "OVERDUE_REMINDERS",
+    // Reminders before bookings (DEC-314): off unless the business turns
+    // them on; a gym's setup turns both on (DEC-311).
+    "REMINDER_DAY_BEFORE",
+    "REMINDER_SOON",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -43,12 +47,34 @@ export function isNoticeKind(value: unknown): value is NoticeKind {
 }
 
 /**
+ * What a customer can stop: every switchable kind, and the email after a
+ * check-in (DEC-321), which has no switch among the business's notices
+ * (Check-in settings choose it) but which the member can stop all the same.
+ */
+export const STOP_ONLY_KINDS = ["CHECK_IN"] as const;
+export type StopKind = NoticeKind | (typeof STOP_ONLY_KINDS)[number];
+
+export function isStopKind(value: unknown): value is StopKind {
+    return (
+        isNoticeKind(value) ||
+        (STOP_ONLY_KINDS as readonly unknown[]).includes(value)
+    );
+}
+
+/**
  * The defaults: every kind on, except overdue reminders, which a business
  * chooses to send (D3 is opt-in). Code, not rows.
  */
 export function defaultOn(kind: NoticeKind): boolean {
-    return kind !== "OVERDUE_REMINDERS";
+    return !NOTICE_OPT_IN.includes(kind);
 }
+
+/** The kinds a business chooses to send: off until turned on. */
+export const NOTICE_OPT_IN: readonly NoticeKind[] = [
+    "OVERDUE_REMINDERS",
+    "REMINDER_DAY_BEFORE",
+    "REMINDER_SOON",
+];
 
 /**
  * Whether Saroh sends each kind yet. A kind is not listed until it does,
@@ -73,6 +99,8 @@ export const NOTICE_SENDS: Record<NoticeKind, boolean> = {
     PACK_CREDITS: true,
     BACK_IN_STOCK: true,
     OVERDUE_REMINDERS: true,
+    REMINDER_DAY_BEFORE: true,
+    REMINDER_SOON: true,
 };
 
 /**
@@ -100,6 +128,8 @@ export const NOTICE_MODULE: Record<NoticeKind, ModuleKey | null> = {
     PACK_CREDITS: "CLASS_PACKS",
     BACK_IN_STOCK: "COMMERCE",
     OVERDUE_REMINDERS: null,
+    REMINDER_DAY_BEFORE: "APPOINTMENTS",
+    REMINDER_SOON: "APPOINTMENTS",
 };
 
 /**
@@ -168,6 +198,15 @@ export const NOTICE_WORDS: Record<NoticeKind, { label: string; says: string }> =
             label: "Overdue reminders",
             // The business's own days and hours replace these in the view.
             says: overdueSays(DEFAULT_OVERDUE_TIMING),
+        },
+        REMINDER_DAY_BEFORE: {
+            label: "Reminder a day before",
+            says: "24 hours before each class or booking",
+        },
+        REMINDER_SOON: {
+            label: "Reminder 2 hours before",
+            // The business's own hours replace these in the view.
+            says: "Only between 7 am and 9 pm",
         },
     };
 

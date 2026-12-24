@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId, SitePalette } from "@saroh/block-contract";
+import type { SiteLookId, SitePalette } from "@saroh/block-contract";
 import { PICKABLE_FONT_PAIRS } from "@saroh/block-contract";
 import { Badge } from "@saroh/ui/badge";
 import { Button } from "@saroh/ui/button";
@@ -344,7 +344,10 @@ export function StylePanel({
                 {...looks}
                 rules={rules}
                 refused={refusedOf("look")}
-                onChoose={(look: LookId | null, keepComponents?: boolean) => {
+                onChoose={(
+                    look: SiteLookId | null,
+                    keepComponents?: boolean,
+                ) => {
                     if (look && !allowed("look", look, lookName(look))) {
                         return;
                     }

@@ -8,6 +8,7 @@ import type {
     AttentionInput,
     SuggestionInput,
 } from "./attention";
+import type { ContactTimeline } from "./contact-timeline";
 import type { MergeBody, MergePreview, MergeResult } from "./merge";
 import type { UnlinkPreview } from "./site-account";
 import type { CustomerThread, ThreadMessage } from "./thread";
@@ -22,16 +23,6 @@ import type {
  * *connects* a person's CRM + commerce records without merging them; links are
  * explicit and reversible, and only exact email/phone produce a suggestion.
  */
-export type TimelineEventType =
-    "LEAD" | "BOOKING" | "ORDER" | "MESSAGE" | "LINK" | "MERGE" | "DETAILS";
-
-export interface TimelineEvent {
-    type: TimelineEventType;
-    at: string;
-    title: string;
-    moduleKey: string;
-}
-
 /** A store customer to link (#120). */
 export interface IdentitySuggestion {
     kind: "customer";
@@ -57,15 +48,23 @@ export type Suggestion = IdentitySuggestion | DuplicateSuggestion;
 
 export type WorkspaceResult = { ok: true } | { ok: false; error: string };
 
-export async function getTimeline(contactId: string): Promise<TimelineEvent[]> {
+/**
+ * One customer page's timeline (DEC-316): a month before `before`, a kind
+ * at a time with `kinds`. Null when the contact isn't there.
+ */
+export async function getContactTimeline(
+    contactId: string,
+    ask: { before?: string; kinds?: string },
+): Promise<ContactTimeline | null> {
     const base = await orgBase();
-    if (!base) return [];
-    const res = await apiFetch(
-        `${base}/customers/${encodeURIComponent(contactId)}/timeline`,
+    if (!base) return null;
+    const q = new URLSearchParams();
+    if (ask.before) q.set("before", ask.before);
+    if (ask.kinds) q.set("kinds", ask.kinds);
+    const tail = q.size > 0 ? `?${q.toString()}` : "";
+    return getJson<ContactTimeline>(
+        `${base}/customers/${encodeURIComponent(contactId)}/timeline${tail}`,
     );
-    if (res.status === 404) return [];
-    if (!res.ok) throw new Error(`GET timeline failed: ${res.status}`);
-    return ((await res.json()) as { events: TimelineEvent[] }).events;
 }
 
 /**

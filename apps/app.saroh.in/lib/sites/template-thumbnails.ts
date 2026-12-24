@@ -39,6 +39,11 @@ export const TEMPLATE_THUMBNAILS: Readonly<
         width: 360,
         height: 225,
     },
+    club: {
+        src: "/templates/club.webp",
+        width: 360,
+        height: 225,
+    },
     developer: {
         src: "/templates/developer.webp",
         width: 360,
@@ -49,8 +54,28 @@ export const TEMPLATE_THUMBNAILS: Readonly<
         width: 360,
         height: 225,
     },
+    flow: {
+        src: "/templates/flow.webp",
+        width: 360,
+        height: 225,
+    },
     gym: {
         src: "/templates/gym.webp",
+        width: 360,
+        height: 225,
+    },
+    ironworks: {
+        src: "/templates/ironworks.webp",
+        width: 360,
+        height: 225,
+    },
+    pulse: {
+        src: "/templates/pulse.webp",
+        width: 360,
+        height: 225,
+    },
+    ring: {
+        src: "/templates/ring.webp",
         width: 360,
         height: 225,
     },

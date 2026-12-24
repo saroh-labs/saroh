@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { prisma } from "@saroh/database";
+
 import { siteCodeSecret } from "./site-secrets";
 
 /**
@@ -8,6 +10,9 @@ import { siteCodeSecret } from "./site-secrets";
  * site hands it back with the email code that follows, and the phone joins
  * that email's account. Bound to the business, so it means nothing on
  * another business's site. Form: `<phoneE164>.<until ms>.<hmac>`.
+ *
+ * It works once ({@link usePhoneProof}): a proof read off the wire or out
+ * of a log can't join the phone to a second email.
  */
 export const PHONE_PROOF_TTL_MS = 30 * 60_000;
 
@@ -40,4 +45,28 @@ export function readPhoneProof(
     return want.length === got.length && timingSafeEqual(want, got)
         ? phone
         : null;
+}
+
+/**
+ * Spend the proof for `phoneE164`: the verification it was made from is
+ * marked used, and a second call finds none. False when it was already
+ * spent. Call inside the business's context, after {@link readPhoneProof}.
+ */
+export async function usePhoneProof(
+    organizationId: string,
+    phoneE164: string,
+    now: Date,
+): Promise<boolean> {
+    const { count } = await prisma.phoneVerification.updateMany({
+        where: {
+            organizationId,
+            module: "ACCOUNT",
+            phoneE164,
+            status: "VERIFIED",
+            proofUsedAt: null,
+            verifiedAt: { gte: new Date(now.getTime() - PHONE_PROOF_TTL_MS) },
+        },
+        data: { proofUsedAt: now },
+    });
+    return count > 0;
 }

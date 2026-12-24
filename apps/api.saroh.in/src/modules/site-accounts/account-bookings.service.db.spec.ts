@@ -455,7 +455,8 @@ describe("the account's Bookings (A6)", () => {
         expect(body.comingUp.map((r) => r.ref)).toEqual([soon.id, later.id]);
         expect(body.past.map((r) => [r.ref, r.state])).toEqual([
             [done.id, "attended"],
-            [missed.id, "missed"],
+            // A staff mark stays in the app (DEC-316).
+            [missed.id, "booked"],
         ]);
         expect(body.cancelled.map((r) => [r.ref, r.state])).toEqual([
             [cancelled.id, "cancelled"],

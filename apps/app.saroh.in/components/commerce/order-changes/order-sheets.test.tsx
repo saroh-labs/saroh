@@ -48,6 +48,8 @@ vi.mock("@/lib/orders/actions", () => ({
         actions.changeFulfilment(...a) as unknown,
     cancelOrder: (...a: unknown[]) => actions.cancelOrder(...a) as unknown,
 }));
+// Link to a customer's search (DEC-316): a server action, never run here.
+vi.mock("@/lib/customers/actions", () => ({ findCustomers: vi.fn() }));
 const saveGstRates = vi.fn();
 vi.mock("@/lib/gst-rates/actions", () => ({
     saveGstRates: (...a: unknown[]) => saveGstRates(...a) as unknown,

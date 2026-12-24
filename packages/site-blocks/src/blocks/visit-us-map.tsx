@@ -5,7 +5,12 @@ import { ctaHref } from "@saroh/block-contract";
 
 import { useBrowserNow } from "../lib/browser-now";
 import type { Weekday } from "../lib/opening-hours";
-import { openState, openStateText, weekdayIn } from "../lib/opening-hours";
+import {
+    LONG_DAY,
+    openState,
+    openStateText,
+    weekdayIn,
+} from "../lib/opening-hours";
 import { phoneText } from "../lib/phone";
 import type { PublicVisit } from "../lib/public-visit";
 import { cn } from "../lib/utils";
@@ -34,16 +39,6 @@ import { FRONT_TYPE, FRONT_WRAP, frontButton } from "./look-front";
  */
 
 const noPage = () => undefined;
-
-const LONG_DAY: Record<Weekday, string> = {
-    MON: "Monday",
-    TUE: "Tuesday",
-    WED: "Wednesday",
-    THU: "Thursday",
-    FRI: "Friday",
-    SAT: "Saturday",
-    SUN: "Sunday",
-};
 
 /** Today's weekday on the business's clock, once the browser has read it. */
 export function useBrowserWeekday(

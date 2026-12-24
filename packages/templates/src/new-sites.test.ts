@@ -17,8 +17,15 @@ const ctx: TemplateContext = { organizationName: "Kiln Street" };
  * other one is hidden, never removed (owner, 10 Dec).
  */
 describe("templates for new sites (DEC-295)", () => {
-    it("offers Complete only", () => {
-        expect(templatesForNewSites().map((t) => t.id)).toEqual(["complete"]);
+    it("offers Complete, and the five gym looks' templates (DEC-317)", () => {
+        expect(templatesForNewSites().map((t) => t.id)).toEqual([
+            "complete",
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
         expect(isOfferedForNewSites("complete")).toBe(true);
         expect(isOfferedForNewSites("bakery")).toBe(false);
     });

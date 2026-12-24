@@ -1,4 +1,5 @@
 import type {
+    BatchActions,
     EnquiryThread,
     PacksFeed,
     PlansFeed,
@@ -23,7 +24,13 @@ import {
     planJoinStanding,
 } from "@/app/[domain]/account/plan/actions";
 import { SIGN_IN_API } from "@/app/[domain]/account/sign-in-api";
-import { creditFor } from "@/app/[domain]/book/actions";
+import { bookSignedIn, creditFor } from "@/app/[domain]/book/actions";
+import {
+    batchStanding,
+    joinBatch,
+    leaveBatch,
+    takeBatchPlace,
+} from "@/app/[domain]/book/batches/actions";
 import { accountAreaOn } from "@/lib/account-area";
 import { publicApiUrl } from "@/lib/api-url";
 import { getSignedInCustomer } from "@/lib/customer-session";
@@ -38,6 +45,7 @@ import { getSiteContact } from "@/lib/site-contact";
 import { getPacksFeed, getTimetablePacksHref } from "@/lib/site-packs";
 import { getPlansFeed } from "@/lib/site-plans";
 import { getProductGridFeeds } from "@/lib/site-product-grids";
+import { resolveVariant } from "@saroh/block-contract";
 
 /**
  * One published page's sections, as the live site draws them: home, `[slug]`
@@ -76,7 +84,7 @@ export async function PublishedPage({
         // A By class Timetable's pack line (D19): the packs read, shared.
         getTimetablePacksHref(page.sections, snapshot, siteId),
     ]);
-    const [prices, thread, contact, frontDoor, routes, checkout] =
+    const [prices, thread, contact, frontDoor, routes, checkout, batches] =
         await Promise.all([
             pricesActions(snapshot.site.name, plans, packs),
             threadActions(snapshot.site.name, page.sections),
@@ -86,7 +94,9 @@ export async function PublishedPage({
             // (shared through `cache`), and only on a page that draws one.
             siteId &&
             page.sections.some((s) =>
-                ["booking", "hero", "faq", "enquiry"].includes(s.type),
+                ["booking", "hero", "faq", "enquiry", "timetable"].includes(
+                    s.type,
+                ),
             )
                 ? getSiteContact(siteId)
                 : null,
@@ -108,6 +118,7 @@ export async function PublishedPage({
             siteId && page.sections.some((s) => s.type === "hero")
                 ? getCheckoutOptions(siteId).catch(() => null)
                 : null,
+            batchesActions(snapshot, page.sections),
         ]);
 
     return (
@@ -148,6 +159,8 @@ export async function PublishedPage({
                     ? creditFor
                     : undefined
             }
+            // A Timetable's weekly batches (DEC-315): signing in and joining.
+            batches={batches}
             // A customer's page: never the owner's preview, so nothing that
             // speaks to the owner ("No photo yet") is ever drawn here.
             isOwnerPreview={false}
@@ -216,5 +229,54 @@ async function pricesActions(
         },
         packs: { buy: buyPack, standing: packPayment },
         accountHref: "/account/plan",
+    };
+}
+
+/**
+ * A Timetable's weekly batches (DEC-315): who is signed in, how to sign
+ * in, and the server actions to join, wait and book one class. Only on a
+ * page with a batches timetable, while the account area is on; otherwise
+ * the cards show, and one class books on the booking page.
+ */
+async function batchesActions(
+    snapshot: PublicationSnapshot,
+    sections: PublicationPage["sections"],
+): Promise<BatchActions | null> {
+    const batches = sections.some(
+        (s) =>
+            s.type === "timetable" &&
+            resolveVariant("timetable", s.content) === "batches",
+    );
+    if (!batches || !accountAreaOn()) return null;
+    const businessName = snapshot.site.name;
+    const [customer, options] = await Promise.all([
+        getSignedInCustomer().catch(() => null),
+        getSignInOptions().catch((): SignInOptions | null => null),
+    ]);
+    const plansPage = snapshot.pages.find((p) =>
+        p.sections.some((s) => s.type === "plans"),
+    );
+    return {
+        businessName,
+        customer,
+        signInOptions: options ?? {
+            businessName,
+            phone: null,
+            challenge: { required: false, siteKey: null },
+        },
+        signIn: SIGN_IN_API,
+        standing: batchStanding,
+        join: joinBatch,
+        take: takeBatchPlace,
+        leave: leaveBatch,
+        credit: creditFor,
+        book: bookSignedIn,
+        membershipsHref: !plansPage
+            ? "/"
+            : plansPage.isHome
+              ? "/"
+              : plansPage.path.startsWith("/")
+                ? plansPage.path
+                : `/${plansPage.path}`,
     };
 }

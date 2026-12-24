@@ -5,6 +5,7 @@ import { cache } from "react";
 
 import {
     chromeOf,
+    fullLookOf,
     headerLookOf,
     lookOf,
     lookScope,
@@ -123,7 +124,7 @@ export default async function PreviewLayout({
                 look={snapshot.site.look}
             />
             <SiteHeader
-                look={look}
+                look={fullLookOf(snapshot.site.look)}
                 chrome={chrome}
                 name={snapshot.site.name}
                 navigation={navigation}
@@ -137,7 +138,7 @@ export default async function PreviewLayout({
             <div>{children}</div>
 
             <SiteFooter
-                look={look}
+                look={fullLookOf(snapshot.site.look)}
                 chrome={chrome}
                 navigation={siteMenuEntries({ navigation, modules })}
                 footer={snapshot.site.footer}

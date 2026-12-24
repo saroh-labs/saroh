@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { resolveVariant } from "@saroh/block-contract";
 import { EmptyState } from "@saroh/ui/data-state";
 import { cn } from "@saroh/ui/lib/utils";
@@ -515,7 +515,7 @@ export function EditorRail({
  */
 export function heroDrawsInText(
     sections: Section[],
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
 ): boolean {
     if (look) return false;
     const heroes = sections.filter((s) => s.type === "hero" && !s.hidden);

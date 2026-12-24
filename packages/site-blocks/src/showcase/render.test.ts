@@ -1,4 +1,4 @@
-import { hexToHslTriple, LOOK_IDS } from "@saroh/block-contract";
+import { hexToHslTriple, isGymLook, LOOK_IDS } from "@saroh/block-contract";
 import {
     CLINIC_GALLERY_SAMPLE,
     COMPLETE_PROFILE_IDS,
@@ -11,7 +11,7 @@ import {
     SALON_GALLERY_SAMPLE,
     templatePlaceholderIn,
 } from "@saroh/templates";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { openState } from "../lib/opening-hours";
 
 import { briefImage, wrapBrief } from "./brief-image";
@@ -34,7 +34,8 @@ import {
 /**
  * The template renders (U14): every gallery template, page and colourway
  * builds; every bound block on them has its data from the sample business,
- * so nothing is read from the API; every photograph is drawn as its brief.
+ * so nothing is read from the API; every photograph is the template's own
+ * free-licence Unsplash photo (the gym looks, DEC-317) or drawn as its brief.
  */
 
 const index = templateRenderIndex();
@@ -83,6 +84,9 @@ function dataFor(
     }
 }
 
+// The build's media host, where a template's own photos are (DEC-317).
+vi.stubEnv("NEXT_PUBLIC_SITE_MEDIA_URL", "https://media.example.test");
+
 describe("templateRenderIndex", () => {
     it("lists the gallery's templates, each with its pages and colourways", () => {
         expect(index.map((t) => t.id)).toEqual(
@@ -102,6 +106,27 @@ describe("templateRenderIndex", () => {
 });
 
 describe("templateRender", () => {
+    it("draws each gym look's template in its own look (DEC-317)", () => {
+        const gyms = index.filter((t) => isGymLook(t.id));
+        expect(gyms.map((t) => t.id)).toEqual([
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
+        for (const t of gyms) {
+            const render = templateRender(t.id, undefined, "/");
+            expect(render?.look, t.id).toBe(t.id);
+            // Its own colourway, not a frame's showcase palette.
+            expect(render?.styleId).toBe(t.id);
+            // Asked for a frame, it draws in that frame.
+            expect(templateRender(t.id, undefined, "/", "quiet")?.look).toBe(
+                "quiet",
+            );
+        }
+    });
+
     it.each(cases)(
         "%s/%s %s draws every bound block from fixtures",
         (id, style, path) => {
@@ -125,7 +150,13 @@ describe("templateRender", () => {
                     expect(c.image).toBeTruthy();
                 }
             }
-            expect(json).not.toMatch(/https?:\/\/(?!schema)/);
+            // The only outside address is a template's own photo on the build's media host.
+            expect(
+                json.replace(
+                    /https:\/\/media\.example\.test\/demo\/photo-[^"]*/g,
+                    "",
+                ),
+            ).not.toMatch(/https?:\/\/(?!schema)/);
         },
     );
 
@@ -147,7 +178,9 @@ describe("templateRender", () => {
     it.each(["quiet", "folio", "live"] as const)(
         "draws every gallery home page in %s, in safe colours, for the Look row (U16)",
         (look) => {
-            for (const t of index) {
+            // A gym look's template starts in its own look, not Classic:
+            // the test below holds that.
+            for (const t of index.filter((t) => !isGymLook(t.id))) {
                 const classic = templateRender(t.id, undefined, "/");
                 const render = templateRender(t.id, undefined, "/", look);
                 expect(render?.look, t.id).toBe(look);
@@ -332,21 +365,31 @@ describe("templateRender", () => {
         ).toBe(FIXTURE_DAY);
         for (const t of galleryTemplates()) {
             const render = templateRender(t.id, undefined, "/");
-            expect(render?.fixtures.now).toBe(FIXTURE_NOW);
+            // The gym looks are drawn on their boards' own morning, a
+            // Monday the 21st (DEC-317); every other sample at the one.
+            const at = new Date(render?.fixtures.now ?? "");
+            const day = new Intl.DateTimeFormat("en-CA", {
+                timeZone: FIXTURE_TIME_ZONE,
+            }).format(at);
+            if (isGymLook(t.id)) {
+                expect(day, t.id).toBe("2026-12-21");
+            } else {
+                expect(render?.fixtures.now, t.id).toBe(FIXTURE_NOW);
+            }
             const { visit, today } = render?.fixtures ?? {};
             // Every sample with hours is open then, so the open line and
             // Open today never disagree.
             for (const hours of [visit?.hours, today?.hours]) {
                 if (!hours) continue;
                 expect(
-                    openState(hours, now, FIXTURE_TIME_ZONE)?.open,
+                    openState(hours, at, FIXTURE_TIME_ZONE)?.open,
                     t.id,
                 ).toBe(true);
             }
-            if (today) expect(today.date, t.id).toBe(FIXTURE_DAY);
+            if (today) expect(today.date, t.id).toBe(day);
             // A timetable's seven days start today, as the live read's do.
             const timetable = render?.fixtures.timetable;
-            if (timetable) expect(timetable.days[0], t.id).toBe(FIXTURE_DAY);
+            if (timetable) expect(timetable.days[0], t.id).toBe(day);
         }
     });
 
@@ -415,6 +458,26 @@ const OWNER_WORDS = [
 const VISITOR_LINES = new Set([
     "Your name",
     "Your first visit",
+    // The gym looks' boards (DEC-317), speaking to the visitor.
+    "Your first class is on us.",
+    "Your first class *is on us*.",
+    "Your first session is on us.",
+    // Ironworks breaks its closing line where its board does.
+    "Your first",
+    // Flow's first class: its small label, and its heading broken where
+    // its board breaks it.
+    "Your first class",
+    // Pulse's Batch membership, as its board's card ticks it.
+    "Your batch, your spot",
+    // Ring breaks its batches' heading where its board does.
+    "Your corner,",
+    "Your first visit is on us. Come and train, *then decide*.",
+    // Club's board sets the full stop in the italic.
+    "Your first visit is on us. Come and train, *then decide.*",
+    "Your first round is free. Book a class, or ask us anything first.",
+    "Your first class is free. Pick a time that suits you this week.",
+    "Your first class is free. Pick a time that suits you.",
+    "Your first visit is free, with a coach and the recovery room after.",
     "Say what you are building and when you need it.",
 ]);
 

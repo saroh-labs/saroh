@@ -1,6 +1,7 @@
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     Injectable,
     Logger,
     NotFoundException,
@@ -31,7 +32,10 @@ import { takeGoogleChange } from "../calendar-sync/google-changes";
 import { resyncMeetAccess } from "../calendar-sync/meet-access";
 import { googleMeetReady } from "../calendar-sync/meet-ready";
 import { ModuleSetupService } from "../capabilities/setup/module-setup.service";
+import { loadRules } from "../check-in/check-in-settings";
+import { handMarkRefusal } from "../check-in/hand-mark";
 import { redeemPackInTx } from "../class-packs/redeem-pack";
+import { resolveContact } from "../customer-workspace/resolve-contact";
 import { assertBusinessDetails } from "../invoices/business-details";
 import { isGstRate, notGstRateMessage } from "../invoices/gst";
 import { loadPriceTerms } from "../invoices/price-terms";
@@ -51,6 +55,8 @@ import type { PersonDiary } from "./booking-calendar";
 import { groupDiaries } from "./booking-calendar";
 import type { CancelledBooking } from "./booking-cancel";
 import { cancelFoundBooking, sendCancelRefund } from "./booking-cancel";
+import type { PublicCredit } from "./booking-credit";
+import { isClassService, membershipCredit } from "./booking-credit";
 import type { DeskPayment } from "./booking-desk-pay";
 import { takeDeskPaymentInTx } from "./booking-desk-pay";
 import { isExpiredHold } from "./booking-hold";
@@ -87,6 +93,7 @@ import {
     toAvailabilityService,
     withPlacesLeft,
 } from "./booking-slots";
+import { categoryOf } from "./class-level";
 import { assertDepositOnPlan } from "./deposit-plan";
 import type { TakeDeskPaymentDto } from "./desk-pay.dto";
 import type { DeskMethod } from "./desk-take";
@@ -480,6 +487,8 @@ export class BookingsService {
                     depositMode,
                     showOnBookingPage: dto.showOnBookingPage ?? true,
                     bookableByTeam: dto.bookableByTeam ?? true,
+                    level: dto.level ?? null,
+                    category: categoryOf(dto.category),
                     approveEachBooking: dto.approveEachBooking ?? false,
                 },
             });
@@ -653,6 +662,10 @@ export class BookingsService {
         }
         if (dto.bookableByTeam !== undefined) {
             data.bookableByTeam = dto.bookableByTeam;
+        }
+        if (dto.level !== undefined) data.level = dto.level;
+        if (dto.category !== undefined) {
+            data.category = categoryOf(dto.category);
         }
         if (
             dto.approveEachBooking !== undefined ||
@@ -1216,6 +1229,13 @@ export class BookingsService {
     ): Promise<Booking> {
         requireBookingPower(ctx, "booking:write");
         const booking = await this.requireOwnedBooking(ctx, bookingId);
+        // The business's "Who can mark people present" (DEC-313).
+        const handRefusal = handMarkRefusal(
+            ctx,
+            await loadRules(prisma, ctx.organizationId),
+            outcome,
+        );
+        if (handRefusal) throw new ForbiddenException(handRefusal);
 
         if (booking.status === "CANCELLED") {
             throw new ConflictException(
@@ -1562,6 +1582,50 @@ export class BookingsService {
             );
         }
         return service;
+    }
+
+    /**
+     * The membership the desk can book this class with (DEC-315), as the
+     * site offers it (`membershipCredit`): a plan that includes the class,
+     * unlimited or with a class left in its month. Null for a one-to-one or
+     * a treatment, or for a viewer who can't book with a membership
+     * (`subscription:write`): they book it another way, as before. Booking
+     * with it checks it all again (`useMembershipInTx`).
+     */
+    async deskMembershipCredit(
+        ctx: OrganizationContext,
+        serviceId: string,
+        contactId: string,
+        startAtISO: string,
+    ): Promise<{ credit: PublicCredit | null }> {
+        requireBookingPower(ctx, "booking:write");
+        const startAt = new Date(startAtISO);
+        if (Number.isNaN(startAt.getTime())) {
+            throw new BadRequestException("startAt is not a valid instant");
+        }
+        if (!allows(ctx, "subscription:write")) return { credit: null };
+        const service = await prisma.service.findFirst({
+            where: { id: serviceId, organizationId: ctx.organizationId },
+            select: { id: true, capacity: true, visits: true },
+        });
+        if (!service) throw new NotFoundException("Service not found");
+        if (!isClassService(service) || isTreatment(service)) {
+            return { credit: null };
+        }
+        const contact = await resolveContact(
+            prisma,
+            contactId,
+            ctx.organizationId,
+        );
+        if (!contact || contact.removed) return { credit: null };
+        return {
+            credit: await membershipCredit(
+                prisma,
+                { organizationId: ctx.organizationId, contactId: contact.id },
+                service.id,
+                startAt,
+            ),
+        };
     }
 
     /**

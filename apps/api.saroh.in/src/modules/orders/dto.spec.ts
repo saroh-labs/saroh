@@ -71,10 +71,11 @@ describe("the create DTO's walk-in and payment (B13)", () => {
         ).resolves.toMatchObject({ walkIn: { name: "Ravi", phone: null } });
     });
 
-    it("refuses a walk-in with no name with 400", async () => {
-        await expect(parse({ items, walkIn: { name: "  " } })).rejects.toThrow(
-            BadRequestException,
-        );
+    it("takes a walk-in with no name: No one, walk-in (DEC-316)", async () => {
+        await expect(parse({ items, walkIn: {} })).resolves.toBeDefined();
+        await expect(
+            parse({ items, walkIn: { name: "  " } }),
+        ).resolves.toBeDefined();
     });
 
     it("refuses a phone that isn't one, and an email that isn't one", async () => {

@@ -316,7 +316,8 @@ function stateOf(row: Pick<BookingRowInput, "status" | "outcome">) {
     if (row.status === "CANCELLED") return "cancelled";
     if (row.status === "REQUESTED") return "requested";
     if (row.outcome === "ATTENDED") return "attended";
-    if (row.outcome === "NO_SHOW") return "missed";
+    // "Didn't come" is a staff mark and stays in the app (DEC-316): a
+    // missed class reads as its date alone, as one not yet marked.
     return "booked";
 }
 

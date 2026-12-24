@@ -12,6 +12,8 @@ import type {
     PlanChangeResult,
     PlanJoinAttempt,
     PlanJoinStarted,
+    RenewQuoteResult,
+    RenewResult,
 } from "@saroh/site-blocks";
 
 import { accountAreaOn } from "@/lib/account-area";
@@ -19,7 +21,12 @@ import {
     packAttemptAnswer,
     packCheckoutAnswer,
 } from "@/lib/account-packs-shape";
-import { payNowAnswer, planChangeAnswer } from "@/lib/account-shape";
+import {
+    payNowAnswer,
+    planChangeAnswer,
+    renewAnswer,
+    renewQuoteAnswer,
+} from "@/lib/account-shape";
 import { AUTOPAY_METHOD, autopayStartAnswer } from "@/lib/autopay-shape";
 import { accountFetch } from "@/lib/customer-session";
 import { siteOrigin } from "@/lib/origin";
@@ -100,6 +107,44 @@ export async function payPlanNow(ref: string): Promise<PayNowResult> {
     });
     if (!call?.ok) return { ok: false, message: OFFLINE };
     return payNowAnswer(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        OFFLINE,
+    );
+}
+
+// ---- Renew now (DEC-316) --------------------------------------------------
+
+/** What renewing would come to: the plan, the period and the amount. */
+export async function renewPlanQuote(ref: string): Promise<RenewQuoteResult> {
+    if (!(await siteOrigin())) return { ok: false, message: OFFLINE };
+    if (!accountAreaOn()) return { ok: false, message: OFFLINE };
+    if (typeof ref !== "string" || !REF.test(ref)) {
+        return { ok: false, message: OFFLINE };
+    }
+    const call = await accountFetch(`me/plan/${ref}/renew`);
+    if (!call?.ok) return { ok: false, message: OFFLINE };
+    return renewQuoteAnswer(
+        call.res.status,
+        await call.res.json().catch(() => null),
+        OFFLINE,
+    );
+}
+
+/** Renew now: the renewal invoice is made and its pay link comes back. */
+export async function renewPlan(ref: string): Promise<RenewResult> {
+    if (!(await siteOrigin())) return { ok: false, message: OFFLINE };
+    if (await testMode()) return TEST_RELEASE_REFUSAL;
+    if (!accountAreaOn()) return { ok: false, message: OFFLINE };
+    if (typeof ref !== "string" || !REF.test(ref)) {
+        return { ok: false, message: OFFLINE };
+    }
+    const call = await accountFetch(`me/plan/${ref}/renew`, {
+        method: "POST",
+        body: {},
+    });
+    if (!call?.ok) return { ok: false, message: OFFLINE };
+    return renewAnswer(
         call.res.status,
         await call.res.json().catch(() => null),
         OFFLINE,

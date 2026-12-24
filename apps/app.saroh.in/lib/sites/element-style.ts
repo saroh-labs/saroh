@@ -2,8 +2,8 @@ import type {
     ButtonElementStyle,
     ComponentStyles,
     ImageStyle,
-    LookId,
     SectionStyles,
+    SiteLookId,
 } from "@saroh/block-contract";
 import {
     componentDefaults,
@@ -145,7 +145,7 @@ export function buttonLevels(
     element: Obj | null,
     section: SectionStyles | undefined,
     site: ComponentStyles | undefined,
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
 ): Record<StyleScope | "look", ButtonLook> {
     const own = (element?.elementStyle ?? {}) as ButtonElementStyle;
     const cta = element?.style as keyof typeof FILL_OF_CTA | undefined;
@@ -175,7 +175,7 @@ export function imageLevels(
     element: Obj | null,
     section: SectionStyles | undefined,
     site: ComponentStyles | undefined,
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
 ): Record<StyleScope | "look", ImageStyle> {
     return {
         element: { ...((element?.elementStyle ?? {}) as ImageStyle) },
@@ -310,7 +310,7 @@ export function textOf(value: unknown): string {
  * older site may still hold (Northwind's 2px).
  */
 export function lookCorners(
-    look: LookId | undefined,
+    look: SiteLookId | undefined,
     vars: Readonly<Partial<Record<string, string>>>,
 ): string {
     const n = look

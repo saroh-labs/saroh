@@ -257,7 +257,6 @@ export default async function PersonPage({
                 skeleton={<Loading />}
                 ask={{ customerId: contactId }}
                 tab={query.tab}
-                bizName={organization.name}
                 sells={sells}
                 // Contacts, the person page's own list; Sell › Customers
                 // only where Contacts is off and they buy (#858).
@@ -292,6 +291,17 @@ export default async function PersonPage({
                     removed,
                     sellsProducts: products,
                 })}
+                // Their check-ins (DEC-313, FD-VG2-4-Visits B): the side
+                // panel's Visits card and the strip (DEC-316).
+                visitsOn={
+                    !removed &&
+                    moduleOn(modules, "APPOINTMENTS") &&
+                    may("booking:read")
+                }
+                canCheckIn={
+                    moduleOn(modules, "APPOINTMENTS") && may("booking:write")
+                }
+                canSubs={acts.subscribe}
                 overviewExtra={
                     removed ? null : (
                         <PersonFacts

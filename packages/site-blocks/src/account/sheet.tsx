@@ -3,6 +3,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef } from "react";
 
+import { destructiveAlertClasses } from "../alert";
 import { focusRing, quietFill } from "../booking-flow/styles";
 import { NO_CAPTURE_ATTRS, NO_CAPTURE_CLASS } from "../consent-events";
 import {
@@ -149,4 +150,13 @@ export function sheetButton(off: boolean): string {
             ? cn("text-site-muted cursor-default", quietFill)
             : "bg-site-accent text-site-accent-fg cursor-pointer hover:opacity-90 active:opacity-80",
     );
+}
+
+/** A sheet's one problem line, or nothing. */
+export function SheetProblem({ problem }: { problem: string | null }) {
+    return problem ? (
+        <p role="alert" className={cn(destructiveAlertClasses, "mt-3")}>
+            {problem}
+        </p>
+    ) : null;
 }

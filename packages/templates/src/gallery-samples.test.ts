@@ -84,7 +84,8 @@ function leaked(words: string[], texts: string[]): string[] {
 
 describe("gallery samples (KTD-6)", () => {
     it("gives every gallery template its design's words, footer line and all", () => {
-        expect(gallery.length).toBe(9);
+        // Nine industry templates and the five gym looks' (DEC-317).
+        expect(gallery.length).toBe(14);
         for (const t of gallery) {
             expect(Object.hasOwn(GALLERY_SAMPLES, t.id), t.id).toBe(true);
             const sample = GALLERY_SAMPLES[t.id];

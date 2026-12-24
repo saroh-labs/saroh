@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-    ctaClasses,
-    frontButton,
-    lookOf,
-    SitePageMessage,
-    WaitlistClaimPage,
-} from "@saroh/site-blocks";
+import { lookOf, WaitlistClaimPage } from "@saroh/site-blocks";
 
+import { TokenPageFailed, tokenPageMetadata } from "@/components/token-page";
 import { dontCachePage } from "@/lib/page-cache/site-rules";
-import { getSiteForHost, getSiteForPage } from "@/lib/publication";
+import { getSiteForPage } from "@/lib/publication";
 import { getWaitlistClaim } from "@/lib/waitlist-claim";
 
 /**
@@ -34,19 +28,12 @@ import { getWaitlistClaim } from "@/lib/waitlist-claim";
  * `--site-*` only (`WaitlistClaimPage`).
  */
 
-export async function generateMetadata({
+export function generateMetadata({
     params,
 }: {
     params: Promise<{ domain: string }>;
 }): Promise<Metadata> {
-    const { domain } = await params;
-    const resolved = await getSiteForHost(domain);
-    const name = resolved?.snapshot.site.name;
-    return {
-        title: name ? `Your place · ${name}` : "Your place",
-        robots: { index: false, follow: false },
-        referrer: "no-referrer",
-    };
+    return tokenPageMetadata(params, "Your place");
 }
 
 export default async function WaitlistClaimRoute({
@@ -65,27 +52,13 @@ export default async function WaitlistClaimRoute({
     if (!lookup.ok && lookup.reason === "missing") notFound();
     if (!lookup.ok) {
         return (
-            <SitePageMessage
+            <TokenPageFailed
                 look={look}
                 eyebrow="Waitlist"
                 title="We couldn't open this offer"
-                actions={
-                    <Link
-                        href={`/book/claim/${encodeURIComponent(token)}`}
-                        data-site-primary=""
-                        className={
-                            look
-                                ? frontButton(look, "fill")
-                                : ctaClasses("primary")
-                        }
-                    >
-                        Try again
-                    </Link>
-                }
-            >
-                Something went wrong on our side. Try again in a moment, or get
-                in touch with {resolved.snapshot.site.name}.
-            </SitePageMessage>
+                retryHref={`/book/claim/${encodeURIComponent(token)}`}
+                business={resolved.snapshot.site.name}
+            />
         );
     }
     return <WaitlistClaimPage claim={lookup.claim} look={look} />;

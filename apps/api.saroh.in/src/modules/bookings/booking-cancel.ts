@@ -364,7 +364,8 @@ export async function cancelFoundBooking(
         // The outbox, as a booking and a move: A14's `booking.notify`
         // tells the customer, and the team when the customer cancelled.
         // A course's sessions are not told one by one (ADR-007).
-        const told = !booking.courseEnrollmentId;
+        // Nor a batch's classes (DEC-315): leaving the batch is told once.
+        const told = !booking.courseEnrollmentId && !booking.batchEnrollmentId;
         if (told) {
             await tx.job.create({
                 data: {

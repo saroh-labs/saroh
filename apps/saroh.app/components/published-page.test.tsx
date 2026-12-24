@@ -24,7 +24,15 @@ vi.mock("@/app/[domain]/account/sign-in-api", () => ({ SIGN_IN_API: {} }));
 vi.mock("@/app/[domain]/account/messages/actions", () => ({
     sendMessage: vi.fn(),
 }));
-vi.mock("@/app/[domain]/book/actions", () => ({ creditFor: vi.fn() }));
+vi.mock("@/app/[domain]/book/actions", () => ({
+    creditFor: vi.fn(),
+    bookSignedIn: vi.fn(),
+}));
+vi.mock("@/app/[domain]/book/batches/actions", () => ({
+    batchStanding: vi.fn(),
+    joinBatch: vi.fn(),
+    takeBatchPlace: vi.fn(),
+}));
 vi.mock("@/app/[domain]/account/plan/actions", () => ({
     buyPack: vi.fn(),
     joinPlan: vi.fn(),

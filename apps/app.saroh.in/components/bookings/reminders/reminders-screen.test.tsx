@@ -1,0 +1,123 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import type { ReminderSettingsView } from "@/lib/bookings-reminders/queries";
+import { RemindersScreen } from "./reminders-screen";
+
+let view: ReminderSettingsView;
+
+vi.mock("@/lib/bookings-reminders/use-reminders", () => ({
+    useReminders: () => ({ data: view }),
+    useRemindersPut: () => vi.fn(),
+}));
+vi.mock("@/lib/query/org", () => ({ useOrgId: () => "org-1" }));
+let emails: {
+    key: string;
+    lifecycle: string;
+    blockers: { code: string }[];
+} | null = null;
+vi.mock("@/lib/modules/use-modules", () => ({
+    useModulesScreen: () => ({ data: { modules: emails ? [emails] : [] } }),
+}));
+vi.mock("@/lib/bookings-reminders/actions", () => ({ saveReminders: vi.fn() }));
+// The read-only line's owner name (`ReadOnlyNote`).
+vi.mock("@tanstack/react-query", async (actual) => ({
+    ...(await actual<typeof import("@tanstack/react-query")>()),
+    useQuery: () => ({ data: { firstName: "Vikram" } }),
+}));
+vi.mock("@/lib/emails/use-emails", () => ({
+    useEmailDetail: () => ({ data: undefined }),
+}));
+
+const SETTINGS = {
+    links: "LINK" as const,
+    afterFreeCancel: "FREE_UP" as const,
+    showAddress: true,
+    showCoach: true,
+    showOwnLine: true,
+    ownLine: "Bring a towel.",
+    stopLink: true,
+    dayBeforeChannel: "BOTH" as const,
+    soonChannel: "BOTH" as const,
+    endingChannel: "EMAIL" as const,
+    fromHour: 7,
+    untilHour: 21,
+    dayBeforeClasses: true,
+    dayBeforeOneToOne: true,
+    soonClasses: true,
+    soonOneToOne: true,
+};
+
+function make(over: Partial<ReminderSettingsView> = {}): ReminderSettingsView {
+    return {
+        settings: SETTINGS,
+        recommended: { ...SETTINGS, ownLine: null, freeCancelHours: 12 },
+        freeCancelHours: 12,
+        reminders: { dayBefore: true, soon: true },
+        email: { connected: true },
+        whatsapp: { connected: false },
+        preview: {
+            business: "Ironworks",
+            address: "Plot 14, Sector 29",
+            coach: "Vikram",
+        },
+        hasServices: true,
+        stats: { sent: 212, moved: 9, cancelledInTime: 14 },
+        canChange: true,
+        ...over,
+    };
+}
+
+describe("Bookings › Reminders (DEC-314)", () => {
+    it("draws the Recommended picks, the preview and the last 30 days", () => {
+        view = make();
+        const html = renderToStaticMarkup(<RemindersScreen />);
+        expect(html).toContain("Open straight from the reminder");
+        expect(html).toContain("Recommended");
+        expect(html).toContain("Free up my place anyway");
+        expect(html).toContain("Bring a towel.");
+        expect(html).toContain("212 sent, 9 moved, 14 cancelled in time");
+        expect(html).toContain(
+            "WhatsApp copies wait for WhatsApp to be connected",
+        );
+        expect(html).not.toContain("Only the owner and admins change these");
+    });
+
+    it("Staff read it, with the one line why", () => {
+        view = make({ canChange: false });
+        const html = renderToStaticMarkup(<RemindersScreen />);
+        expect(html).toContain(
+            "Only the owner and admins change these, because they change what every member sees. Ask Vikram to change one.",
+        );
+        expect(html).toContain('data-read-only=""');
+        expect(html).toContain("disabled");
+    });
+
+    it("sends the reminder switches to Emails, or to turning Emails on", () => {
+        view = make();
+        emails = { key: "EMAILS", lifecycle: "ENABLED", blockers: [] };
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain(
+            'href="/emails"',
+        );
+        emails = { key: "EMAILS", lifecycle: "DISABLED", blockers: [] };
+        const off = renderToStaticMarkup(<RemindersScreen />);
+        expect(off).toContain("Turn on Emails to change them");
+        expect(off).not.toContain('href="/emails"');
+        emails = {
+            key: "EMAILS",
+            lifecycle: "DISABLED",
+            blockers: [{ code: "ROLLOUT_DISABLED" }],
+        };
+        expect(renderToStaticMarkup(<RemindersScreen />)).not.toContain(
+            "Emails to change them",
+        );
+        emails = null;
+    });
+
+    it("says where reminders start when there is nothing to book", () => {
+        view = make({ hasServices: false });
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain(
+            "Reminders start with your first class",
+        );
+    });
+});

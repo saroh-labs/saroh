@@ -16,6 +16,7 @@ export type MessagePay =
     | { kind: "link"; amount: string | null; url: string | null }
     | { kind: "paid"; amount: string | null }
     | { kind: "pack" }
+    | { kind: "membership" }
     | { kind: "free" };
 
 export interface BookingMessageInput {
@@ -67,6 +68,8 @@ function payLine(pay: MessagePay): string {
                 : "It's paid, thank you.";
         case "pack":
             return "It uses one class from your class pack.";
+        case "membership":
+            return "It's included in your membership.";
         case "free":
             return "It's free, there's nothing to pay.";
     }

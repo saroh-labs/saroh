@@ -1,4 +1,5 @@
-import type { LookId, SiteChrome } from "@saroh/block-contract";
+import type { SiteChrome, SiteLookId } from "@saroh/block-contract";
+import { isGymLook } from "@saroh/block-contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -132,10 +133,11 @@ export function SiteHeader({
     chrome?: SiteChrome | null;
     /**
      * The site's look (DEC-172, U5): Folio, Quiet or Live draw their own
-     * header, phone menu and main button (`look-header.tsx`). Absent, or
+     * header, phone menu and main button (`look-header.tsx`); a gym look
+     * (DEC-317) draws its frame's, dressed as its board. Absent, or
      * anything this build doesn't know, is Classic: this header, unchanged.
      */
-    look?: LookId | null;
+    look?: SiteLookId | null;
     /**
      * The business's public place and ways to reach it, as the footer
      * takes them: a look's phone menu says where to visit and today's
@@ -196,13 +198,17 @@ export function SiteHeader({
         // The split, centred and over-photo layouts (FTT-Chrome A, B, E)
         // draw no main button: its page stays in the menu instead. The
         // announcement and minimal layouts keep it (C, D).
+        // A gym look's board keeps its filled main button in every layout.
+        const dress = isGymLook(look) ? look : undefined;
         const inMenu =
+            dress === undefined &&
             chrome?.header !== undefined &&
             chrome.header !== "announcement" &&
             chrome.header !== "minimal";
         return (
             <LookHeader
                 look={drawn}
+                dress={dress}
                 layout={chrome?.header}
                 announcement={chrome?.announcement}
                 words={chrome?.words}
@@ -249,24 +255,7 @@ export function SiteHeader({
                     // scrolls, so a long name is cut only as a last resort.
                     className="text-site-fg focus-visible:ring-site-accent [body:has([data-site-first-hero])_&]:text-site-bg [body:has([data-site-first-hero])_&]:focus-visible:ring-site-bg focus-visible:ring-offset-site-bg [body:has([data-site-first-hero])_&]:focus-visible:ring-offset-site-fg flex min-h-11 min-w-0 flex-[0_1_auto] cursor-pointer items-center gap-2.5 rounded-[var(--site-radius)] transition-opacity duration-150 [transition-timing-function:cubic-bezier(0.2,0.8,0.2,1)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:opacity-70"
                 >
-                    {mark ? (
-                        // The name beside it says whose it is, so the mark
-                        // itself is not read out. Remote media from any
-                        // tenant origin: a plain <img>, as every block's.
-                        <img
-                            src={mark}
-                            alt=""
-                            width={32}
-                            height={32}
-                            // On the first screen of every page.
-                            {...siteImage("above", {
-                                src: mark,
-                                sizes: "120px",
-                            })}
-                            data-site-logo=""
-                            className="h-8 w-auto max-w-[7.5rem] shrink-0 rounded-[min(var(--site-radius),8px)] object-contain"
-                        />
-                    ) : null}
+                    {mark ? <SiteLogoMark src={mark} /> : null}
                     <span className="font-site-heading truncate text-lg font-semibold tracking-[-0.02em]">
                         {name}
                     </span>
@@ -284,5 +273,24 @@ export function SiteHeader({
                 className="max-w-site-content mx-auto -mt-1.5 px-5 pb-0.5 min-[700px]:hidden [body:has([data-site-first-hero])_&]:hidden"
             />
         </header>
+    );
+}
+
+/**
+ * The business's mark in a bar, beside its name. The name says whose it
+ * is, so the mark itself is not read out. Remote media from any tenant
+ * origin: a plain <img>, as every block's. On the first screen of a page.
+ */
+export function SiteLogoMark({ src }: { src: string }) {
+    return (
+        <img
+            src={src}
+            alt=""
+            width={32}
+            height={32}
+            {...siteImage("above", { src, sizes: "120px" })}
+            data-site-logo=""
+            className="h-8 w-auto max-w-[7.5rem] shrink-0 rounded-[min(var(--site-radius),8px)] object-contain"
+        />
     );
 }

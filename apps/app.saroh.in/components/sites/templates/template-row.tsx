@@ -1,6 +1,6 @@
 "use client";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 import { isOfferedForNewSites } from "@saroh/templates";
 import { Button } from "@saroh/ui/button";
 import { Checkbox } from "@saroh/ui/checkbox";
@@ -15,8 +15,8 @@ import { PaidRefusal } from "@/components/sites/looks/paid-refusal";
 import type { StarterContentActions } from "@/components/sites/looks/starter-content-actions";
 import type { SitePage, Template } from "@/lib/sites/service";
 import {
-    STARTER_FILL_HINT,
     STARTER_FILL_LABEL,
+    TEMPLATE_FILL_HINT,
     templateConfirmText,
     templatePlanFor,
 } from "@/lib/sites/starter-content";
@@ -67,7 +67,7 @@ export function TemplateRow({
     /** The draft's actions; null reads only. */
     starter: StarterContentActions | null;
     /** The draft's look, kept by a template's pages. */
-    look: LookId | null;
+    look: SiteLookId | null;
 }) {
     const router = useRouter();
     const templates = source.templates ?? [];
@@ -254,7 +254,7 @@ function TemplateConfirm({
     styleId: string;
     pages: SitePage[];
     starter: StarterContentActions;
-    look: LookId | null;
+    look: SiteLookId | null;
     onBack: () => void;
     onDone: () => void;
 }) {
@@ -311,7 +311,7 @@ function TemplateConfirm({
                     onChange={setFill}
                     disabled={busy}
                     label={STARTER_FILL_LABEL}
-                    hint={STARTER_FILL_HINT}
+                    hint={TEMPLATE_FILL_HINT}
                 />
                 {colourway ? (
                     <Choice

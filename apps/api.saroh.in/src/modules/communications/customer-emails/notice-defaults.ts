@@ -1,13 +1,24 @@
 import type { EmailBlock, EmailDocument, Run } from "@saroh/email-blocks";
 
-import { dayWords, moneyWordsMinor } from "../../../common/words-format";
+import {
+    dayWords,
+    moneyWordsMinor,
+    timeWords,
+} from "../../../common/words-format";
 import type { NoticeVars } from "../../site-accounts/notices";
 import {
     backLink,
     noticeDefinition,
     secretLinkLead,
 } from "../../site-accounts/notices";
+import {
+    mapLink,
+    reminderWhen,
+    ruleLine,
+    spanWords,
+} from "../../site-accounts/notices/booking-reminder";
 import { cancelMoneyWords } from "../../site-accounts/notices/cancel-money";
+import { endedWords } from "../../site-accounts/notices/check-in";
 import {
     courseMoneyWords,
     courseSpan,
@@ -59,6 +70,9 @@ const LABELS: Record<string, string> = {
     cancelSentence: "What was cancelled",
     money: "What happens to the money",
     heldUntil: "Held until",
+    batch: "Batch",
+    checkedInAt: "Checked in at",
+    endedLine: "What to do about an ended membership, when it has",
     reason: "Their reason, when given",
     course: "Course",
     span: "The sessions, in short",
@@ -97,6 +111,16 @@ const LABELS: Record<string, string> = {
     list: "The list",
     quoteLead: "Words above the message",
     quote: "The message",
+    whenShort: "Day and time, in short",
+    time: "Time",
+    lead: "The reminder, with your rule and your line",
+    mapLink: "Map link",
+    freeUpLink: "Free up my place link",
+    rule: "The free-cancel rule",
+    ownLine: "Your own line",
+    address: "Address",
+    moveLink: "Move link",
+    cancelLink: "Cancel link",
 };
 
 /** One notice's email, as words and chips. */
@@ -112,6 +136,12 @@ interface NoticeWords {
     chips?: { label: string; detail: string }[];
     /** Its one link, as a button, with any words above it. */
     button?: { label: string; line?: Run[]; secret?: true };
+    /**
+     * Locked buttons onto one secret link, each its own detail (the
+     * reminder's Move and Cancel, DEC-314); one with no link in a case is
+     * drawn as nothing.
+     */
+    buttons?: { label: string; detail: string }[];
     /** It never knows the customer's name: "Hello," as today. */
     noName?: true;
     list?: true;
@@ -140,7 +170,60 @@ const PACK_FACTS = [
     { label: "Use by", detail: "useBy" },
 ];
 
+const REMINDER_FACTS = [
+    { label: "Class or session", detail: "service" },
+    { label: "When", detail: "span" },
+    { label: "Coach", detail: "staff" },
+    { label: "Where", detail: "address" },
+];
+const REMINDER_BUTTONS = [
+    { label: "Move to another time", detail: "moveLink" },
+    { label: "Cancel my place", detail: "cancelLink" },
+    { label: "I can't come: free up my place", detail: "freeUpLink" },
+    { label: "Get directions", detail: "mapLink" },
+];
+
 export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
+    BOOKING_REMINDER: {
+        heading: [t("See you "), d("whenShort")],
+        subject: [
+            d("whenShort"),
+            t(": "),
+            d("service"),
+            t(" at "),
+            d("business"),
+        ],
+        preview: [d("rule")],
+        // Today's words pick by case (the free-cancel rule, the line the
+        // business writes): one detail, as DEC-309 has it.
+        sentence: [d("lead")],
+        chips: REMINDER_FACTS,
+        buttons: REMINDER_BUTTONS,
+        button: {
+            label: "Open your booking",
+            line: [d("linkLine")],
+            secret: true,
+        },
+    },
+    BOOKING_REMINDER_SOON: {
+        heading: [t("See you at "), d("time")],
+        subject: [
+            d("whenShort"),
+            t(": "),
+            d("service"),
+            t(" at "),
+            d("business"),
+        ],
+        preview: [d("rule")],
+        sentence: [d("lead")],
+        chips: REMINDER_FACTS,
+        buttons: REMINDER_BUTTONS,
+        button: {
+            label: "Open your booking",
+            line: [d("linkLine")],
+            secret: true,
+        },
+    },
     BOOKING_CONFIRMED: {
         heading: [t("You're booked")],
         subject: [t("You're booked with "), d("business")],
@@ -257,6 +340,38 @@ export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
             { label: "Held until", detail: "heldUntil" },
         ],
         button: { label: "Book your place before then" },
+    },
+    BATCH_PLACE_OFFER: {
+        heading: [t("A place opened up")],
+        subject: [t("A place opened in "), d("batch")],
+        preview: [t("It's held for you until "), d("heldUntil"), t(".")],
+        sentence: [
+            t("A place opened in "),
+            d("batch"),
+            t(". It's held for you until "),
+            d("heldUntil"),
+            t("."),
+        ],
+        chips: [
+            { label: "Batch", detail: "batch" },
+            { label: "Held until", detail: "heldUntil" },
+        ],
+        button: { label: "Take your place before then" },
+    },
+    CHECK_IN: {
+        heading: [t("You're checked in")],
+        subject: [t("You're checked in at "), d("business")],
+        preview: [t("Checked in at "), d("checkedInAt"), t(".")],
+        sentence: [
+            t("You checked in at "),
+            d("business"),
+            t(" at "),
+            d("checkedInAt"),
+            t("."),
+            d("endedLine"),
+        ],
+        chips: [{ label: "Checked in at", detail: "checkedInAt" }],
+        button: { label: "See your visits" },
     },
     WAITLIST_CLASS_CANCELLED: {
         heading: [t("Your class is cancelled")],
@@ -604,6 +719,15 @@ export function noticeDocument(kind: NoticeTemplate): EmailDocument {
             ],
         },
     ];
+    for (const b of w.buttons ?? []) {
+        blocks.push({
+            type: "button",
+            id: b.detail,
+            locked: true,
+            label: b.label,
+            href: { detail: b.detail },
+        });
+    }
     if (w.list) {
         blocks.push({
             type: "text",
@@ -691,6 +815,25 @@ export function noticeDetails(vars: NoticeVars): Record<string, string> {
         quote: quote?.text ?? "",
         linkLine: link?.lead ?? "",
         link: link?.url ?? "",
+        // A reminder's one link is the signed one, else its account page;
+        // the map is its own button.
+        ...(vars.kind === "BOOKING_REMINDER" ||
+        vars.kind === "BOOKING_REMINDER_SOON"
+            ? (() => {
+                  const own =
+                      secretLead !== null
+                          ? { lead: secretLead, url: SECRET_LINK_SLOT }
+                          : backLink(vars);
+                  return { linkLine: own?.lead ?? "", link: own?.url ?? "" };
+              })()
+            : {}),
+        // The signed link's buttons (DEC-314): each page it opens, or none.
+        ...Object.fromEntries(
+            (secretLead !== null
+                ? (def.secretLink?.actions?.(vars) ?? [])
+                : []
+            ).map((a) => [a.detail, `${SECRET_LINK_SLOT}?${a.query}`]),
+        ),
     };
 }
 
@@ -745,12 +888,46 @@ function caseWords(vars: NoticeVars): Record<string, string> {
             }
             return facts;
         }
+        case "BOOKING_REMINDER":
+        case "BOOKING_REMINDER_SOON": {
+            const r = vars.reminder;
+            const zone = r.timeZone;
+            return {
+                service: r.service,
+                staff: r.staff ?? "",
+                withStaff: withWord(r.staff),
+                whenShort: reminderWhen(r),
+                time: timeWords(r.startAt, zone),
+                span: spanWords(r),
+                rule: ruleLine(r) ?? "",
+                lead: def.sentence(vars),
+                address: r.address ?? "",
+                mapLink: mapLink(r.address) ?? "",
+                moveLink: "",
+                cancelLink: "",
+                freeUpLink: "",
+            };
+        }
         case "WAITLIST_OFFER": {
             const w = vars.waitlist;
             return {
                 service: w.service,
                 when: noticeWhen(w.startAt, w.timeZone),
                 heldUntil: noticeWhen(w.heldUntil, w.timeZone),
+            };
+        }
+        case "CHECK_IN": {
+            const c = vars.checkIn;
+            return {
+                checkedInAt: timeWords(c.at, c.timeZone),
+                endedLine: endedWords(c.ended),
+            };
+        }
+        case "BATCH_PLACE_OFFER": {
+            const b = vars.batchOffer;
+            return {
+                batch: b.batch,
+                heldUntil: noticeWhen(b.heldUntil, b.timeZone),
             };
         }
         case "WAITLIST_CLASS_CANCELLED": {
@@ -923,9 +1100,15 @@ export function noticeSampleDetails(
             now: SAMPLE_NOW,
         }),
     );
-    return sample.link === SECRET_LINK_SLOT
-        ? { ...sample, link: `${SITE}/link` }
-        : sample;
+    // A slot is filled at send time: a preview reads an example link.
+    return Object.fromEntries(
+        Object.entries(sample).map(([k, v]) => [
+            k,
+            v.startsWith(SECRET_LINK_SLOT)
+                ? `${SITE}/link${v.slice(SECRET_LINK_SLOT.length)}`
+                : v,
+        ]),
+    );
 }
 
 export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
@@ -1002,6 +1185,59 @@ export function noticeSample(kind: NoticeTemplate, s: Sample): NoticeVars {
         case "WAITLIST_OFFER":
         case "WAITLIST_CLASS_CANCELLED":
             return { kind, waitlist };
+        case "CHECK_IN":
+            return {
+                kind,
+                checkIn: {
+                    business,
+                    firstName,
+                    at: s.now,
+                    timeZone,
+                    ended: null,
+                    link: `${SITE}/account`,
+                },
+            };
+        case "BATCH_PLACE_OFFER":
+            return {
+                kind,
+                batchOffer: {
+                    business,
+                    firstName,
+                    batch: "Morning strength",
+                    heldUntil: days(s.now, 1),
+                    timeZone,
+                    link: `${SITE}/account/bookings`,
+                },
+            };
+        case "BOOKING_REMINDER":
+        case "BOOKING_REMINDER_SOON": {
+            const soon = kind === "BOOKING_REMINDER_SOON";
+            const startAt = new Date(
+                s.now.getTime() + (soon ? 2 : 24) * 3_600_000,
+            );
+            return {
+                kind,
+                reminder: {
+                    business,
+                    firstName,
+                    service: "Morning class",
+                    staff: "Vikram",
+                    isClass: true,
+                    startAt,
+                    endAt: new Date(startAt.getTime() + 3_600_000),
+                    timeZone,
+                    sentAt: s.now,
+                    freeUntil: new Date(startAt.getTime() - 12 * 3_600_000),
+                    late: soon,
+                    hideCancel: false,
+                    links: "LINK",
+                    onSite: true,
+                    address: null,
+                    ownLine: null,
+                    paidWith: null,
+                },
+            };
+        }
         case "ORDER_PLACED":
             return {
                 kind,

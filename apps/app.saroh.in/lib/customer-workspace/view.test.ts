@@ -177,7 +177,7 @@ describe("the tabs, by business kind", () => {
         const d = shop();
         expect(kindOf(d)).toBe("commerce");
         expect(tabsFor(d).map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Orders",
             "Subscriptions",
             "Invoices",
@@ -189,7 +189,7 @@ describe("the tabs, by business kind", () => {
         const d = gym();
         expect(kindOf(d)).toBe("bookings");
         expect(tabsFor(d).map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Bookings",
             "Packs",
             "Membership",
@@ -310,7 +310,7 @@ describe("the tabs, by business kind", () => {
             review("r2", "HIDDEN"),
         ]);
         expect(tabs.map((t) => t.label)).toEqual([
-            "Overview",
+            "All",
             "Orders",
             "Subscriptions",
             "Invoices",
@@ -378,6 +378,42 @@ describe("the header", () => {
         expect(sinceLine(d, "Pulse Fitness", NOW)).toBe(
             "With Pulse Fitness since 4 Jan · Came to 3 bookings",
         );
+    });
+
+    it("calls a member of a business that books and sells a Member", () => {
+        const g = gym();
+        const d = shop({
+            stats: { ...shop().stats, ...g.stats },
+            bookings: g.bookings,
+            subscriptions: {
+                from: "contact",
+                rows: [
+                    {
+                        id: "sub1",
+                        plan: { id: "pl", name: "Monthly" },
+                        status: "ACTIVE",
+                        interval: "MONTH",
+                        price: "2200.00",
+                        currency: "INR",
+                        currentPeriodStart: "2026-01-04T00:00:00Z",
+                        currentPeriodEnd: "2026-02-04T00:00:00Z",
+                        nextChargeAt: "2026-02-04T00:00:00Z",
+                        cancelAtPeriodEnd: false,
+                        pausedAt: null,
+                        cancelledAt: null,
+                    },
+                ],
+            },
+        });
+        expect(tagFor(d)?.label).toBe("Member");
+        expect(sinceLine(d, "Pulse Fitness", NOW)).toMatch(
+            /^With Pulse Fitness since /,
+        );
+        // Without a membership the shop's words stay.
+        expect(
+            tagFor({ ...d, subscriptions: { from: "contact", rows: [] } })
+                ?.label,
+        ).toBe("Returning");
     });
 
     it("says no word when the orders it rests on are not read", () => {

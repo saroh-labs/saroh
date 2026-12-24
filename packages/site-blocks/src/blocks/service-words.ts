@@ -1,6 +1,7 @@
 import type { GstOnPrice } from "../lib/gst-price";
 import { browsePriceWords, gstOnPriceOf } from "../lib/gst-price";
 import { siteMoney } from "../lib/money";
+import type { ClassLevel } from "../lib/timetable-read";
 
 /*
  * A service's words, shared by the list (`services-list.tsx`) and each
@@ -13,6 +14,9 @@ export interface PublicService {
     name: string;
     description: string | null;
     durationMinutes: number;
+    /** A class's level and discipline (DEC-318). Absent from an older API. */
+    level?: ClassLevel | null;
+    category?: string | null;
     priceCents: number | null;
     currency: string | null;
     /**

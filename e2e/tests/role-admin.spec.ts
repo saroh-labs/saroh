@@ -34,8 +34,8 @@ import { people } from "../fixtures/sessions";
  * Northwind runs, in the rail's order (DEC-262: Today, People, Money, What
  * you offer, Online, Insights, Setup). Stock is drawn only while the business tracks stock,
  * which a product spec may have turned off, so it is allowed and not asked.
- * Class packs is not in it: the module is not offered on any plan (DEC-099),
- * so it is hidden from the menu for every role, whatever the seed turned on.
+ * Class packs is in it again: the module is offered (DEC-320, which ends
+ * DEC-099's hiding) and the seed has it on for Northwind.
  */
 const MENU: readonly MenuRow[] = [
     { label: "Home", href: "/" },
@@ -51,6 +51,7 @@ const MENU: readonly MenuRow[] = [
     { label: "Stock", href: "/commerce/stock", optional: true },
     { label: "Services", href: "/services" },
     { label: "Courses", href: "/courses" },
+    { label: "Class packs", href: "/class-packs" },
     { label: "Discount codes", href: "/commerce/discounts" },
     { label: "Website", href: "/sites" },
     { label: "Social", href: "/social" },

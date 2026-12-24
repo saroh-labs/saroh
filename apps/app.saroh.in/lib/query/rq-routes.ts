@@ -21,7 +21,13 @@ export const RQ_ROUTES: readonly string[] = [
     "/bookings",
     "/bookings/all",
     "/bookings/availability",
+    "/bookings/reminders",
+    "/bookings/batches",
+    "/bookings/batches/settings",
     "/bookings/[bookingId]",
+    "/bookings/today",
+    "/bookings/check-in",
+    "/bookings/check-in/members",
     "/commerce/products",
     "/commerce/products/[productId]",
     "/commerce/products/categories",
@@ -103,6 +109,7 @@ export const RQ_ROUTES: readonly string[] = [
     "/sites/[siteId]/forms/[formId]",
     "/sites/[siteId]/reach/links",
     "/sites/[siteId]/look",
+    "/sites/[siteId]/member-account",
     "/sites/[siteId]/versions",
     "/sites/[siteId]/versions/[publicationId]",
     "/sites/[siteId]/releases/[releaseId]",
@@ -115,6 +122,8 @@ export const RQ_DOMAINS: readonly string[] = [
     "home",
     "calendar",
     "bookings",
+    "check-in",
+    "batches",
     "products",
     "orders",
     "invoices",
@@ -141,6 +150,7 @@ export const RQ_DOMAINS: readonly string[] = [
     "qr",
     "services",
     "sites",
+    "member-account",
 ];
 
 /** Whether `pathname` is one of {@link RQ_ROUTES}. */

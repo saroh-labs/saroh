@@ -28,7 +28,7 @@ export { frontButton } from "./blocks/look-front";
 export type { NameMarkProps } from "./blocks/no-photo";
 // The look a page is drawn in, and whether it is the owner's preview
 // (DEC-172, U4): handed to every block as props.
-export { lookOf, lookScope } from "./look-context";
+export { fullLookOf, lookOf, lookScope } from "./look-context";
 export type { LookProps } from "./look-context";
 // A business's live data given to a whole page (template renders, U14).
 export type { SiteFixtures } from "./site-fixtures";
@@ -325,6 +325,10 @@ export type {
 } from "./booking-flow/booking-flow";
 export { initialDateOf, initialTimeOf } from "./booking-flow/initial-start";
 // A waitlist offer's claim page (automatic notices U18, #1149).
+export { isBookingLink } from "./booking-flow/booking-link";
+export type { BookingLink } from "./booking-flow/booking-link";
+export { BookingLinkPage } from "./booking-flow/booking-link-page";
+export type { BookingLinkApi } from "./booking-flow/booking-link-page";
 export {
     claimBookHref,
     claimWords,
@@ -395,9 +399,15 @@ export type { PayInstructionsCardProps } from "./pay-instructions/pay-instructio
 
 // Not a page block: signing in on a merchant's site (ADR-011, plan A, A3).
 // The site's server actions arrive as `api`; the sheet never calls the API.
-export { UNAVAILABLE_TEXT, retryText, sheetWays } from "./account/api";
+export {
+    UNAVAILABLE_TEXT,
+    foundAsOf,
+    retryText,
+    sheetWays,
+} from "./account/api";
 export type {
     CodeRequestResult,
+    FoundAs,
     NameResult,
     SignInApi,
     SignInOptions,
@@ -427,6 +437,7 @@ export type {
     Block as AccountBlock,
     AccountBooking,
     AccountClasses,
+    AccountEndedPlan,
     AccountHome as AccountHomeData,
     AccountLinePhoto,
     AccountMessage,
@@ -439,12 +450,14 @@ export type {
     AccountPlan,
     AccountPlanTab,
     AccountReceipt,
+    AccountRenewQuote,
     AccountSubscription,
     AccountTab,
     AccountTabKey,
     AccountThread,
     AccountTrackStep,
     AccountView,
+    AccountVisits,
 } from "./account/model";
 export { orderAgainPick } from "./account/order-again-pick";
 export type { OrderAgainPick } from "./account/order-again-pick";
@@ -476,6 +489,7 @@ export type {
 } from "./account/bookings-model";
 export { MoveClass } from "./account/move-class";
 export { AccountCard } from "./account/parts";
+export type { RenewQuoteResult, RenewResult } from "./account/plan-api";
 export { PlanTab } from "./account/plan-tab";
 export type {
     PayNowResult,
@@ -765,3 +779,32 @@ export {
     itemsText,
 } from "./test-release/words";
 export type { TestReleaseRefusal } from "./test-release/words";
+
+// The desk poster's scan page and the tablet (DEC-313).
+export {
+    CheckInBar,
+    CheckInMessage,
+    CheckInScan,
+    CheckInSignInFrame,
+    CheckInTablet,
+    isCheckInPath,
+} from "./check-in/check-in-scan";
+export type {
+    CheckInResult,
+    ScanAnswer,
+    ScanClass,
+    ScanKeys,
+    ScanPageWords,
+    Standing as ScanStanding,
+    ScanState,
+} from "./check-in/types";
+
+// Weekly batches on a timetable (DEC-315).
+export { isBatchJoined, isMemberBatches } from "./batches/model";
+export type {
+    BatchActions,
+    BatchJoinBody,
+    BatchJoined,
+    MemberBatches,
+    PublicBatches,
+} from "./batches/model";

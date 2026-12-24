@@ -35,7 +35,10 @@ const listAvailability =
     >();
 const bookByHand = vi.fn();
 const createBookingPayLink = vi.fn();
+const membershipCreditFor = vi.fn().mockResolvedValue(null);
 vi.mock("@/lib/services/actions", () => ({
+    membershipCreditFor: (...args: unknown[]) =>
+        membershipCreditFor(...args) as unknown,
     listAvailability: (...args: Parameters<typeof listAvailability>) =>
         listAvailability(...args),
     bookByHand: (...args: unknown[]) => bookByHand(...args) as unknown,
@@ -719,6 +722,48 @@ describe("New booking, each state", { timeout: 15_000 }, () => {
         const sent = bookByHand.mock.calls[0]?.[1] as Record<string, unknown>;
         expect(sent).not.toHaveProperty("staffId");
         expect(text()).toContain("With Neha on Tue 20 Oct at 7:00 am");
+    });
+
+    it("offers the customer's unlimited membership first, ticked, and books with it (DEC-315)", async () => {
+        membershipCreditFor.mockResolvedValueOnce({
+            id: "sub_1",
+            name: "Monthly unlimited",
+            left: null,
+            allowance: null,
+            resetsOn: "2026-11-01",
+        });
+        await open();
+        typeInto(search(), "Farah");
+        await settle();
+        await press(customer("Farah Khan"));
+        await press(choice("Mat Pilates"));
+        await press(foot());
+        await press(choice(/^Tue 20 Oct/));
+        await press(choice(/^7:00 am/));
+        await press(foot());
+        await settle();
+        expect(membershipCreditFor).toHaveBeenCalledWith(
+            PILATES.id,
+            FARAH.id,
+            expect.any(String),
+        );
+        expect(text()).toContain("Use Farah's membership");
+        expect(text()).toContain(
+            "Monthly unlimited · Included in their membership",
+        );
+        expect(text()).not.toContain("How will they pay?");
+        await press(foot());
+        const sent = bookByHand.mock.calls.at(-1)?.[1] as Record<
+            string,
+            unknown
+        >;
+        expect(sent).toMatchObject({
+            paidWith: "MEMBERSHIP",
+            subscriptionId: "sub_1",
+        });
+        expect(sent).not.toHaveProperty("packPurchaseId");
+        expect(text()).toContain("From Farah's membership");
+        expect(text()).toContain("Included, nothing to pay");
     });
 
     it("offers the customer's class pack, ticked, and spends it", async () => {

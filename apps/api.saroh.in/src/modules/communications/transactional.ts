@@ -41,6 +41,10 @@ export const NOTICE_TEMPLATES = [
     "ORDER_READY",
     "ORDER_HANDED_OVER",
     "WAITLIST_OFFER",
+    // A freed place in a batch, held 12 hours for the next in line (DEC-315).
+    "BATCH_PLACE_OFFER",
+    // "You're checked in" after a scan, as the business chose (DEC-313).
+    "CHECK_IN",
     // "We got your message" to someone who sent an enquiry (DEC-174 U15,
     // #1146): email only, behind the ENQUIRY_REPLY switch.
     "ENQUIRY_RECEIVED",
@@ -88,6 +92,11 @@ export const NOTICE_TEMPLATES = [
     // one credit left, and credits expiring in 7 days.
     "PACK_LOW",
     "PACK_EXPIRING",
+    // Reminders before a booking (DEC-314): a day before and 2 hours
+    // before, behind REMINDER_DAY_BEFORE and REMINDER_SOON, with Move and
+    // Cancel on a signed link for that one booking.
+    "BOOKING_REMINDER",
+    "BOOKING_REMINDER_SOON",
 ] as const;
 export type NoticeTemplate = (typeof NOTICE_TEMPLATES)[number];
 

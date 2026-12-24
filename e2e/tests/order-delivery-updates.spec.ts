@@ -85,7 +85,8 @@ test.describe("delivery updates on order detail (U16)", () => {
             ).toBeVisible();
         } else if (emailed(read)) {
             await expect(
-                panel.getByText(/gets new tracking by email\./),
+                // With their address since the order is linked to them (DEC-316).
+                panel.getByText(/gets new tracking by email(, at \S+)?\./),
             ).toBeVisible();
             await expect(panel.getByText(/Nothing is sent/)).toHaveCount(0);
         } else if (read.customerNotice === "NONE") {

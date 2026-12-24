@@ -111,6 +111,11 @@ export interface PlanEditorView {
      * as published.
      */
     renewalChange: RenewalChange | null;
+    /**
+     * Its card on the business's site (DEC-318): the feature lines and
+     * "Most members pick this". Saved on its own, outside the draft.
+     */
+    siteCard: { features: string[]; highlighted: boolean };
 }
 
 /**
@@ -154,6 +159,8 @@ export const PLAN_DRAFT_SELECT = {
     gstRate: true,
     sacCode: true,
     gstPriceMode: true,
+    features: true,
+    highlighted: true,
     pendingChanges: true,
     pendingChangedAt: true,
     pendingChangedById: true,
@@ -441,6 +448,7 @@ export async function planEditorView(
             priceMode: terms.registered ? terms.mode : null,
         },
         renewalChange,
+        siteCard: { features: row.features, highlighted: row.highlighted },
     };
 }
 

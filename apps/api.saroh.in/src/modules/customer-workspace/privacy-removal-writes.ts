@@ -296,6 +296,7 @@ export async function removeDetailsInTx(
             firstName: null,
             lastName: null,
             phone: null,
+            phoneTrusted: false,
             company: null,
             gstin: null,
             addressLine1: null,

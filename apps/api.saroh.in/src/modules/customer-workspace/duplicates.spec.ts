@@ -62,6 +62,16 @@ describe("normalisePhone", () => {
         );
     });
 
+    it("reads no number as Indian for a business outside India (security review)", () => {
+        // A code is kept, India's too; a bare number stays bare.
+        expect(normalisePhone("+91 98450 12345", false)).toBe("+919845012345");
+        expect(normalisePhone("0091 98450 12345", false)).toBe("+919845012345");
+        expect(normalisePhone("98450 12345", false)).toBe("9845012345");
+        expect(normalisePhone("098450 12345", false)).toBe("09845012345");
+        expect(normalisePhone("+1 984 501 2345", false)).toBe("+19845012345");
+        expect(normalisePhone("+12 345", false)).toBeNull();
+    });
+
     it("agrees with the shared phone rule on every Indian case it keeps", () => {
         for (const c of PHONE_CASES) {
             if (c.country !== "IN" || !c.stored) continue;

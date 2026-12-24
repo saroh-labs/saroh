@@ -2,6 +2,7 @@ import type {
     ChromeAnnouncement,
     ChromeHeader,
     ChromeWords,
+    GymLookId,
     LookId,
 } from "@saroh/block-contract";
 import Link from "next/link";
@@ -10,9 +11,12 @@ import type { ReactNode } from "react";
 import { siteImage } from "./lib/site-image";
 import type { SiteSession } from "./look-chrome";
 import { withVisitUs } from "./look-chrome";
-import { LOOK_RING, LookActionLink, LookNavRow } from "./look-header-parts";
+import { LookActionLink, LookNavRow } from "./look-header-parts";
 import type { LookMenuFacts } from "./look-menu";
 import { LookMenu } from "./look-menu";
+import { LOOK_RING } from "./look-ring";
+import { Wordmark, wordmarkTown } from "./look-wordmark";
+import { LOOK_CHROME } from "./looks/chrome";
 import { reachOf } from "./reach-links";
 import type { SiteContact } from "./site-footer-contact";
 import { hasFooterFacts, shownContact } from "./site-footer-contact";
@@ -196,8 +200,14 @@ export function LookHeader({
     layout,
     announcement,
     words,
+    dress,
 }: {
     look: LookId;
+    /**
+     * The gym look the site is dressed in (DEC-317): its name as the
+     * board's mark, and its main button filled from the first paint.
+     */
+    dress?: GymLookId;
     /** The merchant's words for the chrome (`chrome.words`); absent, today's. */
     words?: ChromeWords;
     /**
@@ -240,6 +250,8 @@ export function LookHeader({
         words?.visitUs,
     );
     const facts = lookMenuFacts(contact);
+    // The town after the name's line, where the look's board has it.
+    const town = wordmarkTown(dress, contact);
     const menu = (
         <LookMenu
             look={look}
@@ -253,6 +265,8 @@ export function LookHeader({
             side={centred || minimal ? "start" : "end"}
             desk={minimal}
             words={words}
+            dress={dress}
+            town={town}
         />
     );
     const nameLink = (
@@ -275,9 +289,30 @@ export function LookHeader({
                     className="rounded-site-s h-8 w-auto max-w-[7.5rem] shrink-0 object-contain"
                 />
             ) : null}
-            <span className="truncate">{name}</span>
+            <span className="truncate">
+                <Wordmark name={name} dress={dress} town={town} />
+            </span>
         </Link>
     );
+    // A gym look's own header, as its board draws it (DEC-317).
+    const OwnHeader = dress ? LOOK_CHROME[dress]?.Header : undefined;
+    if (OwnHeader) {
+        return (
+            <OwnHeader
+                name={name}
+                homeHref={homeHref}
+                items={withVisit}
+                action={action}
+                logo={logo}
+                bag={bag}
+                account={account}
+                menu={menu}
+                basePath={basePath}
+                words={words}
+                town={town}
+            />
+        );
+    }
     const actions = (
         <div
             className={`flex min-w-0 items-center justify-end ${style.actions}`}
@@ -285,6 +320,7 @@ export function LookHeader({
             {bag ? <span className={SLOT}>{bag}</span> : null}
             {account && !minimal ? (
                 <span
+                    {...(dress ? { "data-site-header-account": "" } : {})}
                     // Folio and Quiet keep Sign in in the phone menu, as
                     // their boards draw it; Live keeps it in the row.
                     className={`${SLOT} ${look === "live" ? "" : "max-[699px]:[&>*]:hidden"}`}
@@ -300,7 +336,11 @@ export function LookHeader({
                     phone={!layout}
                     // The announcement and minimal layouts' one main
                     // button is filled (FTT-Chrome C, D).
-                    filled={layout === "announcement" || minimal}
+                    filled={
+                        layout === "announcement" ||
+                        minimal ||
+                        dress !== undefined
+                    }
                 />
             ) : null}
             {centred || minimal ? null : menu}

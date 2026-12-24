@@ -2,12 +2,13 @@ import { cache } from "react";
 
 import type {
     CodeRequestResult,
+    FoundAs,
     SignedInCustomer,
     SignInOptions,
     SignInWay,
     VerifyResult,
 } from "@saroh/site-blocks";
-import { isTestReleaseRefusal } from "@saroh/site-blocks";
+import { foundAsOf, isTestReleaseRefusal } from "@saroh/site-blocks";
 
 import type { SiteCall } from "./customer-session";
 import { siteAccountsFetch } from "./customer-session";
@@ -100,7 +101,7 @@ export function codeCallFailed(
 
 /** A new session's token, or why there isn't one. */
 export type SessionAnswer =
-    | { ok: true; token: string; expiresAt: Date }
+    | { ok: true; token: string; expiresAt: Date; found?: FoundAs }
     | Exclude<VerifyResult, { ok: true }>;
 
 export function sessionAnswer(status: number, body: unknown): SessionAnswer {
@@ -109,7 +110,11 @@ export function sessionAnswer(status: number, body: unknown): SessionAnswer {
     }
     const details = detailsOf(body);
     if (status === 201) {
-        const b = (body ?? {}) as { token?: unknown; expiresAt?: unknown };
+        const b = (body ?? {}) as {
+            token?: unknown;
+            expiresAt?: unknown;
+            found?: unknown;
+        };
         const expiresAt =
             typeof b.expiresAt === "string" ? new Date(b.expiresAt) : null;
         if (
@@ -118,7 +123,13 @@ export function sessionAnswer(status: number, body: unknown): SessionAnswer {
             expiresAt &&
             !Number.isNaN(expiresAt.getTime())
         ) {
-            return { ok: true, token: b.token, expiresAt };
+            const found = foundAsOf(b.found);
+            return {
+                ok: true,
+                token: b.token,
+                expiresAt,
+                ...(found ? { found } : {}),
+            };
         }
         return { ok: false, reason: "error" };
     }
@@ -217,4 +228,17 @@ export const getSignInOptions = cache(
 /** Fallback when the customer can't be read back right after signing in. */
 export function customerFromEmail(email: string): SignedInCustomer {
     return { email: email.trim().toLowerCase(), name: null };
+}
+
+/** What the sign-in needs, or the plain email way when the API can't say. */
+export async function signInOptionsFor(
+    businessName: string,
+): Promise<SignInOptions> {
+    return (
+        (await getSignInOptions().catch(() => null)) ?? {
+            businessName,
+            phone: null,
+            challenge: { required: false, siteKey: null },
+        }
+    );
 }

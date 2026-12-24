@@ -1,10 +1,11 @@
+import { GYM_LOOK_IDS } from "@saroh/block-contract";
 // @vitest-environment jsdom
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LookId } from "@saroh/block-contract";
+import type { SiteLookId } from "@saroh/block-contract";
 
 import type { SiteStyle, SiteStyleOptions } from "@/lib/sites/style";
 import { inLook, resolveStyleVariables } from "@/lib/sites/style";
@@ -137,9 +138,20 @@ const suggested = () =>
         .map((el) => el.dataset.lookChoice);
 
 describe("the looks on offer", () => {
-    it("lists all four for every site while the flag is on, Classic first", () => {
+    it("lists every look for every site while the flag is on, Classic first", () => {
         renderPicker(classic);
-        expect(choices()).toEqual(["classic", "quiet", "folio", "live"]);
+        expect(choices()).toEqual([
+            "classic",
+            "quiet",
+            "folio",
+            "live",
+            // The gym looks (DEC-317).
+            "ironworks",
+            "ring",
+            "flow",
+            "pulse",
+            "club",
+        ]);
         expect(choice("classic").getAttribute("aria-checked")).toBe("true");
         // Each with a few words; the full line is in its Preview.
         expect(choice("live").textContent).toContain("Bold, like an app");
@@ -349,7 +361,7 @@ describe("the preview's colours under a look", () => {
     it("draws a look in safe colours and leaves Classic's variables alone", () => {
         const plain = resolveStyleVariables(classic, options);
         expect(plain).not.toHaveProperty("--site-accent-text");
-        const looks: LookId[] = ["quiet", "folio", "live"];
+        const looks: SiteLookId[] = ["quiet", "folio", "live"];
         for (const look of looks) {
             const vars = resolveStyleVariables(inLook(classic, look), options);
             expect(vars["--site-accent-text"], look).toBeTruthy();
@@ -440,14 +452,14 @@ describe("only Quiet is offered (DEC-295)", () => {
         offered.all = true;
     });
 
-    it("offers a site in Quiet nothing else, Classic included", () => {
+    it("offers a site in Quiet nothing but the gym looks, Classic included", () => {
         renderPicker(inLook(classic, "quiet"), { published: false });
-        expect(choices()).toEqual(["quiet"]);
+        expect(choices()).toEqual(["quiet", ...GYM_LOOK_IDS]);
     });
 
     it("keeps a Classic site's own Classic beside Quiet, never Folio or Live", () => {
         const onChoose = renderPicker(classic);
-        expect(choices()).toEqual(["classic", "quiet"]);
+        expect(choices()).toEqual(["classic", "quiet", ...GYM_LOOK_IDS]);
         expect(choice("classic").getAttribute("aria-checked")).toBe("true");
         act(() => choice("quiet").click());
         expect(onChoose).toHaveBeenLastCalledWith("quiet");
@@ -455,7 +467,7 @@ describe("only Quiet is offered (DEC-295)", () => {
 
     it("keeps a hidden look the draft or the live site has", () => {
         renderPicker(inLook(classic, "folio"), { published: false });
-        expect(choices()).toEqual(["quiet", "folio"]);
+        expect(choices()).toEqual(["quiet", "folio", ...GYM_LOOK_IDS]);
         expect(
             lookChoices({
                 available: true,
@@ -463,7 +475,7 @@ describe("only Quiet is offered (DEC-295)", () => {
                 liveLook: "live",
                 published: true,
             }),
-        ).toEqual(["quiet", "live"]);
+        ).toEqual(["quiet", "live", ...GYM_LOOK_IDS]);
         // A Classic live site keeps Classic; one never published has none.
         expect(
             lookChoices({
@@ -472,14 +484,14 @@ describe("only Quiet is offered (DEC-295)", () => {
                 liveLook: null,
                 published: true,
             }),
-        ).toEqual(["classic", "quiet"]);
+        ).toEqual(["classic", "quiet", ...GYM_LOOK_IDS]);
         expect(
             lookChoices({
                 available: true,
                 draftLook: "quiet",
                 liveLook: null,
             }),
-        ).toEqual(["quiet"]);
+        ).toEqual(["quiet", ...GYM_LOOK_IDS]);
     });
 
     it("still offers nothing while the flag is off for a Classic site", () => {

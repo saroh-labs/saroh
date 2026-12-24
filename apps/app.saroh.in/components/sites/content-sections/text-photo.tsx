@@ -60,35 +60,15 @@ export function TextPhotoFields({
             <Field label="Photo">
                 {/* Two children, so the label stays a caption: the picker
                     and Remove carry their own names. */}
-                <div className="flex items-start gap-2.5">
-                    {image ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- a tenant's own photo, a thumbnail outside next/image's allowlist
-                        <img
-                            src={image.src}
-                            alt=""
-                            className="h-11 w-16 flex-none rounded-md border border-border object-cover"
-                        />
-                    ) : null}
-                    <MediaPicker
-                        className="min-w-0 flex-1"
-                        label={image ? "Replace…" : "Upload a photo…"}
-                        onPick={(picked) =>
-                            onChange({
-                                image: {
-                                    src: picked.src,
-                                    // A new photo keeps a description
-                                    // only if the merchant wrote one for
-                                    // the photo it replaces.
-                                    alt: image?.alt,
-                                    width: picked.width,
-                                    height: picked.height,
-                                    ...pickedSizes(picked),
-                                },
-                                imageSide: value.imageSide,
-                            })
-                        }
-                    />
-                </div>
+                <PhotoPick
+                    image={image}
+                    onPick={(picked) =>
+                        onChange({
+                            image: picked,
+                            imageSide: value.imageSide,
+                        })
+                    }
+                />
                 <PhotoSheetButton
                     field="image"
                     hasPhoto={image !== undefined}
@@ -102,15 +82,7 @@ export function TextPhotoFields({
                                 : "Beside the text. On a phone it sits above it.")}
                     </p>
                     {image ? (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => onChange({})}
-                        >
-                            Remove
-                        </Button>
+                        <RemovePhoto onClick={() => onChange({})} />
                     ) : null}
                 </div>
             </Field>
@@ -161,5 +133,71 @@ export function TextPhotoFields({
                 </>
             ) : null}
         </>
+    );
+}
+
+type PickedPhoto = NonNullable<Photo["image"]>;
+
+/**
+ * A photo field's thumbnail and "Upload a photo…" (or "Replace…"). A new
+ * photo keeps a description only if the merchant wrote one for the photo
+ * it replaces. Also the photo cards' per-service photos (DEC-317).
+ */
+export function PhotoPick({
+    image,
+    onPick,
+}: {
+    image: PickedPhoto | undefined;
+    onPick: (image: PickedPhoto) => void;
+}) {
+    return (
+        // Two children, so a field's label stays a caption: the picker and
+        // Remove carry their own names.
+        <div className="flex items-start gap-2.5">
+            {image ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a tenant's own photo, a thumbnail outside next/image's allowlist
+                <img
+                    src={image.src}
+                    alt=""
+                    className="h-11 w-16 flex-none rounded-md border border-border object-cover"
+                />
+            ) : null}
+            <MediaPicker
+                className="min-w-0 flex-1"
+                label={image ? "Replace…" : "Upload a photo…"}
+                onPick={(picked) =>
+                    onPick({
+                        src: picked.src,
+                        alt: image?.alt,
+                        width: picked.width,
+                        height: picked.height,
+                        ...pickedSizes(picked),
+                    })
+                }
+            />
+        </div>
+    );
+}
+
+/** A photo field's Remove. */
+export function RemovePhoto({
+    onClick,
+    label,
+}: {
+    onClick: () => void;
+    /** Its name, where "Remove" alone would not say which photo. */
+    label?: string;
+}) {
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={onClick}
+            aria-label={label}
+        >
+            Remove
+        </Button>
     );
 }
