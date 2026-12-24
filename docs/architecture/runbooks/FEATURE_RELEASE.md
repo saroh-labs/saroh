@@ -25,6 +25,7 @@ the operator's notes.
 | API and webhooks | `NEXT_PUBLIC_DEVELOPERS` | `developers`      | `API_SECRET`, `API_STOREFRONT`, `API_WEBHOOKS` flags; `NEXT_PUBLIC_API_AREA`              |
 | Docs site        | `NEXT_PUBLIC_DOCS`       | `docs`            | none: says docs.saroh.in answers                                                          |
 | Templates        | `NEXT_PUBLIC_TEMPLATES`  | `templates`       | `SITE_TEMPLATE_CHOICE` flag (DEC-135, DEC-216)                                            |
+| Gyms page        | `NEXT_PUBLIC_GYMS_PAGE`  | `gyms-page`       | Check-in, class reminders and batches live first; on saroh.in and saroh.tech              |
 | Google Calendar  | none yet                 | none yet          | `GOOGLE_CALENDAR` flag (#1047, #1048), then `GOOGLE_CALENDAR_PUSH` for instant busy times |
 
 ## The release check
