@@ -27,7 +27,7 @@ on:
 
 # Least privilege: the gates only read the checked-out tree. No job needs to
 # write to the repo, packages, or deployments, so we grant read-only at the top
-# level and do not elevate anywhere.
+# level. One job (`changes`) also reads past runs; none can write.
 permissions:
   contents: read
 
@@ -44,7 +44,7 @@ jobs:
   # unit tests, build, then the integration suite twice (plain and under RLS),
   # about 18 minutes end to end. They are independent, so they now run side by
   # side: static checks, unit tests and the build each in their own job, and
-  # the integration suite split into 4 shards per mode, each against its own
+  # the integration suite split into 2 jobs per mode, each against its own
   # Postgres.
   # `ci` at the end waits for all of them and keeps the old check's name, so a
   # branch rule that requires "Lint, typecheck, test & build" still means
@@ -60,9 +60,18 @@ jobs:
   #     plus everything that depends on them (turbo's `...[base]` filter).
   # A manual or scheduled run, a new branch, or a push whose previous commit
   # is gone (a force-push) checks everything.
+  #
+  # A merge whose files are exactly what its PR already passed on (`proven`)
+  # skips the integration, migration, permission and browser tests: nearly
+  # every merge is one, and it ran the whole suite a second time. Lint, unit
+  # tests, the build and one browser shard's builds still run, because only a
+  # push saves the caches every PR restores.
   changes:
     name: What changed
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the PR's own CI run, for `proven`
     outputs:
       full: ${{ steps.scan.outputs.full }}
       code: ${{ steps.scan.outputs.code }}
@@ -71,6 +80,7 @@ jobs:
       e2e: ${{ steps.scan.outputs.e2e }}
       cfruntime: ${{ steps.scan.outputs.cfruntime }}
       base: ${{ steps.scan.outputs.base }}
+      proven: ${{ steps.scan.outputs.proven }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,11 +90,27 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Written to the step's outputs only; nothing is printed to the log.
           put() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
-          everything() { for k in full code api db e2e cfruntime; do put "$k" true; done; put base ""; exit 0; }
+          # Proven: the merge's tree is its PR head's tree, and that head has
+          # a green pull_request run of this workflow. Any doubt (not a merge,
+          # a red or unfinished run, the API not answering) runs everything.
+          proven=false
+          if [ "$EVENT" = push ] && head=$(git rev-parse -q --verify 'HEAD^2') \
+            && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")" ]; then
+            green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha=$head" --jq .total_count) || green=0
+            if [ "$green" -gt 0 ]; then proven=true; fi
+          fi
+          put proven "$proven"
+          # A gate the PR's run has already answered for.
+          gate() { if [ "$proven" = true ]; then put "$1" false; else put "$1" "$2"; fi; }
+          everything() {
+            for k in full code e2e cfruntime; do put "$k" true; done
+            gate api true; gate db true; put base ""; exit 0
+          }
           case "$EVENT" in
             pull_request) base=$(git merge-base "$PR_BASE" HEAD) ;;
             push)
@@ -112,8 +138,8 @@ jobs:
           fi
           put full false
           if [ -n "$files" ]; then put code true; else put code false; fi
-          if has '^(apps/api\.saroh\.in/|packages/)'; then put api true; else put api false; fi
-          if has '^packages/database/'; then put db true; else put db false; fi
+          if has '^(apps/api\.saroh\.in/|packages/)'; then gate api true; else put api false; fi
+          if has '^packages/database/'; then gate db true; else put db false; fi
           if has '^(apps/|packages/|e2e/|scripts/)'; then put e2e true; else put e2e false; fi
           # The same paths as CF_RUNTIME_RE in scripts/prepush.sh.
           if has '^(pnpm-lock\.yaml|pnpm-workspace\.yaml|apps/[^/]+/(package\.json|wrangler\.[^/]+|open-next\.config\.[^/]+|next\.config\.[^/]+))$'; then
@@ -477,7 +503,7 @@ jobs:
   #           every service call made inside its RLS context
   #           (apps/api.saroh.in/test/rls-mode.ts).
   integration:
-    name: Integration (${{ matrix.mode }}, shard ${{ matrix.shard }}/4)
+    name: Integration (${{ matrix.mode }}, shard ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.api == 'true'
@@ -485,7 +511,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [plain, rls]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     env:
       SKIP_ENV_VALIDATION: "1"
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saroh_ci_dummy
@@ -559,9 +585,19 @@ jobs:
           -c "SELECT pg_sleep(1)"
           -c "SHOW fsync" -c "SHOW checkpoint_timeout"
 
+      # Two quarters of the suite, one after the other, rather than one half:
+      # a jest process that runs too many of these files can crash. The
+      # checkpoint falls between them, while nothing is waiting on it. Both
+      # quarters run even when the first fails, so a red run reports it all.
       - name: Integration tests
         working-directory: apps/api.saroh.in
-        run: pnpm exec jest -c jest.integration.config.js --shard=${{ matrix.shard }}/4
+        run: |
+          failed=0
+          for quarter in ${{ matrix.shard }} $(( ${{ matrix.shard }} + 2 )); do
+            pnpm exec jest -c jest.integration.config.js --shard="$quarter/4" || failed=1
+            docker exec ${{ job.services.postgres.id }} psql -U postgres -d saroh_test -c CHECKPOINT
+          done
+          exit "$failed"
 
   # `next build`, the unit tests and the browser specs all run Next under
   # Node; only the Workers runtime runs what OpenNext built. Next 16.4.2 on
@@ -673,30 +709,31 @@ jobs:
   # no portless proxy on a runner, so the URLs are passed in explicitly and the
   # trusted-origin list is set to match. That list is exactly why the local
   # names exist — see docs/architecture/LOCAL_DEV.md.
-  # Split four ways by spec file, each shard with its own Postgres and its
-  # own freshly seeded stack, so the specs still run one at a time against
-  # data only they touch (the config keeps workers: 1). About 11 minutes of
-  # tests become 2.2 to 3.5 per shard.
+  # Split eight ways by test, each shard with its own Postgres and its
+  # own freshly seeded stack, so a shard's tests share a database
+  # with nobody else's. About 70 minutes of tests (Dec 2026) become about 9
+  # per shard, after 5 to 6 of setup and builds.
   #
   # This is the longest job, so it sets the run's wall clock. Two things that
-  # look faster and are not (measured 2026-09-29):
+  # look faster and are not:
   #   - building once in a job the shards `need` and passing them the build:
   #     the apps here are built with THIS job's env (NEXT_PUBLIC_ROOT_DOMAIN
   #     is `localhost`, not `saroh.app`), so the Build job's output cannot be
   #     reused, and a separate build job in front of the shards puts ~3 min of
   #     setup and build in series with ~5 min of tests;
-  #   - more shards: a run already starts 19 jobs at once, and a second run
-  #     at the same time (a push to development and its PR) queued jobs by up
-  #     to 6 minutes on the account's concurrent-job limit.
+  #   - more shards still: the account runs 20 jobs at once, and a run
+  #     already starts 17. Eight here is paid for by the integration suite
+  #     going from eight jobs to four.
   browser-e2e-shard:
-    name: Browser E2E (shard ${{ matrix.shard }}/4)
+    name: Browser E2E (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        # A proven merge needs one, for its builds: they fill the caches.
+        shard: ${{ fromJSON(needs.changes.outputs.proven == 'true' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}
 
     services:
       postgres:
@@ -1003,7 +1040,7 @@ jobs:
         run: >-
           docker exec ${{ job.services.postgres.id }}
           pg_dump -U postgres -Fc saroh_e2e_test > /tmp/e2e-seed.dump
-      # Four shards miss together; the first to finish saves, and the others'
+      # The shards miss together; the first to finish saves, and the others'
       # "cache already exists" is not a failure.
       - name: Save the seeded database dump
         if: steps.seed-dump.outputs.cache-hit != 'true'
@@ -1017,6 +1054,7 @@ jobs:
       # Next server on a runner is not reliably up in any particular number of
       # seconds, and a flaky harness gets ignored, which is worse than none.
       - name: Start the stack
+        if: needs.changes.outputs.proven != 'true'
         run: |
           set -euo pipefail
           pnpm --filter @saroh/api start > /tmp/api.log 2>&1 &
@@ -1091,13 +1129,14 @@ jobs:
           retention-days: 3
 
       # e2e/run.mjs: sign in once, then desk and phone fullyParallel — so a
-      # shard is a quarter of the TESTS, not of the files, and the four come
+      # shard is an eighth of the TESTS, not of the files, and they come
       # out even — then this shard's `@serial` tests one at a time. Two
       # workers: the stack under test shares the runner's two vCPUs.
       - name: Run browser tests
+        if: needs.changes.outputs.proven != 'true'
         env:
           PW_WORKERS: "2"
-        run: pnpm --filter @saroh/e2e test:e2e --shard=${{ matrix.shard }}/4
+        run: pnpm --filter @saroh/e2e test:e2e --shard=${{ matrix.shard }}/8
 
       # The trace and screenshots are the whole point of a failed browser run:
       # without them a red build says "something looked wrong" and nothing else.
@@ -1140,7 +1179,7 @@ jobs:
     name: Permission states (production build)
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.e2e == 'true'
+    if: needs.changes.outputs.e2e == 'true' && needs.changes.outputs.proven != 'true'
 
     env:
       # Bare ports: a runner has no portless, so the config's `.localhost`
