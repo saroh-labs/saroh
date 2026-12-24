@@ -1000,9 +1000,9 @@ bg_step blocks pnpm run check:blocks
 bg_step site-motion pnpm run check:site-motion
 bg_step cycles pnpm run check:cycles
 bg_step private-terms-test pnpm run check:private-terms
-# The lists every public route must be on. They read the controllers from
-# disk, so `--changedSince` never picks them for a new controller: a new
-# public address passed the quick gate and failed CI (3 Dec 2026).
+# The API specs that read its source from disk, so `--changedSince` never
+# picks them for the file that breaks them: a new public address (3 Dec 2026)
+# and a sleep in a database spec (24 Dec 2026) passed here and failed CI.
 bg_step route-lists pnpm run check:route-lists
 # The same miss on the workspace's side: replay-marks reads every screen
 # from disk, so `vitest --changed` never picks it for a changed screen. Two

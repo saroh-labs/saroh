@@ -8125,7 +8125,9 @@ for a record the seed doesn't hold, it makes that record
 **Cause**: the words count calendar days in the business's zone. The test
 wrote its reminder two days and one minute ago, so in the first minute after
 midnight in India that was three calendar days back.
-**Fix**: the extra minute is gone, and the spec waits out the last seconds
-before midnight there before each test.
+**Fix**: the extra minute is gone, and the spec's clock is set to midday
+there. The first try slept until midnight had passed, which `db-spec-sleeps`
+refuses; the quick gate didn't run that rule, because it reads the specs from
+disk and `--changedSince` follows imports. `check:route-lists` now runs it.
 **Rule**: a test of words that count calendar days ("yesterday", "2 days
-ago") takes whole days off now, and never straddles the zone's midnight.
+ago") takes whole days off now, on a clock set to the middle of the day.

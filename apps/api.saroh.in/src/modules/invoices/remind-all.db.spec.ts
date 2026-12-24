@@ -27,7 +27,6 @@ import { prisma } from "@saroh/database";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { DateTime } from "luxon";
-import { setTimeout } from "node:timers/promises";
 
 import { giveBusinessDetails } from "../../../test/business-details";
 import type { OrganizationContext } from "../../common/types/organization-context";
@@ -178,13 +177,32 @@ const PEOPLE = [
 ] as const;
 
 describe("Remind all (real database)", () => {
-    // "Reminded 2 days ago" counts calendar days in India: a test that
-    // starts just before midnight there and ends after it reads one more.
-    beforeEach(async () => {
-        const now = DateTime.now().setZone("Asia/Kolkata");
-        const left = now.endOf("day").diff(now).toMillis();
-        if (left < 20_000) await setTimeout(left + 1_000);
-    }, 30_000);
+    // "Reminded 2 days ago" counts calendar days in India: at midday there,
+    // no test can start on one day and end on the next.
+    beforeAll(() => {
+        jest.useFakeTimers({
+            now: DateTime.now()
+                .setZone("Asia/Kolkata")
+                .set({ hour: 12 })
+                .toJSDate(),
+            advanceTimers: true,
+            doNotFake: [
+                "hrtime",
+                "nextTick",
+                "performance",
+                "queueMicrotask",
+                "setImmediate",
+                "clearImmediate",
+                "setInterval",
+                "clearInterval",
+                "setTimeout",
+                "clearTimeout",
+            ],
+        });
+    });
+    afterAll(() => {
+        jest.useRealTimers();
+    });
 
     it("10 overdue, 3 reminded 2 days ago: 7 go, 3 wait and are named", async () => {
         const rye = await business("Rye & Co.");
