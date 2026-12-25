@@ -59,7 +59,8 @@ interface Held {
  * Either way `showUndo` says how it went, in its one wording.
  *
  * Leaving the page makes whatever is still held happen: the person saw it
- * done and did not press Undo.
+ * done and did not press Undo. Closing or reloading the tab asks first
+ * (`startHold`), since a request made then may never arrive.
  *
  * A commit that throws (the browser couldn't reach the app) or answers
  * `{ ok: false }` never leaves the screen showing it done: `onUndo` puts it

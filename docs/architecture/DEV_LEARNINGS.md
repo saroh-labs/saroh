@@ -8147,3 +8147,17 @@ refuses; the quick gate didn't run that rule, because it reads the specs from
 disk and `--changedSince` follows imports. `check:route-lists` now runs it.
 **Rule**: a test of words that count calendar days ("yesterday", "2 days
 ago") takes whole days off now, on a clock set to the middle of the day.
+
+## 2026-12-25: A cancelled booking came back when the page was left within ten seconds
+
+**Symptom**: on saroh.io a place in a class was cancelled, the page was left
+a few seconds later, and the booking was still there.
+**Cause**: a held change is written when its ten seconds are up, or as the
+page goes away (`pagehide`). A Server Action started then is an ordinary
+request, which the browser may drop with the page. Only Order Detail asked
+before leaving; every other screen with a held change did not.
+**Fix**: `startHold` (`apps/app.saroh.in/lib/hold-undo.ts`) makes closing or
+reloading the tab ask first while something is still to be written.
+**Rule**: a screen that shows something as done before it is written must not
+rely on a request made while the page closes. Hold it with `startHold` or
+`useHold`, which ask for you.
