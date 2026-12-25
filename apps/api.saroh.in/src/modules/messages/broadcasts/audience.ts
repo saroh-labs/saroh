@@ -1,6 +1,8 @@
 import type { Prisma } from "@saroh/database";
 import { prisma } from "@saroh/database";
 
+import { stoppedNumbers } from "../opt-in-consent";
+
 /**
  * Who a broadcast can go to (WA4, DEC-306): a list of the business's
  * customers, and of those only the ones who said yes to WhatsApp
@@ -57,6 +59,7 @@ export async function resolveAudience(
         select: {
             id: true,
             phone: true,
+            phoneTrusted: true,
             firstName: true,
             consents: {
                 where: { channel: { in: ["WHATSAPP", "WHATSAPP_MARKETING"] } },
@@ -65,6 +68,7 @@ export async function resolveAudience(
         },
         orderBy: { id: "asc" },
     });
+    const stopped = await stoppedNumbers(prisma, organizationId, true);
     const out: Audience = { people: [], skipped: [] };
     for (const c of contacts) {
         const phone = c.phone ?? "";
@@ -73,7 +77,8 @@ export async function resolveAudience(
         const reason: SkipReason | null =
             said("WHATSAPP") !== "GRANTED"
                 ? "no_consent"
-                : said("WHATSAPP_MARKETING") === "REVOKED"
+                : said("WHATSAPP_MARKETING") === "REVOKED" ||
+                    (!c.phoneTrusted && stopped(phone))
                   ? "stopped"
                   : !E164.test(phone)
                     ? "no_phone"
@@ -105,6 +110,8 @@ export async function broadcastSendRefusal(
             broadcast: { select: { status: true } },
             contact: {
                 select: {
+                    phone: true,
+                    phoneTrusted: true,
                     consents: {
                         where: {
                             channel: { in: ["WHATSAPP", "WHATSAPP_MARKETING"] },
@@ -120,5 +127,9 @@ export async function broadcastSendRefusal(
         r.contact.consents.find((x) => x.channel === ch)?.status;
     if (said("WHATSAPP") !== "GRANTED") return "no_consent";
     if (said("WHATSAPP_MARKETING") === "REVOKED") return "stopped";
+    if (!r.contact.phoneTrusted) {
+        const stopped = await stoppedNumbers(prisma, organizationId, true);
+        if (stopped(r.contact.phone)) return "stopped";
+    }
     return null;
 }

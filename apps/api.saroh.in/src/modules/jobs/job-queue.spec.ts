@@ -94,4 +94,9 @@ describe("laneOf", () => {
         expect(laneOf("messages.webhook")).toBe("messages");
         expect(laneOf("messaging.send")).toBe("main");
     });
+
+    it("runs the class batches' jobs on their own lane, never ahead of a payment", () => {
+        expect(laneOf("batches.book")).toBe("batches");
+        expect(laneOf("batches.offer")).toBe("batches");
+    });
 });

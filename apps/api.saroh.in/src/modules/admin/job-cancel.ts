@@ -28,6 +28,8 @@ export const CANCEL_REFUSED: Readonly<Record<string, string>> = {
         "The renewal sweep runs itself again; cancelling a run would only hide it",
     "booking.release-holds":
         "The booking-hold sweep runs itself again; cancelling a run would only hide it",
+    "booking.remind":
+        "The booking reminder sweep runs itself again; cancelling a run would only hide it",
     "payments.confirm-pending":
         "The pending-payment sweep runs itself again; cancelling a run would only hide it",
     "waitlist.retention":

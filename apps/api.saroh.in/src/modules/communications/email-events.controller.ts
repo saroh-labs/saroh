@@ -2,6 +2,7 @@ import {
     Controller,
     Headers,
     HttpCode,
+    HttpException,
     Param,
     Post,
     RawBodyRequest,
@@ -11,11 +12,21 @@ import {
 import { prisma } from "@saroh/database";
 import type { Request } from "express";
 
+import { hashClientIp } from "../../common/client-ip";
+import { ClientAddress } from "../../common/decorators/client-address.decorator";
+import { SharedRateLimiter } from "../rate-limits/shared-window";
 import {
     applyEmailEvent,
     storedWebhookSecret,
     svixVerified,
 } from "./email-events";
+
+/**
+ * Reports a minute from one address, checked before any read. By address
+ * alone: a caller could make up a business in the URL for each try. High,
+ * as Resend reports for every business from a few addresses.
+ */
+const EMAIL_EVENTS_PER_MINUTE = 1_200;
 
 /**
  * PUBLIC: a business's own Resend posts its delivery reports here
@@ -29,6 +40,12 @@ import {
  */
 @Controller("public/webhooks/email")
 export class EmailEventsController {
+    private readonly perCaller = new SharedRateLimiter(
+        "email-events-caller",
+        EMAIL_EVENTS_PER_MINUTE,
+        60_000,
+    );
+
     @Post("resend/:organizationId")
     @HttpCode(200)
     async resend(
@@ -37,6 +54,7 @@ export class EmailEventsController {
         @Headers("svix-timestamp") timestamp: string | undefined,
         @Headers("svix-signature") signature: string | undefined,
         @Req() req: RawBodyRequest<Request>,
+        @ClientAddress() ip?: string,
     ): Promise<{ ok: true }> {
         const refused = new UnauthorizedException(
             "Webhook signature verification failed",
@@ -44,6 +62,10 @@ export class EmailEventsController {
         const raw = req.rawBody;
         if (!raw?.length || !/^[a-z0-9]{1,40}$/i.test(organizationId)) {
             throw refused;
+        }
+        // Resend tries a 429 again later, so a real burst loses nothing.
+        if (!(await this.perCaller.take(hashClientIp(ip) ?? "unknown"))) {
+            throw new HttpException("Too many requests.", 429);
         }
         const row = await prisma.communicationProvider.findUnique({
             where: {

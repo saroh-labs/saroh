@@ -244,6 +244,37 @@ describe("broadcasts", () => {
         expect(e.limit).toEqual({ perDay: 1000, leftToday: 1000 });
     });
 
+    it("skips a yes on an unproven number someone else stopped, however it was typed", async () => {
+        const b = await business();
+        await person(b, {
+            name: "Asha",
+            phone: "98765 00001",
+            whatsapp: "GRANTED",
+            offers: "REVOKED",
+        });
+        const again = await person(b, {
+            name: "Bela",
+            phone: "+919876500001",
+            whatsapp: "GRANTED",
+        });
+        const counts = async () => {
+            const e = await as(b, () =>
+                service.estimate(b.ctx, {
+                    audience: "ALL",
+                    templateId: b.template.id,
+                }),
+            );
+            return [e.audience.count, e.skipped.stopped];
+        };
+        expect(await counts()).toEqual([0, 2]);
+        // Proven theirs: their own yes stands.
+        await prisma.contact.update({
+            where: { id: again },
+            data: { phoneTrusted: true },
+        });
+        expect(await counts()).toEqual([1, 1]);
+    });
+
     it("sends once to each person who said yes, through the marketing sender", async () => {
         const b = await business();
         const people = await crowd(b);

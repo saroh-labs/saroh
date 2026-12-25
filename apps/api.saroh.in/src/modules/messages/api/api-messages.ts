@@ -11,6 +11,7 @@ import { invalid, notFound } from "../../public-api/v1-support";
 import type { Slot } from "../automatic/notice-details";
 import { templateSlots } from "../automatic/notice-details";
 import { conversationFor } from "../automatic/whatsapp-notice";
+import { stoppedNumbers } from "../opt-in-consent";
 import { queueSend } from "../send/queue";
 
 /**
@@ -247,6 +248,21 @@ async function requireConsent(
     if (category === "MARKETING" && of("WHATSAPP_MARKETING") === "REVOKED") {
         throw unprocessable(
             "The customer has asked for no offers on WhatsApp.",
+        );
+    }
+    const contact = await tx.contact.findUniqueOrThrow({
+        where: { id: contactId },
+        select: { organizationId: true, phone: true, phoneTrusted: true },
+    });
+    if (contact.phoneTrusted) return;
+    const stopped = await stoppedNumbers(
+        tx,
+        contact.organizationId,
+        category === "MARKETING",
+    );
+    if (stopped(contact.phone)) {
+        throw unprocessable(
+            "Someone with this number asked for no WhatsApp messages from the business.",
         );
     }
 }

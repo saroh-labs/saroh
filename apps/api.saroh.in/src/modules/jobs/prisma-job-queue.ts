@@ -4,6 +4,7 @@ import { Prisma, prisma } from "@saroh/database";
 import { env } from "../../env";
 import type { EnqueueJobInput, JobLane, JobQueue } from "./job-queue.port";
 import {
+    BATCHES_LANE_PREFIX,
     CALENDAR_LANE_PREFIX,
     MESSAGES_LANE_PREFIX,
     retryDelay,
@@ -68,14 +69,17 @@ export class PrismaJobQueue implements JobQueue {
         const visibilitySecs = this.visibilityMs / 1000;
         const calendar = `${CALENDAR_LANE_PREFIX}%`;
         const messages = `${MESSAGES_LANE_PREFIX}%`;
+        const batches = `${BATCHES_LANE_PREFIX}%`;
         const inLane =
             lane === "calendar"
                 ? Prisma.sql`AND type LIKE ${calendar}`
                 : lane === "messages"
                   ? Prisma.sql`AND type LIKE ${messages}`
-                  : lane === "main"
-                    ? Prisma.sql`AND type NOT LIKE ${calendar} AND type NOT LIKE ${messages}`
-                    : Prisma.empty;
+                  : lane === "batches"
+                    ? Prisma.sql`AND type LIKE ${batches}`
+                    : lane === "main"
+                      ? Prisma.sql`AND type NOT LIKE ${calendar} AND type NOT LIKE ${messages} AND type NOT LIKE ${batches}`
+                      : Prisma.empty;
         // `now() AT TIME ZONE 'UTC'`, never bare `now()`: Prisma stores these
         // columns as `timestamp without time zone` holding UTC, and comparing
         // one with `now()` reads it in the SESSION's zone. On a database set
