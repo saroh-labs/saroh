@@ -305,7 +305,10 @@ export function TodayScreen() {
                                         row={r}
                                         sub={rowSub(r, zone)}
                                         actions={
-                                            canMark ? (
+                                            canMark &&
+                                            !(
+                                                r.waiting && r.state === "none"
+                                            ) ? (
                                                 r.state === "none" ? (
                                                     <>
                                                         {now >=

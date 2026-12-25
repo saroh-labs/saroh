@@ -1,5 +1,7 @@
 import { formatDate, formatTime } from "@/lib/format/datetime";
 
+import { BOOKING_WORDS } from "@/lib/services/booking-words";
+
 import type { Standing, TodayClass, TodayRow, VisitHow } from "./types";
 
 /*
@@ -32,8 +34,23 @@ function howWords(how: VisitHow | null, by: string | null): string {
     return by ? `marked by ${by}` : "marked by hand";
 }
 
-/** The row's second line: what they are, or how and when they came in. */
+/** What the desk still has to do for a place: take money, or answer it. */
+function dueWords(row: TodayRow): string | null {
+    if (row.pay === "AWAITING_PAYMENT") return BOOKING_WORDS.awaitingPayment;
+    if (row.waiting) return "Waiting for your answer";
+    return row.pay === "PAYS_AT_VISIT" ? BOOKING_WORDS.paysAtVisit : null;
+}
+
+/**
+ * The row's second line: what they are, or how and when they came in, and
+ * what is still to pay (never for someone who didn't come).
+ */
 export function rowSub(row: TodayRow, zone: string, walkIn = false): string {
+    const due = row.state === "no" ? null : dueWords(row);
+    return [cameWords(row, zone, walkIn), due].filter(Boolean).join(" · ");
+}
+
+function cameWords(row: TodayRow, zone: string, walkIn: boolean): string {
     if (row.state === "none" || !row.at) return standingWords(row.standing);
     const t = shortClock(row.at, zone);
     if (row.state === "no") {

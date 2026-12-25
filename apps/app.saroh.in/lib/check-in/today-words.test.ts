@@ -48,6 +48,30 @@ describe("Today at the desk (DEC-313)", () => {
         expect(standingWords({ kind: "NONE" })).toBe("No membership");
     });
 
+    it("says what is still to pay or answer, as Calendar does", () => {
+        expect(rowSub(row({ pay: "AWAITING_PAYMENT" }), zone)).toBe(
+            "Pack · 2 left · Awaiting payment",
+        );
+        const came = {
+            state: "in" as const,
+            at: "2026-12-21T00:54:00Z",
+            how: "QR" as const,
+        };
+        expect(rowSub(row({ ...came, pay: "PAYS_AT_VISIT" }), zone)).toBe(
+            "6:24 · QR · Pays at the visit",
+        );
+        expect(rowSub(row({ waiting: true, pay: "PAYS_AT_VISIT" }), zone)).toBe(
+            "Pack · 2 left · Waiting for your answer",
+        );
+        expect(rowSub(row({ pay: "MEMBERSHIP" }), zone)).toBe("Pack · 2 left");
+        expect(
+            rowSub(
+                row({ ...came, state: "no", pay: "AWAITING_PAYMENT" }),
+                zone,
+            ),
+        ).not.toContain("Awaiting");
+    });
+
     it("says when a class starts, and when Didn't come opens", () => {
         const c: TodayClass = {
             key: "k",
