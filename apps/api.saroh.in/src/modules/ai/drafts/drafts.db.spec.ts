@@ -441,6 +441,201 @@ describe("drafting writes nothing", () => {
     });
 });
 
+/** Never on the card: the person can't type or read them. */
+const NOT_SHOWN = new Set(["request_id", "product_id", "service_id"]);
+
+describe("the card says everything Confirm would save", () => {
+    it("every field each write tool takes is on its card, by its value", async () => {
+        const org = await business();
+        const owner = await asIn(org.id, org.ownerId);
+        const productId = await productIn(owner);
+        const variant = await prisma.productVariant.create({
+            data: { productId, sku: uniq("sku"), title: "Large" },
+        });
+        const listing = await prisma.productListing.findFirstOrThrow({
+            where: { productId, storeId: org.storeId },
+        });
+        await prisma.productListingVariant.create({
+            data: {
+                organizationId: org.id,
+                listingId: listing.id,
+                productId,
+                variantId: variant.id,
+            },
+        });
+        const service = (
+            await make(owner, "create_service", {
+                request_id: uniq("s"),
+                name: "Haircut",
+                duration_minutes: 60,
+            })
+        ).service.service_id as string;
+        const staff = await prisma.staffMember.create({
+            data: {
+                organizationId: org.id,
+                name: "Dr. Rao",
+                services: {
+                    create: { organizationId: org.id, serviceId: service },
+                },
+                hours: {
+                    create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+                        organizationId: org.id,
+                        dayOfWeek,
+                        startMinute: 540,
+                        endMinute: 1020,
+                    })),
+                },
+            },
+        });
+        await make(owner, "set_hours", {
+            service_id: service,
+            hours: [
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+            ].map((day) => ({ day, opens: "09:00", closes: "17:00" })),
+        });
+        const customer = (
+            await make(owner, "create_customer", {
+                request_id: uniq("c"),
+                email: `${uniq("meera")}@example.com`,
+                first_name: "Meera",
+            })
+        ).customer.customer_id as string;
+        const email = `${uniq("asha")}@example.com`;
+        const site = await prisma.site.create({
+            data: {
+                organizationId: org.id,
+                name: "Rye site",
+                slug: uniq("rye-site"),
+                subdomain: uniq("rye-site"),
+            },
+        });
+        /** Each input field, with the words its card must show for it. */
+        const cases: Record<string, Record<string, [unknown, string]>[]> = {
+            create_booking: [
+                {
+                    starts_at: [nextDayAt(10), "10"],
+                    customer_email: [email, email],
+                    customer_name: ["Asha Rao", "Asha Rao"],
+                    customer_phone: ["+919876500009", "+919876500009"],
+                    staff_id: [staff.id, "Dr. Rao"],
+                },
+                {
+                    starts_at: [nextDayAt(12), "12"],
+                    customer_id: [customer, "Meera"],
+                },
+            ],
+            create_order: [
+                {
+                    items: [
+                        [
+                            {
+                                product_id: productId,
+                                variant_id: variant.id,
+                                quantity: 3,
+                            },
+                        ],
+                        "Sourdough, Large",
+                    ],
+                    customer_email: [email, email],
+                    customer_name: ["Asha Rao", "Asha Rao"],
+                    notes: ["Ring the bell", "Ring the bell"],
+                    storefront_id: [org.storeId, "Hill Road"],
+                },
+                {
+                    items: [
+                        [
+                            {
+                                product_id: productId,
+                                variant_id: variant.id,
+                                quantity: 7,
+                            },
+                        ],
+                        "7",
+                    ],
+                    customer_id: [customer, "Meera"],
+                },
+            ],
+            create_product: [
+                {
+                    name: ["Rye", "Rye"],
+                    price: [90, "90"],
+                    currency: ["INR", "INR"],
+                    description: ["Dark and dense", "Dark and dense"],
+                    status: ["published", "published"],
+                    storefront_id: [org.storeId, "Hill Road"],
+                },
+            ],
+            draft_blog_post: [
+                {
+                    title: ["Our new oven", "Our new oven"],
+                    body: ["It bakes evenly.", "It bakes evenly."],
+                    excerpt: ["A short line", "A short line"],
+                    site_id: [site.id, "Rye site"],
+                },
+            ],
+            update_product: [
+                {
+                    name: ["Seeded", "Seeded"],
+                    price: [210, "210"],
+                    description: ["With seeds", "With seeds"],
+                    status: ["draft", "draft"],
+                    pre_order: [true, "Pre-order"],
+                    pre_order_ships_from: ["2030-02-01", "2030-02-01"],
+                },
+                { stock: [12, "12"] },
+            ],
+        };
+        for (const [tool, inputs] of Object.entries(cases)) {
+            const takes = Object.keys(
+                (
+                    registry.get(tool)?.contract.input as unknown as {
+                        shape: object;
+                    }
+                ).shape,
+            ).filter((k) => !NOT_SHOWN.has(k));
+            // A new input field needs a value here, and so a place on the card.
+            expect({
+                tool,
+                fields: [
+                    ...new Set(inputs.flatMap((i) => Object.keys(i))),
+                ].sort(),
+            }).toEqual({ tool, fields: takes.sort() });
+            for (const input of inputs) {
+                const { run, card } = await draft(owner, tool, {
+                    ...(tool === "create_booking"
+                        ? { service_id: service }
+                        : {}),
+                    ...(tool === "update_product"
+                        ? {
+                              product_id:
+                                  "stock" in input
+                                      ? await productIn(owner, uniq("Bun"))
+                                      : productId,
+                          }
+                        : {}),
+                    ...Object.fromEntries(
+                        Object.entries(input).map(([k, [v]]) => [k, v]),
+                    ),
+                });
+                expect({ tool, run: run.isError ? run : "ok" }).toEqual({
+                    tool,
+                    run: "ok",
+                });
+                const said = JSON.stringify(card?.fields);
+                for (const [, words] of Object.values(input)) {
+                    expect(said).toContain(words);
+                }
+            }
+        }
+    });
+});
+
 describe("Confirm", () => {
     it("saves a create once, audited via Ask AI; a second Confirm is refused", async () => {
         const org = await business();

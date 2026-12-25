@@ -147,6 +147,10 @@ const LABELS: Record<string, string> = {
     button_label: "Button label",
     photo: "Photo",
     alt: "Alt text",
+    staff: "With",
+    storefront: "Storefront",
+    pre_order: "Pre-order",
+    pre_order_ships_from: "Pre-orders ship from",
     changes: "What changes",
 };
 
@@ -204,6 +208,14 @@ async function readProduct(
     if (!p) return null;
     const detail = (await r.read("get_product", { product_id: id }))
         ?.product as { stock?: number | null } | undefined;
+    const more = await prisma.product.findFirst({
+        where: { id, organizationId: r.ctx.organizationId },
+        select: {
+            preOrder: true,
+            preOrderShipsFrom: true,
+            store: { select: { name: true } },
+        },
+    });
     return {
         name: p.name,
         updatedAt: p.updatedAt,
@@ -214,6 +226,11 @@ async function readProduct(
             description: p.description ?? null,
             status: p.status,
             stock: detail?.stock ?? null,
+            // Off is said as nothing, so a new product doesn't list it.
+            pre_order: more?.preOrder ? true : null,
+            pre_order_ships_from:
+                more?.preOrderShipsFrom?.toISOString().slice(0, 10) ?? null,
+            storefront: more?.store?.name ?? null,
         },
     };
 }
@@ -263,8 +280,11 @@ async function readBooking(
             timezone: true,
             status: true,
             bookerName: true,
+            bookerEmail: true,
+            bookerPhone: true,
             updatedAt: true,
             service: { select: { name: true } },
+            staff: { select: { name: true } },
         },
     });
     if (!b) return null;
@@ -277,6 +297,9 @@ async function readBooking(
             service: b.service.name,
             when: when(b.startAt, b.timezone, "h12"),
             customer: b.bookerName,
+            email: b.bookerEmail,
+            phone: b.bookerPhone,
+            staff: b.staff?.name ?? null,
             status: b.status.toLowerCase(),
         },
         restore: { starts_at: b.startAt.toISOString() },
@@ -301,18 +324,45 @@ async function readOrder(
             })
         ).map((p) => [p.id, p.name]),
     );
+    const more = await prisma.order.findFirst({
+        where: { id, organizationId: r.ctx.organizationId },
+        select: {
+            walkInName: true,
+            customer: {
+                select: { firstName: true, lastName: true, email: true },
+            },
+            store: { select: { name: true } },
+            items: {
+                select: { id: true, variant: { select: { title: true } } },
+            },
+        },
+    });
+    const variants = new Map(
+        more?.items.map((i) => [i.id, i.variant?.title] as const),
+    );
+    const who = more?.customer;
     return {
         name: `Order ${o.number}`,
         updatedAt: o.updatedAt,
         fields: {
+            customer:
+                [who?.firstName, who?.lastName].filter(Boolean).join(" ") ||
+                (more?.walkInName ?? null),
+            email: who?.email ?? null,
             items: o.items.map((i) => ({
-                name: (i.productId && names.get(i.productId)) ?? "",
+                name: [
+                    i.productId && names.get(i.productId),
+                    variants.get(i.id),
+                ]
+                    .filter(Boolean)
+                    .join(", "),
                 quantity: i.quantity,
             })),
             total: money(o.total),
             notes: o.notes,
             stage: o.stage,
             status: o.status,
+            storefront: more?.store.name ?? null,
         },
     };
 }
@@ -394,6 +444,7 @@ async function readBlogPost(
         },
         select: {
             title: true,
+            excerpt: true,
             content: true,
             updatedAt: true,
             site: { select: { name: true } },
@@ -405,6 +456,7 @@ async function readBlogPost(
         updatedAt: post.updatedAt.toISOString(),
         fields: {
             title: post.title,
+            excerpt: post.excerpt === "" ? null : post.excerpt,
             body: postPreview(post.content),
             site: post.site.name,
         },
@@ -739,6 +791,7 @@ export const DRAFT_SPECS: Readonly<Record<string, DraftSpec>> = {
                     ...back,
                     // An empty description is how the app clears one.
                     ...(back.description === null ? { description: "" } : {}),
+                    ...(back.pre_order === null ? { pre_order: false } : {}),
                 },
             };
         },
