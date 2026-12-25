@@ -8161,3 +8161,14 @@ reloading the tab ask first while something is still to be written.
 **Rule**: a screen that shows something as done before it is written must not
 rely on a request made while the page closes. Hold it with `startHold` or
 `useHold`, which ask for you.
+
+## 2026-12-25: Every business read "Renewals haven't run yet" though they had
+
+**Symptom**: on saroh.io, Memberships always warned that renewals had not run.
+**Cause**: the renewal job belongs to no business. `Job`'s row security shows a
+business only its own rows, so a read of that job during one business's request
+found nothing. The unit test mocked the read, so it could not see this.
+**Fix**: `SubscriptionsService.renewals` reads it with `outsideOrgContext`, and
+a database test runs it inside a business's context.
+**Rule**: a read of a row no business owns, made in a business's request, goes
+through `outsideOrgContext` and selects only what that business may see.

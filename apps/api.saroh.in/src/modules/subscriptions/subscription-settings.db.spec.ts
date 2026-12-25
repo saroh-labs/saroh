@@ -5,11 +5,12 @@
  * account area is live at all. Runs in the integration project.
  */
 import { ForbiddenException } from "@nestjs/common";
-import { prisma } from "@saroh/database";
+import { prisma, runInOrgContext } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { env } from "../../env";
 import { InvoicesService } from "../invoices/invoices.service";
+import { SUBSCRIPTION_RENEW_TYPE } from "./renew-job";
 import { membersCanPause } from "./subscription-settings";
 import { SubscriptionsService } from "./subscriptions.service";
 
@@ -73,5 +74,27 @@ describe("subscription settings (A8)", () => {
             service.updateSettings(member, { membersCanPause: false }),
         ).rejects.toThrow(ForbiddenException);
         expect(await membersCanPause(owner.organizationId)).toBe(true);
+    });
+});
+
+describe("when renewals last ran", () => {
+    it("a business sees the shared job's last run, which no business owns", async () => {
+        const ctx = await business();
+        const job = await prisma.job.create({
+            data: {
+                type: SUBSCRIPTION_RENEW_TYPE,
+                payload: {},
+                status: "DONE",
+                processedAt: new Date("2099-01-01T06:00:00.000Z"),
+            },
+        });
+        try {
+            const seen = await runInOrgContext(ctx.organizationId, () =>
+                service.renewals(ctx),
+            );
+            expect(seen.lastCheckedAt).toBe("2099-01-01T06:00:00.000Z");
+        } finally {
+            await prisma.job.delete({ where: { id: job.id } });
+        }
     });
 });
