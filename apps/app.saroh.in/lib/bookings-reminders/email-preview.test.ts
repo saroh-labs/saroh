@@ -53,20 +53,23 @@ const DETAIL: EmailDetail = {
     ],
 };
 
-function view(change: Partial<ReminderSettingsView["settings"]> = {}) {
+function view(details?: Record<string, string>) {
     return {
-        settings: { showCoach: true, showAddress: true, ...change },
         preview: {
             business: "Iron Yard",
             address: "Plot 18, Sector 44",
             coach: "Meera",
+            details,
         },
     } as unknown as ReminderSettingsView;
 }
 
 describe("reminderEmailPreview (DEC-309)", () => {
     it("renders the real email in the business's look, with its coach and address", () => {
-        const shown = reminderEmailPreview(DETAIL, view());
+        const shown = reminderEmailPreview(
+            DETAIL,
+            view({ withStaff: " with Meera", address: "Plot 18, Sector 44" }),
+        );
         expect(shown?.subject).toBe("Tomorrow: Morning class");
         expect(shown?.html).toContain("with Meera");
         expect(shown?.html).toContain("Plot 18, Sector 44");
@@ -77,11 +80,15 @@ describe("reminderEmailPreview (DEC-309)", () => {
     it("leaves out the coach and the address the business hides", () => {
         const html = reminderEmailPreview(
             DETAIL,
-            view({ showCoach: false, showAddress: false }),
+            view({ withStaff: "", address: "" }),
         )?.html;
         expect(html).not.toContain("Meera");
         expect(html).not.toContain("Vikram");
         expect(html).not.toContain("Plot 18");
+    });
+
+    it("draws Saroh's sample while the API sends no details", () => {
+        expect(reminderEmailPreview(DETAIL, view())?.html).toContain("Vikram");
     });
 
     it("is null while the email can't be read", () => {

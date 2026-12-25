@@ -3,6 +3,8 @@
  * `apps/api.saroh.in/src/modules/check-in`. Client-safe.
  */
 
+import type { BookingPay } from "@/lib/services/money-answer";
+
 export type Marks = "HOUR" | "VISITS" | "ASK";
 export type WhoMarks = "STAFF" | "ADMINS" | "SCAN";
 export type Credits = "JOIN" | "NEVER";
@@ -103,6 +105,8 @@ export interface TodayRow {
     flagged: boolean;
     /** Not paid for or answered yet: it can't be marked until it is. */
     waiting?: boolean;
+    /** The one payment word (DEC-272), as Calendar says it. */
+    pay?: BookingPay["word"];
 }
 
 export interface TodayClass {

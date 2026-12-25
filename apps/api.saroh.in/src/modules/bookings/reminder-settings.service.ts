@@ -9,6 +9,7 @@ import {
     auditMetadata,
     AuditOutcome,
 } from "../audit/audit.service";
+import { noticeSampleDetails } from "../communications/customer-emails/notice-defaults";
 import { emailRoute } from "../communications/email-route";
 import { noticeOn } from "../communications/notice-settings";
 import { allows } from "../organizations/organization-policy";
@@ -47,6 +48,8 @@ export interface ReminderSettingsView {
         business: string;
         address: string | null;
         coach: string | null;
+        /** The day-before email's sample details, with these choices. */
+        details: Record<string, string>;
     };
     /** Any class or bookable service yet: none is the empty state. */
     hasServices: boolean;
@@ -126,6 +129,12 @@ export class ReminderSettingsService {
             }),
         ]);
         const stats = await reminderStats(org, notices);
+        const name = business?.name ?? "";
+        const address =
+            [profile?.addressLine1, profile?.addressLine2, profile?.city]
+                .map((x) => x?.trim())
+                .filter(Boolean)
+                .join(", ") || null;
         return {
             settings,
             recommended: {
@@ -137,17 +146,24 @@ export class ReminderSettingsService {
             email: { connected: provider !== null },
             whatsapp: { connected: channel !== null },
             preview: {
-                business: business?.name ?? "",
-                address:
-                    [
-                        profile?.addressLine1,
-                        profile?.addressLine2,
-                        profile?.city,
-                    ]
-                        .map((x) => x?.trim())
-                        .filter(Boolean)
-                        .join(", ") || null,
+                business: name,
+                address,
                 coach: coach?.name ?? null,
+                details: noticeSampleDetails(
+                    "BOOKING_REMINDER",
+                    "INR",
+                    name || "Your business",
+                    {
+                        // No coach yet: the sample's stands in.
+                        ...(settings.showCoach
+                            ? coach && { staff: coach.name }
+                            : { staff: null }),
+                        address: settings.showAddress ? address : null,
+                        ownLine: settings.showOwnLine ? settings.ownLine : null,
+                        links: settings.links,
+                        freeCancelHours: rules.freeCancelHours,
+                    },
+                ),
             },
             hasServices: services > 0,
             stats,

@@ -80,9 +80,14 @@ export function dayFrom(at: Date, r: BookingReminderVars): string {
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** "tomorrow, 6:30 am", inside a sentence. */
+export function reminderWhenInline(r: BookingReminderVars): string {
+    return `${dayFrom(r.startAt, r)}, ${timeWords(r.startAt, zoneOf(r))}`;
+}
+
 /** "Tomorrow, 6:30 am". */
 export function reminderWhen(r: BookingReminderVars): string {
-    return `${capital(dayFrom(r.startAt, r))}, ${timeWords(r.startAt, zoneOf(r))}`;
+    return capital(reminderWhenInline(r));
 }
 
 /** "6:30 pm today": the free-cancel time, from when it was written. */

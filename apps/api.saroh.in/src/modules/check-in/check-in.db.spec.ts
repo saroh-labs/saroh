@@ -258,7 +258,17 @@ describe("marking by hand", () => {
         const contactId = people.Aditya;
         for (const status of ["PENDING", "REQUESTED"]) {
             const id = await book(contactId, mins(5));
-            await prisma.booking.update({ where: { id }, data: { status } });
+            await prisma.booking.update({
+                where: { id },
+                data: {
+                    status,
+                    // A hold meant for a membership still isn't settled.
+                    paidWith: status === "PENDING" ? "MEMBERSHIP" : null,
+                    snapshot: {
+                        service: { priceCents: 60000, currency: "INR" },
+                    },
+                },
+            });
             const seen = await scan(
                 { organizationId: orgId, contactId },
                 { k: key },
@@ -281,7 +291,11 @@ describe("marking by hand", () => {
             const rows = (await checkIn.today(owner, NOW)).classes.flatMap(
                 (c) => c.rows,
             );
-            expect(rows.find((r) => r.bookingId === id)?.waiting).toBe(true);
+            const row = rows.find((r) => r.bookingId === id);
+            expect(row?.waiting).toBe(true);
+            expect(row?.pay).toBe(
+                status === "PENDING" ? "AWAITING_PAYMENT" : "PAYS_AT_VISIT",
+            );
             await prisma.booking.delete({ where: { id } });
         }
     });

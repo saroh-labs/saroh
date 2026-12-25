@@ -10,8 +10,9 @@ const MESSAGE = "BOOKING_REMINDER";
 /**
  * The day-before reminder as a member gets it (DEC-309): the business's own
  * words and look from Emails, rendered as a send renders it, with the
- * sample details following the reminder's choices (the coach, the
- * address). Null when the email can't be read: the screen then draws its
+ * sample details following the reminder's choices as the API words them
+ * (the free-cancel rule, the coach, the address, the business's own line).
+ * Null when the email can't be read: the screen then draws its
  * own sketch.
  */
 export function reminderEmailPreview(
@@ -20,24 +21,11 @@ export function reminderEmailPreview(
 ): { subject: string; html: string } | null {
     const message = detail?.messages.find((m) => m.key === MESSAGE);
     if (!detail || !message) return null;
-    const s = view.settings;
-    const coach = s.showCoach ? view.preview.coach : null;
-    const address = s.showAddress ? view.preview.address : null;
-    const override: Record<string, string | null> = {
-        ...(view.preview.coach || !s.showCoach
-            ? { staff: coach ?? "", withStaff: coach ? ` with ${coach}` : "" }
-            : {}),
-        ...(view.preview.address || !s.showAddress
-            ? {
-                  address: address ?? "",
-                  ...(address ? {} : { mapLink: "" }),
-              }
-            : {}),
-    };
+    const own = view.preview.details ?? {};
     const shaped = {
         ...message,
         details: message.details.map((d) =>
-            d.key in override ? { ...d, sample: override[d.key] ?? "" } : d,
+            d.key in own ? { ...d, sample: own[d.key] ?? "" } : d,
         ),
     };
     // What goes out: the published look, else Saroh's default.

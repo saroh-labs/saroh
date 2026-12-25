@@ -11,9 +11,11 @@ import {
     noticeDefinition,
     secretLinkLead,
 } from "../../site-accounts/notices";
+import type { BookingReminderVars } from "../../site-accounts/notices/booking-reminder";
 import {
     mapLink,
     reminderWhen,
+    reminderWhenInline,
     ruleLine,
     spanWords,
 } from "../../site-accounts/notices/booking-reminder";
@@ -112,6 +114,7 @@ const LABELS: Record<string, string> = {
     quoteLead: "Words above the message",
     quote: "The message",
     whenShort: "Day and time, in short",
+    whenInline: "Day and time, inside a sentence",
     time: "Time",
     lead: "The reminder, with your rule and your line",
     mapLink: "Map link",
@@ -185,7 +188,7 @@ const REMINDER_BUTTONS = [
 
 export const NOTICE_WORDS: Record<NoticeTemplate, NoticeWords> = {
     BOOKING_REMINDER: {
-        heading: [t("See you "), d("whenShort")],
+        heading: [t("See you "), d("whenInline")],
         subject: [
             d("whenShort"),
             t(": "),
@@ -897,6 +900,7 @@ function caseWords(vars: NoticeVars): Record<string, string> {
                 staff: r.staff ?? "",
                 withStaff: withWord(r.staff),
                 whenShort: reminderWhen(r),
+                whenInline: reminderWhenInline(r),
                 time: timeWords(r.startAt, zone),
                 span: spanWords(r),
                 rule: ruleLine(r) ?? "",
@@ -1083,6 +1087,11 @@ const SITE = "https://example.com";
 /** A fixed day and zone (a sample, so UTC), so a preview reads the same each time. */
 const SAMPLE_NOW = new Date("2027-01-04T10:00:00.000Z");
 
+/** What a business's reminder choices change in the sample. */
+export type ReminderSample = Partial<
+    Pick<BookingReminderVars, "staff" | "address" | "ownLine" | "links">
+> & { freeCancelHours?: number | null };
+
 /**
  * A notice's details for previews and test sends: sample customer Meera,
  * example.com links, and the business's own name in its sentence.
@@ -1091,15 +1100,29 @@ export function noticeSampleDetails(
     kind: NoticeTemplate,
     currency: string,
     business: string,
+    /** A reminder's choices, for the Reminders screen's preview. */
+    reminder: ReminderSample = {},
 ): Record<string, string> {
-    const sample = noticeDetails(
-        noticeSample(kind, {
-            business,
-            currency,
-            timeZone: "UTC",
-            now: SAMPLE_NOW,
-        }),
-    );
+    const vars = noticeSample(kind, {
+        business,
+        currency,
+        timeZone: "UTC",
+        now: SAMPLE_NOW,
+    });
+    if ("reminder" in vars) {
+        const { freeCancelHours, ...change } = reminder;
+        Object.assign(vars.reminder, change);
+        if (freeCancelHours !== undefined) {
+            vars.reminder.freeUntil =
+                freeCancelHours === null
+                    ? null
+                    : new Date(
+                          vars.reminder.startAt.getTime() -
+                              freeCancelHours * 3_600_000,
+                      );
+        }
+    }
+    const sample = noticeDetails(vars);
     // A slot is filled at send time: a preview reads an example link.
     return Object.fromEntries(
         Object.entries(sample).map(([k, v]) => [

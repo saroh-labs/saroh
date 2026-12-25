@@ -6,7 +6,7 @@ import {
     Optional,
 } from "@nestjs/common";
 import type { Prisma } from "@saroh/database";
-import { prisma } from "@saroh/database";
+import { outsideOrgContext, prisma } from "@saroh/database";
 import { DateTime, IANAZone } from "luxon";
 
 import { toMoneyString } from "../../common/money";
@@ -2278,17 +2278,28 @@ export class SubscriptionsService {
                 ? profile.timezone
                 : "UTC";
         const midnight = DateTime.now().setZone(zone).startOf("day").toJSDate();
-        const [last, next, issuedToday] = await Promise.all([
-            prisma.job.findFirst({
-                where: { type: SUBSCRIPTION_RENEW_TYPE, status: "DONE" },
-                orderBy: { processedAt: "desc" },
-                select: { processedAt: true },
-            }),
-            prisma.job.findFirst({
-                where: { type: SUBSCRIPTION_RENEW_TYPE, status: "PENDING" },
-                orderBy: { runAt: "asc" },
-                select: { runAt: true },
-            }),
+        const [[last, next], issuedToday] = await Promise.all([
+            // No business owns this job, so row security hides it from one.
+            outsideOrgContext(() =>
+                Promise.all([
+                    prisma.job.findFirst({
+                        where: {
+                            type: SUBSCRIPTION_RENEW_TYPE,
+                            status: "DONE",
+                        },
+                        orderBy: { processedAt: "desc" },
+                        select: { processedAt: true },
+                    }),
+                    prisma.job.findFirst({
+                        where: {
+                            type: SUBSCRIPTION_RENEW_TYPE,
+                            status: "PENDING",
+                        },
+                        orderBy: { runAt: "asc" },
+                        select: { runAt: true },
+                    }),
+                ]),
+            ),
             prisma.invoice.count({
                 where: {
                     organizationId: ctx.organizationId,

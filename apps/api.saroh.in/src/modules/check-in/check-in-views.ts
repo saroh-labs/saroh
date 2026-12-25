@@ -1,6 +1,19 @@
 import type { Prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
+import type { PayWord } from "../bookings/booking-money";
+import {
+    bookingPay,
+    bookingPrice,
+    howPaid,
+    isFreeBooking,
+    shownPaidWith,
+} from "../bookings/booking-money";
+import {
+    BOOKING_PAPER,
+    BOOKING_PAPER_PAYMENTS,
+    BOOKING_PAPER_SELECT,
+} from "../bookings/desk-take";
 import type { OwnDiary } from "../bookings/own-diary";
 import { ownBookingsWhere } from "../bookings/own-diary";
 import type { Standing } from "./standing";
@@ -32,6 +45,8 @@ export interface TodayRow {
     flagged: boolean;
     /** Not paid for or answered yet: it can't be marked until it is. */
     waiting: boolean;
+    /** The one payment word (DEC-272), as Calendar says it; no amount. */
+    pay: PayWord | null;
 }
 
 export interface TodayClass {
@@ -119,8 +134,21 @@ export async function todayOf(
                 bookerName: true,
                 contactId: true,
                 contact: CONTACT,
-                service: { select: { name: true } },
+                service: { select: { name: true, priceCents: true } },
                 staff: { select: { name: true } },
+                paidWith: true,
+                snapshot: true,
+                orderId: true,
+                courseEnrollmentId: true,
+                subscriptionId: true,
+                packRedemption: { select: { reversedAt: true } },
+                invoices: {
+                    where: BOOKING_PAPER,
+                    select: {
+                        ...BOOKING_PAPER_SELECT,
+                        paymentIntents: BOOKING_PAPER_PAYMENTS,
+                    },
+                },
                 visit: {
                     select: {
                         id: true,
@@ -183,6 +211,7 @@ export async function todayOf(
             rows: [],
         };
         const event = firstOf(b.events);
+        const free = isFreeBooking(b.snapshot, b.service.priceCents);
         c.rows.push({
             bookingId: b.id,
             visitId: b.visit?.id ?? null,
@@ -204,6 +233,22 @@ export async function todayOf(
                 : (event?.actor?.name ?? null),
             flagged: b.visit?.flag === "ENDED_MEMBERSHIP",
             waiting: b.status !== "CONFIRMED",
+            // A hold is unpaid however it means to pay (`notConfirmedRefusal`).
+            pay:
+                b.status === "PENDING"
+                    ? "AWAITING_PAYMENT"
+                    : bookingPay(
+                          {
+                              ...b,
+                              paidWith: shownPaidWith(howPaid(b), free),
+                              free,
+                              priceCents:
+                                  bookingPrice(b.snapshot).priceCents ??
+                                  b.service.priceCents,
+                              paper: b.invoices,
+                          },
+                          now,
+                      ).word,
         });
         classes.set(key, c);
     }
@@ -220,6 +265,7 @@ export async function todayOf(
         markedBy: v.markedBy?.name ?? null,
         flagged: v.flag === "ENDED_MEMBERSHIP",
         waiting: false,
+        pay: null,
     }));
 
     const flagged = new Map<string, TodayRow>();
