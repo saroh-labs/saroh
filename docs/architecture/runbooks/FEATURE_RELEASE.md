@@ -176,6 +176,15 @@ when they are built, so:
 docs.saroh.tech (`docs-global`) goes up at the Global launch step
 (`GLOBAL_LAUNCH.md`).
 
+### Messages in the API docs
+
+The docs have no switches, so until Messages is on in production they leave it
+out (25 Dec 2026). When it is released: bring back
+`apps/docs.saroh.in/content/api/messages.mdx` (from the commit before this
+line was added), its line in `_meta.js` and the `message.received` and
+`message.status_changed` rows in `webhooks.mdx`; drop `NOT_RELEASED` in
+`packages/api-contract/scripts/openapi.ts` and run `pnpm openapi`.
+
 ## 4. The pricing catalogue (owner, admin)
 
 The repo holds only words; the lines, allowances and compare group are

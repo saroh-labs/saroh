@@ -23,7 +23,14 @@ const AT = "6:30 am";
  * choices as they stand: the email or its WhatsApp copy, which follows the
  * day-before reminder's channel. Sample words, never a real member.
  */
-export function ReminderPreview({ view }: { view: ReminderSettingsView }) {
+export function ReminderPreview({
+    view,
+    whatsapp,
+}: {
+    view: ReminderSettingsView;
+    /** False where WhatsApp isn't offered: the email alone. */
+    whatsapp: boolean;
+}) {
     const [pv, setPv] = useState<"email" | "whatsapp">("email");
     const s = view.settings;
     // The real email in the business's look (DEC-309), while Emails reads.
@@ -67,17 +74,19 @@ export function ReminderPreview({ view }: { view: ReminderSettingsView }) {
                 before, never before {hourWords(s.fromHour)} or after{" "}
                 {hourWords(s.untilHour)}.
             </p>
-            <Segmented
-                label="Preview"
-                block
-                value={pv}
-                onValueChange={setPv}
-                options={[
-                    { value: "email", label: "Email" },
-                    { value: "whatsapp", label: "WhatsApp" },
-                ]}
-            />
-            {pv === "email" ? (
+            {whatsapp ? (
+                <Segmented
+                    label="Preview"
+                    block
+                    value={pv}
+                    onValueChange={setPv}
+                    options={[
+                        { value: "email", label: "Email" },
+                        { value: "whatsapp", label: "WhatsApp" },
+                    ]}
+                />
+            ) : null}
+            {pv === "email" || !whatsapp ? (
                 emailOff ? (
                     <p
                         className="text-sm text-muted-foreground"

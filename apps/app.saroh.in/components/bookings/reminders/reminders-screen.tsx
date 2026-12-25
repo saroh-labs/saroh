@@ -14,6 +14,7 @@ import { Segmented } from "@saroh/ui/segmented";
 import { showError, showUndo } from "@saroh/ui/toast";
 import { useState } from "react";
 
+import { ConnectEmailService } from "@/components/emails/emails-header";
 import { PageLoading } from "@/components/shared/page/page-loading";
 import { ReadOnlyNote } from "@/components/shared/read-only/read-only-note";
 import { runAction } from "@/lib/api/run-action";
@@ -81,6 +82,16 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
     const [busy, setBusy] = useState(false);
     const s = view.settings;
     const ro = !view.canChange || busy;
+    const messages = useModulesScreen().data?.modules.find(
+        (m) => m.key === "MESSAGES",
+    );
+    // WhatsApp is said only where Messages is offered, or already in use.
+    const whatsapp =
+        view.whatsapp.connected ||
+        (messages !== undefined && !isHiddenByRollout(messages)) ||
+        [s.dayBeforeChannel, s.soonChannel, s.endingChannel].includes(
+            "WHATSAPP",
+        );
 
     /** Save one change, shown at once; back as it was if it didn't land. */
     async function change(patch: ReminderChange, undoable = true) {
@@ -256,50 +267,62 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
                 />
             </Group>
 
-            <Group n={3} title="How each message goes">
-                <ChannelRow
-                    label="Reminder a day before"
-                    recommended="Recommended: both"
-                    value={s.dayBeforeChannel}
-                    disabled={ro}
-                    onChange={(dayBeforeChannel) =>
-                        void change({ dayBeforeChannel })
-                    }
-                />
-                <ChannelRow
-                    label="Reminder 2 hours before"
-                    recommended="Recommended: both"
-                    value={s.soonChannel}
-                    disabled={ro}
-                    onChange={(soonChannel) => void change({ soonChannel })}
-                />
-                <ChannelRow
-                    label="Membership ending"
-                    recommended="Recommended: email, it carries the renew button"
-                    value={s.endingChannel}
-                    disabled={ro}
-                    onChange={(endingChannel) => void change({ endingChannel })}
-                />
-                {!view.whatsapp.connected ? (
-                    <Notice
-                        tone="info"
-                        data-ph-unmask=""
-                        align="center"
-                        action={
-                            <Button asChild size="sm" variant="outline">
-                                <IntentLink href="/messages/channels/whatsapp">
-                                    Connect WhatsApp
-                                </IntentLink>
-                            </Button>
+            {whatsapp ? (
+                <Group n={3} title="How each message goes">
+                    <ChannelRow
+                        label="Reminder a day before"
+                        recommended="Recommended: both"
+                        value={s.dayBeforeChannel}
+                        disabled={ro}
+                        onChange={(dayBeforeChannel) =>
+                            void change({ dayBeforeChannel })
                         }
-                    >
-                        WhatsApp copies wait for WhatsApp to be connected.
-                        Emails go either way.
-                    </Notice>
-                ) : null}
-            </Group>
+                    />
+                    <ChannelRow
+                        label="Reminder 2 hours before"
+                        recommended="Recommended: both"
+                        value={s.soonChannel}
+                        disabled={ro}
+                        onChange={(soonChannel) => void change({ soonChannel })}
+                    />
+                    <ChannelRow
+                        label="Membership ending"
+                        recommended="Recommended: email, it carries the renew button"
+                        value={s.endingChannel}
+                        disabled={ro}
+                        onChange={(endingChannel) =>
+                            void change({ endingChannel })
+                        }
+                    />
+                    {!view.whatsapp.connected ? (
+                        <Notice
+                            tone="info"
+                            data-ph-unmask=""
+                            align="center"
+                            action={
+                                <Button asChild size="sm" variant="outline">
+                                    {messages?.lifecycle === "ENABLED" ? (
+                                        <IntentLink href="/messages/channels/whatsapp">
+                                            Connect WhatsApp
+                                        </IntentLink>
+                                    ) : (
+                                        <IntentLink href="/settings/modules">
+                                            Turn on Messages
+                                        </IntentLink>
+                                    )}
+                                </Button>
+                            }
+                        >
+                            WhatsApp copies wait for WhatsApp to be connected.
+                            {view.email.connected
+                                ? " Emails go either way."
+                                : null}
+                        </Notice>
+                    ) : null}
+                </Group>
+            ) : null}
 
-            <Group n={4} title="Sending hours">
+            <Group n={whatsapp ? 4 : 3} title="Sending hours">
                 <Field
                     label="Reminders go only between"
                     hint="Recommended: 7 am to 9 pm"
@@ -334,6 +357,17 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
     return (
         <div className="flex min-w-0 flex-col gap-4">
             <Status view={view} />
+            {view.hasServices && !view.email.connected ? (
+                <Notice
+                    tone="warning"
+                    data-ph-unmask=""
+                    align="center"
+                    action={view.canChange ? <ConnectEmailService /> : null}
+                >
+                    Reminder emails reach your customers once you connect an
+                    email service.
+                </Notice>
+            ) : null}
             {!view.hasServices ? (
                 <EmptyState
                     data-ph-unmask=""
@@ -378,7 +412,7 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
                     )}
                 >
                     <div className="lg:sticky lg:top-4">
-                        <ReminderPreview view={view} />
+                        <ReminderPreview view={view} whatsapp={whatsapp} />
                     </div>
                 </div>
             </div>
