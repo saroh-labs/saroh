@@ -20,7 +20,8 @@ const NOTICE = 'section[aria-label="Cookies"]';
  *
  * Under 520px the cookie notice runs full width along the bottom; while it
  * may be showing (an answer is still open), the button sits above it. It
- * stays under the phone menu (z-50, full screen), which hides it.
+ * stays under the phone menu (z-50, full screen), which hides it. It also
+ * steps above the phone's sticky start bar (`data-sticky-cta`; the gyms page draws it up to 820px).
  */
 export function WhatsAppChat({
     number,
@@ -74,7 +75,7 @@ export function WhatsAppChat({
             onClick={() =>
                 track("whatsapp_click", { page: pageKind(pathname) })
             }
-            className={`fixed bottom-5 right-5 z-30 inline-flex size-14 items-center justify-center rounded-full bg-foreground text-background no-underline shadow-mk-menu transition-[background-color,transform,bottom] duration-fast ease-out hover:bg-mk-ink-hover hover:text-background ${ring()} active:scale-[0.97] motion-reduce:transition-none data-[lifted]:max-[519px]:bottom-[calc(var(--notice-h)+1.5rem)]`}
+            className={`fixed bottom-5 right-5 z-30 inline-flex size-14 items-center justify-center rounded-full bg-foreground text-background no-underline shadow-mk-menu transition-[background-color,transform,bottom] duration-fast ease-out hover:bg-mk-ink-hover hover:text-background ${ring()} active:scale-[0.97] motion-reduce:transition-none data-[lifted]:max-[519px]:bottom-[calc(var(--notice-h)+1.5rem)] max-[820px]:[html[data-sticky-cta]_&:not([data-lifted])]:bottom-[5.5rem]`}
         >
             <svg aria-hidden viewBox="0 0 24 24" width={26} height={26}>
                 <path
