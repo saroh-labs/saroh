@@ -6,6 +6,7 @@ import type {
     NoticeTemplate,
 } from "../../communications/transactional";
 import { isNoticeTemplate } from "../../communications/transactional";
+import { stoppedNumbers } from "../opt-in-consent";
 import { queueSend } from "../send/send.job";
 import type { DetailKey } from "./notice-details";
 import {
@@ -24,6 +25,10 @@ export type WhatsAppSkip =
     | "template_paused"
     | "no_phone"
     | "no_consent"
+    /** Someone else stopped WhatsApp on this same number. */
+    | "stopped_number"
+    /** A number nobody has proven has had its share today. */
+    | "unproven_limit"
     | "missing_detail";
 
 export type WhatsAppNoticeOutcome =
@@ -35,6 +40,12 @@ export type WhatsAppNoticeOutcome =
 const logger = new Logger("WhatsAppNotice");
 
 const E164 = /^\+\d{8,15}$/;
+
+/**
+ * Notices a day to a number its customer typed but never proved (DEC-319):
+ * it may be a stranger's, put there to have the business message them.
+ */
+export const UNPROVEN_NOTICES_PER_DAY = 5;
 
 /**
  * The WhatsApp leg of a customer notice (WA5, U7), beside its email, on the
@@ -103,7 +114,7 @@ export async function queueWhatsAppNotice(
 
     const contact = await tx.contact.findFirst({
         where: { id: n.contactId, organizationId: n.organizationId },
-        select: { phone: true },
+        select: { phone: true, phoneTrusted: true },
     });
     const phone = contact?.phone ?? "";
     if (!E164.test(phone)) return skip("no_phone");
@@ -114,6 +125,20 @@ export async function queueWhatsAppNotice(
         select: { status: true },
     });
     if (consent?.status !== "GRANTED") return skip("no_consent");
+    if (!contact?.phoneTrusted) {
+        const stopped = await stoppedNumbers(tx, n.organizationId);
+        if (stopped(phone)) return skip("stopped_number");
+        const today = await tx.conversationMessage.count({
+            where: {
+                organizationId: n.organizationId,
+                direction: "OUT",
+                source: "NOTICE",
+                createdAt: { gt: new Date(n.now.getTime() - 86_400_000) },
+                conversation: { channelId: channel.id, phone },
+            },
+        });
+        if (today >= UNPROVEN_NOTICES_PER_DAY) return skip("unproven_limit");
+    }
 
     const map = (notice.variables ?? {}) as Record<string, string>;
     const wantsLink = Object.values(map).includes("link" satisfies DetailKey);

@@ -12,6 +12,22 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Bookings and Ask AI — a rule kept in one place was missed by the new screens beside it
+
+**Symptom**: 24 Dec 2026, the release review. Calendar only staff saw every
+booking on Check-in and Batches, a booking nobody had paid for could be marked
+Came, and an Ask AI card left out values Confirm would save.
+**Cause**: each rule lived in the code that first needed it (Bookings' own
+reads, one refusal, one card's list of fields), and the new modules read the
+same rows without it. No test asked the question of the new screens.
+**Fix**: check-in and batches use `bookings/own-diary.ts`; every way to mark a
+booking asks `notConfirmedRefusal` (`bookings/booking-outcome.ts`); a test
+gives each write tool every field its contract takes and looks for it on the
+card (`ai/drafts/drafts.db.spec.ts`).
+**Rule**: a new staff read of bookings starts from `ownDiaryOf`, and its spec
+has a Calendar only case. A new field on a drafted tool fails that test until
+the card shows it.
+
 ## Tests — the quick gate ran no site-blocks tests for a templates change
 
 **Symptom**: 21 Dec 2026, the gym batch changed the Pulse hero's crop in

@@ -13,6 +13,7 @@ import {
     BadRequestException,
     ConflictException,
     ForbiddenException,
+    NotFoundException,
 } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
@@ -250,6 +251,106 @@ describe("who may make and change batches", () => {
         ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it("shows Calendar only their own batches, and never an email", async () => {
+        const org = owner.organizationId;
+        const user = await prisma.user.create({
+            data: { email: `u4-coach-${process.pid}@example.com` },
+        });
+        const membership = await prisma.membership.create({
+            data: { organizationId: org, userId: user.id, role: "MEMBER" },
+        });
+        const [mine, other] = await Promise.all(
+            ["Priya", "Ravi"].map((name) =>
+                prisma.staffMember.create({
+                    data: {
+                        organizationId: org,
+                        name,
+                        ...(name === "Priya"
+                            ? { membershipId: membership.id }
+                            : {}),
+                    },
+                }),
+            ),
+        );
+        const coach: OrganizationContext = {
+            organizationId: org,
+            userId: user.id,
+            role: "MEMBER",
+            roleKey: "calendar-only",
+            actions: new Set(["booking:read", "booking:write"]),
+        };
+        // A class of its own, so no other test's bookings are at its time.
+        const yoga = (
+            await prisma.service.create({
+                data: {
+                    organizationId: org,
+                    name: "Yoga class",
+                    durationMinutes: 60,
+                    capacity: 12,
+                    timezone: "UTC",
+                },
+            })
+        ).id;
+        const batch = await batches.create(owner, {
+            serviceId: yoga,
+            name: "Coach batch",
+            days: WEEKDAYS,
+            startMinute: 390,
+            places: 12,
+            staffId: other.id,
+        });
+        const at = monday();
+        at.setUTCHours(6, 30, 0, 0);
+        for (const staffId of [mine.id, other.id]) {
+            const contact = await prisma.contact.create({
+                data: {
+                    organizationId: org,
+                    email: `u4-${staffId}@example.com`,
+                },
+            });
+            await prisma.booking.create({
+                data: {
+                    organizationId: org,
+                    serviceId: yoga,
+                    staffId,
+                    contactId: contact.id,
+                    startAt: at,
+                    endAt: new Date(at.getTime() + 3_600_000),
+                    timezone: "UTC",
+                    snapshot: {},
+                },
+            });
+        }
+        await expect(batches.detail(coach, batch.id)).rejects.toBeInstanceOf(
+            NotFoundException,
+        );
+        const list = await batches.list(coach);
+        expect(list.batches).toEqual([]);
+        expect(list.staff.map((s) => s.id)).toEqual([mine.id]);
+        // How busy someone else is isn't theirs to ask.
+        await expect(
+            batches.check(coach, {
+                serviceId: yoga,
+                days: WEEKDAYS,
+                startMinute: 390,
+                staffId: other.id,
+            }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+
+        await batches.update(owner, batch.id, { staffId: mine.id });
+        expect((await batches.list(coach)).batches).toHaveLength(1);
+        const seen = await batches.detail(coach, batch.id);
+        expect(seen.singles).toHaveLength(1);
+        expect(seen.singles).toMatchObject([{ name: "Someone", email: null }]);
+        const full = await batches.detail(owner, batch.id);
+        expect(full.singles.map((b) => b.email).sort()).toEqual(
+            [mine.id, other.id].map((id) => `u4-${id}@example.com`).sort(),
+        );
+
+        await prisma.booking.deleteMany({ where: { serviceId: yoga } });
+        await batches.remove(owner, batch.id);
+    });
+
     it("lets the owner make a batch and an admin change the settings", async () => {
         const made = await batches.create(owner, {
             serviceId: strength,
@@ -302,6 +403,10 @@ describe("joining a batch and the batch job", () => {
             startMinute: 390,
             places: 12,
         });
+        await prisma.service.update({
+            where: { id: strength },
+            data: { approveEachBooking: true },
+        });
         const who = await customer();
         const sub = await membership(who, null, "ALL");
         const startsOn = monday().toISOString().slice(0, 10);
@@ -322,6 +427,12 @@ describe("joining a batch and the batch job", () => {
 
         expect((await bookEnrollment(e.id)).booked).toBe(0);
         expect(await count()).toBe(first);
+        // Its days stand, though a single booking waits for an answer.
+        expect(
+            await prisma.booking.count({
+                where: { batchEnrollmentId: e.id, status: "REQUESTED" },
+            }),
+        ).toBe(0);
 
         // A day they skip is never booked again.
         const one = await prisma.booking.findFirstOrThrow({
@@ -333,6 +444,10 @@ describe("joining a batch and the batch job", () => {
             data: { status: "CANCELLED", cancelledAt: new Date() },
         });
         expect((await bookEnrollment(e.id)).booked).toBe(0);
+        await prisma.service.update({
+            where: { id: strength },
+            data: { approveEachBooking: false },
+        });
     });
 
     it("refuses days past a capped membership, and puts a full batch's next on its line", async () => {

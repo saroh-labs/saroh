@@ -1502,6 +1502,15 @@ export class SubscriptionsService {
                     scope.contactId,
                 );
                 const t = await this.renewTerms(tx, sub, now);
+                // A member starts an ended one again by paying first, as
+                // anyone joining does (`PublicPlanJoinService`): never on
+                // the plan before the money is in. Only the member's path
+                // scopes by contact.
+                if (scope.contactId && t.kind === "RESTART") {
+                    throw new ConflictException(
+                        "This membership has ended. Refresh the page, then renew to pay and start it again.",
+                    );
+                }
                 await assertPaymentsOn(tx, organizationId, "renew memberships");
                 await assertBusinessDetails(tx, organizationId);
                 if (t.kind === "NEXT") {

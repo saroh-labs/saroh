@@ -25,6 +25,9 @@ vi.mock("@tanstack/react-query", async (actual) => ({
     ...(await actual<typeof import("@tanstack/react-query")>()),
     useQuery: () => ({ data: { firstName: "Vikram" } }),
 }));
+vi.mock("@/components/emails/emails-header", () => ({
+    ConnectEmailService: () => <button>Connect</button>,
+}));
 vi.mock("@/lib/emails/use-emails", () => ({
     useEmailDetail: () => ({ data: undefined }),
 }));
@@ -71,7 +74,10 @@ function make(over: Partial<ReminderSettingsView> = {}): ReminderSettingsView {
 describe("Bookings › Reminders (DEC-314)", () => {
     it("draws the Recommended picks, the preview and the last 30 days", () => {
         view = make();
+        emails = { key: "MESSAGES", lifecycle: "ENABLED", blockers: [] };
         const html = renderToStaticMarkup(<RemindersScreen />);
+        emails = null;
+        expect(html).toContain('href="/messages/channels/whatsapp"');
         expect(html).toContain("Open straight from the reminder");
         expect(html).toContain("Recommended");
         expect(html).toContain("Free up my place anyway");
@@ -112,6 +118,37 @@ describe("Bookings › Reminders (DEC-314)", () => {
             "Emails to change them",
         );
         emails = null;
+    });
+
+    it("says nothing about WhatsApp until Messages is offered, unless a reminder goes there", () => {
+        view = make();
+        emails = {
+            key: "MESSAGES",
+            lifecycle: "DISABLED",
+            blockers: [{ code: "ROLLOUT_DISABLED" }],
+        };
+        expect(renderToStaticMarkup(<RemindersScreen />)).not.toContain(
+            "WhatsApp",
+        );
+        view = make({
+            settings: { ...SETTINGS, dayBeforeChannel: "WHATSAPP" },
+        });
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain("WhatsApp");
+        // Offered but off: turned on first, never a link to a 404.
+        view = make();
+        emails = { key: "MESSAGES", lifecycle: "DISABLED", blockers: [] };
+        const off = renderToStaticMarkup(<RemindersScreen />);
+        expect(off).toContain("Turn on Messages");
+        expect(off).not.toContain('href="/messages');
+        emails = null;
+    });
+
+    it("warns that emails wait for an email service", () => {
+        const words = "once you connect an email service";
+        view = make();
+        expect(renderToStaticMarkup(<RemindersScreen />)).not.toContain(words);
+        view = make({ email: { connected: false } });
+        expect(renderToStaticMarkup(<RemindersScreen />)).toContain(words);
     });
 
     it("says where reminders start when there is nothing to book", () => {

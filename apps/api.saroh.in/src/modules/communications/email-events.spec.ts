@@ -23,6 +23,7 @@ import {
     isWebhookSecret,
     svixVerified,
 } from "./email-events";
+import { EmailEventsController } from "./email-events.controller";
 
 const db = prisma as unknown as Record<string, Record<string, jest.Mock>>;
 
@@ -196,5 +197,17 @@ describe("applyEmailEvent", () => {
             data: { email_id: "re_1" },
         });
         expect(db.delivery.updateMany).not.toHaveBeenCalled();
+    });
+});
+
+describe("the webhook's limit", () => {
+    it("answers 429 past an address's limit, before any read", async () => {
+        const controller = new EmailEventsController();
+        jest.spyOn(controller["perCaller"], "take").mockResolvedValue(false);
+        await expect(
+            controller.resend("org1", "id", "0", "sig", {
+                rawBody: Buffer.from("{}"),
+            } as never),
+        ).rejects.toMatchObject({ status: 429 });
     });
 });

@@ -12,10 +12,12 @@ import type { OrganizationContext } from "../../common/types/organization-contex
 import { requireBookingPower } from "../bookings/booking-access";
 import {
     lockVisitOrderInTx,
+    notConfirmedRefusal,
     syncVisitInTx,
     writeOutcomeInTx,
 } from "../bookings/booking-outcome";
 import { BookingsService, outcomeTooEarly } from "../bookings/bookings.service";
+import { assertOwnBooking, ownDiaryOf } from "../bookings/own-diary";
 import { businessTimezone } from "../bookings/staff-availability";
 import { allows } from "../organizations/organization-policy";
 import type { CheckInLook } from "./check-in-look";
@@ -70,6 +72,10 @@ export interface PersonOptions {
 }
 
 type Tx = Prisma.TransactionClient;
+
+/** Said to a Calendar only person: a gym visit is on nobody's diary. */
+const GYM_VISIT_REFUSAL =
+    "Your role marks only your own bookings, not gym visits.";
 
 const SETTINGS_REFUSAL =
     "Only the owner or an admin can change check-in settings.";
@@ -147,7 +153,15 @@ export class CheckInService {
         const rules =
             (await loadRules(prisma, ctx.organizationId)) ?? RECOMMENDED;
         const zone = await businessTimezone(prisma, ctx.organizationId);
-        const today = await todayOf(prisma, ctx.organizationId, zone, now);
+        const today = await todayOf(
+            prisma,
+            ctx.organizationId,
+            zone,
+            now,
+            // Calendar only sees its own bookings (DEC-111).
+            await ownDiaryOf(prisma, ctx),
+            allows(ctx, "contact:read"),
+        );
         return {
             ...today,
             can: {
@@ -213,15 +227,20 @@ export class CheckInService {
                 contactId: true,
                 status: true,
                 outcome: true,
+                staffId: true,
+                serviceId: true,
             },
         });
         if (!booking) throw new NotFoundException("Booking not found");
+        await assertOwnBooking(prisma, ctx, booking, "write");
         await this.assertMayMark(ctx, outcome, booking.startAt, now);
         if (booking.status === "CANCELLED") {
             throw new ConflictException(
                 "This booking was cancelled, which is already how it went.",
             );
         }
+        const waiting = outcome ? notConfirmedRefusal(booking.status) : null;
+        if (waiting) throw new ConflictException(waiting);
         if (outcome === "NO_SHOW") {
             const early = outcomeTooEarly(outcome, booking.startAt, now);
             if (early) throw new ConflictException(early);
@@ -263,6 +282,7 @@ export class CheckInService {
             );
         }
         await this.assertMayMark(ctx, "ATTENDED", now, now);
+        if (!input.bookingId && !input.join) await this.assertGymVisits(ctx);
         const contact = await prisma.contact.findFirst({
             where: { id: input.contactId, organizationId: ctx.organizationId },
             select: { id: true },
@@ -295,11 +315,16 @@ export class CheckInService {
                     orderId: true,
                     contactId: true,
                     status: true,
+                    staffId: true,
+                    serviceId: true,
                 },
             });
             if (!booking || booking.status === "CANCELLED") {
                 throw new NotFoundException("Booking not found");
             }
+            await assertOwnBooking(prisma, ctx, booking, "write");
+            const waiting = notConfirmedRefusal(booking.status);
+            if (waiting) throw new ConflictException(waiting);
             const flag = await this.flagFor(
                 ctx.organizationId,
                 contact.id,
@@ -332,6 +357,13 @@ export class CheckInService {
         return { visitId: visit.id, bookingId: null };
     }
 
+    /** A gym visit has no diary, so Calendar only neither adds nor removes one. */
+    private async assertGymVisits(ctx: OrganizationContext): Promise<void> {
+        if (await ownDiaryOf(prisma, ctx)) {
+            throw new ForbiddenException(GYM_VISIT_REFUSAL);
+        }
+    }
+
     private async flagFor(
         organizationId: string,
         contactId: string,
@@ -356,6 +388,7 @@ export class CheckInService {
             await this.mark(ctx, visit.bookingId, null, now);
             return;
         }
+        await this.assertGymVisits(ctx);
         await this.assertMayMark(ctx, null, visit.at, now);
         await prisma.visit.delete({ where: { id: visit.id } });
     }
@@ -385,7 +418,8 @@ export class CheckInService {
                 where: {
                     organizationId: ctx.organizationId,
                     contactId,
-                    status: { not: "CANCELLED" },
+                    // An unpaid or unanswered one can't be marked yet.
+                    status: "CONFIRMED",
                     outcome: { not: "ATTENDED" },
                     startAt: { gte: start, lte: end },
                 },

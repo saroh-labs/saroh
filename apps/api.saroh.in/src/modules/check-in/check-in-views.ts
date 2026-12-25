@@ -1,6 +1,8 @@
 import type { Prisma } from "@saroh/database";
 import { DateTime } from "luxon";
 
+import type { OwnDiary } from "../bookings/own-diary";
+import { ownBookingsWhere } from "../bookings/own-diary";
 import type { Standing } from "./standing";
 import { standingsOf } from "./standing";
 
@@ -28,6 +30,8 @@ export interface TodayRow {
     how: VisitHowView | null;
     markedBy: string | null;
     flagged: boolean;
+    /** Not paid for or answered yet: it can't be marked until it is. */
+    waiting: boolean;
 }
 
 export interface TodayClass {
@@ -65,6 +69,7 @@ function nameOf(
         email: string;
     } | null,
     booker: string | null,
+    emails: boolean,
 ): string {
     if (c) {
         const n = [c.firstName, c.lastName].filter(Boolean).join(" ").trim();
@@ -72,7 +77,7 @@ function nameOf(
     }
     const typed = booker?.trim();
     if (typed) return typed;
-    return c?.email ?? "Someone";
+    return (emails ? c?.email : null) ?? "Someone";
 }
 
 /** The first item, or undefined: a list's head that may be missing. */
@@ -87,6 +92,10 @@ export async function todayOf(
     organizationId: string,
     zone: string,
     now: Date,
+    /** A Calendar only caller's diary: their own bookings and nothing else. */
+    own: OwnDiary | null = null,
+    /** Whether the caller reads customers' emails (`contact:read`). */
+    emails = true,
 ): Promise<Omit<CheckInToday, "can">> {
     const local = DateTime.fromJSDate(now, { zone });
     const start = local.startOf("day").toJSDate();
@@ -97,10 +106,12 @@ export async function todayOf(
                 organizationId,
                 status: { not: "CANCELLED" },
                 startAt: { gte: start, lte: end },
+                ...ownBookingsWhere(own),
             },
             orderBy: [{ startAt: "asc" }, { createdAt: "asc" }],
             select: {
                 id: true,
+                status: true,
                 serviceId: true,
                 startAt: true,
                 endAt: true,
@@ -135,6 +146,7 @@ export async function todayOf(
                 organizationId,
                 bookingId: null,
                 at: { gte: start, lte: end },
+                ...(own ? { id: { in: [] } } : {}),
             },
             orderBy: { at: "desc" },
             select: {
@@ -175,7 +187,7 @@ export async function todayOf(
             bookingId: b.id,
             visitId: b.visit?.id ?? null,
             contactId: b.contactId,
-            name: nameOf(b.contact, b.bookerName),
+            name: nameOf(b.contact, b.bookerName, emails),
             standing: b.contactId ? (standings.get(b.contactId) ?? null) : null,
             state:
                 b.outcome === "ATTENDED"
@@ -191,6 +203,7 @@ export async function todayOf(
                 ? (b.visit.markedBy?.name ?? null)
                 : (event?.actor?.name ?? null),
             flagged: b.visit?.flag === "ENDED_MEMBERSHIP",
+            waiting: b.status !== "CONFIRMED",
         });
         classes.set(key, c);
     }
@@ -199,13 +212,14 @@ export async function todayOf(
         bookingId: null,
         visitId: v.id,
         contactId: v.contactId,
-        name: nameOf(v.contact, null),
+        name: nameOf(v.contact, null, emails),
         standing: standings.get(v.contactId) ?? null,
         state: "in",
         at: v.at.toISOString(),
         how: v.how as VisitHowView,
         markedBy: v.markedBy?.name ?? null,
         flagged: v.flag === "ENDED_MEMBERSHIP",
+        waiting: false,
     }));
 
     const flagged = new Map<string, TodayRow>();

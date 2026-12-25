@@ -22,6 +22,7 @@ import type {
     AccountTrackStep,
     AccountView,
     AccountVisits,
+    JoinablePlan,
 } from "@saroh/site-blocks";
 import {
     autopayChecksOf,
@@ -403,6 +404,19 @@ function isPack(v: unknown): v is AccountPack {
     );
 }
 
+/** The plan an ended membership's Renew now joins; its GST is narrowed where read. */
+function isJoinable(v: unknown): v is JoinablePlan {
+    return (
+        isRecord(v) &&
+        isString(v.id) &&
+        isString(v.name) &&
+        (v.description === null || isString(v.description)) &&
+        isString(v.price) &&
+        isString(v.currency) &&
+        isString(v.interval)
+    );
+}
+
 /**
  * The Plan tab, or null when it came back in a shape we don't know. Each
  * part that failed, or came back strange, stays "couldn't be loaded".
@@ -430,14 +444,20 @@ export function planTabResult(v: unknown): AccountPlanTab | null {
         // Ended memberships to renew (DEC-316); none from an older API.
         ...(Array.isArray(v.ended)
             ? {
-                  ended: v.ended.filter(
-                      (e): e is AccountEndedPlan =>
-                          isRecord(e) &&
-                          isString(e.ref) &&
-                          isString(e.name) &&
-                          isString(e.endedOn) &&
-                          isString(e.timezone),
-                  ),
+                  ended: v.ended
+                      .filter(
+                          (e): e is AccountEndedPlan =>
+                              isRecord(e) &&
+                              isString(e.ref) &&
+                              isString(e.name) &&
+                              isString(e.endedOn) &&
+                              isString(e.timezone),
+                      )
+                      // A plan in a shape we don't know: renew at the desk.
+                      .map((e) => ({
+                          ...e,
+                          plan: isJoinable(e.plan) ? e.plan : null,
+                      })),
               }
             : {}),
         // Autopay (D12): the provider's own list; none from an older API.

@@ -16,12 +16,14 @@ import {
     TO_PAYMENT_PAGE_WORDS,
 } from "../booking-flow/hosted-checkout";
 import { PayOption } from "../booking-flow/pay-option";
-import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
+import type { JoinablePlan } from "../lib/plans-read";
 import { cn } from "../lib/utils";
 import type { JoinApi, JoinResult, PlanJoinStarted } from "./api";
 import { joinedMessage, priceKey, PRICES_OFFLINE } from "./api";
 import { planEvery, planPeriod } from "./plan-words";
+
+export type { JoinablePlan };
 
 /**
  * Join a plan from the site (round-2 G20; Saroh Customer Site design, the
@@ -55,21 +57,6 @@ import { planEvery, planPeriod } from "./plan-words";
 /** How often, and how long, the sheet asks whether the payment landed. */
 export const JOIN_POLL_MS = 2_000;
 export const JOIN_POLL_TRIES = 30;
-
-/** The plan the sheet joins, as the Plans block lists it. */
-export interface JoinablePlan {
-    id: string;
-    name: string;
-    description: string | null;
-    price: string;
-    currency: string;
-    interval: string;
-    /**
-     * The GST in or on the price, and the amount to pay; null or absent:
-     * nothing is said about GST. Narrowed where it is read.
-     */
-    gst?: GstOnPrice | null;
-}
 
 type Phase =
     | { kind: "ready" }

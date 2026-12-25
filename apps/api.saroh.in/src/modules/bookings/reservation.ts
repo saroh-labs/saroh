@@ -14,6 +14,7 @@ import { bookingsPaused } from "../billing/plan-limit-errors";
 import { queueCalendarSyncInTx } from "../calendar-sync/queue-sync";
 import { isReservedContactEmail } from "../contacts/contact-email";
 import { phoneToFill } from "../customer-workspace/contact-phone-fill";
+import { samePhone } from "../customer-workspace/duplicates";
 import type { ResolvedContact } from "../customer-workspace/resolve-contact";
 import {
     resolveContact,
@@ -35,7 +36,6 @@ import type { AccountBookPay, BookingLocationType, PaidWith } from "./dto";
 import { seatsHeld } from "./held-seats";
 import { loadRulesFor } from "./person-rules";
 import { phoneContactInTx, PhoneSeenLate } from "./phone-booker";
-import { samePhone } from "../customer-workspace/duplicates";
 import { depositCents } from "./service-fields";
 import { bookedPriceOf, serviceCharge } from "./service-price";
 import { acceptWaitlistInTx } from "./waitlist-queue";
@@ -667,7 +667,11 @@ export async function reserveInTx(
             // waits for the team (DEC-307).
             status: person?.holdUntil
                 ? "PENDING"
-                : awaitsApproval(service, by, course)
+                : awaitsApproval(
+                        service,
+                        by,
+                        course ?? person?.batchEnrollmentId,
+                    )
                   ? "REQUESTED"
                   : "CONFIRMED",
             holdExpiresAt: person?.holdUntil ?? null,
@@ -791,15 +795,16 @@ export async function reserveInTx(
 /**
  * Whether a booking made now waits for the team (DEC-307): only a
  * customer's own booking (no actor) of a service set to approve each one,
- * never a course's session. A booking the team makes by hand is theirs, so
+ * never a course's session or a batch's day, which joining already
+ * settled. A booking the team makes by hand is theirs, so
  * it stands at once.
  */
 export function awaitsApproval(
     service: Pick<Service, "approveEachBooking">,
     by: Pick<ReserveBy, "actorUserId">,
-    course?: unknown,
+    joined?: unknown,
 ): boolean {
-    return !course && by.actorUserId === null && service.approveEachBooking;
+    return !joined && by.actorUserId === null && service.approveEachBooking;
 }
 
 /**

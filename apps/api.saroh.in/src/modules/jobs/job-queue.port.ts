@@ -97,9 +97,11 @@ export interface EnqueueJobInput {
  * (`calendar.*`, #1047 GC-04): a slow Google must not delay a payment
  * webhook or a customer's message; `messages` takes the Messages jobs
  * (`messages.*`, DEC-306), so a burst of WhatsApp webhooks or a broadcast
- * never queues ahead of a payment; `main` takes every other type.
+ * never queues ahead of a payment; `batches` takes the class batches'
+ * jobs (`batches.*`), so booking every member's days ahead never holds a
+ * payment up either; `main` takes every other type.
  */
-export const JOB_LANES = ["main", "calendar", "messages"] as const;
+export const JOB_LANES = ["main", "calendar", "messages", "batches"] as const;
 export type JobLane = (typeof JOB_LANES)[number];
 
 /** The prefix of the types the `calendar` lane runs. */
@@ -108,13 +110,18 @@ export const CALENDAR_LANE_PREFIX = "calendar.";
 /** The prefix of the types the `messages` lane runs. */
 export const MESSAGES_LANE_PREFIX = "messages.";
 
+/** The prefix of the types the `batches` lane runs. */
+export const BATCHES_LANE_PREFIX = "batches.";
+
 /** Which lane runs a job of `type`. */
 export const laneOf = (type: string): JobLane =>
     type.startsWith(CALENDAR_LANE_PREFIX)
         ? "calendar"
         : type.startsWith(MESSAGES_LANE_PREFIX)
           ? "messages"
-          : "main";
+          : type.startsWith(BATCHES_LANE_PREFIX)
+            ? "batches"
+            : "main";
 
 /** DI token for the {@link JobQueue} port. Inject with `@Inject(JOB_QUEUE)`. */
 export const JOB_QUEUE = Symbol("JOB_QUEUE");

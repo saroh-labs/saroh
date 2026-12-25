@@ -184,6 +184,27 @@ describe("Renew now from the member's account", () => {
         ).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it("never starts an ended one before it is paid: no membership, no invoice", async () => {
+        const biz = await h.business();
+        const who = await h.member(biz);
+        await h.subscriptions.cancel(biz.owner, who.subscriptionId, {
+            when: "now",
+        });
+        const me = await account(biz.owner.organizationId, who.contactId);
+        const invoices = () =>
+            prisma.invoice.count({ where: { contactId: who.contactId } });
+        const before = await invoices();
+        await expect(
+            h.subscriptions.renewForCustomer(me, who.subscriptionId),
+        ).rejects.toBeInstanceOf(ConflictException);
+        expect(
+            await prisma.customerSubscription.count({
+                where: { contactId: who.contactId, status: "ACTIVE" },
+            }),
+        ).toBe(0);
+        expect(await invoices()).toBe(before);
+    });
+
     it("refuses a membership that renews on its own: nothing is invoiced (review L8)", async () => {
         const biz = await h.business();
         const who = await h.member(biz);

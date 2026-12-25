@@ -6,7 +6,7 @@
  *
  * Runs in the integration project (TEST_DATABASE_URL).
  */
-import { ForbiddenException } from "@nestjs/common";
+import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { prisma } from "@saroh/database";
 
 import * as email from "../../common/email";
@@ -252,6 +252,114 @@ describe("marking by hand", () => {
         ).rejects.toBeInstanceOf(ForbiddenException);
         await checkIn.mark(owner, bookingId, "ATTENDED", NOW);
         await checkIn.updateSettings(owner, { whoMarks: "STAFF" });
+    });
+
+    it("an unpaid hold or an unanswered request can't be checked in, by scan or by hand", async () => {
+        const contactId = people.Aditya;
+        for (const status of ["PENDING", "REQUESTED"]) {
+            const id = await book(contactId, mins(5));
+            await prisma.booking.update({ where: { id }, data: { status } });
+            const seen = await scan(
+                { organizationId: orgId, contactId },
+                { k: key },
+                NOW,
+                false,
+            );
+            expect(seen.class?.bookingId).not.toBe(id);
+            expect(seen.choices.map((c) => c.bookingId)).not.toContain(id);
+            await expect(
+                checkIn.mark(owner, id, "ATTENDED", NOW),
+            ).rejects.toBeInstanceOf(ConflictException);
+            await expect(
+                checkIn.checkInByHand(owner, { contactId, bookingId: id }, NOW),
+            ).rejects.toBeInstanceOf(ConflictException);
+            // The booking page, Home and Ask AI go this way.
+            await expect(
+                new BookingsService().recordOutcome(owner, id, "ATTENDED", NOW),
+            ).rejects.toBeInstanceOf(ConflictException);
+            // Still on Today, said to be waiting so "Mark all" passes it by.
+            const rows = (await checkIn.today(owner, NOW)).classes.flatMap(
+                (c) => c.rows,
+            );
+            expect(rows.find((r) => r.bookingId === id)?.waiting).toBe(true);
+            await prisma.booking.delete({ where: { id } });
+        }
+    });
+
+    it("Calendar only sees and marks their own bookings, and no gym visits", async () => {
+        const user = await prisma.user.create({
+            data: { email: `checkin-coach-${tag}@example.com` },
+        });
+        const membership = await prisma.membership.create({
+            data: { organizationId: orgId, userId: user.id, role: "MEMBER" },
+        });
+        const me = await prisma.staffMember.create({
+            data: {
+                organizationId: orgId,
+                name: "Priya",
+                membershipId: membership.id,
+            },
+        });
+        const coach: OrganizationContext = {
+            organizationId: orgId,
+            userId: user.id,
+            role: "MEMBER",
+            roleKey: "calendar-only",
+            actions: new Set(["booking:read", "booking:write"]),
+        };
+        const mine = await book(people.Aditya, mins(-10));
+        await prisma.booking.update({
+            where: { id: mine },
+            data: { staffId: me.id },
+        });
+        const theirs = await book(people.Neha, mins(-10));
+        const nameless = await prisma.contact.create({
+            data: {
+                organizationId: orgId,
+                email: `nameless-${tag}@example.com`,
+            },
+        });
+        const unnamed = await book(nameless.id, mins(-10));
+        await prisma.booking.update({
+            where: { id: unnamed },
+            data: { staffId: me.id, bookerName: null },
+        });
+        const walkIn = await checkIn.checkInByHand(
+            owner,
+            { contactId: people.Neha },
+            NOW,
+        );
+
+        const today = await checkIn.today(coach, NOW);
+        const rows = today.classes.flatMap((c) => c.rows);
+        expect(rows.map((r) => r.bookingId).sort()).toEqual(
+            [mine, unnamed].sort(),
+        );
+        expect(rows.find((r) => r.bookingId === unnamed)?.name).toBe("Someone");
+        expect(today.visits).toEqual([]);
+
+        const refused = [
+            () => checkIn.mark(coach, theirs, "ATTENDED", NOW),
+            () =>
+                checkIn.checkInByHand(
+                    coach,
+                    { contactId: people.Neha, bookingId: theirs },
+                    NOW,
+                ),
+            () => checkIn.checkInByHand(coach, { contactId: people.Neha }, NOW),
+            () => checkIn.removeVisit(coach, walkIn.visitId ?? "", NOW),
+        ];
+        for (const call of refused) {
+            await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+        }
+        await expect(
+            checkIn.mark(coach, mine, "ATTENDED", NOW),
+        ).resolves.toMatchObject({ outcome: "ATTENDED" });
+
+        await checkIn.removeVisit(owner, walkIn.visitId ?? "", NOW);
+        await prisma.booking.deleteMany({
+            where: { id: { in: [mine, theirs, unnamed] } },
+        });
     });
 
     it("checks a walk-in in, and the visit is on their page", async () => {

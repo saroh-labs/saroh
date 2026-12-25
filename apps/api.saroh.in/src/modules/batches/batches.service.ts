@@ -10,6 +10,12 @@ import { DateTime } from "luxon";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
 import { requireBookingPower } from "../bookings/booking-access";
+import type { OwnDiary } from "../bookings/own-diary";
+import {
+    isOwnBooking,
+    ownBookingsWhere,
+    ownDiaryOf,
+} from "../bookings/own-diary";
 import { fallbackZone } from "../bookings/staff-availability";
 import { allows } from "../organizations/organization-policy";
 import type { ClassAccess } from "../subscriptions/class-access";
@@ -252,16 +258,24 @@ export class BatchesService {
                 },
             }),
         ]);
-        const rows = await this.rows(batches, plans, now);
+        // Calendar only sees the batches on their own diary (DEC-111).
+        const own = await ownDiaryOf(prisma, ctx);
+        const rows = await this.rows(
+            batches.filter((b) => isOwnBooking(own, b)),
+            plans,
+            now,
+        );
         const timezone =
             classes.length > 0 ? classes[0].timezone : fallbackZone(null);
         return {
             timezone,
             batches: rows,
             classes: classes.map(({ timezone: _z, ...c }) => c),
-            staff,
-            plans: plans.map(({ items: _i, classAccess: _a, ...p }) => p),
-            suggestion: suggestionOf(rules, batches, classes),
+            staff: own ? staff.filter((s) => s.id === own.staffId) : staff,
+            plans: own
+                ? []
+                : plans.map(({ items: _i, classAccess: _a, ...p }) => p),
+            suggestion: own ? null : suggestionOf(rules, batches, classes),
             canEdit: allows(ctx, "service:write"),
         };
     }
@@ -273,6 +287,14 @@ export class BatchesService {
     ): Promise<BatchDetail> {
         requireBookingPower(ctx, "booking:read");
         const batch = await this.own(ctx, id);
+        const own = await ownDiaryOf(prisma, ctx);
+        if (!isOwnBooking(own, batch)) {
+            throw new NotFoundException("Batch not found");
+        }
+        // An email, or one standing in for a missing name, needs contact:read.
+        const emails = allows(ctx, "contact:read");
+        const nameOf = (c: Parameters<typeof personName>[0]) =>
+            personName(emails ? c : { ...c, email: "Someone" });
         const plans = await this.planTicks(ctx.organizationId);
         const [row] = await this.rows([batch], plans, now);
         const enrollments = await prisma.batchEnrollment.findMany({
@@ -295,7 +317,7 @@ export class BatchesService {
             select: { id: true, plan: { select: { name: true } } },
         });
         const planOf = new Map(subs.map((s) => [s.id, s.plan.name]));
-        const singles = await this.singleBookings(batch, now, 14);
+        const singles = await this.singleBookings(batch, now, 14, own);
         return {
             batch: row,
             timezone: batch.service.timezone,
@@ -304,7 +326,7 @@ export class BatchesService {
                 .map((e) => ({
                     id: e.id,
                     contactId: e.contactId,
-                    name: personName(e.contact),
+                    name: nameOf(e.contact),
                     joinedOn: e.createdAt.toISOString(),
                     days: e.days,
                     pays:
@@ -317,17 +339,17 @@ export class BatchesService {
             singles: singles.map((b) => ({
                 bookingId: b.id,
                 contactId: b.contactId,
-                name: b.contact ? personName(b.contact) : (b.bookerName ?? ""),
+                name: b.contact ? nameOf(b.contact) : (b.bookerName ?? ""),
                 startAt: b.startAt.toISOString(),
                 paidWith: b.paidWith,
-                email: b.contact?.email ?? b.bookerEmail,
+                email: emails ? (b.contact?.email ?? b.bookerEmail) : null,
             })),
             waiting: enrollments
                 .filter((e) => e.status === "WAITING" || e.status === "OFFERED")
                 .map((e) => ({
                     id: e.id,
                     contactId: e.contactId,
-                    name: personName(e.contact),
+                    name: nameOf(e.contact),
                     since: e.createdAt.toISOString(),
                     // A freed place emailed to them, held until then.
                     heldUntil:
@@ -352,7 +374,8 @@ export class BatchesService {
         },
         now: Date = new Date(),
     ): Promise<BatchCheck> {
-        requireBookingPower(ctx, "booking:read");
+        // For the make and edit sheet only: it says how busy a coach is.
+        requireBookingPower(ctx, "service:write", EDIT_REFUSAL);
         const service = await this.classOf(ctx, input.serviceId);
         const days = checkedDays(input.days);
         const zone = service.timezone;
@@ -1011,6 +1034,7 @@ export class BatchesService {
         },
         now: Date,
         days: number,
+        own: OwnDiary | null = null,
     ) {
         const zone = b.service.timezone;
         const on = new Set(b.rules.map((r) => r.dayOfWeek));
@@ -1023,6 +1047,7 @@ export class BatchesService {
                     gte: now,
                     lt: new Date(now.getTime() + days * 86_400_000),
                 },
+                ...ownBookingsWhere(own),
             },
             orderBy: { startAt: "asc" },
             select: {

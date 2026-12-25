@@ -266,7 +266,7 @@ describe("a site's WhatsApp tick", () => {
         const on = await business("Pulse Fitness");
         await connect(on);
         const onContact = await contact(on);
-        // Said stop before; a fresh tick is a fresh yes.
+        // Said stop before.
         await prisma.consent.create({
             data: {
                 organizationId: on,
@@ -277,6 +277,21 @@ describe("a site's WhatsApp tick", () => {
             },
         });
         expect(await whatsappConnected(on)).toBe(true);
+        const tick = () =>
+            recordWhatsappOptIn(
+                { organizationId: on, contactId: onContact },
+                "site:booking",
+            );
+        // On a phone nobody proved, the stop stands (release review).
+        await expect(tick()).resolves.toBe(false);
+        await expect(
+            prisma.consent.findFirst({ where: { contactId: onContact } }),
+        ).resolves.toMatchObject({ status: "REVOKED", source: "staff" });
+        // On their own proven phone, a fresh tick is a fresh yes.
+        await prisma.contact.update({
+            where: { id: onContact },
+            data: { phoneTrusted: true },
+        });
         await expect(
             recordWhatsappOptIn(
                 { organizationId: on, contactId: onContact },

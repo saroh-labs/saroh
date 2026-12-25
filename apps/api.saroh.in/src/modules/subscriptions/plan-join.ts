@@ -356,6 +356,17 @@ export async function completePlanJoinInTx(
     });
     if (live > 0) return "gone";
 
+    // Back on a plan they had: collected on the day they had, as at the desk.
+    const before = await tx.customerSubscription.findFirst({
+        where: {
+            organizationId,
+            planId: plan.id,
+            contactId: member.id,
+            status: "CANCELLED",
+        },
+        orderBy: { updatedAt: "desc" },
+        select: { collectionWeekday: true, collectionNote: true },
+    });
     const timezone = await businessZone(tx, organizationId);
     const anchor = DateTime.fromJSDate(now, { zone: timezone })
         .startOf("day")
@@ -375,6 +386,7 @@ export async function completePlanJoinInTx(
             currentPeriodStart: period.start,
             currentPeriodEnd: period.end,
             createdByUserId: null,
+            ...before,
             // The classes a month shown when they joined, until the next
             // renewal takes the plan's again (D10).
             ...allowanceData(terms.classesPerMonth, now),

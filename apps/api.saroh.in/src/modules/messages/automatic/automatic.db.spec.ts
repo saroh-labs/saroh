@@ -20,7 +20,10 @@ import { FakeWaGraph } from "../meta/fake-wa-graph";
 import { channelTokenKey } from "../sealing";
 import { MESSAGES_SEND_TYPE, MessagesSendHandler } from "../send/send.job";
 import { AutomaticMessagesService } from "./automatic.service";
-import { queueWhatsAppNotice } from "./whatsapp-notice";
+import {
+    queueWhatsAppNotice,
+    UNPROVEN_NOTICES_PER_DAY,
+} from "./whatsapp-notice";
 
 /**
  * Automatic messages on WhatsApp (WA5, U7) on a real database: an order's
@@ -271,6 +274,38 @@ describe("a notice on WhatsApp", () => {
         });
         expect(c.id).not.toBe(elsewhere.id);
         expect(c.phone).toBe("+919876500001");
+    });
+
+    it("a number its customer never proved: a few a day, and none after a stop on that number", async () => {
+        const b = await business();
+        for (let i = 0; i < UNPROVEN_NOTICES_PER_DAY; i++) {
+            expect(await leg(b)).toHaveProperty("queued");
+        }
+        expect(await leg(b)).toEqual({ skipped: "unproven_limit" });
+        const prove = (phoneTrusted: boolean) =>
+            prisma.contact.update({
+                where: { id: b.contactId },
+                data: { phoneTrusted },
+            });
+        await prove(true);
+        expect(await leg(b)).toHaveProperty("queued");
+
+        await prisma.contact.create({
+            data: {
+                organizationId: b.ctx.organizationId,
+                email: `${uniq("meera")}@example.com`,
+                phone: "+919876500001",
+                consents: {
+                    create: {
+                        organizationId: b.ctx.organizationId,
+                        channel: "WHATSAPP",
+                        status: "REVOKED",
+                    },
+                },
+            },
+        });
+        await prove(false);
+        expect(await leg(b)).toEqual({ skipped: "stopped_number" });
     });
 
     it("the same notice and contact again writes nothing (noticeKey)", async () => {

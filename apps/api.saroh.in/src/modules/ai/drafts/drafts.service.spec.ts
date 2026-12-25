@@ -298,6 +298,20 @@ describe("each write tool's draft", () => {
             tool: "update_product",
             input: { product_id: "p1", price: 180, description: "" },
         });
+        // Turning pre-orders on is undone by turning them off.
+        const off = state({ pre_order: null, pre_order_ships_from: null });
+        const on = state({
+            pre_order: true,
+            pre_order_ships_from: "2027-02-01",
+        });
+        expect(DRAFT_SPECS.update_product.undo?.("p1", off, on)).toEqual({
+            tool: "update_product",
+            input: {
+                product_id: "p1",
+                pre_order: false,
+                pre_order_ships_from: null,
+            },
+        });
     });
 
     it("a change Saroh's tools can't take back says so", () => {

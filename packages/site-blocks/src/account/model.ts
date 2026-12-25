@@ -7,6 +7,7 @@ import { timeWords } from "../lib/clock";
 import type { GstOnPrice } from "../lib/gst-price";
 import { gstUnderWords, payPriceWords } from "../lib/gst-price";
 import { moneyLocaleOf, siteMoney } from "../lib/money";
+import type { JoinablePlan } from "../lib/plans-read";
 import type {
     AccountChange,
     AccountCourse,
@@ -237,8 +238,13 @@ export interface AccountEndedPlan {
     name: string;
     endedOn: string;
     timezone: string;
-    /** False: no Renew now here, they renew at the desk. Absent (older API): offered. */
+    /** False: no Renew now here, they renew at the desk. */
     renew?: boolean;
+    /**
+     * The plan as sold today: Renew now joins it, paid first. Null or absent
+     * (older API): they renew at the desk.
+     */
+    plan?: JoinablePlan | null;
 }
 
 /** What "Renew now" would do, for the member's confirm. */

@@ -160,7 +160,10 @@ export async function membershipMonth(
                 gte: month.toUTC().toJSDate(),
                 lt: next.toUTC().toJSDate(),
             },
-            OR: [{ status: "CONFIRMED" }, { cancelledLate: true }],
+            OR: [
+                { status: { in: ["CONFIRMED", "REQUESTED"] } },
+                { cancelledLate: true },
+            ],
         },
     });
     const paused = sub.status === "PAUSED";

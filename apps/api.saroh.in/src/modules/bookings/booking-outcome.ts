@@ -100,3 +100,15 @@ export async function writeOutcomeInTx(
     }
     return updated;
 }
+
+/**
+ * Why a booking nobody has confirmed yet can't be marked: one waiting to be
+ * paid for, or for the team's answer (DEC-307). Null when it stands.
+ */
+export function notConfirmedRefusal(status: string): string | null {
+    if (status === "PENDING") return "This booking hasn't been paid for yet.";
+    if (status === "REQUESTED") {
+        return "This booking is waiting for an answer. Confirm it in Bookings first.";
+    }
+    return null;
+}

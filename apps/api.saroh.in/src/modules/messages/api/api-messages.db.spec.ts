@@ -295,6 +295,28 @@ describe("POST /v1/messages", () => {
         expect(res.status).toBe(422);
     });
 
+    it("refuses an unproven number someone else asked to stop", async () => {
+        const b = await business();
+        const key = await secretKey(b);
+        await prisma.contact.create({
+            data: {
+                organizationId: b.orgId,
+                email: `${uniq("stopped")}@example.com`,
+                phone: b.phone,
+                consents: {
+                    create: {
+                        organizationId: b.orgId,
+                        channel: "WHATSAPP",
+                        status: "REVOKED",
+                    },
+                },
+            },
+        });
+        const res = await call(key, "POST", "/v1/messages", reminder(b));
+        expect(res.status).toBe(422);
+        expect(await sendJobs(b.orgId)).toEqual([]);
+    });
+
     it("refuses a missing blank, an unknown one and an unknown template", async () => {
         const b = await business();
         const key = await secretKey(b);

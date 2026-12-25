@@ -191,7 +191,10 @@ export async function classesUsedInMonth(
             subscriptionId: sub.id,
             ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
             startAt: { gte: monthStart, lte: monthEnd },
-            OR: [{ status: "CONFIRMED" }, { cancelledLate: true }],
+            OR: [
+                { status: { in: ["CONFIRMED", "REQUESTED"] } },
+                { cancelledLate: true },
+            ],
         },
     });
 }

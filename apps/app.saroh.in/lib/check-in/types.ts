@@ -101,6 +101,8 @@ export interface TodayRow {
     how: VisitHow | null;
     markedBy: string | null;
     flagged: boolean;
+    /** Not paid for or answered yet: it can't be marked until it is. */
+    waiting?: boolean;
 }
 
 export interface TodayClass {

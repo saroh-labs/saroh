@@ -6,7 +6,10 @@ import {
 import { prisma } from "@saroh/database";
 
 import type { OrganizationContext } from "../../common/types/organization-context";
-import { writeOutcomeInTx } from "../bookings/booking-outcome";
+import {
+    notConfirmedRefusal,
+    writeOutcomeInTx,
+} from "../bookings/booking-outcome";
 import { authorize } from "../organizations/organization-policy";
 import type { TreatmentSettled } from "./treatment-fulfil";
 import { settleTreatmentInTx } from "./treatment-fulfil";
@@ -83,6 +86,7 @@ export async function markVisitAttended(
                 startAt: true,
                 orderId: true,
                 outcome: true,
+                status: true,
             },
         });
         if (!visit) {
@@ -95,6 +99,8 @@ export async function markVisitAttended(
                     : `Visit ${visitNumber} isn't booked yet.`,
             );
         }
+        const waiting = notConfirmedRefusal(visit.status);
+        if (waiting) throw new ConflictException(waiting);
         if (visit.startAt.getTime() > now.getTime()) {
             throw new ConflictException(visitNotStartedText(visitNumber));
         }

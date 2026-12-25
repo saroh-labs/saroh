@@ -3,7 +3,6 @@ export default {
     keys: "Getting a key",
     storefront: "Storefront keys",
     "bookings-and-orders": "Bookings and orders from your site",
-    messages: "WhatsApp messages",
     idempotency: "Retrying safely",
     errors: "Errors",
     limits: "Limits",

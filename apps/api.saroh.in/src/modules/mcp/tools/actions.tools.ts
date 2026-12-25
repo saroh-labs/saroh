@@ -16,6 +16,7 @@ import { editionProfile } from "@saroh/edition";
 
 import type { OrganizationContext } from "../../../common/types/organization-context";
 import { moneyWords } from "../../../common/words-format";
+import { notConfirmedRefusal } from "../../bookings/booking-outcome";
 import {
     BookingsService,
     outcomeTooEarly,
@@ -223,11 +224,13 @@ export function actionTools(d: ActionTools): McpTool[] {
                             "Tell the person.",
                         );
                     }
-                    const early = outcomeTooEarly(
-                        to,
-                        new Date(b.view.startAt),
-                        new Date(),
-                    );
+                    const early =
+                        notConfirmedRefusal(b.view.status.toUpperCase()) ??
+                        outcomeTooEarly(
+                            to,
+                            new Date(b.view.startAt),
+                            new Date(),
+                        );
                     if (early) throw new ToolError(early, "Tell the person.");
                     const words = (o: string | null) =>
                         o === "ATTENDED"
