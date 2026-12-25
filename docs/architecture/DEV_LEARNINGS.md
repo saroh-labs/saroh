@@ -12,6 +12,22 @@ mistaken for bureaucracy and removed.
 
 ---
 
+## Dependencies — a lockfile change failed the quick gate twice, for two reasons
+
+**Symptom**: 25 Dec 2026, moving to patched `parse5` and `domutils`.
+`route-lists` failed with `ENOENT … packages/api-contract/dist/index.js`, and
+eight `@saroh/site-blocks` snapshots no longer matched.
+**Cause**: `route-lists` started beside the gate's package build. Its specs
+import `@saroh/api-contract`, and tsup empties `dist` before it writes. A
+lockfile change rebuilds every package, so the two met. The snapshots are
+jsdom's text: `parse5` 8 writes `>` in an attribute as `&gt;`, as HTML now
+says to. The pages themselves did not change.
+**Fix**: `scripts/prepush.sh` starts `route-lists` after `test_deps`. The
+snapshots were updated once a diff with `&gt;` turned back into `>` came out
+empty.
+**Rule**: a gate step that imports a built package starts after `test_deps`.
+Before running `vitest -u` for a dependency bump, prove what the difference is.
+
 ## Bookings and Ask AI — a rule kept in one place was missed by the new screens beside it
 
 **Symptom**: 24 Dec 2026, the release review. Calendar only staff saw every

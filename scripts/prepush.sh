@@ -1000,11 +1000,7 @@ bg_step blocks pnpm run check:blocks
 bg_step site-motion pnpm run check:site-motion
 bg_step cycles pnpm run check:cycles
 bg_step private-terms-test pnpm run check:private-terms
-# The API specs that read its source from disk, so `--changedSince` never
-# picks them for the file that breaks them: a new public address (3 Dec 2026)
-# and a sleep in a database spec (24 Dec 2026) passed here and failed CI.
-bg_step route-lists pnpm run check:route-lists
-# The same miss on the workspace's side: replay-marks reads every screen
+# The same miss as route-lists (below), on the workspace's side: replay-marks reads every screen
 # from disk, so `vitest --changed` never picks it for a changed screen. Two
 # unmarked labels in the payment connect sheet passed the quick gate and
 # failed CI (#1595, 13 Dec 2026).
@@ -1088,6 +1084,11 @@ if ! cached lint || ! cached typecheck || ! cached "$API_UNIT" api-unit ||
     ! cached "$VITEST" vitest || ! cached "$SEEDS" seeds; then
     step deps test_deps
 fi
+# The API specs that read its source from disk, so `--changedSince` never
+# picks them for the file that breaks them: a new public address (3 Dec 2026)
+# and a sleep in a database spec (24 Dec 2026) passed here and failed CI.
+# After test_deps: they import built packages, and a build empties dist first.
+bg_step route-lists pnpm run check:route-lists
 # lint and typecheck over the affected packages, as CI's static job.
 bg_step lint $GATE_TURBO lint --only --filter="...[$MB]"
 bg_step typecheck $GATE_TURBO typecheck --only --filter="...[$MB]"
