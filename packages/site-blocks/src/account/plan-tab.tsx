@@ -11,6 +11,8 @@ import { autopayCheckLine, autopayStateLine } from "../autopay/words";
 import { quietFill } from "../booking-flow/styles";
 import { payInPersonWords } from "../lib/pay-in-person";
 import { cn } from "../lib/utils";
+import type { JoinablePlan } from "../prices/join-sheet";
+import { JoinSheet } from "../prices/join-sheet";
 import { AutopaySheet } from "./autopay-sheet";
 import { BuyPackSheet } from "./buy-pack-sheet";
 import { CancelSheet } from "./cancel-sheet";
@@ -104,6 +106,7 @@ type Open =
     | { kind: "autopay"; plan: AccountSubscription }
     | { kind: "buy" }
     | { kind: "renew"; plan: { ref: string; name: string } }
+    | { kind: "join"; plan: JoinablePlan }
     | null;
 
 export function PlanTab({
@@ -174,7 +177,8 @@ export function PlanTab({
 
     const plans = tab.subscriptions;
     const packs = tab.packs;
-    // Renew now (DEC-316): where the site can, on an ending or ended plan.
+    // Renew now (DEC-316): where the site can. An ending plan has its next
+    // period invoiced; an ended one is joined again, paid first.
     const renewing = api.renew && api.renewQuote ? api.renew : null;
     const onRenew = renewing
         ? (plan: { ref: string; name: string }) => {
@@ -184,24 +188,28 @@ export function PlanTab({
           }
         : null;
     const endedCards = (tab.ended ?? []).map((e) => {
-        const online = renewing !== null && e.renew !== false;
+        const plan = api.join && e.renew !== false ? e.plan : null;
         return (
             <AccountCard
                 key={e.ref}
                 labelledBy={`plan-ended-${e.ref}`}
                 title={e.name}
                 lead={
-                    online
+                    plan
                         ? `Ended ${accountDate(e.endedOn, e.timezone)}.`
                         : `Ended ${accountDate(e.endedOn, e.timezone)}. Renew ${payInPersonWords()}.`
                 }
                 actions={
-                    online ? (
+                    plan ? (
                         <button
                             type="button"
                             className={buttonClasses(true)}
                             disabled={busy !== null}
-                            onClick={() => onRenew?.(e)}
+                            onClick={() => {
+                                setSaid(null);
+                                setProblem(null);
+                                setOpen({ kind: "join", plan });
+                            }}
                         >
                             Renew now
                         </button>
@@ -419,6 +427,27 @@ export function PlanTab({
                     businessName={account.businessName}
                     customer={{ name: account.name, email: account.email }}
                     apiUrl={apiUrl}
+                />
+            ) : null}
+            {api.join ? (
+                <JoinSheet
+                    plan={open?.kind === "join" ? open.plan : null}
+                    onClose={() => setOpen(null)}
+                    businessName={account.businessName}
+                    customer={{ name: account.name, email: account.email }}
+                    api={api.join}
+                    apiUrl={apiUrl}
+                    autopayMethods={autopayMethods}
+                    onJoined={(message) => {
+                        setOpen(null);
+                        setSaid(message);
+                        router.refresh();
+                    }}
+                    // The layout draws the signed-out state.
+                    onSignedOut={() => {
+                        setOpen(null);
+                        router.refresh();
+                    }}
                 />
             ) : null}
             {renewing && api.renewQuote ? (

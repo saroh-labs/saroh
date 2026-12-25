@@ -8,6 +8,7 @@ import { goesByCourier, typeOf } from "../orders/fulfilment";
 import { isServiceLine, lineName } from "../orders/order-line";
 import type { PickupPlace } from "../stores/pickup-place";
 import { pickupPlaceOf } from "../stores/pickup-place";
+import type { PublicPlan } from "../subscriptions/public-plans.service";
 import type {
     AccountChange,
     AccountCourse,
@@ -313,6 +314,17 @@ export interface AccountEndedPlan {
     timezone: string;
     /** Renew now is offered: the business takes payment online here. */
     renew: boolean;
+    /** The plan as sold today, which Renew now joins; null when not offered. */
+    plan: Pick<
+        PublicPlan,
+        | "id"
+        | "name"
+        | "description"
+        | "price"
+        | "currency"
+        | "interval"
+        | "gst"
+    > | null;
 }
 
 export interface AccountPlanTab {

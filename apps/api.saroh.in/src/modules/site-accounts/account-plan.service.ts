@@ -9,8 +9,12 @@ import {
 import { prisma } from "@saroh/database";
 
 import { toMinor, toMoneyString } from "../../common/money";
+import { planStartsSubscriptions } from "../billing/online-payments-plan";
+import { takesOnlinePayment } from "../bookings/public-booking-page";
 import { payLinkUrlFor } from "../invoices/pay-link-url";
+import type { RatedSale } from "../invoices/sale-price";
 import { RATED_SALE_SELECT, saleChargeInTx } from "../invoices/sale-price";
+import { toCents } from "../invoices/totals";
 import { AutopayService } from "../payments/autopay.service";
 import { subscriptionChargesUnderWay } from "../payments/charge-under-way";
 import { MandateChargesService } from "../payments/mandate-charges.service";
@@ -119,13 +123,18 @@ export class AccountPlanService {
                 ? block("plan-packs", () => this.packs(member, now))
                 : none,
         ]);
-        const autopayMethods = await this.autopayMethods(member, subscriptions);
+        const ended = shows.membership
+            ? await this.ended(member, subscriptions, shows.payOnline)
+            : [];
+        const autopayMethods = await this.autopayMethods(
+            member,
+            (subscriptions.ok && subscriptions.value.length > 0) ||
+                ended.some((e) => e.plan),
+        );
         return {
             subscriptions,
             membership: shows.membership,
-            ended: shows.membership
-                ? await this.ended(member, subscriptions, shows.payOnline)
-                : [],
+            ended,
             packs,
             pauseWeeks: pausing ? [...PAUSE_WEEKS] : [],
             autopayMethods,
@@ -158,15 +167,14 @@ export class AccountPlanService {
 
     /**
      * What the business's provider can take autopay with (D12), asked only
-     * when the member has a plan to put it on. A provider that can't say
-     * offers none.
+     * when the member has a plan to put it on, or one to join again. A
+     * provider that can't say offers none.
      */
     private async autopayMethods(
         member: CustomerScope,
-        subscriptions: AccountPlanTab["subscriptions"],
+        hasPlan: boolean,
     ): Promise<MandateMethod[]> {
-        if (!this.autopay) return [];
-        if (!subscriptions.ok || subscriptions.value.length === 0) return [];
+        if (!this.autopay || !hasPlan) return [];
         // Autopay is a way to pay: only while Payments is on (DEC-057).
         if (!(await paymentsOffered(member.organizationId))) return [];
         return this.autopay.offer(member.organizationId).catch(() => []);
@@ -306,8 +314,9 @@ export class AccountPlanService {
     /**
      * Ended memberships the member may start again: the plan still on sale,
      * and not one they are on now. Renew now only while payment is taken
-     * online; otherwise the card still says it ended (the scan page sends
-     * an ended member here), and they renew at the desk.
+     * online, and then with the plan as sold today: they pay first, through
+     * the same join as anyone new. Otherwise the card still says it ended
+     * (the scan page sends an ended member here), and they renew at the desk.
      */
     private async ended(
         member: CustomerScope,
@@ -315,9 +324,11 @@ export class AccountPlanService {
         payOnline: boolean,
     ): Promise<AccountEndedPlan[]> {
         if (!live.ok) return [];
+        // The join's own conditions, so it is never offered then refused.
         const renew =
             payOnline &&
-            (await takesPaymentOnline(prisma, member.organizationId));
+            (await takesOnlinePayment(member.organizationId)) &&
+            (await planStartsSubscriptions(member.organizationId));
         const rows = await prisma.customerSubscription.findMany({
             where: {
                 organizationId: member.organizationId,
@@ -333,7 +344,17 @@ export class AccountPlanService {
                 timezone: true,
                 cancelledAt: true,
                 updatedAt: true,
-                plan: { select: { name: true } },
+                plan: {
+                    select: {
+                        id: true,
+                        name: true,
+                        description: true,
+                        price: true,
+                        currency: true,
+                        interval: true,
+                        ...RATED_SALE_SELECT,
+                    },
+                },
             },
         });
         const on = new Set(
@@ -351,6 +372,7 @@ export class AccountPlanService {
         const seen = new Set<string>();
         const out: AccountEndedPlan[] = [];
         for (const r of rows) {
+            if (out.length === 3) break;
             if (on.has(r.planId) || seen.has(r.planId)) continue;
             seen.add(r.planId);
             out.push({
@@ -359,9 +381,40 @@ export class AccountPlanService {
                 endedOn: (r.cancelledAt ?? r.updatedAt).toISOString(),
                 timezone: r.timezone,
                 renew,
+                plan: renew ? await this.planOnSale(member, r.plan) : null,
             });
         }
-        return out.slice(0, 3);
+        return out;
+    }
+
+    /** A plan as the Prices page lists it: today's price, and its GST. */
+    private async planOnSale(
+        member: CustomerScope,
+        plan: RatedSale & {
+            id: string;
+            name: string;
+            description: string | null;
+            price: { toString(): string };
+            currency: string;
+            interval: string;
+        },
+    ): Promise<NonNullable<AccountEndedPlan["plan"]>> {
+        const price = toMoneyString(plan.price);
+        const { gst } = await saleChargeInTx(
+            prisma,
+            member.organizationId,
+            toCents(price),
+            plan,
+        );
+        return {
+            id: plan.id,
+            name: plan.name,
+            description: plan.description?.trim() ? plan.description : null,
+            price,
+            currency: plan.currency,
+            interval: plan.interval,
+            gst,
+        };
     }
 
     /**

@@ -40,6 +40,12 @@ export interface PublicPlan {
     gst?: GstOnPrice | null;
 }
 
+/** The plan the join sheet joins: the Plans block's, or an ended one again. */
+export type JoinablePlan = Pick<
+    PublicPlan,
+    "id" | "name" | "description" | "price" | "currency" | "interval" | "gst"
+>;
+
 export function isPublicPlan(value: unknown): value is PublicPlan {
     if (typeof value !== "object" || value === null) return false;
     const v = value as Record<string, unknown>;

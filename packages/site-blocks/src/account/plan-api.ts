@@ -1,4 +1,5 @@
 import type { AutopayMethod, AutopayStart } from "../autopay/api";
+import type { JoinApi } from "../prices/api";
 import type { TestReleaseRefusal } from "../test-release/words";
 import type { AccountPlanTab, AccountRenewQuote } from "./model";
 
@@ -28,7 +29,9 @@ export type RenewResult =
     | TestReleaseRefusal;
 
 export interface PlanApi {
-    /** What Renew now would do, and doing it (DEC-316). Absent: not offered. */
+    /** Paying to start an ended plan again. Absent: not offered. */
+    join?: JoinApi;
+    /** Renewing one that is ending (DEC-316). Absent: not offered. */
     renewQuote?: (ref: string) => Promise<RenewQuoteResult>;
     renew?: (ref: string) => Promise<RenewResult>;
     pause: (ref: string, weeks: number) => Promise<PlanChangeResult>;

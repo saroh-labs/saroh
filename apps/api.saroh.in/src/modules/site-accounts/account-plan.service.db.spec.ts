@@ -270,6 +270,23 @@ describe("the Plan tab", () => {
         ]);
     });
 
+    it("an ended plan is joined again only where the site can take the payment", async () => {
+        const biz = await business();
+        const m = await member(biz);
+        await prisma.customerSubscription.update({
+            where: { id: m.subscriptionId },
+            data: { status: "CANCELLED", cancelledAt: new Date() },
+        });
+        const ended = async () =>
+            (await call("GET", PLAN, { host: biz.host, token: m.token })).body
+                .ended;
+        expect(await ended()).toMatchObject([{ renew: false, plan: null }]);
+        await connectProvider(biz.staff.organizationId);
+        expect(await ended()).toMatchObject([
+            { renew: true, plan: { id: biz.planId, price: "2500.00" } },
+        ]);
+    });
+
     it("lists packs not yet expired, a used-up one marked so, and a draft plan never opens the tab", async () => {
         const biz = await business("Rye Studio");
         // Only a draft plan on offer: no Plan tab for someone with nothing.
