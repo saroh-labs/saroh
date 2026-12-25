@@ -150,7 +150,8 @@ async function read(tx: Tx, who: Who, now: Date) {
             where: {
                 organizationId: who.organizationId,
                 contactId: who.contactId,
-                status: { not: "CANCELLED" },
+                // Not an unpaid hold, nor a request nobody has answered.
+                status: "CONFIRMED",
                 startAt: {
                     gte: new Date(now.getTime() - 3 * 3_600_000),
                     lte: new Date(now.getTime() + 3 * 3_600_000),

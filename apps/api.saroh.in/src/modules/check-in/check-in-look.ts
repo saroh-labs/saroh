@@ -47,7 +47,7 @@ export const RECOMMENDED_LOOK: CheckInLook = {
         size: "A4",
         headline: "Scan to check in",
         howItWorks:
-            "Open your camera, scan, tap Check in. First time, we text you a code.",
+            "Open your camera, scan, tap Check in. First time, we send you a code.",
         noPhone:
             "No phone with you? Tell the desk your name and we will check you in.",
         showLogo: true,

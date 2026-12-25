@@ -551,7 +551,7 @@ export function CheckInTablet({ host, code }: { host: string; code: string }) {
             <div className="flex-1">
                 <h1 className={HEADING}>Scan to check in</h1>
                 <p className="text-site-body mt-4 text-[18px]">
-                    Open your camera, scan, tap Check in. First time, we text
+                    Open your camera, scan, tap Check in. First time, we send
                     you a code.
                 </p>
                 <p className="text-site-muted mt-4 text-[15px]">{host}/in</p>

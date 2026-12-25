@@ -151,7 +151,9 @@ export function TodayScreen() {
     }
 
     async function markAll(c: TodayClass) {
-        const rows = c.rows.filter((r) => r.state === "none" && r.bookingId);
+        const rows = c.rows.filter(
+            (r) => r.state === "none" && r.bookingId && !r.waiting,
+        );
         const done: TodayRow[] = [];
         for (const r of rows) {
             const result = await mark.mutateAsync({
@@ -283,7 +285,9 @@ export function TodayScreen() {
                             count={`${c.rows.filter((r) => r.state === "in").length} of ${c.rows.length} in`}
                             onMarkAll={
                                 canMark &&
-                                c.rows.some((r) => r.state === "none")
+                                c.rows.some(
+                                    (r) => r.state === "none" && !r.waiting,
+                                )
                                     ? () => void markAll(c)
                                     : undefined
                             }

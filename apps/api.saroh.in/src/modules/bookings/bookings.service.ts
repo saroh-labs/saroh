@@ -65,7 +65,11 @@ import { intakeNoteFor } from "./booking-intake";
 import type { BookingMoney } from "./booking-money";
 import { bookingMoney, bookingPrice, payWords } from "./booking-money";
 import { moveFoundBooking } from "./booking-move";
-import { lockVisitOrderInTx, writeOutcomeInTx } from "./booking-outcome";
+import {
+    lockVisitOrderInTx,
+    notConfirmedRefusal,
+    writeOutcomeInTx,
+} from "./booking-outcome";
 import { bookingPayLinkInTx } from "./booking-pay-link";
 import type { ReassignCandidate } from "./booking-reassign";
 import {
@@ -1242,7 +1246,9 @@ export class BookingsService {
                 "This booking was cancelled, which is already how it went.",
             );
         }
-        const refusal = outcomeTooEarly(outcome, booking.startAt, now);
+        const refusal =
+            notConfirmedRefusal(booking.status) ??
+            outcomeTooEarly(outcome, booking.startAt, now);
         if (refusal) throw new ConflictException(refusal);
         if (booking.outcome === outcome) {
             // Already said. Not an error, and not a second history line.
