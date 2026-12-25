@@ -13,13 +13,13 @@ import { useEmailDetail } from "@/lib/emails/use-emails";
 
 import { hourWords } from "./reminder-words";
 
-/** The sample: one member, one early class tomorrow (board FD-VG3-3). */
-const MEMBER = "Asha";
+/** The sample the real email is drawn with (`noticeSample`), so both agree. */
+const MEMBER = "Meera";
 const CLASS = "Morning class";
-const AT = "6:30 am";
+const AT = "10:00 am";
 
 /**
- * What a member gets for a class tomorrow at 6:30 am, with the business's
+ * What a member gets for a class tomorrow at 10:00 am, with the business's
  * choices as they stand: the email or its WhatsApp copy, which follows the
  * day-before reminder's channel. Sample words, never a real member.
  */
@@ -48,10 +48,10 @@ export function ReminderPreview({
             : hours === 24
               ? `${AT} today`
               : hours === 12
-                ? "6:30 pm today"
+                ? "10:00 pm today"
                 : hours === 6
-                  ? "12:30 am tomorrow"
-                  : "4:30 am tomorrow";
+                  ? "4:00 am tomorrow"
+                  : "8:00 am tomorrow";
     const line = s.showOwnLine ? s.ownLine : null;
     const address = s.showAddress ? view.preview.address : null;
     const emailOff = s.dayBeforeChannel === "WHATSAPP";

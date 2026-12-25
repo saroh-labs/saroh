@@ -184,10 +184,8 @@ function RemindersBody({ view }: { view: ReminderSettingsView }) {
                         className="text-xs text-muted-foreground"
                     >
                         {view.freeCancelHours === null
-                            ? "No free-cancel rule yet: members can move or cancel until the start. "
-                            : ""}
-                        before the class starts. This is your free-cancel rule,
-                        so it also applies to bookings made at the desk.
+                            ? "No free-cancel rule yet: members can move or cancel until the class starts. A rule you pick here also applies to bookings made at the desk."
+                            : "before the class starts. This is your free-cancel rule, so it also applies to bookings made at the desk."}
                     </p>
                 </Field>
                 <Field label="After that">

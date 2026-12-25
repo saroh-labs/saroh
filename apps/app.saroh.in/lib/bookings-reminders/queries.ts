@@ -37,7 +37,13 @@ export interface ReminderSettingsView {
     reminders: { dayBefore: boolean; soon: boolean };
     email: { connected: boolean };
     whatsapp: { connected: boolean };
-    preview: { business: string; address: string | null; coach: string | null };
+    preview: {
+        business: string;
+        address: string | null;
+        coach: string | null;
+        /** The email's sample details with these choices; absent from an older API. */
+        details?: Record<string, string>;
+    };
     hasServices: boolean;
     stats: { sent: number; moved: number; cancelledInTime: number };
     canChange: boolean;

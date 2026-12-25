@@ -89,6 +89,13 @@ describe("Bookings › Reminders (DEC-314)", () => {
         expect(html).not.toContain("Only the owner and admins change these");
     });
 
+    it("says one whole sentence with no free-cancel rule", () => {
+        view = make({ freeCancelHours: null });
+        const html = renderToStaticMarkup(<RemindersScreen />);
+        expect(html).toContain("move or cancel until the class starts. A rule");
+        expect(html).not.toContain("before the class starts");
+    });
+
     it("Staff read it, with the one line why", () => {
         view = make({ canChange: false });
         const html = renderToStaticMarkup(<RemindersScreen />);

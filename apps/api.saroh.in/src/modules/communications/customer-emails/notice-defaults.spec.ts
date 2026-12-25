@@ -16,6 +16,7 @@ import {
     noticeDetailLabels,
     noticeDetails,
     noticeSample,
+    noticeSampleDetails,
 } from "./notice-defaults";
 
 const sample = (kind: NoticeTemplate) =>
@@ -359,6 +360,30 @@ describe("the notice defaults", () => {
         const out = draw(sample("COURSE_ENROLLED"));
         expect(out.html).toContain("Your sessions:");
         expect(out.html).toMatch(/<p[^>]*>[^<]+<br>[^<]+<\/p>/);
+    });
+
+    it("a reminder's heading reads as one sentence", () => {
+        expect(draw(sample("BOOKING_REMINDER")).html).toContain(
+            "See you tomorrow, ",
+        );
+    });
+
+    it("words a reminder's sample with the business's own choices", () => {
+        const words = (choices: Parameters<typeof noticeSampleDetails>[3]) =>
+            noticeSampleDetails("BOOKING_REMINDER", "INR", "Rye", choices);
+        expect(words({}).rule).toContain("until 10:00 pm today");
+        expect(words({ freeCancelHours: 2 }).lead).toContain(
+            "until 8:00 am tomorrow",
+        );
+        const none = words({
+            freeCancelHours: null,
+            staff: "Priya",
+            ownLine: "Bring a towel.",
+        });
+        expect(none.rule).toBe("");
+        expect(none.lead).toBe(
+            "A reminder of your Morning class with Priya, tomorrow at 10:00 am. Bring a towel.",
+        );
     });
 
     it("greets by name, or says Hello where today's has no name", () => {
